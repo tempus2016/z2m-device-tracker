@@ -2681,7 +2681,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         for key, value in (extra or {}).items():
-            self.send_header(key, value)
+            # A header value never holds a line break: one taken from a request can't add headers.
+            self.send_header(key, re.sub(r"[\r\n]", "", str(value)))
         self.end_headers()
         self.wfile.write(body)
 
@@ -2720,7 +2721,7 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0]
         if STANDALONE and path.startswith("/config/") and HA_URL:
             # "Used by" links point at HA's own editor pages, which live on Home Assistant, not here.
-            self._send(302, b"", "text/plain", {"Location": HA_URL + path})
+            self._send(302, b"", "text/plain", {"Location": HA_URL + re.sub(r"[\r\n]", "", path)})
         elif path in UI_PAGES:
             raw, packed = page_bytes()
             headers = {"Content-Security-Policy": PAGE_CSP, "Vary": "Accept-Encoding"}
@@ -2823,11 +2824,12 @@ class Handler(BaseHTTPRequestHandler):
                 with open(found, "rb") as handle:
                     body = handle.read()
                 name = re.sub(r"[^A-Za-z0-9_-]", "_", net)
+                stamp = re.sub(r"[^A-Za-z0-9_-]", "_", copy_id)
                 self._send(
                     200,
                     body,
                     "application/json",
-                    {"Content-Disposition": f'attachment; filename="coordinator_backup-{name}-{copy_id}.json"'},
+                    {"Content-Disposition": f'attachment; filename="coordinator_backup-{name}-{stamp}.json"'},
                 )
         elif path == "/api/areas":
             try:
