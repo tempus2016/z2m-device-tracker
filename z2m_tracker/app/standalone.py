@@ -26,6 +26,10 @@ LOGIN_TRIES = 5
 LOGIN_LOCKOUT = 15 * 60
 # A reverse proxy's own address may miss this many times more than one visitor (see throttle_keys).
 PROXY_TRIES_FACTOR = 10
+# Wrong passwords from everywhere together before sign-in pauses: many addresses guessing at once
+# (a botnet, or one caller making addresses up) are still held to this. Signed-in browsers stay in.
+LOGIN_TRIES_TOTAL = 300
+EVERYONE = "*"
 
 
 def is_standalone(env: dict | None = None) -> bool:
@@ -130,7 +134,19 @@ class Sessions:
             return True
 
 
-def throttle_keys(peer: str, forwarded_for: str | None) -> list[tuple[str, int]]:
+def trusted_proxies(value: str | None) -> list[ipaddress.IPv4Network | ipaddress.IPv6Network]:
+    """TRUSTED_PROXIES: the reverse proxy's address(es) or networks, comma separated. Bad entries are skipped."""
+    networks = []
+    for part in (value or "").split(","):
+        try:
+            if part.strip():
+                networks.append(ipaddress.ip_network(part.strip(), strict=False))
+        except ValueError:
+            continue
+    return networks
+
+
+def throttle_keys(peer: str, forwarded_for: str | None, trusted: list | None = None) -> list[tuple[str, int]]:
     """What a sign-in attempt counts against: (key, misses allowed) pairs, all checked.
 
     Behind a reverse proxy every browser arrives from the proxy's address, so five wrong passwords
@@ -138,16 +154,30 @@ def throttle_keys(peer: str, forwarded_for: str | None) -> list[tuple[str, int]]
     forwards for, the count is kept for that visitor: the last X-Forwarded-For entry, the one the
     proxy itself added (earlier ones are whatever the visitor sent). A header is easy to make up
     for someone who reaches the app directly, so all the visitors of one caller share a higher limit too.
+
+    With TRUSTED_PROXIES set, only those callers are believed about who they forward for, and they
+    get no shared limit: nobody can use it up to lock the proxy's other visitors out. Everyone else
+    is counted by their own address, whatever header they send.
+
+    Every attempt also counts against one limit for all callers together.
     """
     last = (forwarded_for or "").split(",")[-1].strip()
     try:
-        private = ipaddress.ip_address(peer).is_private
+        address = ipaddress.ip_address(peer)
         visitor = str(ipaddress.ip_address(last)) if last else None
     except ValueError:
-        private, visitor = False, None
-    if private and visitor:
-        return [(f"{peer}>{visitor}", LOGIN_TRIES), (f"{peer}>*", LOGIN_TRIES * PROXY_TRIES_FACTOR)]
-    return [(peer, LOGIN_TRIES)]
+        return [(peer, LOGIN_TRIES), (EVERYONE, LOGIN_TRIES_TOTAL)]
+    if trusted:
+        if visitor and any(address in network for network in trusted):
+            return [(f"{peer}>{visitor}", LOGIN_TRIES), (EVERYONE, LOGIN_TRIES_TOTAL)]
+        return [(peer, LOGIN_TRIES), (EVERYONE, LOGIN_TRIES_TOTAL)]
+    if address.is_private and visitor:
+        return [
+            (f"{peer}>{visitor}", LOGIN_TRIES),
+            (f"{peer}>*", LOGIN_TRIES * PROXY_TRIES_FACTOR),
+            (EVERYONE, LOGIN_TRIES_TOTAL),
+        ]
+    return [(peer, LOGIN_TRIES), (EVERYONE, LOGIN_TRIES_TOTAL)]
 
 
 class LoginThrottle:

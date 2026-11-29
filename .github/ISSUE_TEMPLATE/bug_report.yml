@@ -100,7 +100,7 @@ body:
     id: config
     attributes:
       label: App configuration
-      description: Settings → Apps → Z2M Device Tracker → Configuration → ⋮ → Edit in YAML. Remove anything private.
+      description: "Settings → Apps → Z2M Device Tracker → Configuration → ⋮ → Edit in YAML. This issue is public, so delete the `mqtt_password`, `mqtt_user`, `mqtt_host` and `metrics_token` lines before you paste, and anything else private."
       render: yaml
     validations:
       required: false
@@ -118,6 +118,6 @@ body:
     id: diagnostics
     attributes:
       label: Diagnostics
-      description: If you use the integration, go to Settings → Devices & services → Z2M Device Tracker → ⋮ → Download diagnostics, and drag the file here. Device addresses, names, notes and your notify service are removed from it.
+      description: If you use the integration, go to Settings → Devices & services → Z2M Device Tracker → ⋮ → Download diagnostics, and drag the file here. Device addresses, names, notes, your notify services and the broker address and user are removed from it.
     validations:
       required: false

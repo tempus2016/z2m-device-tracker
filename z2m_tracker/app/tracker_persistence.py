@@ -23,6 +23,8 @@ from tracker_base import (
     SOFT_SAVE_SECONDS,
     STATUS_ACTIVE,
     _brand_list,
+    _clean_bridges,
+    _clean_event,
     _clean_record,
     _dumps,
     _ieee,
@@ -92,7 +94,9 @@ class PersistenceMixin:
         with self.lock:
             if isinstance(stored, dict):
                 events = stored.get("events")
-                self.data["events"] = [e for e in events if isinstance(e, dict)] if isinstance(events, list) else []
+                self.data["events"] = (
+                    [_clean_event(e) for e in events if isinstance(e, dict)] if isinstance(events, list) else []
+                )
                 self.data["imported"] = stored.get("imported")
                 networkmap = stored.get("networkmap")
                 self.data["networkmap"] = networkmap if isinstance(networkmap, dict) else {}
@@ -205,7 +209,7 @@ class PersistenceMixin:
             )
         restored: dict[str, Any] = {
             "devices": devices,
-            "events": [e for e in history.get("events") or [] if isinstance(e, dict)][-MAX_EVENTS:],
+            "events": [_clean_event(e) for e in history.get("events") or [] if isinstance(e, dict)][-MAX_EVENTS:],
             "imported": history.get("imported") if isinstance(history.get("imported"), (str, dict)) else None,
             "networkmap": history.get("networkmap") if isinstance(history.get("networkmap"), dict) else {},
             "alerted": [str(k) for k in history.get("alerted") or [] if isinstance(k, str)],
@@ -213,6 +217,8 @@ class PersistenceMixin:
         for key, kind in RESTORE_KEYS.items():
             if isinstance(history.get(key), kind):
                 restored[key] = history[key]
+        if "bridges" in restored:
+            restored["bridges"] = _clean_bridges(restored["bridges"])
         if "battery_brand_list" in restored:
             restored["battery_brand_list"] = _brand_list(restored["battery_brand_list"])
         if "upgrades" in restored:

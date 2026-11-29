@@ -30,16 +30,28 @@ def load_upstream(argv: list[str]) -> dict:
         return json.loads(response.read().decode("utf-8"))
 
 
+def text(value: object, limit: int = 120) -> str:
+    """One line of printable text: the upstream file is taken as data, never as markup or layout."""
+    return "".join(c for c in str(value or "") if c.isprintable()).strip()[:limit]
+
+
 def convert(upstream: dict) -> dict:
     rows = []
     for device in upstream.get("devices", []):
-        manufacturer = str(device.get("manufacturer") or "").strip()
-        model = str(device.get("model") or "").strip()
-        battery_type = str(device.get("battery_type") or "").strip()
+        if not isinstance(device, dict):
+            continue
+        manufacturer = text(device.get("manufacturer"))
+        model = text(device.get("model"))
+        battery_type = text(device.get("battery_type"), 60)
         if not manufacturer or not model or not battery_type:
             continue
-        quantity = device.get("battery_quantity") or 1
-        rows.append([manufacturer, model, str(device.get("model_id") or "").strip(), battery_type, int(quantity)])
+        try:
+            quantity = int(device.get("battery_quantity") or 1)
+        except (TypeError, ValueError):
+            continue
+        if not 1 <= quantity <= 100:
+            continue
+        rows.append([manufacturer, model, text(device.get("model_id")), battery_type, quantity])
     return {"source": SOURCE, "version": upstream.get("version", 1), "devices": rows}
 
 

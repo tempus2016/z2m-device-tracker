@@ -68,6 +68,8 @@ class TopologyMixin:
             # LQI is a number from 0 to 255; anything else (text, NaN) is dropped before it's stored.
             lqi = lqi if _finite(lqi) else None
             relationship = link.get("relationship")
+            # Zigbee2MQTT sends a small number here (1 is "parent of"); nothing else is kept.
+            relationship = relationship if _finite(relationship) else None
             neighbours.setdefault(source, []).append({"ieee": target, "lqi": lqi, "rel": relationship})
             neighbours.setdefault(target, []).append({"ieee": source, "lqi": lqi, "rel": relationship})
             if relationship == 1:

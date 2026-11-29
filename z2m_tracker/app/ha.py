@@ -39,6 +39,16 @@ def markdown_safe(text: str) -> str:
     return re.sub(r"(?i)\b(www)\.", r"\1\\.", text)
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuses redirects: urllib would send the access token on to wherever a redirect points."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ARG002 - signature defined by base class
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
 # Entity states that mean nothing is providing the entity any more.
 DEAD_STATES = (None, "unavailable", "unknown")
 
@@ -260,7 +270,7 @@ class HomeAssistant:
             headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"},
         )
         try:
-            with urllib.request.urlopen(request, timeout=15) as response:
+            with _OPENER.open(request, timeout=15) as response:
                 raw = response.read()
                 return json.loads(raw) if raw else None
         except (OSError, http.client.HTTPException, ValueError) as err:
@@ -279,7 +289,7 @@ class HomeAssistant:
             headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"},
         )
         try:
-            with urllib.request.urlopen(request, timeout=15) as response:
+            with _OPENER.open(request, timeout=15) as response:
                 return (json.loads(response.read() or b"{}") or {}).get("result") == "ok"
         except (urllib.error.URLError, TimeoutError, ValueError) as err:
             _LOGGER.warning("Saving app options failed: %s", err)
@@ -298,7 +308,7 @@ class HomeAssistant:
             headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"},
         )
         try:
-            with urllib.request.urlopen(request, timeout=15) as response:
+            with _OPENER.open(request, timeout=15) as response:
                 return (json.loads(response.read() or b"{}") or {}).get("result") == "ok"
         except (urllib.error.URLError, TimeoutError, ValueError) as err:
             _LOGGER.warning("Announcing the app to Home Assistant failed: %s", err)
@@ -504,6 +514,10 @@ class HomeAssistant:
         if domain != "notify" or not re.fullmatch(r"[a-z0-9_]+", name):
             _LOGGER.warning("Not sending to %s: only notify services are allowed", service)
             return
+        if not name.startswith("mobile_app_"):
+            # The phone app shows plain text. Other targets (the notification drawer, chat apps) may
+            # render Markdown, where a device named "[Sign in](https://...)" becomes a link.
+            title, message = markdown_safe(title), markdown_safe(message)
         payload: dict = {"title": title, "message": message}
         if data:
             payload["data"] = data

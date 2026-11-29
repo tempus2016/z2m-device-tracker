@@ -2945,7 +2945,7 @@
     });
 
     // 4. rooms with battery devices but no router
-    const areas = {};
+    const areas = Object.create(null);
     devs.forEach((d) => { if (!d.area) return; const a = (areas[d.area] ||= { routers: 0, ends: [], weak: 0 }); if (d.type === "Router" && statusOf(d) === "active") a.routers++; if (d.type === "EndDevice") { a.ends.push(d); if ((d.routing?.parent?.lqi ?? 255) < 80) a.weak++; } });
     Object.entries(areas).forEach(([area, a]) => {
       if (!a.routers && a.ends.length >= 2) out.push({ sev: a.weak ? 2 : 1, icon: "power-plug", text: th(a.weak ? "advice.room_no_router_weak" : "advice.room_no_router", { area: esc(area), n: a.ends.length, weak: a.weak }) });

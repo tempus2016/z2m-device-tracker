@@ -6,6 +6,8 @@ services:
     container_name: z2m-tracker
     restart: unless-stopped
     ports:
+      # Plain HTTP: keep it on your home network. Behind a reverse proxy with HTTPS on this host,
+      # use "127.0.0.1:8099:8099" so only the proxy reaches it.
       - "8099:8099"
     environment:
       TZ: Europe/London
@@ -19,6 +21,8 @@ services:
       HA_TOKEN: ""
       # Password for the web UI on port 8099, 8 characters or more.
       UI_PASSWORD: ""
+      # Optional: your reverse proxy's address or network, so wrong-password limits count each visitor.
+      # TRUSTED_PROXIES: 192.168.1.5
     volumes:
       # History, settings (options.json) and the integration's API token.
       - ./data:/data

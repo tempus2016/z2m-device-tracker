@@ -108,11 +108,21 @@ class BackupHistory:
                     for bt, entries in data.items():
                         if isinstance(entries, list):
                             self.index[bt] = [e for e in map(_clean_entry, entries) if e]
+                self._tighten()
             except FileNotFoundError:
                 pass
             except (OSError, ValueError) as err:
                 _LOGGER.warning("Coordinator backup copies: index unreadable (%s), starting a new one", err)
         return self.index
+
+    def _tighten(self) -> None:
+        """Copies written by older versions were readable by everyone on the system."""
+        try:
+            for entry in os.scandir(self.folder):
+                if entry.is_file(follow_symlinks=False) and entry.stat(follow_symlinks=False).st_mode & 0o077:
+                    os.chmod(entry.path, 0o600)
+        except OSError as err:
+            _LOGGER.warning("Coordinator backup copies: couldn't tighten file permissions (%s)", err)
 
     def _save(self) -> None:
         path = os.path.join(self.folder, INDEX)
@@ -149,7 +159,9 @@ class BackupHistory:
             try:
                 os.makedirs(self.folder, exist_ok=True)
                 path = self._file(bt, entry_id)
-                with open(f"{path}.tmp", "wb") as handle:
+                # The copy holds the Zigbee network key: readable by this app only, whatever the umask.
+                fd = os.open(f"{path}.tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                with os.fdopen(fd, "wb") as handle:
                     handle.write(raw)
                 os.replace(f"{path}.tmp", path)
             except OSError as err:

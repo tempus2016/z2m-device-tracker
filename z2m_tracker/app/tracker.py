@@ -83,9 +83,12 @@ from tracker_base import (
     GROUP_LEFT_DAYS,
     LAST_SEEN_TEXT,
     MAX_DETAIL,
+    MAX_DEVICES,
+    MAX_EVENT_DEVICES,
     MAX_EVENTS,
     MAX_FORGOTTEN,
     MAX_GROUP_LEFT,
+    MAX_GROUPS,
     MAX_OUTAGES,
     MAX_PAYLOAD,
     MAX_RETAINED_COMMANDS,
@@ -109,6 +112,8 @@ from tracker_base import (
     Z2M_ONLY_FIELDS,
     _add_historic_name,
     _bindings_of,
+    _clean_event,
+    _clean_record,
     _csv_safe,
     _display_name,
     _dumps,
@@ -132,6 +137,7 @@ from tracker_base import (
     _stack_of,
     _stamp_offline_since,
     _text,
+    _version,
     clean_task,
     friendly_z2m_error,
     hop_summary,
@@ -247,6 +253,9 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         self.scans: dict[str, list] = {}
         self.scans_path: str | None = None
         self.pairing_sessions: dict[str, dict] = {}
+        # When bridge/event last added new devices, per network, and when the limit was last logged.
+        self._event_devices: dict[str, list[float]] = {}
+        self._device_limit_warned = 0.0
         # Per base topic while pairing is open: {"since", "origin" (app/mqtt/frontend/None), "device"}.
         self.permit_meta: dict[str, dict] = {}
         self._permit_hint: dict[str, dict] = {}
@@ -464,6 +473,9 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
 
             record = records.get(ieee)
             if record is None:
+                if not self._room_for_device(base_topic):
+                    listed.discard(ieee)
+                    continue
                 record = _new_record(ieee, base_topic)
                 record["first_seen"] = now
                 records[ieee] = record
@@ -643,13 +655,15 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         names: dict[str, str] = {}
         members: dict[str, list[str]] = {}
         for group in groups:
-            if not isinstance(group, dict) or group.get("id") is None:
+            if not isinstance(group, dict) or not isinstance(group.get("id"), (int, str)) or len(names) >= MAX_GROUPS:
                 continue
-            gid = str(group["id"])
+            gid = _text(str(group["id"]), 64)
+            if not gid:
+                continue
             names[gid] = _text(group.get("friendly_name")) or f"Group {gid}"
             ieees: list[str] = []
             for member in group.get("members") or []:
-                ieee = str((member or {}).get("ieee_address") or "").lower() if isinstance(member, dict) else ""
+                ieee = _ieee(member.get("ieee_address")) if isinstance(member, dict) else None
                 if ieee and ieee not in ieees:
                     ieees.append(ieee)
             members[gid] = ieees
@@ -1050,6 +1064,27 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         ok = not failed
         return {"ok": ok, "restored": restored, "failed": failed, "error": None if ok else errors[0]}
 
+    def _room_for_device(self, base_topic: str, from_event: bool = False) -> bool:
+        """False when a new device record would go over the limits that keep made-up devices out."""
+        if len(self.data["devices"]) >= MAX_DEVICES:
+            self._warn_device_limit(f"{MAX_DEVICES} devices are stored already")
+            return False
+        if from_event:
+            now = time.time()
+            recent = [t for t in self._event_devices.get(base_topic, []) if now - t < 3600]
+            if len(recent) >= MAX_EVENT_DEVICES:
+                self._event_devices[base_topic] = recent
+                self._warn_device_limit(f"{MAX_EVENT_DEVICES} new devices joined {base_topic} within an hour")
+                return False
+            self._event_devices[base_topic] = [*recent, now]
+        return True
+
+    def _warn_device_limit(self, reason: str) -> None:
+        now = time.time()
+        if now - self._device_limit_warned > 3600:
+            self._device_limit_warned = now
+            _LOGGER.warning("Not adding more devices: %s. Check what is publishing to the broker.", reason)
+
     def _handle_event(self, base_topic: str, payload: dict) -> None:
         event_type = payload.get("type")
         data = payload.get("data")
@@ -1062,6 +1097,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         name = _text(data.get("friendly_name"))
         record = self.data["devices"].get(ieee)
         if record is None:
+            if not self._room_for_device(base_topic, from_event=True):
+                return
             record = _new_record(ieee, base_topic)
             record["first_seen"] = now
             self.data["devices"][ieee] = record
@@ -1137,7 +1174,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             self._ingest_networkmap(base_topic, payload)
         elif kind == "permit_join" and payload.get("status") == "ok":
             data = payload.get("data") or {}
-            device = data.get("device")
+            device = _text(data.get("device"))
             if device and _permit_opening(data):
                 for holder in (self.permit_meta.get(base_topic), self._permit_hint.get(base_topic)):
                     if holder is not None:
@@ -1397,13 +1434,13 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         update = parsed.get("update")
         if isinstance(update, dict):
             slim = {
-                "state": update.get("state"),
-                "installed_version": update.get("installed_version"),
-                "latest_version": update.get("latest_version"),
+                "state": _text(update.get("state"), 32),
+                "installed_version": _version(update.get("installed_version")),
+                "latest_version": _version(update.get("latest_version")),
             }
-            if update.get("state") == "updating":
-                slim["progress"] = update.get("progress")
-                slim["remaining"] = update.get("remaining")
+            if slim["state"] == "updating":
+                slim["progress"] = update.get("progress") if _finite(update.get("progress")) else None
+                slim["remaining"] = update.get("remaining") if _finite(update.get("remaining")) else None
             previous = record.get("update") or {}
             if previous.get("state") == "updating" and slim["state"] == "idle":
                 self._add_event(now, base_topic, ieee, name, "firmware updated", f"Now on {slim['installed_version']}")
@@ -3627,6 +3664,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 for key, value in info["fields"].items():
                     if value not in (None, "", []) and not record.get(key):
                         record[key] = value
+                # The files this reads hold what devices said about themselves: same checks as live data.
+                _clean_record(record)
                 record["first_seen"] = _min_time(record["first_seen"], *info["times"])
                 record["last_seen"] = _max_time(record["last_seen"], *info["last"])
                 for name, when, source in info["names"]:
@@ -3648,7 +3687,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                     continue
                 if key not in existing:
                     existing.add(key)
-                    self.data["events"].append(event)
+                    self.data["events"].append(_clean_event(event))
                     new_events += 1
             self.data["events"].sort(key=lambda event: event.get("time") or "")
             if len(self.data["events"]) > MAX_EVENTS:

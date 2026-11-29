@@ -154,6 +154,12 @@ COMMAND_BURST = 2.0
 # message (or a quick burst of them) can't empty the inventory and remove the HA entities.
 SHRINK_MIN_DEVICES = 4
 SHRINK_HOLD_SECONDS = 300
+# A made-up device list or join event must not fill the history with strangers: this many devices are
+# kept in all (far above any real set of networks), and bridge/event may add this many new ones per
+# network per hour. A real device over that limit still arrives with the next device list.
+MAX_DEVICES = 5000
+MAX_EVENT_DEVICES = 60
+MAX_GROUPS = 500
 # Event types that may add a device the tracker hasn't seen yet.
 EVENT_TYPES = ("device_joined", "device_interview", "device_announce", "device_leave")
 _CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
@@ -179,6 +185,44 @@ def _text(value: Any, limit: int = MAX_TEXT) -> str | None:
     if not isinstance(value, str):
         return None
     return _CONTROL_RE.sub(" ", value).strip()[:limit] or None
+
+
+def _version(value: Any) -> str | int | float | None:
+    """A firmware version from a device message: Zigbee2MQTT sends a number, some devices text."""
+    if _finite(value):
+        return value
+    return _text(value, 64)
+
+
+def _clean_event(event: dict) -> dict:
+    """Fix the types in a stored, restored or imported event: text fields are text, of a sane length."""
+    return {
+        **event,
+        "time": _text(event.get("time"), 40) or "",
+        "instance": _text(event.get("instance")),
+        "ieee": _text(event.get("ieee"), 64) or "",
+        "name": _text(event.get("name")),
+        "kind": _text(event.get("kind"), 64) or "?",
+        "detail": _text(event.get("detail"), MAX_DETAIL) or "",
+    }
+
+
+def _clean_bridges(raw: Any) -> dict[str, dict]:
+    """Restored per-network state, with every part the type the app expects."""
+    out: dict[str, dict] = {}
+    for network, bridge in (raw if isinstance(raw, dict) else {}).items():
+        if not isinstance(network, str) or not isinstance(bridge, dict):
+            continue
+        clean = dict(bridge)
+        clean["state"] = bridge.get("state") if bridge.get("state") in ("online", "offline") else None
+        clean["since"] = _text(bridge.get("since"), 40)
+        for key in ("outages", "restarts"):
+            items = bridge.get(key)
+            clean[key] = [i for i in (items if isinstance(items, list) else []) if isinstance(i, dict)][-100:]
+        for key in ("info", "health"):
+            clean[key] = bridge[key] if isinstance(bridge.get(key), dict) else {}
+        out[network] = clean
+    return out
 
 
 def _brand_list(values: Any) -> list[str]:

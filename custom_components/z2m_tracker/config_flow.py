@@ -19,7 +19,7 @@ from .const import (
     DEFAULT_APP_URL,
     DOMAIN,
 )
-from .tracker import async_test_connection
+from .tracker import async_test_connection, from_this_app
 
 
 def detect_app_url(hass) -> str:
@@ -75,6 +75,9 @@ class Z2MTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
         await self.async_set_unique_id(DOMAIN)
         self._abort_if_unique_id_configured()
         config = getattr(discovery_info, "config", None) or {}
+        if not from_this_app(getattr(discovery_info, "slug", None)):
+            # Another app announcing itself under this name: don't offer its address.
+            config = {}
         if config.get("host") and config.get("port"):
             self._discovered_url = f"http://{config['host']}:{config['port']}"
         return await self.async_step_user()

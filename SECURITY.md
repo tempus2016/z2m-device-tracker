@@ -54,8 +54,22 @@ finite numbers and valid IEEE addresses, ignores malformed messages, escapes dev
 everywhere it is shown (the sidebar, notifications, Repairs, the to-do list, CSV exports), and
 holds a device list that would remove more than half of a network until it arrives again.
 
-The app makes no requests to the internet. The battery library and the manufacturer (OUI)
-list are carried in the image rather than fetched.
+A flood of made-up devices is capped too: 5000 devices in all, 60 new ones an hour per network
+from join events, and 20 join or leave notifications in ten minutes.
+
+## What it fetches from the internet
+
+One file: once a day the app downloads the community device ratings
+(`community_ratings.json`) from this repository on `raw.githubusercontent.com`, over HTTPS.
+Nothing about your devices or Home Assistant is sent with that request, though GitHub sees your
+address as with any download. The file is checked before it is used, and its text is escaped
+where it is shown. Turn `community_ratings_fetch` off to use the copy that comes with each
+release and make no requests to the internet at all. The battery library and the manufacturer
+(OUI) list are carried in the image rather than fetched.
+
+A rating reaches that file through a public GitHub issue, a weekly rebuild and a pull request a
+maintainer reviews. One GitHub account counts once per model, accounts younger than 30 days
+don't count yet, and a model is only marked **Avoid** when at least 3 people say so.
 
 ## The integration and the card
 
@@ -64,7 +78,9 @@ The integration talks only to the app's address on the Supervisor network
 what it reads into sensors. Its actions (OTA update, mute, pause alerts, notes, battery
 changes, import) and ticking the batteries to-do list are for administrators; automations and
 scripts can still call them. Non-administrators can read the device list the cards use, without
-notes or asset details. The card reads those sensors and draws them in your browser.
+notes or asset details. The to-do lists and calendars are ordinary entities, which every user of
+your Home Assistant can read: a maintenance task's note and a battery replacement's note are
+shown there, so don't put anything private in those two. The card reads those sensors and draws them in your browser.
 
 ## Reporting something
 

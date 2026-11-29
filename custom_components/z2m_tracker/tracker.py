@@ -76,9 +76,22 @@ async def async_discover_token(hass: HomeAssistant) -> str | None:
         return None
     for item in found:
         config = getattr(item, "config", None) or {}
-        if getattr(item, "service", None) == DISCOVERY_SERVICE and isinstance(config.get("token"), str):
+        if (
+            getattr(item, "service", None) == DISCOVERY_SERVICE
+            and from_this_app(getattr(item, "addon", None))
+            and isinstance(config.get("token"), str)
+        ):
             return config["token"]
     return None
+
+
+def from_this_app(slug: Any) -> bool:
+    """True when a Supervisor discovery entry comes from this app, not another app using its service name.
+
+    The slug is "<repository>_z2m_tracker" ("local_z2m_tracker" for a local copy). An entry that
+    doesn't say which app sent it is taken as it was before.
+    """
+    return slug is None or str(slug).endswith("_z2m_tracker")
 
 
 def _wifi_overlap(mhz: int | None, wifi: list[int]) -> str | None:

@@ -9,6 +9,10 @@ Usage:
 `build` reads every issue labelled `rating` (except `invalid-rating` and `rating-rejected`),
 keeps the newest report per person per model, writes z2m_tracker/app/community_ratings.json
 and prints a one-line summary. It needs GITHUB_TOKEN (read access) unless given a file.
+Reports from GitHub accounts younger than MIN_ACCOUNT_DAYS wait until the account is old enough,
+so a verdict can't be set with accounts made for the purpose. When RATINGS_CHANGES names a file,
+the verdicts that changed are written there as Markdown with the issues behind each, for the
+pull request a maintainer reviews.
 
 The report format lives in z2m_tracker/app/community.py, so the app and this script always agree.
 """
@@ -17,9 +21,11 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
+import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -29,8 +35,10 @@ import community  # noqa: E402 - needs the path above
 
 TARGET = ROOT / "z2m_tracker" / "app" / "community_ratings.json"
 API = f"https://api.github.com/repos/{community.REPO}/issues"
+USERS_API = "https://api.github.com/users"
 EXCLUDED = {"invalid-rating", "rating-rejected"}
 MAX_PAGES = 100
+MIN_ACCOUNT_DAYS = 30
 
 
 def read_issue(issue: dict) -> tuple[dict | None, list[str]]:
@@ -66,11 +74,37 @@ def check(event_path: str) -> dict:
     }
 
 
-def fetch_issues() -> list[dict]:
+def api_headers() -> dict[str, str]:
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "z2m-tracker-ratings"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
+    return headers
+
+
+def fetch_account_dates(issues: list[dict]) -> dict[str, str]:
+    """When each rating author's GitHub account was made: {login: ISO date}. Deleted accounts are left out."""
+    dates: dict[str, str] = {}
+    headers = api_headers()
+    for login in sorted({author(i) for i in issues} - {""}):
+        if not re.fullmatch(r"[a-z0-9-]{1,39}(\[bot\])?", login):
+            continue
+        request = urllib.request.Request(f"{USERS_API}/{login}", headers=headers)
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310 - fixed https URL
+                dates[login] = str(json.loads(response.read().decode("utf-8")).get("created_at") or "")
+        except urllib.error.HTTPError as err:
+            if err.code != 404:
+                raise
+    return dates
+
+
+def author(issue: dict) -> str:
+    return str((issue.get("user") or {}).get("login") or "").lower()
+
+
+def fetch_issues() -> list[dict]:
+    headers = api_headers()
     issues: list[dict] = []
     for page in range(1, MAX_PAGES + 1):
         url = f"{API}?labels={community.LABEL}&state=all&per_page=100&page={page}&sort=created&direction=desc"
@@ -83,9 +117,17 @@ def fetch_issues() -> list[dict]:
     return issues
 
 
-def collect(issues: list[dict]) -> tuple[list[dict], int]:
-    """Valid reports, newest first, one per GitHub account per model and one per install per model."""
+def collect(issues: list[dict], accounts: dict[str, str] | None = None, today: str = "") -> tuple[list[dict], int]:
+    """Valid reports, newest first, one per GitHub account per model and one per install per model.
+
+    With accounts ({login: when the account was made}), a report only counts once its author's
+    account is MIN_ACCOUNT_DAYS old; an author missing from it (a deleted account) doesn't count.
+    """
     reports, skipped = [], 0
+    newest = ""
+    if accounts is not None:
+        day = datetime.strptime(today[:10], "%Y-%m-%d") if today else datetime.now(timezone.utc)
+        newest = (day - timedelta(days=MIN_ACCOUNT_DAYS)).strftime("%Y-%m-%d")
     seen_user: set[tuple[str, str]] = set()
     seen_reporter: set[tuple[str, str]] = set()
     for issue in sorted(issues, key=lambda i: str(i.get("created_at") or ""), reverse=True):
@@ -98,27 +140,64 @@ def collect(issues: list[dict]) -> tuple[list[dict], int]:
             skipped += 1
             continue
         key = community.model_key(report["vendor"], report["model"])
-        user = str((issue.get("user") or {}).get("login") or "").lower()
+        user = author(issue)
+        if accounts is not None and not ("" < accounts.get(user, "")[:10] <= newest):
+            skipped += 1
+            continue
         if (user, key) in seen_user or (report["reporter"], key) in seen_reporter:
             skipped += 1
             continue
         seen_user.add((user, key))
         seen_reporter.add((report["reporter"], key))
+        report["issue"] = issue.get("number")
         reports.append(report)
     return reports, skipped
 
 
+def changes(old: dict, models: dict, reports: list[dict]) -> str:
+    """Markdown for the pull request: each model whose verdict changed, with the issues counted for it."""
+    behind: dict[str, list[int]] = {}
+    for report in reports:
+        if isinstance(report.get("issue"), int):
+            behind.setdefault(community.model_key(report["vendor"], report["model"]), []).append(report["issue"])
+    lines = []
+    for key in sorted(set(old) | set(models)):
+        before = (old.get(key) or {}).get("verdict") if isinstance(old.get(key), dict) else None
+        entry = models.get(key) or {}
+        after = entry.get("verdict")
+        if before == after:
+            continue
+        # In a code span, so a vendor or model can't add links or @mentions to the pull request.
+        name = f"{entry.get('vendor', '')} {entry.get('model', '')}".strip() or key
+        name = name.replace("`", "'")
+        counts = entry.get("counts") or {}
+        tally = ", ".join(f"{counts.get(k, 0)} {k}" for k in ("recommend", "ok", "avoid"))
+        issues = " ".join(f"#{n}" for n in sorted(behind.get(key, []))) or "none"
+        lines.append(f"- `{name}`: {before or 'no verdict'} → {after or 'no verdict'} ({tally}). Issues: {issues}")
+    if not lines:
+        return "No verdict changed."
+    return "Verdicts that changed (check the issues before merging):\n\n" + "\n".join(lines)
+
+
 def build(argv: list[str]) -> int:
-    issues = json.loads(Path(argv[0]).read_text(encoding="utf-8")) if argv else fetch_issues()
-    reports, skipped = collect(issues)
+    if argv:
+        issues = json.loads(Path(argv[0]).read_text(encoding="utf-8"))
+        reports, skipped = collect(issues)
+    else:
+        issues = fetch_issues()
+        reports, skipped = collect(issues, fetch_account_dates(issues))
     models = community.aggregate(reports)
     old = json.loads(TARGET.read_text(encoding="utf-8")) if TARGET.exists() else {}
+    if os.environ.get("RATINGS_CHANGES"):
+        text = changes(old.get("models") or {}, models, reports)
+        Path(os.environ["RATINGS_CHANGES"]).write_text(text + "\n", encoding="utf-8")
     if old.get("models") == models:
         print(f"community_ratings.json: no change ({len(models)} models)")
         return 0
     updated = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     data = community.ratings_file(models, updated)
-    TARGET.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    # One value per line, so the pull request shows what changed.
+    TARGET.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     rated = sum(1 for m in models.values() if m["verdict"])
     print(
         f"community_ratings.json: {len(old.get('models') or {})} -> {len(models)} models, "

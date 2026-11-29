@@ -152,7 +152,9 @@ def test_validate_needs_devices_and_months():
 def test_verdict_needs_five_reports():
     assert verdict_of({"recommend": 4, "ok": 0, "avoid": 0}) is None
     assert verdict_of({"recommend": 4, "ok": 1, "avoid": 0}) == "recommended"
-    assert verdict_of({"recommend": 2, "ok": 1, "avoid": 2}) == "avoid"
+    # Two people aren't enough to mark a model Avoid, whatever their share.
+    assert verdict_of({"recommend": 2, "ok": 1, "avoid": 2}) == "mixed"
+    assert verdict_of({"recommend": 2, "ok": 1, "avoid": 3}) == "avoid"
     assert verdict_of({"recommend": 3, "ok": 2, "avoid": 1}) == "mixed"
 
 

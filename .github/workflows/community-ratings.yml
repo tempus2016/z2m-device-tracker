@@ -41,6 +41,8 @@ jobs:
 
       - name: Rebuild the ratings
         id: build
+        env:
+          RATINGS_CHANGES: ${{ runner.temp }}/ratings-changes.md
         run: |
           summary="$(python3 scripts/community_ratings.py build)"
           echo "${summary}"
@@ -55,6 +57,7 @@ jobs:
         if: steps.build.outputs.changed == 'true'
         env:
           SUMMARY: ${{ steps.build.outputs.summary }}
+          RATINGS_CHANGES: ${{ runner.temp }}/ratings-changes.md
         run: |
           gh auth setup-git
           git config user.name "github-actions[bot]"
@@ -63,8 +66,16 @@ jobs:
           git add z2m_tracker/app/community_ratings.json
           git commit -m "Update the community ratings" -m "${SUMMARY}"
           git push --force origin "${BRANCH}"
-          if [ -z "$(gh pr list --head "${BRANCH}" --state open --json number --jq '.[].number')" ]; then
+          body="${RUNNER_TEMP}/ratings-body.md"
+          {
+            echo "Weekly rebuild of \`z2m_tracker/app/community_ratings.json\` from the [rating issues](https://github.com/${GITHUB_REPOSITORY}/issues?q=label%3Arating). ${SUMMARY}. CI waits for approval: press **Approve workflows to run** below, and merge once it passes."
+            echo
+            cat "${RATINGS_CHANGES}"
+          } > "${body}"
+          number="$(gh pr list --head "${BRANCH}" --state open --json number --jq '.[0].number')"
+          if [ -z "${number}" ]; then
             gh pr create --head "${BRANCH}" --base "${GITHUB_REF_NAME}" \
-              --title "Update the community ratings" \
-              --body "Weekly rebuild of \`z2m_tracker/app/community_ratings.json\` from the [rating issues](https://github.com/${GITHUB_REPOSITORY}/issues?q=label%3Arating). ${SUMMARY}. CI waits for approval: press **Approve workflows to run** below, and merge once it passes."
+              --title "Update the community ratings" --body-file "${body}"
+          else
+            gh pr edit "${number}" --body-file "${body}"
           fi

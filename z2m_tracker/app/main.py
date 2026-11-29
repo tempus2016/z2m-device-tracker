@@ -59,6 +59,10 @@ from tracker_base import _display_name as tracker_display_name
 from usage import UsageRefresher
 from zha import ZHA_BLOCKED_PATHS, ZHA_INSTANCE, ZhaSource, sources, zha_checks
 
+# Everything the app writes (history, coordinator backup copies with the network key, the API token)
+# is for this app alone: no other user in the container or on a shared /data folder can read it.
+os.umask(0o077)
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", stream=sys.stdout)
 _LOGGER = logging.getLogger("z2m_tracker")
 # The last warnings and errors, for Settings > Help & feedback.
@@ -400,7 +404,8 @@ if STANDALONE:
         home_assistant = HomeAssistant(CONFIG_DIR, *_endpoints, token=os.environ.get("HA_TOKEN") or "")
     else:
         if os.environ.get("HA_URL") and not _endpoints:
-            _LOGGER.warning("Ignoring HA_URL %r: use an http:// or https:// address", os.environ.get("HA_URL"))
+            # The address itself stays out of the log: a rejected one may hold "user:password@".
+            _LOGGER.warning("Ignoring HA_URL: use an http:// or https:// address without a user name or password")
         _LOGGER.warning("No Home Assistant access: set HA_URL and HA_TOKEN (a long-lived access token)")
         home_assistant = HomeAssistant(CONFIG_DIR, token="")
 else:
@@ -435,9 +440,31 @@ usage_refresher = UsageRefresher(tracker, home_assistant)
 class Alerts:
     """Sends notifications for new issues and notable events, off the MQTT thread."""
 
+    # Joined, left and interview notifications sent within EVENT_WINDOW seconds, at most. A network
+    # being rebuilt stays under it; something publishing made-up join events can't flood a phone.
+    EVENT_LIMIT = 20
+    EVENT_WINDOW = 600
+
     def __init__(self) -> None:
         self.queue: queue.Queue = queue.Queue()
+        self._event_times: list[float] = []
         threading.Thread(target=self._worker, name="alerts", daemon=True).start()
+
+    def _event_flood(self) -> bool:
+        """True when this event notification is one too many; the first one dropped is logged."""
+        now = time.time()
+        self._event_times = [t for t in self._event_times if now - t < self.EVENT_WINDOW]
+        if len(self._event_times) >= self.EVENT_LIMIT:
+            if len(self._event_times) == self.EVENT_LIMIT:
+                _LOGGER.warning(
+                    "More than %s join or leave notifications in %s minutes: the rest are not sent",
+                    self.EVENT_LIMIT,
+                    self.EVENT_WINDOW // 60,
+                )
+                self._event_times.append(now)
+            return True
+        self._event_times.append(now)
+        return False
 
     def _worker(self) -> None:
         while True:
@@ -596,6 +623,8 @@ class Alerts:
         if tracker.alerts_paused():
             # Events happen once, so there is nothing to send when the pause ends: drop it.
             _LOGGER.info("Alerts paused, not sent: %s - %s", title, messages.get(kind, ""))
+            return
+        if self._event_flood():
             return
         critical = tracker.is_critical(event["ieee"])
         message = messages.get(kind, event.get("detail") or "")
@@ -1944,6 +1973,7 @@ PAGE_CSP = _page_csp()
 UI_PASSWORD = os.environ.get("UI_PASSWORD") or ""
 sessions = standalone.Sessions()
 login_throttle = standalone.LoginThrottle()
+TRUSTED_PROXIES = standalone.trusted_proxies(os.environ.get("TRUSTED_PROXIES"))
 # The sign-in page has no script at all; its form may only post back to this app.
 LOGIN_CSP = (
     "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; "
@@ -2498,6 +2528,49 @@ def _post_import(body: dict, ieee: str) -> tuple[int, dict]:
     return 200, tracker.import_history()
 
 
+class BoundedServer(ThreadingHTTPServer):
+    """One thread per connection, but not without end: a caller that opens connections and sends
+    nothing (or a byte a minute) would otherwise hold a thread each until memory runs out."""
+
+    # Supervisor's ingress proxy and a reverse proxy bring every browser in from one address.
+    MAX_PER_ADDRESS = 64
+    MAX_TOTAL = 256
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self._open: dict[str, int] = {}
+        self._open_lock = threading.Lock()
+
+    def process_request(self, request, client_address) -> None:
+        peer = client_address[0]
+        with self._open_lock:
+            full = self._open.get(peer, 0) >= self.MAX_PER_ADDRESS or sum(self._open.values()) >= self.MAX_TOTAL
+            if not full:
+                self._open[peer] = self._open.get(peer, 0) + 1
+        if full:
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self._closed(peer)
+            raise
+
+    def process_request_thread(self, request, client_address) -> None:
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._closed(client_address[0])
+
+    def _closed(self, peer: str) -> None:
+        with self._open_lock:
+            left = self._open.get(peer, 0) - 1
+            if left > 0:
+                self._open[peer] = left
+            else:
+                self._open.pop(peer, None)
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = f"Z2MTracker/{VERSION}"
     # A client that connects and then sends nothing (or half a request) must not hold a thread forever.
@@ -2544,7 +2617,7 @@ class Handler(BaseHTTPRequestHandler):
         if site in ("cross-site", "same-site"):
             self.send_error(403)
             return
-        keys = standalone.throttle_keys(client, self.headers.get("X-Forwarded-For"))
+        keys = standalone.throttle_keys(client, self.headers.get("X-Forwarded-For"), TRUSTED_PROXIES)
         if any(login_throttle.blocked(key, tries) for key, tries in keys):
             self._login_page(429, "Too many wrong passwords. Wait 15 minutes, then try again.")
             return
@@ -2897,7 +2970,7 @@ def main() -> None:
     if stack == "z2m" and not tracker.data.get("imported"):
         threading.Thread(target=first_import, name="first-import", daemon=True).start()
 
-    server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+    server = BoundedServer(("0.0.0.0", PORT), Handler)
     server.daemon_threads = True
     metrics_server = start_metrics_server()
 

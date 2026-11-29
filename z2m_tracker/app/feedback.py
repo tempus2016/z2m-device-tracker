@@ -38,8 +38,14 @@ KINDS = {
 _IEEE = re.compile(r"\b0x[0-9a-fA-F]{16}\b")
 # Bounded (RFC 5321 lengths) so a long run of "+" or "." can't make the match slow.
 _EMAIL = re.compile(r"[\w.+-]{1,64}@[\w-]{1,63}\.[\w.-]{1,190}")
-_SECRET = re.compile(r"(token|access_token|api_key|password|authSig)([=:]\s*)([^&\s\"',]+)", re.IGNORECASE)
-_BEARER = re.compile(r"\bBearer\s+[\w.-]+")
+# The key may be quoted, as in pasted JSON or YAML: {"password": "x"} and mqtt_password: 'x' are both caught.
+_SECRET = re.compile(
+    r"""(token|api_key|password|passwd|secret|authSig|network_key)(["']?\s{0,4}[=:]\s{0,4}["']?)([^&\s"',}\]]+)""",
+    re.IGNORECASE,
+)
+_BEARER = re.compile(r"\b(Bearer|Basic)\s+[\w.+/=-]+")
+# "user:password@" inside an address.
+_URL_LOGIN = re.compile(r"(?i)\b([a-z][a-z0-9+.-]{0,20}://)[^\s/@:]{1,100}:[^\s/@]{1,200}@")
 # Phones and people are usually named after someone ("notify.mobile_app_sams_iphone").
 _PERSONAL = re.compile(r"\b(mobile_app|person|device_tracker)([._])[\w-]+", re.IGNORECASE)
 
@@ -71,8 +77,9 @@ class LogBuffer(logging.Handler):
 def redact(text: str, names: list[str] | None = None) -> str:
     """Take device names and anything personal or secret out of text that will be public."""
     out = str(text or "")
+    out = _URL_LOGIN.sub(lambda m: f"{m.group(1)}[hidden]@", out)
     out = _SECRET.sub(lambda m: f"{m.group(1)}{m.group(2)}[hidden]", out)
-    out = _BEARER.sub("Bearer [hidden]", out)
+    out = _BEARER.sub(lambda m: f"{m.group(1)} [hidden]", out)
     out = _EMAIL.sub("[email]", out)
     out = _PERSONAL.sub(lambda m: f"{m.group(1)}{m.group(2)}[hidden]", out)
     out = _IEEE.sub("[ieee]", out)

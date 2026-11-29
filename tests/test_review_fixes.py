@@ -264,17 +264,19 @@ def test_request_keeps_waiting_while_asked_to(tracker):
 
 
 def test_login_throttle_counts_the_visitor_behind_a_proxy():
-    from standalone import LOGIN_TRIES, LoginThrottle, throttle_keys
+    from standalone import LOGIN_TRIES, LOGIN_TRIES_TOTAL, LoginThrottle, throttle_keys
 
-    assert throttle_keys("8.8.4.4", None) == [("8.8.4.4", LOGIN_TRIES)]
+    everyone = ("*", LOGIN_TRIES_TOTAL)
+    assert throttle_keys("8.8.4.4", None) == [("8.8.4.4", LOGIN_TRIES), everyone]
     # A caller on a public address can't choose what it is counted as.
-    assert throttle_keys("8.8.4.4", "10.0.0.1") == [("8.8.4.4", LOGIN_TRIES)]
+    assert throttle_keys("8.8.4.4", "10.0.0.1") == [("8.8.4.4", LOGIN_TRIES), everyone]
     # The proxy's own entry is the last one; what the visitor sent before it is ignored.
     assert throttle_keys("172.18.0.2", "1.1.1.1, 198.51.100.7") == [
         ("172.18.0.2>198.51.100.7", LOGIN_TRIES),
         ("172.18.0.2>*", LOGIN_TRIES * 10),
+        everyone,
     ]
-    assert throttle_keys("172.18.0.2", "not an address") == [("172.18.0.2", LOGIN_TRIES)]
+    assert throttle_keys("172.18.0.2", "not an address") == [("172.18.0.2", LOGIN_TRIES), everyone]
     throttle = LoginThrottle(lambda: 1000.0)
 
     def miss(forwarded):

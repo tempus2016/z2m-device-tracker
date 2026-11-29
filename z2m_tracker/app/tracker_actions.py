@@ -27,6 +27,7 @@ from tracker_base import (
     _loads,
     _now,
     _permit_opening,
+    _text,
     _z2m_version,
     friendly_z2m_error,
 )
@@ -199,7 +200,7 @@ class ActionsMixin:
         transaction = str(payload.get("transaction") or "") if isinstance(payload, dict) else ""
         if transaction in self._pending or transaction.startswith("z2mt-") or not _permit_opening(payload):
             return
-        device = payload.get("device") if isinstance(payload, dict) else None
+        device = _text(payload.get("device")) if isinstance(payload, dict) else None
         self._permit_hint[base_topic] = {"origin": "mqtt", "at": time.time(), "device": device}
 
     def _permit_opened(self, base_topic: str, known_closed: bool) -> None:

@@ -60,6 +60,8 @@ TAGS = POSITIVE_TAGS + NEGATIVE_TAGS
 MIN_REPORTS = 5
 RECOMMEND_SHARE = 0.7
 AVOID_SHARE = 0.4
+# Avoid raises a health issue on every install with that model, so it takes more than two people.
+AVOID_MIN = 3
 # Best firmware: the version with the highest recommend share among versions with this many reports.
 MIN_FIRMWARE_REPORTS = 3
 MAX_COMMENTS = 3
@@ -222,7 +224,7 @@ def verdict_of(counts: dict[str, int]) -> str | None:
         return None
     if counts.get("recommend", 0) / total >= RECOMMEND_SHARE:
         return "recommended"
-    if counts.get("avoid", 0) / total >= AVOID_SHARE:
+    if counts.get("avoid", 0) >= AVOID_MIN and counts.get("avoid", 0) / total >= AVOID_SHARE:
         return "avoid"
     return "mixed"
 
@@ -309,12 +311,27 @@ def ratings_file(models: dict[str, dict], updated: str) -> dict[str, Any]:
 # ------------------------------------------------------------------ app side
 
 
+def _count(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _valid_entry(entry: Any) -> bool:
+    """A model's entry has the parts the app does sums with, as numbers."""
+    return (
+        isinstance(entry, dict)
+        and _count(entry.get("reports"))
+        and isinstance(entry.get("counts"), dict)
+        and all(_count(v) for v in entry["counts"].values())
+        and (entry.get("verdict") is None or isinstance(entry.get("verdict"), str))
+    )
+
+
 def _valid_file(data: Any) -> bool:
     return (
         isinstance(data, dict)
         and data.get("schema") == SCHEMA
         and isinstance(data.get("models"), dict)
-        and all(isinstance(v, dict) for v in data["models"].values())
+        and all(_valid_entry(v) for v in data["models"].values())
     )
 
 
