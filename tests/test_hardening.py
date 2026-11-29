@@ -286,3 +286,13 @@ def test_the_battery_library_takes_upstream_as_plain_text():
         ]
     }
     assert battery_script.convert(upstream)["devices"] == [["FakeCo", "M" * 120, "", "CR2032", 2]]
+
+
+def test_log_lines_in_a_report_lose_addresses_and_host_names():
+    line = "MQTT: Nothing is accepting connections at 203.0.113.9:1883 (broker.my-house.example)"
+    out = feedback.redact(line, None, ["broker.my-house.example"])
+    assert out == "MQTT: Nothing is accepting connections at [address]:1883 ([host])"
+    # What the user typed keeps its numbers: four of them with dots are as likely a firmware version.
+    assert feedback.redact("Firmware 1.0.1.2 drops off") == "Firmware 1.0.1.2 drops off"
+    report = feedback.build("bug", {"title": "t", "what_happened": "on 1.0.1.2"}, {}, [line], [], hosts=[])
+    assert "203.0.113.9" not in report["markdown"] and "1.0.1.2" in report["markdown"]

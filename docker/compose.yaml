@@ -5,6 +5,9 @@ services:
     image: ghcr.io/tempus2016/z2m-device-tracker:latest
     container_name: z2m-tracker
     restart: unless-stopped
+    # Optional: run as your own user instead of root. The ./data folder must belong to that user
+    # (for an existing install: sudo chown -R 1000:1000 ./data).
+    # user: "1000:1000"
     ports:
       # Plain HTTP: keep it on your home network. Behind a reverse proxy with HTTPS on this host,
       # use "127.0.0.1:8099:8099" so only the proxy reaches it.

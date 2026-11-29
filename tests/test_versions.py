@@ -47,11 +47,27 @@ def test_version_matches_config(name: str) -> None:
 
 
 def _pins(path: str) -> list[str]:
-    return sorted(re.findall(r"[A-Za-z0-9_.-]+==[0-9][^\s\\]*", (ROOT / path).read_text(encoding="utf-8")))
+    text = (ROOT / path).read_text(encoding="utf-8")
+    return sorted({pin.lower() for pin in re.findall(r"[A-Za-z0-9_.-]+==[0-9][^\s\\]*", text)})
 
 
-def test_standalone_image_packages_match_the_app():
-    """The plain-Docker image installs the same Python packages as the app image."""
-    app = _pins("z2m_tracker/Dockerfile")
-    assert app, "no pinned packages found in z2m_tracker/Dockerfile"
-    assert _pins("docker/Dockerfile") == app
+def test_both_images_install_the_hashed_requirements():
+    """One list of Python packages for the app image and the plain-Docker image, each with hashes."""
+    requirements = (ROOT / "z2m_tracker/requirements.txt").read_text(encoding="utf-8")
+    entries = [e for e in re.split(r"\n(?=\S)", requirements) if not e.startswith("#") and e.strip()]
+    assert len(entries) == 3 and all("==" in e and "--hash=sha256:" in e for e in entries)
+    for dockerfile in ("z2m_tracker/Dockerfile", "docker/Dockerfile"):
+        text = (ROOT / dockerfile).read_text(encoding="utf-8")
+        assert "--require-hashes -r /tmp/requirements.txt" in text, dockerfile
+        assert not _pins(dockerfile), f"{dockerfile} names a package itself"
+
+
+@pytest.mark.parametrize("path", [".github/workflows/lint.yml", "CONTRIBUTING.md"])
+def test_test_instructions_use_the_shipped_versions(path: str) -> None:
+    assert _pins(path) == _pins("z2m_tracker/requirements.txt")
+
+
+def test_the_apparmor_profile_is_named_after_the_app():
+    config = yaml.safe_load((ROOT / "z2m_tracker/config.yaml").read_text(encoding="utf-8"))
+    profile = (ROOT / "z2m_tracker/apparmor.txt").read_text(encoding="utf-8")
+    assert f"profile {config['slug']} flags=" in profile

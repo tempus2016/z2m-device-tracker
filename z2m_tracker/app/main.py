@@ -1521,6 +1521,12 @@ def feedback_names() -> list[str]:
         return [str(r.get("friendly_name") or "") for r in tracker.data["devices"].values() if r.get("friendly_name")]
 
 
+def feedback_hosts() -> list[str]:
+    """The broker's and Home Assistant's host names when they are the user's own, to keep out of a report."""
+    hosts = {MQTT_HOST, urlsplit(HA_URL).hostname or ""}
+    return sorted(hosts - {"", "localhost", "core-mosquitto", "homeassistant", "supervisor"})
+
+
 def feedback_report(body: dict) -> dict:
     env = feedback_environment()
     env["language"] = str(body.get("language") or "")[:20]
@@ -1533,6 +1539,7 @@ def feedback_report(body: dict) -> dict:
         feedback_names(),
         include_setup=body.get("setup") is not False,
         include_logs=body.get("logs") is not False,
+        hosts=feedback_hosts(),
     )
 
 

@@ -1,0 +1,35 @@
+#include <tunables/global>
+
+profile z2m_tracker flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  # MQTT broker, Supervisor and Home Assistant, and the daily community ratings download.
+  network inet,
+  network inet6,
+  network unix,
+  signal (send,receive) set=(kill,term,int,hup,cont),
+
+  # s6-overlay, bashio and run.sh, which start the app.
+  /init ix,
+  /bin/** ix,
+  /usr/bin/** ix,
+  /usr/local/bin/** ix,
+  /run/{s6,s6-rc*,service}/** ix,
+  /package/** ix,
+  /command/** ix,
+  /etc/services.d/** rwix,
+  /etc/cont-init.d/** rwix,
+  /etc/cont-finish.d/** rwix,
+  /usr/lib/bashio/** ix,
+  /run.sh rix,
+  /run/{,**} rwk,
+  /tmp/{,**} rwk,
+  /dev/tty rw,
+
+  # Everything in the image and the mapped Home Assistant config folder may be read, never written.
+  /** r,
+  /usr/local/lib/** mr,
+
+  # The app's own data: history, settings, coordinator backup copies.
+  /data/{,**} rwk,
+}

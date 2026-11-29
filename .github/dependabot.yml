@@ -18,5 +18,27 @@ updates:
         patterns:
           - 'github/codeql-action*'
 
-  # The app's Python packages are pinned in z2m_tracker/Dockerfile and its base image in
-  # z2m_tracker/build.yaml. Dependabot cannot read either, so those are bumped by hand.
+  # The Python packages of both images, with their hashes. After a bump, change the same versions
+  # in lint.yml and CONTRIBUTING.md (tests/test_versions.py fails until they agree).
+  - package-ecosystem: 'pip'
+    directory: '/z2m_tracker'
+    schedule:
+      interval: 'weekly'
+    labels:
+      - dependencies
+    cooldown:
+      default-days: 7
+
+  # The plain-Docker image's base, pinned by digest in docker/Dockerfile.
+  - package-ecosystem: 'docker'
+    directory: '/docker'
+    schedule:
+      interval: 'weekly'
+    labels:
+      - dependencies
+    cooldown:
+      default-days: 7
+
+  # The app image's base is set in z2m_tracker/build.yaml, which Dependabot cannot read: bumped by
+  # hand. It is not pinned by digest, because Supervisor builds the image on each user's machine
+  # and a stale digest would hold back the base image's own security fixes.

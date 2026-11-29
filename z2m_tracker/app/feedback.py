@@ -46,6 +46,8 @@ _SECRET = re.compile(
 _BEARER = re.compile(r"\b(Bearer|Basic)\s+[\w.+/=-]+")
 # "user:password@" inside an address.
 _URL_LOGIN = re.compile(r"(?i)\b([a-z][a-z0-9+.-]{0,20}://)[^\s/@:]{1,100}:[^\s/@]{1,200}@")
+# In log lines only: the broker's or Home Assistant's address. A public one points at the house.
+_IPV4 = re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])")
 # Phones and people are usually named after someone ("notify.mobile_app_sams_iphone").
 _PERSONAL = re.compile(r"\b(mobile_app|person|device_tracker)([._])[\w-]+", re.IGNORECASE)
 
@@ -74,9 +76,17 @@ class LogBuffer(logging.Handler):
             return list(self.lines)
 
 
-def redact(text: str, names: list[str] | None = None) -> str:
-    """Take device names and anything personal or secret out of text that will be public."""
+def redact(text: str, names: list[str] | None = None, hosts: list[str] | None = None) -> str:
+    """Take device names and anything personal or secret out of text that will be public.
+
+    hosts is for log lines: those host names, and any IPv4 address, are taken out too. It is left
+    out for what the user typed, where four numbers with dots are as likely a firmware version.
+    """
     out = str(text or "")
+    if hosts is not None:
+        for host in sorted({h.strip() for h in hosts if len(str(h or "").strip()) >= 3}, key=len, reverse=True):
+            out = re.sub(rf"(?<![\w.-]){re.escape(host)}(?![\w-])", "[host]", out, flags=re.IGNORECASE)
+        out = _IPV4.sub("[address]", out)
     out = _URL_LOGIN.sub(lambda m: f"{m.group(1)}[hidden]@", out)
     out = _SECRET.sub(lambda m: f"{m.group(1)}{m.group(2)}[hidden]", out)
     out = _BEARER.sub(lambda m: f"{m.group(1)} [hidden]", out)
@@ -139,6 +149,7 @@ def build(
     names: list[str],
     include_setup: bool = True,
     include_logs: bool = True,
+    hosts: list[str] | None = None,
 ) -> dict:
     """The issues/new link for one report, plus what had to give to keep it short enough.
 
@@ -155,7 +166,7 @@ def build(
     }
     missing = [key for key in required if not text[key]]
     setup = "\n".join(setup_lines(env)) if include_setup else ""
-    log_lines = [redact(line, names) for line in logs] if include_logs and kind == "bug" else []
+    log_lines = [redact(line, names, hosts or []) for line in logs] if include_logs and kind == "bug" else []
 
     fields: dict[str, str] = {}
     if kind == "bug":

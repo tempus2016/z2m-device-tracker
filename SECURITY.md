@@ -24,6 +24,9 @@ The app runs as a Home Assistant app (add-on) with the access its `config.yaml` 
   Nothing in that folder is written, no request can name a file to read, and none of it is
   sent anywhere.
 
+The app runs under its own AppArmor profile (`z2m_tracker/apparmor.txt`): it can read its image and
+that folder, and write only its `/data` folder and temporary files.
+
 Its history, metrics and scans are stored in the app's own `/data` folder, which Home
 Assistant includes in backups.
 
