@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.7.1
+
+A security release. Nothing changes in how the app looks or works, but it is stricter about what it accepts from the broker, what it writes to disk and what it sends on. The guide has also moved to its own website.
+
+### Fixed
+- **Response headers can't be split.** A line break in a value taken from a request is removed before it goes into a response header, in the app, the standalone image's redirect and the coordinator backup download.
+- **Broker input is capped and checked.** The app stores at most 5000 devices, 500 groups and 60 new devices an hour per network from join events, and sends at most 20 join or leave notifications in ten minutes. Update versions, network map links, group members and imported or restored records are checked before they are stored.
+- **Notifications escape Markdown** for every notify service except the phone app, so a device name can't change how a notification looks.
+- **The access token is never sent on to a redirect.**
+- **Diagnostics hide more settings**: the escalation service, the broker host and user, and the battery shop link.
+- **Bug-report logs leave out IPv4 addresses** and the broker's and Home Assistant's host names.
+
+### Changed
+- **The app has its own AppArmor profile**, which allows writes only in its own data folder. Home Assistant loads it when the app is installed or updated.
+- **Files are written readable only by the app** (umask 077). Coordinator backup copies are 0600.
+- **Python 3.15** in the app and the standalone Docker image. The Python packages are pinned by hash and the standalone base image by digest.
+- **PyYAML 6.0.4**, which fixes a slow-down from crafted merge keys.
+- **The standalone image has connection limits** and one shared sign-in limit. Behind a reverse proxy, set `TRUSTED_PROXIES` to the proxy's address so wrong-password limits count each visitor separately.
+- **Community ratings are stricter.** A model needs 3 Avoid reports before it shows as Avoid, and reports from GitHub accounts younger than 30 days wait.
+- **The guide is now a website**: https://tempus2016.github.io/z2m-device-tracker/. The sidebar menu's Guide link goes there, and a ratings page lists every rated model with a link to its Zigbee2MQTT page and a device type filter. The wiki is no longer updated.
+
 ## 2.7.0
 
 Removed devices are easy to clear out, and the integration is ready for Home Assistant 2026.12 and the device registry changes that follow it.
