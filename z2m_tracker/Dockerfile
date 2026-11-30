@@ -1,4 +1,4 @@
-ARG BUILD_FROM=ghcr.io/home-assistant/amd64-base-python:3.13-alpine3.23
+ARG BUILD_FROM=ghcr.io/home-assistant/amd64-base-python:3.15-alpine3.23
 FROM ${BUILD_FROM}
 
 COPY requirements.txt /tmp/requirements.txt
