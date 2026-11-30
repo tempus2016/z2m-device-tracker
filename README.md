@@ -33,7 +33,7 @@ Ever had a device show up as `0x30eb5affff5cf5ca` and had no idea what it used t
 
 > [!IMPORTANT]
 > **New in 2.0: rate your Zigbee devices and help everyone choose better ones.**
-> Open a device in the sidebar, go to its **Community** tab and press **Share your experience**. Pick Recommend, It's OK or Avoid, add tags or a comment, and choose whether to attach the uptime, drop-outs, link quality and battery life the tracker measured. The tracker fills in a GitHub issue form for you. Nothing is posted until you press **Create** on GitHub, and no names, areas or addresses are ever included. **Upkeep → Community** lists the models on your network that nobody has rated yet. Every report makes the ratings more useful for the next person buying a sensor. You can also [rate a device on GitHub](https://github.com/tempus2016/z2m-device-tracker/issues/new?template=device_rating.yml) directly.
+> Open a device in the sidebar, go to its **Community** tab and press **Share your experience**. Pick Recommend, It's OK or Avoid, add tags or a comment, and choose whether to attach the uptime, drop-outs, link quality and battery life the tracker measured. The tracker fills in a GitHub issue form for you. Nothing is posted until you press **Create** on GitHub, and no names, areas or addresses are ever included. **Upkeep → Community** lists the models on your network that nobody has rated yet. Every report makes the ratings more useful for the next person buying a sensor. You can also [rate a device on GitHub](https://github.com/tempus2016/z2m-device-tracker/issues/new?template=device_rating.yml) directly, and see every rating so far on the [device ratings page](https://tempus2016.github.io/z2m-device-tracker/ratings.html).
 
 ## Two parts, installed in two places
 
@@ -107,7 +107,7 @@ Z2M Device Tracker comes in two parts, and they install from different places in
   </tr>
 </table>
 
-The screenshots use made-up demo devices. More are in the [wiki](https://github.com/tempus2016/z2m-device-tracker/wiki).
+The screenshots use made-up demo devices. More are in the [guide](https://tempus2016.github.io/z2m-device-tracker/).
 
 ## Step 1: install the app
 

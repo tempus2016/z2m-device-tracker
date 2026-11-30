@@ -45,7 +45,8 @@ The second, optional part is the Z2M Device Tracker integration. It installs fro
 
 ## Help
 
-- [Wiki](https://github.com/tempus2016/z2m-device-tracker/wiki): every tab, check and setting explained.
+- [Guide](https://tempus2016.github.io/z2m-device-tracker/): every tab, check and setting explained.
+- [Device ratings](https://tempus2016.github.io/z2m-device-tracker/ratings.html): Zigbee models other users recommend, and ones to avoid.
 - [Issues](https://github.com/tempus2016/z2m-device-tracker/issues): bugs and ideas.
 
 The screenshots use made-up demo devices.

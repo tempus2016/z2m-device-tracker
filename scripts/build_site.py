@@ -1,0 +1,489 @@
+"""Build the GitHub Pages site: the guide from docs/guide/*.md and the device ratings page.
+
+Usage:
+    python scripts/build_site.py [OUTPUT_DIR]    default: _site
+
+The guide is plain Markdown so it reads on GitHub too; links between pages use `Page.md`
+and images use `../images/name.png`. The ratings page is built from
+z2m_tracker/app/community_ratings.json with the thresholds in community.py, so the site
+and the app always agree on what a verdict is. Standard library only, no build step.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import re
+import shutil
+import sys
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "z2m_tracker" / "app"))
+
+import community  # noqa: E402 - needs the path above
+
+GUIDE = ROOT / "docs" / "guide"
+IMAGES = ROOT / "docs" / "images"
+ASSETS = ROOT / "site"
+FONTS = ROOT / "z2m_tracker" / "app" / "www" / "fonts"
+RATINGS = ROOT / "z2m_tracker" / "app" / "community_ratings.json"
+I18N = ROOT / "z2m_tracker" / "app" / "www" / "i18n" / "en.json"
+
+SITE_URL = "https://tempus2016.github.io/z2m-device-tracker/"
+REPO_URL = "https://github.com/tempus2016/z2m-device-tracker"
+RATE_URL = f"{REPO_URL}/issues/new?template=device_rating.yml"
+TITLE = "Z2M Device Tracker"
+RATINGS_TITLE = "Device ratings"
+
+
+# ------------------------------------------------------------------ Markdown
+
+
+def slug(page: str) -> str:
+    """The output file for a guide page: Home is the front page, the rest lower-case."""
+    return "index.html" if page == "Home" else page.lower() + ".html"
+
+
+def anchor(text: str) -> str:
+    """GitHub's heading anchor: lower-case, punctuation dropped, spaces to hyphens."""
+    text = re.sub(r"<[^>]+>", "", text).strip().lower()
+    text = re.sub(r"[^\w\- ]", "", text)
+    return text.replace(" ", "-")
+
+
+def _href(target: str) -> str:
+    if target.startswith(SITE_URL):
+        return target[len(SITE_URL) :] or "index.html"
+    if target.startswith("../images/"):
+        return "images/" + target[len("../images/") :]
+    page = re.match(r"^([A-Za-z0-9-]+)\.md(#.*)?$", target)
+    if page:
+        return slug(page.group(1)) + (page.group(2) or "")
+    return target
+
+
+def _emphasis(text: str) -> str:
+    text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
+    text = re.sub(r"(?<![\w*])\*([^*\s][^*]*?)\*(?![\w*])", r"<em>\1</em>", text)
+    return re.sub(r"(?<![\w/])_([^_\s][^_]*?)_(?!\w)", r"<em>\1</em>", text)
+
+
+def inline(text: str) -> str:
+    """Inline Markdown to HTML. Code spans, images and link targets are set aside first, so
+    emphasis never changes what's inside them."""
+    held: list[str] = []
+
+    def hold(markup: str) -> str:
+        held.append(markup)
+        return f"\x00{len(held) - 1}\x00"
+
+    def image(m: re.Match) -> str:
+        return hold(f'<img src="{html.escape(_href(m.group(2)))}" alt="{m.group(1)}" loading="lazy">')
+
+    def link(m: re.Match) -> str:
+        href = _href(html.unescape(m.group(2)))
+        extra = ' rel="noopener"' if href.startswith("http") else ""
+        return hold(f'<a href="{html.escape(href)}"{extra}>') + m.group(1) + hold("</a>")
+
+    text = re.sub(r"`([^`]+)`", lambda m: hold(f"<code>{html.escape(m.group(1))}</code>"), text)
+    text = html.escape(text, quote=False)
+    text = re.sub(r"!\[([^\]]*)\]\(([^)\s]+)\)", image, text)
+    text = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link, text)
+    text = _emphasis(text)
+    while "\x00" in text:
+        text = re.sub(r"\x00(\d+)\x00", lambda m: held[int(m.group(1))], text)
+    return text
+
+
+def _table(rows: list[str]) -> str:
+    def cells(row: str) -> list[str]:
+        row = row.strip()
+        row = row[1:] if row.startswith("|") else row
+        row = row[:-1] if row.endswith("|") else row
+        return [c.strip() for c in re.split(r"(?<!\\)\|", row)]
+
+    head, body = cells(rows[0]), [cells(r) for r in rows[2:]]
+    parts = ['<div class="table"><table><thead><tr>']
+    parts += [f"<th>{inline(c)}</th>" for c in head]
+    parts.append("</tr></thead><tbody>")
+    for row in body:
+        parts.append("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in row) + "</tr>")
+    parts.append("</tbody></table></div>")
+    return "".join(parts)
+
+
+def markdown(text: str) -> tuple[str, str, list[tuple[str, str]]]:
+    """The page title, its HTML and its (anchor, heading) list for the contents."""
+    lines = text.replace("\r\n", "\n").split("\n")
+    out: list[str] = []
+    title = ""
+    toc: list[tuple[str, str]] = []
+    para: list[str] = []
+    i = 0
+
+    def flush() -> None:
+        if para:
+            out.append(f"<p>{inline(' '.join(para))}</p>")
+            para.clear()
+
+    while i < len(lines):
+        line = lines[i]
+        stripped = line.strip()
+        if not stripped:
+            flush()
+            i += 1
+            continue
+        if stripped.startswith("```"):
+            flush()
+            lang = stripped[3:].strip()
+            code: list[str] = []
+            i += 1
+            while i < len(lines) and not lines[i].strip().startswith("```"):
+                code.append(lines[i])
+                i += 1
+            cls = f' class="language-{html.escape(lang)}"' if lang else ""
+            out.append(f"<pre><code{cls}>{html.escape(chr(10).join(code))}</code></pre>")
+            i += 1
+            continue
+        heading = re.match(r"^(#{1,6})\s+(.*)$", stripped)
+        if heading:
+            flush()
+            level, content = len(heading.group(1)), heading.group(2).strip()
+            if level == 1 and not title:
+                title = re.sub(r"[*`]", "", content)
+                out.append(f"<h1>{inline(content)}</h1>")
+            else:
+                ident = anchor(content)
+                if level == 2:
+                    toc.append((ident, re.sub(r"[*`]", "", content)))
+                out.append(f'<h{level} id="{ident}"><a class="anchor" href="#{ident}">{inline(content)}</a></h{level}>')
+            i += 1
+            continue
+        if stripped.startswith("<"):
+            # Raw HTML block from the wiki (a centred screenshot). Our own files, so trusted.
+            flush()
+            out.append(stripped)
+            i += 1
+            continue
+        if stripped.startswith("|") and i + 1 < len(lines) and re.match(r"^\|?\s*:?-{3,}", lines[i + 1].strip()):
+            flush()
+            rows = []
+            while i < len(lines) and lines[i].strip().startswith("|"):
+                rows.append(lines[i])
+                i += 1
+            out.append(_table(rows))
+            continue
+        if stripped.startswith(">"):
+            flush()
+            quote = []
+            while i < len(lines) and lines[i].strip().startswith(">"):
+                quote.append(lines[i].strip()[1:].strip())
+                i += 1
+            out.append(f"<blockquote><p>{inline(' '.join(quote))}</p></blockquote>")
+            continue
+        item = re.match(r"^([-*]|\d+\.)\s+(.*)$", stripped)
+        if item:
+            flush()
+            tag = "ol" if item.group(1)[0].isdigit() else "ul"
+            items: list[str] = []
+            while i < len(lines):
+                m = re.match(r"^([-*]|\d+\.)\s+(.*)$", lines[i].strip())
+                if m and (m.group(1)[0].isdigit()) == (tag == "ol"):
+                    items.append(m.group(2))
+                elif lines[i].startswith(("  ", "\t")) and lines[i].strip() and items:
+                    items[-1] += " " + lines[i].strip()
+                else:
+                    break
+                i += 1
+            out.append(f"<{tag}>" + "".join(f"<li>{inline(t)}</li>" for t in items) + f"</{tag}>")
+            continue
+        if stripped in ("---", "***"):
+            flush()
+            out.append("<hr>")
+            i += 1
+            continue
+        para.append(stripped)
+        i += 1
+    flush()
+    return title, "\n".join(out), toc
+
+
+# ------------------------------------------------------------------ layout
+
+
+def sidebar() -> list[tuple[str, list[tuple[str, str]]]]:
+    """Navigation groups from docs/guide/_Sidebar.md, with the ratings page under Using it."""
+    groups: list[tuple[str, list[tuple[str, str]]]] = []
+    for line in (GUIDE / "_Sidebar.md").read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        group = re.match(r"^\*\*(.+)\*\*$", line)
+        link = re.match(r"^- \[([^\]]+)\]\(([^)]+)\)$", line)
+        if group:
+            groups.append((group.group(1), []))
+        elif link and groups:
+            groups[-1][1].append((link.group(1), _href(link.group(2))))
+    return groups
+
+
+def page(title: str, body: str, current: str, nav: list, toc: list | None = None, description: str = "") -> str:
+    side = []
+    for name, links in nav:
+        side.append(f'<p class="nav-group">{html.escape(name)}</p><ul>')
+        for label, href in links:
+            here = ' aria-current="page"' if href == current else ""
+            side.append(f'<li><a href="{html.escape(href)}"{here}>{html.escape(label)}</a></li>')
+        side.append("</ul>")
+    contents = ""
+    if toc and len(toc) > 2:
+        contents = (
+            '<nav class="toc" aria-label="On this page"><p class="nav-group">On this page</p><ul>'
+            + "".join(f'<li><a href="#{a}">{html.escape(t)}</a></li>' for a, t in toc)
+            + "</ul></nav>"
+        )
+    full_title = TITLE if title == TITLE else f"{title} · {TITLE}"
+    ratings_here = ' aria-current="page"' if current == "ratings.html" else ""
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(full_title)}</title>
+<meta name="description" content="{html.escape(description or "History, health checks and alerts for every Zigbee device.")}">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="side">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+  </button>
+  <a class="brand" href="index.html"><img src="icon.png" alt="" width="28" height="28">{TITLE}</a>
+  <nav class="top-links">
+    <a href="ratings.html"{ratings_here}>{RATINGS_TITLE}</a>
+    <a class="github" href="{REPO_URL}" rel="noopener">GitHub</a>
+  </nav>
+</header>
+<div class="layout">
+  <aside class="side" id="side"><nav aria-label="Guide">{"".join(side)}</nav></aside>
+  <main class="content">
+{body}
+  </main>
+  {contents}
+</div>
+<footer class="foot">
+  <a href="{REPO_URL}" rel="noopener">{TITLE} on GitHub</a> ·
+  <a href="{REPO_URL}/issues/new/choose" rel="noopener">Report a problem</a> ·
+  <a href="{REPO_URL}/edit/main/docs/guide" rel="noopener">Improve this guide</a>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>
+"""
+
+
+# ------------------------------------------------------------------ ratings
+
+
+def tag_labels() -> dict[str, str]:
+    strings = json.loads(I18N.read_text(encoding="utf-8"))
+    return {t: strings.get(f"community.tag.{t}", t.replace("_", " ").capitalize()) for t in community.TAGS}
+
+
+def _num(value, unit: str = "", digits: int = 1) -> str:
+    if value is None:
+        return "–"
+    text = f"{value:.{digits}f}".rstrip("0").rstrip(".") if isinstance(value, float) else str(value)
+    return text + unit
+
+
+def _date(value: str | None) -> str:
+    if not value:
+        return ""
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).strftime("%-d %b %Y")
+    except ValueError:
+        return html.escape(value)
+
+
+VERDICT_LABEL = {"recommend": "Recommend", "ok": "It's OK", "avoid": "Avoid"}
+VERDICT_TITLE = {"recommended": "Recommended", "mixed": "Mixed", "avoid": "Avoid"}
+
+
+def _comment_meta(comment: dict) -> str:
+    parts = [VERDICT_LABEL.get(comment.get("verdict"), "")]
+    if comment.get("firmware"):
+        parts.append("firmware " + html.escape(str(comment["firmware"])))
+    if comment.get("date"):
+        parts.append(_date(comment["date"]))
+    return " · ".join(p for p in parts if p)
+
+
+def model_card(key: str, m: dict, labels: dict[str, str]) -> str:
+    counts = m.get("counts") or {}
+    total = sum(counts.values()) or 1
+    vendor, model = str(m.get("vendor") or ""), str(m.get("model") or "")
+    verdict = m.get("verdict")
+    badge = (
+        f'<span class="badge {verdict}">{VERDICT_TITLE.get(verdict, verdict)}</span>'
+        if verdict
+        else '<span class="badge early">Early</span>'
+    )
+    bar = "".join(
+        f'<span class="seg {v}" style="width:{counts.get(v, 0) / total * 100:.1f}%"></span>' for v in community.VERDICTS
+    )
+    votes = " · ".join(f"{counts.get(v, 0)} {VERDICT_LABEL[v].lower()}" for v in community.VERDICTS if counts.get(v))
+    tags = sorted(
+        (m.get("tags") or {}).items(),
+        key=lambda kv: (-kv[1], community.TAGS.index(kv[0]) if kv[0] in community.TAGS else 99),
+    )
+    chips = "".join(
+        f'<span class="chip {"good" if t in community.POSITIVE_TAGS else "bad"}">{html.escape(labels.get(t, t))}'
+        f"{f' <b>{n}</b>' if n > 1 else ''}</span>"
+        for t, n in tags
+        if t in labels
+    )
+    stats = m.get("stats") or {}
+    facts = []
+    if stats.get("samples"):
+        facts += [
+            ("Uptime", _num(stats.get("uptime"), "%", 2)),
+            ("Drop-outs a month", _num(stats.get("dropouts_per_month"))),
+            ("Median link quality", _num(stats.get("lqi"), "", 0)),
+            ("Battery life", _num(stats.get("battery_months"), " months")),
+        ]
+    if m.get("best_firmware"):
+        facts.append(("Best firmware", html.escape(str(m["best_firmware"]))))
+    if m.get("adapters"):
+        facts.append(("Adapters", html.escape(", ".join(map(str, m["adapters"])))))
+    stats_html = ""
+    if facts:
+        note = f' <span class="muted">from {stats["samples"]} with stats</span>' if stats.get("samples") else ""
+        measured = f'<p class="facts-note">Measured by the tracker,{note}</p>' if note else ""
+        stats_html = (
+            '<dl class="facts">'
+            + "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in facts)
+            + "</dl>"
+            + measured
+        )
+    comments = ""
+    if m.get("comments"):
+        quotes = "".join(
+            f'<blockquote class="quote {html.escape(str(c.get("verdict") or ""))}"><p>{html.escape(str(c.get("text") or ""))}</p>'
+            f"<footer>{_comment_meta(c)}</footer></blockquote>"
+            for c in m["comments"]
+        )
+        n = len(m["comments"])
+        comments = f"<details><summary>{n} comment{'s' if n != 1 else ''}</summary>{quotes}</details>"
+    search = html.escape(f"{vendor} {model}".lower())
+    reports = int(m.get("reports") or 0)
+    return f"""<article class="model" id="{html.escape(key.replace("|", "-"))}" data-search="{search}" data-verdict="{verdict or "early"}" data-reports="{reports}" data-latest="{html.escape(str(m.get("latest") or ""))}" data-share="{counts.get("recommend", 0) / total:.3f}">
+  <header><div><p class="vendor">{html.escape(vendor)}</p><h3>{html.escape(model)}</h3></div>{badge}</header>
+  <div class="bar" role="img" aria-label="{html.escape(votes)}">{bar}</div>
+  <p class="votes">{reports} report{"s" if reports != 1 else ""}: {html.escape(votes)}</p>
+  {f'<div class="chips">{chips}</div>' if chips else ""}
+  {stats_html}
+  {comments}
+</article>"""
+
+
+def ratings_page(data: dict, nav: list) -> str:
+    labels = tag_labels()
+    models = data.get("models") or {}
+    minimum = int(data.get("min_reports") or community.MIN_REPORTS)
+    groups: dict[str, list[tuple[str, dict]]] = {"recommended": [], "avoid": [], "mixed": [], "early": []}
+    for key, m in models.items():
+        groups[m.get("verdict") if m.get("verdict") in groups else "early"].append((key, m))
+
+    def order(items: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
+        return sorted(
+            items,
+            key=lambda kv: (
+                -int(kv[1].get("reports") or 0),
+                str(kv[1].get("vendor")).lower(),
+                str(kv[1].get("model")).lower(),
+            ),
+        )
+
+    def section(ident: str, title: str, intro: str, items: list, empty: str) -> str:
+        cards = "".join(model_card(k, m, labels) for k, m in order(items))
+        inner = f'<div class="models">{cards}</div>' if items else f'<p class="empty">{empty}</p>'
+        count = f' <span class="count">{len(items)}</span>' if items else ""
+        return f'<section class="group" data-group="{ident}"><h2 id="{ident}"><a class="anchor" href="#{ident}">{title}</a>{count}</h2><p>{intro}</p>{inner}<p class="no-match" hidden>No model here matches your search.</p></section>'
+
+    reports = sum(int(m.get("reports") or 0) for m in models.values())
+    not_yet = f"No model has {minimum} reports yet."
+    body = f"""<h1>{RATINGS_TITLE}</h1>
+<p class="lede">What Zigbee2MQTT users think of the devices they own, from {reports} report{"s" if reports != 1 else ""} on {len(models)} model{"s" if len(models) != 1 else ""}. Use it before you buy. Last rebuilt {_date(data.get("updated"))}.</p>
+<div class="cta">
+  <p><strong>Got Zigbee devices?</strong> Rate them from the Zigbee Tracker sidebar (<a href="community-ratings.html">how</a>), or use the <a href="{RATE_URL}" rel="noopener">rating form</a> on GitHub. It takes about a minute, and a model needs {minimum} reports before it gets a verdict.</p>
+</div>
+<div class="filters" hidden>
+  <label class="search"><span class="sr">Search models</span><input type="search" id="q" placeholder="Search vendor or model" autocomplete="off"></label>
+  <label><span class="sr">Sort</span><select id="sort">
+    <option value="reports">Most reports</option>
+    <option value="share">Most recommended</option>
+    <option value="name">Name</option>
+    <option value="latest">Newest report</option>
+  </select></label>
+</div>
+{section("recommended", "Recommended", f"At least {minimum} reports, and {round(community.RECOMMEND_SHARE * 100)}% or more of people recommend it.", groups["recommended"], not_yet + " Models move here as reports come in.")}
+{section("avoid", "Avoid", f"At least {minimum} reports, with {community.AVOID_MIN} or more people and {round(community.AVOID_SHARE * 100)}% or more saying avoid. Read the comments: a firmware update sometimes fixes it.", groups["avoid"], not_yet)}
+{section("mixed", "Mixed", f"At least {minimum} reports, but people don't agree.", groups["mixed"], not_yet) if groups["mixed"] else ""}
+{section("early", "Early reports", f"Fewer than {minimum} reports, so no verdict yet. One person's view, not the community's.", groups["early"], "None.")}
+<h2 id="about"><a class="anchor" href="#about">About the ratings</a></h2>
+<p>Each rating is a public GitHub issue, released under <a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noopener">CC0</a>. A bot checks it, and once a week the reports are rebuilt into <a href="{REPO_URL}/blob/main/z2m_tracker/app/community_ratings.json" rel="noopener"><code>community_ratings.json</code></a>, keeping each person's newest report per model. This page and the app read that same file. The stats are measured by each reporter's tracker, not typed in: uptime over 30 days, drop-outs a month, median link quality and battery life between changes. See <a href="community-ratings.html">Community ratings</a> for what's shared and how. <a href="{REPO_URL}/issues?q=label%3Arating" rel="noopener">All rating issues</a>.</p>
+"""
+    return page(
+        RATINGS_TITLE,
+        body,
+        "ratings.html",
+        nav,
+        description="Zigbee devices that Zigbee2MQTT users recommend, and ones to avoid.",
+    )
+
+
+# ------------------------------------------------------------------ build
+
+
+def build(out: Path) -> list[str]:
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    nav = sidebar()
+    using = next((links for name, links in nav if name == "Using it"), None)
+    if using is None:
+        nav.append(("Ratings", []))
+        using = nav[-1][1]
+    using.append((RATINGS_TITLE, "ratings.html"))
+    written = []
+    for source in sorted(GUIDE.glob("*.md")):
+        if source.name.startswith("_"):
+            continue
+        title, body, toc = markdown(source.read_text(encoding="utf-8"))
+        name = slug(source.stem)
+        (out / name).write_text(page(title or source.stem, body, name, nav, toc), encoding="utf-8")
+        written.append(name)
+    data = json.loads(RATINGS.read_text(encoding="utf-8"))
+    (out / "ratings.html").write_text(ratings_page(data, nav), encoding="utf-8")
+    written.append("ratings.html")
+    for asset in ASSETS.iterdir():
+        if asset.is_file():
+            shutil.copy2(asset, out / asset.name)
+    shutil.copy2(ROOT / "custom_components" / "z2m_tracker" / "brand" / "icon.png", out / "icon.png")
+    shutil.copytree(FONTS, out / "fonts")
+    shutil.copytree(IMAGES, out / "images")
+    (out / ".nojekyll").write_text("", encoding="utf-8")
+    return written
+
+
+def main(argv: list[str]) -> int:
+    out = Path(argv[1]) if len(argv) > 1 else ROOT / "_site"
+    written = build(out)
+    print(f"Built {len(written)} pages in {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
