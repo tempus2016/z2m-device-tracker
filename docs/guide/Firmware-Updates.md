@@ -1,12 +1,14 @@
 # Firmware updates
 
-The **Updates** tab lists every device that Zigbee2MQTT says has a firmware (OTA) update. From there you can check for updates, install them one device at a time, and let the tracker install them overnight.
+**Upkeep → Updates** lists every device that Zigbee2MQTT says has a firmware (OTA) update. From there you can check for updates, install them one device at a time, and let the tracker install them overnight.
 
-![The Updates tab: three devices with updates, a queued one, one skipped for a low battery, recent updates and the overnight schedule](../images/updates.png)
+Firmware updates need Zigbee2MQTT. ZHA and Matter devices don't show here, and with ZHA only the section is hidden. See [ZHA and Matter](ZHA-and-Matter.md).
+
+![The Updates section: three devices with updates, a queued one, one skipped for a low battery, recent updates and the overnight schedule](../images/updates.png)
 
 ## The list
 
-The top of the tab says how many updates are available, when the tracker last checked, and when the next overnight run is. Each device shows:
+The top of the section says how many updates are available, when the tracker last checked, and when the next overnight run is. Each device shows:
 
 | Column | What it shows |
 | --- | --- |
@@ -36,29 +38,32 @@ Updates you start from Zigbee2MQTT's own interface show here too, and are record
 
 Zigbee2MQTT checks for updates on its own when a device asks. **Check now** asks every device that supports updates, one at a time. Offline devices are skipped. Sleeping battery devices often don't answer, so a few of them may still show no update until they next wake.
 
-To check one device, open it and choose **Check for firmware update** on its **Info** tab.
+To check one device, choose **Check for firmware update** on its **Info** tab. That tab is there when you open devices in the side panel or pop-up (**Settings → Device details**); the full-width device page has no single-device check.
 
 ## Installing updates
 
 - **Update now** on a row installs that device's update.
 - **Update all** installs every update on the list. It asks you first, and says which battery devices it will skip.
-- **Update** on a device's **Info** tab installs that device's update, even if its battery is below the minimum.
+- **Update** on a device's page installs that device's update, even if its battery is below the minimum. It's in the **About** card, next to **Firmware update** and the two versions.
 
 All of them go through one queue. The tracker installs one device at a time, and waits 20 seconds between updates. If any device is already updating, including one you started in Zigbee2MQTT, the queue waits for it.
 
 An update usually takes 10 to 60 minutes. The device may not respond while it updates. Keep it powered and in range of its router. Battery devices need to stay awake, so press a button on one if its update doesn't start.
 
+A slow update, such as a battery device on a weak link, can take longer. After an hour the tracker keeps waiting as long as Zigbee2MQTT still reports progress, up to 8 hours in all. Only then is it recorded as failed.
+
 ## Overnight updates
 
-Under **Schedule** on the Updates tab, turn on **Overnight updates** and choose a start and end time. Inside that window each night, the tracker installs the updates on the list, one device at a time. The window can cross midnight, for example 23:00 to 05:00.
+Under **Schedule** in the Updates section, turn on **Overnight updates** and choose a start and end time. Inside that window each night, the tracker installs the updates on the list, one device at a time. The window can cross midnight, for example 23:00 to 05:00.
 
-This is the `ota_window` option, set from the sidebar. It's off by default. See [Configuration](Configuration.md#firmware-updates).
+This is the `ota_window` option, set from the sidebar. It's off by default. See [Configuration](Configuration.md).
 
 The overnight run:
 
 - tries each device at most once a night;
 - skips devices that are offline, and battery devices below the minimum battery level;
-- installs every update on the list, including any whose **Firmware update** problem you've [ignored](Health-Checks.md#ignoring-a-problem) on the Health tab. Turn the overnight run off if you'd rather choose each one.
+- skips updates to a version you've written a [firmware note](#firmware-notes) against;
+- installs every other update on the list, including any whose **Firmware update** problem you've [ignored](Health-Checks.md) on Health. Turn the overnight run off if you'd rather choose each one.
 
 ### When an update fails
 
@@ -75,12 +80,20 @@ An update that stops halfway, because the battery ran out, can leave the device 
 
 The skip applies to **Update now**, **Update all** and the overnight run. Skipped devices show **Skipped: Battery below 30%** (or the level you set) with an **Update anyway** button. Update anyway installs it for that one device, after a warning.
 
+## Firmware notes
+
+**Firmware notes** in the Updates section are your own notes against a device model and firmware version, for example "Drops off the mesh every few days. Stay on 2.1.3." Use **Add note**, **Edit** and **Delete** there. The app keeps up to 200.
+
+- A device of that model running the noted version shows the note on its page, and gets a **Firmware you noted** row on Health under **Worth a look**.
+- An update on offer to the noted version is marked "You noted problems with …" and left out of **Update all** and the overnight run. **Update anyway** on that row installs it.
+- A note covers every device of that model, on every network.
+
 ## Recent updates
 
 **Recent updates** lists finished updates, newest first: the device, the old and new versions, when it started and how long it took. A failed update shows the error from Zigbee2MQTT, and **Retry** while the update is still available. The tracker keeps the last 200.
 
-Each result is also written to Home Assistant's logbook for the device, so it shows on the device's page in Home Assistant. For example: "firmware updated from 100 to 120 in 25 min", or "firmware update failed: …". This needs the device to be linked to a Home Assistant device. The tracker's own **History** tab for the device logs when each update started and any failure.
+Each result is also written to Home Assistant's logbook for the device, so it shows on the device's page in Home Assistant. For example: "firmware updated from 100 to 120 in 25 min", or "firmware update failed: …". This needs the device to be linked to a Home Assistant device. The device's **Timeline** in the tracker logs when each update started and any failure.
 
 ## From automations
 
-With the [integration](Integration-and-Card.md#actions), the `z2m_tracker.ota_update` action installs one device's update, or every available update when you leave the device out. It goes through the same queue. Like the **Update** button on a device, it doesn't skip low batteries.
+With the [integration](Integration-and-Card.md), the `z2m_tracker.ota_update` action installs one device's update, or every available update when you leave the device out. It goes through the same queue. Like the **Update** button on a device, it doesn't skip low batteries. It lists only Zigbee2MQTT devices.

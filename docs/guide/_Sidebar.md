@@ -3,6 +3,7 @@
 - [Home](Home.md)
 - [Installation](Installation.md)
 - [Configuration](Configuration.md)
+- [ZHA and Matter](ZHA-and-Matter.md)
 
 **Using it**
 

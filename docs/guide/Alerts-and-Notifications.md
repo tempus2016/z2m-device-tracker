@@ -1,6 +1,6 @@
 # Alerts and notifications
 
-When a check finds a new problem, or a device joins or leaves, the app sends an alert. Each alert goes to every channel you've turned on in **Settings → Notifications**:
+When a check finds a new problem, or a device joins or leaves, the app sends an alert. Each alert goes to every channel you've turned on in **Settings → Notifications** (the gear at the top of the sidebar):
 
 | Channel | Setting | Notes |
 | --- | --- | --- |
@@ -8,23 +8,31 @@ When a check finds a new problem, or a device joins or leaves, the app sends an 
 | Automation event | **Automation event** | Fires `z2m_tracker_alert`. On by default. |
 | Notify action | **Mobile notifications** | Any notify action, for example `notify.mobile_app_your_phone`. |
 
-**Send test notification** sends one alert through every channel that's on, so you can check they work.
+Each channel is sent on its own, so one that fails doesn't stop the others. **Send test notification** sends one alert through every channel that's on, so you can check they work.
 
-Which problems send alerts is set per check in **Settings → Checks**. See [Health checks](Health-Checks.md#the-checks).
+Which problems send alerts is set per check in **Settings → Checks**: **Off**, **Show in Health**, or **Show and notify**. See [Health checks](Health-Checks.md).
 
 ## When alerts are sent
 
 - A problem alerts **once**, when it first appears. It doesn't repeat while the problem lasts.
-- When the problem clears, its Home Assistant notification is dismissed. If it comes back later, it alerts again.
+- When the problem clears, its Home Assistant notification is dismissed. If it comes back later, it alerts again, but see [Hold repeated alerts](#hold-repeated-alerts).
 - Problems that already exist when the app first starts don't alert. The same goes for existing problems when you turn a check's alerts on: you're only told about new ones.
-- [Ignored](Health-Checks.md#ignoring-a-problem) problems don't alert.
-- **Send alerts** off stops everything, including the weekly summary notification. Your other choices are kept. With the integration, Settings → Repairs stays empty too.
+- [Ignored](Health-Checks.md) problems don't alert. Nor do problems you snooze with **Snooze 7 days** in a Health row's ⋮ menu, while the snooze lasts.
+- [Stored devices](Devices-and-History.md) get no checks, so they never alert.
+- **Send alerts** off stops everything, including the weekly and daily summaries. Your other choices are kept. With the integration, Settings → Repairs in Home Assistant stays empty too.
 - While alerts are [paused](#pause-alerts), or during [quiet hours](#quiet-hours), alerts are held and sent later, or not at all.
-- When a router goes offline, the devices behind it don't alert on their own. See [Router outages](#router-outages).
+- When a router goes offline, or a room loses power, the devices affected don't alert on their own. See [Router outages and power cuts](#router-outages-and-power-cuts).
+- A network that goes offline at its usual time doesn't alert. See [Expected outages](#expected-outages).
+
+## Hold repeated alerts
+
+A reading that hovers at its limit (15 %, 16 %, 15 %) would alert each time it crosses. So once a **Low battery**, weak signal or signal drop alert has cleared, the same alert for that device isn't sent again for 24 hours. The problem still shows on Health the whole time.
+
+Set the time in **Settings → Thresholds → Hold repeated alerts for** (`alert_repeat_hours`, 0 to 168). `0` sends it every time. Offline alerts are never held.
 
 ## What a problem affects
 
-A device with a problem lists the Home Assistant automations, scripts and scenes that use it. On the Health tab, open **Used by** under the problem to see them, each with a link to its editor. Its alerts get a line such as "Used by: Hall lights at night, Leak shut-off (+2 more)", so you know what has stopped working before you open anything.
+A device with a problem lists the Home Assistant automations, scripts and scenes that use it. On Health, open **Used by …** under the problem's row (for example "Used by 2 automations, 1 script") to see them, each with a link to its editor. The same list shows in the device page's **What to do** block. Its alerts get a line such as "Used by: Hall lights at night, Leak shut-off (+2 more)", so you know what has stopped working before you open anything.
 
 - The list is looked up for devices with problems and for [critical devices](#critical-devices). If a lookup fails, it's tried again after 1, 5 and 15 minutes.
 - Device joined and Interview failed alerts have no Used by line, because nothing uses a device that has only just joined.
@@ -34,18 +42,40 @@ A device with a problem lists the Home Assistant automations, scripts and scenes
 
 `offline_alert_minutes` counts from the moment Zigbee2MQTT marks the device offline, not from its last message. Zigbee2MQTT only does that after its own availability timeout: by default 10 minutes for mains devices and 25 hours for battery devices, or a timeout set for the device in Zigbee2MQTT's `configuration.yaml`. So with the defaults, a mains device alerts about 70 minutes after it goes quiet (10 + 60), and a battery device about 26 hours later (25 h + 60 min).
 
-Each device's **Health** tab shows its own steps under **When this device alerts**: its last message, when Zigbee2MQTT marks it offline (its own timeout or the mains or battery default), the offline alert delay, and [Expected reporting](Devices-and-History.md#expected-reporting) if you've set it. If Zigbee2MQTT availability is off for the device, only **Not heard from** applies, after 2 days.
+The **When it alerts** card on each device's page shows its own steps: its last message, when Zigbee2MQTT marks it offline (its own timeout or the mains or battery default), the offline alert delay, and [Expected reporting](Devices-and-History.md) if you've set it. If Zigbee2MQTT availability is off for the device, only **Not heard from** applies, after 2 days.
 
-To change the Zigbee2MQTT timeout, go to Zigbee2MQTT's **Settings → Availability** for all devices, or set `availability` → `timeout` under one device in its `configuration.yaml`. For a device that should report more often than that, set [Expected reporting](Devices-and-History.md#expected-reporting) instead.
+To change the Zigbee2MQTT timeout, go to Zigbee2MQTT's **Settings → Availability** for all devices, or set `availability` → `timeout` under one device in its `configuration.yaml`. For a device that should report more often than that, set [Expected reporting](Devices-and-History.md) instead.
 
-## Router outages
+With ZHA, ZHA's own availability timeouts decide when a device is offline, and the offline alert delay applies on top. See [ZHA and Matter](ZHA-and-Matter.md).
 
-When a router goes offline, the devices that route through it often follow. The Offline check groups them. A device whose router in the last routing scan that saw it is offline (or that router's router, and so on) shows under that router on the Health tab. The router gets one problem and one notification, for example "Router offline: Landing plug - 6 devices that route through it are offline too".
+### Stopped reporting and the learned rhythm
+
+The app learns how often each device reports, and how long it normally sleeps, by time of week. Once a device is learned (after 7 days and 30 reports), **Stopped reporting** only alerts when a silence is unusual for that device at that time. A device that reports only when something happens, like a button, isn't flagged for silence. This is on by default (`learn_rhythm`, **Settings → Checks**).
+
+**Normal for this device** on a Stopped reporting alert accepts the current silence until the device reports again, then learns it for that time of week. See [Health checks](Health-Checks.md).
+
+## Router outages and power cuts
+
+When a router goes offline, the devices that route through it often follow. The Offline check groups them. A device whose router in the last routing scan that saw it is offline (or that router's router, and so on) shows under that router on Health. The router gets one problem and one notification, for example "Router offline: Landing plug - 6 devices that route through it are offline too".
 
 - The devices behind it don't alert on their own while the router is down.
 - When the router comes back, devices still offline 5 minutes later become normal problems and alert as usual.
 - Devices that were never in a routing scan, and routers whose Offline check is ignored, aren't grouped.
 - Repairs in Home Assistant follow the same grouping. Each device's own entities still show it offline.
+
+A power cut looks different: several mains devices in one room drop together, while the battery devices there carry on. When 3 or more mains devices in the same Home Assistant area go offline within 11 minutes of each other, and at least one battery device in that area is still online, they become one problem and one notification, for example "Power loss in Garage? - 4 mains devices in Garage went offline within 6 s of each other". If one of them is a [critical device](#critical-devices), it leads the alert, so the alert goes out on the critical device's shorter delay.
+
+Devices already grouped under an offline router aren't counted again. Devices without an area, and devices whose Offline check is ignored, aren't grouped.
+
+## Expected outages
+
+Some setups take the network down on a schedule: a nightly Zigbee2MQTT restart, a backup that stops it, a router that reboots at 03:00. When a network has gone offline for under two hours, starting within the same 90 minutes of the day, on at least 4 of the last 7 days, an outage that starts in that window is expected.
+
+- An expected outage still shows on Health, as **Expected outage** with its usual time and length, but sends no alert.
+- If it runs on more than 30 minutes past the end of that window, it becomes a normal **Network offline** alert. An outage at another time of day alerts as usual.
+- Nothing is set by hand. It stops applying within a week of the schedule stopping.
+
+It's on by default. Set `expected_outages` to `false` to be alerted every time. See [Configuration](Configuration.md).
 
 ## Pause alerts
 
@@ -53,22 +83,24 @@ Use **⋮ → Pause alerts** before planned work, such as a Zigbee2MQTT upgrade,
 
 - Health keeps checking and lists problems as normal. A banner on every tab shows when the pause ends and how many new problems are waiting.
 - No problem alerts are sent. When the pause ends, or you press **Resume now**, problems that are still there are sent once. Problems that came and went during the pause are never sent.
-- Device joined, Device left and Interview failed alerts are not sent, and not sent later either. They still show on the Activity tab.
+- Device joined, Device left and Interview failed alerts are not sent, and not sent later either. They still show in **Activity**, which opens from Health.
 - Notifications already in Home Assistant stay until their problem clears after the pause.
-- The weekly summary and **Send test notification** still go out.
+- Nothing [escalates](#escalation).
+- The weekly and daily summaries and **Send test notification** still go out.
 
 The pause survives an app restart. **⋮ → Resume alerts** ends it early. Changing an alert setting during a pause marks the problems already found as sent, the same as it does outside a pause.
 
-With the integration, the actions `z2m_tracker.pause_alerts` and `z2m_tracker.resume_alerts` do the same from automations. See [Actions](Integration-and-Card.md#actions).
+With the integration, the actions `z2m_tracker.pause_alerts` and `z2m_tracker.resume_alerts` do the same from automations. See [Integration and card](Integration-and-Card.md).
 
 ## Critical devices
 
-Turn on **Critical device** on a device's **Info** tab for devices that must never fail quietly: smoke and leak sensors, the freezer plug, the heating. A critical device:
+Turn on **Critical device** in the **About** card on a device's page for devices that must never fail quietly: smoke and leak sensors, the freezer plug, the heating. A critical device:
 
-- gets an Offline alert after `critical_offline_minutes` (default 5) instead of `offline_alert_minutes`. Set it on **Settings → Thresholds → Critical device offline for**;
-- shows a red **Critical** tag in its panel, in the device list and on the Health tab, and has its own **Critical** filter in the device list;
+- gets an Offline alert after `critical_offline_minutes` (default 5) instead of `offline_alert_minutes`. Set it in **Settings → Thresholds → Critical device offline for**;
+- shows a red **Critical** tag on its page, in the device list and on Health, and has its own **Critical** filter in the device list;
 - sends its alerts with the title starting **Critical:**, and with `critical: true` in the [`z2m_tracker_alert` event](#the-z2m_tracker_alert-event);
-- alerts straight away during [quiet hours](#quiet-hours).
+- alerts straight away during [quiet hours](#quiet-hours);
+- leads a [power loss](#router-outages-and-power-cuts) alert for its room.
 
 Alerts to the notify action (**Mobile notifications**) for a critical device also carry the Companion app's high-priority data: `priority: high` and `ttl: 0` (Android, delivered straight away), and `push: interruption-level: time-sensitive` (iOS, shown through Focus modes).
 
@@ -80,9 +112,9 @@ Alerts sent to the notify action through the Home Assistant Companion app come w
 
 | Button | What it does | On |
 | --- | --- | --- |
-| **Mute 24 h** | Mutes that check on that device for 24 hours, the same as muting it in the device panel. On a router outage alert it mutes the router's Offline check, which also quiets the devices behind it. | Device alerts |
-| **Ping** | [Pings](Devices-and-History.md#ping) the device and sends the reply time, or that it didn't answer, as a second notification. | Mains devices that can be pinged |
-| **Battery replaced** | Records a battery change today, the same as the button on the Battery tab (and in Battery Notes, if the device has it). | Low battery and Battery running down alerts |
+| **Mute 24 h** | Mutes that check on that device for 24 hours, the same as muting it on the device page. On a router outage alert it mutes the router's Offline check, which also quiets the devices behind it. | Device alerts |
+| **Ping** | [Pings](Devices-and-History.md) the device and sends the reply time, or that it didn't answer, as a second notification. | Mains devices that can be pinged |
+| **Battery replaced** | Records a battery change today, the same as **Battery replaced** on the device page (and in Battery Notes, if the device has it). | Low battery and Battery running down alerts |
 
 Tapping the alert opens the device in the Zigbee Tracker. Alerts about a whole network, a group, joins and leaves, the quiet hours summary and the weekly summary have no buttons; tapping them opens the Zigbee Tracker.
 
@@ -90,7 +122,7 @@ Each alert's buttons carry a one-use code. A button works once, for 7 days, and 
 
 Alerts also carry a `tag`, so a repeat of the same alert replaces the old one on the phone.
 
-The buttons are on by default. If your notify action isn't the Companion app and rejects the extra data, turn off `alert_actions` on the app's **Configuration** tab. See [Configuration](Configuration.md#notifications).
+The buttons are on by default. If your notify action isn't the Companion app and rejects the extra data, turn off `alert_actions` on the app's **Configuration** tab. See [Configuration](Configuration.md).
 
 ## Quiet hours
 
@@ -106,7 +138,23 @@ When quiet hours end, one notification sums up the night, titled "Zigbee overnig
 
 Problems listed as still open count as alerted, so they aren't sent again one by one. If nothing happened, no summary is sent. Held alerts are kept in the app's data, so they survive a restart.
 
-The options are `quiet_hours`, `quiet_start` and `quiet_end`. See [Configuration](Configuration.md#notifications).
+The options are `quiet_hours`, `quiet_start` and `quiet_end`. See [Configuration](Configuration.md).
+
+## Escalation
+
+Turn on **Escalate unanswered alerts** in **Settings → Notifications** to send an alert again to a second person when nobody acts on it. Set **Escalate after** and **Send to** (a notify action). The repeat is titled "Unanswered: …".
+
+- An alert counts as answered when the device is pinged, when any button on its phone alert is pressed, or when the problem goes away: fixed, muted or ignored.
+- Each problem escalates once. If it clears and comes back, that's a new problem.
+- With **Only for critical devices** on (the default), only alerts for [critical devices](#critical-devices) escalate.
+- During quiet hours only critical devices escalate; the rest wait until quiet hours end. Nothing escalates while alerts are paused.
+- Join, leave and interview alerts and the overnight summary never escalate.
+
+The options are `escalate_enabled`, `escalate_hours`, `escalate_service` and `escalate_critical_only`. See [Configuration](Configuration.md).
+
+## Joins and leaves
+
+**Device joined**, **Device left** and **Interview failed** alerts come from Zigbee2MQTT's own events. ZHA sends no join or leave events, so with ZHA a device appearing in ZHA's device list alerts as **Device joined**, and one going from it as **Device left**.
 
 ## The `z2m_tracker_alert` event
 
@@ -122,6 +170,7 @@ Every alert fires this event (unless **Automation event** is off), with this dat
 | `network` | `zigbee2mqtt` | The base topic of the device's network. |
 | `key` | `battery_low:0x00158d0001a2b3c4` | A unique key for this problem. |
 | `critical` | `true` | Only there for a [critical device](#critical-devices). The title then starts with `Critical:`. |
+| `escalated` | `true` | Only there when the alert is sent again by [escalation](#escalation), with `service` set to where it went. |
 
 ### Example: flash a light when a device goes offline
 
@@ -181,7 +230,7 @@ Once a week the app sends a short summary:
 - devices that joined or were removed this week;
 - how many times each network went offline this week.
 
-Set the day and hour in **Settings → Weekly summary**, or **Send one now** to see it. It goes to the same notification channels as alerts, and also fires a `z2m_tracker_summary` event with `title` and `message`, so you can send it anywhere:
+Turn it on or off with **Send a weekly summary** in **Settings → Weekly summary**, set the day and hour under **When**, or **Send one now** to see it. It goes to the same notification channels as alerts, and also fires a `z2m_tracker_summary` event with `title` and `message`, so you can send it anywhere:
 
 ```yaml
 triggers:
@@ -193,3 +242,21 @@ actions:
       title: "{{ trigger.event.data.title }}"
       message: "{{ trigger.event.data.message }}"
 ```
+
+The options are `weekly_summary`, `summary_day` (0 is Monday) and `summary_hour`.
+
+## Daily summary
+
+Turn on **Send a daily summary** in **Settings → Weekly summary** (`daily_summary`, off by default) for one short message a day at the same hour as the weekly one. It lists:
+
+- what needs attention now;
+- what's new since the previous day's summary;
+- what cleared since then.
+
+Batteries to buy are added when a message goes out anyway.
+
+- No message is sent on a day with no open problems and nothing cleared.
+- On the day the weekly summary goes out, the daily one is skipped.
+- **Send today's now** sends it straight away, without changing what the next one compares against.
+
+It goes to the same channels as the weekly summary, and fires the `z2m_tracker_summary` event with `daily: true`.
