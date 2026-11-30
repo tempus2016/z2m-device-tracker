@@ -1,12 +1,17 @@
 """Build the GitHub Pages site: the guide from docs/guide/*.md and the device ratings page.
 
 Usage:
-    python scripts/build_site.py [OUTPUT_DIR]    default: _site
+    python scripts/build_site.py [--offline] [OUTPUT_DIR]    default: _site
 
 The guide is plain Markdown so it reads on GitHub too; links between pages use `Page.md`
 and images use `../images/name.png`. The ratings page is built from
 z2m_tracker/app/community_ratings.json with the thresholds in community.py, so the site
 and the app always agree on what a verdict is. Standard library only, no build step.
+
+Each rated model links to its Zigbee2MQTT device page, and gets a type (motion sensor,
+plug, ...) from that page's exposes and description, using the app's own kind_of() from
+naming.py. site/categories.json overrides the type for a model where that guess is wrong.
+Pass --offline to skip the Zigbee2MQTT lookups: models still link, but have no type.
 """
 
 from __future__ import annotations
@@ -16,6 +21,10 @@ import json
 import re
 import shutil
 import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
@@ -23,6 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "z2m_tracker" / "app"))
 
 import community  # noqa: E402 - needs the path above
+import naming  # noqa: E402 - needs the path above
 
 GUIDE = ROOT / "docs" / "guide"
 IMAGES = ROOT / "docs" / "images"
@@ -30,6 +40,8 @@ ASSETS = ROOT / "site"
 FONTS = ROOT / "z2m_tracker" / "app" / "www" / "fonts"
 RATINGS = ROOT / "z2m_tracker" / "app" / "community_ratings.json"
 I18N = ROOT / "z2m_tracker" / "app" / "www" / "i18n" / "en.json"
+CATEGORY_OVERRIDES = ASSETS / "categories.json"
+Z2M_DEVICES = "https://www.zigbee2mqtt.io/devices/"
 
 SITE_URL = "https://tempus2016.github.io/z2m-device-tracker/"
 REPO_URL = "https://github.com/tempus2016/z2m-device-tracker"
@@ -307,6 +319,85 @@ def _date(value: str | None) -> str:
         return html.escape(value)
 
 
+# ------------------------------------------------------------------ Zigbee2MQTT device pages
+
+# naming.kind_of() gives short kinds for device names; the site shows a fuller label.
+CATEGORY_LABELS = {
+    "Leak": "Leak sensor",
+    "Smoke": "Smoke alarm",
+    "Gas": "Gas sensor",
+    "CO": "CO alarm",
+    "Motion": "Motion sensor",
+    "Presence": "Presence sensor",
+    "Door": "Contact sensor",
+    "Vibration": "Vibration sensor",
+    "Thermostat": "Thermostat",
+    "Blind": "Blind or curtain",
+    "Lock": "Lock",
+    "Fan": "Fan",
+    "Bulb": "Light",
+    "Button": "Button or remote",
+    "Plug": "Plug or relay",
+    "Switch": "Switch",
+    "Temp": "Temperature sensor",
+    "Air": "Air quality sensor",
+    "Light sensor": "Light sensor",
+    "Repeater": "Repeater",
+}
+OTHER = "Other"
+
+
+def z2m_url(model: str) -> str:
+    """The Zigbee2MQTT docs page for a model: spaces, slashes, colons and bars become underscores."""
+    return Z2M_DEVICES + urllib.parse.quote(re.sub(r"[/| :]", "_", model.strip())) + ".html"
+
+
+def fetch_page(url: str) -> tuple[int, str]:
+    """The status and text of a page; status 0 when it can't be reached."""
+    request = urllib.request.Request(url, headers={"User-Agent": "z2m-tracker-site-build"})
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:  # noqa: S310 - fixed https URL
+            return response.status, response.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as err:
+        return err.code, ""
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return 0, ""
+
+
+def _row(page_text: str, name: str) -> str:
+    match = re.search(rf"<tr><td>{name}</td><td>([^<]*)", page_text)
+    return html.unescape(match.group(1)).strip() if match else ""
+
+
+def category_from_page(page_text: str, model: str) -> str:
+    """The device type from a Zigbee2MQTT device page's Exposes and Description rows."""
+    exposes = _row(page_text, "Exposes")
+    # "light (state, brightness), power" -> light, state, brightness, power
+    features = [f.strip() for f in re.split(r"[,()]", exposes) if f.strip()]
+    kind = naming.kind_of({"features": features, "description": _row(page_text, "Description"), "model": model})
+    return CATEGORY_LABELS.get(kind or "", OTHER)
+
+
+def device_info(models: dict, fetch=fetch_page, offline: bool = False) -> dict[str, dict]:
+    """Per rated model: its Zigbee2MQTT page link (None if Zigbee2MQTT has no page) and type."""
+    overrides = json.loads(CATEGORY_OVERRIDES.read_text(encoding="utf-8")) if CATEGORY_OVERRIDES.exists() else {}
+
+    def one(item: tuple[str, dict]) -> tuple[str, dict]:
+        key, m = item
+        url = z2m_url(str(m.get("model") or ""))
+        category = OTHER
+        if not offline:
+            status, text = fetch(url)
+            if status == 404:
+                url = None
+            elif status == 200:
+                category = category_from_page(text, str(m.get("model") or ""))
+        return key, {"url": url, "category": overrides.get(key, category)}
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        return dict(pool.map(one, models.items()))
+
+
 VERDICT_LABEL = {"recommend": "Recommend", "ok": "It's OK", "avoid": "Avoid"}
 VERDICT_TITLE = {"recommended": "Recommended", "mixed": "Mixed", "avoid": "Avoid"}
 
@@ -320,7 +411,8 @@ def _comment_meta(comment: dict) -> str:
     return " · ".join(p for p in parts if p)
 
 
-def model_card(key: str, m: dict, labels: dict[str, str]) -> str:
+def model_card(key: str, m: dict, labels: dict[str, str], info: dict | None = None) -> str:
+    info = info or {}
     counts = m.get("counts") or {}
     total = sum(counts.values()) or 1
     vendor, model = str(m.get("vendor") or ""), str(m.get("model") or "")
@@ -376,10 +468,17 @@ def model_card(key: str, m: dict, labels: dict[str, str]) -> str:
         )
         n = len(m["comments"])
         comments = f"<details><summary>{n} comment{'s' if n != 1 else ''}</summary>{quotes}</details>"
-    search = html.escape(f"{vendor} {model}".lower())
+    category = info.get("category") or OTHER
+    search = html.escape(f"{vendor} {model} {category}".lower())
+    title = html.escape(model)
+    if info.get("url"):
+        title = (
+            f'<a href="{html.escape(info["url"])}" rel="noopener" title="Open the Zigbee2MQTT page for {title}">{title}'
+            '<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3zm5 16H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2z"/></svg></a>'
+        )
     reports = int(m.get("reports") or 0)
-    return f"""<article class="model" id="{html.escape(key.replace("|", "-"))}" data-search="{search}" data-verdict="{verdict or "early"}" data-reports="{reports}" data-latest="{html.escape(str(m.get("latest") or ""))}" data-share="{counts.get("recommend", 0) / total:.3f}">
-  <header><div><p class="vendor">{html.escape(vendor)}</p><h3>{html.escape(model)}</h3></div>{badge}</header>
+    return f"""<article class="model" id="{html.escape(key.replace("|", "-"))}" data-search="{search}" data-verdict="{verdict or "early"}" data-reports="{reports}" data-latest="{html.escape(str(m.get("latest") or ""))}" data-share="{counts.get("recommend", 0) / total:.3f}" data-category="{html.escape(category)}">
+  <header><div><p class="vendor">{html.escape(vendor)} · {html.escape(category)}</p><h3>{title}</h3></div>{badge}</header>
   <div class="bar" role="img" aria-label="{html.escape(votes)}">{bar}</div>
   <p class="votes">{reports} report{"s" if reports != 1 else ""}: {html.escape(votes)}</p>
   {f'<div class="chips">{chips}</div>' if chips else ""}
@@ -388,9 +487,14 @@ def model_card(key: str, m: dict, labels: dict[str, str]) -> str:
 </article>"""
 
 
-def ratings_page(data: dict, nav: list) -> str:
+def ratings_page(data: dict, nav: list, info: dict[str, dict] | None = None) -> str:
     labels = tag_labels()
     models = data.get("models") or {}
+    info = (
+        info
+        if info is not None
+        else {k: {"url": z2m_url(str(m.get("model") or "")), "category": OTHER} for k, m in models.items()}
+    )
     minimum = int(data.get("min_reports") or community.MIN_REPORTS)
     groups: dict[str, list[tuple[str, dict]]] = {"recommended": [], "avoid": [], "mixed": [], "early": []}
     for key, m in models.items():
@@ -407,12 +511,23 @@ def ratings_page(data: dict, nav: list) -> str:
         )
 
     def section(ident: str, title: str, intro: str, items: list, empty: str) -> str:
-        cards = "".join(model_card(k, m, labels) for k, m in order(items))
+        cards = "".join(model_card(k, m, labels, info.get(k)) for k, m in order(items))
         inner = f'<div class="models">{cards}</div>' if items else f'<p class="empty">{empty}</p>'
         count = f' <span class="count">{len(items)}</span>' if items else ""
         return f'<section class="group" data-group="{ident}"><h2 id="{ident}"><a class="anchor" href="#{ident}">{title}</a>{count}</h2><p>{intro}</p>{inner}<p class="no-match" hidden>No model here matches your search.</p></section>'
 
     reports = sum(int(m.get("reports") or 0) for m in models.values())
+    found: dict[str, int] = {}
+    for k in models:
+        cat = (info.get(k) or {}).get("category") or OTHER
+        found[cat] = found.get(cat, 0) + 1
+    kinds = sorted(found, key=lambda c: (c == OTHER, c))
+    type_options = "".join(f'<option value="{html.escape(c)}">{html.escape(c)} ({found[c]})</option>' for c in kinds)
+    type_filter = (
+        f'<label><span class="sr">Device type</span><select id="type"><option value="">All types</option>{type_options}</select></label>'
+        if len(kinds) > 1
+        else ""
+    )
     not_yet = f"No model has {minimum} reports yet."
     body = f"""<h1>{RATINGS_TITLE}</h1>
 <p class="lede">What Zigbee2MQTT users think of the devices they own, from {reports} report{"s" if reports != 1 else ""} on {len(models)} model{"s" if len(models) != 1 else ""}. Use it before you buy. Last rebuilt {_date(data.get("updated"))}.</p>
@@ -420,7 +535,8 @@ def ratings_page(data: dict, nav: list) -> str:
   <p><strong>Got Zigbee devices?</strong> Rate them from the Zigbee Tracker sidebar (<a href="community-ratings.html">how</a>), or use the <a href="{RATE_URL}" rel="noopener">rating form</a> on GitHub. It takes about a minute, and a model needs {minimum} reports before it gets a verdict.</p>
 </div>
 <div class="filters" hidden>
-  <label class="search"><span class="sr">Search models</span><input type="search" id="q" placeholder="Search vendor or model" autocomplete="off"></label>
+  <label class="search"><span class="sr">Search models</span><input type="search" id="q" placeholder="Search vendor, model or type" autocomplete="off"></label>
+  {type_filter}
   <label><span class="sr">Sort</span><select id="sort">
     <option value="reports">Most reports</option>
     <option value="share">Most recommended</option>
@@ -433,7 +549,7 @@ def ratings_page(data: dict, nav: list) -> str:
 {section("mixed", "Mixed", f"At least {minimum} reports, but people don't agree.", groups["mixed"], not_yet) if groups["mixed"] else ""}
 {section("early", "Early reports", f"Fewer than {minimum} reports, so no verdict yet. One person's view, not the community's.", groups["early"], "None.")}
 <h2 id="about"><a class="anchor" href="#about">About the ratings</a></h2>
-<p>Each rating is a public GitHub issue, released under <a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noopener">CC0</a>. A bot checks it, and once a week the reports are rebuilt into <a href="{REPO_URL}/blob/main/z2m_tracker/app/community_ratings.json" rel="noopener"><code>community_ratings.json</code></a>, keeping each person's newest report per model. This page and the app read that same file. The stats are measured by each reporter's tracker, not typed in: uptime over 30 days, drop-outs a month, median link quality and battery life between changes. See <a href="community-ratings.html">Community ratings</a> for what's shared and how. <a href="{REPO_URL}/issues?q=label%3Arating" rel="noopener">All rating issues</a>.</p>
+<p>Each rating is a public GitHub issue, released under <a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noopener">CC0</a>. A bot checks it, and once a week the reports are rebuilt into <a href="{REPO_URL}/blob/main/z2m_tracker/app/community_ratings.json" rel="noopener"><code>community_ratings.json</code></a>, keeping each person's newest report per model. This page and the app read that same file. Each model links to its <a href="https://www.zigbee2mqtt.io/supported-devices/" rel="noopener">Zigbee2MQTT device page</a>, and its type comes from what that page says the device exposes. The stats are measured by each reporter's tracker, not typed in: uptime over 30 days, drop-outs a month, median link quality and battery life between changes. See <a href="community-ratings.html">Community ratings</a> for what's shared and how. <a href="{REPO_URL}/issues?q=label%3Arating" rel="noopener">All rating issues</a>.</p>
 """
     return page(
         RATINGS_TITLE,
@@ -447,7 +563,7 @@ def ratings_page(data: dict, nav: list) -> str:
 # ------------------------------------------------------------------ build
 
 
-def build(out: Path) -> list[str]:
+def build(out: Path, offline: bool = False) -> list[str]:
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
@@ -466,10 +582,11 @@ def build(out: Path) -> list[str]:
         (out / name).write_text(page(title or source.stem, body, name, nav, toc), encoding="utf-8")
         written.append(name)
     data = json.loads(RATINGS.read_text(encoding="utf-8"))
-    (out / "ratings.html").write_text(ratings_page(data, nav), encoding="utf-8")
+    info = device_info(data.get("models") or {}, offline=offline)
+    (out / "ratings.html").write_text(ratings_page(data, nav, info), encoding="utf-8")
     written.append("ratings.html")
     for asset in ASSETS.iterdir():
-        if asset.is_file():
+        if asset.is_file() and asset.suffix != ".json":
             shutil.copy2(asset, out / asset.name)
     shutil.copy2(ROOT / "custom_components" / "z2m_tracker" / "brand" / "icon.png", out / "icon.png")
     shutil.copytree(FONTS, out / "fonts")
@@ -479,8 +596,10 @@ def build(out: Path) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    out = Path(argv[1]) if len(argv) > 1 else ROOT / "_site"
-    written = build(out)
+    offline = "--offline" in argv
+    args = [a for a in argv[1:] if a != "--offline"]
+    out = Path(args[0]) if args else ROOT / "_site"
+    written = build(out, offline=offline)
     print(f"Built {len(written)} pages in {out}")
     return 0
 

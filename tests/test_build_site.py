@@ -59,7 +59,7 @@ def test_markdown_blocks():
 @pytest.fixture(scope="module")
 def site(tmp_path_factory):
     out = tmp_path_factory.mktemp("site")
-    build_site.build(out)
+    build_site.build(out, offline=True)
     return out
 
 
@@ -119,7 +119,12 @@ def test_ratings_page_groups_by_verdict(tmp_path, monkeypatch):
             ),
         },
     }
-    html = build_site.ratings_page(data, [("Start", [("Home", "index.html")])])
+    info = {
+        "a|good": {"url": "https://www.zigbee2mqtt.io/devices/Good.html", "category": "Plug or relay"},
+        "b|bad": {"url": None, "category": "Motion sensor"},
+        "c|new": {"url": None, "category": "Other"},
+    }
+    html = build_site.ratings_page(data, [("Start", [("Home", "index.html")])], info)
 
     def group(name):
         return re.search(rf'data-group="{name}".*?</section>', html, re.S).group(0)
@@ -131,6 +136,66 @@ def test_ratings_page_groups_by_verdict(tmp_path, monkeypatch):
     assert "<script>" not in html.split("<script src=")[0]
     assert "&lt;b&gt;hi&lt;/b&gt;" in html
     assert "Pairs easily" in html
+    assert '<a href="https://www.zigbee2mqtt.io/devices/Good.html"' in html
+    assert 'data-category="Motion sensor"' in html
+    assert '<select id="type">' in html
+    assert "Motion sensor (1)" in html
+
+
+def test_z2m_url():
+    assert build_site.z2m_url("BASIC-ZB1GSP") == "https://www.zigbee2mqtt.io/devices/BASIC-ZB1GSP.html"
+    assert build_site.z2m_url("RF 271 T") == "https://www.zigbee2mqtt.io/devices/RF_271_T.html"
+    assert build_site.z2m_url("A/B:C") == "https://www.zigbee2mqtt.io/devices/A_B_C.html"
+
+
+def _z2m_page(description, exposes):
+    return (
+        f"<table><tr><td>Description</td><td>{description}</td></tr><tr><td>Exposes</td><td>{exposes}</td></tr></table>"
+    )
+
+
+@pytest.mark.parametrize(
+    ("description", "exposes", "category"),
+    [
+        ("Temperature and humidity sensor", "battery, temperature, humidity", "Temperature sensor"),
+        ("Motion sensor", "occupancy, battery", "Motion sensor"),
+        ("Door sensor", "contact, battery", "Contact sensor"),
+        ("Smart plug", "switch (state), power, energy", "Plug or relay"),
+        ("Bulb", "light (state, brightness, color_temp)", "Light"),
+        ("Wireless switch", "battery, action", "Button or remote"),
+        ("Something", "linkquality", "Other"),
+    ],
+)
+def test_category_from_page(description, exposes, category):
+    assert build_site.category_from_page(_z2m_page(description, exposes), "X") == category
+
+
+def test_device_info_links_and_overrides():
+    pages = {
+        build_site.z2m_url("Plug1"): (200, _z2m_page("Smart plug", "switch (state), power")),
+        build_site.z2m_url("Gone"): (404, ""),
+        build_site.z2m_url("Flaky"): (0, ""),
+        build_site.z2m_url("VZM31-SN"): (200, _z2m_page("2-in-1 switch + dimmer", "light (state, brightness)")),
+    }
+    models = {
+        "a|plug1": {"model": "Plug1"},
+        "b|gone": {"model": "Gone"},
+        "c|flaky": {"model": "Flaky"},
+        "inovelli|vzm31sn": {"model": "VZM31-SN"},
+    }
+    info = build_site.device_info(models, fetch=lambda url: pages[url])
+    assert info["a|plug1"] == {"url": build_site.z2m_url("Plug1"), "category": "Plug or relay"}
+    assert info["b|gone"]["url"] is None
+    assert info["c|flaky"] == {"url": build_site.z2m_url("Flaky"), "category": "Other"}
+    assert info["inovelli|vzm31sn"]["category"] == "Switch"
+
+
+def test_offline_skips_lookups():
+    def no_network(url):
+        raise AssertionError("fetched " + url)
+
+    info = build_site.device_info({"a|b": {"model": "B"}}, fetch=no_network, offline=True)
+    assert info["a|b"] == {"url": build_site.z2m_url("B"), "category": "Other"}
 
 
 def test_real_ratings_file_builds():
