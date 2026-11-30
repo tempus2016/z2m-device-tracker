@@ -1,0 +1,79 @@
+# Z2M Device Tracker
+
+History, health checks and alerts for every device on your Zigbee2MQTT networks, and on ZHA and Matter too.
+
+Ever had a device show up as `0x30eb5affff5cf5ca` and had no idea what it used to be? The tracker records every name, model, area and change, and keeps the record after the device is gone. It also watches each device's signal, battery and readings, learns how often each one normally reports, and tells you when something needs attention.
+
+> **New in 2.7:** forget all your removed devices in one go, from the **Removed or not listened to** chip on **Devices**. Since 2.4 the app can also read [ZHA and Matter](ZHA-and-Matter.md) (beta) next to Zigbee2MQTT.
+
+It comes in two parts, both in the [same repository](https://github.com/tempus2016/z2m-device-tracker):
+
+| Part | What it does |
+| --- | --- |
+| **App** | Reads Zigbee2MQTT over MQTT, and ZHA and Matter through Home Assistant. Keeps the history, runs the health checks and sends alerts. Opens as **Zigbee Tracker** in the sidebar. Required. |
+| **Integration** | Optional. Adds summary sensors, battery and maintenance to-do lists and calendars, actions for automations, dashboard cards and Repairs issues you can fix from Home Assistant. |
+
+## Start here
+
+| I want to… | Read |
+| --- | --- |
+| Install it | [Installation](Installation.md) |
+| Run it with Home Assistant Container (Docker) | [Installation](Installation.md#home-assistant-container-docker) |
+| Change a setting | [Configuration](Configuration.md) |
+| Track ZHA or Matter devices | [ZHA and Matter](ZHA-and-Matter.md) |
+| Find a device or see what it used to be | [Devices and history](Devices-and-History.md) |
+| Understand a health warning | [Health checks](Health-Checks.md) |
+| Stop alerts for silences that are normal for a device | [Health checks](Health-Checks.md) |
+| Get alerts on my phone or in automations | [Alerts and notifications](Alerts-and-Notifications.md) |
+| Pause alerts, hold them overnight, or get a daily summary | [Alerts and notifications](Alerts-and-Notifications.md) |
+| Put seasonal devices away without alerts, such as Christmas lights | [Devices and history](Devices-and-History.md) |
+| See which router each device uses | [Network map](Network-Map.md) |
+| Update device firmware, or let it happen overnight | [Firmware updates](Firmware-Updates.md) |
+| Pair a device, or move it to a closer router | [Pairing and moving devices](Pairing-and-Moving-Devices.md) |
+| Swap a device for a new one, or for another model | [Replacing a device](Replacing-a-Device.md) |
+| Know which batteries to buy, or stop false battery changes | [Batteries](Batteries.md) |
+| Rate my devices, or see which models others recommend | [Community ratings](Community-Ratings.md) |
+| See which Zigbee models to buy, or avoid | [Device ratings](https://tempus2016.github.io/z2m-device-tracker/ratings.html) |
+| Use tracker data in automations | [Home Assistant entities](Home-Assistant-Entities.md) |
+| Add a dashboard card, the battery to-do list or actions | [Integration and card](Integration-and-Card.md) |
+| Use the sidebar in my language | [Configuration](Configuration.md#language) |
+| Back up, restore or export the history | [Backup and data](Backup-and-Data.md) |
+| Graph the data in Prometheus or Grafana | [Prometheus metrics](Prometheus-Metrics.md) |
+| Fix something that isn't working | [Troubleshooting](Troubleshooting.md) |
+
+## What it needs
+
+- Home Assistant OS or a Supervised install, where the app installs from the App store. With Home Assistant Container, run the app as its own [Docker container](Installation.md#home-assistant-container-docker) instead.
+- At least one source:
+  - Zigbee2MQTT, one or more instances, publishing to an MQTT broker the app can reach (normally the Mosquitto broker app);
+  - Home Assistant's ZHA integration (beta);
+  - Home Assistant's Matter integration (beta).
+- For the optional integration: Home Assistant 2025.1 or newer.
+
+## The sidebar at a glance
+
+![The Devices tab in dark mode: every device with its area, model, status, battery and signal](../images/devices-dark.png)
+
+| Tab | What's on it |
+| --- | --- |
+| **Health** | One inbox of everything that needs attention, grouped into **New**, **Ongoing** and **Network**, with **This week** and **Recent** beside it. **Activity**, the day-by-day log, opens from here. |
+| **Devices** | Every device, current and removed, with search and filters. A device opens as its own page with **Overview**, **History**, **Messages**, **Community** and **Notes** tabs. |
+| **Network** | **Map**, **Coordinator**, **Broker**, **Radio** and **Groups**. |
+| **Upkeep** | **Batteries**, **Maintenance**, **Models**, **Costs**, **Community** and **Updates** (firmware updates). |
+
+**Settings** is behind the gear at the top. The **⋮** menu next to it has **Export CSV**, **Run routing scan**, **Import history**, **Pause alerts** and the theme.
+
+On a phone, the four tabs move to a bar at the bottom of the screen, and the map zooms with two fingers.
+
+![The Health tab on a phone](../images/health-phone.png)
+
+## Recent releases
+
+- **2.7.0:** forget removed devices in one go, and forgotten devices stay gone after a history import.
+- **2.6.0:** stored devices for seasonal decorations, a spare copy of the history file, hold repeated alerts, and far fewer writes to the SD card.
+- **2.5.0:** choose how detected battery changes are recorded, or mark one device's battery level as unreliable.
+- **2.4.0:** Zigbee2MQTT and ZHA side by side, and Matter devices (beta).
+- **2.3.0:** the four-tab layout with a full page per device, the learned rhythm, a daily summary, expected outages, the **Link quality stuck** check and a Docker image for Home Assistant Container.
+- **2.1.0:** **Replace…** works on working devices and on another model.
+
+Every change is in the [release notes](https://github.com/tempus2016/z2m-device-tracker/releases).

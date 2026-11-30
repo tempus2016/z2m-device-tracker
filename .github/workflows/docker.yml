@@ -50,7 +50,8 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8099/api/devices)" = 403
           test "$(curl -s -o /dev/null -w '%{http_code}' -d password=wrong http://127.0.0.1:8099/login)" = 401
           test "$(curl -s -o /dev/null -w '%{http_code}' -d password=ci-password-123 http://127.0.0.1:8099/login)" = 303
-          docker logs tracker 2>&1 | grep -q "Standalone mode"
+          logs="$(docker logs tracker 2>&1)"
+          grep -q "Standalone mode" <<<"$logs"
 
   publish:
     name: Publish image

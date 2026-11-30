@@ -48,7 +48,7 @@
   },
   "pause.pending_none": "New issues will be sent if they're still there then.",
   "pause.pending_none_resume": "New issues will be sent if they're still there when you do.",
-  "links.wiki": "Wiki",
+  "links.wiki": "Guide",
   "links.releases": "Releases",
   "links.github": "GitHub",
   "common.cancel": "Cancel",
