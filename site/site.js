@@ -1,4 +1,4 @@
-// Z2M Device Tracker site: the narrow-screen menu, and search + sort on the ratings page.
+// Z2M Device Tracker site: the narrow-screen menu, and search, type filter and sort on the ratings page.
 // Everything works without it: the ratings are plain HTML, this only filters what's there.
 (() => {
   const menu = document.querySelector(".menu");
@@ -15,6 +15,7 @@
   filters.hidden = false;
   const q = document.getElementById("q");
   const sort = document.getElementById("sort");
+  const type = document.getElementById("type");
   const groups = [...document.querySelectorAll(".group")];
 
   const keys = {
@@ -41,17 +42,23 @@
       cards.sort((a, b) => compare(key(a), key(b))).forEach((c) => list.appendChild(c));
       let shown = 0;
       for (const card of cards) {
-        const hit = words.every((w) => card.dataset.search.includes(w));
+        const hit =
+          words.every((w) => card.dataset.search.includes(w)) &&
+          (!type || !type.value || card.dataset.category === type.value);
         card.hidden = !hit;
         if (hit) shown++;
       }
       group.querySelector(".no-match").hidden = shown > 0 || cards.length === 0;
+      const count = group.querySelector(".count");
+      if (count) count.textContent = shown === cards.length ? String(shown) : `${shown} of ${cards.length}`;
     }
   };
 
   const params = new URLSearchParams(location.search);
   if (params.get("q")) q.value = params.get("q");
+  if (type && params.get("type")) type.value = params.get("type");
   q.addEventListener("input", apply);
   sort.addEventListener("change", apply);
+  if (type) type.addEventListener("change", apply);
   apply();
 })();

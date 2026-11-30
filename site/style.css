@@ -118,6 +118,9 @@ hr { border: 0; border-top: 1px solid var(--divider); margin: 32px 0; }
 .model > header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .model .vendor { margin: 0; font-size: 13px; color: var(--text-2); }
 .model h3 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.model h3 a { color: var(--primary-text); text-decoration: none; }
+.model h3 a:hover { text-decoration: underline; }
+.model h3 .ext { width: 14px; height: 14px; margin-left: 4px; fill: currentColor; vertical-align: 0; opacity: 0.7; }
 .badge { flex: none; padding: 2px 10px; border-radius: 12px; font-size: 13px; font-weight: 500; line-height: 20px; }
 .badge.recommended { background: var(--success-bg); color: var(--success-text); }
 .badge.avoid { background: var(--error-bg); color: var(--error-text); }

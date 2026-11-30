@@ -35,7 +35,7 @@ The reporter code is a hash of a random ID kept in the app's data folder plus th
 
 ## Browse the ratings online
 
-The [device ratings page](https://tempus2016.github.io/z2m-device-tracker/ratings.html) lists every rated model, no tracker needed: the models people recommend, the ones to avoid, and early reports for models that don't have 5 reports yet. It's rebuilt each time the ratings file changes on GitHub.
+The [device ratings page](https://tempus2016.github.io/z2m-device-tracker/ratings.html) lists every rated model, no tracker needed: the models people recommend, the ones to avoid, and early reports for models that don't have 5 reports yet. Filter by device type, like motion sensor or plug, and press a model to open its Zigbee2MQTT device page. It's rebuilt each time the ratings file changes on GitHub.
 
 ## Reading the ratings
 
