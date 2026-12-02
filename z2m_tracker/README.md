@@ -2,7 +2,7 @@
 
 > Shepherd used to be called **Z2M Device Tracker**. Only the name changed: your history, settings, entity IDs and automations carry on as before.
 
-History, health checks and alerts for every device on your Zigbee2MQTT networks.
+History, health checks and alerts for every device on your Zigbee2MQTT, ZHA and Matter networks.
 
 This app is the main part of Shepherd and does all the tracking. There is also an optional integration, installed separately from the Marketplace. See [Optional integration](#optional-integration).
 

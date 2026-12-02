@@ -1,7 +1,7 @@
 <h1 align="center">Shepherd</h1>
 
 <p align="center">
-  <strong>History, health and alerts for every Zigbee2MQTT device.</strong>
+  <strong>History, health and alerts for every Zigbee2MQTT, ZHA and Matter device.</strong>
 </p>
 
 <p align="center"><em>Formerly Z2M Device Tracker.</em></p>
