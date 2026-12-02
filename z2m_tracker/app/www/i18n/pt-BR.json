@@ -1,6 +1,6 @@
 {
   "language.name": "Português (Brasil)",
-  "app.title": "Zigbee Tracker",
+  "app.title": "Shepherd",
   "app.connection": "Conexão com o tracker",
   "app.connecting": "Conectando",
   "app.live": "Ao vivo · {networks}",
@@ -981,7 +981,7 @@
   "replace.battery_warn": "{name} funciona a bateria e pode estar em repouso. Aperte o botão dele logo antes de aplicar, ou os vínculos podem falhar.",
   "replace.the_new_device": "O novo dispositivo",
   "replace.apply": "Aplicar",
-  "card.unreachable": "O app Zigbee Tracker não está acessível",
+  "card.unreachable": "O app Shepherd não está acessível",
   "card.loading": "Carregando…",
   "card.more": "e mais {n}",
   "card.nothing": "Nada precisa de atenção.",
@@ -997,7 +997,7 @@
     "other": "Para {n} dispositivos com pouca bateria em até 60 dias"
   },
   "card.summary.unknown_type": "Tipo desconhecido",
-  "card.summary.open": "Abrir Zigbee Tracker",
+  "card.summary.open": "Abrir Shepherd",
   "card.battery.title": "Baterias",
   "card.battery.days_left": {
     "one": "falta cerca de {n} dia",

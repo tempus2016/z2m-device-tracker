@@ -1,4 +1,4 @@
-"""Constants for Z2M Device Tracker, and the pure rules for what goes into Repairs (no HA imports)."""
+"""Constants for Shepherd, and the pure rules for what goes into Repairs (no HA imports)."""
 
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
 // /config/custom_components/z2m_tracker/www/z2m-tracker-card.js
-// Compact Home Assistant card summarising the Z2M Device Tracker app.
+// Compact Home Assistant card summarising the Shepherd app.
 const Z2M_TRACKER_CARD_VERSION = "2.7.1";
 
 const IEEE_RE = /^0x[0-9a-f]{16}$/i;
@@ -93,7 +93,7 @@ class Z2MTrackerCard extends HTMLElement {
     this._render();
   }
 
-  // Optional (show_community): the user's models other Zigbee Tracker users rate Avoid or Mixed, worst first.
+  // Optional (show_community): the user's models other Shepherd users rate Avoid or Mixed, worst first.
   _community(cfg) {
     const models = Object.values(this._data?.community?.models || {});
     const order = { avoid: 0, mixed: 1 };
@@ -155,5 +155,5 @@ class Z2MTrackerCard extends HTMLElement {
 if (!customElements.get("z2m-tracker-card")) {
   customElements.define("z2m-tracker-card", Z2MTrackerCard);
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: "z2m-tracker-card", name: "Zigbee Tracker summary", description: "Active, offline, issues and batteries due from the Zigbee Tracker app.", preview: false });
+  window.customCards.push({ type: "z2m-tracker-card", name: "Shepherd summary", description: "Active, offline, issues and batteries due from the Shepherd app.", preview: false });
 }

@@ -12,7 +12,7 @@ body:
         Thanks for taking the time to report this. The more of the following you fill in, the
         faster it can be reproduced.
 
-        **Tip:** Settings → Help & feedback in the Zigbee Tracker sidebar fills most of this in for you.
+        **Tip:** Settings → Help & feedback in the Shepherd sidebar fills most of this in for you.
 
         Please check the [app documentation](https://github.com/tempus2016/z2m-device-tracker/blob/main/z2m_tracker/DOCS.md)
         and the [existing issues](https://github.com/tempus2016/z2m-device-tracker/issues) first.
@@ -32,8 +32,8 @@ body:
   - type: input
     id: app_version
     attributes:
-      label: Z2M Device Tracker version
-      description: Settings → Apps → Z2M Device Tracker shows the app version. HACS shows the integration version.
+      label: Shepherd version
+      description: Settings → Apps → Shepherd shows the app version. HACS shows the integration version.
       placeholder: e.g. 1.0.0
     validations:
       required: true
@@ -92,7 +92,7 @@ body:
     id: setup
     attributes:
       label: Setup
-      description: Filled in for you by Settings → Help & feedback in the Zigbee Tracker sidebar.
+      description: Filled in for you by Settings → Help & feedback in the Shepherd sidebar.
     validations:
       required: false
 
@@ -100,7 +100,7 @@ body:
     id: config
     attributes:
       label: App configuration
-      description: "Settings → Apps → Z2M Device Tracker → Configuration → ⋮ → Edit in YAML. This issue is public, so delete the `mqtt_password`, `mqtt_user`, `mqtt_host` and `metrics_token` lines before you paste, and anything else private."
+      description: "Settings → Apps → Shepherd → Configuration → ⋮ → Edit in YAML. This issue is public, so delete the `mqtt_password`, `mqtt_user`, `mqtt_host` and `metrics_token` lines before you paste, and anything else private."
       render: yaml
     validations:
       required: false
@@ -109,7 +109,7 @@ body:
     id: logs
     attributes:
       label: App log
-      description: Settings → Apps → Z2M Device Tracker → Log. Paste anything around the time it went wrong.
+      description: Settings → Apps → Shepherd → Log. Paste anything around the time it went wrong.
       render: shell
     validations:
       required: false
@@ -118,6 +118,6 @@ body:
     id: diagnostics
     attributes:
       label: Diagnostics
-      description: If you use the integration, go to Settings → Devices & services → Z2M Device Tracker → ⋮ → Download diagnostics, and drag the file here. Device addresses, names, notes, your notify services and the broker address and user are removed from it.
+      description: If you use the integration, go to Settings → Devices & services → Shepherd → ⋮ → Download diagnostics, and drag the file here. Device addresses, names, notes, your notify services and the broker address and user are removed from it.
     validations:
       required: false

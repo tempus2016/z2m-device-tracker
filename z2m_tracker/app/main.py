@@ -1,4 +1,4 @@
-"""Z2M Device Tracker app: MQTT listener, health monitor, alerts and web UI/API on the ingress port."""
+"""Shepherd app: MQTT listener, health monitor, alerts and web UI/API on the ingress port."""
 
 from __future__ import annotations
 
@@ -596,9 +596,9 @@ class Alerts:
             "test",
             "test",
             "",
-            "Zigbee Tracker",
-            "Zigbee Tracker test",
-            "Notifications from the Zigbee Tracker are working.",
+            "Shepherd",
+            "Shepherd test",
+            "Notifications from Shepherd are working.",
             None,
         )
         return channels
@@ -611,7 +611,7 @@ class Alerts:
         vendor = tracker._oui_vendor(event["ieee"]) or "unknown manufacturer"
         network = {ZHA_INSTANCE: "ZHA", MATTER_INSTANCE: "Matter"}.get(event["instance"], event["instance"])
         messages = {
-            "joined": f"{name} joined the {network} network (radio by {vendor}). If you weren't pairing anything, check it in the Zigbee Tracker.",
+            "joined": f"{name} joined the {network} network (radio by {vendor}). If you weren't pairing anything, check it in Shepherd.",
             "left": f"{name} left the {network} network.",
             "interview failed": f"{name} joined but its interview failed, so Zigbee2MQTT can't identify it.",
         }
@@ -668,7 +668,7 @@ class Alerts:
             self._dismiss(key)
         if plan["digest"]:
             title, message = plan["digest"]
-            self._send("digest", "digest", "", "Zigbee Tracker", title, message, None)
+            self._send("digest", "digest", "", "Shepherd", title, message, None)
         self.escalate(issues, plan["send"])
 
     def escalate(self, issues: list[dict], sent: list[dict]) -> None:
@@ -2301,7 +2301,7 @@ def _post_battery(body: dict, ieee: str) -> tuple[int, dict]:
 def _post_battery_replaced(body: dict, ieee: str) -> tuple[int, dict]:
     date = str(body.get("date") or datetime.now(tracker.local_tz).date().isoformat())
     brand = body.get("brand") if isinstance(body.get("brand"), str) else None
-    entry = record_battery_replaced(ieee, date, "Zigbee Tracker", str(body.get("note") or ""), brand)
+    entry = record_battery_replaced(ieee, date, "Shepherd", str(body.get("note") or ""), brand)
     return (
         200 if entry else 400,
         {"ok": bool(entry), "entry": entry, "error": None if entry else "Invalid device or date"},
@@ -2656,7 +2656,7 @@ class Handler(BaseHTTPRequestHandler):
         content_type = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
         site = (self.headers.get("Sec-Fetch-Site") or "").lower()
         if content_type != "application/json" or site in ("cross-site", "same-site"):
-            self._json(403, {"ok": False, "error": "Requests must come from the Zigbee Tracker page"})
+            self._json(403, {"ok": False, "error": "Requests must come from the Shepherd page"})
             return True
         return False
 
@@ -2912,7 +2912,7 @@ def history_notice(source: str) -> None:
         )
     stop_event.wait(30)
     try:
-        home_assistant.persistent_notification("Zigbee Tracker: history file", text, "z2m_tracker_history_file")
+        home_assistant.persistent_notification("Shepherd: history file", text, "z2m_tracker_history_file")
     except Exception:  # noqa: BLE001 - the log already says it
         _LOGGER.exception("Sending the history notice failed")
 
@@ -2923,7 +2923,7 @@ def main() -> None:
     tracker.load_scans(SCANS_PATH)
     with tracker.lock:
         count = len(tracker.data["devices"])
-    _LOGGER.info("Z2M Device Tracker %s: %d devices loaded (%s), base topics: %s", VERSION, count, source, base_topics)
+    _LOGGER.info("Shepherd %s: %d devices loaded (%s), base topics: %s", VERSION, count, source, base_topics)
     if source in ("migrated", "backup"):
         tracker.save(force=True)
     if source in ("backup", "corrupt"):

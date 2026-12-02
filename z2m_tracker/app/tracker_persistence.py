@@ -189,7 +189,7 @@ class PersistenceMixin:
 
     def restore(self, payload: dict) -> dict:
         if not isinstance(payload, dict) or payload.get("format") != "z2m-tracker-backup":
-            return {"ok": False, "error": "This isn't a Zigbee Tracker backup file"}
+            return {"ok": False, "error": "This isn't a Shepherd backup file"}
         history = payload.get("history") or {}
         if not isinstance(history.get("devices"), dict):
             return {"ok": False, "error": "The backup has no device list"}

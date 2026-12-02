@@ -105,7 +105,7 @@ def _clean(value: Any, limit: int = TEXT_MAX) -> str:
 
 def setup_lines(env: dict) -> list[str]:
     """The setup block, as Markdown list items."""
-    lines = [f"- Z2M Device Tracker {env.get('app_version') or '?'} ({env.get('mode') or '?'})"]
+    lines = [f"- Shepherd {env.get('app_version') or '?'} ({env.get('mode') or '?'})"]
     ha = env.get("ha_version") or "?"
     install = env.get("install") or ""
     lines.append(f"- Home Assistant {ha}" + (f" on {install}" if install else ""))

@@ -1,4 +1,4 @@
-// Z2M Device Tracker site: the narrow-screen menu, and search, type filter and sort on the ratings page.
+// Shepherd site: the narrow-screen menu, and search, type filter and sort on the ratings page.
 // Everything works without it: the ratings are plain HTML, this only filters what's there.
 (() => {
   const menu = document.querySelector(".menu");

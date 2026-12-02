@@ -12,7 +12,7 @@ NOTIFY_AFTER = 120
 RELOG_AFTER = 600
 
 NOTIFICATION_ID = "z2m_tracker_mqtt"
-NOTIFICATION_TITLE = "Zigbee Tracker can't reach MQTT"
+NOTIFICATION_TITLE = "Shepherd can't reach MQTT"
 NO_BROKER = (
     "No MQTT broker is set up in Home Assistant. Install and start the Mosquitto broker app, "
     "or set mqtt_host in this app's configuration, then restart this app."

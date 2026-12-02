@@ -2,21 +2,21 @@
   "config": {
     "step": {
       "user": {
-        "title": "Z2M Device Tracker",
-        "description": "Ansluter till appen Z2M Device Tracker, som registrerar historiken för varje Zigbee2MQTT-enhet. Lägger till sammanfattningssensorer och z2m-tracker-card. Appens URL fylls i automatiskt när appen är installerad.",
+        "title": "Shepherd",
+        "description": "Ansluter till appen Shepherd, som registrerar historiken för varje Zigbee2MQTT-enhet. Lägger till sammanfattningssensorer och z2m-tracker-card. Appens URL fylls i automatiskt när appen är installerad.",
         "data": {
           "app_url": "Appens URL"
         }
       }
     },
     "abort": {
-      "single_instance_allowed": "Z2M Device Tracker är redan konfigurerad."
+      "single_instance_allowed": "Shepherd är redan konfigurerad."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Z2M Device Tracker",
+        "title": "Shepherd",
         "data": {
           "app_url": "Appens URL",
           "repairs": "Visa problem i Inställningar > Reparationer"
@@ -140,7 +140,7 @@
         "step": {
           "init": {
             "title": "{name}: {title}",
-            "description": "{detail}\n\nVälj en åtgärd. Att tysta gör att trackern slutar flagga den här kontrollen, bara för den här enheten.\n\n[Öppna i Zigbee Tracker]({panel})",
+            "description": "{detail}\n\nVälj en åtgärd. Att tysta gör att trackern slutar flagga den här kontrollen, bara för den här enheten.\n\n[Öppna i Shepherd]({panel})",
             "menu_options": {
               "restore_binding": "Återställ bindningen",
               "bindings_removed": "Bindningen togs bort avsiktligt",
@@ -157,14 +157,14 @@
           }
         },
         "abort": {
-          "not_loaded": "Z2M Device Tracker är inte inläst.",
+          "not_loaded": "Shepherd är inte inläst.",
           "app_error": "Åtgärden fungerade inte: {error}"
         }
       }
     },
     "network_issue": {
       "title": "Zigbee: {name} - {title}",
-      "description": "{detail}\n\n[Öppna Zigbee Tracker]({panel})"
+      "description": "{detail}\n\n[Öppna Shepherd]({panel})"
     }
   },
   "entity": {
@@ -202,13 +202,13 @@
   },
   "exceptions": {
     "not_loaded": {
-      "message": "Z2M Device Tracker är inte inläst."
+      "message": "Shepherd är inte inläst."
     },
     "app_unreachable": {
-      "message": "Appen Z2M Device Tracker går inte att nå."
+      "message": "Appen Shepherd går inte att nå."
     },
     "app_error": {
-      "message": "Appen Z2M Device Tracker returnerade ett fel: {error}"
+      "message": "Appen Shepherd returnerade ett fel: {error}"
     },
     "no_device": {
       "message": "Välj en enhet eller ange en IEEE-adress."

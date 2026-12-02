@@ -2,8 +2,8 @@
   "config": {
     "step": {
       "user": {
-        "title": "Z2M Device Tracker",
-        "description": "Csatlakozik a Z2M Device Tracker apphoz, amely minden Zigbee2MQTT-eszköz előzményét rögzíti. Az app külön telepítendő a Beállítások → Bővítmények → Alkalmazásbolt menüből, és ennek az integrációnak szüksége van rá, hogy fusson. Összesítő szenzorokat és a z2m-tracker-card kártyát adja hozzá. Az app URL-je az app telepítésekor automatikusan kitöltődik. Home Assistant Container esetén helyette az app Docker-image-ét futtasd, és add meg a címét és API-tokenjét.",
+        "title": "Shepherd",
+        "description": "Csatlakozik a Shepherd apphoz, amely minden Zigbee2MQTT-eszköz előzményét rögzíti. Az app külön telepítendő a Beállítások → Bővítmények → Alkalmazásbolt menüből, és ennek az integrációnak szüksége van rá, hogy fusson. Összesítő szenzorokat és a z2m-tracker-card kártyát adja hozzá. Az app URL-je az app telepítésekor automatikusan kitöltődik. Home Assistant Container esetén helyette az app Docker-image-ét futtasd, és add meg a címét és API-tokenjét.",
         "data": {
           "app_url": "App URL",
           "token": "API-token"
@@ -14,7 +14,7 @@
       }
     },
     "abort": {
-      "single_instance_allowed": "A Z2M Device Tracker már be van állítva."
+      "single_instance_allowed": "A Shepherd már be van állítva."
     },
     "error": {
       "invalid_url": "Adj meg egy http:// vagy https:// címet felhasználónév és jelszó nélkül, pl. http://local-z2m-tracker:8099."
@@ -23,7 +23,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Z2M Device Tracker",
+        "title": "Shepherd",
         "data": {
           "app_url": "App URL",
           "token": "API-token",
@@ -172,7 +172,7 @@
         "step": {
           "init": {
             "title": "{name}: {title}",
-            "description": "{detail}\n\nVálassz egy javítást. A némítás csak ennél az eszköznél állítja le ennek az ellenőrzésnek a jelzését.\n\n[Megnyitás a Zigbee Trackerben]({panel})",
+            "description": "{detail}\n\nVálassz egy javítást. A némítás csak ennél az eszköznél állítja le ennek az ellenőrzésnek a jelzését.\n\n[Megnyitás a Shepherdben]({panel})",
             "menu_options": {
               "restore_binding": "Kötés visszaállítása",
               "bindings_removed": "A kötést szándékosan távolították el",
@@ -189,14 +189,14 @@
           }
         },
         "abort": {
-          "not_loaded": "A Z2M Device Tracker nincs betöltve.",
+          "not_loaded": "A Shepherd nincs betöltve.",
           "app_error": "A javítás nem sikerült: {error}"
         }
       }
     },
     "network_issue": {
       "title": "Zigbee: {name} - {title}",
-      "description": "{detail}\n\n[A Zigbee Tracker megnyitása]({panel})"
+      "description": "{detail}\n\n[A Shepherd megnyitása]({panel})"
     },
     "critical_offline": {
       "title": "{name} offline (kritikus eszköz)",
@@ -204,7 +204,7 @@
         "step": {
           "init": {
             "title": "{name} offline",
-            "description": "{detail}\n\n{name} kritikus eszköznek van jelölve a Zigbee Trackerben. Ellenőrizd a tápellátását és a routert, amelyen keresztül kommunikál. Ez a javítás magától lezárul, amikor újra online lesz. A némítás leállítja az offline jelzését.\n\n[Megnyitás a Zigbee Trackerben]({panel})",
+            "description": "{detail}\n\n{name} kritikus eszköznek van jelölve a Shepherdben. Ellenőrizd a tápellátását és a routert, amelyen keresztül kommunikál. Ez a javítás magától lezárul, amikor újra online lesz. A némítás leállítja az offline jelzését.\n\n[Megnyitás a Shepherdben]({panel})",
             "menu_options": {
               "mute_day": "Ellenőrzés némítása 24 órára",
               "mute_forever": "Ellenőrzés némítása, amíg vissza nem kapcsolom"
@@ -212,18 +212,18 @@
           }
         },
         "abort": {
-          "not_loaded": "A Z2M Device Tracker nincs betöltve.",
+          "not_loaded": "A Shepherd nincs betöltve.",
           "app_error": "A javítás nem sikerült: {error}"
         }
       }
     },
     "network_offline": {
       "title": "Zigbee2MQTT offline: {name}",
-      "description": "{detail}\n\nEz a javítás magától lezárul, amikor a Zigbee2MQTT visszatér.\n\n[A Zigbee Tracker megnyitása]({panel})"
+      "description": "{detail}\n\nEz a javítás magától lezárul, amikor a Zigbee2MQTT visszatér.\n\n[A Shepherd megnyitása]({panel})"
     },
     "coordinator_backup": {
       "title": "Koordinátor-mentési probléma: {name}",
-      "description": "{detail}\n\nEz a javítás magától lezárul, amikor a Zigbee2MQTT ír egy jó koordinátor-mentést.\n\n[A Zigbee Tracker megnyitása]({panel})"
+      "description": "{detail}\n\nEz a javítás magától lezárul, amikor a Zigbee2MQTT ír egy jó koordinátor-mentést.\n\n[A Shepherd megnyitása]({panel})"
     }
   },
   "entity": {
@@ -283,13 +283,13 @@
   },
   "exceptions": {
     "not_loaded": {
-      "message": "A Z2M Device Tracker nincs betöltve."
+      "message": "A Shepherd nincs betöltve."
     },
     "app_unreachable": {
-      "message": "A Z2M Device Tracker app nem érhető el."
+      "message": "A Shepherd app nem érhető el."
     },
     "app_error": {
-      "message": "A Z2M Device Tracker app hibát adott vissza: {error}"
+      "message": "A Shepherd app hibát adott vissza: {error}"
     },
     "no_device": {
       "message": "Válassz eszközt, vagy adj meg egy IEEE-címet."

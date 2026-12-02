@@ -77,7 +77,7 @@ def test_feature_link_and_prefix() -> None:
     assert q["template"] == "feature_request.yml"
     assert q["title"] == "[FR]: Router history"
     assert "logs" not in q and "app_version" not in q
-    assert "Z2M Device Tracker 2.4.0" in q["setup"]
+    assert "Shepherd 2.4.0" in q["setup"]
 
 
 def test_required_fields_hold_back_the_link() -> None:

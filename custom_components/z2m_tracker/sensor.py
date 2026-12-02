@@ -1,4 +1,4 @@
-"""Summary sensors for Z2M Device Tracker."""
+"""Summary sensors for Shepherd."""
 
 from __future__ import annotations
 
@@ -34,9 +34,13 @@ class _TrackerEntity(SensorEntity):
     def __init__(self, entry, tracker: Z2MTracker, key: str) -> None:
         self._tracker = tracker
         self._attr_unique_id = f"{entry.entry_id}_{key}"
+        # Fixed entity IDs, as before the rename to Shepherd, so new installs match the docs and older ones.
+        # Existing installs keep whatever ID the entity registry already holds.
+        object_id = f"{key}_devices" if key in ("active", "offline", "removed") else key
+        self.entity_id = f"sensor.z2m_device_tracker_{object_id}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
-            name="Z2M Device Tracker",
+            name="Shepherd",
             entry_type=DeviceEntryType.SERVICE,
             sw_version=VERSION,
         )

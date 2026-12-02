@@ -116,7 +116,7 @@ Alerts sent to the notify action through the Home Assistant Companion app come w
 | **Ping** | [Pings](Devices-and-History.md) the device and sends the reply time, or that it didn't answer, as a second notification. | Mains devices that can be pinged |
 | **Battery replaced** | Records a battery change today, the same as **Battery replaced** on the device page (and in Battery Notes, if the device has it). | Low battery and Battery running down alerts |
 
-Tapping the alert opens the device in the Zigbee Tracker. Alerts about a whole network, a group, joins and leaves, the quiet hours summary and the weekly summary have no buttons; tapping them opens the Zigbee Tracker.
+Tapping the alert opens the device in Shepherd. Alerts about a whole network, a group, joins and leaves, the quiet hours summary and the weekly summary have no buttons; tapping them opens Shepherd.
 
 Each alert's buttons carry a one-use code. A button works once, for 7 days, and only for the device and check the alert was sent for. Anything else is ignored and written to the app's log. The app hears the buttons through Home Assistant's `mobile_app_notification_action` event, so they work without the integration.
 

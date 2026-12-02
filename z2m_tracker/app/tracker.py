@@ -1,4 +1,4 @@
-"""Device tracking core for the Z2M Device Tracker app (thread-safe, no HA deps)."""
+"""Device tracking core for the Shepherd app (thread-safe, no HA deps)."""
 
 from __future__ import annotations
 

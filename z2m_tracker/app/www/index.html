@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="theme-color" content="#ffffff" />
-<title>Zigbee Tracker</title>
+<title>Shepherd</title>
 <style>
   @font-face { font-family: "Roboto"; font-weight: 400; font-display: swap; src: url("fonts/roboto-latin-400-normal.woff2") format("woff2"); }
   @font-face { font-family: "Roboto"; font-weight: 500; font-display: swap; src: url("fonts/roboto-latin-500-normal.woff2") format("woff2"); }
@@ -1147,7 +1147,7 @@
 <header class="toolbar">
   <div class="toolbar-top">
     <span class="logo" id="logo"></span>
-    <h1 data-t="app.title">Zigbee Tracker</h1>
+    <h1 data-t="app.title">Shepherd</h1>
     <span class="live" id="live" title="Connection to the tracker" data-ta="title=app.connection"><i></i><span id="liveText" data-t="app.connecting">Connecting</span></span>
     <button class="icon-btn" id="settingsBtn" data-view="settings" aria-label="Settings" data-ta="aria-label=tabs.settings" aria-pressed="false"><span data-i="cog"></span></button>
     <button class="icon-btn" id="menuBtn" aria-label="More options" data-ta="aria-label=menu.more" aria-haspopup="menu" aria-controls="menu" aria-expanded="false"></button>
@@ -1547,7 +1547,7 @@
     // A page that fails to draw is a fault here, not an app that can't be reached: say so and keep it
     // on screen (poll leaves the banner alone) until a later load draws again.
     try { render(background === true); state.broken = false; setLive(true); }
-    catch (err) { console.error("Z2M Tracker: drawing the page failed", err); state.broken = true; setLive(false, err.message); }
+    catch (err) { console.error("Shepherd: drawing the page failed", err); state.broken = true; setLive(false, err.message); }
   };
   const poll = async () => {
     try { const { version } = await api("api/version"); if (version !== state.version) await load(true); else if (!state.broken) setLive(true); } catch (err) { setLive(false, err.message); }
@@ -2396,7 +2396,7 @@
       <div class="card-actions"><button class="btn" data-act="battery-prices">${ic("pencil", "s18")}${th("costs.edit_prices")}</button></div></div>`;
   };
   // ------------------------------------------------------------ community ratings
-  // What other Zigbee Tracker users think of each model (state.data.community: the models on this install's
+  // What other Shepherd users think of each model (state.data.community: the models on this install's
   // networks; api/community: every rated model, fetched for the Health card's "Browse all").
   // Sharing builds a pre-filled GitHub issue in the app (api/community/report); nothing is posted from here.
   const CM_GOOD = ["pairs_easily", "stable", "long_battery", "fast_response", "good_router", "accurate"];
@@ -3694,7 +3694,7 @@
         <div class="set-row"><div class="text"><div class="t1">${th("settings.export")}</div><div class="t2">${th("settings.export_desc")}</div></div><div class="ctl"><a class="btn" href="api/export.csv" download>${th("menu.export_csv")}</a></div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("settings.networks")}</div><div class="t2">${th("settings.networks_desc", { topics: S.networks.map((n) => esc(n.topic)).join(", ") })}</div></div><div class="ctl">${S.networks.filter((n) => n.panel).map((n) => `<a class="btn" href="${esc(n.panel)}" target="_top">${esc(netLabel(n.topic))}${ic("open-in-new", "s18")}</a>`).join("")}</div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("settings.details")}</div><div class="t2">${th("settings.details_desc")}</div></div><div class="ctl"><select class="field" id="layoutSel" aria-label="${esc(t("settings.details"))}"><option value="page" ${state.layout === "page" ? "selected" : ""}>${th("settings.full_page")}</option><option value="pane" ${state.layout === "pane" ? "selected" : ""}>${th("settings.side_panel")}</option><option value="dialog" ${state.layout === "dialog" ? "selected" : ""}>${th("settings.popup")}</option></select></div></div>
-        <div class="set-row links"><div class="text"><div class="t1">${th("settings.version")}</div><div class="t2">Z2M Device Tracker ${esc(S.version)}</div></div><div class="ctl">${LINKS.map(([href, label]) => `<a class="btn" href="${href}" target="_blank" rel="noopener">${th(label)}${ic("open-in-new", "s18")}</a>`).join("")}<a class="btn support" href="${SUPPORT}" target="_blank" rel="noopener">${ic("heart-outline", "s18")}${th("links.support_short")}</a></div></div>
+        <div class="set-row links"><div class="text"><div class="t1">${th("settings.version")}</div><div class="t2">Shepherd ${esc(S.version)}</div></div><div class="ctl">${LINKS.map(([href, label]) => `<a class="btn" href="${href}" target="_blank" rel="noopener">${th(label)}${ic("open-in-new", "s18")}</a>`).join("")}<a class="btn support" href="${SUPPORT}" target="_blank" rel="noopener">${ic("heart-outline", "s18")}${th("links.support_short")}</a></div></div>
       </div>
       ${fbCard()}`;
     // Settings runs to many screens on a phone: a row of chips jumps to each section.

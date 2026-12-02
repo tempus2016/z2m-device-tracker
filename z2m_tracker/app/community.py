@@ -1,4 +1,4 @@
-"""Community device ratings: what other Zigbee Tracker users think of each device model.
+"""Community device ratings: what other Shepherd users think of each device model.
 
 Reports are GitHub issues opened from the sidebar's "Share your experience" dialog. The app never
 posts anything itself: it builds a link to a pre-filled issue form and the user submits it while

@@ -2,21 +2,21 @@
   "config": {
     "step": {
       "user": {
-        "title": "Z2M Device Tracker",
-        "description": "Připojí se k aplikaci Z2M Device Tracker, která zaznamenává historii každého zařízení Zigbee2MQTT. Přidá souhrnné senzory a kartu z2m-tracker-card. URL aplikace se vyplní automaticky, pokud je aplikace nainstalovaná.",
+        "title": "Shepherd",
+        "description": "Připojí se k aplikaci Shepherd, která zaznamenává historii každého zařízení Zigbee2MQTT. Přidá souhrnné senzory a kartu z2m-tracker-card. URL aplikace se vyplní automaticky, pokud je aplikace nainstalovaná.",
         "data": {
           "app_url": "URL aplikace"
         }
       }
     },
     "abort": {
-      "single_instance_allowed": "Z2M Device Tracker už je nastavený."
+      "single_instance_allowed": "Shepherd už je nastavený."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Z2M Device Tracker",
+        "title": "Shepherd",
         "data": {
           "app_url": "URL aplikace",
           "repairs": "Zobrazovat problémy v Nastavení > Opravy"
@@ -140,7 +140,7 @@
         "step": {
           "init": {
             "title": "{name}: {title}",
-            "description": "{detail}\n\nVyberte opravu. Ztlumení zastaví hlášení této kontroly jen pro toto zařízení.\n\n[Otevřít v Zigbee Trackeru]({panel})",
+            "description": "{detail}\n\nVyberte opravu. Ztlumení zastaví hlášení této kontroly jen pro toto zařízení.\n\n[Otevřít v Shepherdu]({panel})",
             "menu_options": {
               "restore_binding": "Obnovit vazbu",
               "bindings_removed": "Vazba byla odebrána záměrně",
@@ -157,14 +157,14 @@
           }
         },
         "abort": {
-          "not_loaded": "Z2M Device Tracker není načtený.",
+          "not_loaded": "Shepherd není načtený.",
           "app_error": "Oprava se nezdařila: {error}"
         }
       }
     },
     "network_issue": {
       "title": "Zigbee: {name} – {title}",
-      "description": "{detail}\n\n[Otevřít Zigbee Tracker]({panel})"
+      "description": "{detail}\n\n[Otevřít Shepherd]({panel})"
     }
   },
   "entity": {
@@ -202,13 +202,13 @@
   },
   "exceptions": {
     "not_loaded": {
-      "message": "Z2M Device Tracker není načtený."
+      "message": "Shepherd není načtený."
     },
     "app_unreachable": {
-      "message": "Aplikace Z2M Device Tracker není dostupná."
+      "message": "Aplikace Shepherd není dostupná."
     },
     "app_error": {
-      "message": "Aplikace Z2M Device Tracker vrátila chybu: {error}"
+      "message": "Aplikace Shepherd vrátila chybu: {error}"
     },
     "no_device": {
       "message": "Vyberte zařízení nebo zadejte adresu IEEE."

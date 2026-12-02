@@ -1,4 +1,4 @@
-/* Z2M Device Tracker site. Same tokens and Roboto as the sidebar, so it looks like Home Assistant. */
+/* Shepherd site. Same tokens and Roboto as the sidebar, so it looks like Home Assistant. */
 @font-face { font-family: "Roboto"; font-weight: 400; font-display: swap; src: url("fonts/roboto-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family: "Roboto"; font-weight: 500; font-display: swap; src: url("fonts/roboto-latin-500-normal.woff2") format("woff2"); }
 @font-face { font-family: "Roboto"; font-weight: 700; font-display: swap; src: url("fonts/roboto-latin-700-normal.woff2") format("woff2"); }

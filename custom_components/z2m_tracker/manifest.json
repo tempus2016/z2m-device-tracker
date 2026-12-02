@@ -1,6 +1,6 @@
 {
   "domain": "z2m_tracker",
-  "name": "Z2M Device Tracker",
+  "name": "Shepherd",
   "after_dependencies": [
     "hassio"
   ],

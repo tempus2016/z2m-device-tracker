@@ -23,7 +23,7 @@ The cards link to the app at `/app/...`, which only exists with the App store. S
 
 ### Changing the address or token
 
-Go to **Settings → Devices & services → Z2M Device Tracker → ⋮ → Reconfigure**. The app is asked before the new address is saved, and the integration reloads. You can also change both under **Configure**.
+Go to **Settings → Devices & services → Shepherd → ⋮ → Reconfigure**. The app is asked before the new address is saved, and the integration reloads. You can also change both under **Configure**.
 
 The address looks like `http://<app hostname>:8099`; the default is `http://local-z2m-tracker:8099`. You might need to change it after reinstalling the app from a fork, for example.
 
@@ -31,7 +31,7 @@ With the App store, the app only answers Home Assistant itself and the sidebar, 
 
 ## Options
 
-**Settings → Devices & services → Z2M Device Tracker → Configure** has:
+**Settings → Devices & services → Shepherd → Configure** has:
 
 | Option | Default | What it does |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ The cards pick up option changes without a page reload.
 
 ## Sensors
 
-All five belong to a **Z2M Device Tracker** service device. They count Zigbee2MQTT, ZHA and Matter devices. The coordinator isn't counted, and neither are devices marked **Not listened to**.
+All five belong to a **Shepherd** service device. They count Zigbee2MQTT, ZHA and Matter devices. The coordinator isn't counted, and neither are devices marked **Not listened to**.
 
 | Sensor | State | Attributes |
 | --- | --- | --- |
@@ -120,7 +120,7 @@ The maintenance list and calendar need app 1.5.0 or newer.
 
 ## Turning the calendars and lists off
 
-Home Assistant adds **Calendar** and **To-do lists** to its sidebar while any integration provides them. If you don't use the tracker's, turn off **Battery and maintenance calendars and to-do lists** under **Settings → Devices & services → Z2M Device Tracker → Configure**.
+Home Assistant adds **Calendar** and **To-do lists** to its sidebar while any integration provides them. If you don't use the tracker's, turn off **Battery and maintenance calendars and to-do lists** under **Settings → Devices & services → Shepherd → Configure**.
 
 That removes all four entities. Restart Home Assistant to remove the sidebar items too, unless another integration still provides a calendar or to-do list. Turning the option back on brings the entities back with the same IDs.
 
@@ -212,7 +212,7 @@ The 4-hour limit means alerts come back even if you forget to turn the helper of
 
 ## The cards
 
-The integration loads the cards for you; there's no dashboard resource to add. Add them from the card picker or in YAML. Each one has a visual editor. Tapping a device opens it in the Zigbee Tracker sidebar.
+The integration loads the cards for you; there's no dashboard resource to add. Add them from the card picker or in YAML. Each one has a visual editor. Tapping a device opens it in the Shepherd sidebar.
 
 All four take an optional `panel` option, the page they link to. With the App store, leave it out: the cards find the sidebar page themselves. With the app in Docker, set it to the path of your **Webpage** dashboard, for example `panel: /z2m-tracker`. Only a path inside Home Assistant works, not a full web address.
 
@@ -224,7 +224,7 @@ Cards added before 1.2.0 saved an English title in their settings. To get the tr
 
 ### Summary card
 
-Picker name: **Zigbee Tracker summary**.
+Picker name: **Shepherd summary**.
 
 ```yaml
 type: custom:z2m-tracker-card
@@ -245,11 +245,11 @@ The card shows:
 - the devices that need attention, with the problem and the area;
 - the [batteries to buy](Batteries.md) for devices running low in the next 60 days;
 - with `show_community` on, your models other users rate Avoid or Mixed;
-- a link to open the Zigbee Tracker. Clicking a count opens it too.
+- a link to open Shepherd. Clicking a count opens it too.
 
 ### Battery card
 
-Picker name: **Zigbee Tracker batteries**. Battery devices, lowest first, each with its battery type, the days left and its area. Bars turn red at the app's low-battery threshold (`battery_alert_percent`), and amber below twice that (or 30%, whichever is higher).
+Picker name: **Shepherd batteries**. Battery devices, lowest first, each with its battery type, the days left and its area. Bars turn red at the app's low-battery threshold (`battery_alert_percent`), and amber below twice that (or 30%, whichever is higher).
 
 ```yaml
 type: custom:z2m-tracker-battery-card
@@ -266,7 +266,7 @@ show_all: false
 
 ### Health card
 
-Picker name: **Zigbee Tracker health**. How many devices need attention, are worth a look or are fine, then the top issues.
+Picker name: **Shepherd health**. How many devices need attention, are worth a look or are fine, then the top issues.
 
 ```yaml
 type: custom:z2m-tracker-health-card
@@ -283,7 +283,7 @@ show_info: true
 
 ### Network card
 
-Picker name: **Zigbee Tracker network**. Devices, routers, offline devices and weak spots (single-point-of-failure routers), then for each network its channel and whether it overlaps your Wi-Fi, the coordinator backup's age and the last routing scan.
+Picker name: **Shepherd network**. Devices, routers, offline devices and weak spots (single-point-of-failure routers), then for each network its channel and whether it overlaps your Wi-Fi, the coordinator backup's age and the last routing scan.
 
 ```yaml
 type: custom:z2m-tracker-network-card
@@ -298,7 +298,7 @@ show_weak_spots: true
 
 ## Repairs
 
-The integration copies the app's warnings, and every check you've set to **Show and notify**, into **Settings → Repairs**, next to the rest of your system's issues. Each one is titled `Zigbee: <device> - <problem>` and links to the Zigbee Tracker. It clears itself when the problem is fixed.
+The integration copies the app's warnings, and every check you've set to **Show and notify**, into **Settings → Repairs**, next to the rest of your system's issues. Each one is titled `Zigbee: <device> - <problem>` and links to Shepherd. It clears itself when the problem is fixed.
 
 Repairs stays empty while **Send alerts** or **Show problems in HA Repairs** is off in the app's settings. When a router goes offline, the devices behind it are grouped under the router's issue, the same as in the app. See [Alerts and notifications](Alerts-and-Notifications.md).
 
@@ -326,11 +326,11 @@ Network-wide problems, such as **Zigbee2MQTT offline** or **Coordinator backup p
 
 ### Turning Repairs off
 
-It's on by default. To turn it off, go to **Settings → Devices & services → Z2M Device Tracker → Configure** and turn off **Show problems in Settings > Repairs**. Turning it off removes the issues it created.
+It's on by default. To turn it off, go to **Settings → Devices & services → Shepherd → Configure** and turn off **Show problems in Settings > Repairs**. Turning it off removes the issues it created.
 
 ## Diagnostics
 
-If you report a problem, attach the integration's diagnostics: **Settings → Devices & services → Z2M Device Tracker → ⋮ → Download diagnostics**.
+If you report a problem, attach the integration's diagnostics: **Settings → Devices & services → Shepherd → ⋮ → Download diagnostics**.
 
 The file has the integration and app versions, the app's settings, a summary of each network (Zigbee2MQTT and coordinator versions, channel, and device, router and offline counts), problem counts by type, the last 25 event types, and a line per device (model, signal, battery, status and problems). It reads fresh data from the app, or the last data it had if the app can't be reached.
 

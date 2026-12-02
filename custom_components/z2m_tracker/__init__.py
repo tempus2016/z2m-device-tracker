@@ -1,4 +1,4 @@
-"""Z2M Device Tracker: Home Assistant side of the Z2M Device Tracker app.
+"""Shepherd: Home Assistant side of the Shepherd app.
 
 The app records the history; this integration mirrors it into sensors and
 serves the dashboard card.
@@ -83,11 +83,11 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             await async_require_admin(hass, call.context.user_id)
             current: Z2MTracker | None = hass.data.get(DOMAIN)
             if current is None:
-                raise HomeAssistantError("Z2M Device Tracker is not loaded")
+                raise HomeAssistantError("Shepherd is not loaded")
             try:
                 return await current.async_import_history()
             except TrackerAppError as err:
-                raise HomeAssistantError(f"Z2M Device Tracker app error: {err}") from err
+                raise HomeAssistantError(f"Shepherd app error: {err}") from err
 
         hass.services.async_register(
             DOMAIN,
@@ -101,6 +101,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: Z2MTrackerConfigEntry) -> bool:
+    # Entries made before the rename keep the old default title; a title the user chose is left alone.
+    if entry.title == "Z2M Device Tracker":
+        hass.config_entries.async_update_entry(entry, title="Shepherd")
     app_url = entry.options.get(CONF_APP_URL, entry.data.get(CONF_APP_URL, DEFAULT_APP_URL))
     token = entry.options.get(CONF_TOKEN, entry.data.get(CONF_TOKEN)) or None
     tracker = Z2MTracker(hass, app_url, entry.options.get(CONF_REPAIRS, True), token)

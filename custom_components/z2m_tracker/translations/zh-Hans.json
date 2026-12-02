@@ -2,21 +2,21 @@
   "config": {
     "step": {
       "user": {
-        "title": "Z2M Device Tracker",
-        "description": "连接到 Z2M Device Tracker 应用，该应用会记录每个 Zigbee2MQTT 设备的历史。添加摘要传感器和 z2m-tracker-card 卡片。安装应用后，应用 URL 会自动填写。",
+        "title": "Shepherd",
+        "description": "连接到 Shepherd 应用，该应用会记录每个 Zigbee2MQTT 设备的历史。添加摘要传感器和 z2m-tracker-card 卡片。安装应用后，应用 URL 会自动填写。",
         "data": {
           "app_url": "应用 URL"
         }
       }
     },
     "abort": {
-      "single_instance_allowed": "Z2M Device Tracker 已设置。"
+      "single_instance_allowed": "Shepherd 已设置。"
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Z2M Device Tracker",
+        "title": "Shepherd",
         "data": {
           "app_url": "应用 URL",
           "repairs": "在“设置 > 修复”中显示问题"
@@ -157,7 +157,7 @@
           }
         },
         "abort": {
-          "not_loaded": "Z2M Device Tracker 未加载。",
+          "not_loaded": "Shepherd 未加载。",
           "app_error": "修复未成功：{error}"
         }
       }
@@ -202,13 +202,13 @@
   },
   "exceptions": {
     "not_loaded": {
-      "message": "Z2M Device Tracker 未加载。"
+      "message": "Shepherd 未加载。"
     },
     "app_unreachable": {
-      "message": "无法连接 Z2M Device Tracker 应用。"
+      "message": "无法连接 Shepherd 应用。"
     },
     "app_error": {
-      "message": "Z2M Device Tracker 应用返回错误：{error}"
+      "message": "Shepherd 应用返回错误：{error}"
     },
     "no_device": {
       "message": "请选择设备或输入 IEEE 地址。"

@@ -1,6 +1,6 @@
 {
   "language.name": "Svenska",
-  "app.title": "Zigbee Tracker",
+  "app.title": "Shepherd",
   "app.connection": "Anslutning till trackern",
   "app.connecting": "Ansluter",
   "app.live": "Live · {networks}",
@@ -981,7 +981,7 @@
   "replace.battery_warn": "{name} drivs med batteri och kan sova. Tryck på dess knapp precis innan du tillämpar, annars kan bindningarna misslyckas.",
   "replace.the_new_device": "Den nya enheten",
   "replace.apply": "Tillämpa",
-  "card.unreachable": "Appen Zigbee Tracker går inte att nå",
+  "card.unreachable": "Appen Shepherd går inte att nå",
   "card.loading": "Laddar…",
   "card.more": "och {n} till",
   "card.nothing": "Inget behöver åtgärd.",
@@ -997,7 +997,7 @@
     "other": "För {n} enheter som får låg nivå inom 60 dagar"
   },
   "card.summary.unknown_type": "Okänd typ",
-  "card.summary.open": "Öppna Zigbee Tracker",
+  "card.summary.open": "Öppna Shepherd",
   "card.battery.title": "Batterier",
   "card.battery.days_left": {
     "one": "cirka {n} dag kvar",

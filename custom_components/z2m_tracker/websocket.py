@@ -1,4 +1,4 @@
-"""WebSocket API used by the Z2M Tracker card."""
+"""WebSocket API used by the Shepherd card."""
 
 from __future__ import annotations
 
@@ -36,10 +36,10 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
 def ws_devices(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     tracker = _tracker(hass)
     if tracker is None:
-        connection.send_error(msg["id"], "not_loaded", "Z2M Device Tracker is not loaded")
+        connection.send_error(msg["id"], "not_loaded", "Shepherd is not loaded")
         return
     if not tracker.available and not tracker.data["devices"]:
-        connection.send_error(msg["id"], "unavailable", "The Z2M Device Tracker app is not reachable")
+        connection.send_error(msg["id"], "unavailable", "The Shepherd app is not reachable")
         return
     # Frozen devices (a network the app no longer listens to) stay in the app's history only.
     devices = [d for d in tracker.data["devices"].values() if not d.get("frozen")]
@@ -66,7 +66,7 @@ def ws_devices(hass: HomeAssistant, connection: websocket_api.ActiveConnection, 
 def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     tracker = _tracker(hass)
     if tracker is None:
-        connection.send_error(msg["id"], "not_loaded", "Z2M Device Tracker is not loaded")
+        connection.send_error(msg["id"], "not_loaded", "Shepherd is not loaded")
         return
 
     @callback
@@ -91,7 +91,7 @@ def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection
 async def ws_set_note(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     tracker = _tracker(hass)
     if tracker is None:
-        connection.send_error(msg["id"], "not_loaded", "Z2M Device Tracker is not loaded")
+        connection.send_error(msg["id"], "not_loaded", "Shepherd is not loaded")
         return
     try:
         await tracker.async_set_note(msg["ieee"], msg["note"])
@@ -107,7 +107,7 @@ async def ws_set_note(hass: HomeAssistant, connection: websocket_api.ActiveConne
 async def ws_forget(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     tracker = _tracker(hass)
     if tracker is None:
-        connection.send_error(msg["id"], "not_loaded", "Z2M Device Tracker is not loaded")
+        connection.send_error(msg["id"], "not_loaded", "Shepherd is not loaded")
         return
     try:
         await tracker.async_forget(msg["ieee"])
@@ -125,7 +125,7 @@ async def ws_strings(hass: HomeAssistant, connection: websocket_api.ActiveConnec
     """Card translations from the app, so the cards and the sidebar share one set of files."""
     tracker = _tracker(hass)
     if tracker is None:
-        connection.send_error(msg["id"], "not_loaded", "Z2M Device Tracker is not loaded")
+        connection.send_error(msg["id"], "not_loaded", "Shepherd is not loaded")
         return
     try:
         result = await tracker.async_card_strings(msg["language"])

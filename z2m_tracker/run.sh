@@ -30,8 +30,8 @@ else
     BROKER="no MQTT broker yet"
 fi
 if [ "${ZHA}" = "true" ]; then
-    bashio::log.info "Starting Z2M Device Tracker (ZHA, beta)"
+    bashio::log.info "Starting Shepherd (ZHA, beta)"
 else
-    bashio::log.info "Starting Z2M Device Tracker (${BROKER})"
+    bashio::log.info "Starting Shepherd (${BROKER})"
 fi
 exec python3 -u /app/main.py

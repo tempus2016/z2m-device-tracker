@@ -1,4 +1,4 @@
-"""Client for the Z2M Device Tracker app (the app does the recording)."""
+"""Client for the Shepherd app (the app does the recording)."""
 
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ async def async_discover_token(hass: HomeAssistant) -> str | None:
 
         found = await get_supervisor_client(hass).discovery.list()
     except Exception as err:  # noqa: BLE001 - not on Supervisor, or the app hasn't announced itself yet
-        _LOGGER.debug("No Z2M Device Tracker discovery from Supervisor: %s", err)
+        _LOGGER.debug("No Shepherd discovery from Supervisor: %s", err)
         return None
     for item in found:
         config = getattr(item, "config", None) or {}
@@ -240,7 +240,7 @@ class Z2MTracker:
             except TrackerAppError as err:
                 # Logged when it goes away, and on the first poll so a wrong URL or token shows at once.
                 if self.available or self._polls == 1:
-                    _LOGGER.warning("Z2M Device Tracker app unreachable at %s: %s", redact_url(self.app_url), err)
+                    _LOGGER.warning("Shepherd app unreachable at %s: %s", redact_url(self.app_url), err)
                     self.available = False
                     self._notify()
 

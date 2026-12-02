@@ -1,12 +1,12 @@
 // /config/custom_components/z2m_tracker/www/z2m-tracker-i18n.js
-// Translations for the Zigbee Tracker cards. The strings come from the app, the same files the
+// Translations for the Shepherd cards. The strings come from the app, the same files the
 // sidebar uses, through the z2m_tracker/strings websocket command. English is built in, so the
 // cards still work with an older app or while the app is unreachable.
 (() => {
   if (window.Z2MTrackerI18n) return;
 
   const EN = {
-    "card.unreachable": "The Zigbee Tracker app isn't reachable",
+    "card.unreachable": "The Shepherd app isn't reachable",
     "card.loading": "Loading…",
     "card.more": "and {n} more",
     "card.nothing": "Nothing needs attention.",
@@ -19,7 +19,7 @@
     "card.summary.to_buy": "Batteries to buy",
     "card.summary.to_buy_for": { one: "For {n} device running low within 60 days", other: "For {n} devices running low within 60 days" },
     "card.summary.unknown_type": "Unknown type",
-    "card.summary.open": "Open Zigbee Tracker",
+    "card.summary.open": "Open Shepherd",
     "card.community.title": "Community ratings",
     "card.community.avoid": "Avoid",
     "card.community.mixed": "Mixed",

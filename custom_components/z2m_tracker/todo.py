@@ -49,7 +49,7 @@ class BatteryTodoList(TodoListEntity):
         self._ticked_data: dict | None = None
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
-            name="Z2M Device Tracker",
+            name="Shepherd",
             entry_type=DeviceEntryType.SERVICE,
             sw_version=VERSION,
         )
@@ -105,7 +105,7 @@ class BatteryTodoList(TodoListEntity):
         if item.uid and item.uid.startswith("done_"):
             if item.status == TodoItemStatus.NEEDS_ACTION:
                 raise HomeAssistantError(
-                    "To undo a battery replacement, remove it from the device in the Zigbee Tracker app."
+                    "To undo a battery replacement, remove it from the device in the Shepherd app."
                 )
             return
         group = self._open_groups().get(item.uid or "")
@@ -120,7 +120,7 @@ class BatteryTodoList(TodoListEntity):
             await self._tracker.async_battery_replaced(ieees, note=DONE_NOTE)
         except TrackerAppError as err:
             self._ticked.difference_update(ieees)
-            raise HomeAssistantError(f"Z2M Device Tracker app error: {err}") from err
+            raise HomeAssistantError(f"Shepherd app error: {err}") from err
         finally:
             self.async_write_ha_state()
 
@@ -142,7 +142,7 @@ class MaintenanceTodoList(TodoListEntity):
         self._ticked_data: dict | None = None
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
-            name="Z2M Device Tracker",
+            name="Shepherd",
             entry_type=DeviceEntryType.SERVICE,
             sw_version=VERSION,
         )
@@ -199,7 +199,7 @@ class MaintenanceTodoList(TodoListEntity):
         if item.uid and item.uid.startswith("done_"):
             if item.status == TodoItemStatus.NEEDS_ACTION:
                 raise HomeAssistantError(
-                    "To change when a task was last done, edit it on the device in the Zigbee Tracker app."
+                    "To change when a task was last done, edit it on the device in the Shepherd app."
                 )
             return
         task = self._open().get(item.uid or "")
@@ -213,6 +213,6 @@ class MaintenanceTodoList(TodoListEntity):
             await self._tracker.async_maintenance_done(task["ieee"], task["id"])
         except TrackerAppError as err:
             self._ticked.discard(task["uid"])
-            raise HomeAssistantError(f"Z2M Device Tracker app error: {err}") from err
+            raise HomeAssistantError(f"Shepherd app error: {err}") from err
         finally:
             self.async_write_ha_state()

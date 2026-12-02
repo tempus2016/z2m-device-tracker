@@ -1,6 +1,6 @@
 # Troubleshooting
 
-The app's **Log** tab (**Settings → Apps → Z2M Device Tracker → Log**) is the first place to look. It logs MQTT connection, alerts, settings changes, imports and routing scans. With the app in Docker, run `docker logs z2m-tracker`.
+The app's **Log** tab (**Settings → Apps → Shepherd → Log**) is the first place to look. It logs MQTT connection, alerts, settings changes, imports and routing scans. With the app in Docker, run `docker logs z2m-tracker`.
 
 For problems with ZHA or Matter devices, see [ZHA and Matter](ZHA-and-Matter.md) first.
 
@@ -82,7 +82,7 @@ When you set up the integration or use **Reconfigure**, it asks the app first an
 If the integration is already set up and its sensors go unavailable:
 
 - Check the app is running.
-- Check the address with **Settings → Devices & services → Z2M Device Tracker → ⋮ → Reconfigure**.
+- Check the address with **Settings → Devices & services → Shepherd → ⋮ → Reconfigure**.
 - With the App store, the app only accepts connections from Home Assistant on the same machine, so it can't be reached from another host.
 - Keep the app and the integration on the same version. If both are up to date and it still says unreachable, restart Home Assistant once the app is running: the integration fetches the token from Home Assistant when it starts and whenever the app refuses it.
 

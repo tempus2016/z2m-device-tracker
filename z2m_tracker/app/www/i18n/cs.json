@@ -1,6 +1,6 @@
 {
   "language.name": "Čeština",
-  "app.title": "Zigbee Tracker",
+  "app.title": "Shepherd",
   "app.connection": "Připojení k trackeru",
   "app.connecting": "Připojování",
   "app.live": "Živě · {networks}",
@@ -1051,7 +1051,7 @@
   "replace.battery_warn": "{name} běží na baterii a může spát. Těsně před použitím stiskněte jeho tlačítko, jinak mohou vazby selhat.",
   "replace.the_new_device": "Nové zařízení",
   "replace.apply": "Použít",
-  "card.unreachable": "Aplikace Zigbee Tracker není dostupná",
+  "card.unreachable": "Aplikace Shepherd není dostupná",
   "card.loading": "Načítání…",
   "card.more": "a {n} dalších",
   "card.nothing": "Nic nevyžaduje pozornost.",
@@ -1069,7 +1069,7 @@
     "other": "Pro {n} zařízení, kterým do 60 dní dojde baterie"
   },
   "card.summary.unknown_type": "Neznámý typ",
-  "card.summary.open": "Otevřít Zigbee Tracker",
+  "card.summary.open": "Otevřít Shepherd",
   "card.battery.title": "Baterie",
   "card.battery.days_left": {
     "one": "zbývá asi {n} den",

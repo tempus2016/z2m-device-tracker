@@ -1,8 +1,10 @@
-<h1 align="center">Z2M Device Tracker</h1>
+<h1 align="center">Shepherd</h1>
 
 <p align="center">
   <strong>History, health and alerts for every Zigbee2MQTT device.</strong>
 </p>
+
+<p align="center"><em>Formerly Z2M Device Tracker.</em></p>
 
 <p align="center">
   <a href="https://github.com/tempus2016/z2m-device-tracker/releases"><img src="https://img.shields.io/github/v/release/tempus2016/z2m-device-tracker" alt="Latest Release"></a>
@@ -29,7 +31,7 @@ A Home Assistant app and integration that keeps a full history of every device o
 
 Ever had a device show up as `0x30eb5affff5cf5ca` and had no idea what it used to be? This records every name, model, area and change, and keeps it after the device is gone.
 
-<p align="center"><img src="https://raw.githubusercontent.com/tempus2016/z2m-device-tracker/main/docs/images/devices.png" alt="The Zigbee Tracker sidebar: every device with its area, model, status, battery and signal" width="900"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/tempus2016/z2m-device-tracker/main/docs/images/devices.png" alt="The Shepherd sidebar: every device with its area, model, status, battery and signal" width="900"></p>
 
 > [!IMPORTANT]
 > **New in 2.0: rate your Zigbee devices and help everyone choose better ones.**
@@ -37,11 +39,11 @@ Ever had a device show up as `0x30eb5affff5cf5ca` and had no idea what it used t
 
 ## Two parts, installed in two places
 
-Z2M Device Tracker comes in two parts, and they install from different places in Home Assistant. Both live in this repository.
+Shepherd comes in two parts, and they install from different places in Home Assistant. Both live in this repository.
 
 | Part | Needed? | What it does | Where to get it |
 | --- | --- | --- | --- |
-| **1. App** (`z2m_tracker/`) | **Yes** | Does the actual tracking. It listens to Zigbee2MQTT, keeps the history and gives you the **Zigbee Tracker** page in the sidebar. | **Settings → Apps → App store**, after adding this repository. It isn't in the Marketplace. |
+| **1. App** (`z2m_tracker/`) | **Yes** | Does the actual tracking. It listens to Zigbee2MQTT, keeps the history and gives you the **Shepherd** page in the sidebar. | **Settings → Apps → App store**, after adding this repository. It isn't in the Marketplace. |
 | **2. Integration** (`custom_components/z2m_tracker/`) | Optional | Brings the app's data into Home Assistant: summary sensors, a battery to-do list and calendar, a dashboard card and Repairs issues. | **Settings → Marketplace** (HACS before Home Assistant 2026.11) |
 
 > [!IMPORTANT]
@@ -62,7 +64,7 @@ Z2M Device Tracker comes in two parts, and they install from different places in
 - **Replace a device**: swap a dead device, or a working one you want to change (another brand or model), for a new one in three steps. The new device takes over its name, area, bindings, notes and, if you want, battery record, the old one is removed from Zigbee2MQTT, and both histories are linked.
 - **Batteries**: battery type and count (built-in library from Battery Notes), replacement records with an optional brand (and a comparison of how long each brand lasts), estimates and a shopping list that counts the spares you have in stock. With the integration, the shopping list is a Home Assistant to-do list (tick an item to mark those batteries replaced) and a calendar shows each predicted replacement date.
 - **Maintenance tasks**: recurring jobs per device, such as testing a smoke alarm monthly or cleaning a leak sensor every 6 months, with suggestions by device type. The Health tab lists what is overdue or due in the next 14 days, and an overdue task shows as a check. With the integration, they are a second to-do list (tick to mark done) and calendar.
-- **Community ratings**: what other Zigbee Tracker users think of each device model (Recommended, Mixed or Avoid, from at least 5 reports), with their measured uptime, drop-outs, link quality and battery life next to yours. **Share your own from a device's Community tab**: it opens a pre-filled GitHub issue, with your stats only if you choose. The ratings are public under CC0 and also feed a "Rated poorly by others" health check and an optional section on the summary card.
+- **Community ratings**: what other Shepherd users think of each device model (Recommended, Mixed or Avoid, from at least 5 reports), with their measured uptime, drop-outs, link quality and battery life next to yours. **Share your own from a device's Community tab**: it opens a pre-filled GitHub issue, with your stats only if you choose. The ratings are public under CC0 and also feed a "Rated poorly by others" health check and an optional section on the summary card.
 - **Reliability by model**: your own devices grouped by model, with uptime, dropouts, battery life and failed pairings, worst first.
 - **Mesh score**: one 0 to 100 score per network at the top of Health, from devices online, link quality, backup routes and open problems, with a 30-day trend and a Home Assistant sensor.
 - **MQTT broker**: Mosquitto statistics (clients, retained messages, dropped messages, messages per minute), stale retained messages left under old or removed device names with Clear, retained `/set` commands that replay on every restart, and Zigbee2MQTT availability that disagrees with what a device is actually sending.
@@ -116,8 +118,8 @@ The app is what you need. It comes from the App store, not the Marketplace.
 [![Add repository](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Ftempus2016%2Fz2m-device-tracker)
 
 1. Settings → Apps → App store → ⋮ → Repositories, add `https://github.com/tempus2016/z2m-device-tracker`.
-2. Install **Z2M Device Tracker** and start it. It needs the Mosquitto broker (or another MQTT broker set up in HA) for Zigbee2MQTT.
-3. Open **Zigbee Tracker** from the sidebar.
+2. Install **Shepherd** and start it. It needs the Mosquitto broker (or another MQTT broker set up in HA) for Zigbee2MQTT.
+3. Open **Shepherd** from the sidebar.
 
 If your Zigbee2MQTT uses a different base topic, or you run more than one instance, set `base_topics` in the app's configuration. See the app's Documentation tab for every option.
 
@@ -179,16 +181,16 @@ Do this once the app from step 1 is installed and running. The integration is in
 
 This button opens it on your Home Assistant:
 
-[![Open your Home Assistant instance and show Z2M Device Tracker in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=tempus2016&repository=z2m-device-tracker&category=integration)
+[![Open your Home Assistant instance and show Shepherd in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=tempus2016&repository=z2m-device-tracker&category=integration)
 
 <!-- ha-marketplace:exclude-end -->
 
-1. Go to **Settings → Marketplace**, search for **Z2M Device Tracker**, install it and restart Home Assistant.
-2. Settings → Devices & services → Add integration → **Z2M Device Tracker**. The app's address is filled in for you.
+1. Go to **Settings → Marketplace**, search for **Shepherd**, install it and restart Home Assistant.
+2. Settings → Devices & services → Add integration → **Shepherd**. The app's address is filled in for you.
 
 <!-- ha-marketplace:exclude-start -->
 
-On Home Assistant older than 2026.11, the Marketplace is still HACS: open HACS, search for **Z2M Device Tracker** and choose **Download**.
+On Home Assistant older than 2026.11, the Marketplace is still HACS: open HACS, search for **Shepherd** and choose **Download**.
 
 If it doesn't show up in the search, the Marketplace may not have refreshed its list yet. Add it by hand: Marketplace (or HACS) → ⋮ → Custom repositories, add `https://github.com/tempus2016/z2m-device-tracker` as **Integration**, then carry on from step 1.
 
@@ -196,7 +198,7 @@ If it doesn't show up in the search, the Marketplace may not have refreshed its 
 
 The integration also lists the app's problems in **Settings → Repairs**, and clears each one when it's fixed. Device problems have a **Fix** button with the actions that suit them: restore or accept a lost binding, record a battery change, reconfigure, install a firmware update, or mute the check for 24 hours or until you unmute it. Critical devices offline, offline Zigbee2MQTT networks and coordinator backup problems get their own wording and always make the list. Turn Repairs off with **Show problems in HA Repairs** in the app's settings or in the integration's options. They also stay empty while **Send alerts** is off in the app.
 
-The battery and maintenance calendars and to-do lists make Home Assistant add **Calendar** and **To-do** to the sidebar. If you don't want them, turn off **Battery and maintenance calendars and to-do lists** in the integration's options (Settings → Devices & services → Z2M Device Tracker → ⚙), then restart Home Assistant. To keep the lists and only hide the sidebar items, long-press the Home Assistant title at the top of the sidebar.
+The battery and maintenance calendars and to-do lists make Home Assistant add **Calendar** and **To-do** to the sidebar. If you don't want them, turn off **Battery and maintenance calendars and to-do lists** in the integration's options (Settings → Devices & services → Shepherd → ⚙), then restart Home Assistant. To keep the lists and only hide the sidebar items, long-press the Home Assistant title at the top of the sidebar.
 
 It also adds actions you can use in automations and scripts: `z2m_tracker.battery_replaced`, `z2m_tracker.mute_device`, `z2m_tracker.run_network_scan`, `z2m_tracker.reconfigure`, `z2m_tracker.ota_update`, `z2m_tracker.add_note`, `z2m_tracker.pause_alerts` and `z2m_tracker.resume_alerts`. For example, record a battery change when you scan an NFC tag stuck on the device:
 
@@ -218,7 +220,7 @@ title: Zigbee devices
 max_items: 5
 ```
 
-Three more cards read the same data. Each has a visual editor, and tapping a device opens it in the Zigbee Tracker sidebar.
+Three more cards read the same data. Each has a visual editor, and tapping a device opens it in the Shepherd sidebar.
 
 Battery devices, lowest first. Bars turn red at the app's low-battery threshold (`battery_alert_percent`, or the device's own limit). `show_all: true` ignores `max_items`.
 
@@ -248,7 +250,7 @@ show_weak_spots: true
 
 ## Contributing
 
-Bug reports and ideas go in the [issues](https://github.com/tempus2016/z2m-device-tracker/issues). If you use the integration, attach its diagnostics: Settings → Devices & services → Z2M Device Tracker → ⋮ → Download diagnostics. Device addresses, names, notes, your notify services and the broker address and user are removed from the file. For code, see [CONTRIBUTING.md](CONTRIBUTING.md), and report security problems privately as described in [SECURITY.md](SECURITY.md).
+Bug reports and ideas go in the [issues](https://github.com/tempus2016/z2m-device-tracker/issues). If you use the integration, attach its diagnostics: Settings → Devices & services → Shepherd → ⋮ → Download diagnostics. Device addresses, names, notes, your notify services and the broker address and user are removed from the file. For code, see [CONTRIBUTING.md](CONTRIBUTING.md), and report security problems privately as described in [SECURITY.md](SECURITY.md).
 
 ## Credits
 

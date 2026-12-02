@@ -1,6 +1,6 @@
 {
   "language.name": "Deutsch",
-  "app.title": "Zigbee Tracker",
+  "app.title": "Shepherd",
   "app.connection": "Verbindung zum Tracker",
   "app.connecting": "Verbinde",
   "app.live": "Live · {networks}",
@@ -997,7 +997,7 @@
     "other": "Für {n} Geräte, deren Batterie innerhalb von 60 Tagen schwach wird"
   },
   "card.summary.unknown_type": "Unbekannter Typ",
-  "card.summary.open": "Zigbee Tracker öffnen",
+  "card.summary.open": "Shepherd öffnen",
   "card.battery.title": "Batterien",
   "card.battery.days_left": {
     "one": "noch etwa {n} Tag",

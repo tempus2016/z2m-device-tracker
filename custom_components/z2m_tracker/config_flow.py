@@ -1,4 +1,4 @@
-"""Config flow for Z2M Device Tracker."""
+"""Config flow for Shepherd."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from .tracker import async_test_connection, from_this_app
 
 
 def detect_app_url(hass) -> str:
-    """Find the Z2M Device Tracker app, whichever repository it was installed from."""
+    """Find the Shepherd app, whichever repository it was installed from."""
     try:
         from homeassistant.components.hassio import get_addons_info
 
@@ -87,7 +87,7 @@ class Z2MTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             data = await _checked(self.hass, user_input, errors)
             if data is not None:
-                return self.async_create_entry(title="Z2M Device Tracker", data=data)
+                return self.async_create_entry(title="Shepherd", data=data)
         given = user_input or {}
         schema: dict[Any, Any] = {
             vol.Required(

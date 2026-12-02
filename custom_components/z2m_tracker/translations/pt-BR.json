@@ -2,21 +2,21 @@
   "config": {
     "step": {
       "user": {
-        "title": "Z2M Device Tracker",
-        "description": "Conecta ao app Z2M Device Tracker, que registra o histórico de todos os dispositivos do Zigbee2MQTT. Adiciona sensores de resumo e o z2m-tracker-card. A URL do app é preenchida automaticamente quando o app está instalado.",
+        "title": "Shepherd",
+        "description": "Conecta ao app Shepherd, que registra o histórico de todos os dispositivos do Zigbee2MQTT. Adiciona sensores de resumo e o z2m-tracker-card. A URL do app é preenchida automaticamente quando o app está instalado.",
         "data": {
           "app_url": "URL do app"
         }
       }
     },
     "abort": {
-      "single_instance_allowed": "O Z2M Device Tracker já está configurado."
+      "single_instance_allowed": "O Shepherd já está configurado."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Z2M Device Tracker",
+        "title": "Shepherd",
         "data": {
           "app_url": "URL do app",
           "repairs": "Mostrar problemas em Configurações > Reparos"
@@ -140,7 +140,7 @@
         "step": {
           "init": {
             "title": "{name}: {title}",
-            "description": "{detail}\n\nEscolha uma correção. Silenciar faz o tracker parar de sinalizar esta verificação apenas para este dispositivo.\n\n[Abrir no Zigbee Tracker]({panel})",
+            "description": "{detail}\n\nEscolha uma correção. Silenciar faz o tracker parar de sinalizar esta verificação apenas para este dispositivo.\n\n[Abrir no Shepherd]({panel})",
             "menu_options": {
               "restore_binding": "Restaurar o vínculo",
               "bindings_removed": "O vínculo foi removido de propósito",
@@ -157,14 +157,14 @@
           }
         },
         "abort": {
-          "not_loaded": "O Z2M Device Tracker não está carregado.",
+          "not_loaded": "O Shepherd não está carregado.",
           "app_error": "A correção não funcionou: {error}"
         }
       }
     },
     "network_issue": {
       "title": "Zigbee: {name} - {title}",
-      "description": "{detail}\n\n[Abrir o Zigbee Tracker]({panel})"
+      "description": "{detail}\n\n[Abrir o Shepherd]({panel})"
     }
   },
   "entity": {
@@ -202,13 +202,13 @@
   },
   "exceptions": {
     "not_loaded": {
-      "message": "O Z2M Device Tracker não está carregado."
+      "message": "O Shepherd não está carregado."
     },
     "app_unreachable": {
-      "message": "O app Z2M Device Tracker não está acessível."
+      "message": "O app Shepherd não está acessível."
     },
     "app_error": {
-      "message": "O app Z2M Device Tracker retornou um erro: {error}"
+      "message": "O app Shepherd retornou um erro: {error}"
     },
     "no_device": {
       "message": "Escolha um dispositivo ou informe um endereço IEEE."

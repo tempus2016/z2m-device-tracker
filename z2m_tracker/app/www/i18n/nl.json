@@ -1,6 +1,6 @@
 {
   "language.name": "Nederlands",
-  "app.title": "Zigbee Tracker",
+  "app.title": "Shepherd",
   "app.connection": "Verbinding met de tracker",
   "app.connecting": "Verbinden",
   "app.live": "Live · {networks}",
@@ -981,7 +981,7 @@
   "replace.battery_warn": "{name} werkt op batterij en slaapt misschien. Druk vlak voor het toepassen op de knop, anders kunnen de bindingen mislukken.",
   "replace.the_new_device": "Het nieuwe apparaat",
   "replace.apply": "Toepassen",
-  "card.unreachable": "De Zigbee Tracker-app is niet bereikbaar",
+  "card.unreachable": "De Shepherd-app is niet bereikbaar",
   "card.loading": "Laden…",
   "card.more": "en nog {n}",
   "card.nothing": "Niets heeft aandacht nodig.",
@@ -997,7 +997,7 @@
     "other": "Voor {n} apparaten die binnen 60 dagen bijna leeg zijn"
   },
   "card.summary.unknown_type": "Onbekend type",
-  "card.summary.open": "Zigbee Tracker openen",
+  "card.summary.open": "Shepherd openen",
   "card.battery.title": "Batterijen",
   "card.battery.days_left": {
     "one": "nog ongeveer {n} dag",

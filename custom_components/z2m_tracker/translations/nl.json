@@ -2,21 +2,21 @@
   "config": {
     "step": {
       "user": {
-        "title": "Z2M Device Tracker",
-        "description": "Maakt verbinding met de Z2M Device Tracker-app, die de geschiedenis van elk Zigbee2MQTT-apparaat vastlegt. Voegt overzichtssensoren en de z2m-tracker-card toe. De app-URL wordt automatisch ingevuld als de app geïnstalleerd is.",
+        "title": "Shepherd",
+        "description": "Maakt verbinding met de Shepherd-app, die de geschiedenis van elk Zigbee2MQTT-apparaat vastlegt. Voegt overzichtssensoren en de z2m-tracker-card toe. De app-URL wordt automatisch ingevuld als de app geïnstalleerd is.",
         "data": {
           "app_url": "App-URL"
         }
       }
     },
     "abort": {
-      "single_instance_allowed": "Z2M Device Tracker is al ingesteld."
+      "single_instance_allowed": "Shepherd is al ingesteld."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Z2M Device Tracker",
+        "title": "Shepherd",
         "data": {
           "app_url": "App-URL",
           "repairs": "Problemen tonen bij Instellingen > Reparaties"
@@ -140,7 +140,7 @@
         "step": {
           "init": {
             "title": "{name}: {title}",
-            "description": "{detail}\n\nKies een oplossing. Dempen stopt de tracker alleen voor dit apparaat met het melden van deze controle.\n\n[Openen in de Zigbee Tracker]({panel})",
+            "description": "{detail}\n\nKies een oplossing. Dempen stopt de tracker alleen voor dit apparaat met het melden van deze controle.\n\n[Openen in de Shepherd]({panel})",
             "menu_options": {
               "restore_binding": "De binding herstellen",
               "bindings_removed": "De binding is bewust verwijderd",
@@ -157,14 +157,14 @@
           }
         },
         "abort": {
-          "not_loaded": "Z2M Device Tracker is niet geladen.",
+          "not_loaded": "Shepherd is niet geladen.",
           "app_error": "De oplossing werkte niet: {error}"
         }
       }
     },
     "network_issue": {
       "title": "Zigbee: {name} - {title}",
-      "description": "{detail}\n\n[De Zigbee Tracker openen]({panel})"
+      "description": "{detail}\n\n[Shepherd openen]({panel})"
     }
   },
   "entity": {
@@ -202,13 +202,13 @@
   },
   "exceptions": {
     "not_loaded": {
-      "message": "Z2M Device Tracker is niet geladen."
+      "message": "Shepherd is niet geladen."
     },
     "app_unreachable": {
-      "message": "De Z2M Device Tracker-app is niet bereikbaar."
+      "message": "De Shepherd-app is niet bereikbaar."
     },
     "app_error": {
-      "message": "De Z2M Device Tracker-app gaf een fout: {error}"
+      "message": "De Shepherd-app gaf een fout: {error}"
     },
     "no_device": {
       "message": "Kies een apparaat of voer een IEEE-adres in."

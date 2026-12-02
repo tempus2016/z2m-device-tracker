@@ -8,8 +8,8 @@ Install the app first. The integration is optional and only talks to the app.
 
 1. Go to **Settings → Apps → App store → ⋮ → Repositories** and add
    `https://github.com/tempus2016/z2m-device-tracker`. The button above does this for you.
-2. Find **Z2M Device Tracker** in the store, choose **Install**, then **Start**.
-3. Open **Zigbee Tracker** from the sidebar.
+2. Find **Shepherd** in the store, choose **Install**, then **Start**.
+3. Open **Shepherd** from the sidebar.
 
 The app isn't in the Marketplace; only the integration is. With Home Assistant Container there is no App store: see [Home Assistant Container (Docker)](#home-assistant-container-docker).
 
@@ -71,8 +71,8 @@ The integration adds five summary sensors, battery and maintenance to-do lists a
 
 [![Open in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=tempus2016&repository=z2m-device-tracker&category=integration)
 
-1. Go to **Settings → Marketplace**, search for **Z2M Device Tracker**, install it and restart Home Assistant. On Home Assistant older than 2026.11 the Marketplace is still HACS: open HACS, search for **Z2M Device Tracker** and choose **Download**.
-2. With the app running, **Settings → Devices & services** shows **Z2M Device Tracker** under **Discovered**. Choose **Add**. (Or go to **Add integration** and pick **Z2M Device Tracker**.)
+1. Go to **Settings → Marketplace**, search for **Shepherd**, install it and restart Home Assistant. On Home Assistant older than 2026.11 the Marketplace is still HACS: open HACS, search for **Shepherd** and choose **Download**.
+2. With the app running, **Settings → Devices & services** shows **Shepherd** under **Discovered**. Choose **Add**. (Or go to **Add integration** and pick **Shepherd**.)
 3. The app's address is filled in for you. Choose **Submit**.
 
 If it doesn't show up in the search, add it by hand: **⋮ → Custom repositories** in the Marketplace (or HACS), add `https://github.com/tempus2016/z2m-device-tracker` as **Integration**, then carry on from step 1.

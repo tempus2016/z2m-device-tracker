@@ -1,5 +1,5 @@
 // /config/custom_components/z2m_tracker/www/z2m-tracker-cards.js
-// Battery, health and network cards for the Z2M Device Tracker app.
+// Battery, health and network cards for the Shepherd app.
 // All three read the same z2m_tracker/devices websocket data, fetched once and shared.
 (() => {
   const IEEE_RE = /^0x[0-9a-f]{16}$/i;
@@ -373,9 +373,9 @@
   // ------------------------------------------------------------- register
 
   const CARDS = [
-    ["z2m-tracker-battery-card", Z2MTrackerBatteryCard, BatteryEditor, "Zigbee Tracker batteries", "Battery devices, lowest first, with the app's low-battery threshold."],
-    ["z2m-tracker-health-card", Z2MTrackerHealthCard, HealthEditor, "Zigbee Tracker health", "How many devices need attention, are worth a look or are fine, and the top issues."],
-    ["z2m-tracker-network-card", Z2MTrackerNetworkCard, NetworkEditor, "Zigbee Tracker network", "Devices, routers, offline, weak spots, channel, coordinator backup and last scan."],
+    ["z2m-tracker-battery-card", Z2MTrackerBatteryCard, BatteryEditor, "Shepherd batteries", "Battery devices, lowest first, with the app's low-battery threshold."],
+    ["z2m-tracker-health-card", Z2MTrackerHealthCard, HealthEditor, "Shepherd health", "How many devices need attention, are worth a look or are fine, and the top issues."],
+    ["z2m-tracker-network-card", Z2MTrackerNetworkCard, NetworkEditor, "Shepherd network", "Devices, routers, offline, weak spots, channel, coordinator backup and last scan."],
   ];
   window.customCards = window.customCards || [];
   for (const [type, Card, Editor, name, description] of CARDS) {

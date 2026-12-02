@@ -1,4 +1,4 @@
-# Z2M Device Tracker for Home Assistant Container. Copy this file, fill in the values, then:
+# Shepherd for Home Assistant Container. Copy this file, fill in the values, then:
 #   docker compose up -d
 services:
   z2m-tracker:

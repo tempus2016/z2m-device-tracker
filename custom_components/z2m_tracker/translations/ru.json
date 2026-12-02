@@ -2,8 +2,8 @@
   "config": {
     "step": {
       "user": {
-        "title": "Z2M Device Tracker",
-        "description": "Подключается к приложению Z2M Device Tracker, которое записывает историю каждого устройства Zigbee2MQTT. Добавляет сводные датчики и карточку z2m-tracker-card. URL приложения заполняется автоматически, если приложение установлено.",
+        "title": "Shepherd",
+        "description": "Подключается к приложению Shepherd, которое записывает историю каждого устройства Zigbee2MQTT. Добавляет сводные датчики и карточку z2m-tracker-card. URL приложения заполняется автоматически, если приложение установлено.",
         "data": {
           "app_url": "URL приложения",
           "token": "Токен API"
@@ -13,8 +13,8 @@
         }
       },
       "reconfigure": {
-        "title": "Z2M Device Tracker",
-        "description": "Измените адрес приложения Z2M Device Tracker или его токен API. Перед сохранением проверяется ответ приложения.",
+        "title": "Shepherd",
+        "description": "Измените адрес приложения Shepherd или его токен API. Перед сохранением проверяется ответ приложения.",
         "data": {
           "app_url": "URL приложения",
           "token": "Токен API"
@@ -25,19 +25,19 @@
       }
     },
     "abort": {
-      "single_instance_allowed": "Z2M Device Tracker уже настроен.",
+      "single_instance_allowed": "Shepherd уже настроен.",
       "reconfigure_successful": "Новый адрес сохранён, интеграция перезагружена."
     },
     "error": {
       "invalid_url": "Введите адрес с http:// или https:// без имени пользователя и пароля, например http://local-z2m-tracker:8099.",
-      "cannot_connect": "Приложение не ответило по этому адресу. Проверьте, что приложение Z2M Device Tracker запущено и адрес указан верно.",
+      "cannot_connect": "Приложение не ответило по этому адресу. Проверьте, что приложение Shepherd запущено и адрес указан верно.",
       "invalid_auth": "Приложение отклонило токен API. В обычном Docker используйте содержимое /data/api_token из контейнера приложения; в остальных случаях оставьте токен пустым."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Z2M Device Tracker",
+        "title": "Shepherd",
         "data": {
           "app_url": "URL приложения",
           "token": "Токен API",
@@ -53,7 +53,7 @@
     },
     "error": {
       "invalid_url": "Введите адрес с http:// или https:// без имени пользователя и пароля, например http://local-z2m-tracker:8099.",
-      "cannot_connect": "Приложение не ответило по этому адресу. Проверьте, что приложение Z2M Device Tracker запущено и адрес указан верно.",
+      "cannot_connect": "Приложение не ответило по этому адресу. Проверьте, что приложение Shepherd запущено и адрес указан верно.",
       "invalid_auth": "Приложение отклонило токен API. В обычном Docker используйте содержимое /data/api_token из контейнера приложения; в остальных случаях оставьте токен пустым."
     }
   },
@@ -188,7 +188,7 @@
         "step": {
           "init": {
             "title": "{name}: {title}",
-            "description": "{detail}\n\nВыберите исправление. Заглушение отключает эту проверку только для этого устройства.\n\n[Открыть в Zigbee Tracker]({panel})",
+            "description": "{detail}\n\nВыберите исправление. Заглушение отключает эту проверку только для этого устройства.\n\n[Открыть в Shepherd]({panel})",
             "menu_options": {
               "restore_binding": "Восстановить привязку",
               "bindings_removed": "Привязка удалена намеренно",
@@ -205,14 +205,14 @@
           }
         },
         "abort": {
-          "not_loaded": "Z2M Device Tracker не загружен.",
+          "not_loaded": "Shepherd не загружен.",
           "app_error": "Исправление не сработало: {error}"
         }
       }
     },
     "network_issue": {
       "title": "Zigbee: {name} — {title}",
-      "description": "{detail}\n\n[Открыть Zigbee Tracker]({panel})"
+      "description": "{detail}\n\n[Открыть Shepherd]({panel})"
     },
     "critical_offline": {
       "title": "{name} не в сети (критически важное устройство)",
@@ -220,7 +220,7 @@
         "step": {
           "init": {
             "title": "{name} не в сети",
-            "description": "{detail}\n\n{name} отмечено как критически важное устройство в Zigbee Tracker. Проверьте его питание и роутер, через который оно подключено. Это исправление закрывается автоматически, когда устройство возвращается в сеть. При игнорировании трекер перестаёт отмечать его как устройство не в сети.\n\n[Открыть в Zigbee Tracker]({panel})",
+            "description": "{detail}\n\n{name} отмечено как критически важное устройство в Shepherd. Проверьте его питание и роутер, через который оно подключено. Это исправление закрывается автоматически, когда устройство возвращается в сеть. При игнорировании трекер перестаёт отмечать его как устройство не в сети.\n\n[Открыть в Shepherd]({panel})",
             "menu_options": {
               "mute_day": "Игнорировать эту проверку 24 часа",
               "mute_forever": "Игнорировать эту проверку до ручной отмены"
@@ -228,18 +228,18 @@
           }
         },
         "abort": {
-          "not_loaded": "Z2M Device Tracker не загружен.",
+          "not_loaded": "Shepherd не загружен.",
           "app_error": "Не удалось применить исправление: {error}"
         }
       }
     },
     "network_offline": {
       "title": "Zigbee2MQTT не в сети: {name}",
-      "description": "{detail}\n\nЭто исправление закрывается автоматически, когда Zigbee2MQTT снова становится доступен.\n\n[Открыть Zigbee Tracker]({panel})"
+      "description": "{detail}\n\nЭто исправление закрывается автоматически, когда Zigbee2MQTT снова становится доступен.\n\n[Открыть Shepherd]({panel})"
     },
     "coordinator_backup": {
       "title": "Проблема с резервной копией координатора: {name}",
-      "description": "{detail}\n\nЭто исправление закрывается автоматически, когда Zigbee2MQTT создаёт исправную резервную копию координатора.\n\n[Открыть Zigbee Tracker]({panel})"
+      "description": "{detail}\n\nЭто исправление закрывается автоматически, когда Zigbee2MQTT создаёт исправную резервную копию координатора.\n\n[Открыть Shepherd]({panel})"
     }
   },
   "entity": {
@@ -316,13 +316,13 @@
   },
   "exceptions": {
     "not_loaded": {
-      "message": "Z2M Device Tracker не загружен."
+      "message": "Shepherd не загружен."
     },
     "app_unreachable": {
-      "message": "Приложение Z2M Device Tracker недоступно."
+      "message": "Приложение Shepherd недоступно."
     },
     "app_error": {
-      "message": "Приложение Z2M Device Tracker вернуло ошибку: {error}"
+      "message": "Приложение Shepherd вернуло ошибку: {error}"
     },
     "no_device": {
       "message": "Выберите устройство или введите адрес IEEE."

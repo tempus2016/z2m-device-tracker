@@ -38,7 +38,7 @@ class BatteryCalendar(CalendarEntity):
         self._attr_unique_id = f"{entry.entry_id}_battery_calendar"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
-            name="Z2M Device Tracker",
+            name="Shepherd",
             entry_type=DeviceEntryType.SERVICE,
             sw_version=VERSION,
         )

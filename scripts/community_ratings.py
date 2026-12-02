@@ -61,7 +61,7 @@ def check(event_path: str) -> dict:
             "valid": False,
             "message": "Thanks for the rating. The report couldn't be read, so it isn't counted yet:\n\n"
             f"{problems}\n\nThe easiest fix is to open **Share your experience** from the device's **Community** tab "
-            "in the Zigbee Tracker sidebar again, which fills the report in for you. Editing this issue so the "
+            "in the Shepherd sidebar again, which fills the report in for you. Editing this issue so the "
             "report is right also works: it's checked again after every edit.",
         }
     # In a code span, so a vendor or model can't add links or @mentions to the bot's comment.
@@ -69,7 +69,7 @@ def check(event_path: str) -> dict:
     return {
         "valid": True,
         "message": f"Thanks for rating the `{name}`. It's counted in the community "
-        "ratings from the next weekly rebuild, which reaches the Zigbee Tracker within a day after that. "
+        "ratings from the next weekly rebuild, which reaches Shepherd within a day after that. "
         "To change your rating later, share it again from the sidebar: your newest one replaces this one.",
     }
 

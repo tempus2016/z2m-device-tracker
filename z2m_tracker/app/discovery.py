@@ -46,7 +46,7 @@ class Discovery:
         base = {
             "availability_topic": AVAILABILITY,
             "device": device,
-            "origin": {"name": "Z2M Device Tracker", "sw_version": self.version},
+            "origin": {"name": "Shepherd", "sw_version": self.version},
         }
 
         def entity(component: str, key: str, config: dict) -> tuple[str, dict]:
@@ -223,10 +223,10 @@ class Discovery:
             "device": {
                 "identifiers": [f"z2m_tracker_network_{slug}"],
                 "name": bt,
-                "manufacturer": "Z2M Device Tracker",
+                "manufacturer": "Shepherd",
                 "model": "Zigbee network",
             },
-            "origin": {"name": "Z2M Device Tracker", "sw_version": self.version},
+            "origin": {"name": "Shepherd", "sw_version": self.version},
             "unique_id": f"z2m_tracker_network_{slug}_mesh_score",
             "name": "Mesh score",
             "icon": "mdi:hexagon-multiple-outline",

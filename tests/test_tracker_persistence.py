@@ -124,7 +124,7 @@ def test_backup_and_restore(tracker, make_tracker, clock):
 @pytest.mark.parametrize(
     ("payload", "error"),
     [
-        ({"format": "something else"}, "This isn't a Zigbee Tracker backup file"),
+        ({"format": "something else"}, "This isn't a Shepherd backup file"),
         ({"format": "z2m-tracker-backup", "history": {}}, "The backup has no device list"),
     ],
 )

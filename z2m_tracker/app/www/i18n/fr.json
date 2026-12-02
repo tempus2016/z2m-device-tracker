@@ -1,6 +1,6 @@
 {
   "language.name": "Français",
-  "app.title": "Zigbee Tracker",
+  "app.title": "Shepherd",
   "app.connection": "Connexion au tracker",
   "app.connecting": "Connexion",
   "app.live": "En direct · {networks}",
@@ -1016,7 +1016,7 @@
   "replace.battery_warn": "{name} fonctionne sur batterie et est peut-être en veille. Appuyez sur son bouton juste avant d'appliquer, sinon les liaisons risquent d'échouer.",
   "replace.the_new_device": "Le nouvel appareil",
   "replace.apply": "Appliquer",
-  "card.unreachable": "L'application Zigbee Tracker est injoignable",
+  "card.unreachable": "L'application Shepherd est injoignable",
   "card.loading": "Chargement…",
   "card.more": "et {n} de plus",
   "card.nothing": "Rien à signaler.",
@@ -1033,7 +1033,7 @@
     "other": "Pour {n} appareils bientôt à plat d'ici 60 jours"
   },
   "card.summary.unknown_type": "Type inconnu",
-  "card.summary.open": "Ouvrir Zigbee Tracker",
+  "card.summary.open": "Ouvrir Shepherd",
   "card.battery.title": "Batteries",
   "card.battery.days_left": {
     "one": "environ {n} jour restant",

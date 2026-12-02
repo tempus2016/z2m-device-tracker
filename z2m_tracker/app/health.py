@@ -114,7 +114,7 @@ CHECKS = [
     (
         "pairing_open",
         "Pairing left open",
-        "Pairing (permit join) stays open for 10 minutes, or something other than the Zigbee Tracker opened it.",
+        "Pairing (permit join) stays open for 10 minutes, or something other than Shepherd opened it.",
         False,
     ),
     (
@@ -258,7 +258,7 @@ CHECKS = [
     (
         "community_avoid",
         "Rated poorly by others",
-        "Other Zigbee Tracker users rate the device's model Avoid in the community ratings (at least 5 reports).",
+        "Other Shepherd users rate the device's model Avoid in the community ratings (at least 5 reports).",
         False,
     ),
     ("joined", "Device joined", "A device joins one of your networks.", True),

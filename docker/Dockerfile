@@ -1,4 +1,4 @@
-# Z2M Device Tracker without Supervisor, for Home Assistant Container (plain Docker).
+# Shepherd without Supervisor, for Home Assistant Container (plain Docker).
 # Build from the repository root: docker build -f docker/Dockerfile .
 # The Python packages are the app image's: z2m_tracker/requirements.txt, checked against its hashes.
 # The base image is pinned by digest, so a rebuilt tag can't change what is shipped; Dependabot bumps it.

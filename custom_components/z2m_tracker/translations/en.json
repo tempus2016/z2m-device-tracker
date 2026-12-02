@@ -2,8 +2,8 @@
   "config": {
     "step": {
       "user": {
-        "title": "Z2M Device Tracker",
-        "description": "Connects to the Z2M Device Tracker app, which records every Zigbee2MQTT device's history. The app is a separate install from Settings → Apps → App store, and this integration needs it running. Adds summary sensors and the z2m-tracker-card. The app URL is filled in automatically when the app is installed. On Home Assistant Container, run the app's Docker image instead and enter its address and API token.",
+        "title": "Shepherd",
+        "description": "Connects to the Shepherd app, which records every Zigbee2MQTT device's history. The app is a separate install from Settings → Apps → App store, and this integration needs it running. Adds summary sensors and the z2m-tracker-card. The app URL is filled in automatically when the app is installed. On Home Assistant Container, run the app's Docker image instead and enter its address and API token.",
         "data": {
           "app_url": "App URL",
           "token": "API token"
@@ -13,8 +13,8 @@
         }
       },
       "reconfigure": {
-        "title": "Z2M Device Tracker",
-        "description": "Change the address of the Z2M Device Tracker app, or its API token. The app is asked before anything is saved.",
+        "title": "Shepherd",
+        "description": "Change the address of the Shepherd app, or its API token. The app is asked before anything is saved.",
         "data": {
           "app_url": "App URL",
           "token": "API token"
@@ -25,19 +25,19 @@
       }
     },
     "abort": {
-      "single_instance_allowed": "Z2M Device Tracker is already set up.",
+      "single_instance_allowed": "Shepherd is already set up.",
       "reconfigure_successful": "The new address was saved and the integration reloaded."
     },
     "error": {
       "invalid_url": "Enter an http:// or https:// address without a user name or password, like http://local-z2m-tracker:8099.",
-      "cannot_connect": "The app did not answer at that address. Check that the Z2M Device Tracker app is started and the address is right.",
+      "cannot_connect": "The app did not answer at that address. Check that the Shepherd app is started and the address is right.",
       "invalid_auth": "The app refused the API token. In plain Docker, use the contents of /data/api_token from the app's container; otherwise leave the token empty."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Z2M Device Tracker",
+        "title": "Shepherd",
         "data": {
           "app_url": "App URL",
           "token": "API token",
@@ -53,7 +53,7 @@
     },
     "error": {
       "invalid_url": "Enter an http:// or https:// address without a user name or password, like http://local-z2m-tracker:8099.",
-      "cannot_connect": "The app did not answer at that address. Check that the Z2M Device Tracker app is started and the address is right.",
+      "cannot_connect": "The app did not answer at that address. Check that the Shepherd app is started and the address is right.",
       "invalid_auth": "The app refused the API token. In plain Docker, use the contents of /data/api_token from the app's container; otherwise leave the token empty."
     }
   },
@@ -188,7 +188,7 @@
         "step": {
           "init": {
             "title": "{name}: {title}",
-            "description": "{detail}\n\nPick a fix. Muting stops the tracker flagging this check for this device only.\n\n[Open in the Zigbee Tracker]({panel})",
+            "description": "{detail}\n\nPick a fix. Muting stops the tracker flagging this check for this device only.\n\n[Open in Shepherd]({panel})",
             "menu_options": {
               "restore_binding": "Restore the binding",
               "bindings_removed": "The binding was removed on purpose",
@@ -205,14 +205,14 @@
           }
         },
         "abort": {
-          "not_loaded": "Z2M Device Tracker is not loaded.",
+          "not_loaded": "Shepherd is not loaded.",
           "app_error": "The fix didn't work: {error}"
         }
       }
     },
     "network_issue": {
       "title": "Zigbee: {name} - {title}",
-      "description": "{detail}\n\n[Open the Zigbee Tracker]({panel})"
+      "description": "{detail}\n\n[Open Shepherd]({panel})"
     },
     "critical_offline": {
       "title": "{name} is offline (critical device)",
@@ -220,7 +220,7 @@
         "step": {
           "init": {
             "title": "{name} is offline",
-            "description": "{detail}\n\n{name} is marked as a critical device in the Zigbee Tracker. Check its power and the router it talks through. This repair closes itself when it comes back online. Muting stops the tracker flagging it as offline.\n\n[Open in the Zigbee Tracker]({panel})",
+            "description": "{detail}\n\n{name} is marked as a critical device in Shepherd. Check its power and the router it talks through. This repair closes itself when it comes back online. Muting stops the tracker flagging it as offline.\n\n[Open in Shepherd]({panel})",
             "menu_options": {
               "mute_day": "Mute this check for 24 hours",
               "mute_forever": "Mute this check until I unmute it"
@@ -228,18 +228,18 @@
           }
         },
         "abort": {
-          "not_loaded": "Z2M Device Tracker is not loaded.",
+          "not_loaded": "Shepherd is not loaded.",
           "app_error": "The fix didn't work: {error}"
         }
       }
     },
     "network_offline": {
       "title": "Zigbee2MQTT offline: {name}",
-      "description": "{detail}\n\nThis repair closes itself when Zigbee2MQTT is back.\n\n[Open the Zigbee Tracker]({panel})"
+      "description": "{detail}\n\nThis repair closes itself when Zigbee2MQTT is back.\n\n[Open Shepherd]({panel})"
     },
     "coordinator_backup": {
       "title": "Coordinator backup problem: {name}",
-      "description": "{detail}\n\nThis repair closes itself when Zigbee2MQTT writes a good coordinator backup.\n\n[Open the Zigbee Tracker]({panel})"
+      "description": "{detail}\n\nThis repair closes itself when Zigbee2MQTT writes a good coordinator backup.\n\n[Open Shepherd]({panel})"
     }
   },
   "entity": {
@@ -316,13 +316,13 @@
   },
   "exceptions": {
     "not_loaded": {
-      "message": "Z2M Device Tracker is not loaded."
+      "message": "Shepherd is not loaded."
     },
     "app_unreachable": {
-      "message": "The Z2M Device Tracker app is not reachable."
+      "message": "The Shepherd app is not reachable."
     },
     "app_error": {
-      "message": "The Z2M Device Tracker app returned an error: {error}"
+      "message": "The Shepherd app returned an error: {error}"
     },
     "no_device": {
       "message": "Choose a device or enter an IEEE address."
