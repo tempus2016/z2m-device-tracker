@@ -2743,6 +2743,7 @@
   "health.group_new": "New",
   "health.group_ongoing": "Ongoing",
   "health.group_network": "Network",
+  "health.show_all": "Show all {n}",
   "health.n_more": "+{n} more",
   "health.more_actions": "More actions for {name}",
   "health.snooze": "Snooze 7 days",

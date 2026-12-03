@@ -1046,6 +1046,7 @@
   .ib-group span { color: var(--text-2); font-weight: 400; }
   .inbox-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 16px; align-items: start; padding: 12px 8px 12px 16px; border-top: 1px solid var(--divider); }
   .ib-group + .inbox-row { border-top: 0; }
+  .ib-rest { display: flex; justify-content: center; padding: 12px 16px; border-top: 1px solid var(--divider); }
   .inbox-row > .disc { margin-top: 2px; }
   .ib-name { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 16px; }
   .ib-name small { display: inline; font-size: 12px; color: var(--text-2); }
@@ -1548,7 +1549,7 @@
     layout: ["dialog", "pane"].includes(store.get("z2mt.layout")) ? store.get("z2mt.layout") : "page",
     // Network picked on the Network tab when more than one Zigbee2MQTT is tracked: "all" or a base topic.
     net: store.get("z2mt.net") || null,
-    group: store.get("z2mt.group") === "1", areas: null, pairNet: null, pairForm: {}, openGroups: new Set(), openCoords: new Set(), openGroupHist: new Set(), usedOpen: new Set(), openScores: new Set(),
+    group: store.get("z2mt.group") === "1", areas: null, pairNet: null, pairForm: {}, openGroups: new Set(), ibAll: new Set(), openCoords: new Set(), openGroupHist: new Set(), usedOpen: new Set(), openScores: new Set(),
     // Maintenance task being edited on the device panel: { ieee, id } or null.
     mtEdit: null,
     // Network > Broker: which stale retained messages show ("all" or a reason), and whether past the first page.
@@ -1918,6 +1919,7 @@
   const relDay = (iso) => { const d = new Date(iso), now = new Date(); const days = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 86400000); return days === 0 ? fmtTime(iso) : days === 1 ? t("week.yesterday") : fmtDate(iso, false); };
 
   const scanLine = (topics, nm) => topics.map((bt) => { const x = nm[bt] || {}; return `${netLabel(bt)}: ${x.running_since ? t("common.scanning_lower") : x.scanned_at ? relTime(x.scanned_at) : t("time.never_inline")}`; }).join(" · ");
+  const IB_LIMIT = 25;
   const renderHealth = () => {
     const issues = state.data.issues || [];
     const o = state.data.options || {};
@@ -1999,7 +2001,13 @@
     markSeen(own.flatMap((g) => g.map((x) => x.key)));
     const renames = namingRenames().length;
     const fine = state.data.devices.filter((d) => d.status === "active" && d.type !== "Coordinator" && !d.frozen && !warn.some((g) => g[0].ieee === d.ieee)).length;
-    const grp = (icon, label, list) => (list.length ? `<div class="ib-group">${ic(icon, "s18")}${label}<span>${list.length}</span></div>${list.map(item).join("")}` : "");
+    // A big install with a bad day (a power cut, a dead router) can list hundreds of problems. Each group
+    // shows its first IB_LIMIT rows, with a button for the rest, so the page stays short enough to scan.
+    const grp = (key, icon, label, list) => {
+      if (!list.length) return "";
+      const shown = state.ibAll.has(key) ? list : list.slice(0, IB_LIMIT);
+      return `<div class="ib-group">${ic(icon, "s18")}${label}<span>${list.length}</span></div>${shown.map(item).join("")}${shown.length < list.length ? `<div class="ib-rest"><button class="btn outlined" data-act="ib-all" data-group="${key}">${th("health.show_all", { n: list.length })}</button></div>` : ""}`;
+    };
     const head = warn.length
       ? { tone: warn.some((g) => severe(g[0])) ? "bad" : "warn", t1: th("health.problems", { n: warn.length }), t2: [fresh.length ? t("health.new_since", { n: fresh.length }) : null, t("health.fine", { n: fine })].filter(Boolean).join(" ") }
       : { tone: "ok", t1: th("health.all_clear"), t2: info.length ? t("health.to_review", { n: info.length }) : t("health.fine", { n: fine }) };
@@ -2018,8 +2026,8 @@
         <div class="acts"><button class="btn" data-act="open-incident" data-inc="${esc(x.id)}">${th("common.open")}</button></div></div>`).join("")}</div>` : ""}
       <div class="health-grid">
         <div class="health-main">
-          ${warn.length ? `<section class="card inbox" aria-label="${esc(t("health.needs_attention"))}">${grp("alert-circle", th("health.group_new"), fresh)}${grp("history", th("health.group_ongoing"), ongoing)}${grp("lan-disconnect", th("health.group_network"), netWarn)}</section>` : ""}
-          ${info.length ? `<section class="card inbox quiet" aria-label="${esc(t("health.worth_a_look"))}"><div class="ib-group">${ic("information-outline", "s18")}${th("health.worth_a_look")}<span>${info.length}</span></div>${info.map(item).join("")}</section>` : ""}
+          ${warn.length ? `<section class="card inbox" aria-label="${esc(t("health.needs_attention"))}">${grp("new", "alert-circle", th("health.group_new"), fresh)}${grp("ongoing", "history", th("health.group_ongoing"), ongoing)}${grp("network", "lan-disconnect", th("health.group_network"), netWarn)}</section>` : ""}
+          ${info.length ? `<section class="card inbox quiet" aria-label="${esc(t("health.worth_a_look"))}">${grp("info", "information-outline", th("health.worth_a_look"), info)}</section>` : ""}
           ${!own.length ? `<div class="card">${emptyState("check", th("health.all_clear"), th("health.all_clear_text"))}</div>` : ""}
         </div>
         <div class="health-side">
@@ -5278,6 +5286,13 @@
       renderMore(true); cmRefresh(); document.querySelector(`[data-act="cm-tag"][data-v="${CSS.escape(k)}"]`)?.focus();
     },
     "cm-open": (b) => { state.moreTab = "community"; openDevice(b.dataset.ieee, "community"); },
+    // Show the rest of a Health group, and put focus on the first row that was hidden.
+    "ib-all"(b) {
+      const quiet = !!b.closest(".inbox.quiet"), box = () => document.querySelector(quiet ? ".inbox.quiet" : ".inbox:not(.quiet)");
+      const at = [...box().querySelectorAll(".inbox-row")].filter((r) => r.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).length;
+      state.ibAll.add(b.dataset.group); renderHealth();
+      box()?.querySelectorAll(".inbox-row")[at]?.querySelector("button, summary, a")?.focus({ preventScroll: true });
+    },
     async "cm-all"() { try { state.cmAll = await api("api/community"); render(); document.getElementById("cmSearch")?.focus(); } catch (err) { snack(err.message, ERR_MS); } },
     "model-filter": (b) => { state.query = b.dataset.q || ""; setChip("all"); go("devices"); },
     "log-more"() { state.logLimit = (state.logLimit || LOG_PAGE) + LOG_PAGE; renderActivity(); },
