@@ -44,7 +44,7 @@ The cards pick up option changes without a page reload.
 
 ## Sensors
 
-All five belong to a **Z2M Device Tracker** service device. They count Zigbee2MQTT, ZHA and Matter devices. The coordinator isn't counted, and neither are devices marked **Not listened to**.
+All of them belong to a **Shepherd** service device. They count Zigbee2MQTT, ZHA and Matter devices. The coordinator isn't counted, and neither are devices marked **Not listened to**.
 
 | Sensor | State | Attributes |
 | --- | --- | --- |
@@ -53,6 +53,16 @@ All five belong to a **Z2M Device Tracker** service device. They count Zigbee2MQ
 | **Removed devices** | Devices no longer on any network | |
 | **Issues** | Number of [warnings](Health-Checks.md) | `warnings`: up to 25, each with `device`, `issue` and `detail`; `info_count`: number of info items |
 | **Last event** | The latest event, for example `joined: Hall motion` | The full event: `time`, `kind`, `ieee`, `name`, `instance`, `detail` |
+| **Next battery due** | The date the next battery is due (today when one is already low) | `device`, `battery_type`, `quantity`, `days` |
+| **Batteries due** | Devices that need a battery within 30 days | `devices`: up to 25, each with `device`, `days` and `battery_type`; `needed`: how many of each type |
+| **Battery stock (type)** | Spares of one battery type, as counted in the app. One sensor per type you keep a count for | |
+
+Two kinds of on/off sensor sit beside them:
+
+| Binary sensor | On when | Attributes |
+| --- | --- | --- |
+| **Problem** (`binary_sensor.z2m_device_tracker_problem`) | At least one warning is open, the same count as **Issues** | `count`, `critical`, `devices`: up to 25 names |
+| **(Network) network**, for example **Main network** | The app sees that network online. One per network whose state the app knows | |
 
 They go unavailable if the app can't be reached.
 

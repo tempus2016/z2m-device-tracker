@@ -243,6 +243,14 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "problem": {
+        "name": "Problem"
+      },
+      "network": {
+        "name": "{network} network"
+      }
+    },
     "sensor": {
       "active_devices": {
         "name": "Active devices"
@@ -258,6 +266,15 @@
       },
       "issues": {
         "name": "Issues"
+      },
+      "next_battery_due": {
+        "name": "Next battery due"
+      },
+      "batteries_due": {
+        "name": "Batteries due"
+      },
+      "battery_stock": {
+        "name": "Battery stock {type}"
       }
     },
     "calendar": {

@@ -170,3 +170,42 @@ def past_replacements(data: dict) -> list[dict]:
                 }
             )
     return sorted(out, key=lambda e: (e["date"], e["name"].lower()))
+
+
+def due_within(data: dict, days: int, low_percent: int) -> list[dict]:
+    """Active battery devices that need a battery within `days` days: the estimate says so, the
+    device reports its battery low, or the level is at or under the alert limit. Soonest first."""
+    out = []
+    for record in (data.get("devices") or {}).values():
+        if not _is_battery_record(record):
+            continue
+        est = (record.get("metrics") or {}).get("battery_estimate_days")
+        est = est if isinstance(est, (int, float)) and not isinstance(est, bool) else None
+        level = record.get("battery")
+        limit = (record.get("limits") or {}).get("battery_percent")
+        limit = limit if isinstance(limit, (int, float)) and not isinstance(limit, bool) else low_percent
+        low = record.get("battery_low") is True or (
+            isinstance(level, (int, float)) and not isinstance(level, bool) and level <= limit
+        )
+        if not low and (est is None or est > days):
+            continue
+        btype, quantity = _battery_type(record)
+        out.append(
+            {
+                "ieee": record["ieee"],
+                "name": device_name(record),
+                "days": 0 if low and est is None else max(0, round(est)) if est is not None else 0,
+                "type": btype,
+                "quantity": quantity,
+            }
+        )
+    return sorted(out, key=lambda e: (e["days"], e["name"].lower()))
+
+
+def network_label(topic: str) -> str:
+    """A network's name as the cards show it: "Main" for the default Zigbee2MQTT base topic."""
+    known = {"zigbee2mqtt": "Main", "zha": "ZHA", "matter": "Matter", "wifi": "Wi-Fi"}
+    if topic in known:
+        return known[topic]
+    text = topic.removeprefix("zigbee2mqtt").replace("_", " ").replace("-", " ").strip()
+    return (text[:1].upper() + text[1:]) if text else topic

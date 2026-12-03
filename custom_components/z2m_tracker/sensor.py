@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from typing import Any
 
-from homeassistant.components.sensor import SensorEntity, SensorStateClass
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
+from homeassistant.util import slugify
 
+from .batteries import due_within
 from .const import DOMAIN, SIGNAL_UPDATED, VERSION
 from .tracker import Z2MTracker
 
@@ -23,8 +27,28 @@ async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddC
             CountSensor(entry, tracker, "removed", "mdi:archive-outline"),
             LastEventSensor(entry, tracker),
             IssuesSensor(entry, tracker),
+            NextBatterySensor(entry, tracker),
+            BatteriesDueSensor(entry, tracker),
         ]
     )
+
+    # One stock sensor per battery type the app keeps a count for; a type added later gets its own.
+    known: set[str] = set()
+
+    @callback
+    def _add_stock() -> None:
+        new = [btype for btype in tracker.battery_stock() if btype not in known][: MAX_STOCK_SENSORS - len(known)]
+        if new:
+            known.update(new)
+            async_add_entities(BatteryStockSensor(entry, tracker, btype) for btype in new)
+
+    _add_stock()
+    entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_UPDATED, _add_stock))
+
+
+# A device that needs a battery within this many days counts as due.
+DUE_DAYS = 30
+MAX_STOCK_SENSORS = 40
 
 
 class _TrackerEntity(SensorEntity):
@@ -130,3 +154,89 @@ class IssuesSensor(_TrackerEntity):
             ][:25],
             "info_count": sum(1 for i in issues if i.get("severity") != "warning"),
         }
+
+
+class NextBatterySensor(_TrackerEntity):
+    """The day the next battery is due, with the device it is for."""
+
+    _attr_translation_key = "next_battery_due"
+    _attr_icon = "mdi:battery-clock-outline"
+    _attr_device_class = SensorDeviceClass.DATE
+
+    def __init__(self, entry, tracker: Z2MTracker) -> None:
+        super().__init__(entry, tracker, "next_battery_due")
+
+    def _next(self) -> dict | None:
+        # A year ahead: far enough to always name the next one when any device has an estimate.
+        due = due_within(self._tracker.data, 365, self._tracker.battery_alert_percent())
+        return due[0] if due else None
+
+    @property
+    def native_value(self) -> date | None:
+        item = self._next()
+        return dt_util.now().date() + timedelta(days=item["days"]) if item else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        item = self._next()
+        if not item:
+            return None
+        return {
+            "device": item["name"],
+            "battery_type": item["type"],
+            "quantity": item["quantity"],
+            "days": item["days"],
+        }
+
+
+class BatteriesDueSensor(_TrackerEntity):
+    """How many devices need a battery within DUE_DAYS days."""
+
+    _attr_translation_key = "batteries_due"
+    _attr_icon = "mdi:battery-alert-variant-outline"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = "devices"
+
+    def __init__(self, entry, tracker: Z2MTracker) -> None:
+        super().__init__(entry, tracker, "batteries_due")
+
+    def _due(self) -> list[dict]:
+        return due_within(self._tracker.data, DUE_DAYS, self._tracker.battery_alert_percent())
+
+    @property
+    def native_value(self) -> int:
+        return len(self._due())
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        due = self._due()
+        needed: dict[str, int] = {}
+        for item in due:
+            needed[item["type"]] = needed.get(item["type"], 0) + item["quantity"]
+        return {
+            "devices": [{"device": i["name"], "days": i["days"], "battery_type": i["type"]} for i in due][:25],
+            "needed": needed,
+        }
+
+
+class BatteryStockSensor(_TrackerEntity):
+    """Spare batteries of one type, as counted in the app."""
+
+    _attr_translation_key = "battery_stock"
+    _attr_icon = "mdi:package-variant-closed"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = "batteries"
+
+    def __init__(self, entry, tracker: Z2MTracker, btype: str) -> None:
+        super().__init__(entry, tracker, f"battery_stock_{slugify(btype)}")
+        self._type = btype
+        self._attr_translation_placeholders = {"type": btype}
+
+    @property
+    def available(self) -> bool:
+        # A type the app no longer counts has no number to show.
+        return self._tracker.available and self._type in self._tracker.battery_stock()
+
+    @property
+    def native_value(self) -> int | None:
+        return self._tracker.battery_stock().get(self._type)

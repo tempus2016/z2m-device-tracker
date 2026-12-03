@@ -308,6 +308,8 @@ class Z2MTracker:
             "issues": payload.get("issues") or [],
             "options": payload.get("options") or {},
             "battery_shopping": payload.get("battery_shopping") or [],
+            # Spares in the cupboard by battery type, as entered in the app.
+            "battery_stock": payload.get("battery_stock") or {},
             "maintenance": payload.get("maintenance") or [],
             "networks": _network_summary(payload),
             # Community ratings for the models on these networks (app 2.0+; None from older apps).
@@ -446,6 +448,16 @@ class Z2MTracker:
             return int((self.data.get("options") or {}).get("battery_alert_percent", 15))
         except (TypeError, ValueError):
             return 15
+
+    @callback
+    def battery_stock(self) -> dict[str, int]:
+        """Spare batteries by type. Only whole numbers: anything else in the app's data is left out."""
+        stock = self.data.get("battery_stock") or {}
+        return {str(k): v for k, v in stock.items() if isinstance(v, int) and not isinstance(v, bool)}
+
+    @callback
+    def networks(self) -> list[dict]:
+        return self.data.get("networks") or []
 
     @callback
     def last_event(self) -> dict | None:
