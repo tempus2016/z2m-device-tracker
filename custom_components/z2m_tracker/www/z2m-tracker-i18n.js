@@ -129,7 +129,7 @@
   const list = (items) => intl((l) => new Intl.ListFormat(l, { type: "conjunction" }).format(items.map(String)));
   const span = (s) => (s < 3600 ? t("unit.minutes", { n: Math.max(1, Math.round(s / 60)) }) : s < 172800 ? t("unit.hours", { n: Math.round(s / 3600) }) : t("unit.days", { n: Math.round(s / 86400) }));
   const date = (iso) => { const d = new Date(typeof iso === "number" ? iso * 1000 : iso); return Number.isNaN(d.getTime()) ? "" : intl((l) => d.toLocaleString(l, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })); };
-  const netLabel = (bt) => (bt === "zigbee2mqtt" ? t("net.main") : bt === "zha" ? "ZHA" : bt === "matter" ? "Matter" : bt === "wifi" ? "Wi-Fi" : cap(String(bt).replace(/^zigbee2mqtt[_-]?/, "").replace(/[_-]/g, " ").trim()) || bt);
+  const netLabel = (bt) => (bt === "zigbee2mqtt" ? t("net.main") : bt === "zha" ? "ZHA" : bt === "matter" ? "Matter" : bt === "wifi" ? "Wi-Fi" : bt === "zwave" ? "Z-Wave" : cap(String(bt).replace(/^zigbee2mqtt[_-]?/, "").replace(/[_-]/g, " ").trim()) || bt);
 
   // The app sends English issue text plus msg + params; the same keys as the sidebar translate it.
   // Some messages need a value worked out first (a duration, a list of names). The rules below are

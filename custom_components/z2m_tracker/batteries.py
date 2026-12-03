@@ -204,7 +204,7 @@ def due_within(data: dict, days: int, low_percent: int) -> list[dict]:
 
 def network_label(topic: str) -> str:
     """A network's name as the cards show it: "Main" for the default Zigbee2MQTT base topic."""
-    known = {"zigbee2mqtt": "Main", "zha": "ZHA", "matter": "Matter", "wifi": "Wi-Fi"}
+    known = {"zigbee2mqtt": "Main", "zha": "ZHA", "matter": "Matter", "wifi": "Wi-Fi", "zwave": "Z-Wave"}
     if topic in known:
         return known[topic]
     text = topic.removeprefix("zigbee2mqtt").replace("_", " ").replace("-", " ").strip()

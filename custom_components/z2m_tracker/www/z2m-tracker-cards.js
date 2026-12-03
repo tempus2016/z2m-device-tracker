@@ -345,8 +345,8 @@
         return T("card.network.only_route", { what });
       };
       const kv = (label, [value, color]) => `<div><span>${esc(label)}</span><b style="${color ? `--c:${color}` : ""}">${esc(value)}</b></div>`;
-      // Networks Shepherd reads through Home Assistant (Matter, Wi-Fi) have no channel, coordinator backup or routing scan.
-      const viaHa = (n) => n.topic === "matter" || n.topic === "wifi";
+      // Networks Shepherd reads through Home Assistant (Matter, Wi-Fi, Z-Wave) have no channel, coordinator backup or routing scan.
+      const viaHa = (n) => n.topic === "matter" || n.topic === "wifi" || n.topic === "zwave";
       const counted = (n) => (n ? [T("card.network.devices_count", { n }), C_WARN] : [T("card.network.none_yet"), ""]);
       const haRows = (n) => {
         const mine = devs.filter((d) => d.instance === n.topic);

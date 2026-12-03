@@ -300,6 +300,38 @@ actions:
 
 The 4-hour limit means alerts come back even if you forget to turn the helper off.
 
+## Assist
+
+With the integration installed you can ask Shepherd through [Assist](https://www.home-assistant.io/voice_control/), typed or spoken. There is nothing to set up. The answers are short sentences made for a voice: a count first, then the worst few devices by name.
+
+| Say | Shepherd answers with |
+| --- | --- |
+| "Which devices have problems?" | How many devices have an open warning, then up to four of them with the reason, critical devices first. |
+| "Is anything offline?" | The devices that are offline now. |
+| "Which batteries are due?" or "What batteries do I need to buy?" | The devices that need a battery in the next 30 days, how many of each type that takes, your spares and what is left to buy (see [Batteries](Batteries.md)). |
+| "How is the hall door doing?" | One device: online or offline and for how long, signal, drop-outs in the last 7 days, battery and open problems. |
+| "What is my network score?" | Each network's score out of 100, the change over a week and the main thing pulling it down. |
+| "I changed the battery in the hall door" | Records a battery change dated today, the same as the `z2m_tracker.battery_replaced` action, and confirms it. |
+
+Only the last one changes anything. Like the action, it is for administrators; a voice satellite, which has no user, is allowed.
+
+**Device names.** Say the name Shepherd shows, or the device's name in Home Assistant. Capitals and punctuation don't matter, and part of a name is enough when only one device has it: "landing" finds "Motion Landing". When several devices fit, or none, Shepherd says so and offers up to three names.
+
+**The built-in agent** understands these English sentences, with or without the question mark:
+
+- which devices have problems · do any of my devices have issues · are there any problems with my devices · what does Shepherd say
+- is anything offline · are any devices offline · which devices are offline · what is offline
+- which batteries are due · which batteries need changing · what batteries do I need to buy · do I need new batteries
+- how is the *name* doing · Shepherd status of the *name*
+- what is my network score · what is the mesh score · how healthy is my network
+- I changed the battery in the *name* · I have replaced the batteries in the *name* · I put a new battery in the *name*
+
+They need Home Assistant 2025.10 or later, and are English only for now.
+
+**AI agents** (a conversation agent that is allowed to control Home Assistant through **Assist**) get the same six as tools and can be asked in your own words, in any language the agent speaks: `ShepherdProblems`, `ShepherdOffline`, `ShepherdBatteriesDue`, `ShepherdDeviceStatus`, `ShepherdNetworkScore` and `ShepherdBatteryReplaced`. The same names work as intents in your own [custom sentences](https://www.home-assistant.io/voice_control/custom_sentences/), where the two that take a device have a `device` slot.
+
+The network score needs a version of the app that sends it; until then Shepherd says it has no score yet.
+
 ## The cards
 
 The integration loads the cards for you; there's no dashboard resource to add. Add them from the card picker or in YAML. Each one has a visual editor. Tapping a device opens it in the Zigbee Tracker sidebar.

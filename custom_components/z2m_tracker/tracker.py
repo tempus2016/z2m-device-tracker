@@ -352,6 +352,8 @@ class Z2MTracker:
             "storage_groups": payload.get("storage_groups") or [],
             "maintenance": payload.get("maintenance") or [],
             "networks": _network_summary(payload),
+            # Each network's mesh score with its parts, for the Assist answer.
+            "mesh_scores": payload.get("mesh_scores") or {},
             # Community ratings for the models on these networks (app 2.0+; None from older apps).
             "community": payload.get("community"),
         }

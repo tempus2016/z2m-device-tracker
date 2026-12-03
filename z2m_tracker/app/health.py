@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 import sources
+import zwave
 from incidents import POWER_MIN_DEVICES, POWER_WINDOW, is_battery, is_mains
 from odd_readings import issue as odd_reading_issue
 from payload_keys import SHOW_DAYS as PAYLOAD_SHOW_DAYS
@@ -293,6 +294,12 @@ CHECKS = [
         "Restarted 3 or more times in 24 hours, often a power supply or a weak Wi-Fi signal.",
         False,
     ),
+    (
+        "zwave_dropped",
+        "Dropping commands",
+        "A Z-Wave node dropped 5% or more of the commands sent to it since Z-Wave JS started. Needs at least 20 commands.",
+        False,
+    ),
     ("joined", "Device joined", "A device joins one of your networks.", True),
     ("left", "Device left", "A device leaves one of your networks.", True),
     ("interview_failed", "Interview failed", "A newly joined device couldn't be identified.", True),
@@ -321,6 +328,7 @@ KIND_LABELS = {
     "weak_signal": "Weak signal",
     "signal_drop": "Signal dropping",
     "reboots": "Rebooting a lot",
+    "zwave_dropped": "Dropping commands",
     "lqi_stuck": "Link quality stuck",
     "battery_low": "Low battery",
     "battery_soon": "Battery running down",
@@ -1031,6 +1039,8 @@ def device_issues(
         )
     if sources.protocol_of(record.get("instance")) == "wifi":
         wifi_issues(record, summary, now, add)
+    elif sources.protocol_of(record.get("instance")) == "zwave":
+        zwave.issues(record, summary, options, add, WARNING, INFO)
     stuck = summary.get("lqi_stuck")
     if isinstance(stuck, dict) and _finite(stuck.get("value")) and _finite(stuck.get("seconds")):
         add(

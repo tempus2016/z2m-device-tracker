@@ -17,6 +17,8 @@ With the Docker image, the options live in `/data/options.json` instead. Edit th
 | `matter` | `false` | Read Home Assistant's Matter integration (beta). |
 | `wifi` | `false` | Read the devices of chosen Home Assistant integrations, such as ESPHome and Shelly (beta). |
 | `wifi_integrations` | `esphome`, `shelly` | The integrations read when `wifi` is on. Also in Settings → Sources, where a change needs no restart. |
+| `zwave` | `false` | Read Home Assistant's Z-Wave JS integration (beta). See [Z-Wave](ZHA-and-Matter.md#z-wave-beta). |
+| `zwave_dropped_percent` | `5` | Warn when a Z-Wave node drops this share of its commands or more (1 to 100). Needs at least 20 commands. |
 
 Any mix can be on. See [ZHA and Matter](ZHA-and-Matter.md).
 
@@ -212,6 +214,23 @@ If the connection fails, the app's log says why and which option to check. The a
 | `naming_pattern` | empty | Device names → Naming pattern | Pattern for device names, for example `{area} {type} {n}`. Fills in the name of each device that joins while you pair, and drives the **Naming** check. Empty turns it off. |
 
 The tokens are `{area}`, `{type}`, `{model}` and `{n}`. See [Pairing and moving devices](Pairing-and-Moving-Devices.md).
+
+## Webhook, ntfy and Telegram
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `webhook_enabled` | `false` | Post every alert as JSON to `webhook_url`. Set these in **Settings → Where alerts go**. See [Alerts without Home Assistant](Alerts-and-Notifications.md#alerts-without-home-assistant). |
+| `webhook_url` | empty | The `http://` or `https://` address alerts are posted to. No user name or password in the address. |
+| `webhook_secret` | empty | Optional. Sent with each post in the `X-Shepherd-Secret` header. |
+| `ntfy_enabled` | `false` | Publish every alert to an ntfy topic. |
+| `ntfy_url` | `https://ntfy.sh` | The ntfy server. |
+| `ntfy_topic` | empty | The topic: up to 64 letters, digits, `-` and `_`. |
+| `ntfy_token` | empty | Optional access token for a protected topic. |
+| `telegram_enabled` | `false` | Send every alert as a Telegram message from your bot. |
+| `telegram_chat_id` | empty | The chat the bot writes to: a number (negative for a group) or `@channelname`. |
+| `telegram_token` | empty | The bot token from BotFather. |
+
+These are easier to set in **Settings → Where alerts go**, where a change needs no restart and each place has a **Send test** button.
 
 ## Prometheus metrics
 
