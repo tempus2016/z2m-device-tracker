@@ -125,6 +125,8 @@
   "devices.attention_text": "Offline, unidentified, weak signal, low battery or frozen readings.",
   "devices.show": "Show",
   "devices.search": "Search devices",
+  "devices.more_filters": "More filters",
+  "devices.filter_show": "Show",
   "devices.group_by_area": "Group by area",
   "devices.pair": "Pair device",
   "select.all": "Tick all devices shown",

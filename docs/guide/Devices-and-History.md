@@ -8,18 +8,20 @@ The **Devices** tab lists every device the tracker knows about, including ones t
 
 Search matches a device's name, former names, Home Assistant name, area, network, IEEE address, note and asset details. It also matches the vendor and model as the list shows them (Tuya for `_TZ` manufacturers), the Zigbee model ID, the device type (router or end device) and the kind of device (bulb, plug, door and so on). Type several words to find devices that match all of them.
 
-The filter chips narrow the list. Each chip's count follows the search, so you can see where the matches are:
+The filter chips narrow the list. **All**, **Needs attention**, **Offline** and **Battery** are always shown. The others are under **More filters**, along with a protocol filter when the app tracks more than one kind of network (Zigbee, Matter, Wi-Fi). A filter picked there appears as a chip at the front of the row, and the **More filters** button shows the protocol you picked. Each count follows the search, so you can see where the matches are:
 
 | Filter | Shows |
 | --- | --- |
 | **All** | Every device still on a network the app listens to. |
 | **Needs attention** | Devices that are offline, unidentified or have a warning. Stored devices are left out. |
 | **Offline** | Devices their network reports as unavailable. |
-| **Unidentified** | Devices that joined but whose interview never completed. |
 | **Battery** | Devices that report a battery level. |
+| **Unidentified** | Devices that joined but whose interview never completed. |
 | **Critical** | Devices marked as [critical](#critical-devices). Only shown when you have one. |
 | **Stored** | Devices put away in [storage](#stored-devices). Only shown when you have one. |
 | **Removed or not listened to** | Devices that are no longer in their network, and devices of a network the app doesn't listen to. See [Removed devices](#removed-devices). |
+
+The filter and protocol you pick are remembered the next time you open Shepherd in that browser. A search is not.
 
 If a search finds nothing under the chip you're on but finds devices under **All**, the empty list offers **Show N matches in All**.
 
@@ -331,6 +333,6 @@ When the app stops listening to a network, its devices are frozen and marked **N
 
 **Forget** deletes a device and all its history from the tracker. It's on the **Removed from Zigbee2MQTT** notice of a removed device, and as **Forget device** at the bottom of the **Notes** tab. It asks first and says what goes: former names, events and the note. If the device is still in Zigbee2MQTT, it reappears straight away with an empty history, so only forget a device you never want to see again.
 
-To clear out many removed devices at once, pick the **Removed or not listened to** chip. A bar above the list offers **Forget all N removed devices**. It follows the search, so you can narrow the list first, and asks before it deletes anything. It only covers devices removed from their network, not devices of a network the app doesn't listen to.
+To clear out many removed devices at once, pick **Removed or not listened to** under **More filters**. A bar above the list offers **Forget all N removed devices**. It follows the search, so you can narrow the list first, and asks before it deletes anything. It only covers devices removed from their network, not devices of a network the app doesn't listen to.
 
 A forgotten device stays forgotten: a later [history import](Backup-and-Data.md) skips it. If it joins the network again, it's tracked as a new device.

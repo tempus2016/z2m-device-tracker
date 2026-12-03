@@ -1048,6 +1048,19 @@
   .ib-menu { position: absolute; right: 0; top: 44px; z-index: 30; min-width: 200px; padding: 8px 0; background: var(--card); border-radius: 4px; box-shadow: 0 5px 5px -3px rgba(0,0,0,.2), 0 8px 10px 1px rgba(0,0,0,.14), 0 3px 14px 2px rgba(0,0,0,.12); display: grid; }
   .ib-menu .btn { border-radius: 0; justify-content: flex-start; height: 44px; padding: 0 16px; color: var(--text); font-weight: 400; }
   .ib-menu .btn.danger { color: var(--error-text); }
+  /* Devices: the More filters menu. A tick marks the picked filter and the picked protocol. */
+  .flt > summary { user-select: none; }
+  .flt > summary .mdi { display: block; }
+  .flt > summary.on { background: var(--chip-on); border-color: transparent; color: var(--primary-text); }
+  .flt[open] > summary { background: var(--sec-bg); }
+  .flt .ib-menu { top: 38px; min-width: 240px; }
+  .flt-h { padding: 8px 16px 4px; font-size: 12px; font-weight: 500; color: var(--text-2); }
+  .flt-h:not(:first-child) { border-top: 1px solid var(--divider); margin-top: 8px; padding-top: 12px; }
+  .flt .ib-menu .btn { gap: 12px; }
+  .flt .ib-menu .btn > .mdi { visibility: hidden; color: var(--primary-text); }
+  .flt .ib-menu .btn[aria-checked="true"] > .mdi { visibility: visible; }
+  .flt .ib-menu .btn > span:first-of-type { flex: 1; text-align: start; }
+  .flt .ib-menu .btn .n { color: var(--text-2); font-variant-numeric: tabular-nums; }
   .more-chip { display: inline-flex; align-items: center; height: 24px; margin-top: 6px; padding: 0 8px; border-radius: 8px; border: 0; background: var(--sec-bg); color: var(--text-2); font: inherit; font-size: 12px; cursor: pointer; justify-self: start; }
   .ib-text { display: grid; min-width: 0; }
   .ib-text .also-list { margin-top: 6px; }
@@ -1130,8 +1143,9 @@
     .set-row .text { flex: 1 1 160px; }
     .set-row.wide-ctl .ctl { flex: 1 1 100%; }
     .set-row.wide-ctl .field { width: auto; flex: 1; }
-    .tools-right { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-left: 0; }
-    .tools-right > * { justify-content: center; width: 100%; }
+    .tools-right { flex-wrap: wrap; width: 100%; margin-left: 0; }
+    .tools-right > * { justify-content: center; flex: 1 1 auto; }
+    .flt .ib-menu { left: 0; right: auto; }
     /* A banner's button drops under its text, lined up with it. */
     .alert:has(> .btn) { flex-wrap: wrap; row-gap: 0; }
     .alert:has(> .btn) > .body { flex: 1 1 calc(100% - 36px); }
@@ -1507,7 +1521,7 @@
   };
 
   const state = {
-    data: null, byIeee: new Map(), view: "health", chip: "all", query: "",
+    data: null, byIeee: new Map(), view: "health", chip: store.get("z2mt.chip") || "all", proto: store.get("z2mt.proto") || "all", query: "",
     // Open sub-tab of each section with sub-tabs (Network, Upkeep).
     sub: { network: "map", upkeep: "batteries" },
     sort: store.get("z2mt.sort") || "status", dir: Number(store.get("z2mt.dir")) || 0,
@@ -1594,9 +1608,16 @@
     ["stored", "devices.chip.stored", (d) => d.status !== "removed" && !!d.stored],
     ["removed", "devices.chip.removed", (d) => d.status === "removed" || !!d.frozen],
   ];
+  // The four filters people use daily stay as chips. The rest, and the protocol, sit in the More filters menu;
+  // one that is picked there shows as a chip too, so the list never hides why it is short.
+  const MAIN_CHIPS = ["all", "attention", "offline", "battery"];
+  // The chosen filter and protocol are remembered between visits. A search is not: a forgotten word would hide devices.
+  const setChip = (k) => { state.chip = CHIPS.some((c) => c[0] === k) ? k : "all"; store.set("z2mt.chip", state.chip); };
+  const setProto = (p) => { state.proto = p || "all"; store.set("z2mt.proto", state.proto); };
+  const protoNow = () => (multiProto() && (state.data.protocols || []).includes(state.proto) ? state.proto : "all");
   const filtered = () => {
     const pred = (CHIPS.find((c) => c[0] === state.chip) || CHIPS[0])[2];
-    const proto = multiProto() ? state.proto || "all" : "all";
+    const proto = protoNow();
     const list = visible().filter(pred).filter((d) => proto === "all" || d.protocol === proto).filter(matchesQuery(queryTerms()));
     const clean = (v) => (v ? String(v).replace(/^[^\p{L}\p{N}]+/u, "") || null : null);
     const time = (v) => { const t = v ? Date.parse(v) : NaN; return isNaN(t) ? null : t; };
@@ -1713,13 +1734,19 @@
         <td class="cell-sub hide-md" title="${seenTitle}">${seen}</td>
       </tr>`;
     }
+    const proto = protoNow();
+    const chipBtn = ([k, l, p]) => `<button class="chip" data-chip="${k}" aria-pressed="${state.chip === k}">${ic("check", "s18")}${th(l)} <span class="n">${matched.filter(p).length}</span></button>`;
+    // Critical and Stored only appear once a device is marked that way.
+    const moreFilters = CHIPS.filter(([k, , p]) => !MAIN_CHIPS.includes(k) && (!["critical", "stored"].includes(k) || state.chip === k || all.some(p)));
     const html = `
 
       <div class="tools">
         <label class="search">${ic("magnify")}<input id="q" type="search" placeholder="${esc(t("devices.search"))}" value="${esc(state.query)}" autocomplete="off" spellcheck="false" aria-label="${esc(t("devices.search"))}"></label>
-        <div class="chips">${CHIPS.filter(([k, , p]) => !["critical", "stored"].includes(k) || state.chip === k || all.some(p)).map(([k, l, p]) => `<button class="chip" data-chip="${k}" aria-pressed="${state.chip === k}">${ic("check", "s18")}${th(l)} <span class="n">${matched.filter(p).length}</span></button>`).join("")}</div>
-        ${multiProto() ? `<div class="chips" role="group" aria-label="${esc(t("devices.protocol.filter"))}"><span class="muted">${th("devices.protocol.filter")}</span>${["all", ...state.data.protocols].map((p) => `<button class="chip" data-proto="${esc(p)}" aria-pressed="${(state.proto || "all") === p}">${ic("check", "s18")}${esc(p === "all" ? t("devices.protocol.all") : protoLabel(p))}${p === "all" ? "" : ` <span class="n">${all.filter((x) => x.protocol === p).length}</span>`}</button>`).join("")}</div>` : ""}
-        <div class="tools-right"><button class="chip toggle" data-act="group" aria-pressed="${state.group}">${ic("map-marker-outline", "s18")}${th("devices.group_by_area")}</button><button class="btn filled" data-act="pair">${ic("plus", "s18")}${th("devices.pair")}</button></div>
+        <div class="chips">${[...CHIPS.filter(([k]) => state.chip === k && !MAIN_CHIPS.includes(k)), ...CHIPS.filter(([k]) => MAIN_CHIPS.includes(k))].map(chipBtn).join("")}</div>
+        <div class="tools-right">${moreFilters.length || multiProto() ? `<details class="ib-more flt"><summary class="chip${proto === "all" ? "" : " on"}" aria-label="${esc(proto === "all" ? t("devices.more_filters") : `${t("devices.more_filters")}: ${protoLabel(proto)}`)}">${ic("filter-variant", "s18")}<span>${proto === "all" ? th("devices.more_filters") : esc(protoLabel(proto))}</span>${ic("chevron-down", "s18")}</summary>
+          <div class="ib-menu" role="menu">${moreFilters.length ? `<div class="flt-h">${th("devices.filter_show")}</div>${moreFilters.map(([k, l, p]) => `<button class="btn" role="menuitemradio" aria-checked="${state.chip === k}" data-chip="${state.chip === k ? "all" : k}">${ic("check", "s18")}<span>${th(l)}</span><span class="n">${matched.filter(p).length}</span></button>`).join("")}` : ""}
+            ${multiProto() ? `<div class="flt-h">${th("devices.protocol.filter")}</div>${["all", ...state.data.protocols].map((p) => `<button class="btn" role="menuitemradio" aria-checked="${proto === p}" data-proto="${esc(p)}">${ic("check", "s18")}<span>${esc(p === "all" ? t("devices.protocol.all") : protoLabel(p))}</span>${p === "all" ? "" : `<span class="n">${all.filter((x) => x.protocol === p).length}</span>`}</button>`).join("")}` : ""}</div></details>` : ""}
+          <button class="chip toggle" data-act="group" aria-pressed="${state.group}">${ic("map-marker-outline", "s18")}${th("devices.group_by_area")}</button><button class="btn outlined" data-act="pair">${ic("plus", "s18")}${th("devices.pair")}</button></div>
       </div>
       <div class="${pane ? "split" : ""}"><div class="split-list">
       ${state.chip === "removed" && gone.length ? `<div class="card forget-bar"><span class="muted">${th("forget.all_hint")}</span><button class="btn danger" data-act="forget-removed">${ic("delete-sweep", "s18")}${th("forget.all", { n: gone.length })}</button></div>` : ""}
@@ -5154,7 +5181,7 @@
     },
     "cm-open": (b) => { state.moreTab = "community"; openDevice(b.dataset.ieee, "community"); },
     async "cm-all"() { try { state.cmAll = await api("api/community"); render(); document.getElementById("cmSearch")?.focus(); } catch (err) { snack(err.message); } },
-    "model-filter": (b) => { state.query = b.dataset.q || ""; state.chip = "all"; go("devices"); },
+    "model-filter": (b) => { state.query = b.dataset.q || ""; setChip("all"); go("devices"); },
     "log-more"() { state.logLimit = (state.logLimit || LOG_PAGE) + LOG_PAGE; renderActivity(); },
     "log-mode"(b) { state.logMode = b.dataset.mode === "incidents" ? "incidents" : "all"; store.set("z2mt.logMode", state.logMode); renderActivity(); },
     "open-incident"(b) { state.logMode = "incidents"; store.set("z2mt.logMode", "incidents"); state.openIncidents.add(b.dataset.inc); go("activity"); },
@@ -6512,9 +6539,9 @@
     const sub = e.target.closest("[data-sub]");
     if (sub) { const [v, k] = sub.dataset.sub.split("/"); goSub(v, k); return; }
     const protoBtn = e.target.closest("[data-proto]");
-    if (protoBtn) { state.proto = protoBtn.dataset.proto; render(); return; }
+    if (protoBtn) { setProto(protoBtn.dataset.proto); render(); return; }
     const chip = e.target.closest("[data-chip]");
-    if (chip) { state.chip = chip.dataset.chip; state.view = "devices"; render(); return; }
+    if (chip) { setChip(chip.dataset.chip); state.view = "devices"; render(); return; }
     const th = e.target.closest("th[data-sort]");
     if (th) { const k = th.dataset.sort; if (state.sort === k) state.dir = -sortDir(); else { state.sort = k; state.dir = 0; } store.set("z2mt.sort", state.sort); store.set("z2mt.dir", String(state.dir)); renderDevices(); document.querySelector(`th[data-sort="${CSS.escape(k)}"] .sort-btn`)?.focus(); }
   });
