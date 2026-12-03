@@ -188,3 +188,22 @@ def events_after(events: list[dict], marker: tuple | None, limit: int = 20) -> l
         if event_marker(event) == marker:
             return events[len(events) - back :][-limit:] if back else []
     return events[-1:]
+
+
+# The Repairs issue raised when the app and the integration are a feature release apart.
+VERSION_ISSUE = "version_mismatch"
+
+
+def version_gap(app: object, integration: object) -> str | None:
+    """ "app_newer" or "integration_newer" when the two differ in major or minor version, else None.
+    A patch release apart (2.7.0 and 2.7.1) is fine: those only fix bugs. A version that can't be
+    read gives None, so an odd version string never raises a repair."""
+
+    def feature(version: object) -> tuple[int, int] | None:
+        match = re.match(r"\s*v?(\d+)\.(\d+)", str(version or ""))
+        return (int(match[1]), int(match[2])) if match else None
+
+    ours, theirs = feature(integration), feature(app)
+    if ours is None or theirs is None or ours == theirs:
+        return None
+    return "app_newer" if theirs > ours else "integration_newer"

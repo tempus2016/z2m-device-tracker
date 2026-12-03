@@ -364,6 +364,14 @@
     "coordinator_backup": {
       "title": "Coordinator backup problem: {name}",
       "description": "{detail}\n\nThis repair closes itself when Zigbee2MQTT writes a good coordinator backup.\n\n[Open Shepherd]({panel})"
+    },
+    "version_app_newer": {
+      "title": "Shepherd: update the integration",
+      "description": "The Shepherd app is on {app} and the integration on {integration}. Cards, sensors and actions can miss new features or stop working until both are on the same release.\n\nUpdate Shepherd in HACS, then restart Home Assistant."
+    },
+    "version_integration_newer": {
+      "title": "Shepherd: update the app",
+      "description": "The Shepherd integration is on {integration} and the app on {app}. Cards, sensors and actions can miss new features or stop working until both are on the same release.\n\nUpdate the Shepherd app under Settings > Apps. With plain Docker, pull the new image and start the container again."
     }
   },
   "entity": {
@@ -576,6 +584,17 @@
     },
     "count_or_change": {
       "message": "Give either a count to set or a change to make."
+    }
+  },
+  "system_health": {
+    "info": {
+      "app_reachable": "App reachable",
+      "app_version": "App version",
+      "integration_version": "Integration version",
+      "live_updates": "Live updates from the app",
+      "seconds_since_update": "Seconds since the last update",
+      "devices": "Devices tracked",
+      "networks": "Networks"
     }
   }
 }

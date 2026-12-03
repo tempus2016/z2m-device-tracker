@@ -24,9 +24,12 @@ from .const import (
     SIGNAL_UPDATED,
     STATUS_ACTIVE,
     STATUS_REMOVED,
+    VERSION,
+    VERSION_ISSUE,
     repairs_on,
     repairs_wanted,
     serious_repair,
+    version_gap,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -194,6 +197,8 @@ class Z2MTracker:
         self.base_topics: list[str] = []
         self.available = False
         self._version: str | None = None
+        # The app's own version (as against its data version above), from /api/version.
+        self.app_version: str | None = None
         self._polls = 0
         self._unsub_poll: Callable[[], None] | None = None
         # The open /api/wait request to an app that has it; while it runs, the timed poll stands down.
@@ -223,7 +228,7 @@ class Z2MTracker:
         if self._watch_task:
             self._watch_task.cancel()
             self._watch_task = None
-        self._clear_repairs()
+        self._clear_repairs(everything=True)
 
     async def _request(
         self, method: str, path: str, body: dict | None = None, timeout: aiohttp.ClientTimeout = REQUEST_TIMEOUT
@@ -258,6 +263,7 @@ class Z2MTracker:
             self._polls += 1
             try:
                 payload = await self._request("GET", "/api/version")
+                self._seen_app_version(payload.get("app"))
                 version = payload.get("version")
                 if version != self._version or not self.available or self._polls % FULL_REFRESH_EVERY == 0:
                     await self._async_load()
@@ -281,6 +287,7 @@ class Z2MTracker:
             try:
                 path = f"/api/wait?version={quote(self._version or '', safe='')}&timeout={WAIT_SECONDS}"
                 payload = await self._request("GET", path, timeout=WAIT_TIMEOUT)
+                self._seen_app_version(payload.get("app"))
                 changed = payload.get("version") != self._version
                 # Readings and last-seen times: worth a fetch now and then, but only when there are some.
                 stale = payload.get("soft") != self._soft and time.monotonic() - self._loaded_at >= SOFT_REFRESH_SECONDS
@@ -298,6 +305,37 @@ class Z2MTracker:
                     self.available = False
                     self._notify()
                 return
+
+    @property
+    def live(self) -> bool:
+        """True while the app tells us about changes itself (one open request), False while we ask on a timer."""
+        return self._watch_task is not None and not self._watch_task.done()
+
+    @property
+    def seconds_since_load(self) -> int | None:
+        return round(time.monotonic() - self._loaded_at) if self._loaded_at else None
+
+    @callback
+    def _seen_app_version(self, version: Any) -> None:
+        """Raise a repair while the app and the integration are a feature release apart, and clear it when they match."""
+        version = str(version) if version else None
+        if version == self.app_version:
+            return
+        self.app_version = version
+        gap = version_gap(version, VERSION) if self.repairs else None
+        if gap is None:
+            ir.async_delete_issue(self.hass, DOMAIN, VERSION_ISSUE)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            VERSION_ISSUE,
+            is_fixable=False,
+            is_persistent=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=f"version_{gap}",
+            translation_placeholders={"app": markdown_safe(version), "integration": VERSION},
+        )
 
     async def _async_load(self) -> None:
         payload = await self._request("GET", "/api/devices")
@@ -349,7 +387,7 @@ class Z2MTracker:
         self._prune_snoozed(wanted)
         registry = ir.async_get(self.hass)
         for domain, issue_id in list(registry.issues):
-            if domain == DOMAIN and issue_id not in wanted:
+            if domain == DOMAIN and issue_id not in wanted and issue_id != VERSION_ISSUE:
                 ir.async_delete_issue(self.hass, DOMAIN, issue_id)
         for issue_id, issue in wanted.items():
             device = str(issue.get("ieee") or "")
@@ -390,10 +428,12 @@ class Z2MTracker:
                 del wanted[issue_id]
 
     @callback
-    def _clear_repairs(self) -> None:
+    def _clear_repairs(self, everything: bool = False) -> None:
+        """Remove the app's problems from Repairs. The version repair is the integration's own and
+        stays unless `everything` is set (the integration is stopping)."""
         registry = ir.async_get(self.hass)
         for domain, issue_id in list(registry.issues):
-            if domain == DOMAIN:
+            if domain == DOMAIN and (everything or issue_id != VERSION_ISSUE):
                 ir.async_delete_issue(self.hass, DOMAIN, issue_id)
 
     @callback

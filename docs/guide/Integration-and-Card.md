@@ -411,6 +411,14 @@ A critical device's offline issue offers only the two mute fixes.
 
 Network-wide problems, such as **Zigbee2MQTT offline** or **Coordinator backup problem**, have no Fix button. They close themselves when the problem is fixed.
 
+### When the app and the integration are on different versions
+
+The app updates from the app store and the integration from HACS, so one can get ahead of the other. When they are a feature release apart (2.8 and 2.7, say), a repair tells you which one to update. A bug-fix release apart (2.7.0 and 2.7.1) raises nothing. The repair clears by itself once both match.
+
+## System information
+
+**Settings → System → Repairs → ⋮ → System information** has a Shepherd block: whether the app can be reached, the app's and the integration's versions, whether live updates are running, how long ago the last update came in, how many devices are tracked and which networks.
+
 ### Turning Repairs off
 
 It's on by default. To turn it off, go to **Settings → Devices & services → Z2M Device Tracker → Configure** and turn off **Show problems in Settings > Repairs**. Turning it off removes the issues it created.
