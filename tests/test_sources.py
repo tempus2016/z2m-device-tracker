@@ -46,3 +46,10 @@ def test_zha_unused_checks_still_importable_from_zha():
     from zha import ZHA_UNUSED_CHECKS
 
     assert ZHA_UNUSED_CHECKS is sources.REGISTRY["zha"].unused_checks
+
+
+def test_reboots_check_only_with_wifi():
+    checks = [("reboots", "", "", False), ("offline", "", "", False)]
+    for enabled in ({"z2m"}, {"zha"}, {"matter"}, {"z2m", "zha", "matter"}):
+        assert [c[0] for c in sources.usable_checks(checks, enabled)] == ["offline"]
+    assert [c[0] for c in sources.usable_checks(checks, {"z2m", "wifi"})] == ["reboots", "offline"]

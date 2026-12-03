@@ -121,3 +121,33 @@ def test_matter_still_uses_shared_helpers():
 
     assert matter.DEAD_STATES is hd.DEAD_STATES
     assert matter._ts is hd._ts and matter._iso is hd._iso
+
+
+def test_unknown_entities_are_not_offline(ha):
+    ha["states"] = [
+        dict(s, state="unknown") if s["entity_id"].startswith("sensor.sim_dead_plug") else s for s in ha["states"]
+    ]
+    ha["states"] = [s for s in ha["states"] if s["entity_id"] != "switch.sim_dead_plug"]
+    readings = hd.readings(ha["registry"], ha["entities"], ha["states"])
+    assert readings["d8"]["available"] is None
+    ha["states"].append({"entity_id": "switch.sim_dead_plug", "state": "unavailable", "attributes": {}})
+    readings = hd.readings(ha["registry"], ha["entities"], ha["states"])
+    assert readings["d8"]["available"] is False
+
+
+def test_esphome_duration_uptime_gives_boot_time(ha):
+    ha["states"] = [s for s in ha["states"] if s["entity_id"] != "sensor.sim_garage_relay_uptime"]
+    ha["states"].append(
+        {
+            "entity_id": "sensor.sim_garage_relay_uptime",
+            "state": "3600",
+            "last_reported": "2026-12-03T10:00:00+00:00",
+            "last_updated": "2026-12-03T10:00:00+00:00",
+            "attributes": {"device_class": "duration", "unit_of_measurement": "s"},
+        }
+    )
+    readings = hd.readings(ha["registry"], ha["entities"], ha["states"])
+    assert readings["d1"]["boot"] == datetime.fromisoformat("2026-12-03T09:00:00+00:00").timestamp()
+    ha["states"][-1]["state"], ha["states"][-1]["attributes"]["unit_of_measurement"] = "2", "h"
+    readings = hd.readings(ha["registry"], ha["entities"], ha["states"])
+    assert readings["d1"]["boot"] == datetime.fromisoformat("2026-12-03T08:00:00+00:00").timestamp()

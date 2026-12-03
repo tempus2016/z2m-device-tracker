@@ -131,6 +131,16 @@ def _is_boot(entity: dict, attrs: dict) -> bool:
     return entity_id.endswith(BOOT_SUFFIXES) or bool(names & set(BOOT_NAMES))
 
 
+UPTIME_UNITS = {"s": 1, "min": 60, "h": 3600, "d": 86400}
+
+
+def _is_uptime(entity: dict, attrs: dict) -> bool:
+    if attrs.get("device_class") != "duration" or attrs.get("unit_of_measurement") not in UPTIME_UNITS:
+        return False
+    names = {str(entity.get("original_name") or "").lower(), str(entity.get("translation_key") or "")}
+    return str(entity.get("entity_id") or "").endswith("_uptime") or "uptime" in names
+
+
 def readings(devices: list[dict], entities: list[dict], states: list[dict]) -> dict[str, dict]:
     """Per HA device id: last report, availability (None without entities that have a state), battery,
     Wi-Fi signal in dBm, boot time and whether a firmware update is waiting."""
@@ -149,16 +159,18 @@ def readings(devices: list[dict], entities: list[dict], states: list[dict]) -> d
             "boot": None,
             "update": None,
         }
-        live = with_state = 0
+        live = dead = 0
         seen = []
         for entity in by_device.get(device.get("id"), []):
             state = state_of.get(entity.get("entity_id"))
             if not state:
                 continue
-            with_state += 1
             value = state.get("state")
             attrs = state.get("attributes") or {}
-            if value not in DEAD_STATES:
+            # "unknown" (a button, an event, a sensor not reported yet) says nothing either way.
+            if value == "unavailable":
+                dead += 1
+            elif value not in DEAD_STATES:
                 live += 1
                 at = _ts(state.get("last_reported")) or _ts(state.get("last_updated"))
                 if at:
@@ -172,7 +184,13 @@ def readings(devices: list[dict], entities: list[dict], states: list[dict]) -> d
                 reading["rssi"] = _float(value)
             elif _is_boot(entity, attrs):
                 reading["boot"] = _ts(value)
-        if with_state:
+            elif _is_uptime(entity, attrs):
+                # ESPHome's default uptime sensor: seconds (or minutes, hours, days) since it started.
+                seconds = _float(value)
+                at = _ts(state.get("last_updated")) or _ts(state.get("last_reported"))
+                if seconds is not None and at:
+                    reading["boot"] = at - seconds * UPTIME_UNITS[attrs.get("unit_of_measurement")]
+        if live or dead:
             reading["available"] = live > 0
         reading["last_reported"] = max(seen) if seen else None
         out[device.get("id")] = reading

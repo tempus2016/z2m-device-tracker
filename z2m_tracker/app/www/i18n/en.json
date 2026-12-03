@@ -2897,5 +2897,8 @@
   "mesh.rebooting": {
     "one": "{n} rebooting",
     "other": "{n} rebooting"
-  }
+  },
+  "event.kind.rebooted": "rebooted",
+  "issue.network_offline_wifi.title": "Wi-Fi devices unreadable",
+  "issue.network_offline_wifi.detail": "Not read for {duration}. Shepherd can't reach Home Assistant to read the Wi-Fi devices."
 }

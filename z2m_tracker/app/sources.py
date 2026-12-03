@@ -36,6 +36,7 @@ ZHA_UNUSED_CHECKS = frozenset(
         "retained_command",
         "availability_mismatch",
         "interview_failed",
+        "reboots",
     }
 )
 
@@ -70,7 +71,7 @@ WIFI_UNUSED_CHECKS = (
         "frozen",
         "impossible_reading",
     }
-) - {"update"}
+) - {"update", "reboots"}
 
 
 @dataclass(frozen=True)
@@ -83,7 +84,7 @@ class Source:
 
 
 REGISTRY: dict[str, Source] = {
-    "z2m": Source("z2m", "Zigbee2MQTT", "zigbee", False, frozenset()),
+    "z2m": Source("z2m", "Zigbee2MQTT", "zigbee", False, frozenset({"reboots"})),
     "zha": Source("zha", "ZHA", "zigbee", True, ZHA_UNUSED_CHECKS),
     # Matter is read through Home Assistant like ZHA, so the Zigbee2MQTT-only checks can't fire either.
     "matter": Source("matter", "Matter", "matter", True, ZHA_UNUSED_CHECKS),

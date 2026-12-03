@@ -1919,6 +1919,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             bridge = (self.data.get("bridges") or {}).get(bt) or {}
             zha = _stack_of(bt) == "zha"
             matter = _stack_of(bt) == "matter"
+            wifi = _stack_of(bt) == "wifi"
             label = sources.label(bt)
             if bridge.get("state") == "offline" and "network_offline" not in disabled:
                 try:
@@ -1933,9 +1934,19 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                         "label": "Network offline",
                         "severity": "warning",
                         "ieee": f"network:{bt}",
-                        "title": "Matter offline" if matter else "ZHA offline" if zha else "Zigbee2MQTT offline",
-                        "detail": f"Not responding for {mins} min. Every device on this network is unreachable. Check the coordinator's power and network connection.",
-                        "msg": "network_offline_matter"
+                        "title": "Wi-Fi devices unreadable"
+                        if wifi
+                        else "Matter offline"
+                        if matter
+                        else "ZHA offline"
+                        if zha
+                        else "Zigbee2MQTT offline",
+                        "detail": f"Not read for {mins} min. Shepherd can't reach Home Assistant to read the Wi-Fi devices."
+                        if wifi
+                        else f"Not responding for {mins} min. Every device on this network is unreachable. Check the coordinator's power and network connection.",
+                        "msg": "network_offline_wifi"
+                        if wifi
+                        else "network_offline_matter"
                         if matter
                         else "network_offline_zha"
                         if zha
@@ -3354,6 +3365,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 if _stack_of(base_topic) == "zha"
                 else "Matter stopped (the Matter server or Home Assistant's Matter integration unavailable)"
                 if _stack_of(base_topic) == "matter"
+                else "Wi-Fi devices not read (Home Assistant unreachable)"
+                if _stack_of(base_topic) == "wifi"
                 else "Zigbee2MQTT stopped (coordinator or service offline)",
             )
         else:

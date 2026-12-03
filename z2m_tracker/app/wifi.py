@@ -83,8 +83,9 @@ def clean_domains(value: Any) -> list[str]:
 
 
 def _skipped(device: dict) -> bool:
-    """A device Bluetooth reads (a connection of that kind) is never a Wi-Fi device."""
-    return has_connection(device, "bluetooth") is not None
+    """A Bluetooth-only device (a bluetooth connection and no network MAC) is never a Wi-Fi device.
+    An ESPHome Bluetooth proxy has both and is a Wi-Fi device."""
+    return has_connection(device, "bluetooth") is not None and has_connection(device, "mac") is None
 
 
 def ticked_domains(options: dict) -> set[str]:
@@ -131,12 +132,21 @@ class WifiSource(HaDeviceSource):
     def select(self, entries: list[dict], registry: list[dict]) -> tuple[list[dict], set[str]]:
         # Read live: a change in Settings counts from the next poll.
         ticked = ticked_domains(self.tracker.options)
-        entry_domains = domains_by_entry(entries)
-        picked = pick_devices(registry, entry_domains, ticked, _skipped)
+        loaded = domains_by_entry(entries)
+        # Every entry, loaded or not: a device of a ticked integration whose entry failed to load
+        # (a Shelly switched off across a restart) is read as offline, not frozen.
+        every = {
+            e["entry_id"]: e["domain"]
+            for e in (entries if isinstance(entries, list) else [])
+            if isinstance(e, dict) and e.get("entry_id") and e.get("domain")
+        }
+        picked = pick_devices(registry, every, ticked, _skipped)
+        for device in picked:
+            device["_loaded"] = any(e in loaded for e in owner_entries(device) if every.get(e) in ticked)
         self.choices = integration_choices(entries, registry, ticked)
         self.tracker.wifi_choices = self.choices
         read = {d.get("id") for d in picked}
-        # Known to Home Assistant but not read now (unticked, or the integration not loaded): frozen.
+        # Known to Home Assistant but not read now (its integration unticked): frozen.
         paused = {
             key
             for d in (registry if isinstance(registry, list) else [])
@@ -162,6 +172,9 @@ class WifiSource(HaDeviceSource):
             key, name = entry["ieee_address"], entry["friendly_name"]
             reading = readings.get(device.get("id")) or {}
             extras = device.get("_domain") in EXTRA_DOMAINS
+            if device.get("_loaded") is False:
+                self.tracker.apply_availability(WIFI_INSTANCE, name, "offline")
+                continue
             if isinstance(reading.get("available"), bool):
                 self.tracker.apply_availability(WIFI_INSTANCE, name, "online" if reading["available"] else "offline")
             at = reading.get("last_reported")

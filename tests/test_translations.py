@@ -100,3 +100,14 @@ def test_card_english_matches_sidebar() -> None:
     js = CARDS_JS.read_text(encoding="utf-8")
     built_in = set(re.findall(r'^\s+"(card\.[\w.]+)":', js, re.MULTILINE))
     assert built_in == {k for k in en if k.startswith("card.")}
+
+
+def test_rebooted_event_has_a_label():
+    import json
+    from pathlib import Path
+
+    en = json.loads(
+        (Path(__file__).resolve().parents[1] / "z2m_tracker/app/www/i18n/en.json").read_text(encoding="utf-8")
+    )
+    assert "event.kind.rebooted" in en
+    assert "issue.network_offline_wifi.title" in en and "issue.network_offline_wifi.detail" in en

@@ -207,3 +207,53 @@ def test_integration_choices_counts_and_order(ha):
         {"domain": "shelly", "title": "Shelly", "devices": 2, "extras": True, "ticked": True},
         {"domain": "wled", "title": "WLED", "devices": 2, "extras": False, "ticked": False},
     ]
+
+
+def test_ticked_device_whose_entry_is_not_loaded_is_offline_not_frozen(make_source, ha):
+    ha["entries"][4]["state"] = "loaded"  # e_old, tplink
+    ha["registry"].append(
+        {"id": "d9", "name": "Sim Old Plug", "config_entries": ["e_old"], "connections": [["mac", "02:00:00:00:00:39"]]}
+    )
+    ha["entities"].append({"entity_id": "switch.sim_old_plug", "device_id": "d9", "disabled_by": None})
+    ha["states"].append(
+        {
+            "entity_id": "switch.sim_old_plug",
+            "state": "on",
+            "last_reported": "2026-12-03T10:00:00+00:00",
+            "attributes": {},
+        }
+    )
+    source, rec, tracker = make_source(("tplink",))
+    poll(source, ha)
+    plug = tracker.data["devices"]["0xff57020000000039"]
+    assert plug["availability"] == "online"
+    ha["entries"][4]["state"] = "setup_retry"
+    poll(source, ha)
+    assert not tracker.is_frozen(plug)
+    assert plug["status"] == "active" and plug["availability"] == "offline"
+
+
+def test_network_offline_texts_name_home_assistant(make_source, ha, clock):
+    source, _, tracker = make_source()
+    poll(source, ha)
+    source.apply(None, {}, set())
+    events = [e for e in tracker.data["events"] if e["kind"] == "network offline"]
+    assert events and "Zigbee2MQTT" not in events[-1]["detail"] and "Home Assistant" in events[-1]["detail"]
+    clock.advance(minutes=5)
+    issues, _ = tracker.evaluate_health()
+    issue = next(i for i in issues if i["kind"] == "network_offline")
+    assert issue["msg"] == "network_offline_wifi" and "Zigbee2MQTT" not in issue["title"]
+
+
+def test_esphome_bluetooth_proxy_is_read(make_source, ha):
+    ha["registry"].append(
+        {
+            "id": "d10",
+            "name": "Sim Kitchen Proxy",
+            "config_entries": ["e_esp1"],
+            "connections": [["mac", "02:00:00:00:00:40"], ["bluetooth", "02:00:00:00:00:41"]],
+        }
+    )
+    source, rec, _ = make_source(("esphome",))
+    poll(source, ha)
+    assert "Sim Kitchen Proxy" in _names(rec)
