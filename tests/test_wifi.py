@@ -1,0 +1,206 @@
+"""The Wi-Fi source: devices of chosen Home Assistant integrations fed to the tracker (invented data)."""
+
+from __future__ import annotations
+
+import json
+import threading
+from pathlib import Path
+
+import ha_devices as hd
+import pytest
+import wifi
+
+FIXTURES = Path(__file__).parent / "fixtures" / "ha_devices"
+
+
+class Recorder:
+    """A real tracker that also records the calls the source makes."""
+
+    def __init__(self, tracker) -> None:
+        self._tracker = tracker
+        self.calls: list[tuple] = []
+
+    def __getattr__(self, name):
+        attr = getattr(self._tracker, name)
+        if not callable(attr):
+            return attr
+
+        def call(*args, **kwargs):
+            self.calls.append((name, args, kwargs))
+            return attr(*args, **kwargs)
+
+        return call
+
+    def of(self, name: str) -> list[tuple]:
+        return [c for c in self.calls if c[0] == name]
+
+
+@pytest.fixture
+def ha():
+    return {
+        name: json.loads((FIXTURES / f"{name}.json").read_text())
+        for name in ("entries", "registry", "entities", "states")
+    }
+
+
+@pytest.fixture
+def make_source(make_tracker):
+    def factory(ticked=("esphome", "shelly")):
+        tracker = make_tracker(["wifi"], {"wifi_integrations": list(ticked)})
+        rec = Recorder(tracker)
+        return wifi.WifiSource(rec, lambda: None, threading.Event()), rec, tracker
+
+    return factory
+
+
+def poll(source, ha, states=None):
+    picked, paused = source.select(ha["entries"], ha["registry"])
+    readings = hd.readings(picked, ha["entities"], states if states is not None else ha["states"])
+    source.apply(picked, readings, paused)
+    return picked
+
+
+def _names(rec):
+    return sorted(d["friendly_name"] for d in rec.of("apply_device_list")[-1][1][1])
+
+
+def _state(ha, entity_id, value):
+    for s in ha["states"]:
+        if s["entity_id"] == entity_id:
+            s["state"] = value
+            return
+    raise KeyError(entity_id)
+
+
+def _bump(ha, entity_id, when):
+    for s in ha["states"]:
+        if s["entity_id"] == entity_id:
+            s["last_reported"] = s["last_updated"] = when
+
+
+def test_only_ticked_integrations_are_read(make_source, ha):
+    source, rec, _ = make_source(("shelly",))
+    poll(source, ha)
+    assert _names(rec) == ["Sim Garage Relay", "Sim Porch Light"]
+
+
+def test_bluetooth_connection_devices_are_skipped(make_source, ha):
+    source, rec, _ = make_source(("esphome",))
+    poll(source, ha)
+    assert "Sim Tag" not in _names(rec)
+    assert _names(rec) == ["Sim Empty Node", "Sim Garage Relay"]
+
+
+def test_never_domains_are_skipped_even_if_ticked(make_source, ha):
+    ha["entries"].append({"entry_id": "e_mqtt", "domain": "mqtt", "title": "MQTT", "state": "loaded"})
+    ha["registry"].append(
+        {"id": "dm", "name": "Sim Mqtt Thing", "config_entries": ["e_mqtt"], "connections": [], "disabled_by": None}
+    )
+    source, rec, _ = make_source(("esphome", "mqtt"))
+    poll(source, ha)
+    assert "Sim Mqtt Thing" not in _names(rec)
+
+
+def test_extras_only_for_esphome_and_shelly(make_source, ha):
+    ha["states"].append(
+        {
+            "entity_id": "sensor.sim_desk_lamp_signal",
+            "state": "-60",
+            "last_reported": "2026-12-03T10:00:00+00:00",
+            "attributes": {"device_class": "signal_strength", "unit_of_measurement": "dBm"},
+        }
+    )
+    ha["entities"].append({"entity_id": "sensor.sim_desk_lamp_signal", "device_id": "d3", "disabled_by": None})
+    source, rec, tracker = make_source(("wled", "esphome"))
+    poll(source, ha)
+    payloads = {c[1][1]: c[1][2] for c in rec.of("apply_state")}
+    assert "rssi" not in payloads["Sim Desk Lamp"] and "ip" not in payloads["Sim Desk Lamp"]
+    assert payloads["Sim Garage Relay"]["rssi"] == -67.0
+    assert payloads["Sim Garage Relay"]["ip"] == "192.0.2.31"
+    relay = tracker.data["devices"]["0xff57020000000031"]
+    assert relay["rssi"] == -67.0 and relay["ip"] == "192.0.2.31" and relay["update_available"] is True
+
+
+def test_failed_read_marks_network_offline_only(make_source, ha):
+    source, rec, _ = make_source()
+    poll(source, ha)
+    rec.calls.clear()
+    source.apply(None, {}, set())
+    source.apply(None, {}, set())
+    assert [c[1] for c in rec.of("set_bridge_state")] == [("wifi", "offline")]
+    assert not [c for c in rec.of("apply_availability") if c[1][2] == "offline"]
+    assert not rec.of("apply_device_list")
+
+
+def test_first_read_is_not_a_rhythm_report(make_source, ha):
+    source, rec, _ = make_source(("esphome",))
+    poll(source, ha)
+    relay = [c for c in rec.of("apply_state") if c[1][1] == "Sim Garage Relay"]
+    assert relay[0][2] == {"rhythm": False}
+    _bump(ha, "switch.sim_garage_relay", "2026-12-03T10:10:00+00:00")
+    rec.calls.clear()
+    poll(source, ha)
+    relay = [c for c in rec.of("apply_state") if c[1][1] == "Sim Garage Relay"]
+    assert relay[0][2] == {"rhythm": True}
+
+
+def test_reboot_recorded_when_boot_moves_over_120s(make_source, ha):
+    source, rec, tracker = make_source()
+    poll(source, ha)
+    assert not rec.of("record_reboot")
+    _state(ha, "sensor.sim_garage_relay_uptime", "2026-12-03T10:20:00+00:00")
+    _bump(ha, "sensor.sim_garage_relay_uptime", "2026-12-03T10:20:05+00:00")
+    poll(source, ha)
+    reboots = rec.of("record_reboot")
+    assert [c[1] for c in reboots] == [("0xff57020000000031", "2026-12-03T10:20:00+00:00")]
+    record = tracker.data["devices"]["0xff57020000000031"]
+    assert record["reboots"] == ["2026-12-03T10:20:00+00:00"]
+    assert any(e["kind"] == "rebooted" and e["ieee"] == record["ieee"] for e in tracker.data["events"])
+
+
+def test_uptime_jitter_is_not_a_reboot(make_source, ha):
+    from datetime import datetime, timedelta
+
+    source, rec, _ = make_source()
+    boot = datetime.fromisoformat("2026-12-01T08:00:00+00:00")
+    for i in range(10):
+        _state(ha, "sensor.sim_garage_relay_uptime", (boot + timedelta(seconds=3 * i)).isoformat())
+        _bump(ha, "sensor.sim_garage_relay_uptime", f"2026-12-03T10:{10 + i}:00+00:00")
+        poll(source, ha)
+    assert not rec.of("record_reboot")
+
+
+def test_unticked_integration_devices_freeze_not_removed(make_source, ha):
+    source, rec, tracker = make_source(("esphome", "shelly"))
+    poll(source, ha)
+    porch = tracker.data["devices"]["0xff57020000000032"]
+    history = dict(porch)
+    tracker.options["wifi_integrations"] = ["esphome"]
+    rec.calls.clear()
+    poll(source, ha)
+    assert "Sim Porch Light" not in _names(rec)
+    assert porch["status"] == "active"
+    assert tracker.is_frozen(porch)
+    assert not [e for e in tracker.data["events"] if e["kind"] in ("removed", "left")]
+    tracker.options["wifi_integrations"] = ["esphome", "shelly"]
+    poll(source, ha)
+    assert not tracker.is_frozen(porch)
+    assert porch["first_seen"] == history["first_seen"]
+
+
+def test_joined_events_do_not_notify_for_wifi(make_source, ha):
+    source, _, tracker = make_source(("esphome",))
+    poll(source, ha)
+    tracker.options["wifi_integrations"] = ["esphome", "shelly"]
+    poll(source, ha)
+    kinds = {e["kind"] for e in tracker.data["events"] if e["ieee"] == "0xff57020000000032"}
+    assert "added" in kinds and "joined" not in kinds
+
+
+def test_integration_choices_counts_and_order(ha):
+    choices = wifi.integration_choices(ha["entries"], ha["registry"], {"shelly"})
+    assert choices == [
+        {"domain": "esphome", "title": "ESPHome", "devices": 2, "extras": True, "ticked": False},
+        {"domain": "shelly", "title": "Shelly", "devices": 2, "extras": True, "ticked": True},
+        {"domain": "wled", "title": "WLED", "devices": 2, "extras": False, "ticked": False},
+    ]

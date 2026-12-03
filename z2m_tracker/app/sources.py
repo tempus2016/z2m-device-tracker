@@ -39,6 +39,39 @@ ZHA_UNUSED_CHECKS = frozenset(
     }
 )
 
+# Wi-Fi devices are read from Home Assistant's entities: no Zigbee links, routing, bindings,
+# reporting setup, commands or Zigbee2MQTT. They do report firmware updates.
+WIFI_UNUSED_CHECKS = (
+    ZHA_UNUSED_CHECKS
+    | {
+        "lqi_stuck",
+        "signal_dip",
+        "binding_lost",
+        "single_point",
+        "router_hopping",
+        "slow_router",
+        "slow_commands",
+        "missed_commands",
+        "coordinator_backup",
+        "z2m_memory",
+        "reporting_config",
+        "payload_changed",
+        "stale_retained",
+        "retained_command",
+        "availability_mismatch",
+        "pairing_open",
+        "interview_failed",
+        "joined",
+        "left",
+        "group_member_offline",
+        "unidentified",
+        "restart_required",
+        "chatty",
+        "frozen",
+        "impossible_reading",
+    }
+) - {"update"}
+
 
 @dataclass(frozen=True)
 class Source:
@@ -54,6 +87,7 @@ REGISTRY: dict[str, Source] = {
     "zha": Source("zha", "ZHA", "zigbee", True, ZHA_UNUSED_CHECKS),
     # Matter is read through Home Assistant like ZHA, so the Zigbee2MQTT-only checks can't fire either.
     "matter": Source("matter", "Matter", "matter", True, ZHA_UNUSED_CHECKS),
+    "wifi": Source("wifi", "Wi-Fi", "wifi", True, WIFI_UNUSED_CHECKS),
 }
 
 # The instances read through Home Assistant rather than over MQTT.

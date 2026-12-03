@@ -92,6 +92,7 @@ from tracker_base import (
     MAX_GROUPS,
     MAX_OUTAGES,
     MAX_PAYLOAD,
+    MAX_REBOOTS,
     MAX_RETAINED_COMMANDS,
     MAX_TASKS,
     MAX_UNLISTED_AVAILABILITY,
@@ -442,9 +443,44 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         return record.get("instance") if record else None
 
     def is_frozen(self, record: dict) -> bool:
-        """A device from a network this app no longer listens to: history kept, no checks or requests."""
+        """A device from a network this app no longer listens to, or one its source stopped reading (a
+        Wi-Fi integration unticked): history kept, no checks or requests."""
+        if record.get("paused"):
+            return True
         instance = record.get("instance")
         return isinstance(instance, str) and instance not in ("", "unknown") and instance not in self.base_topics
+
+    def set_paused(self, instance: str, keys: set[str]) -> None:
+        """The devices of a network its source knows but no longer reads (their integration unticked):
+        frozen until read again, never counted as gone from the device list."""
+        with self.lock:
+            changed = False
+            for ieee, record in self.data["devices"].items():
+                if record.get("instance") != instance:
+                    continue
+                paused = ieee in keys
+                if bool(record.get("paused")) != paused:
+                    if paused:
+                        record["paused"] = True
+                    else:
+                        record.pop("paused", None)
+                    changed = True
+            if changed:
+                self._changed(structural=True)
+
+    def record_reboot(self, ieee: str, at: str) -> None:
+        """A device restarted at `at` (ISO): kept in record["reboots"] (the last MAX_REBOOTS) and as an event."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is None:
+                return
+            reboots = record.get("reboots") if isinstance(record.get("reboots"), list) else []
+            if at in reboots:
+                return
+            reboots.append(at)
+            record["reboots"] = sorted(r for r in reboots if isinstance(r, str))[-MAX_REBOOTS:]
+            self._add_event(_now(), record["instance"], ieee, record.get("friendly_name"), "rebooted", "")
+            self._changed(structural=True)
 
     def _record_for(self, base_topic: str, name: str) -> dict | None:
         ieee = self.names.get(base_topic, {}).get(name)
@@ -456,6 +492,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         # ZHA sends no join and leave events: its device list changing is the only sign, so a device
         # appearing in it or going from it also counts (and alerts) as joined or left.
         zha = _stack_of(base_topic) != "z2m"
+        # Wi-Fi has no joining or leaving a network: a device coming or going is only added or removed.
+        joins = zha and sources.protocol_of(base_topic) != "wifi"
         tracking_already = any(record["instance"] == base_topic for record in records.values())
         listed: set[str] = set()
         names: dict[str, str] = {}
@@ -486,7 +524,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                     self._add_event(
                         now, base_topic, ieee, name, "added", f"Appeared in the {_list_label(base_topic)} device list"
                     )
-                    if zha:
+                    if joins:
                         self._add_event(now, base_topic, ieee, name, "joined", "", notify=True)
 
             if record["instance"] != base_topic:
@@ -516,7 +554,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                     self._add_event(
                         now, base_topic, ieee, name, "rejoined", f"Back in the {_list_label(base_topic)} device list"
                     )
-                    if zha:
+                    if joins:
                         self._add_event(now, base_topic, ieee, name, "joined", "", notify=True)
                 record["status"] = STATUS_ACTIVE
                 record["removed_at"] = None
@@ -580,7 +618,12 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 record["sources"].append(source)
 
         for ieee, record in records.items():
-            if record["instance"] == base_topic and record["status"] == STATUS_ACTIVE and ieee not in listed:
+            if (
+                record["instance"] == base_topic
+                and record["status"] == STATUS_ACTIVE
+                and ieee not in listed
+                and not record.get("paused")
+            ):
                 record["status"] = STATUS_REMOVED
                 record["removed_at"] = now
                 self._add_event(
@@ -591,7 +634,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                     "removed",
                     f"Gone from the {_list_label(base_topic)} device list",
                 )
-                if zha:
+                if joins:
                     self._add_event(
                         now, base_topic, ieee, record["friendly_name"], "left", "Device left the network", notify=True
                     )
@@ -1384,6 +1427,16 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         if _finite(lqi):
             record["lqi"] = lqi
             self.metrics.add_lqi(ieee, lqi)
+
+        if sources.protocol_of(base_topic) == "wifi":
+            rssi = parsed.get("rssi")
+            if _finite(rssi):
+                record["rssi"] = rssi
+                self.metrics.add_rssi(ieee, rssi)
+            for key in ("ip", "update_available"):
+                if key in parsed and record.get(key) != parsed[key]:
+                    record[key] = parsed[key] if isinstance(parsed[key], (str, bool)) else None
+                    structural = True
 
         # Impossible readings: the believable range of each checked reading, and when it wasn't believable.
         checked = [(key, parsed[key]) for key in ODD_KEYS if _finite(parsed.get(key))]

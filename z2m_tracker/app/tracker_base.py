@@ -39,6 +39,7 @@ THRESHOLD_KINDS = frozenset({"battery_low", "weak_signal", "signal_drop"})
 # A power cut loses at most this much of those values; a normal stop saves everything.
 SOFT_SAVE_SECONDS = 600
 MAX_OUTAGES = 200
+MAX_REBOOTS = 50  # restarts kept per device (Wi-Fi)
 # "Left the group" facts kept in history.json, and how long the Groups card shows one.
 MAX_GROUP_LEFT = 100
 # Retained /set topics remembered (memory only), and how much of each payload is kept for display.

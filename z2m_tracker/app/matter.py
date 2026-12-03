@@ -26,7 +26,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from ha_devices import DEAD_STATES, _iso, _ts
+from ha_devices import DEAD_STATES, STATES_TEMPLATE, _iso, _ts
 from map_gate import MapGate
 
 _LOGGER = logging.getLogger(__name__)
@@ -38,17 +38,6 @@ RETRY_SECONDS = 30
 RECV_TIMEOUT = 5
 CALL_TIMEOUT = 60
 REGISTRY_REFRESH_SECONDS = 600
-# Asks Home Assistant for the states of the Matter entities only (`ids`), in the shape get_states
-# gives. Reading every state of the house each minute is megabytes on a large install.
-STATES_TEMPLATE = (
-    "{% set ns = namespace(out=[]) %}{% for e in ids %}{% set s = states[e] %}{% if s %}"
-    "{% set ns.out = ns.out + [{'entity_id': e, 'state': s.state,"
-    " 'last_reported': s.last_reported.isoformat() if s.last_reported else '',"
-    " 'last_updated': s.last_updated.isoformat() if s.last_updated else '',"
-    " 'attributes': {'device_class': s.attributes.device_class | default('', true),"
-    " 'unit_of_measurement': s.attributes.unit_of_measurement | default('', true)}}] %}"
-    "{% endif %}{% endfor %}{{ ns.out | tojson }}"
-)
 # Node roles from the Matter server's topology, as the device types the tracker knows.
 ROLE_TYPES = {"router": "Router", "leader": "Router", "routing_end_device": "Router", "bridge": "Router"}
 

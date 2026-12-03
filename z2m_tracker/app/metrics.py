@@ -38,6 +38,9 @@ STUCK_VARIED = 3
 STUCK_VARIED_DAYS = 14
 STUCK_PREVIOUS_KEEP = 6
 MSG_KEEP_HOURS = 24 * 14
+# Wi-Fi signal (dBm): at most one sample a minute per device, kept like link quality.
+RSSI_MIN_SECONDS = 60
+RSSI_CHART_HOURS = 48
 BATTERY_KEEP_DAYS = 400
 DRAIN_RECENT_DAYS = 14
 HISTORY_RANGES = {"24h": 1, "7d": 7, "30d": 30, "90d": 90}
@@ -194,6 +197,56 @@ class Metrics:
             self._add_daily_lqi(device["lqid"], now, float(value))
             self._add_lqi_run(device, now, float(value))
             self.dirty = True
+
+    def add_rssi(self, ieee: str, value: Any, now: float | None = None) -> None:
+        """A Wi-Fi signal reading in dBm: "rssi_h" [[hour, sum, count]] for 14 days, "rssi_d"
+        [[day, min, sum, count, max]] for 90 days, "rssi_at" the last sample (one a minute at most)."""
+        if not _finite(value):
+            return
+        value = float(value)
+        now = now or time.time()
+        with self.lock:
+            device = self.series.setdefault(ieee, {})
+            last = device.get("rssi_at")
+            if _finite(last) and 0 <= now - last < RSSI_MIN_SECONDS:
+                return
+            device["rssi_at"] = now
+            hour = int(now // 3600 * 3600)
+            points = device.setdefault("rssi_h", [])
+            if points and points[-1][0] == hour:
+                points[-1][1] += value
+                points[-1][2] += 1
+            else:
+                points.append([hour, value, 1])
+                cutoff = hour - LQI_KEEP_HOURS * 3600
+                while points and points[0][0] < cutoff:
+                    points.pop(0)
+            self._add_daily_lqi(device.setdefault("rssi_d", []), now, value)
+            self.dirty = True
+
+    def rssi_summary(self, ieee: str, now: float) -> dict[str, Any]:
+        """{"avg_24h", "avg_week" (the 7 days before today), "today", "hourly": [[hour, avg], ...]} in dBm."""
+        with self.lock:
+            data = self.series.get(ieee) or {}
+            hourly = [
+                list(p) for p in data.get("rssi_h", []) if isinstance(p, list) and len(p) == 3 and all(map(_finite, p))
+            ]
+            daily = [
+                list(p) for p in data.get("rssi_d", []) if isinstance(p, list) and len(p) == 5 and all(map(_finite, p))
+            ]
+        today = int(now // 86400 * 86400)
+
+        def mean(rows: list, sum_at: int, count_at: int) -> float | None:
+            total = sum(r[sum_at] for r in rows)
+            count = sum(r[count_at] for r in rows)
+            return round(total / count, 1) if count else None
+
+        return {
+            "avg_24h": mean([p for p in hourly if p[0] > now - 86400], 1, 2),
+            "avg_week": mean([d for d in daily if today - 7 * 86400 <= d[0] < today], 2, 3),
+            "today": mean([d for d in daily if d[0] == today], 2, 3),
+            "hourly": [[p[0], round(p[1] / p[2], 1)] for p in hourly if p[0] > now - RSSI_CHART_HOURS * 3600 and p[2]],
+        }
 
     @staticmethod
     def _lqi_run(device: dict) -> dict | None:
