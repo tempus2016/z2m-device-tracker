@@ -6,6 +6,7 @@
 - **Small readability and touch fixes in the sidebar.** The counts in the map legend and the **+N more** chip on Health now meet the 4.5:1 contrast level. Bold text is medium weight (500), in line with the headings, where it was the browser's heavy bold. On touch screens the device names on Health, **+N more** and the battery stock steppers get a 44 px tap area. A device that was never identified leads with **Pair again**; Snooze stays in its menu. A device page has one filled button at most: **Battery replaced** and **Save** for limits are outlined. A battery of unknown type says **Set the type** in place of Buy. When the app doesn't answer (502 to 504) the banner says so in words, not "HTTP 502".
 - Keyboard focus in the sidebar's dialogs: Tab now stays inside an open dialog instead of moving to Home Assistant behind it, Pair a device starts with focus on its first control, the Replace steps keep focus as they change, and closing a dialog opened from a row's menu returns focus to that menu's button.
 - Upkeep > Updates on a phone: each update is now a block with its versions, status and button in view, instead of a wide table that hid Status and Retry off the side. Recent updates no longer wrap device names one word per line.
+- Touch screens: dots on the network map, column sort buttons and text fields now have a tap area of about 44 px.
 
 ### Added
 - **Measurement stuck check.** Flags a power, energy, current, voltage or temperature reading that used to change but has held one value for days (`stuck_measurement_days`, default 5) while the device keeps reporting, such as a smart plug whose power reporting has stopped and that shows 0 W even while switched on. Power only counts while the outlet is on, and only on a reading that showed load before, so idle and switched-off sockets stay quiet. The alert names the readings and how long they have been flat, and offers **Reconfigure**. It feeds the device's Needs attention sensor, notifications and events, and is on by default (`stuck_measurement_enabled`). What it learns is saved in `/data`. After an upgrade it reads up to 30 days of Home Assistant's long-term statistics for each reading, so a plug that is already stuck is caught without weeks of learning.
@@ -34,6 +35,7 @@
 - Health shows the first 25 problems of each group, with **Show all** for the rest, so a large network on a bad day stays short enough to scan.
 - The bar for ticked devices shows Snooze 7 days, Set area and Store; Compare, Print labels, Add to group and Ignore problems are under **More**.
 - More problems lead with a fix instead of Snooze: a chatty device opens its reporting settings, a weak Zigbee2MQTT link opens the map, a device that keeps dropping out or rebooting opens its history, and an update opens Updates. On the device page the fix is the filled button and Snooze and Ignore sit in a menu beside it.
+- Devices on a phone: a device with a problem shows its status on a line under its name instead of in a narrow column that wrapped and clipped, and More filters, Group by area and Pair device share one row.
 
 ## 2.7.1
 
