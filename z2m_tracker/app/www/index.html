@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="theme-color" content="#ffffff" />
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1c1c1c" media="(prefers-color-scheme: dark)" />
 <title>Shepherd</title>
 <style>
   @font-face { font-family: "Roboto"; font-weight: 400; font-display: swap; src: url("fonts/roboto-latin-400-normal.woff2") format("woff2"); }
@@ -198,7 +199,7 @@
   .search { flex: 1 1 280px; position: relative; min-width: 0; }
   .search .mdi { position: absolute; left: 12px; top: 12px; color: var(--text-2); }
   .search input { width: 100%; height: 48px; padding: 0 44px; border: 1px solid var(--divider); border-radius: 24px; background: var(--card); font-size: 16px; }
-  .search input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+  .search input:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
   .search .clear { position: absolute; right: 4px; top: 4px; }
   .set-find { display: flex; margin-bottom: 12px; }
   .set-find .search { flex: 1 1 auto; max-width: 480px; }
@@ -255,6 +256,10 @@
   .stock-add { display: flex; gap: 8px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--divider); flex-wrap: wrap; }
   .stock-add #stockType { flex: 1; min-width: 140px; max-width: 240px; }
   .stock-add .field.num { width: 72px; }
+  /* First stop for the keyboard: jumps past the header and the tabs. Shown only while it has focus. */
+  .skip { position: fixed; top: 8px; left: 8px; z-index: 100; height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: var(--primary-fill); color: var(--primary-ink); font: inherit; font-weight: 500; transform: translateY(-200%); }
+  .skip:focus-visible { transform: none; }
+  h1, h2, h3 { text-wrap: balance; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .dt .ic-cell { width: 72px; padding-right: 0; }
   .state-ic { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--state-icon); position: relative; }
@@ -381,7 +386,7 @@
   .switch input:disabled { cursor: not-allowed; }
   .switch input:focus-visible ~ .thumb { outline: 2px solid var(--primary); outline-offset: 2px; }
   .field { height: 40px; padding: 0 12px; border: 1px solid var(--divider); border-radius: 4px; background: var(--card); color: var(--text); font-size: 14px; min-width: 0; }
-  .field:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+  .field:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
   .field:disabled { opacity: 0.6; cursor: not-allowed; }
   /* Own arrow instead of the browser's, so it sits the same in every browser and theme: 12px in from the right,
      centred, with room for the text to stop short of it. Forced-colours mode keeps the native arrow. */
@@ -436,7 +441,7 @@
   .costs-notes p { margin: 0 0 4px; font-size: 13px; }
 
   /* ------------------------------------------------------------ dialogs */
-  dialog { border: 0; padding: 0; background: var(--card); color: var(--text); border-radius: 28px; box-shadow: 0 11px 15px -7px rgba(0,0,0,.2), 0 24px 38px 3px rgba(0,0,0,.14), 0 9px 46px 8px rgba(0,0,0,.12); max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); }
+  dialog { overscroll-behavior: contain; border: 0; padding: 0; background: var(--card); color: var(--text); border-radius: 28px; box-shadow: 0 11px 15px -7px rgba(0,0,0,.2), 0 24px 38px 3px rgba(0,0,0,.14), 0 9px 46px 8px rgba(0,0,0,.12); max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); }
   dialog::backdrop { background: var(--scrim); }
   dialog.more { width: min(580px, calc(100vw - 32px)); display: none; }
   dialog.more[open] { display: flex; flex-direction: column; }
@@ -1236,11 +1241,12 @@
 </style>
 </head>
 <body>
+<button class="skip" data-act="skip" data-t="app.skip">Skip to content</button>
 <header class="toolbar">
   <div class="toolbar-top">
     <span class="logo" id="logo"></span>
-    <h1 data-t="app.title">Shepherd</h1>
-    <span class="live" id="live" title="Connection to the tracker" data-ta="title=app.connection"><i></i><span id="liveText" data-t="app.connecting">Connecting</span></span>
+    <h1 data-t="app.title" translate="no">Shepherd</h1>
+    <span class="live" id="live" title="Connection to the tracker" data-ta="title=app.connection"><i></i><span id="liveText" data-t="app.connecting">Connecting…</span></span>
     <button class="icon-btn" id="settingsBtn" data-view="settings" aria-label="Settings" data-ta="aria-label=tabs.settings" aria-pressed="false"><span data-i="cog"></span></button>
     <button class="icon-btn" id="menuBtn" aria-label="More options" data-ta="aria-label=menu.more" aria-haspopup="menu" aria-controls="menu" aria-expanded="false"></button>
   </div>
@@ -1544,7 +1550,7 @@
   };
   // Names in use on active devices, lower case, leaving out the given device.
   const takenNames = (except) => new Set((state.data?.devices || []).filter((d) => d.status === "active" && d.type !== "Coordinator" && d.friendly_name && d.ieee !== except).map((d) => d.friendly_name.toLowerCase()));
-  const NAME_TOKENS_HTML = Object.fromEntries(["area", "type", "model", "n"].map((k) => [k, `<span class="mono">{${k}}</span>`]));
+  const NAME_TOKENS_HTML = Object.fromEntries(["area", "type", "model", "n"].map((k) => [k, `<span translate="no" class="mono">{${k}}</span>`]));
   // Naming issues with a suggested name: what Rename to pattern offers.
   const namingRenames = () => (state.data?.issues || []).filter((i) => i.kind === "naming" && i.params?.suggested && state.byIeee.get(i.ieee)?.status === "active");
   const namingOk = () => { const n = document.querySelectorAll('#cText input[name="nm"]:checked').length; $("#cOk").textContent = t("naming.rename_n", { n }); $("#cOk").disabled = !n; };
@@ -1631,7 +1637,7 @@
   const applyTheme = () => {
     if (theme === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", theme);
     $("#themeLabel").textContent = t("menu.theme", { theme: t(`theme.${theme}`) });
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", getComputedStyle(document.documentElement).getPropertyValue("--card").trim() || "#ffffff");
+    { const bar = getComputedStyle(document.documentElement).getPropertyValue("--card").trim() || "#ffffff"; document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", bar)); }
   };
   window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", () => applyTheme());
   let snackT;
@@ -2146,7 +2152,7 @@
     return `<div class="score-more"><div class="score-more-h"><span class="t1">${esc(t("mesh.heading", { name: scoreName(bt, many), score: m.score }))}</span><span class="t2">${esc(line)}</span></div>
       ${kv(rows).replace('class="kv"', 'class="kv tight"')}
       ${pts.length >= 2 ? sparkline(pts, { min: 0, max: 100, color: meshTone(m.score), hover: { key: `mesh-${bt}`, value: (v) => t("mesh.chart_value", { score: Math.round(v) }) } }) : `<p class="tnote">${th("mesh.trend_soon")}</p>`}
-      <p class="tnote">${th("mesh.note", { sensor: `<span class="mono">sensor.${esc(bt.replace(/[^A-Za-z0-9_]/g, "_").toLowerCase())}_mesh_score</span>` })}</p></div>`;
+      <p class="tnote">${th("mesh.note", { sensor: `<span translate="no" class="mono">sensor.${esc(bt.replace(/[^A-Za-z0-9_]/g, "_").toLowerCase())}_mesh_score</span>` })}</p></div>`;
   };
 
   // Health's last card: one line for each part of the app that lives on another tab, so a glance here
@@ -2268,7 +2274,7 @@
     const byName = new Map();
     devs.forEach((d) => { const n = (nameOf(d) || "").trim().toLowerCase(); if (!n) return; if (!byName.has(n)) byName.set(n, []); byName.get(n).push(d); });
     const dupes = [...byName.values()].filter((ds) => new Set(ds.map((d) => d.instance)).size > 1);
-    const warn = dupes.map((ds) => `<div class="alert" style="--a:var(--warning)">${ic("alert")}<div class="body"><b>${th("nets.same_name_title")}</b> ${th("nets.same_name", { name: `“${esc(nameOf(ds[0]))}”`, nets: esc(listOf([...new Set(ds.map((d) => netLabel(d.instance)))])), suffix: '<span class="mono">_2</span>' })}</div>
+    const warn = dupes.map((ds) => `<div class="alert" style="--a:var(--warning)">${ic("alert")}<div class="body"><b>${th("nets.same_name_title")}</b> ${th("nets.same_name", { name: `“${esc(nameOf(ds[0]))}”`, nets: esc(listOf([...new Set(ds.map((d) => netLabel(d.instance)))])), suffix: '<span translate="no" class="mono">_2</span>' })}</div>
       <button class="btn" data-open="${esc(ds[ds.length - 1].ieee)}">${th("nets.rename_one")}</button></div>`).join("");
     return `<div class="card"><div class="card-header">${ic("sitemap")}<div><h2 class="ch">${th("nets.all")}</h2><small>${th("nets.subtitle", { n: state.data.instances.length })}</small></div></div>
       <div class="nets">${cards}</div>${warn ? `<div class="nets-warn">${warn}</div>` : ""}</div>`;
@@ -2381,11 +2387,11 @@
     const log = [...(b.config_changes || [])].reverse();
     if (!log.length) return "";
     const rows = log.slice(0, CFG_SHOWN).map((c) => {
-      const where = c.ieee ? `${devLink(c.ieee)} · <span class="mono">${esc(c.setting)}</span>` : `<span class="mono">${esc(c.path)}</span>`;
+      const where = c.ieee ? `${devLink(c.ieee)} · <span translate="no" class="mono">${esc(c.setting)}</span>` : `<span translate="no" class="mono">${esc(c.path)}</span>`;
       const what = c.secret ? th("coord.change_hidden")
         : c.change === "added" ? th("coord.change_added", { value: `<b class="mono">${esc(cfgVal(c.new))}</b>` })
-        : c.change === "removed" ? th("coord.change_removed", { value: `<span class="mono">${esc(cfgVal(c.old))}</span>` })
-        : `<span class="mono cfg-old">${esc(cfgVal(c.old))}</span> → <b class="mono">${esc(cfgVal(c.new))}</b>`;
+        : c.change === "removed" ? th("coord.change_removed", { value: `<span translate="no" class="mono">${esc(cfgVal(c.old))}</span>` })
+        : `<span translate="no" class="mono cfg-old">${esc(cfgVal(c.old))}</span> → <b class="mono">${esc(cfgVal(c.new))}</b>`;
       return `<li><div class="cfg-where">${where}</div><div class="cfg-what">${what}</div><div class="cfg-when">${esc(fmtDate(c.time))}</div></li>`;
     }).join("");
     const older = log.length > CFG_SHOWN ? `<div class="cfg-more">${th("coord.settings_older", { n: log.length - CFG_SHOWN })}</div>` : "";
@@ -2895,7 +2901,7 @@
       ${rows.length ? `<div class="table-wrap"><table class="dt stock"><thead><tr><th>${th("shop.col_type")}</th><th>${th("shop.col_stock")}</th><th class="num">${th("shop.col_need")}</th><th class="num"><span class="sr">${th("shop.col_buy")}</span></th></tr></thead><tbody>
         ${rows.map((r) => `<tr><td class="type"><div>${esc(r.g ? btype(r.g) : r.type)}</div>${devs(r.g)}</td><td>${stepper(r)}</td><td class="num">${r.need}</td><td class="num">${r.g && unknown(r.g) ? `<span class="pill">${th("shop.set_type")}</span>` : r.buy ? `<span class="buy-cell"><span class="pill warn">${th("shop.buy", { n: r.buy })}</span>${r.g && !unknown(r.g) && shopLink(r.type) ? `<a class="icon-btn" href="${esc(shopLink(r.type))}" target="_blank" rel="noopener" title="${esc(t("shop.search", { type: r.type }))}" aria-label="${esc(t("shop.search", { type: r.type }))}">${ic("cart-outline")}</a>` : ""}</span>` : `<span class="pill ok">${th("shop.enough")}</span>`}</td></tr>`).join("")}
       </tbody></table></div>` : ""}
-      <div class="stock-add"><input class="field" id="stockType" list="stockTypes" placeholder="${esc(t("shop.add_placeholder"))}" aria-label="${esc(t("battery.type"))}" maxlength="40" autocomplete="off"><input class="field num" id="stockN" type="number" min="1" max="999" value="1" aria-label="${esc(t("shop.add_count"))}"><button class="btn" data-act="stock-add">${ic("plus", "s18")}${th("shop.add")}</button>
+      <div class="stock-add"><input class="field" id="stockType" list="stockTypes" placeholder="${esc(t("shop.add_placeholder"))}" aria-label="${esc(t("battery.type"))}" maxlength="40" autocomplete="off"><input class="field num" id="stockN" type="number" inputmode="numeric" min="1" max="999" value="1" aria-label="${esc(t("shop.add_count"))}"><button class="btn" data-act="stock-add">${ic("plus", "s18")}${th("shop.add")}</button>
         <datalist id="stockTypes">${types.map((x) => `<option value="${esc(x)}"></option>`).join("")}</datalist></div>
     </div>`;
   };
@@ -2971,7 +2977,7 @@
     const when = r.scanned_at ? new Date(r.scanned_at * 1000).toISOString() : null;
     const status = r.running ? t("ret.scanning") : r.error ? t("ret.failed", { error: r.error }) : when ? t("ret.last_scan", { when: relTime(when, true) }) : t("ret.not_scanned");
     const chip = (k, count) => `<button class="chip" data-act="ret-filter" data-kind="${k}" aria-pressed="${state.retFilter === k}">${ic("check")}${th(`ret.chip.${k}`)} <span class="n">${count}</span></button>`;
-    const row = (x) => `<div class="row"><span class="state-ic warn">${ic("content-copy")}</span><div class="text"><div class="t1 mono">${esc(x.topic)}</div><div class="t2"><span class="mono">${esc(x.payload)}</span> · ${retWhy(x)}</div></div>
+    const row = (x) => `<div class="row"><span class="state-ic warn">${ic("content-copy")}</span><div class="text"><div class="t1 mono">${esc(x.topic)}</div><div class="t2"><span translate="no" class="mono">${esc(x.payload)}</span> · ${retWhy(x)}</div></div>
       <div class="acts"><button class="btn danger" data-act="ret-clear" data-topic="${esc(x.topic)}">${th("ret.clear")}</button></div></div>`;
     const body = !n ? (r.ready ? emptyState("check", th("ret.none"), `<p>${th("ret.none_text")}</p>`) : "")
       : `<div class="chips" style="padding:0 16px 8px">${chip("all", n)}${RET_REASONS.filter((k) => c[k]).map((k) => chip(k, c[k])).join("")}</div>${rows.map(row).join("")}`;
@@ -2983,7 +2989,7 @@
   };
   const retClear = async (topics) => {
     const ok = await confirmDialog({ title: t("ret.confirm_title", { n: topics.length }), ok: t("ret.clear"), danger: true, filled: true,
-      html: `<p>${th("ret.confirm_text")}</p>${topics.length <= 5 ? `<p>${topics.map((x) => `<span class="mono">${esc(x)}</span>`).join("<br>")}</p>` : ""}` });
+      html: `<p>${th("ret.confirm_text")}</p>${topics.length <= 5 ? `<p>${topics.map((x) => `<span translate="no" class="mono">${esc(x)}</span>`).join("<br>")}</p>` : ""}` });
     if (!ok) return;
     try { const r = await api("api/retained/clear", { topics }); snack(t("ret.cleared", { n: r.cleared.length })); load(); } catch (err) { snack(err.message, 5000); }
   };
@@ -3844,7 +3850,7 @@
     const off = !s.alerts_enabled;
     const disabled = new Set(s.disabled_checks || []), notify = new Set(s.notify_checks || []);
     const sw = (key, checked, title, desc, dis = false) => `<div class="set-row ${dis ? "disabled" : ""}"><div class="text"><div class="t1">${esc(title)}</div><div class="t2">${desc}</div></div><div class="ctl"><label class="switch"><input type="checkbox" data-set="${key}" ${checked ? "checked" : ""} ${dis ? "disabled" : ""} aria-label="${esc(title)}"><span class="track"></span><span class="thumb"></span></label></div></div>`;
-    const num = (key, title, desc, min, max, unit) => `<div class="set-row"><div class="text"><div class="t1">${esc(title)}</div><div class="t2">${desc}</div></div><div class="ctl"><input class="field num" type="number" data-num="${key}" min="${min}" max="${max}" value="${esc(s[key])}" aria-label="${esc(title)}"><span class="unit">${unit}</span></div></div>`;
+    const num = (key, title, desc, min, max, unit) => `<div class="set-row"><div class="text"><div class="t1">${esc(title)}</div><div class="t2">${desc}</div></div><div class="ctl"><input class="field num" type="number" ${min < 0 ? "" : 'inputmode="numeric" '}data-num="${key}" min="${min}" max="${max}" value="${esc(s[key])}" aria-label="${esc(title)}"><span class="unit">${unit}</span></div></div>`;
     const checks = S.checks.map((c) => {
       const cur = disabled.has(c.key) ? "off" : notify.has(c.key) ? "notify" : c.event ? "off" : "show";
       const opts = c.event ? [["off", t("settings.check.off")], ["notify", t("settings.check.notify")]] : [["off", t("settings.check.off")], ["show", t("settings.check.show")], ["notify", t("settings.check.show_notify")]];
@@ -3863,7 +3869,7 @@
         ${sw("persistent_notifications", s.persistent_notifications, t("settings.ha_notifications"), th("settings.ha_notifications_desc"), off)}
         ${sw("fire_events", s.fire_events, t("settings.automation_event"), th("settings.automation_event_desc", { event: "<span class='mono'>z2m_tracker_alert</span>" }), off)}
         ${sw("ha_repairs", s.ha_repairs !== false, t("settings.ha_repairs"), th("settings.ha_repairs_desc"), off)}
-        <div class="set-row wide-ctl ${off ? "disabled" : ""}"><div class="text"><div class="t1">${th("settings.mobile")}</div><div class="t2">${th("settings.mobile_desc", { example: '<span class="mono">notify.mobile_app_your_phone</span>' })}</div></div>
+        <div class="set-row wide-ctl ${off ? "disabled" : ""}"><div class="text"><div class="t1">${th("settings.mobile")}</div><div class="t2">${th("settings.mobile_desc", { example: '<span translate="no" class="mono">notify.mobile_app_your_phone</span>' })}</div></div>
           <div class="ctl"><input class="field" id="notifySvc" aria-label="${esc(t("settings.mobile"))}" autocomplete="off" value="${esc(s.notify_service || "")}" placeholder="notify.mobile_app_…" spellcheck="false" ${off ? "disabled" : ""}><button class="btn" data-act="save-notify" ${off ? "disabled" : ""}>${th("common.save")}</button></div></div>
         ${sw("quiet_hours", s.quiet_hours, t("settings.quiet"), th("settings.quiet_desc"), off)}
         <div class="set-row ${off || !s.quiet_hours ? "disabled" : ""}"><div class="text"><div class="t1">${th("settings.quiet_from")}</div></div><div class="ctl">
@@ -3871,8 +3877,8 @@
           <input class="field" type="time" id="quietEnd" style="width:120px" value="${esc(s.quiet_end || "07:00")}" aria-label="${esc(t("settings.quiet_to"))}" ${off || !s.quiet_hours ? "disabled" : ""}></div></div>
         <div class="set-row ${off || !s.quiet_hours ? "disabled" : ""}"><div class="text"><div class="t1">${th("settings.quiet_critical")}</div><div class="t2">${th("settings.quiet_critical_desc")}</div></div><span class="pill">${th("settings.quiet_not_held")}</span></div>
         ${sw("escalate_enabled", s.escalate_enabled, t("settings.escalate"), th("settings.escalate_desc"), off)}
-        ${(() => { const dis = off || !s.escalate_enabled ? "disabled" : ""; return `<div class="set-row ${dis}"><div class="text"><div class="t1">${th("settings.escalate_after")}</div></div><div class="ctl"><input class="field num" type="number" data-num="escalate_hours" min="1" max="168" value="${esc(s.escalate_hours ?? 2)}" aria-label="${esc(t("settings.escalate_after"))}" ${dis}><span class="unit">${th("settings.unit_h")}</span></div></div>
-        <div class="set-row wide-ctl ${dis}"><div class="text"><div class="t1">${th("settings.escalate_to")}</div><div class="t2">${th("settings.escalate_to_desc", { example: '<span class="mono">notify.mobile_app_partner</span>' })}</div></div>
+        ${(() => { const dis = off || !s.escalate_enabled ? "disabled" : ""; return `<div class="set-row ${dis}"><div class="text"><div class="t1">${th("settings.escalate_after")}</div></div><div class="ctl"><input class="field num" type="number" inputmode="numeric" data-num="escalate_hours" min="1" max="168" value="${esc(s.escalate_hours ?? 2)}" aria-label="${esc(t("settings.escalate_after"))}" ${dis}><span class="unit">${th("settings.unit_h")}</span></div></div>
+        <div class="set-row wide-ctl ${dis}"><div class="text"><div class="t1">${th("settings.escalate_to")}</div><div class="t2">${th("settings.escalate_to_desc", { example: '<span translate="no" class="mono">notify.mobile_app_partner</span>' })}</div></div>
           <div class="ctl"><input class="field" id="escSvc" aria-label="${esc(t("settings.escalate_to"))}" autocomplete="off" value="${esc(s.escalate_service || "")}" placeholder="notify.mobile_app_…" spellcheck="false" ${dis}><button class="btn" data-act="save-escalate" ${dis}>${th("common.save")}</button></div></div>
         ${sw("escalate_critical_only", s.escalate_critical_only !== false, t("settings.escalate_critical"), th("settings.escalate_critical_desc"), Boolean(dis))}`; })()}
         <div class="card-actions"><button class="btn" data-act="test-notify" ${off ? "disabled" : ""}>${ic("bell", "s18")}${th("settings.test_notification")}</button></div>
@@ -3910,7 +3916,7 @@
       </div>
       <div class="card"><div class="card-header"><div><h2 class="ch">${th("settings.naming")}</h2><small>${th("settings.naming_desc")}</small></div></div>
         <div class="set-row wide-ctl"><div class="text"><div class="t1">${th("settings.naming_pattern")}</div><div class="t2">${th("settings.naming_tokens", NAME_TOKENS_HTML)}</div></div>
-          <div class="ctl"><input class="field" id="namePattern" aria-label="${esc(t("settings.naming_pattern"))}" aria-describedby="nameExample" autocomplete="off" spellcheck="false" maxlength="80" value="${esc(s.naming_pattern || "")}" placeholder="{area} {type} {n}"><button class="btn" data-act="save-naming">${th("common.save")}</button></div></div>
+          <div class="ctl"><input class="field" id="namePattern" aria-label="${esc(t("settings.naming_pattern"))}" aria-describedby="nameExample" autocomplete="off" spellcheck="false" maxlength="80" value="${esc(s.naming_pattern || "")}" placeholder="{area} {type} {n}…"><button class="btn" data-act="save-naming">${th("common.save")}</button></div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("settings.naming_example")}</div><div class="t2" id="nameExample" aria-live="polite">${esc(namingExample(s.naming_pattern))}</div></div></div>
       </div>
       <div class="card z2m-only"><div class="card-header"><h2 class="ch">${th("settings.broker")}</h2></div>
@@ -3932,7 +3938,7 @@
         ${brandList().length ? brandList().map((b) => `<div class="set-row compact"><div class="text"><div class="t1">${esc(b)}</div></div><div class="ctl"><button class="icon-btn" data-act="brand-remove" data-brand="${esc(b)}" aria-label="${esc(t("brands.remove", { brand: b }))}">${ic("delete", "s20")}</button></div></div>`).join("") : `<div class="set-row"><div class="text"><div class="t2">${th("brands.none")}</div></div></div>`}
         <div class="stock-add"><input class="field" id="brandNew" maxlength="40" autocomplete="off" placeholder="${esc(t("battery.brand_placeholder"))}" aria-label="${esc(t("brands.new"))}"><button class="btn" data-act="brand-add">${ic("plus", "s18")}${th("shop.add")}</button></div>
         ${batteryPricesHtml()}
-        <div class="set-row wide-ctl"><div class="text"><div class="t1">${th("shop.url_title")}</div><div class="t2">${th("shop.url_desc")}</div></div><div class="ctl"><input class="field" id="shopUrl" autocomplete="off" spellcheck="false" maxlength="200" value="${esc(s.battery_shop_url || "")}" placeholder="https://www.amazon.co.uk/s?k={type}+battery" aria-label="${esc(t("shop.url_title"))}"><button class="btn" data-act="save-shop-url">${th("common.save")}</button></div></div>
+        <div class="set-row wide-ctl"><div class="text"><div class="t1">${th("shop.url_title")}</div><div class="t2">${th("shop.url_desc")}</div></div><div class="ctl"><input class="field" id="shopUrl" autocomplete="off" spellcheck="false" maxlength="200" value="${esc(s.battery_shop_url || "")}" placeholder="https://www.amazon.co.uk/s?k={type}+battery…" aria-label="${esc(t("shop.url_title"))}"><button class="btn" data-act="save-shop-url">${th("common.save")}</button></div></div>
       </div>
       <div class="card"><div class="card-header"><div><h2 class="ch">${th("community.title")}</h2><small>${th("settings.community_desc")}</small></div></div>
         ${sw("community_ratings_fetch", s.community_ratings_fetch !== false, t("settings.community_fetch"), th("settings.community_fetch_desc"))}
@@ -4357,7 +4363,7 @@
 
   const limitsHtml = (d, hasReadings) => {
     const o = state.data.options || {}, lim = d.limits || {};
-    const row = (id, key, label, min, max, unit, global) => `<div class="set-row"><div class="text"><div class="t1">${th(label)}</div><div class="t2">${th("dhealth.limit_settings", { value: esc(key === "frozen_hours" && global === 0 ? t("settings.check.off") : `${global ?? "—"} ${unit}`) })}</div></div><div class="ctl"><input class="field num" type="number" id="${id}" data-limit="${key}" min="${min}" max="${max}" step="1" value="${esc(lim[key] ?? "")}" placeholder="${esc(global ?? "")}" aria-label="${esc(t(label))}"><span class="unit" style="min-width:16px">${unit}</span></div></div>`;
+    const row = (id, key, label, min, max, unit, global) => `<div class="set-row"><div class="text"><div class="t1">${th(label)}</div><div class="t2">${th("dhealth.limit_settings", { value: esc(key === "frozen_hours" && global === 0 ? t("settings.check.off") : `${global ?? "—"} ${unit}`) })}</div></div><div class="ctl"><input class="field num" type="number" ${min < 0 ? "" : 'inputmode="numeric" '}id="${id}" data-limit="${key}" min="${min}" max="${max}" step="1" value="${esc(lim[key] ?? "")}" placeholder="${esc(global ?? "")}" aria-label="${esc(t(label))}"><span class="unit" style="min-width:16px">${unit}</span></div></div>`;
     const rows = [
       d.battery_record ? row("limBat", "battery_percent", "dhealth.limit_battery", 0, 100, "%", o.battery_alert_percent) : "",
       hasReadings ? row("limFrozen", "frozen_hours", "dhealth.limit_frozen", 1, 720, t("settings.unit_h"), o.frozen_alert_hours) : "",
@@ -4549,7 +4555,7 @@
       <div class="sub-h">${th("battery.details")}${rec.source === "battery_notes" ? ` · ${th("battery.from_bn")}` : rec.source === "library" ? ` · ${th("battery.from_library")}` : ""}</div>
       <form class="form" id="batForm">
         <label>${th("battery.type")}<input class="field" name="type" list="batTypes" value="${esc(rec.type || "")}" placeholder="CR2032, AAA…" autocomplete="off"></label>
-        <label>${th("battery.quantity")}<input class="field" name="quantity" type="number" min="1" max="20" value="${esc(rec.quantity ?? "")}" placeholder="1"></label>
+        <label>${th("battery.quantity")}<input class="field" name="quantity" type="number" inputmode="numeric" min="1" max="20" value="${esc(rec.quantity ?? "")}" placeholder="1"></label>
         <label class="wide">${th("battery.installed")}<input class="field" name="installed" type="date" value="${esc(rec.installed || "")}"></label>
       </form>
       <datalist id="batTypes">${["CR2032", "CR2450", "CR2477", "CR1632", "CR123A", "AAA", "AA", "18650", t("battery.rechargeable")].map((x) => `<option value="${esc(x)}"></option>`).join("")}</datalist>
@@ -4802,9 +4808,9 @@
   const msgOutcome = (m) => (m.kind !== "command" ? "" : typeof m.reply_ms === "number" ? t("msgs.answered", { time: fmtMs(m.reply_ms) }) : m.missed ? t("msgs.missed") : "");
   const msgRow = (m, prev) => {
     const time = `<time>${esc(msgTime(m.at))}</time>`;
-    if (m.kind === "availability") return `<div class="av">${time}<span class="mono">availability ${esc(m.payload)}</span></div>`;
-    if (m.kind === "command") { const out = msgOutcome(m); return `<div class="cmd">${time}<span class="mono">→ /${esc(m.topic || "set")} ${esc(m.payload)}${out ? ` · ${esc(out)}` : ""}</span></div>`; }
-    return `<div>${time}<span class="mono">${msgPayload(m, prev)}</span></div>`;
+    if (m.kind === "availability") return `<div class="av">${time}<span translate="no" class="mono">availability ${esc(m.payload)}</span></div>`;
+    if (m.kind === "command") { const out = msgOutcome(m); return `<div class="cmd">${time}<span translate="no" class="mono">→ /${esc(m.topic || "set")} ${esc(m.payload)}${out ? ` · ${esc(out)}` : ""}</span></div>`; }
+    return `<div>${time}<span translate="no" class="mono">${msgPayload(m, prev)}</span></div>`;
   };
   // Shown messages as [message, previous state message], newest first. Changes are found against the
   // device's previous state message, whatever the filters hide.
@@ -4942,7 +4948,7 @@
     const rows = [
       [th("wifi.col.signal"), r == null ? `<span class="muted">${noSignalHint(d)}</span>` : `${dbmBars(r)} <span class="tnum">${Math.round(r)} dBm</span>${trend ? `, ${esc(trend)}` : ""}`],
       d.ip ? [th("wifi.col.ip"), `<a href="http://${esc(d.ip)}/" target="_blank" rel="noopener">${esc(d.ip)}</a> <span class="muted small">${th("page.connection.opens")}</span>`] : null,
-      d.mac ? [th("page.connection.mac"), `<span class="mono">${esc(d.mac)}</span>`] : null,
+      d.mac ? [th("page.connection.mac"), `<span translate="no" class="mono">${esc(d.mac)}</span>`] : null,
       extras ? [th("page.connection.last_reboot"), last ? esc(relTime(last)) : `<span class="muted">${th(d.integration === "esphome" ? "page.connection.uptime_esphome" : "page.connection.uptime_shelly")}</span>`] : null,
       extras ? [th("page.connection.reboots_week"), esc(d.reboots_week ?? 0)] : null,
       d.software_build_id || d.update_available ? [th("page.connection.firmware"), `${esc(d.software_build_id || "")}${d.update_available ? `${d.software_build_id ? " · " : ""}<span style="color:var(--info)">${th("page.connection.update")}</span>` : ""}`] : null,
@@ -4984,7 +4990,7 @@
       <div class="card dev-card">
         <div class="dev-head tone-${tone}"><span class="disc">${ic(kindIcon(d))}</span>
           <div class="titles"><h2 id="moreTitle" class="${name ? "" : "unknown"}">${esc(name || t("devices.unnamed"))}${d.critical && d.status !== "removed" ? ` ${critTag()}` : ""}${d.stored && d.status !== "removed" ? ` ${storeTag()}` : ""}</h2>
-            <div class="meta"><span>${esc([d.area, t("net.network", { name: netLabel(d.instance) }), deviceLine(d)].filter(Boolean).join(" · "))}</span></div><div class="meta"${d.instance === "matter" || isWifi(d) ? " hidden" : ""}><span class="mono">${esc(d.ieee)}</span><button class="icon-btn sm" data-act="copy" data-ieee="${esc(d.ieee)}" aria-label="${esc(t("more.copy_ieee"))}" title="${esc(t("more.copy", { ieee: d.ieee }))}">${ic("content-copy", "s18")}</button></div></div></div>
+            <div class="meta"><span>${esc([d.area, t("net.network", { name: netLabel(d.instance) }), deviceLine(d)].filter(Boolean).join(" · "))}</span></div><div class="meta"${d.instance === "matter" || isWifi(d) ? " hidden" : ""}><span translate="no" class="mono">${esc(d.ieee)}</span><button class="icon-btn sm" data-act="copy" data-ieee="${esc(d.ieee)}" aria-label="${esc(t("more.copy_ieee"))}" title="${esc(t("more.copy", { ieee: d.ieee }))}">${ic("content-copy", "s18")}</button></div></div></div>
         <dl class="facts">${facts.map(([k, v, cls = ""]) => `<div class="${cls}"><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>
         ${removed ? `<div class="alerts">${removed}</div>` : ""}
         ${todoBlock(d)}
@@ -5419,7 +5425,7 @@
     async "last-seen-on"(b) {
       const net = b.dataset.net;
       const ok = await confirmDialog({ title: t("advice.last_seen_title"), ok: t("advice.turn_on"), filled: true,
-        html: `<p>${th("advice.last_seen_text", { network: esc(netLabel(net)), setting: '<span class="mono">advanced.last_seen: ISO_8601</span>' })}</p><p>${th("advice.last_seen_effect")}</p>` });
+        html: `<p>${th("advice.last_seen_text", { network: esc(netLabel(net)), setting: '<span translate="no" class="mono">advanced.last_seen: ISO_8601</span>' })}</p><p>${th("advice.last_seen_effect")}</p>` });
       if (!ok) return;
       b.disabled = true; b.classList.add("busy");
       try { const r = await api("api/z2m/last_seen", { instance: net }); snack(t(r.restart_required ? "advice.done_restart" : "advice.done"), 5000); setTimeout(load, 2500); }
@@ -5580,7 +5586,7 @@
       const i = (d?.issues || []).find((x) => x.kind === "retained_command");
       const topics = i?.params?.topics || [];
       const ok = await confirmDialog({ title: t("retcmd.confirm_title", { n: topics.length || 1 }), ok: t("retcmd.clear"), danger: true, filled: true,
-        html: `<p>${th("retcmd.confirm_text")}</p><p>${topics.map((x) => `<span class="mono">${esc(x)}</span>`).join("<br>")}</p>` });
+        html: `<p>${th("retcmd.confirm_text")}</p><p>${topics.map((x) => `<span translate="no" class="mono">${esc(x)}</span>`).join("<br>")}</p>` });
       if (!ok) return;
       try { const r = await api("api/retained_command/clear", { ieee: b.dataset.ieee }); snack(t("retcmd.cleared", { n: r.cleared.length })); load(); } catch (err) { snack(err.message, 5000); }
     },
@@ -5642,6 +5648,7 @@
     async "send-summary"() { try { const r = await api("api/summary", {}); snack(r.title, 4000); } catch (err) { snack(err.message, ERR_MS); } },
     async "send-daily"() { try { const r = await api("api/summary", { daily: true }); snack(r.title || t("settings.daily_nothing"), 4000); } catch (err) { snack(err.message, ERR_MS); } },
     restore() { $("#restoreFile").click(); },
+    skip() { const v = $("#view"); v.tabIndex = -1; v.focus({ preventScroll: true }); window.scrollTo(0, 0); },
     "settings-retry"(b) { b.disabled = true; renderSettings(); },
     async unmute(b) { try { await api("api/mute", { ieee: b.dataset.ieee, kind: b.dataset.kind, muted: false }); snack(t("snack.unmuted")); if (state.view === "settings") await renderSettings(); load(); } catch (err) { snack(err.message, ERR_MS); } },
     async "unmute-all"() { for (const m of state.settings?.muted || []) { try { await api("api/mute", { ieee: m.ieee, kind: m.kind, muted: false }); } catch (e) { /* keep going */ } } snack(t("snack.unmuted_all")); await renderSettings(); load(); },
@@ -5789,7 +5796,7 @@
       const ieee = state.open, d = state.byIeee.get(ieee);
       const events = (state.data.events || []).filter((e) => e.ieee === ieee).length;
       const ok = await confirmDialog({ title: nameOf(d) ? t("forget.title", { name: nameOf(d) }) : t("forget.title_unnamed"), ok: t("forget.ok"), danger: true,
-        html: `<p>${th("forget.text")}</p><div class="facts"><span class="mono">${esc(ieee)}</span><br>${esc([t("forget.names", { n: formerOf(d).length }), t("forget.events", { n: events }), d?.note ? t("forget.note") : null].filter(Boolean).join(" · "))}</div>${d?.status !== "removed" ? `<p>${th("forget.still_in_z2m")}</p>` : ""}` });
+        html: `<p>${th("forget.text")}</p><div class="facts"><span translate="no" class="mono">${esc(ieee)}</span><br>${esc([t("forget.names", { n: formerOf(d).length }), t("forget.events", { n: events }), d?.note ? t("forget.note") : null].filter(Boolean).join(" · "))}</div>${d?.status !== "removed" ? `<p>${th("forget.still_in_z2m")}</p>` : ""}` });
       if (!ok) return;
       try { await api("api/forget", { ieee }); closeDevice(true); snack(t("forget.done"), 2600, unforget([ieee])); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
@@ -5805,7 +5812,7 @@
     async "naming-bulk"(b) {
       const list = namingRenames();
       if (!list.length) { snack(t("naming.none")); return; }
-      const html = `<p>${th("naming.bulk_text", { pattern: `<span class="mono">${esc(state.data.options?.naming_pattern || "")}</span>` })}</p>
+      const html = `<p>${th("naming.bulk_text", { pattern: `<span translate="no" class="mono">${esc(state.data.options?.naming_pattern || "")}</span>` })}</p>
         <div class="lo-list">${list.map((i) => { const d = state.byIeee.get(i.ieee); return `<label class="pick"><input type="checkbox" name="nm" value="${esc(i.ieee)}" checked>${d ? stateIc(d) : `<span class="state-ic">${ic("zigbee")}</span>`}<div class="text"><div class="t1">${esc(d?.friendly_name || i.ieee)}</div><div class="t2">${th("naming.to", { name: `<span class="to">${esc(i.params.suggested)}</span>` })}${d?.area ? ` · ${esc(d.area)}` : ""}</div></div></label>`; }).join("")}</div>`;
       const pending = confirmDialog({ title: t("naming.bulk_title", { n: list.length }), html, ok: "", filled: true });
       namingOk();
@@ -5939,7 +5946,7 @@
     const shown = confirmDialog({ title: t(note ? "fwnote.edit_title" : "fwnote.add_title"), ok: t("common.save"), filled: true,
       html: `<p>${th("fwnote.dialog_text")}</p><div class="form">
         <label class="wide">${th("fwnote.model")}<select class="field" id="fwModel">${models.map((m) => `<option ${note?.model === m ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
-        <label class="wide">${th("fwnote.version")}<input class="field" id="fwVersion" maxlength="40" autocomplete="off" spellcheck="false" list="fwVersions" value="${esc(note?.version || "")}" placeholder="2.1.4"></label>
+        <label class="wide">${th("fwnote.version")}<input class="field" id="fwVersion" maxlength="40" autocomplete="off" spellcheck="false" list="fwVersions" value="${esc(note?.version || "")}" placeholder="2.1.4…"></label>
         <datalist id="fwVersions">${versionOpts(note?.model || models[0])}</datalist>
         <p class="field-hint">${th("fwnote.version_hint")}</p>
         <label class="wide">${th("fwnote.text")}<textarea class="field" id="fwText" rows="3" maxlength="500" placeholder="${esc(t("fwnote.text_placeholder"))}">${esc(note?.text || "")}</textarea></label></div>` });
@@ -5977,7 +5984,7 @@
       const u = d.update || {}, [st, act] = otaStatus(d);
       return `<tr><td class="ic-cell">${stateIc(d)}</td>
         <td class="dev"><button type="button" class="row-open open-btn" data-open="${esc(d.ieee)}"><span class="name">${esc(nameOf(d) || d.ieee)}</span><span class="name-2">${esc(deviceLine(d) || d.ieee)}</span><span class="name-2 mono ota-ver">${esc(otaVer(u.installed_version))} → ${esc(otaVer(u.latest_version))}</span></button></td>
-        <td class="nw c-ver"><span class="mono">${esc(otaVer(u.installed_version))}</span>${d.software_build_id ? `<div class="name-2">${th("ota.build", { build: esc(d.software_build_id) })}</div>` : ""}</td>
+        <td class="nw c-ver"><span translate="no" class="mono">${esc(otaVer(u.installed_version))}</span>${d.software_build_id ? `<div class="name-2">${th("ota.build", { build: esc(d.software_build_id) })}</div>` : ""}</td>
         <td class="mono nw c-ver">${esc(otaVer(u.latest_version))}</td>
         <td class="nw c-pow">${power(d)}</td>
         <td class="wrap c-st">${st}</td>
@@ -5989,7 +5996,7 @@
       const retry = !ok && d?.update?.state === "available" && !O.status?.[h.ieee] ? `<button class="btn" data-act="ota-now" data-ieee="${esc(h.ieee)}" data-force="1">${th("ota.retry")}</button>` : "";
       const dur = h.duration ? ` · ${span(h.duration)}` : "";
       return `<div class="row" style="min-height:52px"><span style="color:${ok ? "var(--success)" : "var(--error)"}">${ic(ok ? "check" : "alert-circle")}</span>
-        <button type="button" class="text row-open open-btn" data-open="${esc(h.ieee)}"><span class="ln">${esc((d && nameOf(d)) || h.name || h.ieee)} <span class="mono muted">${esc(from)} → ${esc(to)}</span></span>${ok ? "" : `<span class="ln muted" style="font-size:14px">${th("ota.failed_error", { error: esc(h.error ? otaReason(h.error) : t("ota.unknown_error")) })}</span>`}</button>
+        <button type="button" class="text row-open open-btn" data-open="${esc(h.ieee)}"><span class="ln">${esc((d && nameOf(d)) || h.name || h.ieee)} <span translate="no" class="mono muted">${esc(from)} → ${esc(to)}</span></span>${ok ? "" : `<span class="ln muted" style="font-size:14px">${th("ota.failed_error", { error: esc(h.error ? otaReason(h.error) : t("ota.unknown_error")) })}</span>`}</button>
         <span class="muted when">${esc(fmtDate(h.start))}${ok ? esc(dur) : ""}</span>${retry}</div>`;
     }).join("");
     const [wFrom, wTo] = (O.window_valid && O.window ? O.window : "02:00-05:00").split("-");
@@ -6010,7 +6017,7 @@
           <div class="ctl"><span class="ota-time"><input class="field" type="time" id="otaFrom" value="${esc(wFrom)}" ${O.window ? "" : "disabled"} aria-label="${esc(t("ota.start"))}"><span class="muted">${th("ota.to")}</span><input class="field" type="time" id="otaTo" value="${esc(wTo)}" ${O.window ? "" : "disabled"} aria-label="${esc(t("ota.end"))}"></span>
           <label class="switch"><input type="checkbox" id="otaOn" ${O.window ? "checked" : ""} aria-label="${esc(t("ota.overnight"))}"><span class="track"></span><span class="thumb"></span></label></div></div>
         <div class="set-row ota-row"><div class="text"><div class="t1">${th("ota.min_battery")}</div><div class="t2">${th("ota.min_battery_desc")}</div></div>
-          <div class="ctl"><input class="field" type="number" id="otaBat" min="0" max="100" value="${esc(O.min_battery)}" style="width:80px" aria-label="${esc(t("ota.min_battery_aria"))}"><span class="muted">%</span></div></div>
+          <div class="ctl"><input class="field" type="number" inputmode="numeric" id="otaBat" min="0" max="100" value="${esc(O.min_battery)}" style="width:80px" aria-label="${esc(t("ota.min_battery_aria"))}"><span class="muted">%</span></div></div>
       </div>`;
   };
   const otaSave = async (changes) => {
@@ -6208,7 +6215,7 @@
           const name = ready ? (f.touched ? f.name : pairPrefill(d, areaName(areaId) ?? d.area, taken) || nameOf(d) || "") : "";
           if (ready && name) taken.add(name.toLowerCase());
           const line = ready ? esc(deviceLine(d) || t("pair.identified")) : step === "failed" ? th("pair.step.failed") : th("pair.interviewing");
-          return `<div class="pair-dev" data-ieee="${esc(d.ieee)}"><div class="row" style="border:0;min-height:56px">${d.type ? stateIc(d) : `<span class="state-ic">${ic("zigbee")}</span>`}<div class="text"><div class="t1">${esc(nameOf(d) || d.ieee)}</div><div class="t2">${line} · <span class="mono">${esc(d.ieee)}</span></div></div></div>
+          return `<div class="pair-dev" data-ieee="${esc(d.ieee)}"><div class="row" style="border:0;min-height:56px">${d.type ? stateIc(d) : `<span class="state-ic">${ic("zigbee")}</span>`}<div class="text"><div class="t1">${esc(nameOf(d) || d.ieee)}</div><div class="t2">${line} · <span translate="no" class="mono">${esc(d.ieee)}</span></div></div></div>
             ${pairSteps(step)}
             ${step === "failed" ? `<div class="alerts"><div class="alert" style="--a:var(--warning)">${ic("alert")}<div class="body">${th("issue.unidentified.detail")} ${th("pair.failed_hint")}</div></div></div>` : ""}
             ${ready ? `<div class="form"><label>${th("devices.col.name")}<input class="field" name="name" value="${esc(name)}" autocomplete="off" maxlength="120"></label>
@@ -6440,7 +6447,7 @@
   const labelHtml = (d) => {
     const bat = d.battery_record?.type ? t("labels.battery", { type: d.battery_record.type, n: d.battery_record.quantity || 1 }) : "";
     const since = d.first_seen ? t("labels.installed", { date: intl((l) => new Date(d.first_seen).toLocaleDateString(l, { dateStyle: "short" })) }) : "";
-    return `<div class="lbl">${qrSvg(deviceLink(d.ieee).url)}<div class="lbl-t"><b>${esc(nameOf(d) || d.ieee)}</b><span class="mono">${esc(d.ieee)}</span>${bat ? `<span>${esc(bat)}</span>` : ""}${since ? `<span>${esc(since)}</span>` : ""}</div></div>`;
+    return `<div class="lbl">${qrSvg(deviceLink(d.ieee).url)}<div class="lbl-t"><b>${esc(nameOf(d) || d.ieee)}</b><span translate="no" class="mono">${esc(d.ieee)}</span>${bat ? `<span>${esc(bat)}</span>` : ""}${since ? `<span>${esc(since)}</span>` : ""}</div></div>`;
   };
   const renderLabels = () => {
     const dlg = $("#labelsDlg"), L = state.labels;

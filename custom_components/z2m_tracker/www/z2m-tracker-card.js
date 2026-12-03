@@ -72,7 +72,9 @@ class Z2MTrackerCard extends HTMLElement {
         .head { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 4px; }
         .head h2 { margin: 0; font-size: var(--ha-card-header-font-size, 24px); font-weight: 400; color: var(--ha-card-header-color, var(--primary-text-color)); }
         .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 8px 12px 4px; }
-        .stat { text-align: center; padding: 8px 4px; border-radius: 12px; cursor: pointer; }
+        .stat { display: block; width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: center; padding: 8px 4px; border-radius: 12px; cursor: pointer; }
+        .stat > span { display: block; }
+        .stat:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
         .stat:hover { background: rgba(var(--rgb-primary-text-color, 0, 0, 0), 0.05); }
         .stat .n { font-size: 24px; line-height: 1.2; color: var(--primary-text-color); }
         .stat .l { font-size: 12px; color: var(--secondary-text-color); }
@@ -159,10 +161,10 @@ class Z2MTrackerCard extends HTMLElement {
     body.innerHTML = `
       <div class="head"><h2>${esc(cfg.title)}</h2></div>
       <div class="stats">
-        <div class="stat" data-go><div class="n">${devices.length}</div><div class="l">${esc(T("card.summary.active"))}</div></div>
-        <div class="stat ${offline ? "bad" : ""}" data-go><div class="n">${offline}</div><div class="l">${esc(T("card.summary.offline"))}</div></div>
-        <div class="stat ${issues.length ? "warn" : ""}" data-go><div class="n">${issues.length}</div><div class="l">${esc(T("card.summary.attention"))}</div></div>
-        <div class="stat ${due.length ? "warn" : ""}" data-go><div class="n">${due.length}</div><div class="l">${esc(T("card.summary.batteries_due"))}</div></div>
+        <button type="button" class="stat" data-go><span class="n">${devices.length}</span><span class="l">${esc(T("card.summary.active"))}</span></button>
+        <button type="button" class="stat ${offline ? "bad" : ""}" data-go><span class="n">${offline}</span><span class="l">${esc(T("card.summary.offline"))}</span></button>
+        <button type="button" class="stat ${issues.length ? "warn" : ""}" data-go><span class="n">${issues.length}</span><span class="l">${esc(T("card.summary.attention"))}</span></button>
+        <button type="button" class="stat ${due.length ? "warn" : ""}" data-go><span class="n">${due.length}</span><span class="l">${esc(T("card.summary.batteries_due"))}</span></button>
       </div>
       <div class="section">${esc(T("card.summary.needs_attention"))}</div>
       ${issues.length ? issues.slice(0, cfg.max_items).map((i) => `<div class="row" style="--c:var(--warning-color, #ffa600)"><ha-icon icon="${KIND_ICON[i.kind] || "mdi:alert"}"></ha-icon><div class="t"><div class="t1">${esc(i.name)}</div><div class="t2">${esc(I18N()?.issueLabel(i) ?? i.label)}${i.area ? ` · ${esc(i.area)}` : ""}</div></div></div>`).join("")
