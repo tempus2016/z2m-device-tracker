@@ -8,6 +8,12 @@ configuration:
   matter:
     name: Matter (beta)
     description: Read Home Assistant's Matter integration. Matter devices show as their own network next to your Zigbee ones. Restart the app after changing it.
+  wifi:
+    name: Wi-Fi and other devices (beta)
+    description: Read the devices of the Home Assistant integrations chosen below (ESPHome and Shelly to start with). Read-only. Restart the app after changing it.
+  wifi_integrations:
+    name: Wi-Fi integrations
+    description: The integrations whose devices are read when Wi-Fi is on. ESPHome and Shelly devices also show signal, restarts and IP address. Easier to change in the app's Settings.
   zigbee_stack:
     name: Zigbee stack (old)
     description: Replaced by the Zigbee2MQTT and ZHA switches. An older install set to ZHA keeps reading ZHA only until you change a switch.

@@ -60,16 +60,16 @@ def zigbee_stack(options: dict) -> str:
 
 
 # Where devices come from: each one on is read side by side, as its own network.
-SOURCE_SWITCHES = (("zigbee2mqtt", "z2m"), ("zha", "zha"), ("matter", "matter"))
+SOURCE_SWITCHES = (("zigbee2mqtt", "z2m"), ("zha", "zha"), ("matter", "matter"), ("wifi", "wifi"))
 
 
 def sources(options: dict) -> set[str]:
-    """The sources to read: "z2m" (the `zigbee2mqtt` switch, on unless switched off), "zha", "matter".
+    """The sources to read: "z2m" (the `zigbee2mqtt` switch, on unless switched off), "zha", "matter", "wifi".
 
     An install from before the switches that chose `zigbee_stack: zha` keeps reading ZHA only, as
     long as the switches are left as they came (Zigbee2MQTT on, ZHA off). Changing a switch wins."""
     on = {key: options.get(key) for key, _ in SOURCE_SWITCHES}
-    untouched = on["zigbee2mqtt"] is not False and on["zha"] is not True and on["matter"] is not True
+    untouched = on["zigbee2mqtt"] is not False and not any(on[k] is True for k in ("zha", "matter", "wifi"))
     if untouched and zigbee_stack(options) == "zha":
         return {"zha"}
     return {

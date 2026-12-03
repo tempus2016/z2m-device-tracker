@@ -125,7 +125,7 @@ If your Zigbee2MQTT uses a different base topic, or you run more than one instan
 
 ### ZHA and Matter (beta)
 
-The app reads Zigbee2MQTT by default. Three switches in the app's configuration choose what it reads, and any mix can be on: `zigbee2mqtt` (on), `zha` and `matter` (both off). Turn one on and restart the app. ZHA and Matter come through Home Assistant and need no MQTT broker; each shows as its own network next to the others.
+The app reads Zigbee2MQTT by default. Four switches in the app's configuration choose what it reads, and any mix can be on: `zigbee2mqtt` (on), `zha`, `matter` and `wifi` (all off). Turn one on and restart the app. ZHA, Matter and Wi-Fi come through Home Assistant and need no MQTT broker; each shows as its own network next to the others. Wi-Fi reads the devices of the integrations you tick, ESPHome and Shelly to start with.
 
 - **ZHA**: device history, last seen, offline and battery alerts, signal, the mesh map and the radio channel view.
 - **Matter**, over Thread or Wi-Fi: device history, last seen, offline and battery alerts, the learned rhythm and a page per device. With Home Assistant's Matter Server app 9 or newer it also reads each device's role and the Thread links for the map. Nothing is ever sent to Matter devices.

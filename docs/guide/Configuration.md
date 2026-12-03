@@ -15,6 +15,8 @@ With the Docker image, the options live in `/data/options.json` instead. Edit th
 | `zigbee2mqtt` | `true` | Read your Zigbee2MQTT networks (the `base_topics`) over MQTT. |
 | `zha` | `false` | Read Home Assistant's ZHA integration (beta). Can be on together with `zigbee2mqtt`. |
 | `matter` | `false` | Read Home Assistant's Matter integration (beta). |
+| `wifi` | `false` | Read the devices of chosen Home Assistant integrations, such as ESPHome and Shelly (beta). |
+| `wifi_integrations` | `esphome`, `shelly` | The integrations read when `wifi` is on. Also in Settings → Sources, where a change needs no restart. |
 
 Any mix can be on. See [ZHA and Matter](ZHA-and-Matter.md).
 

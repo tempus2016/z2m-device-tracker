@@ -187,6 +187,21 @@ def _give_way() -> None:
     _sleep(0)
 
 
+def _recent_count(times: Any, now: float) -> tuple[int, int]:
+    """How many ISO times fall in the last 24 hours and the last 7 days."""
+    day = week = 0
+    for at in times if isinstance(times, list) else []:
+        try:
+            age = now - datetime.fromisoformat(at).timestamp()
+        except (TypeError, ValueError):
+            continue
+        if 0 <= age <= 7 * 86400:
+            week += 1
+            if age <= 86400:
+                day += 1
+    return day, week
+
+
 class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, ActionsMixin, ReplaceMixin):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
 
@@ -252,6 +267,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         # community.CommunityRatings, set by main.py.
         self.community = None
         self.permit: dict[str, dict] = {}
+        # The Wi-Fi source's integration tick list for Settings (set by wifi.WifiSource).
+        self.wifi_choices: list[dict] | None = None
         self.scans: dict[str, list] = {}
         self.scans_path: str | None = None
         self.pairing_sessions: dict[str, dict] = {}
@@ -2753,6 +2770,10 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         item["reporting_audit"] = self.reporting_audit(record, item["metrics"].get("msg_rate_6h"))
         item["kind"] = kind_of(record)
         item["frozen"] = self.is_frozen(record)
+        item["protocol"] = sources.protocol_of(record.get("instance"))
+        if item["protocol"] == "wifi":
+            item["rssi_summary"] = self.metrics.rssi_summary(ieee, now)
+            item["reboots_24h"], item["reboots_week"] = _recent_count(record.get("reboots"), now)
         if self.community is not None:
             item["community_key"] = self.community.key_for(record)
         return item
@@ -2772,6 +2793,9 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             "issues": self.issues,
             "networkmap": self.data.get("networkmap") or {},
             "permit": self.permit,
+            "protocols": sorted({sources.protocol_of(bt) for bt in self.base_topics}),
+            "ha_instances": list(sources.HA_INSTANCES),
+            **({"wifi": {"choices": self.wifi_choices or []}} if "wifi" in self.base_topics else {}),
         }
 
     def _snapshot_lists(self, now: float) -> dict:

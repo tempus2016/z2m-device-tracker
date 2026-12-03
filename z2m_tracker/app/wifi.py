@@ -11,6 +11,7 @@ Device keys start 0xff57 ("W"), then the MAC address, so they never clash with a
 
 from __future__ import annotations
 
+import re
 import threading
 from collections.abc import Callable
 from typing import Any
@@ -68,6 +69,19 @@ TITLES = {
 }
 
 
+MAX_INTEGRATIONS = 50
+_DOMAIN_RE = re.compile(r"^[a-z0-9_]+$")
+
+
+def clean_domains(value: Any) -> list[str]:
+    """The wifi_integrations setting: integration domains, sorted, each once."""
+    if not isinstance(value, list) or len(value) > MAX_INTEGRATIONS:
+        raise ValueError("a list of up to 50 integrations")
+    if any(not isinstance(d, str) or not _DOMAIN_RE.match(d) for d in value):
+        raise ValueError("integration names are lower case letters, digits and _")
+    return sorted(set(value))
+
+
 def _skipped(device: dict) -> bool:
     """A device Bluetooth reads (a connection of that kind) is never a Wi-Fi device."""
     return has_connection(device, "bluetooth") is not None
@@ -120,6 +134,7 @@ class WifiSource(HaDeviceSource):
         entry_domains = domains_by_entry(entries)
         picked = pick_devices(registry, entry_domains, ticked, _skipped)
         self.choices = integration_choices(entries, registry, ticked)
+        self.tracker.wifi_choices = self.choices
         read = {d.get("id") for d in picked}
         # Known to Home Assistant but not read now (unticked, or the integration not loaded): frozen.
         paused = {

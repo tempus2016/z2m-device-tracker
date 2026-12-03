@@ -26,6 +26,10 @@ options:
   zigbee2mqtt: true
   zha: false
   matter: false
+  wifi: false
+  wifi_integrations:
+    - esphome
+    - shelly
   base_topics:
     - zigbee2mqtt
   z2m_panels: []
@@ -97,6 +101,9 @@ schema:
   zigbee2mqtt: bool?
   zha: bool?
   matter: bool?
+  wifi: bool?
+  wifi_integrations:
+    - match(^[a-z0-9_]+$)?
   zigbee_stack: list(z2m|zha)?
   base_topics:
     - str

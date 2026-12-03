@@ -11,6 +11,8 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `zigbee2mqtt` | `true` | Read your Zigbee2MQTT networks (the `base_topics`) over MQTT. |
 | `zha` | `false` | Read Home Assistant's ZHA integration (beta). Can be on together with `zigbee2mqtt`. See [Using ZHA](#using-zha-instead-of-zigbee2mqtt-beta). |
 | `matter` | `false` | Read Home Assistant's Matter integration (beta). See [Matter](#matter-beta). |
+| `wifi` | `false` | Read the devices of chosen Home Assistant integrations, such as ESPHome and Shelly (beta). See [Wi-Fi and other devices](#wi-fi-and-other-devices-beta). |
+| `wifi_integrations` | `esphome`, `shelly` | The integrations read when `wifi` is on. Also in Settings → Sources, where a change needs no restart. |
 | `zigbee_stack` | | Replaced by `zigbee2mqtt` and `zha`. An older install set to `zha` keeps reading ZHA only until you change one of the switches. |
 | `base_topics` | `zigbee2mqtt` | MQTT base topic of each Zigbee2MQTT instance to track. Spaces are kept, so a base topic that ends in a space works; in the YAML editor, quote it: `- "Z2MQTT "`. |
 | `z2m_panels` | empty | Links to each Zigbee2MQTT app, as `base_topic=app_slug`, e.g. `zigbee2mqtt=45df7312_zigbee2mqtt`. The slug is in the app's URL. |
@@ -88,6 +90,20 @@ What you get for each Matter device: its history (added, removed, renamed), when
 A device's last report is the newest time any of its sensors or switches reported to Home Assistant. A light or plug that only reports when it is used will look quiet; set its reporting profile to Off on its page if it shouldn't be checked for silence.
 
 Zigbee2MQTT's tools (firmware updates, reporting settings, pairing, bindings, replacing, reconfiguring) aren't available for Matter devices.
+
+## Wi-Fi and other devices (beta)
+
+Turn on `wifi` and restart the app to track the devices of other Home Assistant integrations, such as ESPHome and Shelly. They show as their own network, named Wi-Fi. The app reads Home Assistant's devices and their sensors and never sends anything to your devices.
+
+Choose which integrations are read in Settings → Sources (or with `wifi_integrations` here). ESPHome and Shelly are ticked to start with. A change in Settings counts from the next minute, without a restart. Unticking an integration freezes its devices: their history is kept and they get no checks until you tick it again.
+
+What you get for each device: its history, when it last reported, online and offline with alerts, battery level when it has a battery sensor, firmware updates, the learned rhythm and its own page. ESPHome and Shelly devices also give:
+
+- **Signal**: the Wi-Fi signal in dBm. A 24-hour average below -75 dBm is a weak signal, and a day 10 dB below the previous week is a drop. For ESPHome add the `wifi_signal` sensor to the device; for Shelly enable its RSSI entity in Home Assistant.
+- **Restarts**: from the device's uptime or last-restart sensor. Three or more in 24 hours is a "Rebooting a lot" warning, usually a power supply or a weak signal.
+- **IP address**, with a link to the device's own page.
+
+Devices that Bluetooth reads are never listed here, and nor are other sources' devices (MQTT, ZHA, Matter). Zigbee2MQTT's tools aren't available for Wi-Fi devices.
 
 ## Where things are
 
