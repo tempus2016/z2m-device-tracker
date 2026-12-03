@@ -394,7 +394,7 @@ def test_every_intent_has_sentences_without_punctuation(speech):
         ("Which batteries are due?", "ShepherdBatteriesDue", None),
         ("What batteries do I need to buy?", "ShepherdBatteriesDue", None),
         ("How is the Sim Door Hall doing?", "ShepherdDeviceStatus", "Sim Door Hall"),
-        ("what is the status of sim plug kitchen", "ShepherdDeviceStatus", "sim plug kitchen"),
+        ("shepherd status of sim plug kitchen", "ShepherdDeviceStatus", "sim plug kitchen"),
         ("What is my network score?", "ShepherdNetworkScore", None),
         ("What's the mesh score", "ShepherdNetworkScore", None),
         ("How's my sim plug kitchen doing?", "ShepherdDeviceStatus", "sim plug kitchen"),
@@ -424,3 +424,13 @@ def test_sentences_match_with_home_assistants_matcher(speech, said, intent, devi
     assert {r.intent.name for r in results} == {intent}
     if device:
         assert str(results[0].entities["device"].value).strip() == device
+
+
+def test_score_speech_with_many_networks_explains_only_the_lowest(speech):
+    def entry(score, warnings):
+        return {"score": score, "problems": warnings, "parts": {"online": 1.0, "problems": 0.4}}
+
+    scores = {"zigbee2mqtt": entry(80, 9), "wifi": entry(85, 2), "zwave": entry(69, 3)}
+    text = speech.score_speech({"mesh_scores": scores})
+    assert text.count("pulling it down") <= 1
+    assert "69 out of 100" in text

@@ -322,7 +322,7 @@ Only the last one changes anything. Like the action, it is for administrators; a
 - which devices have problems · do any of my devices have issues · are there any problems with my devices · what does Shepherd say
 - is anything offline · are any devices offline · which devices are offline · what is offline
 - which batteries are due · which batteries need changing · what batteries do I need to buy · do I need new batteries
-- how is the *name* doing · what is the status of the *name* · Shepherd status of the *name*
+- how is the *name* doing · Shepherd status of the *name*
 - what is my network score · what is the mesh score · how healthy is my network
 - I changed the battery in the *name* · I have replaced the batteries in the *name* · I put a new battery in the *name*
 

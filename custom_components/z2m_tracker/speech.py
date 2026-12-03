@@ -55,7 +55,6 @@ SENTENCES: dict[str, list[str]] = {
     ],
     INTENT_DEVICE_STATUS: [
         "(how is|how's|hows) [the|my] {device} doing",
-        "(what is|what's|whats) the status of [the|my] {device}",
         "shepherd (status|report) (of|for|on) [the|my] {device}",
     ],
     INTENT_NETWORK_SCORE: [
@@ -400,13 +399,15 @@ def score_speech(data: dict) -> str:
     if not scores:
         return "Shepherd has no network score yet."
     sentences = []
+    # With three networks or more, only the lowest says what pulls it down: the rest would be a speech.
+    lowest = min(scores, key=lambda topic: scores[topic]["score"])
     for topic, entry in sorted(scores.items(), key=lambda item: network_label(item[0]).lower()):
         value = round(entry["score"])
         if len(scores) == 1:
             sentence = f"Your network score is {value} out of 100{_score_change(entry)}."
         else:
             sentence = f"The {network_label(topic)} network scores {value} out of 100{_score_change(entry)}."
-        drag = _score_drag(entry)
+        drag = _score_drag(entry) if len(scores) < 3 or topic == lowest else ""
         if drag:
             sentence += f" The main thing pulling it down: {drag}."
         sentences.append(sentence)
