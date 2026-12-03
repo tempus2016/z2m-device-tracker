@@ -7,6 +7,7 @@
   "app.disconnected": "Disconnected",
   "app.unreachable": "Can't reach the tracker.",
   "app.retrying": "{error} Retrying automatically.",
+  "app.not_answering": "It isn't answering; it may be restarting.",
   "tabs.sections": "Sections",
   "tabs.devices": "Devices",
   "tabs.health": "Health",
@@ -2059,6 +2060,7 @@
   "shop.col_buy": "To buy",
   "shop.buy": "Buy {n}",
   "shop.enough": "Enough",
+  "shop.set_type": "Set the type",
   "shop.in_stock_of": "{type} in stock",
   "shop.one_less": "One less",
   "shop.one_more": "One more",
@@ -2727,6 +2729,7 @@
   "health.n_more": "+{n} more",
   "health.more_actions": "More actions for {name}",
   "health.snooze": "Snooze 7 days",
+  "health.pair_again": "Pair again",
   "health.snoozed": "Snoozed for 7 days. It comes back if it's still wrong.",
   "health.behind": {
     "one": "offline {duration} · 1 device routes through it",

@@ -61,6 +61,8 @@
   * { box-sizing: border-box; }
   html, body { background: var(--bg); }
   body { margin: 0; font-family: var(--font); font-size: 14px; line-height: 1.43; color: var(--text); -webkit-font-smoothing: antialiased; }
+  /* Emphasis inside the UI stops at medium weight; the browser's bold (700) is too heavy next to 400 headings. */
+  b, strong { font-weight: 500; }
   button, input, select, textarea { font: inherit; color: inherit; }
   /* Touch: no grey tap flash, no double-tap-zoom wait, no text selection or callout on long-press of a control */
   html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
@@ -720,7 +722,7 @@
   .map-legend .lg { appearance: none; border: 1px solid transparent; background: none; border-radius: 8px; height: 28px; padding: 0 8px; display: inline-flex; align-items: center; gap: 0; cursor: pointer; font: inherit; color: var(--text-2); white-space: nowrap; }
   @media (hover: hover) and (pointer: fine) { .map-legend .lg:hover { background: var(--hover); color: var(--text); } }
   .map-legend .lg[aria-pressed="true"] { background: var(--chip-on); color: var(--primary-text); font-weight: 500; }
-  .map-legend .lg .n { margin-left: 4px; opacity: 0.75; font-weight: 400; }
+  .map-legend .lg .n { margin-left: 4px; font-weight: 400; }
   .map-legend.lines { align-items: center; }
   .map-legend.lines span { display: inline-flex; align-items: center; height: 28px; }
   svg.map line { transition: opacity 0.15s; }
@@ -1048,7 +1050,7 @@
   .ib-menu { position: absolute; right: 0; top: 44px; z-index: 30; min-width: 200px; padding: 8px 0; background: var(--card); border-radius: 4px; box-shadow: 0 5px 5px -3px rgba(0,0,0,.2), 0 8px 10px 1px rgba(0,0,0,.14), 0 3px 14px 2px rgba(0,0,0,.12); display: grid; }
   .ib-menu .btn { border-radius: 0; justify-content: flex-start; height: 44px; padding: 0 16px; color: var(--text); font-weight: 400; }
   .ib-menu .btn.danger { color: var(--error-text); }
-  .more-chip { display: inline-flex; align-items: center; height: 24px; margin-top: 6px; padding: 0 8px; border-radius: 8px; border: 0; background: var(--sec-bg); color: var(--text-2); font: inherit; font-size: 12px; cursor: pointer; justify-self: start; }
+  .more-chip { display: inline-flex; align-items: center; height: 24px; margin-top: 6px; padding: 0 8px; border-radius: 8px; border: 0; background: var(--sec-bg); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; justify-self: start; }
   .ib-text { display: grid; min-width: 0; }
   .ib-text .also-list { margin-top: 6px; }
   .ib-text .group-list { margin: 8px 0 0 -16px; }
@@ -1140,8 +1142,8 @@
   @media (pointer: coarse) { input, select, textarea, .field { font-size: 16px; } }
   /* On touch screens chips, buttons and icon buttons keep their look but get a tap area at least 44px tall and wide. */
   @media (pointer: coarse) {
-    .chip, .btn, .icon-btn, .map-legend .lg { position: relative; }
-    .chip::before, .btn::before, .icon-btn::before, .map-legend .lg::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+    .chip, .btn, .icon-btn, .map-legend .lg, .more-chip, .ib-link, .qty-step button { position: relative; }
+    .chip::before, .btn::before, .icon-btn::before, .map-legend .lg::before, .more-chip::before, .ib-link::before, .qty-step button::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
     /* A sideways-scrolling chip row clips anything outside it: give the taller tap areas room inside. */
     .chips { padding-block: 6px; margin-block: -6px; }
   }
@@ -1502,7 +1504,7 @@
     const opts = body === undefined ? { cache: "no-store" } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
     const r = await fetch(path, opts);
     let data = null; try { data = await r.json(); } catch (e) { data = null; }
-    if (!r.ok) throw new Error((data && (data.error || (data.errors && Object.values(data.errors).join(", ")))) || `HTTP ${r.status}`);
+    if (!r.ok) throw new Error((data && (data.error || (data.errors && Object.values(data.errors).join(", ")))) || ([502, 503, 504].includes(r.status) ? t("app.not_answering") : `HTTP ${r.status}`));
     return data;
   };
 
@@ -1753,6 +1755,8 @@
   const issueActionList = (i) => {
     const d = state.byIeee.get(i.ieee);
     const out = [];
+    // Never identified: pairing it again is the fix, so that leads; Snooze stays in the menu.
+    if (i.kind === "unidentified") out.push(`<button class="btn" data-act="pair">${th("health.pair_again")}</button>`);
     if (i.kind === "battery_low" && d && isBattery(d)) out.push(`<button class="btn" data-act="battery-replaced" data-ieee="${esc(i.ieee)}">${th("battery.replaced")}</button>`);
     if (i.kind === "frozen" || i.kind === "stuck_measurement" || i.kind === "silent" || i.kind === "late") out.push(`<button class="btn" data-act="reconfigure" data-ieee="${esc(i.ieee)}">${th("common.reconfigure")}</button>`);
     if (i.kind === "late" && i.msg === "late_learned") out.push(`<button class="btn" data-act="rhythm-normal" data-ieee="${esc(i.ieee)}">${th("rhythm.normal")}</button>`);
@@ -2748,7 +2752,7 @@
     const types = [...new Set(["CR2032", "CR2450", "CR2477", "CR1632", "CR123A", "AAA", "AA", ...state.data.devices.map((d) => d.battery_record?.type).filter(Boolean)])].filter((x) => !rows.some((r) => r.type.toLowerCase() === x.toLowerCase()));
     return `<div class="card"><div class="card-header">${ic("battery-alert-variant-outline")}<div><h2 class="ch">${th("shop.title")}</h2><small>${sub}</small></div></div>
       ${rows.length ? `<div class="table-wrap"><table class="dt stock"><thead><tr><th>${th("shop.col_type")}</th><th>${th("shop.col_stock")}</th><th class="num">${th("shop.col_need")}</th><th class="num"><span class="sr">${th("shop.col_buy")}</span></th></tr></thead><tbody>
-        ${rows.map((r) => `<tr><td class="type"><div>${esc(r.g ? btype(r.g) : r.type)}</div>${devs(r.g)}</td><td>${stepper(r)}</td><td class="num">${r.need}</td><td class="num">${r.buy ? `<span class="buy-cell"><span class="pill">${th("shop.buy", { n: r.buy })}</span>${r.g && !unknown(r.g) && shopLink(r.type) ? `<a class="icon-btn" href="${esc(shopLink(r.type))}" target="_blank" rel="noopener" title="${esc(t("shop.search", { type: r.type }))}" aria-label="${esc(t("shop.search", { type: r.type }))}">${ic("cart-outline")}</a>` : ""}</span>` : `<span class="pill ok">${th("shop.enough")}</span>`}</td></tr>`).join("")}
+        ${rows.map((r) => `<tr><td class="type"><div>${esc(r.g ? btype(r.g) : r.type)}</div>${devs(r.g)}</td><td>${stepper(r)}</td><td class="num">${r.need}</td><td class="num">${r.g && unknown(r.g) ? `<span class="pill neutral">${th("shop.set_type")}</span>` : r.buy ? `<span class="buy-cell"><span class="pill">${th("shop.buy", { n: r.buy })}</span>${r.g && !unknown(r.g) && shopLink(r.type) ? `<a class="icon-btn" href="${esc(shopLink(r.type))}" target="_blank" rel="noopener" title="${esc(t("shop.search", { type: r.type }))}" aria-label="${esc(t("shop.search", { type: r.type }))}">${ic("cart-outline")}</a>` : ""}</span>` : `<span class="pill ok">${th("shop.enough")}</span>`}</td></tr>`).join("")}
       </tbody></table></div>` : ""}
       <div class="stock-add"><input class="field" id="stockType" list="stockTypes" placeholder="${esc(t("shop.add_placeholder"))}" aria-label="${esc(t("battery.type"))}" maxlength="40" autocomplete="off"><input class="field num" id="stockN" type="number" min="1" max="999" value="1" aria-label="${esc(t("shop.add_count"))}"><button class="btn" data-act="stock-add">${ic("plus", "s18")}${th("shop.add")}</button>
         <datalist id="stockTypes">${types.map((x) => `<option value="${esc(x)}"></option>`).join("")}</datalist></div>
@@ -4186,7 +4190,7 @@
     ].join("");
     if (!rows) return "";
     return `<div class="sub-h">${th("dhealth.limits")}</div>${rows}
-      <div class="card-actions"><span class="saved" id="savedLimits" style="align-self:center">${th("common.saved")}</span><button class="btn" data-act="limits-reset" ${Object.keys(lim).length ? "" : "disabled"}>${th("dhealth.use_settings")}</button><button class="btn filled" data-act="save-limits">${th("common.save")}</button></div>`;
+      <div class="card-actions"><span class="saved" id="savedLimits" style="align-self:center">${th("common.saved")}</span><button class="btn" data-act="limits-reset" ${Object.keys(lim).length ? "" : "disabled"}>${th("dhealth.use_settings")}</button><button class="btn outlined" data-act="save-limits">${th("common.save")}</button></div>`;
   };
 
   const tabHealth = (d) => {
@@ -4365,7 +4369,7 @@
     return `
       ${compact ? "" : `<div class="more-hero"><span class="state-ic" style="color:${batColor(d.battery, batLow(d))}">${ic("battery")}</span><div class="big">${typeof d.battery === "number" ? `${Math.round(d.battery)} %` : "—"}</div>
         <div class="sub">${rec.unreliable ? th("battery.unreliable_no_estimate") : est === null || est === undefined ? th("battery.no_estimate") : est <= 0 ? th("battery.due_now") : th("battery.days_left", { n: Math.round(est) })}</div></div>
-      <div class="more-actions"><button class="btn filled" data-act="battery-replaced">${ic("battery-sync", "s18")}${th("battery.replaced")}</button></div>`}
+      <div class="more-actions"><button class="btn outlined" data-act="battery-replaced">${ic("battery-sync", "s18")}${th("battery.replaced")}</button></div>`}
       ${rec.pending ? `<div class="alerts"><div class="alert" style="--a:var(--info)">${ic("battery-sync")}<div class="body"><b>${th("battery.pending_title")}</b> ${th("battery.pending_text", { date: esc(fmtDate(rec.pending.date, false)), note: esc(rec.pending.note || "") })}</div><div class="alert-acts"><button class="btn" data-act="bat-pending" data-action="dismiss">${th("battery.pending_dismiss")}</button><button class="btn" data-act="bat-pending" data-action="confirm">${th("battery.pending_confirm")}</button></div></div></div>` : ""}
       ${sparkline(m.battery_spark, { min: 0, max: 100, color: batColor(d.battery, batLow(d)), hover: { key: "spark-bat", value: (v) => t("chart.battery", { value: Math.round(v) }) } })}
       <div class="sub-h">${th("battery.details")}${rec.source === "battery_notes" ? ` · ${th("battery.from_bn")}` : rec.source === "library" ? ` · ${th("battery.from_library")}` : ""}</div>
