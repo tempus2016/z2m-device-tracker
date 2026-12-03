@@ -4814,8 +4814,11 @@
     if (!d) { if (!page.hidden) { page.hidden = true; page.innerHTML = ""; view.hidden = false; $("#page").classList.remove("wide"); syncTabs(); } return; }
     if (!fresh && state.editing && page.contains(document.activeElement)) return;
     const y = window.scrollY, wasOpen = !page.hidden;
+    // A redraw (a chart arriving, the minute refresh) must not drop keyboard focus out of the page.
+    const fk = page.contains(document.activeElement) ? focusKey(document.activeElement) : null;
     page.innerHTML = pageHtml(d);
     page.hidden = false; view.hidden = true;
+    if (fk) page.querySelector(fk)?.focus({ preventScroll: true });
     syncTabs();
     $("#page").classList.add("wide");
     state.editing = false;
@@ -4871,7 +4874,16 @@
     return VIEWS.includes(v) ? { view: v, sub: SUBS[v]?.includes(sub) ? sub : null } : null;
   };
   const viewHash = () => (SUBS[state.view] ? `${state.view}/${state.sub[state.view]}` : state.view);
-  const syncHash = () => { const h = state.open ? encodeURIComponent(state.open) : state.view !== "health" ? viewHash() : ""; history.replaceState(null, "", h ? `#${h}` : location.pathname + location.search); };
+  // Opening a device or changing tab adds a history entry, so the browser's Back button (and Android's
+  // back gesture in the Home Assistant app) closes the device or returns to the last tab instead of
+  // leaving Shepherd. histNav is set while a Back/Forward step is applied, so it adds no entry itself.
+  let histNav = false;
+  const syncHash = (push = false) => {
+    const raw = state.open || (state.view !== "health" ? viewHash() : "");
+    const h = state.open ? encodeURIComponent(state.open) : raw;
+    const url = h ? `#${h}` : location.pathname + location.search;
+    if (push && !histNav && hashValue() !== raw) history.pushState({ z2mt: 1 }, "", url); else history.replaceState(history.state, "", url);
+  };
   // A note typed but not saved is saved when the device, tab or view changes, or the dialog closes.
   const flushNote = (el) => {
     const n = el || document.getElementById("note"), ieee = state.open, d = state.byIeee.get(ieee);
@@ -4887,12 +4899,23 @@
       // Full page: remember where the list was scrolled to, and start the new device at the top.
       if (usePage()) { if (!state.open) state.pageBack = window.scrollY; state.pageTop = true; }
     }
+    // Only the step from the list into a device adds a history entry; moving between devices replaces it.
+    const fresh = !state.open, here = hashValue();
+    // The side pane lives on the Devices tab. Moving there is its own history step, so closing the
+    // pane stays on Devices and a second Back returns to where the device was opened from.
+    const hop = usePane() && state.view !== "devices";
+    if (hop) { state.view = "devices"; state.settingsShown = false; if (fresh && here !== ieee) syncHash(true); }
     state.open = ieee;
-    syncHash();
-    if (usePane() && state.view !== "devices") { state.view = "devices"; state.settingsShown = false; render(); window.scrollTo(0, 0); }
+    syncHash(fresh);
+    // openPushed: this device sits on an entry Shepherd added, so closing it can step back over that entry.
+    // A device reached with Back/Forward says so in its history state; one opened from a link does not.
+    if (fresh) state.openPushed = histNav ? !!history.state?.z2mt : here !== ieee;
+    if (hop) { render(); window.scrollTo(0, 0); }
     renderMore(true);
     markSelected();
     if (usePane()) document.querySelector(`.dt tr[data-open="${CSS.escape(ieee)}"]`)?.scrollIntoView({ block: "nearest" });
+    // The full page replaces the list, so keyboard focus moves to its back button; closing puts it back on the row.
+    if (usePage() && fresh) { state.focusBack = ieee; $("#devicePage .crumb [data-act=close]")?.focus({ preventScroll: true }); }
   };
   // After saving a device's reporting profile or limit: a field in the sheet still has focus and set
   // state.editing, so a plain re-render would be skipped. Force it, and keep the scroll position, since
@@ -4904,11 +4927,23 @@
     await load(); renderMore(true);
     const after = body(); if (after) after.scrollTop = top;
   };
-  const closeDevice = () => {
-    flushNote(); state.open = null; state.rhythmOwn = null; syncHash();
+  // Drop the device's history entry when the user closes it themselves (back = true), so Back doesn't
+  // reopen it. A close that is followed by a move to another view just rewrites the entry.
+  const leaveDevice = (back) => {
+    const pushed = state.openPushed; state.openPushed = false;
+    flushNote(); state.open = null; state.rhythmOwn = null;
+    if (back && pushed && !histNav) history.back(); else syncHash();
+    // (history.back() lands on the entry before the device, and popstate then finds nothing left to do.)
+  };
+  const closeDevice = (back = false) => {
+    leaveDevice(back);
     const dlg = $("#more"); if (dlg.open) dlg.close();
     if (usePane()) { renderMore(true); markSelected(); }
-    if (usePage()) { renderPage(null, true); window.scrollTo(0, state.pageBack || 0); state.pageBack = 0; }
+    if (usePage()) {
+      renderPage(null, true); window.scrollTo(0, state.pageBack || 0); state.pageBack = 0;
+      const row = state.focusBack && document.querySelector(`[data-open="${CSS.escape(state.focusBack)}"]`);
+      state.focusBack = null; row?.focus({ preventScroll: true });
+    }
   };
   const moveSelection = (delta) => {
     const rows = [...document.querySelectorAll(".dt tbody tr[data-open]")];
@@ -4917,8 +4952,8 @@
     i = i < 0 ? 0 : Math.max(0, Math.min(rows.length - 1, i + delta));
     openDevice(rows[i].dataset.open);
   };
-  $("#more").addEventListener("close", () => { if (state.open && !state.keepOpen) { flushNote(); state.open = null; state.rhythmOwn = null; syncHash(); } });
-  $("#more").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeDevice(); });
+  $("#more").addEventListener("close", () => { if (state.open && !state.keepOpen) leaveDevice(true); });
+  $("#more").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeDevice(true); });
   document.addEventListener("change", async (e) => {
     if (e.target.id === "repProf") {
       const ieee = e.target.dataset.ieee, profile = e.target.value;
@@ -5075,10 +5110,10 @@
     state.view = v.view;
     if (v.sub) { state.sub[v.view] = v.sub; store.set(`z2mt.sub.${v.view}`, v.sub); }
     state.settingsShown = false;
-    if (!state.open) syncHash();
+    if (!state.open) syncHash(true);
     render(); window.scrollTo(0, 0);
   };
-  const goSub = (view, sub) => { state.view = view; state.sub[view] = sub; store.set(`z2mt.sub.${view}`, sub); if (!state.open) syncHash(); render(); };
+  const goSub = (view, sub) => { state.view = view; state.sub[view] = sub; store.set(`z2mt.sub.${view}`, sub); if (!state.open) syncHash(true); render(); };
 
   // ------------------------------------------------------------ phone "More" sheet
   // Four tabs. Updates is a section of Upkeep, Activity opens from Health, Settings from the gear.
@@ -5095,7 +5130,7 @@
   // ------------------------------------------------------------ actions
   const flash = (sel) => { const s = $(sel); if (!s) return; s.classList.add("show"); setTimeout(() => s.classList.remove("show"), 1600); };
   const actions = {
-    close: () => closeDevice(),
+    close: () => closeDevice(true),
     "toggle-coord": (b) => { const o = state.openCoords; if (!o.delete(b.dataset.bt)) o.add(b.dataset.bt); render(); },
     "toggle-group": (b) => { const g = state.openGroups; if (!g.delete(b.dataset.ieee)) g.add(b.dataset.ieee); render(); },
     "toggle-score": (b) => { const o = state.openScores; if (!o.delete(b.dataset.bt)) o.add(b.dataset.bt); render(); },
@@ -5463,7 +5498,7 @@
       const ok = await confirmDialog({ title: nameOf(d) ? t("forget.title", { name: nameOf(d) }) : t("forget.title_unnamed"), ok: t("forget.ok"), danger: true,
         html: `<p>${th("forget.text")}</p><div class="facts"><span class="mono">${esc(ieee)}</span><br>${esc([t("forget.names", { n: formerOf(d).length }), t("forget.events", { n: events }), d?.note ? t("forget.note") : null].filter(Boolean).join(" · "))}</div>${d?.status !== "removed" ? `<p>${th("forget.still_in_z2m")}</p>` : ""}` });
       if (!ok) return;
-      try { await api("api/forget", { ieee }); closeDevice(); snack(t("forget.done")); load(); } catch (err) { snack(err.message); }
+      try { await api("api/forget", { ieee }); closeDevice(true); snack(t("forget.done")); load(); } catch (err) { snack(err.message); }
     },
     async "forget-removed"() {
       const ieees = filtered().filter((d) => d.status === "removed").map((d) => d.ieee);
@@ -6499,7 +6534,7 @@
     }
     const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
     if (!typing && usePane() && state.view === "devices" && (e.key === "ArrowDown" || e.key === "ArrowUp")) { e.preventDefault(); moveSelection(e.key === "ArrowDown" ? 1 : -1); return; }
-    if (e.key === "Escape" && (usePane() || usePage()) && state.open && !typing && !$("#confirmDlg").open && !document.querySelector("dialog[open]")) { closeDevice(); return; }
+    if (e.key === "Escape" && (usePane() || usePage()) && state.open && !typing && !$("#confirmDlg").open && !document.querySelector("dialog[open]")) { closeDevice(true); return; }
     if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName) && !$("#more").open) { const q = $("#q"); if (q) { e.preventDefault(); q.focus(); } }
   });
   $("#view").addEventListener("change", async (e) => {
@@ -6552,10 +6587,17 @@
       saveSettings({ disabled_checks: [...disabled], notify_checks: [...notify] });
     }
   });
-  window.addEventListener("hashchange", () => {
+  // Back, Forward and a hand-edited address all arrive here. An empty hash is the Health tab.
+  window.addEventListener("popstate", () => {
     const h = hashValue();
-    if (IEEE_RE.test(h) && h !== state.open) openDevice(h);
-    else if (parseView(h) && h !== viewHash()) { if ($("#more").open || (usePage() && state.open)) closeDevice(); go(h); }
+    histNav = true;
+    try {
+      if (IEEE_RE.test(h)) { if (h !== state.open && state.byIeee.has(h)) openDevice(h); return; }
+      const to = h || "health";
+      if (!parseView(to)) return;
+      if (state.open) closeDevice();
+      if (to !== viewHash()) go(to);
+    } finally { histNav = false; }
   });
 
   // Deep links from the dashboard cards: /app/<slug>/<ieee>. HA's app panel passes the route
