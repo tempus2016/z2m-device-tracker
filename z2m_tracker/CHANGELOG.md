@@ -20,6 +20,7 @@
 - **The card editors load only when you edit a card.** The battery, health, network and device cards' editors moved to their own file, fetched the first time one is opened, so a dashboard that is only looked at downloads about 3 KB less.
 - **Tags are grey unless they show a fault.** The protocol tag (Zigbee, Matter, Wi-Fi), Critical, On and Off used the red fault colour, so a healthy network looked like it had problems. Red is now kept for an ongoing incident and a changed network key, PAN or channel. Amber marks batteries to buy and firmware that was never updated.
 - **Health puts the problems first.** Each network's score is now a small ring in one strip beside the problem count, with the change since last week under it (No change, Up 5, Down 73). Press a ring for the four parts of the score and the 30-day trend. The tall score rows used to push the first problem off a phone's first screen; with four networks it now starts about half way up. A lone Matter or Wi-Fi network is labelled Network score, since it isn't a mesh.
+- **A shorter filter row on Devices.** All, Needs attention, Offline and Battery stay as chips. Unidentified, Critical, Stored, Removed and the protocol filter move into a **More filters** menu; a filter picked there shows as a chip at the front of the row, and the button shows the protocol you picked. The filter and protocol are remembered the next time you open Shepherd (a search is not). **Pair device** is now an outlined button, so the list has no filled button competing with it.
 
 ## 2.7.1
 
