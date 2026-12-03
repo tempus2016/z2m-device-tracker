@@ -8,6 +8,7 @@
 - Upkeep > Updates on a phone: each update is now a block with its versions, status and button in view, instead of a wide table that hid Status and Retry off the side. Recent updates no longer wrap device names one word per line.
 - Touch screens: dots on the network map, column sort buttons and text fields now have a tap area of about 44 px.
 - Tag text is easier to read: grey tags and the green **Enough** tag now meet the 4.5:1 contrast that small text needs, in the light and the dark theme.
+- Opening a device at a section from Health (Review settings) no longer jumps back to the top of the page on the next refresh.
 
 ### Added
 - **Measurement stuck check.** Flags a power, energy, current, voltage or temperature reading that used to change but has held one value for days (`stuck_measurement_days`, default 5) while the device keeps reporting, such as a smart plug whose power reporting has stopped and that shows 0 W even while switched on. Power only counts while the outlet is on, and only on a reading that showed load before, so idle and switched-off sockets stay quiet. The alert names the readings and how long they have been flat, and offers **Reconfigure**. It feeds the device's Needs attention sensor, notifications and events, and is on by default (`stuck_measurement_enabled`). What it learns is saved in `/data`. After an upgrade it reads up to 30 days of Home Assistant's long-term statistics for each reading, so a plug that is already stuck is caught without weeks of learning.
@@ -39,6 +40,7 @@
 - Devices on a phone: a device with a problem shows its status on a line under its name instead of in a narrow column that wrapped and clipped, and More filters, Group by area and Pair device share one row.
 - Each problem has one name everywhere, in the list, on Health, in Settings and in notifications: **Keeps dropping out** (was Flapping), **Reading not changing** (was Frozen reading), **Never identified** (was Unidentified), **Chatty device** (was also Very chatty and Chattier than usual), **Firmware update available**, **Zigbee2MQTT memory climbing**, **Worse since the upgrade**, **Runs firmware you noted** and **Availability and messages disagree**. Check keys, options and entities are unchanged.
 - A failed firmware update says what to do next (wake the device, move it closer, no update file) where it showed Zigbee2MQTT's own error text. Errors the app does not know are still shown as sent.
+- More problems on Health lead with a fix: a naming problem with **Rename** (the suggested name is filled in), a weak Wi-Fi signal, a daily signal dip and a stuck link quality with **Trends**, a battery running down with **Battery**, and firmware you noted with **Updates**.
 
 ## 2.7.1
 
