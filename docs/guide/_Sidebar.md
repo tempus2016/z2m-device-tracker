@@ -21,6 +21,7 @@
 
 - [Home Assistant entities](Home-Assistant-Entities.md)
 - [Integration and card](Integration-and-Card.md)
+- [Blueprints](Blueprints.md)
 - [Backup and data](Backup-and-Data.md)
 - [Prometheus metrics](Prometheus-Metrics.md)
 

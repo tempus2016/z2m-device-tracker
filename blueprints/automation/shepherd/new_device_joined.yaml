@@ -1,0 +1,87 @@
+blueprint:
+  name: "Shepherd: new device joined"
+  description: >-
+    Tells you when a device joins one of your networks, with its name and network, so you can
+    name it and set its battery type while you still remember which one it is.
+  domain: automation
+  author: tempus2016
+  source_url: https://github.com/tempus2016/z2m-device-tracker/blob/main/blueprints/automation/shepherd/new_device_joined.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    activity:
+      name: Activity entity
+      description: Shepherd's Activity event entity. Leave it as it is unless you renamed the entity.
+      default: event.z2m_device_tracker_activity
+      selector:
+        entity:
+          filter:
+            - domain: event
+              integration: z2m_tracker
+    kinds:
+      name: Tell me when a device
+      default:
+        - joined
+        - added
+      selector:
+        select:
+          multiple: true
+          options:
+            - label: Joins a network
+              value: joined
+            - label: Appears in the device list
+              value: added
+            - label: Rejoins its network
+              value: rejoined
+            - label: Is paired again
+              value: re_paired
+    notify:
+      name: What to do
+      description: >-
+        The actions that send the message. They can use {{ title }}, {{ message }}, {{ device }},
+        {{ ieee }} and {{ network }}. As it comes, a notification shows in Home Assistant; swap it
+        for your phone's notify action to get it there.
+      default:
+        - action: persistent_notification.create
+          data:
+            title: "{{ title }}"
+            message: "{{ message }}"
+      selector:
+        action:
+
+mode: queued
+max: 10
+max_exceeded: silent
+
+variables:
+  kinds: !input kinds
+
+triggers:
+  - trigger: state
+    entity_id: !input activity
+
+conditions:
+  - condition: state
+    entity_id: !input activity
+    attribute: event_type
+    state: !input kinds
+  # A fresh event, and not the second of the pair a new device makes (it joins, then appears in the list).
+  - condition: template
+    value_template: >-
+      {{ trigger.to_state.attributes.time is not none
+         and now() - as_datetime(trigger.to_state.attributes.time) < timedelta(minutes=10)
+         and not (trigger.from_state is not none
+                  and trigger.from_state.attributes.ieee == trigger.to_state.attributes.ieee
+                  and trigger.from_state.attributes.event_type in kinds) }}
+
+actions:
+  - variables:
+      device: "{{ trigger.to_state.attributes.device }}"
+      ieee: "{{ trigger.to_state.attributes.ieee }}"
+      network: "{{ trigger.to_state.attributes.network or '' }}"
+      joined: "{{ trigger.to_state.attributes.event_type in ['joined', 'added'] }}"
+      title: "{{ 'New device' if joined else 'Device rejoined' }}"
+      message: >-
+        {{ device }} {{ 'joined' if joined else 'rejoined' }}{{ ' the ' ~ network ~ ' network' if network }}.
+        {{ 'Open Shepherd to name it and set its battery type.' if joined }}
+  - sequence: !input notify
