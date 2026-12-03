@@ -1269,7 +1269,9 @@
   const $ = (s) => document.querySelector(s);
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   // A malformed hash (#%E0) must not stop the page from starting.
-  const hashValue = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return ""; } };
+  // The address is "#<tab or device>" plus, on Devices, "?show=…&net=…&q=…" for the filters in use.
+  const hashValue = () => { try { return decodeURIComponent(location.hash.slice(1).split("?")[0]); } catch (e) { return ""; } };
+  const hashParams = () => new URLSearchParams(location.hash.slice(1).split("?")[1] || "");
   // Forms are filled in and read by script; pressing Enter must not submit them (no inline handlers: the CSP blocks them).
   document.addEventListener("submit", (e) => { if (e.target.method !== "dialog") e.preventDefault(); });
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } } };
@@ -1800,7 +1802,7 @@
     syncPicks();
     if (pane) renderMore(true, true);
     const q = $("#q");
-    q.addEventListener("input", () => { state.query = q.value; clearTimeout(q._t); q._t = setTimeout(() => renderDevices(true), 120); });
+    q.addEventListener("input", () => { state.query = q.value; clearTimeout(q._t); q._t = setTimeout(() => { renderDevices(true); if (!state.open) syncHash(); }, 120); });
   };
 
   const restoreBindingsBtn = (ieee, lost) => `<button class="btn" data-act="restore-bindings" data-ieee="${esc(ieee)}">${ic("refresh", "s18")}${th(lost.length > 1 ? "bindings.restore_all" : "common.restore")}</button>`;
@@ -4940,9 +4942,28 @@
   // back gesture in the Home Assistant app) closes the device or returns to the last tab instead of
   // leaving Shepherd. histNav is set while a Back/Forward step is applied, so it adds no entry itself.
   let histNav = false;
+  // The Devices filters ride in the address, so a filtered list can be bookmarked, shared or reloaded.
+  // Changing a filter rewrites the current history entry: Back still means "the last tab", not "the last filter".
+  const filterQuery = () => {
+    if (state.view !== "devices") return "";
+    const p = new URLSearchParams();
+    if (state.chip !== "all") p.set("show", state.chip);
+    if (state.proto !== "all") p.set("net", state.proto);
+    if (state.query.trim()) p.set("q", state.query.trim());
+    const qs = p.toString();
+    return qs ? `?${qs}` : "";
+  };
+  // reset: a filter the address does not name goes back to "all" (Back and Forward). Without it, it keeps
+  // the value this browser remembered (a plain #devices link).
+  const readFilters = (reset = false) => {
+    const p = hashParams();
+    if (p.has("show") || reset) setChip(p.get("show") || "all");
+    if (p.has("net") || reset) setProto(p.get("net") || "all");
+    if (p.has("q") || reset) state.query = (p.get("q") || "").slice(0, 200);
+  };
   const syncHash = (push = false) => {
     const raw = state.open || (state.view !== "health" ? viewHash() : "");
-    const h = state.open ? encodeURIComponent(state.open) : raw;
+    const h = state.open ? encodeURIComponent(state.open) : raw + filterQuery();
     const url = h ? `#${h}` : location.pathname + location.search;
     if (push && !histNav && hashValue() !== raw) history.pushState({ z2mt: 1 }, "", url); else history.replaceState(history.state, "", url);
   };
@@ -6629,9 +6650,9 @@
     const sub = e.target.closest("[data-sub]");
     if (sub) { const [v, k] = sub.dataset.sub.split("/"); goSub(v, k); return; }
     const protoBtn = e.target.closest("[data-proto]");
-    if (protoBtn) { setProto(protoBtn.dataset.proto); render(); return; }
+    if (protoBtn) { setProto(protoBtn.dataset.proto); if (!state.open) syncHash(); render(); return; }
     const chip = e.target.closest("[data-chip]");
-    if (chip) { setChip(chip.dataset.chip); state.view = "devices"; render(); return; }
+    if (chip) { setChip(chip.dataset.chip); state.view = "devices"; if (!state.open) syncHash(true); render(); return; }
     const th = e.target.closest("th[data-sort]");
     if (th) { const k = th.dataset.sort; if (state.sort === k) state.dir = -sortDir(); else { state.sort = k; state.dir = 0; } store.set("z2mt.sort", state.sort); store.set("z2mt.dir", String(state.dir)); renderDevices(); document.querySelector(`th[data-sort="${CSS.escape(k)}"] .sort-btn`)?.focus(); }
   });
@@ -6713,7 +6734,9 @@
       const to = h || "health";
       if (!parseView(to)) return;
       if (state.open) closeDevice();
-      if (to !== viewHash()) go(to);
+      const was = filterQuery();
+      if (parseView(to).view === "devices") readFilters(true);
+      if (to !== viewHash()) go(to); else if (was !== filterQuery()) render();
     } finally { histNav = false; }
   });
 
@@ -6754,6 +6777,7 @@
     Object.keys(SUBS).forEach((v) => { const k = store.get(`z2mt.sub.${v}`); if (SUBS[v].includes(k)) state.sub[v] = k; });
     const hv = parseView(hashValue());
     if (hv) { state.view = hv.view; if (hv.sub) state.sub[hv.view] = hv.sub; }
+    if (hv?.view === "devices") readFilters();
     await load();
     const h = hashValue();
     if (IEEE_RE.test(h) && state.byIeee.has(h)) openDevice(h);

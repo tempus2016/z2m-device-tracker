@@ -21,7 +21,9 @@ The filter chips narrow the list. **All**, **Needs attention**, **Offline** and 
 | **Stored** | Devices put away in [storage](#stored-devices). Only shown when you have one. |
 | **Removed or not listened to** | Devices that are no longer in their network, and devices of a network the app doesn't listen to. See [Removed devices](#removed-devices). |
 
-The filter and protocol you pick are remembered the next time you open Shepherd in that browser. A search is not.
+The filter and protocol you pick are remembered the next time you open the app in that browser. A search is not.
+
+The filter, protocol and search in use are also part of the page address (for example `#devices?show=offline&q=kitchen`), so a filtered list can be bookmarked or reloaded and comes back the same.
 
 If a search finds nothing under the chip you're on but finds devices under **All**, the empty list offers **Show N matches in All**.
 
