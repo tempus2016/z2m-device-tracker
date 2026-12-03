@@ -1594,6 +1594,8 @@
   };
   const ERR_MS = 6000;
   // Undo for Snooze and Ignore: bring the given [ieee, kind] problems back.
+  // Undo for Forget: the app holds a forgotten device for a few minutes and can put it back as it was.
+  const unforget = (ieees) => async () => { const r = await api("api/forget_undo", { ieees }); snack(r.restored.length ? t("forget.restored", { n: r.restored.length }) : t("forget.undo_gone"), r.restored.length ? 2600 : ERR_MS); load(); };
   const unmuteAll = (pairs) => async () => { for (const [ieee, kind] of pairs) await api("api/mute", { ieee, kind, muted: false }); snack(t("snack.unmuted")); load(); };
 
   // ------------------------------------------------------------ data
@@ -5633,14 +5635,14 @@
       const ok = await confirmDialog({ title: nameOf(d) ? t("forget.title", { name: nameOf(d) }) : t("forget.title_unnamed"), ok: t("forget.ok"), danger: true,
         html: `<p>${th("forget.text")}</p><div class="facts"><span class="mono">${esc(ieee)}</span><br>${esc([t("forget.names", { n: formerOf(d).length }), t("forget.events", { n: events }), d?.note ? t("forget.note") : null].filter(Boolean).join(" · "))}</div>${d?.status !== "removed" ? `<p>${th("forget.still_in_z2m")}</p>` : ""}` });
       if (!ok) return;
-      try { await api("api/forget", { ieee }); closeDevice(true); snack(t("forget.done")); load(); } catch (err) { snack(err.message, ERR_MS); }
+      try { await api("api/forget", { ieee }); closeDevice(true); snack(t("forget.done"), 2600, unforget([ieee])); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
     async "forget-removed"() {
       const ieees = filtered().filter((d) => d.status === "removed").map((d) => d.ieee);
       if (!ieees.length) return;
       const ok = await confirmDialog({ title: t("forget.all_title", { n: ieees.length }), ok: t("forget.ok"), danger: true, html: `<p>${th("forget.all_text")}</p>` });
       if (!ok) return;
-      try { const r = await api("api/forget_removed", { ieees }); snack(t("forget.all_done", { n: r.forgotten.length })); load(); } catch (err) { snack(err.message, ERR_MS); }
+      try { const r = await api("api/forget_removed", { ieees }); snack(t("forget.all_done", { n: r.forgotten.length }), 2600, r.forgotten.length ? unforget(r.forgotten) : null); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
     async "save-notify"() { await saveSettings({ notify_service: $("#notifySvc").value.trim() }); },
     async "save-escalate"() { await saveSettings({ escalate_service: $("#escSvc").value.trim() }); },

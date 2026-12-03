@@ -335,6 +335,8 @@ When the app stops listening to a network, its devices are frozen and marked **N
 
 **Forget** deletes a device and all its history from the tracker. It's on the **Removed from Zigbee2MQTT** notice of a removed device, and as **Forget device** at the bottom of the **Notes** tab. It asks first and says what goes: former names, events and the note. If the device is still in Zigbee2MQTT, it reappears straight away with an empty history, so only forget a device you never want to see again.
 
+The message that confirms it has an **Undo** button, which brings the device back with its history, notes and replacement links. The app holds a forgotten device for 10 minutes, or until it restarts; after that it is gone for good.
+
 To clear out many removed devices at once, pick **Removed or not listened to** under **More filters**. A bar above the list offers **Forget all N removed devices**. It follows the search, so you can narrow the list first, and asks before it deletes anything. It only covers devices removed from their network, not devices of a network the app doesn't listen to.
 
 A forgotten device stays forgotten: a later [history import](Backup-and-Data.md) skips it. If it joins the network again, it's tracked as a new device.

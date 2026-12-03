@@ -1434,6 +1434,11 @@
   "forget.note": "a note",
   "forget.still_in_z2m": "It's still in Zigbee2MQTT, so it will reappear straight away with an empty history.",
   "forget.done": "Device forgotten",
+  "forget.restored": {
+    "one": "Device restored",
+    "other": "{n} devices restored"
+  },
+  "forget.undo_gone": "Too late to undo: the device's history is gone.",
   "forget.all": {
     "one": "Forget {n} removed device",
     "other": "Forget all {n} removed devices"

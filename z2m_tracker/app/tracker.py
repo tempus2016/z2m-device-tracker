@@ -84,6 +84,7 @@ from tracker_base import (
     COMMAND_BURST,
     COMMAND_TIMEOUT,
     EVENT_TYPES,
+    FORGET_UNDO_SECONDS,
     GROUP_LEFT_DAYS,
     LAST_SEEN_TEXT,
     MAX_DETAIL,
@@ -323,6 +324,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         # Full topic -> {"ieee", "payload", "seen"} for each retained <name>/set the broker replayed when
         # the tracker subscribed. Memory only: the broker sends them again on every connect.
         self.retained_commands: dict[str, dict] = {}
+        # IEEE -> (expiry, what forget() took out), so a forget can be undone for a few minutes. Memory only.
+        self._forget_undo: dict[str, tuple[float, dict]] = {}
         # IEEE -> arrival times of its last few live messages (memory only), for the availability mismatch check.
         self._recent: dict[str, deque] = {}
         # base topic -> friendly name -> last availability payload for a name not in the device list yet.
@@ -3742,25 +3745,84 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         self._health_changed()
         return {"ok": True}
 
+    def _take_out(self, ieee: str) -> dict | None:
+        """Remove a device and everything that points at it. Returns what was removed, or None if unknown."""
+        record = self.data["devices"].pop(ieee, None)
+        if record is None:
+            return None
+        events = [event for event in self.data["events"] if event.get("ieee") == ieee]
+        self.data["events"] = [event for event in self.data["events"] if event.get("ieee") != ieee]
+        predecessor_of: dict[str, int] = {}
+        successor_of: list[str] = []
+        for other_ieee, other in self.data["devices"].items():
+            if ieee in (other.get("predecessors") or []):
+                predecessor_of[other_ieee] = other["predecessors"].index(ieee)
+                other["predecessors"].remove(ieee)
+            if other.get("successor") == ieee:
+                successor_of.append(other_ieee)
+                other["successor"] = None
+        self._commands.pop(ieee, None)
+        self._recent.pop(ieee, None)
+        self.messages.forget(ieee)
+        return {
+            "record": record,
+            "events": events,
+            "predecessor_of": predecessor_of,
+            "successor_of": successor_of,
+            "series": self.metrics.forget(ieee),
+        }
+
     def forget(self, ieee: str) -> bool:
         with self.lock:
-            if self.data["devices"].pop(ieee, None) is None:
+            taken = self._take_out(ieee)
+            if taken is None:
                 return False
-            self.data["events"] = [event for event in self.data["events"] if event.get("ieee") != ieee]
-            for record in self.data["devices"].values():
-                if ieee in (record.get("predecessors") or []):
-                    record["predecessors"].remove(ieee)
-                if record.get("successor") == ieee:
-                    record["successor"] = None
-            self._commands.pop(ieee, None)
-            self._recent.pop(ieee, None)
-            self.messages.forget(ieee)
-            self.metrics.forget(ieee)
+            now = time.time()
+            self._forget_undo = {i: held for i, held in self._forget_undo.items() if held[0] > now}
+            self._forget_undo[ieee] = (now + FORGET_UNDO_SECONDS, taken)
             # Remembered so a later history import doesn't bring it back.
             forgotten = [i for i in self.data.get("forgotten") or [] if i != ieee] + [ieee]
             self.data["forgotten"] = forgotten[-MAX_FORGOTTEN:]
             self._changed(structural=True)
             return True
+
+    def restore_forgotten(self, ieees: list[str]) -> dict:
+        """Undo forget() for each listed device forgotten in the last few minutes. Others are skipped.
+
+        The device comes back as it was: record, events, series and its replacement links. A device that
+        is still in its network reappears with an empty history as soon as it is forgotten; that fresh
+        record gives way to the old one. The copies are held in memory, so a restart ends the undo."""
+        restored, skipped = [], []
+        now = time.time()
+        with self.lock:
+            for ieee in ieees:
+                expires, taken = self._forget_undo.pop(ieee, (0.0, None))
+                if taken is None or expires <= now:
+                    skipped.append(ieee)
+                    continue
+                self._take_out(ieee)
+                devices = self.data["devices"]
+                devices[ieee] = taken["record"]
+                self.data["events"].extend(taken["events"])
+                for other_ieee, index in taken["predecessor_of"].items():
+                    other = devices.get(other_ieee)
+                    if other is not None and ieee not in (other.get("predecessors") or []):
+                        other.setdefault("predecessors", []).insert(index, ieee)
+                for other_ieee in taken["successor_of"]:
+                    other = devices.get(other_ieee)
+                    if other is not None and not other.get("successor"):
+                        other["successor"] = ieee
+                self.metrics.restore(ieee, taken["series"])
+                self._unforget(ieee)
+                restored.append(ieee)
+            if restored:
+                self.data["events"].sort(key=lambda event: event.get("time") or "")
+                if len(self.data["events"]) > MAX_EVENTS:
+                    del self.data["events"][: len(self.data["events"]) - MAX_EVENTS]
+                self._changed(structural=True)
+        if restored:
+            self._health_changed()
+        return {"ok": True, "restored": restored, "skipped": skipped}
 
     def forget_removed(self, ieees: list[str]) -> dict:
         """Forget each listed device that is no longer in its network. Others are skipped."""

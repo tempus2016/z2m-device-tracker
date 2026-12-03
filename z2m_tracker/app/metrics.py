@@ -169,10 +169,22 @@ class Metrics:
             os.fsync(handle.fileno())
         os.replace(tmp, self.path)
 
-    def forget(self, ieee: str) -> None:
+    def forget(self, ieee: str) -> dict | None:
+        """Drop the device's series and hand it back, so a forget can be undone."""
         with self.lock:
-            if self.series.pop(ieee, None) is not None:
+            series = self.series.pop(ieee, None)
+            if series is not None:
                 self.dirty = True
+            return series
+
+    def restore(self, ieee: str, series: dict | None) -> None:
+        """Put back what forget() returned, in place of anything recorded since."""
+        with self.lock:
+            if series is None:
+                self.series.pop(ieee, None)
+            else:
+                self.series[ieee] = series
+            self.dirty = True
 
     # ----------------------------------------------------------------- record
 
