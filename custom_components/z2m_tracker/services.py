@@ -13,6 +13,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError,
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 
+from .answers import battery_answer, device_rows, issue_rows
 from .const import DOMAIN, STATUS_ACTIVE
 from .tracker import TrackerAppError, Z2MTracker
 
@@ -90,6 +91,17 @@ SCHEMAS: dict[str, vol.Schema] = {
     "add_note": vol.Schema({**DEVICE_FIELDS, vol.Required("text"): vol.All(cv.string, vol.Length(min=1))}),
     "pause_alerts": vol.Schema({vol.Optional("minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=PAUSE_LIMIT))}),
     "resume_alerts": vol.Schema({}),
+    "get_issues": vol.Schema({vol.Optional("severity", default="warning"): vol.In(["warning", "info", "all"])}),
+    "get_devices": vol.Schema(
+        {
+            vol.Optional("state", default="all"): vol.In(["all", "online", "offline", "removed"]),
+            vol.Optional("area"): cv.string,
+            vol.Optional("network"): cv.string,
+        }
+    ),
+    "get_batteries_due": vol.Schema(
+        {vol.Optional("days", default=30): vol.All(vol.Coerce(int), vol.Range(min=1, max=365))}
+    ),
 }
 
 NOTE_LIMIT = 2000
@@ -283,6 +295,24 @@ async def _resume_alerts(hass: HomeAssistant, call: ServiceCall) -> None:
         raise _app_error(err) from err
 
 
+async def _get_issues(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    rows = issue_rows(_tracker(hass).data, call.data["severity"])
+    return {"count": len(rows), "issues": rows}
+
+
+async def _get_devices(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    rows = device_rows(
+        _tracker(hass).data, call.data["state"], call.data.get("area") or "", call.data.get("network") or ""
+    )
+    return {"count": len(rows), "devices": rows}
+
+
+async def _get_batteries_due(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    tracker = _tracker(hass)
+    answer = battery_answer(tracker.data, call.data["days"], tracker.battery_alert_percent())
+    return {"count": len(answer["devices"]), **answer}
+
+
 HANDLERS: dict[str, Any] = {
     "battery_replaced": (_battery_replaced, SupportsResponse.NONE),
     "mute_device": (_mute_device, SupportsResponse.NONE),
@@ -292,6 +322,9 @@ HANDLERS: dict[str, Any] = {
     "add_note": (_add_note, SupportsResponse.NONE),
     "pause_alerts": (_pause_alerts, SupportsResponse.NONE),
     "resume_alerts": (_resume_alerts, SupportsResponse.NONE),
+    "get_issues": (_get_issues, SupportsResponse.ONLY),
+    "get_devices": (_get_devices, SupportsResponse.ONLY),
+    "get_batteries_due": (_get_batteries_due, SupportsResponse.ONLY),
 }
 
 

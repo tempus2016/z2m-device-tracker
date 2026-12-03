@@ -179,6 +179,44 @@
           "description": "The text to add. It goes on a new line after the existing note."
         }
       }
+    },
+    "get_issues": {
+      "name": "Get issues",
+      "description": "Answer with the devices that need attention: device, area, network, issue and detail. Use the answer in a script, a template or with Assist.",
+      "fields": {
+        "severity": {
+          "name": "Severity",
+          "description": "Warnings need attention. Info items are worth a look."
+        }
+      }
+    },
+    "get_devices": {
+      "name": "Get devices",
+      "description": "Answer with the tracked devices: name, area, network, model, whether each is online, its last-seen time and battery level.",
+      "fields": {
+        "state": {
+          "name": "Which devices",
+          "description": "All devices on a network, only the online or offline ones, or the removed ones."
+        },
+        "area": {
+          "name": "Area",
+          "description": "Only devices in this area."
+        },
+        "network": {
+          "name": "Network",
+          "description": "Only devices on this network, by its name in the app (such as Main) or its base topic."
+        }
+      }
+    },
+    "get_batteries_due": {
+      "name": "Get batteries due",
+      "description": "Answer with the devices that need a battery soon, how many of each battery type that takes, the spares in stock and what is left to buy.",
+      "fields": {
+        "days": {
+          "name": "Within",
+          "description": "Count a device when its battery is due within this many days. A battery that is already low always counts."
+        }
+      }
     }
   },
   "issues": {
@@ -330,6 +368,21 @@
         "availability_mismatch": "Availability disagreement",
         "payload_changed": "Sends different data",
         "community_avoid": "Rated poorly by others"
+      }
+    },
+    "severity": {
+      "options": {
+        "warning": "Warnings",
+        "info": "Info",
+        "all": "Both"
+      }
+    },
+    "device_state": {
+      "options": {
+        "all": "All on a network",
+        "online": "Online",
+        "offline": "Offline",
+        "removed": "Removed"
       }
     }
   },
