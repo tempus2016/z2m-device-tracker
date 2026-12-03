@@ -9,6 +9,7 @@
 - Touch screens: dots on the network map, column sort buttons and text fields now have a tap area of about 44 px.
 - Tag text is easier to read: grey tags and the green **Enough** tag now meet the 4.5:1 contrast that small text needs, in the light and the dark theme.
 - Opening a device at a section from Health (Review settings) no longer jumps back to the top of the page on the next refresh.
+- The summary card's four counts can be reached and opened with the keyboard. In the sidebar a dialog keeps its scrolling to itself, number fields open the numeric keypad on a phone, and a dark phone no longer shows a white browser bar while the page loads.
 
 ### Added
 - **Measurement stuck check.** Flags a power, energy, current, voltage or temperature reading that used to change but has held one value for days (`stuck_measurement_days`, default 5) while the device keeps reporting, such as a smart plug whose power reporting has stopped and that shows 0 W even while switched on. Power only counts while the outlet is on, and only on a reading that showed load before, so idle and switched-off sockets stay quiet. The alert names the readings and how long they have been flat, and offers **Reconfigure**. It feeds the device's Needs attention sensor, notifications and events, and is on by default (`stuck_measurement_enabled`). What it learns is saved in `/data`. After an upgrade it reads up to 30 days of Home Assistant's long-term statistics for each reading, so a plug that is already stuck is caught without weeks of learning.
@@ -25,6 +26,7 @@
 - **Undo** after forgetting a device, or all removed devices: the message that confirms it brings them back with their history, notes and replacement links. The app holds a forgotten device for 10 minutes, or until it restarts.
 - A search box at the top of Settings. Type a word and only the settings that mention it stay; a word from a section's heading shows that whole section.
 - Two more actions for ticked devices: **Set area** moves them all to one Home Assistant area, and **Ignore problems** hides every open problem on them for 1, 7 or 30 days or for good. Both offer Undo.
+- A **Skip to content** button for keyboard users, the first Tab stop in the sidebar.
 
 ### Changed
 - **Home Assistant hears about a change within a second.** The integration used to ask the app every 15 seconds whether anything was new, so a device going offline could take that long to reach the sensors, Repairs and the dashboard cards. The app now holds one request open (`/api/wait`) and answers the moment something changes. Nothing is fetched while nothing changes: the full device list was downloaded every 2 minutes before, and is now downloaded on a change, or every 2 minutes only while readings are coming in. Needs both the app and the integration from this version; with an older app the integration keeps asking every 15 seconds as before.
