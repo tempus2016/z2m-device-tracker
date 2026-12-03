@@ -1216,7 +1216,7 @@
     removed: { get label() { return t("status.removed"); }, c: "var(--disabled)" },
     frozen: { get label() { return t("status.frozen"); }, c: "var(--disabled)" },
   };
-  const KIND_ICON = { community_avoid: "thumb-down-outline", offline: "wifi-off", silent: "wifi-off", late: "history", frozen: "thermometer", impossible_reading: "alert", weak_signal: "signal", signal_drop: "signal", lqi_stuck: "signal", battery_low: "battery-alert-variant-outline", battery_soon: "battery-alert-variant-outline", update: "chip", unidentified: "help-circle-outline", replacement: "link-variant",
+  const KIND_ICON = { community_avoid: "thumb-down-outline", offline: "wifi-off", silent: "wifi-off", late: "history", frozen: "thermometer", stuck_measurement: "meter-electric", impossible_reading: "alert", weak_signal: "signal", signal_drop: "signal", lqi_stuck: "signal", battery_low: "battery-alert-variant-outline", battery_soon: "battery-alert-variant-outline", update: "chip", unidentified: "help-circle-outline", replacement: "link-variant",
     flapping: "swap-horizontal", chatty: "signal", battery_drain: "battery-alert-variant-outline", binding_lost: "link-variant", single_point: "router-wireless", router_hopping: "swap-horizontal", coordinator_backup: "download", z2m_memory: "chip", signal_dip: "signal", group_member_offline: "lightbulb", slow_router: "router-wireless", maintenance_due: "calendar-clock", upgrade_worse: "update", slow_commands: "history", missed_commands: "gesture-tap-button", reporting_config: "tune", naming: "pencil", stale_retained: "content-copy", retained_command: "alert", availability_mismatch: "swap-horizontal", payload_changed: "pencil", warranty_ending: "calendar-clock" };
   const EVENT_ICON = (k) => {
     if (k.startsWith("interview")) return k.endsWith("successful") ? ["check", "var(--success)"] : ["alert-circle", "var(--error)"];
@@ -1366,6 +1366,8 @@
     late: (p) => { p.every = span(p.every); },
     late_learned: (p) => { p.every = span(p.every); p.longest = span(p.longest); },
     lqi_stuck: (p) => { p.seconds = span(p.seconds); },
+    stuck_measurement: (p) => { p.seconds = span(p.seconds); },
+    stuck_measurement_on: (p) => { p.seconds = span(p.seconds); },
     impossible_reading: (p) => { p.value = num1(p.value); p.lo = num1(p.lo); p.hi = num1(p.hi); p.unit = p.unit === "%" ? "%" : ` ${p.unit}`; },
     impossible_reading_no_range: (p) => { p.value = num1(p.value); p.unit = p.unit === "%" ? "%" : ` ${p.unit}`; },
     impossible_battery: (p) => { p.value = num1(p.value); },
@@ -1726,7 +1728,7 @@
     const d = state.byIeee.get(i.ieee);
     const out = [];
     if (i.kind === "battery_low" && d && isBattery(d)) out.push(`<button class="btn" data-act="battery-replaced" data-ieee="${esc(i.ieee)}">${th("battery.replaced")}</button>`);
-    if (i.kind === "frozen" || i.kind === "silent" || i.kind === "late") out.push(`<button class="btn" data-act="reconfigure" data-ieee="${esc(i.ieee)}">${th("common.reconfigure")}</button>`);
+    if (i.kind === "frozen" || i.kind === "stuck_measurement" || i.kind === "silent" || i.kind === "late") out.push(`<button class="btn" data-act="reconfigure" data-ieee="${esc(i.ieee)}">${th("common.reconfigure")}</button>`);
     if (i.kind === "late" && i.msg === "late_learned") out.push(`<button class="btn" data-act="rhythm-normal" data-ieee="${esc(i.ieee)}">${th("rhythm.normal")}</button>`);
     if (i.kind === "binding_lost") {
       out.push(restoreBindingsBtn(i.ieee, d?.lost_bindings || []));
@@ -3642,6 +3644,8 @@
         ${num("critical_offline_minutes", t("settings.critical_offline_for"), th("settings.critical_offline_for_desc"), 0, 1440, th("settings.unit_min"))}
         ${num("alert_repeat_hours", t("settings.alert_repeat"), th("settings.alert_repeat_desc"), 0, 168, th("settings.unit_h"))}
         ${num("frozen_alert_hours", t("settings.frozen_for"), th("settings.frozen_for_desc"), 1, 720, th("settings.unit_h"))}
+        ${sw("stuck_measurement_enabled", s.stuck_measurement_enabled !== false, t("settings.stuck_check"), th("settings.stuck_check_desc"))}
+        ${num("stuck_measurement_days", t("settings.stuck_for"), th("settings.stuck_for_desc"), 1, 60, th("settings.unit_days"))}
         ${num("battery_alert_percent", t("settings.battery_at"), th("settings.battery_at_desc"), 0, 100, "%")}
         ${num("chatty_per_hour", t("settings.chatty_above"), th("settings.chatty_above_desc"), 60, 36000, th("settings.unit_per_h"))}
         <div class="set-row"><div class="text"><div class="t1">${th("report.title")}</div><div class="t2">${th("bulk.desc", { n: state.data ? state.data.devices.filter((d) => customEvery(d) && d.status !== "removed").length : 0 })}</div></div><div class="ctl"><button class="btn" data-act="bulk-open" ${state.data ? "" : "disabled"}>${th("bulk.open")}</button></div></div>

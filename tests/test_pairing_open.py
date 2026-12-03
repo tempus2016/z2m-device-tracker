@@ -185,21 +185,22 @@ def test_pairing_open_notifies_by_default():
 
 
 def test_new_notify_kind_is_offered_once():
+    new = ["late", "pairing_open", "stuck_measurement"]
     checks, offered, added = health.offer_new_kinds(["offline"], [])
-    assert checks == ["late", "offline", "pairing_open"]
-    assert offered == ["late", "pairing_open"]
-    assert added == ["late", "pairing_open"]
+    assert checks == ["late", "offline", "pairing_open", "stuck_measurement"]
+    assert offered == new
+    assert added == new
     # Turned off afterwards in Settings: stays off.
-    assert health.offer_new_kinds(["offline"], offered) == (["offline"], ["late", "pairing_open"], [])
-    # An install that was already offered "late" gets only the new one.
+    assert health.offer_new_kinds(["offline"], offered) == (["offline"], new, [])
+    # An install that was already offered "late" gets only the newer ones.
     assert health.offer_new_kinds(["offline"], ["late"]) == (
-        ["offline", "pairing_open"],
-        ["late", "pairing_open"],
-        ["pairing_open"],
+        ["offline", "pairing_open", "stuck_measurement"],
+        new,
+        ["pairing_open", "stuck_measurement"],
     )
-    # Fresh install already has both.
-    assert health.offer_new_kinds(["late", "offline", "pairing_open"], []) == (
-        ["late", "offline", "pairing_open"],
-        ["late", "pairing_open"],
+    # Fresh install already has them all.
+    assert health.offer_new_kinds(["late", "offline", "pairing_open", "stuck_measurement"], []) == (
+        ["late", "offline", "pairing_open", "stuck_measurement"],
+        new,
         [],
     )

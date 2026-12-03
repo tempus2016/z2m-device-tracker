@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Measurement stuck check.** Flags a power, energy, current, voltage or temperature reading that used to change but has held one value for days (`stuck_measurement_days`, default 5) while the device keeps reporting, such as a smart plug whose power reporting has stopped and that shows 0 W even while switched on. Power only counts while the outlet is on, and only on a reading that showed load before, so idle and switched-off sockets stay quiet. The alert names the readings and how long they have been flat, and offers **Reconfigure**. It feeds the device's Needs attention sensor, notifications and events, and is on by default (`stuck_measurement_enabled`). What it learns is saved in `/data`. After an upgrade it reads up to 30 days of Home Assistant's long-term statistics for each reading, so a plug that is already stuck is caught without weeks of learning.
+
 ## 2.7.1
 
 A security release. Nothing changes in how the app looks or works, but it is stricter about what it accepts from the broker, what it writes to disk and what it sends on. The guide has also moved to its own website.

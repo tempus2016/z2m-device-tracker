@@ -27,6 +27,8 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `critical_offline_minutes` | `5` | The same for devices marked **Critical device** on their Info tab. |
 | `alert_repeat_hours` | `24` | After a low battery, weak signal or signal drop alert has cleared, how long before the same alert may be sent again for that device. `0` sends it every time. See [When a device alerts](#when-a-device-alerts). |
 | `frozen_alert_hours` | `24` | How long a sensor reading must stay the same before it counts as frozen. A device can have its own value (Health tab, **Limits for this device**). |
+| `stuck_measurement_enabled` | `true` | Run the **Measurement stuck** check. See [Stuck measurements](#stuck-measurements). |
+| `stuck_measurement_days` | `5` | How many days (1 to 60) a power, energy, current, voltage or temperature reading that used to change must hold one value before it counts as stuck. |
 | `battery_alert_percent` | `15` | Battery level for a low battery alert. A device can have its own value (Health tab, **Limits for this device**). |
 | `networkmap_hour` | `3` | Hour of the nightly routing scan, or `-1` to turn it off. |
 | `networkmap_timeout_minutes` | `60` | How long to wait for Zigbee2MQTT to finish a routing scan (5 to 240). A scan of a network with 100 devices can take over 20 minutes. The scan counts as running until it answers or this limit passes, so no second scan starts and the nightly router ping waits for it. An answer that comes after the limit is still saved. |
@@ -212,7 +214,20 @@ With `learn_rhythm: false` learned limits stop flagging anything. Gaps keep bein
 
 `offline_alert_minutes` counts from the moment Zigbee2MQTT marks the device offline, not from its last message. So with the defaults, a mains device alerts about 70 minutes after it goes quiet (10 + 60), and a battery device about 26 hours later (25 h + 60 min). Each device's **Health** tab shows its own steps under **When this device alerts**, from Zigbee2MQTT's availability settings: its own timeout or the mains/battery default, the offline delay, and Expected reporting if set. If Zigbee2MQTT availability is off for the device, only **Not heard from** applies, after 2 days.
 
-A low battery, weak signal or signal drop alert that has cleared is not sent again for the same device for 24 hours (`alert_repeat_hours`, **Settings → Thresholds → Hold repeated alerts**; 0 turns this off). A reading that hovers at its limit (15 %, 16 %, 15 %) would otherwise alert each time it crosses. The issue still shows on Health the whole time. Offline alerts are not held back.
+A low battery, weak signal, signal drop or stuck measurement alert that has cleared is not sent again for the same device for 24 hours (`alert_repeat_hours`, **Settings → Thresholds → Hold repeated alerts**; 0 turns this off). A reading that hovers at its limit (15 %, 16 %, 15 %) would otherwise alert each time it crosses. The issue still shows on Health the whole time. Offline alerts are not held back.
+
+## Stuck measurements
+
+A plug can lose its power reporting (Zigbee2MQTT then repeats the last value it has, usually 0 W, with every other message) while it still switches and shows good link quality. **Measurement stuck** catches that: a reading that used to change has held exactly one value for `stuck_measurement_days` (default 5) while the device keeps reporting. It's on and notifies by default. The fix to try first is **Reconfigure** (on the issue, or the device's menu), which sets up the device's reporting again.
+
+- **Readings watched**: `power`, `energy`, `current` and `voltage` (also per outlet or phase, such as `power_left` or `voltage_l2`), `temperature` and `local_temperature`. Not battery, link quality, setpoints or other settings. A temperature the **Frozen reading** check already flags isn't named twice.
+- **It must have changed before.** A reading counts only after it has changed 20 times, including a non-zero value, over at least a day. A socket that has read 0 W since it was paired never alerts, and neither does a single zero.
+- **Power needs the outlet on.** A socket that is switched off reads 0 W for good reason, so `power`, `energy` and `current` on a device with an on/off state (`state`, or `state_left` for `power_left`) only count as stuck when the outlet was on for an hour in total, or switched on twice, during the flat stretch, and the reading showed load while on before. Voltage and temperature change on their own and need no switch.
+- **The device must still be talking**: at least 20 reports in the flat stretch and one in the last day. A device that has gone quiet is a job for the offline and stopped reporting checks.
+- **Learning survives restarts**: it's saved with the history in `/data`.
+- **After an upgrade** the check has nothing to judge until it has learned, so there's no burst of alerts. With Home Assistant's recorder keeping long-term statistics for the reading's entity (any sensor with a state class), the app reads its last 30 days of daily statistics once per reading instead. If they show it changing on at least 3 days and then holding the current value, the flat stretch counts from the first of those flat days, so a reading that stopped before the upgrade can alert on day one (once per device). The switched-on part still has to happen after the upgrade.
+
+Like a low battery alert, a stuck measurement alert that has cleared is held for `alert_repeat_hours` before it can be sent again.
 
 ## Pairing left open
 

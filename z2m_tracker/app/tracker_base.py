@@ -31,7 +31,7 @@ MAX_FORGOTTEN = 1000  # forgotten IEEEs kept so a history import skips them
 EVENTS_PER_KIND = 50
 # Checks that compare a reading with a limit: once one has cleared, the same alert stays quiet for
 # alert_repeat_hours (plan_alerts).
-THRESHOLD_KINDS = frozenset({"battery_low", "weak_signal", "signal_drop"})
+THRESHOLD_KINDS = frozenset({"battery_low", "weak_signal", "signal_drop", "stuck_measurement"})
 # Changes that only move on what a device last said (last seen, readings, report counts) are written
 # at most this often; everything else is written at the next save. The whole file is rewritten each
 # time, so on a network where something reports every few seconds this is what spares the SD card.
@@ -644,6 +644,7 @@ def _new_record(ieee: str, instance: str | None) -> dict[str, Any]:
 # Zigbee2MQTT-only check runs on what the other stack left behind. History (names, outages, metrics) stays.
 Z2M_ONLY_FIELDS = (
     "features",
+    "stuck_watch",
     "software_build_id",
     "date_code",
     "supported",

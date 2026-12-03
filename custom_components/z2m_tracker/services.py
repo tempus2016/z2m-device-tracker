@@ -32,6 +32,7 @@ DEVICE_CHECKS = [
     "silent",
     "late",
     "frozen",
+    "stuck_measurement",
     "impossible_reading",
     "battery_low",
     "battery_soon",

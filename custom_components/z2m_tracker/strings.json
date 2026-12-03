@@ -284,6 +284,7 @@
         "silent": "Not heard from",
         "late": "Stopped reporting",
         "frozen": "Frozen reading",
+        "stuck_measurement": "Measurement stuck",
         "impossible_reading": "Impossible reading",
         "battery_low": "Low battery",
         "battery_soon": "Battery running down",

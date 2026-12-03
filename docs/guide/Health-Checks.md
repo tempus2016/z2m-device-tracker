@@ -41,6 +41,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `silent` | Not heard from | Warning | It has sent nothing for 2 days, and Zigbee2MQTT doesn't track its availability. |
 | `late` | Stopped reporting | Warning | It has sent nothing for longer than its reporting profile or [learned rhythm](Devices-and-History.md#learned-rhythm) allows, even while it still shows online. See [Expected reporting](Devices-and-History.md#expected-reporting). |
 | `frozen` | Frozen reading | Warning | A temperature, humidity, pressure, CO₂, VOC, PM2.5 or soil moisture reading has stayed the same for `frozen_alert_hours` (default 24) across at least 20 reports. A device can have its own limit. |
+| `stuck_measurement` | Measurement stuck | Warning | A power, energy, current, voltage or temperature reading that used to change has held one value for `stuck_measurement_days` (default 5) while the device keeps reporting. Power, energy and current on a switchable device count only while switched on, and only if they showed load while on before. Try **Reconfigure** first. See [Measurement stuck](#measurement-stuck). |
 | `impossible_reading` | Impossible readings | Warning | A temperature outside `impossible_temp_min` to `impossible_temp_max`, humidity or battery outside 0 to 100 %, or humidity stuck at exactly 0 or 100 % for longer than `humidity_stuck_hours`. |
 | `battery_low` | Low battery | Warning | Its battery is at or below `battery_alert_percent` (default 15), or it reports low battery. A device can have its own limit. |
 | `battery_soon` | Battery running down | Info | Its battery is expected to reach 10 % within 45 days. See [Batteries](Batteries.md). |
@@ -129,6 +130,19 @@ The check is skipped while that device's network is offline, so a network outage
 ### Frozen reading
 
 The device is still talking but one reading has stopped changing. That usually means its reporting setup was lost. Choose **Reconfigure** on the problem. For a battery device, wake it first (press its button) so it hears the request. Reconfiguring resets the report count, so the warning clears and the check starts again.
+
+### Measurement stuck
+
+A reading that used to move, such as a plug's power, has held one value (usually 0) for days while the device still switches and reports. The device has most likely lost its reporting setup, or its meter has failed. Choose **Reconfigure** on the problem: it sets the reporting up again, and the problem clears as soon as the reading moves. If it stays stuck after a Reconfigure, check the device on its Zigbee2MQTT page (Reporting tab), or re-pair it.
+
+What counts:
+
+- Power, energy, current, voltage (also per outlet or phase, such as `power_left`) and temperature or `local_temperature`.
+- Only readings that have changed before, at least 20 times with a non-zero value, over a day or more. A socket that has never drawn power doesn't alert.
+- Power, energy and current on a switchable device only while it's switched on (an hour in total, or switched on twice, during the flat stretch), and only if they showed load while on before. A socket that is off reads 0 W for good reason.
+- The device must have reported at least 20 times in the flat stretch, and in the last day.
+
+After an upgrade, the app reads up to 30 days of Home Assistant's long-term statistics for each reading, so a reading that stopped before the upgrade can be caught on day one. Without statistics it learns from scratch, so nothing alerts in the first days. `stuck_measurement_days` (default 5) and `stuck_measurement_enabled` are on the [Configuration](Configuration.md#thresholds) page.
 
 ### Impossible readings
 

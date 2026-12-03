@@ -102,8 +102,10 @@ With `learn_rhythm` off, learned limits stop flagging anything. Gaps keep being 
 | --- | --- | --- | --- | --- |
 | `offline_alert_minutes` | `60` | 0–10080 | Offline alert delay | Extra wait after Zigbee2MQTT (or ZHA) marks a device offline, before it's flagged. Zigbee2MQTT only marks it offline after its own timeout (10 min for mains devices, 25 h for battery devices by default), so with `60` a mains device alerts about 70 min after its last message. |
 | `critical_offline_minutes` | `5` | 0–1440 | Critical device offline for | The same, for devices marked **Critical device**. |
-| `alert_repeat_hours` | `24` | 0–168 | Hold repeated alerts for | After a low battery, weak signal or signal drop alert has cleared, how long before the same alert may be sent again for that device. `0` sends it every time. Offline alerts are never held back. |
+| `alert_repeat_hours` | `24` | 0–168 | Hold repeated alerts for | After a low battery, weak signal, signal drop or stuck measurement alert has cleared, how long before the same alert may be sent again for that device. `0` sends it every time. Offline alerts are never held back. |
 | `frozen_alert_hours` | `24` | 0–720 | Reading unchanged for | How long a reading can stay identical, while the device keeps reporting, before it counts as frozen. `0` turns the check off. |
+| `stuck_measurement_enabled` | `true` | | Check for stuck measurements | Runs the [Measurement stuck](Health-Checks.md#measurement-stuck) check. |
+| `stuck_measurement_days` | `5` | 1–60 | Measurement stuck for | How many days a power, energy, current, voltage or temperature reading that used to change must hold one value before it's flagged. |
 | `battery_alert_percent` | `15` | 0–100 | Low battery at | Battery level at or below which a device is flagged. |
 | `chatty_per_hour` | `1200` | 60–36000 | Chatty above | Messages an hour, averaged over 6 hours, above which a device is flagged as chatty. |
 

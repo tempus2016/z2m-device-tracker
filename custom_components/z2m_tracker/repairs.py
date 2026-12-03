@@ -25,7 +25,7 @@ def menu_for(kind: str) -> list[str]:
         options = ["restore_binding", "bindings_removed"]
     elif kind in BATTERY_KINDS:
         options = ["battery_replaced"]
-    elif kind == "frozen":
+    elif kind in ("frozen", "stuck_measurement"):
         options = ["reconfigure"]
     elif kind == "update":
         options = ["install_update"]

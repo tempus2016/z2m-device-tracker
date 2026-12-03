@@ -53,6 +53,7 @@ from ota import OtaManager, parse_window
 from reporting import clean_fix as clean_reporting_fix
 from retained import OLD_NAME, RetainedStore
 from retained import collect as collect_retained
+from stuck import SEED_DAYS as STUCK_SEED_DAYS
 from tracker import Tracker
 from tracker_base import IEEE_RE, base_topic_list, shopping_text
 from tracker_base import _display_name as tracker_display_name
@@ -96,6 +97,8 @@ SAVE_INTERVAL = 30
 METRICS_SAVE_INTERVAL = 900
 HEALTH_INTERVAL = 60
 HA_REFRESH_INTERVAL = 6 * 3600
+# Newly watched readings are checked against HA's long-term statistics this often, over this many days.
+STUCK_SEED_INTERVAL = 600
 # Wait this long after a registry change before re-reading, so a burst of changes
 # (a new device brings a dozen entities) costs one refresh.
 HA_CHANGE_DELAY = 5
@@ -124,6 +127,8 @@ DEFAULT_OPTIONS = {
     "critical_offline_minutes": 5,
     "alert_repeat_hours": 24,
     "frozen_alert_hours": 24,
+    "stuck_measurement_enabled": True,
+    "stuck_measurement_days": 5,
     "battery_alert_percent": 15,
     "networkmap_hour": 3,
     "networkmap_timeout_minutes": 60,
@@ -237,6 +242,8 @@ SETTINGS = {
     "critical_offline_minutes": _int(0, 1440),
     "alert_repeat_hours": _int(0, 168),
     "frozen_alert_hours": _int(0, 720),
+    "stuck_measurement_enabled": _bool,
+    "stuck_measurement_days": _int(1, 60),
     "battery_alert_percent": _int(0, 100),
     "networkmap_hour": _int(-1, 23),
     "networkmap_timeout_minutes": _int(5, 240),
@@ -1606,6 +1613,8 @@ def apply_settings(changes: dict) -> dict:
         "offline_alert_minutes",
         "critical_offline_minutes",
         "frozen_alert_hours",
+        "stuck_measurement_enabled",
+        "stuck_measurement_days",
         "battery_alert_percent",
         "chatty_per_hour",
         "naming_pattern",
@@ -1680,6 +1689,25 @@ def refresh_entity_usage(entity_ids: list[str]) -> None:
     tracker.set_entity_usage(found, entity_ids)
 
 
+stuck_seed_lock = threading.Lock()
+
+
+def seed_stuck_history(wanted: dict[str, tuple[str, str]]) -> None:
+    """Read HA's long-term statistics for newly watched readings, so the stuck measurement check knows
+    which ones used to change (and since when one has been flat) without weeks of learning first."""
+    if not stuck_seed_lock.acquire(blocking=False):
+        return
+    try:
+        stats = home_assistant.daily_statistics(list(wanted), STUCK_SEED_DAYS)
+    except Exception as err:  # noqa: BLE001 - tried again on the next round
+        _LOGGER.warning("Reading long-term statistics for %d entities from Home Assistant failed: %s", len(wanted), err)
+        return
+    finally:
+        stuck_seed_lock.release()
+    tracker.apply_stuck_seed(wanted, stats)
+    _LOGGER.info("Read long-term statistics for %d readings (%d had some)", len(wanted), len(stats))
+
+
 community_lock = threading.Lock()
 
 
@@ -1701,7 +1729,7 @@ def fetch_community() -> None:
 
 def scheduler() -> None:
     global ha_changed_at, retained_next
-    last_save = last_metrics = last_ha = last_health = 0.0
+    last_save = last_metrics = last_ha = last_health = last_stuck_seed = 0.0
     leftovers_due = False
     name_change = last_name_change()
     last_scan_day = last_ping_day = None
@@ -1767,6 +1795,18 @@ def scheduler() -> None:
                 if wanted:
                     threading.Thread(
                         target=refresh_entity_usage, args=(wanted,), name="ha-entity-usage", daemon=True
+                    ).start()
+            if (
+                options.get("stuck_measurement_enabled", True)
+                and home_assistant.available
+                and now - last_stuck_seed >= STUCK_SEED_INTERVAL
+                and not stuck_seed_lock.locked()
+            ):
+                last_stuck_seed = now
+                wanted = tracker.stuck_seed_wanted()
+                if wanted:
+                    threading.Thread(
+                        target=seed_stuck_history, args=(wanted,), name="ha-statistics", daemon=True
                     ).start()
             tracker.metrics.decay_rhythm()
             hour = int(options.get("networkmap_hour", -1))

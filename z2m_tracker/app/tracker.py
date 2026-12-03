@@ -70,6 +70,9 @@ from reporting_profiles import effective as effective_profile
 from retained import counts as retained_counts
 from retained import stale_entries
 from storage import check_group, clean_groups, is_stored
+from stuck import observe as observe_stuck
+from stuck import seed as seed_stuck
+from stuck import unseeded as stuck_unseeded
 from tracker_actions import ActionsMixin
 from tracker_alerts import AlertsMixin
 from tracker_base import (
@@ -1405,6 +1408,13 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             if not isinstance(sent_state, dict):
                 sent_state = record["reporting_sent"] = {}
             note_reporting_sent(sent_state, parsed, time.time())
+            # Stuck measurements: Zigbee2MQTT republishes every cached reading with each message.
+            # A retained state replayed on connect isn't a new report.
+            if not retained:
+                watch = record.get("stuck_watch")
+                if not isinstance(watch, dict):
+                    watch = record["stuck_watch"] = {}
+                observe_stuck(watch, parsed, time.time())
             if added or removed:
                 self._payload_changed(base_topic, record, name, added, removed, now)
                 structural = True
@@ -1540,6 +1550,33 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                     continue
                 wanted.extend(v for v in (change.get("entities") or {}).values() if isinstance(v, str))
             return [e for e in dict.fromkeys(wanted) if now - self._entity_usage_at.get(e, 0) >= max_age][:USAGE_LIMIT]
+
+    def stuck_seed_wanted(self, limit: int = USAGE_LIMIT) -> dict[str, tuple[str, str]]:
+        """Entity id -> (ieee, key) for watched readings not yet checked against HA's long-term statistics."""
+        wanted: dict[str, tuple[str, str]] = {}
+        with self.lock:
+            for ieee, record in self.data["devices"].items():
+                if record.get("status") != STATUS_ACTIVE:
+                    continue
+                known = self.ha_entities.get(ieee) or {}
+                for key in stuck_unseeded(record.get("stuck_watch")):
+                    entity_id = known.get(f"{key}_{record['instance']}")
+                    if entity_id:
+                        wanted[entity_id] = (ieee, key)
+                        if len(wanted) >= limit:
+                            return wanted
+        return wanted
+
+    def apply_stuck_seed(self, wanted: dict[str, tuple[str, str]], stats: dict[str, list[dict]]) -> None:
+        """Learn from HA's daily statistics (see stuck.seed). An entity with no statistics is marked
+        checked too, so it isn't asked again."""
+        with self.lock:
+            for entity_id, (ieee, key) in wanted.items():
+                watch = (self.data["devices"].get(ieee) or {}).get("stuck_watch")
+                entry = watch.get(key) if isinstance(watch, dict) else None
+                if isinstance(entry, dict):
+                    seed_stuck(entry, stats.get(entity_id) or [])
+            self._changed(structural=True)
 
     def set_entity_usage(self, found: dict[str, dict], asked: list[str]) -> None:
         """Store what uses each asked entity. One missing from found (a failed lookup) keeps what was
@@ -2668,6 +2705,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         # The learning counts only matter to the tracker.
         item.pop("payload_keys", None)
         item.pop("reporting_sent", None)
+        item.pop("stuck_watch", None)
         item["metrics"] = self.metrics.summary(ieee, now)
         item["uptime_30d"] = uptime(record, now)
         item["oui_vendor"] = self._oui_vendor(ieee)

@@ -11,6 +11,7 @@ import re
 import threading
 import urllib.error
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
 from matter import device_key as matter_key
@@ -483,6 +484,23 @@ class HomeAssistant:
             [{"type": "config/device_registry/list"}, {"type": "config/entity_registry/list"}]
         )
         return z2m_entity_ids(devices or [], entities or [], ieee, base_topic)
+
+    def daily_statistics(self, statistic_ids: list[str], days: int) -> dict[str, list[dict]]:
+        """Daily rows (min, max, mean, state) from the recorder's long-term statistics, oldest first.
+        Entities the recorder keeps no statistics for are missing from the result."""
+        start = datetime.now(timezone.utc) - timedelta(days=days)
+        result = self._ws_call(
+            [
+                {
+                    "type": "recorder/statistics_during_period",
+                    "start_time": start.isoformat(),
+                    "statistic_ids": statistic_ids,
+                    "period": "day",
+                    "types": ["min", "max", "mean", "state"],
+                }
+            ]
+        )[0]
+        return result if isinstance(result, dict) else {}
 
     def set_entity_id(self, entity_id: str, new_entity_id: str) -> None:
         """Change an entity's ID. HA refuses when another entity already has new_entity_id."""

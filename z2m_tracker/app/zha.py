@@ -50,6 +50,7 @@ ZHA_UNUSED_CHECKS = frozenset(
     {
         "silent",
         "frozen",
+        "stuck_measurement",
         "impossible_reading",
         "unidentified",
         "update",

@@ -149,6 +149,12 @@ configuration:
   humidity_stuck_hours:
     name: Humidity stuck delay (hours)
     description: How long humidity must stay at exactly 0 or 100% before it counts as stuck.
+  stuck_measurement_enabled:
+    name: Check for stuck measurements
+    description: Flag power, energy, current, voltage or temperature that used to change but has read the same value for days while the device keeps reporting.
+  stuck_measurement_days:
+    name: Stuck measurement delay (days)
+    description: How many days such a reading must hold one value before it counts as stuck.
   mqtt_host:
     name: MQTT broker address
     description: Your MQTT broker, if it isn't the Mosquitto broker app. Empty uses the broker Home Assistant offers.

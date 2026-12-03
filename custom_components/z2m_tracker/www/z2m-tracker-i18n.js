@@ -123,6 +123,8 @@
     late: (p) => { p.every = span(p.every); },
     late_learned: (p) => { p.every = span(p.every); p.longest = span(p.longest); },
     lqi_stuck: (p) => { p.seconds = span(p.seconds); },
+    stuck_measurement: (p) => { p.seconds = span(p.seconds); },
+    stuck_measurement_on: (p) => { p.seconds = span(p.seconds); },
     impossible_reading: (p) => { p.value = num1(p.value); p.lo = num1(p.lo); p.hi = num1(p.hi); p.unit = unit(p.unit); },
     impossible_reading_no_range: (p) => { p.value = num1(p.value); p.unit = unit(p.unit); },
     impossible_battery: (p) => { p.value = num1(p.value); },

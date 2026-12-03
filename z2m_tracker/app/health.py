@@ -15,6 +15,8 @@ from reporting import findings as reporting_findings
 from reporting import sending as reporting_sending
 from reporting import summary_text as reporting_summary
 from storage import is_stored
+from stuck import DEFAULT_DAYS as STUCK_DEFAULT_DAYS
+from stuck import stuck as stuck_readings
 
 WARNING = "warning"
 INFO = "info"
@@ -31,10 +33,11 @@ ALERT_KINDS = {
     "unidentified",
     "network_offline",
     "pairing_open",
+    "stuck_measurement",
 }
 # Checks added to notify_checks after release. Existing installs get each one switched on once at
 # upgrade (their saved list predates it); removing it in Settings afterwards sticks.
-NEW_NOTIFY_KINDS = ("late", "pairing_open")
+NEW_NOTIFY_KINDS = ("late", "pairing_open", "stuck_measurement")
 
 FLAP_OUTAGES = 4
 FLAP_LEAVES = 2
@@ -78,6 +81,13 @@ CHECKS = [
         "frozen",
         "Frozen reading",
         "Temperature, humidity, pressure or air quality hasn't changed while the device keeps reporting.",
+        False,
+    ),
+    (
+        "stuck_measurement",
+        "Measurement stuck",
+        "Power, energy, current, voltage or temperature that used to change has read the same value for days "
+        "while the device keeps reporting. Power only counts while the outlet is switched on.",
         False,
     ),
     (
@@ -284,6 +294,7 @@ KIND_LABELS = {
     "silent": "Not heard from",
     "late": "Stopped reporting",
     "frozen": "Frozen reading",
+    "stuck_measurement": "Measurement stuck",
     "impossible_reading": "Impossible reading",
     "weak_signal": "Weak signal",
     "signal_drop": "Signal dropping",
@@ -717,6 +728,46 @@ def availability_mismatch(record: dict, summary: dict, options: dict, now: float
     return {"msg": f"availability_mismatch_{why}", "params": params}
 
 
+def _value_text(value: Any) -> str:
+    return f"{value:g}" if _finite(value) else str(value)
+
+
+def stuck_measurement_issue(record: dict, options: dict, now: float, skip: str | None = None) -> dict | None:
+    """The stuck measurement issue's detail and i18n params, or None (see stuck.py)."""
+    if not options.get("stuck_measurement_enabled", True):
+        return None
+    days = int(options.get("stuck_measurement_days", STUCK_DEFAULT_DAYS))
+    # A reading the frozen check already flags isn't named twice.
+    found = [item for item in stuck_readings(record.get("stuck_watch") or {}, now, days) if item["key"] != skip]
+    if not found:
+        return None
+    first = found[0]
+    if all(item["value"] == first["value"] for item in found):
+        names = ", ".join(item["key"].replace("_", " ") for item in found)
+    else:
+        # Different values: each reading carries its own, the sentence names the longest one's.
+        names = ", ".join(f"{item['key'].replace('_', ' ')} ({_value_text(item['value'])})" for item in found)
+    value = _value_text(first["value"])
+    seconds = first["seconds"]
+    if any(item["switched_on"] for item in found):
+        detail = (
+            f"{names} stuck at {value} for {_span(seconds)}, including while switched on, though the device keeps "
+            "reporting and it used to change. Reconfigure the device in Zigbee2MQTT first: it sets up the reporting again."
+        )
+        msg = "stuck_measurement_on"
+    else:
+        detail = (
+            f"{names} stuck at {value} for {_span(seconds)}, though the device keeps reporting and it used to change. "
+            "Reconfigure the device in Zigbee2MQTT first: it sets up the reporting again."
+        )
+        msg = "stuck_measurement"
+    return {
+        "detail": detail,
+        "msg": msg,
+        "params": {"keys": names, "value": value, "seconds": seconds, "readings": [item["key"] for item in found]},
+    }
+
+
 def mutes_of(record: dict) -> dict[str, str | None]:
     """Muted kinds as {kind: until_iso or None (forever)}; older records stored a plain list."""
     muted = record.get("muted") or {}
@@ -843,6 +894,7 @@ def device_issues(
             "unidentified",
         )
 
+    frozen_key = None
     frozen_hours = max(0, limit_of(record, options, "frozen_hours"))
     if frozen_hours:
         for key, reading in (record.get("readings") or {}).items():
@@ -859,7 +911,20 @@ def device_issues(
                     seconds=int(age),
                     n=reading["reports"],
                 )
+                if "frozen" not in muted:
+                    frozen_key = key
                 break
+
+    stuck_issue = stuck_measurement_issue(record, options, now, frozen_key)
+    if stuck_issue:
+        add(
+            "stuck_measurement",
+            WARNING,
+            "Measurement stuck",
+            stuck_issue["detail"],
+            stuck_issue["msg"],
+            **stuck_issue["params"],
+        )
 
     odd = odd_reading_issue(record, options, now)
     if odd:
