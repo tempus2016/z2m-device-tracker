@@ -20,6 +20,7 @@ from typing import Any
 
 import expected_outage
 import firmware_notes
+import sources
 from backup_history import BackupHistory
 from community import build_report, community_issues, issue_url, model_key, record_model, report_text
 from costs import clean_battery_prices
@@ -1848,15 +1849,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             bridge = (self.data.get("bridges") or {}).get(bt) or {}
             zha = _stack_of(bt) == "zha"
             matter = _stack_of(bt) == "matter"
-            label = (
-                "Matter"
-                if matter
-                else "ZHA"
-                if zha
-                else "Main"
-                if bt == "zigbee2mqtt"
-                else bt.replace("zigbee2mqtt_", "").replace("_", " ").capitalize()
-            )
+            label = sources.label(bt)
             if bridge.get("state") == "offline" and "network_offline" not in disabled:
                 try:
                     age = now - datetime.fromisoformat(bridge["since"]).timestamp()
@@ -3280,9 +3273,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 bridge["outages"][-1]["end"] = now
             bridge["restarts"].append(now)
             del bridge["restarts"][: max(0, len(bridge["restarts"]) - 100)]
-            running = {"zha": "ZHA is running again", "matter": "Matter is running again"}.get(
-                _stack_of(base_topic), "Zigbee2MQTT is running again"
-            )
+            running = f"{sources.REGISTRY[_stack_of(base_topic)].label} is running again"
             self._add_event(now, base_topic, "network", "Network", "network online", running)
         self._changed(structural=True)
 

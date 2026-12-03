@@ -16,6 +16,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from map_gate import MapGate
+from sources import ZHA_UNUSED_CHECKS  # noqa: F401  (re-exported: tests and callers import it from here)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -41,36 +42,6 @@ ZHA_BLOCKED_PATHS = frozenset(
         "/api/retained/scan",
         "/api/retained_command/clear",
         "/api/import",
-    }
-)
-
-# Checks that need what only Zigbee2MQTT provides (readings, firmware, bindings, commands, its own
-# settings and health, the broker). With ZHA they can never fire, so Settings doesn't list them.
-ZHA_UNUSED_CHECKS = frozenset(
-    {
-        "silent",
-        "frozen",
-        "impossible_reading",
-        "unidentified",
-        "update",
-        "restart_required",
-        "pairing_open",
-        "chatty",
-        "binding_lost",
-        "slow_router",
-        "slow_commands",
-        "missed_commands",
-        "coordinator_backup",
-        "z2m_memory",
-        "upgrade_worse",
-        "group_member_offline",
-        "reporting_config",
-        "payload_changed",
-        "firmware_note",
-        "stale_retained",
-        "retained_command",
-        "availability_mismatch",
-        "interview_failed",
     }
 )
 

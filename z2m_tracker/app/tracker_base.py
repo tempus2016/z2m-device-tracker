@@ -13,6 +13,7 @@ from datetime import date, datetime, timedelta, timezone
 from datetime import date as date_cls
 from typing import Any
 
+import sources
 from health import (
     mutes_of,
 )
@@ -664,13 +665,13 @@ Z2M_ONLY_FIELDS = (
 
 def _list_label(instance: Any) -> str:
     """Short name of the stack whose device list a network comes from, for event text."""
-    return {"zha": "ZHA", "matter": "Matter"}.get(_stack_of(instance), "Z2M")
+    return sources.list_label(instance)
 
 
 def _stack_of(instance: Any) -> str:
-    """Where a network is read from: "zha" and "matter" through Home Assistant, every base topic is
-    Zigbee2MQTT ("z2m")."""
-    return instance if instance in ("zha", "matter") else "z2m"
+    """Where a network is read from: its registry key when read through Home Assistant, every base
+    topic is Zigbee2MQTT ("z2m")."""
+    return sources.stack_of(instance)
 
 
 # Command values a reply has to echo before it counts as the answer; other keys only need to appear.

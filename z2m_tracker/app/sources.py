@@ -1,0 +1,100 @@
+"""Every network Shepherd can read, described once: its name, protocol, whether it comes through Home
+Assistant and which health checks can never fire for it.
+
+A network's instance is its Zigbee2MQTT base topic, or the registry key for a source read through Home
+Assistant ("zha", "matter"). Every base topic is the "z2m" source."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+# Checks that need what only Zigbee2MQTT provides (readings, firmware, bindings, commands, its own
+# settings and health, the broker). With ZHA they can never fire, so Settings doesn't list them.
+ZHA_UNUSED_CHECKS = frozenset(
+    {
+        "silent",
+        "frozen",
+        "impossible_reading",
+        "unidentified",
+        "update",
+        "restart_required",
+        "pairing_open",
+        "chatty",
+        "binding_lost",
+        "slow_router",
+        "slow_commands",
+        "missed_commands",
+        "coordinator_backup",
+        "z2m_memory",
+        "upgrade_worse",
+        "group_member_offline",
+        "reporting_config",
+        "payload_changed",
+        "firmware_note",
+        "stale_retained",
+        "retained_command",
+        "availability_mismatch",
+        "interview_failed",
+    }
+)
+
+
+@dataclass(frozen=True)
+class Source:
+    key: str
+    label: str
+    protocol: str  # "zigbee", "matter", "wifi" or "bluetooth"
+    via_ha: bool
+    unused_checks: frozenset[str]
+
+
+REGISTRY: dict[str, Source] = {
+    "z2m": Source("z2m", "Zigbee2MQTT", "zigbee", False, frozenset()),
+    "zha": Source("zha", "ZHA", "zigbee", True, ZHA_UNUSED_CHECKS),
+    # Matter is read through Home Assistant like ZHA, so the Zigbee2MQTT-only checks can't fire either.
+    "matter": Source("matter", "Matter", "matter", True, ZHA_UNUSED_CHECKS),
+}
+
+# The instances read through Home Assistant rather than over MQTT.
+HA_INSTANCES: tuple[str, ...] = tuple(key for key, source in REGISTRY.items() if source.via_ha)
+
+# Short names used in event text for the stack a device list comes from.
+_LIST_LABELS = {"z2m": "Z2M"}
+
+
+def stack_of(instance: Any) -> str:
+    """The registry key for a network: its own key when read through Home Assistant, else "z2m"."""
+    return instance if instance in REGISTRY and instance != "z2m" else "z2m"
+
+
+def via_ha(instance: Any) -> bool:
+    return REGISTRY[stack_of(instance)].via_ha
+
+
+def protocol_of(instance: Any) -> str:
+    return REGISTRY[stack_of(instance)].protocol
+
+
+def label(instance: Any) -> str:
+    """A network's name for people: "Main" for the default base topic, the source's name for one read
+    through Home Assistant, the capitalised base topic otherwise."""
+    stack = stack_of(instance)
+    if stack != "z2m":
+        return REGISTRY[stack].label
+    if instance == "zigbee2mqtt":
+        return "Main"
+    return str(instance).replace("zigbee2mqtt_", "").replace("_", " ").capitalize()
+
+
+def list_label(instance: Any) -> str:
+    """Short name of the stack whose device list a network comes from, for event text."""
+    stack = stack_of(instance)
+    return _LIST_LABELS.get(stack, REGISTRY[stack].label)
+
+
+def usable_checks(checks: list, enabled: set[str]) -> list:
+    """The checks at least one enabled source can fire, from health.CHECKS."""
+    if not enabled:
+        enabled = {"zha"}  # nothing switched on: as before the registry, list what ZHA could fire
+    return [check for check in checks if any(check[0] not in REGISTRY[s].unused_checks for s in enabled)]

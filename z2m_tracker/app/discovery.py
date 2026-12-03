@@ -15,6 +15,8 @@ import threading
 import time
 from collections.abc import Callable
 
+import sources
+
 _LOGGER = logging.getLogger("z2m_tracker")
 
 PREFIX = "homeassistant"
@@ -296,7 +298,7 @@ class Discovery:
                         continue
                     # A ZHA device read next to Zigbee2MQTT gets none either: the entities attach to
                     # a Zigbee2MQTT device in HA (zigbee2mqtt_<ieee>), which a ZHA device doesn't have.
-                    if record.get("instance") in ("zha", "matter"):
+                    if sources.via_ha(record.get("instance")):
                         continue
                     summary = self.tracker.summary(record["ieee"], now)
                     issues = issues_by_device.get(record["ieee"], [])

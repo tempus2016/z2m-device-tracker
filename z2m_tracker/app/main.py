@@ -35,6 +35,7 @@ import escalation
 import feedback
 import paho.mqtt.client as mqtt
 import prometheus
+import sources as source_registry
 import standalone
 from battery_library import BatteryLibrary, clean_shop_url
 from broker_stats import FILTER as SYS_FILTER
@@ -57,7 +58,7 @@ from tracker import Tracker
 from tracker_base import IEEE_RE, base_topic_list, shopping_text
 from tracker_base import _display_name as tracker_display_name
 from usage import UsageRefresher
-from zha import ZHA_BLOCKED_PATHS, ZHA_INSTANCE, ZhaSource, sources, zha_checks
+from zha import ZHA_BLOCKED_PATHS, ZHA_INSTANCE, ZhaSource, sources
 
 # Everything the app writes (history, coordinator backup copies with the network key, the API token)
 # is for this app alone: no other user in the container or on a shared /data folder can read it.
@@ -388,7 +389,7 @@ base_topics = (
     + ([MATTER_INSTANCE] if "matter" in SOURCES else [])
 )
 # The Zigbee2MQTT base topics only: what is read and sent over MQTT. The ZHA network is not a topic.
-mqtt_topics = [t for t in base_topics if t not in (ZHA_INSTANCE, MATTER_INSTANCE)]
+mqtt_topics = [t for t in base_topics if not source_registry.via_ha(t)]
 if not SOURCES:
     _LOGGER.warning("zigbee2mqtt, zha and matter are all switched off: there is nothing to read")
 for _topic in base_topics:
@@ -609,7 +610,11 @@ class Alerts:
             return
         name = event.get("name") or event["ieee"]
         vendor = tracker._oui_vendor(event["ieee"]) or "unknown manufacturer"
-        network = {ZHA_INSTANCE: "ZHA", MATTER_INSTANCE: "Matter"}.get(event["instance"], event["instance"])
+        network = (
+            source_registry.REGISTRY[source_registry.stack_of(event["instance"])].label
+            if source_registry.via_ha(event["instance"])
+            else event["instance"]
+        )
         messages = {
             "joined": f"{name} joined the {network} network (radio by {vendor}). If you weren't pairing anything, check it in Shepherd.",
             "left": f"{name} left the {network} network.",
@@ -1446,7 +1451,7 @@ def i18n_file(name: str) -> bytes | None:
 
 _integration_seen = [0.0]
 _feedback_env: dict = {"at": 0.0, "env": {}}
-SOURCE_LABELS = {"z2m": "Zigbee2MQTT", ZHA_INSTANCE: "ZHA", MATTER_INSTANCE: "Matter"}
+SOURCE_LABELS = {key: source.label for key, source in source_registry.REGISTRY.items()}
 
 
 def _supervisor_get(path: str) -> dict:
@@ -1490,7 +1495,7 @@ def feedback_environment() -> dict:
     networks = []
     z2m_count = len(mqtt_topics)
     for topic in base_topics:
-        source = topic if topic in (ZHA_INSTANCE, MATTER_INSTANCE) else "z2m"
+        source = source_registry.stack_of(topic)
         info = (bridges.get(topic) or {}).get("info") or {}
         label = SOURCE_LABELS[source] + (
             f" #{mqtt_topics.index(topic) + 1}" if source == "z2m" and z2m_count > 1 else ""
@@ -1558,7 +1563,7 @@ def settings_payload() -> dict:
         # With ZHA, the checks that need Zigbee2MQTT are left out: they can never fire.
         "checks": [
             {"key": k, "label": label, "description": d, "event": e}
-            for k, label, d, e in (zha_checks(CHECKS) if stack == "zha" else CHECKS)
+            for k, label, d, e in source_registry.usable_checks(CHECKS, SOURCES)
         ],
         "networks": [{"topic": t, "label": t, "panel": options["_panels"].get(t)} for t in base_topics],
         "muted": sorted(muted, key=lambda m: m["name"].lower()),
@@ -1834,9 +1839,7 @@ def weekly_summary_text() -> tuple[str, str]:
                 continue  # a network the app no longer listens to
             outages = [o for o in bridge.get("outages", []) if (o.get("start") or "") >= week_ago]
             if outages:
-                net = "Main" if bt == "zigbee2mqtt" else bt.replace("zigbee2mqtt_", "").replace("_", " ").capitalize()
-                if bt in (ZHA_INSTANCE, MATTER_INSTANCE):
-                    net = "ZHA" if bt == ZHA_INSTANCE else "Matter"
+                net = source_registry.label(bt)
                 lines.append(
                     f"{net} network went offline {len(outages)} time{'s' if len(outages) != 1 else ''} this week."
                 )
@@ -2879,9 +2882,7 @@ class Handler(BaseHTTPRequestHandler):
         body = self._body()
         ieee = str(body.get("ieee") or "")
         # Actions that go through Zigbee2MQTT: not without it, nor for a device on the ZHA network.
-        if path in ZHA_BLOCKED_PATHS and (
-            stack == "zha" or tracker.instance_of(ieee) in (ZHA_INSTANCE, MATTER_INSTANCE)
-        ):
+        if path in ZHA_BLOCKED_PATHS and (stack == "zha" or source_registry.via_ha(tracker.instance_of(ieee))):
             self._json(409, {"ok": False, "error": "Only for Zigbee2MQTT devices"})
             return
         route = POST_ROUTES.get(path)
