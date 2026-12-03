@@ -384,6 +384,89 @@ def test_every_intent_has_sentences_without_punctuation(speech):
             assert re.fullmatch(r"[a-z' \[\]()|{}]+", sentence), sentence
 
 
+def _named() -> dict:
+    return _data(
+        _device("a", "Sim Door Hall"),
+        _device("b", "sim_plug-kitchen", ha_name="Kitchen Kettle"),
+        _device("c", "Sim Motion Landing"),
+        _device("d", "Dad\u2019s Lamp"),
+        _device("e", "Sim Old Door", status="removed"),
+        _device("f", "Coordinator", type="Coordinator"),
+        _device("g", "Sim Frozen Door", frozen=True),
+    )
+
+
+def _sentences(speech, data: dict | None = None) -> dict[str, list[str]]:
+    """Every intent's sentences as the integration registers them."""
+    return {
+        **speech.SENTENCES,
+        speech.INTENT_DEVICE_STATUS: speech.device_status_sentences(_named() if data is None else data),
+    }
+
+
+def test_how_is_lists_the_devices_on_a_network(speech):
+    assert speech.device_status_sentences(_named()) == [
+        "(how is|how's|hows) [the|my] "
+        "(dad's lamp|dads lamp|kitchen kettle|sim door hall|sim motion landing|sim plug kitchen) doing",
+        "shepherd (status|report) (of|for|on) [the|my] {device}",
+    ]
+
+
+def test_without_devices_only_the_explicit_sentence(speech):
+    explicit = ["shepherd (status|report) (of|for|on) [the|my] {device}"]
+    assert speech.device_status_sentences({}) == explicit
+    assert speech.device_status_sentences(_data(_device("a", "Sim Old", status="removed"))) == explicit
+    assert speech.device_status_sentences(_data(_device("a", "?!"))) == explicit
+    # Not changed by building a list.
+    assert speech.SENTENCES[speech.INTENT_DEVICE_STATUS] == explicit
+
+
+HOSTILE = ["a|b", "x (y)", "[z]", "{q}", "<r>", "!!!", "@home; back\\slash", "'quoted'", "nul\x00l", "Sim 3.5 Sensor"]
+
+
+def test_names_lose_everything_that_is_template_syntax(speech):
+    data = _data(*[_device(str(i), name) for i, name in enumerate(HOSTILE)])
+    how_is = speech.device_status_sentences(data)[0]
+    assert how_is == ("(how is|how's|hows) [the|my] (a b|home back slash|nul l|q|quoted|r|sim 3 5 sensor|x y|z) doing")
+    assert speech.sentence_names("Dad's 'best' lamp") == {"dad's best lamp", "dads best lamp"}
+    assert speech.sentence_names("...") == set()
+
+
+def test_names_are_capped(speech):
+    assert speech.sentence_names("x" * 61) == set()
+    assert speech.sentence_names("x" * 60) == {"x" * 60}
+    data = _data(*[_device(str(i), f"Sim Bulb {i:04}") for i in range(620)])
+    how_is = speech.device_status_sentences(data)[0]
+    assert how_is.count("|") == 2 + 1 + 499
+    assert "sim bulb 0499" in how_is and "sim bulb 0500" not in how_is
+    # The same list whatever order the app sends the devices in.
+    again = _data(*[_device(str(i), f"Sim Bulb {i:04}") for i in reversed(range(620))])
+    assert speech.device_status_sentences(again)[0] == how_is
+
+
+def test_hostile_names_make_a_template_the_matcher_parses(speech):
+    pytest.importorskip("hassil")
+    from hassil import Intents, recognize_all
+
+    data = _data(*[_device(str(i), name) for i, name in enumerate(HOSTILE)])
+    how_is = speech.device_status_sentences(data)[0]
+    intents = Intents.from_dict({"language": "en", "intents": {"Status": {"data": [{"sentences": [how_is]}]}}})
+    assert [r.intent.name for r in recognize_all("How is the x y doing?", intents)] == ["Status"]
+    assert list(recognize_all("how is the x doing", intents)) == []
+
+
+def test_device_from_question(speech):
+    assert speech.device_from_question("How is the Sim Door Hall doing?") == "sim door hall"
+    assert speech.device_from_question("how's my sim_plug-kitchen doing") == "sim plug kitchen"
+    assert speech.device_from_question("Hows Dad\u2019s lamp doing?!") == "dad s lamp"
+    assert speech.device_from_question("how is the doing doing") == "doing"
+    assert speech.device_from_question("shepherd status of sim door hall") == ""
+    assert speech.device_from_question("") == ""
+    # What it gives is what match_device takes.
+    assert speech.match_device(_named(), speech.device_from_question("How is Dad's lamp doing?")).ieee == "d"
+    assert speech.match_device(_named(), speech.device_from_question("how is dads lamp doing")).ieee == "d"
+
+
 @pytest.mark.parametrize(
     ("said", "intent", "device"),
     [
@@ -398,6 +481,15 @@ def test_every_intent_has_sentences_without_punctuation(speech):
         ("What is my network score?", "ShepherdNetworkScore", None),
         ("What's the mesh score", "ShepherdNetworkScore", None),
         ("How's my sim plug kitchen doing?", "ShepherdDeviceStatus", "sim plug kitchen"),
+        ("how is sim_plug-kitchen doing", "ShepherdDeviceStatus", "sim plug kitchen"),
+        ("How is Dad's lamp doing?", "ShepherdDeviceStatus", "dad s lamp"),
+        ("how is dads lamp doing", "ShepherdDeviceStatus", "dads lamp"),
+        ("how is the kitchen kettle doing", "ShepherdDeviceStatus", "kitchen kettle"),
+        ("How is the weather doing?", None, None),
+        ("how is door doing", None, None),
+        ("how is the sim old door doing", None, None),
+        ("shepherd status of kitchen plug", "ShepherdDeviceStatus", "kitchen plug"),
+        ("Shepherd report on the weather", "ShepherdDeviceStatus", "weather"),
         ("I changed the battery in the Sim Door Hall", "ShepherdBatteryReplaced", "Sim Door Hall"),
         (
             "I have just replaced the batteries in my sim motion landing",
@@ -416,14 +508,17 @@ def test_sentences_match_with_home_assistants_matcher(speech, said, intent, devi
     intents = Intents.from_dict(
         {
             "language": "en",
-            "intents": {name: {"data": [{"sentences": sentences}]} for name, sentences in speech.SENTENCES.items()},
+            "intents": {name: {"data": [{"sentences": sentences}]} for name, sentences in _sentences(speech).items()},
         }
     )
     intents.slot_lists["device"] = WildcardSlotList("device")
     results = list(recognize_all(said, intents))
-    assert {r.intent.name for r in results} == {intent}
-    if device:
+    assert {r.intent.name for r in results} == ({intent} if intent else set())
+    if device and "device" in results[0].entities:
         assert str(results[0].entities["device"].value).strip() == device
+    elif device:
+        # A listed name: the match carries no device, the text does.
+        assert speech.device_from_question(said) == device.lower()
 
 
 def test_score_speech_with_many_networks_explains_only_the_lowest(speech):

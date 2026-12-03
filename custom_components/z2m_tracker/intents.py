@@ -39,7 +39,9 @@ from .speech import (
     batteries_speech,
     battery_replace_failed_speech,
     battery_replaced_speech,
+    device_from_question,
     device_speech,
+    device_status_sentences,
     match_device,
     no_match_speech,
     offline_speech,
@@ -140,22 +142,24 @@ class ShepherdIntentHandler(intent.IntentHandler):
         return response
 
 
-def _register_sentences(hass: HomeAssistant, intent_type: str) -> Callable[[], None] | None:
-    """Give the built-in agent this intent's sentences, as a sentence trigger would. None when
-    this Home Assistant has no way to (before 2025.10)."""
+def _register_sentences(hass: HomeAssistant, intent_type: str, sentences: list[str]) -> Callable[[], None] | None:
+    """Give the built-in agent these sentences for an intent, as a sentence trigger would. None
+    when this Home Assistant has no way to (before 2025.10)."""
     # Imported here: conversation is optional, and its matcher isn't installed without it.
     from homeassistant.components.conversation.agent_manager import get_agent_manager
 
     async def _matched(user_input: Any, result: Any) -> str | None:
         entity = (getattr(result, "entities", None) or {}).get(SLOT_DEVICE)
         device = str(getattr(entity, "value", None) or getattr(entity, "text", "") or "").strip() if entity else None
+        if device is None and intent_type == INTENT_DEVICE_STATUS:
+            # "How is the hall door doing" lists the names, so the match carries no device.
+            device = device_from_question(getattr(user_input, "text", ""))
         context = getattr(user_input, "context", None)
         return await async_answer(hass, intent_type, device, getattr(context, "user_id", None))
 
     register = getattr(get_agent_manager(hass), "register_trigger", None)
     if register is None:
         return None
-    sentences = list(SENTENCES[intent_type])
     try:
         # Home Assistant 2026.5 and later.
         return register(sentences=sentences, trigger_callback=_matched)
@@ -164,6 +168,62 @@ def _register_sentences(hass: HomeAssistant, intent_type: str) -> Callable[[], N
         from homeassistant.components.conversation.trigger import TriggerDetails
 
         return register(TriggerDetails(sentences=sentences, callback=_matched))
+
+
+class _DeviceStatusSentences:
+    """The device status sentences name the devices, so they follow the tracker's list: the
+    old ones are taken away and new ones given whenever a device joins, leaves or is renamed."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+        self._sentences: list[str] = []
+        self._unregister: Callable[[], None] | None = None
+        self._stop_listening: Callable[[], None] | None = None
+
+    @callback
+    def async_start(self) -> bool:
+        """False when this Home Assistant takes no sentences from integrations."""
+        if not self._register(self._wanted()):
+            return False
+        tracker: Z2MTracker | None = self.hass.data.get(DOMAIN)
+        if tracker is not None:
+            self._stop_listening = tracker.async_add_listener(self._refresh)
+        return True
+
+    def _wanted(self) -> list[str]:
+        # Before the app's first answer there are no devices, so only "Shepherd status of".
+        tracker: Z2MTracker | None = self.hass.data.get(DOMAIN)
+        return device_status_sentences(tracker.data if tracker is not None else {})
+
+    def _register(self, sentences: list[str]) -> bool:
+        unregister = _register_sentences(self.hass, INTENT_DEVICE_STATUS, sentences)
+        if unregister is None:
+            return False
+        self._sentences, self._unregister = sentences, unregister
+        return True
+
+    @callback
+    def _refresh(self) -> None:
+        try:
+            sentences = self._wanted()
+            if sentences == self._sentences:
+                return
+            self._drop()
+            self._register(sentences)
+        except Exception:  # noqa: BLE001
+            _LOGGER.warning("Couldn't update the device names Assist knows", exc_info=True)
+
+    def _drop(self) -> None:
+        unregister, self._unregister, self._sentences = self._unregister, None, []
+        if unregister is not None:
+            unregister()
+
+    @callback
+    def async_stop(self) -> None:
+        if self._stop_listening is not None:
+            self._stop_listening()
+            self._stop_listening = None
+        self._drop()
 
 
 @callback
@@ -178,11 +238,18 @@ def async_setup_assist(hass: HomeAssistant) -> Callable[[], None]:
     if "conversation" in hass.config.components:
         try:
             for intent_type in INTENTS:
-                unregister = _register_sentences(hass, intent_type)
+                if intent_type == INTENT_DEVICE_STATUS:
+                    by_name = _DeviceStatusSentences(hass)
+                    # Before the start, so a half-made registration is undone too.
+                    undo.append(by_name.async_stop)
+                    unregister = by_name.async_stop if by_name.async_start() else None
+                else:
+                    unregister = _register_sentences(hass, intent_type, list(SENTENCES[intent_type]))
+                    if unregister is not None:
+                        undo.append(unregister)
                 if unregister is None:
                     _LOGGER.debug("This Home Assistant takes no sentences from integrations; AI agents still work")
                     break
-                undo.append(unregister)
         except Exception:  # noqa: BLE001
             _LOGGER.warning("Couldn't give Assist the Shepherd sentences; AI agents still work", exc_info=True)
 

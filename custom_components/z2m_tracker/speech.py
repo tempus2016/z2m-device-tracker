@@ -53,8 +53,8 @@ SENTENCES: dict[str, list[str]] = {
         "(which|what) batteries (do|should) i [need to] (buy|change|replace)",
         "do i need [to buy] [any] [new] batteries",
     ],
+    # "How is the hall door doing" is added by device_status_sentences, with the real names in it.
     INTENT_DEVICE_STATUS: [
-        "(how is|how's|hows) [the|my] {device} doing",
         "shepherd (status|report) (of|for|on) [the|my] {device}",
     ],
     INTENT_NETWORK_SCORE: [
@@ -76,6 +76,7 @@ NO_DEVICE_NAME = "Which device? Say its name as Shepherd shows it."
 ADMIN_ONLY = "Only an administrator can record a battery change."
 
 _LEADING_WORDS = ("the ", "my ", "our ")
+_APOSTROPHES = re.compile("['\u2019]")
 _NOT_WORD = re.compile(r"[^\w\s]|_", re.UNICODE)
 
 
@@ -92,6 +93,54 @@ def _spoken_name(text: Any) -> str:
     return name
 
 
+# "How is X doing" would catch "how is the weather doing" with {device} in it, and a sentence
+# can't hand a question back once it has matched. So that one lists the names it answers to.
+HOW_IS = "(how is|how's|hows) [the|my]"
+MAX_SENTENCE_NAMES = 500
+MAX_SENTENCE_NAME_LENGTH = 60
+# Everything but letters, digits and spaces could be template syntax: ( ) [ ] { } < > | @ ; \
+_NOT_TEMPLATE_SAFE = re.compile(r"[^\w\s\x00]|_", re.UNICODE)
+_INNER_APOSTROPHE = re.compile(r"(?<=[^\W_])'(?=[^\W_])", re.UNICODE)
+_HOW_IS_QUESTION = re.compile(r"how(?: is| s|s) (?:(?:the|my) )?(.+) doing")
+
+
+def sentence_names(name: Any) -> set[str]:
+    """A device name as plain words for a sentence template: lower case, letters and digits
+    only, anything else a space. "Dad's lamp" gives two, with the apostrophe and without, as
+    either may be typed; an apostrophe inside a word is no template syntax. Empty when nothing
+    is left or the name is too long to say."""
+    text = str(name or "").lower().replace("\u2019", "'").replace("\x00", " ")
+    # Mark the apostrophes inside words, then drop the rest with the other punctuation.
+    kept = _INNER_APOSTROPHE.sub("\x00", text).replace("'", " ")
+    out = set()
+    for apostrophe in ("'", ""):
+        words = " ".join(_NOT_TEMPLATE_SAFE.sub(" ", kept).replace("\x00", apostrophe).split())
+        if words and len(words) <= MAX_SENTENCE_NAME_LENGTH:
+            out.add(words)
+    return out
+
+
+def device_status_sentences(data: dict) -> list[str]:
+    """The built-in agent's sentences for one device's status: "Shepherd status of" takes any
+    words, "how is ... doing" only the names of the devices on a network now."""
+    sentences = list(SENTENCES[INTENT_DEVICE_STATUS])
+    names: set[str] = set()
+    for record in (data.get("devices") or {}).values():
+        if _tracked(record):
+            for key in ("friendly_name", "ha_name"):
+                names |= sentence_names(record.get(key))
+    listed = sorted(names)[:MAX_SENTENCE_NAMES]
+    if listed:
+        sentences.insert(0, f"{HOW_IS} ({'|'.join(listed)}) doing")
+    return sentences
+
+
+def device_from_question(text: Any) -> str:
+    """The device named in "How is the hall door doing?". Empty for any other text."""
+    match = _HOW_IS_QUESTION.fullmatch(normalise(text))
+    return match.group(1) if match else ""
+
+
 @dataclass
 class DeviceMatch:
     """The device a spoken name means. `ieee` is None when none or several fit; `suggestions`
@@ -104,13 +153,21 @@ class DeviceMatch:
     suggestions: list[str] = field(default_factory=list)
 
 
+def _tracked(record: dict) -> bool:
+    # On a network now, and not the coordinator or a device from a network no longer listened to.
+    return record.get("type") != "Coordinator" and not record.get("frozen") and record.get("status") == STATUS_ACTIVE
+
+
 def _candidates(data: dict) -> list[tuple[str, str, set[str]]]:
     """(ieee, name shown, normalised names) of each device still on a network."""
     out = []
     for ieee, record in (data.get("devices") or {}).items():
-        if record.get("type") == "Coordinator" or record.get("frozen") or record.get("status") != STATUS_ACTIVE:
+        if not _tracked(record):
             continue
-        names = {normalise(record.get(key)) for key in ("friendly_name", "ha_name")} - {""}
+        names = {normalise(record.get(key)) for key in ("friendly_name", "ha_name")}
+        # "Dads lamp" as well as "Dad's lamp".
+        names |= {normalise(_APOSTROPHES.sub("", str(record.get(key) or ""))) for key in ("friendly_name", "ha_name")}
+        names -= {""}
         if names:
             out.append((ieee, device_name(record), names))
     return out
