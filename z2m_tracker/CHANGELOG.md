@@ -19,6 +19,7 @@
 - **Undo, and Snooze for ticked devices.** Snoozing or ignoring a problem and storing ticked devices now confirm with a message that has an **Undo** button for 8 seconds. Tick devices on **Devices** and **Snooze 7 days** hides every problem they show now in one go. Error messages stay on screen for 6 seconds, up from 2.6, so they can be read.
 - The Devices filter, protocol and search are now part of the page address, so a filtered list can be bookmarked or reloaded, and Back returns to the list as you left it.
 - **Undo** after forgetting a device, or all removed devices: the message that confirms it brings them back with their history, notes and replacement links. The app holds a forgotten device for 10 minutes, or until it restarts.
+- A search box at the top of Settings. Type a word and only the settings that mention it stay; a word from a section's heading shows that whole section.
 
 ### Changed
 - **Home Assistant hears about a change within a second.** The integration used to ask the app every 15 seconds whether anything was new, so a device going offline could take that long to reach the sensors, Repairs and the dashboard cards. The app now holds one request open (`/api/wait`) and answers the moment something changes. Nothing is fetched while nothing changes: the full device list was downloaded every 2 minutes before, and is now downloaded on a change, or every 2 minutes only while readings are coming in. Needs both the app and the integration from this version; with an older app the integration keeps asking every 15 seconds as before.

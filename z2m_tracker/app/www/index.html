@@ -173,6 +173,8 @@
   .search input { width: 100%; height: 48px; padding: 0 44px; border: 1px solid var(--divider); border-radius: 24px; background: var(--card); font-size: 16px; }
   .search input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
   .search .clear { position: absolute; right: 4px; top: 4px; }
+  .set-find { display: flex; margin-bottom: 12px; }
+  .set-find .search { flex: 1 1 auto; max-width: 480px; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; }
   .chip { appearance: none; height: 32px; padding: 0 12px; border: 1px solid var(--divider); border-radius: 8px; background: var(--card); cursor: pointer; font-size: 14px; font-weight: 500; color: var(--text); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   @media (hover: hover) and (pointer: fine) { .chip:hover { background: var(--hover); } }
@@ -1106,6 +1108,7 @@
   @media (min-width: 1000px) {
     #view.set-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
     #view.set-grid > * { grid-column: 2; }
+    #view.set-grid > .set-find { margin-bottom: 0; }
     #view.set-grid > .set-nav { grid-column: 1; grid-row: 1 / span 60; position: sticky; top: 120px; display: grid; gap: 2px; padding: 8px; background: var(--card); border-radius: 12px; box-shadow: var(--shadow); flex-wrap: nowrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
     #view.set-grid > .set-nav .chip { justify-content: flex-start; border: 0; height: 40px; background: none; white-space: normal; text-align: left; }
     #view.set-grid > .set-nav .chip[aria-current="true"] { background: var(--chip-on); color: var(--primary-text); }
@@ -1548,7 +1551,7 @@
     layout: ["dialog", "pane"].includes(store.get("z2mt.layout")) ? store.get("z2mt.layout") : "page",
     // Network picked on the Network tab when more than one Zigbee2MQTT is tracked: "all" or a base topic.
     net: store.get("z2mt.net") || null,
-    group: store.get("z2mt.group") === "1", areas: null, pairNet: null, pairForm: {}, openGroups: new Set(), openCoords: new Set(), openGroupHist: new Set(), usedOpen: new Set(), openScores: new Set(),
+    group: store.get("z2mt.group") === "1", areas: null, pairNet: null, pairForm: {}, openGroups: new Set(), setQuery: "", openCoords: new Set(), openGroupHist: new Set(), usedOpen: new Set(), openScores: new Set(),
     // Maintenance task being edited on the device panel: { ieee, id } or null.
     mtEdit: null,
     // Network > Broker: which stale retained messages show ("all" or a reason), and whether past the first page.
@@ -3728,6 +3731,30 @@
       : `<p class="tnote src-sub">${th("sources.wifi_waiting")}</p>`;
     return `<div class="card"><div class="card-header"><div><h2 class="ch">${th("sources.title")}</h2><small>${th("sources.desc")}</small></div></div>${rows}${ticks}<p class="tnote src-foot">${th("sources.restart_note")}</p></div>`;
   };
+  // Settings search: a row shows when every word typed is in its title or description; a word in a
+  // section's heading shows the whole section. The controls' own text (option lists) is not searched,
+  // or "notify" would match every check.
+  const applySetSearch = () => {
+    const view = $("#view"), none = $("#setNone");
+    if (!none) return;
+    const words = state.setQuery.toLowerCase().split(/\s+/).filter(Boolean);
+    const has = (el) => { const text = (el?.textContent || "").toLowerCase(); return words.every((w) => text.includes(w)); };
+    let shown = 0;
+    view.querySelectorAll(":scope > .card:not(#setNone)").forEach((card) => {
+      const rows = [...card.querySelectorAll(".set-row")], head = card.querySelector(":scope > .card-header");
+      const whole = !words.length || (head && has(head)) || (!rows.length && has(card));
+      // Rows that are switched off (quiet hours while alerts are off) are not drawn, so they don't count.
+      card.hidden = false;
+      rows.forEach((r) => { r.hidden = !(whole || has(r.querySelector(".text") || r)); });
+      const any = whole || rows.some((r) => r.getClientRects().length);
+      card.hidden = !any;
+      if (any) shown++;
+    });
+    const nav = view.querySelector(".set-nav");
+    if (nav) nav.hidden = !!words.length;
+    none.hidden = !words.length || shown > 0;
+    if (!none.hidden) none.innerHTML = emptyState("magnify", th("settings.none_found"), th("settings.no_match", { query: esc(state.setQuery.trim()) }));
+  };
   const renderSettings = async (refetch = true) => {
     if (refetch || !state.settings) {
       if (!state.settings) $("#view").innerHTML = `<div class="card">${emptyState("cog", th("settings.loading"), "")}</div>`;
@@ -3861,6 +3888,15 @@
       if (b.textContent) nav.append(b);
     });
     $("#view").prepend(nav);
+    // Search sits above the section chips. It filters what is drawn, so it never asks the app for anything.
+    const find = document.createElement("div");
+    find.className = "set-find";
+    find.innerHTML = `<label class="search">${ic("magnify")}<input id="setQ" type="search" placeholder="${esc(t("settings.search"))}" value="${esc(state.setQuery)}" autocomplete="off" spellcheck="false" aria-label="${esc(t("settings.search"))}"></label>`;
+    const none = document.createElement("div");
+    none.className = "card"; none.id = "setNone"; none.hidden = true; none.setAttribute("role", "status");
+    $("#view").prepend(find);
+    $("#view").append(none);
+    applySetSearch();
     fbRefresh();
     markSetNav();
     fadeEdges();
@@ -5081,6 +5117,7 @@
   $("#more").addEventListener("input", () => { state.editing = true; });
   $("#devicePage").addEventListener("input", () => { state.editing = true; });
   $("#view").addEventListener("input", (e) => { if (e.target.closest("#pane")) state.editing = true; });
+  $("#view").addEventListener("input", (e) => { if (e.target.id === "setQ") { state.setQuery = e.target.value; applySetSearch(); } });
   $("#view").addEventListener("input", (e) => { if (e.target.id === "namePattern") $("#nameExample").textContent = namingExample(e.target.value.trim()); });
   $("#view").addEventListener("scroll", (e) => { if (e.target.classList?.contains("more-body")) state.paneScroll = e.target.scrollTop; }, true);
 
