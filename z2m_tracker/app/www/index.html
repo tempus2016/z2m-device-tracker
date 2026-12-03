@@ -173,6 +173,8 @@
   .search input { width: 100%; height: 48px; padding: 0 44px; border: 1px solid var(--divider); border-radius: 24px; background: var(--card); font-size: 16px; }
   .search input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
   .search .clear { position: absolute; right: 4px; top: 4px; }
+  .set-find { display: flex; margin-bottom: 12px; }
+  .set-find .search { flex: 1 1 auto; max-width: 480px; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; }
   .chip { appearance: none; height: 32px; padding: 0 12px; border: 1px solid var(--divider); border-radius: 8px; background: var(--card); cursor: pointer; font-size: 14px; font-weight: 500; color: var(--text); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   @media (hover: hover) and (pointer: fine) { .chip:hover { background: var(--hover); } }
@@ -1052,6 +1054,7 @@
   .ib-group span { color: var(--text-2); font-weight: 400; }
   .inbox-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 16px; align-items: start; padding: 12px 8px 12px 16px; border-top: 1px solid var(--divider); }
   .ib-group + .inbox-row { border-top: 0; }
+  .ib-rest { display: flex; justify-content: center; padding: 12px 16px; border-top: 1px solid var(--divider); }
   .inbox-row > .disc { margin-top: 2px; }
   .ib-name { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 16px; }
   .ib-name small { display: inline; font-size: 12px; color: var(--text-2); }
@@ -1112,6 +1115,7 @@
   @media (min-width: 1000px) {
     #view.set-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
     #view.set-grid > * { grid-column: 2; }
+    #view.set-grid > .set-find { margin-bottom: 0; }
     #view.set-grid > .set-nav { grid-column: 1; grid-row: 1 / span 60; position: sticky; top: 120px; display: grid; gap: 2px; padding: 8px; background: var(--card); border-radius: 12px; box-shadow: var(--shadow); flex-wrap: nowrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
     #view.set-grid > .set-nav .chip { justify-content: flex-start; border: 0; height: 40px; background: none; white-space: normal; text-align: left; }
     #view.set-grid > .set-nav .chip[aria-current="true"] { background: var(--chip-on); color: var(--primary-text); }
@@ -1554,7 +1558,7 @@
     layout: ["dialog", "pane"].includes(store.get("z2mt.layout")) ? store.get("z2mt.layout") : "page",
     // Network picked on the Network tab when more than one Zigbee2MQTT is tracked: "all" or a base topic.
     net: store.get("z2mt.net") || null,
-    group: store.get("z2mt.group") === "1", areas: null, pairNet: null, pairForm: {}, openGroups: new Set(), openCoords: new Set(), openGroupHist: new Set(), usedOpen: new Set(), openScores: new Set(),
+    group: store.get("z2mt.group") === "1", areas: null, pairNet: null, pairForm: {}, openGroups: new Set(), ibAll: new Set(), setQuery: "", openCoords: new Set(), openGroupHist: new Set(), usedOpen: new Set(), openScores: new Set(),
     // Maintenance task being edited on the device panel: { ieee, id } or null.
     mtEdit: null,
     // Network > Broker: which stale retained messages show ("all" or a reason), and whether past the first page.
@@ -1928,6 +1932,7 @@
   const relDay = (iso) => { const d = new Date(iso), now = new Date(); const days = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 86400000); return days === 0 ? fmtTime(iso) : days === 1 ? t("week.yesterday") : fmtDate(iso, false); };
 
   const scanLine = (topics, nm) => topics.map((bt) => { const x = nm[bt] || {}; return `${netLabel(bt)}: ${x.running_since ? t("common.scanning_lower") : x.scanned_at ? relTime(x.scanned_at) : t("time.never_inline")}`; }).join(" · ");
+  const IB_LIMIT = 25;
   const renderHealth = () => {
     const issues = state.data.issues || [];
     const o = state.data.options || {};
@@ -2009,7 +2014,13 @@
     markSeen(own.flatMap((g) => g.map((x) => x.key)));
     const renames = namingRenames().length;
     const fine = state.data.devices.filter((d) => d.status === "active" && d.type !== "Coordinator" && !d.frozen && !warn.some((g) => g[0].ieee === d.ieee)).length;
-    const grp = (icon, label, list) => (list.length ? `<div class="ib-group">${ic(icon, "s18")}${label}<span>${list.length}</span></div>${list.map(item).join("")}` : "");
+    // A big install with a bad day (a power cut, a dead router) can list hundreds of problems. Each group
+    // shows its first IB_LIMIT rows, with a button for the rest, so the page stays short enough to scan.
+    const grp = (key, icon, label, list) => {
+      if (!list.length) return "";
+      const shown = state.ibAll.has(key) ? list : list.slice(0, IB_LIMIT);
+      return `<div class="ib-group">${ic(icon, "s18")}${label}<span>${list.length}</span></div>${shown.map(item).join("")}${shown.length < list.length ? `<div class="ib-rest"><button class="btn outlined" data-act="ib-all" data-group="${key}">${th("health.show_all", { n: list.length })}</button></div>` : ""}`;
+    };
     const head = warn.length
       ? { tone: warn.some((g) => severe(g[0])) ? "bad" : "warn", t1: th("health.problems", { n: warn.length }), t2: [fresh.length ? t("health.new_since", { n: fresh.length }) : null, t("health.fine", { n: fine })].filter(Boolean).join(" ") }
       : { tone: "ok", t1: th("health.all_clear"), t2: info.length ? t("health.to_review", { n: info.length }) : t("health.fine", { n: fine }) };
@@ -2028,8 +2039,8 @@
         <div class="acts"><button class="btn" data-act="open-incident" data-inc="${esc(x.id)}">${th("common.open")}</button></div></div>`).join("")}</div>` : ""}
       <div class="health-grid">
         <div class="health-main">
-          ${warn.length ? `<section class="card inbox" aria-label="${esc(t("health.needs_attention"))}">${grp("alert-circle", th("health.group_new"), fresh)}${grp("history", th("health.group_ongoing"), ongoing)}${grp("lan-disconnect", th("health.group_network"), netWarn)}</section>` : ""}
-          ${info.length ? `<section class="card inbox quiet" aria-label="${esc(t("health.worth_a_look"))}"><div class="ib-group">${ic("information-outline", "s18")}${th("health.worth_a_look")}<span>${info.length}</span></div>${info.map(item).join("")}</section>` : ""}
+          ${warn.length ? `<section class="card inbox" aria-label="${esc(t("health.needs_attention"))}">${grp("new", "alert-circle", th("health.group_new"), fresh)}${grp("ongoing", "history", th("health.group_ongoing"), ongoing)}${grp("network", "lan-disconnect", th("health.group_network"), netWarn)}</section>` : ""}
+          ${info.length ? `<section class="card inbox quiet" aria-label="${esc(t("health.worth_a_look"))}">${grp("info", "information-outline", th("health.worth_a_look"), info)}</section>` : ""}
           ${!own.length ? `<div class="card">${emptyState("check", th("health.all_clear"), th("health.all_clear_text"))}</div>` : ""}
         </div>
         <div class="health-side">
@@ -3738,6 +3749,30 @@
       : `<p class="tnote src-sub">${th("sources.wifi_waiting")}</p>`;
     return `<div class="card"><div class="card-header"><div><h2 class="ch">${th("sources.title")}</h2><small>${th("sources.desc")}</small></div></div>${rows}${ticks}<p class="tnote src-foot">${th("sources.restart_note")}</p></div>`;
   };
+  // Settings search: a row shows when every word typed is in its title or description; a word in a
+  // section's heading shows the whole section. The controls' own text (option lists) is not searched,
+  // or "notify" would match every check.
+  const applySetSearch = () => {
+    const view = $("#view"), none = $("#setNone");
+    if (!none) return;
+    const words = state.setQuery.toLowerCase().split(/\s+/).filter(Boolean);
+    const has = (el) => { const text = (el?.textContent || "").toLowerCase(); return words.every((w) => text.includes(w)); };
+    let shown = 0;
+    view.querySelectorAll(":scope > .card:not(#setNone)").forEach((card) => {
+      const rows = [...card.querySelectorAll(".set-row")], head = card.querySelector(":scope > .card-header");
+      const whole = !words.length || (head && has(head)) || (!rows.length && has(card));
+      // Rows that are switched off (quiet hours while alerts are off) are not drawn, so they don't count.
+      card.hidden = false;
+      rows.forEach((r) => { r.hidden = !(whole || has(r.querySelector(".text") || r)); });
+      const any = whole || rows.some((r) => r.getClientRects().length);
+      card.hidden = !any;
+      if (any) shown++;
+    });
+    const nav = view.querySelector(".set-nav");
+    if (nav) nav.hidden = !!words.length;
+    none.hidden = !words.length || shown > 0;
+    if (!none.hidden) none.innerHTML = emptyState("magnify", th("settings.none_found"), th("settings.no_match", { query: esc(state.setQuery.trim()) }));
+  };
   const renderSettings = async (refetch = true) => {
     if (refetch || !state.settings) {
       if (!state.settings) $("#view").innerHTML = `<div class="card">${emptyState("cog", th("settings.loading"), "")}</div>`;
@@ -3871,6 +3906,15 @@
       if (b.textContent) nav.append(b);
     });
     $("#view").prepend(nav);
+    // Search sits above the section chips. It filters what is drawn, so it never asks the app for anything.
+    const find = document.createElement("div");
+    find.className = "set-find";
+    find.innerHTML = `<label class="search">${ic("magnify")}<input id="setQ" type="search" placeholder="${esc(t("settings.search"))}" value="${esc(state.setQuery)}" autocomplete="off" spellcheck="false" aria-label="${esc(t("settings.search"))}"></label>`;
+    const none = document.createElement("div");
+    none.className = "card"; none.id = "setNone"; none.hidden = true; none.setAttribute("role", "status");
+    $("#view").prepend(find);
+    $("#view").append(none);
+    applySetSearch();
     fbRefresh();
     markSetNav();
     fadeEdges();
@@ -5091,6 +5135,7 @@
   $("#more").addEventListener("input", () => { state.editing = true; });
   $("#devicePage").addEventListener("input", () => { state.editing = true; });
   $("#view").addEventListener("input", (e) => { if (e.target.closest("#pane")) state.editing = true; });
+  $("#view").addEventListener("input", (e) => { if (e.target.id === "setQ") { state.setQuery = e.target.value; applySetSearch(); } });
   $("#view").addEventListener("input", (e) => { if (e.target.id === "namePattern") $("#nameExample").textContent = namingExample(e.target.value.trim()); });
   $("#view").addEventListener("scroll", (e) => { if (e.target.classList?.contains("more-body")) state.paneScroll = e.target.scrollTop; }, true);
 
@@ -5288,6 +5333,13 @@
       renderMore(true); cmRefresh(); document.querySelector(`[data-act="cm-tag"][data-v="${CSS.escape(k)}"]`)?.focus();
     },
     "cm-open": (b) => { state.moreTab = "community"; openDevice(b.dataset.ieee, "community"); },
+    // Show the rest of a Health group, and put focus on the first row that was hidden.
+    "ib-all"(b) {
+      const quiet = !!b.closest(".inbox.quiet"), box = () => document.querySelector(quiet ? ".inbox.quiet" : ".inbox:not(.quiet)");
+      const at = [...box().querySelectorAll(".inbox-row")].filter((r) => r.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).length;
+      state.ibAll.add(b.dataset.group); renderHealth();
+      box()?.querySelectorAll(".inbox-row")[at]?.querySelector("button, summary, a")?.focus({ preventScroll: true });
+    },
     async "cm-all"() { try { state.cmAll = await api("api/community"); render(); document.getElementById("cmSearch")?.focus(); } catch (err) { snack(err.message, ERR_MS); } },
     "model-filter": (b) => { state.query = b.dataset.q || ""; setChip("all"); go("devices"); },
     "log-more"() { state.logLimit = (state.logLimit || LOG_PAGE) + LOG_PAGE; renderActivity(); },
