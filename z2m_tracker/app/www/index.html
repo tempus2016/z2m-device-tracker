@@ -212,7 +212,6 @@
   @media (hover: hover) and (pointer: fine) { .qty-step button:hover { background: var(--hover); } }
   .qty-step button:disabled { color: var(--disabled); cursor: default; background: none; }
   .qty-step b { min-width: 28px; text-align: center; font-weight: 500; }
-  .pill { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 11px; font-size: 12px; font-weight: 500; white-space: nowrap; background: color-mix(in srgb, var(--error) 14%, transparent); color: var(--error-text); }
   .pill.ok { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
   /* Compare two devices: one row per measure, the worse value in red. */
   table.dt.cmp { min-width: 0; table-layout: fixed; }
@@ -336,9 +335,11 @@
   .set-row .t2 { font-size: 14px; color: var(--text-2); }
   .set-row .ctl { flex: none; display: flex; gap: 8px; align-items: center; }
   .set-row.disabled { opacity: 0.45; }
-  .pill { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 11px; font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; vertical-align: middle; flex: none; background: color-mix(in srgb, var(--error) 14%, transparent); color: var(--error-text); }
+  /* Tags are neutral by default; red and amber are kept for device or network state. */
+  .pill { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 11px; font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; vertical-align: middle; flex: none; background: color-mix(in srgb, var(--text-2) 14%, transparent); color: var(--text-2); }
   .pill .mdi { width: 14px; height: 14px; }
-  .pill.neutral { background: color-mix(in srgb, var(--text-2) 14%, transparent); color: var(--text-2); }
+  .pill.err { background: color-mix(in srgb, var(--error) 14%, transparent); color: var(--error-text); }
+  .pill.warn { background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning-text); }
   .set-row.links .text { min-width: 160px; }
   .switch { position: relative; width: 36px; height: 20px; flex: none; }
   .switch input { position: absolute; inset: -10px; width: 56px; height: 40px; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
@@ -1326,7 +1327,7 @@
   const topWarning = (d) => { const w = warnings(d); return w.find((i) => severe(i, d)) || w[0]; };
   const critTag = () => `<span class="pill">${ic("alert")}${th("critical.tag")}</span>`;
   // Stored: put away for part of the year (Christmas lights). No checks run on it until it comes back.
-  const storeTag = () => `<span class="pill neutral">${ic("archive-outline")}${th("storage.tag")}</span>`;
+  const storeTag = () => `<span class="pill">${ic("archive-outline")}${th("storage.tag")}</span>`;
   const storeRow = (d) => d.status !== "removed" && d.type !== "Coordinator" ? `<div class="set-row"><div class="text"><div class="t1">${th("storage.device")}</div><div class="t2">${d.stored ? th("storage.device_since", { date: esc(fmtDate(d.stored.since, false)) }) : th("storage.device_desc")}</div></div>
         <label class="switch"><input type="checkbox" id="storeSw" data-ieee="${esc(d.ieee)}" ${d.stored ? "checked" : ""} aria-label="${esc(t("storage.device"))}"><span class="track"></span><span class="thumb"></span></label></div>` : "";
   const vendorOf = (d) => d.vendor || (/^_T[ZY]/.test(d.manufacturer || "") ? "Tuya" : d.manufacturer);
@@ -2214,9 +2215,9 @@
     const list = (xs) => esc(xs.slice(0, 3).map(copyDev).join(", ") + (xs.length > 3 ? ` ${t("copies.and_more", { n: xs.length - 3 })}` : ""));
     if (c.added.length) parts.push(`${th("copies.added", { n: c.added.length })} (${list(c.added)})`);
     if (c.removed.length) parts.push(`${th("copies.removed", { n: c.removed.length })} (${list(c.removed)})`);
-    if (c.key_changed) parts.push(`<span class="pill">${th("copies.key_changed")}</span>`);
-    if (c.pan_changed) parts.push(`<span class="pill">${th("copies.pan_changed")}</span>`);
-    if (c.channel_changed) parts.push(`<span class="pill">${th("copies.channel_changed")}</span>`);
+    if (c.key_changed) parts.push(`<span class="pill err">${th("copies.key_changed")}</span>`);
+    if (c.pan_changed) parts.push(`<span class="pill err">${th("copies.pan_changed")}</span>`);
+    if (c.channel_changed) parts.push(`<span class="pill err">${th("copies.channel_changed")}</span>`);
     return parts.length ? parts.join(" ") : `<span class="muted">${th("copies.no_change")}</span>`;
   };
   const coordCopies = (bt) => {
@@ -2718,7 +2719,7 @@
     const fw = (x) => (x.firmware_changed ? esc(relTime(x.firmware_changed)) : `<span class="muted">${th("age.fw_not_seen")}</span>`);
     const rows = shown.map((x) => {
       const d = state.byIeee.get(x.ieee);
-      return `<tr data-open="${esc(x.ieee)}" tabindex="0"><td class="type"><div class="name">${esc((d && nameOf(d)) || x.name)}</div><div class="name-2">${esc(t(x.source === "bought" ? "age.bought" : "age.first_seen", { date: ageSince(x.since) }))}</div></td><td class="num">${esc(ageText(x.age_days))}</td><td class="mono">${esc(x.firmware ?? "—")}</td><td>${x.stale ? `<span class="pill">${th("age.not_updated")}</span> ` : ""}${fw(x)}</td></tr>`;
+      return `<tr data-open="${esc(x.ieee)}" tabindex="0"><td class="type"><div class="name">${esc((d && nameOf(d)) || x.name)}</div><div class="name-2">${esc(t(x.source === "bought" ? "age.bought" : "age.first_seen", { date: ageSince(x.since) }))}</div></td><td class="num">${esc(ageText(x.age_days))}</td><td class="mono">${esc(x.firmware ?? "—")}</td><td>${x.stale ? `<span class="pill warn">${th("age.not_updated")}</span> ` : ""}${fw(x)}</td></tr>`;
     }).join("");
     return `<div class="card"><div class="card-header">${ic("history")}<div><h2 class="ch">${th("age.title")}</h2><small>${stale ? th("age.n_stale", { n: stale }) : th("age.subtitle", { n: all.length })}</small></div></div>
       <div class="table-wrap"><table class="dt stock ages"><thead><tr><th>${th("age.col_device")}</th><th class="num">${th("age.col_age")}</th><th>${th("age.col_firmware")}</th><th>${th("age.col_changed")}</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -2748,7 +2749,7 @@
     const types = [...new Set(["CR2032", "CR2450", "CR2477", "CR1632", "CR123A", "AAA", "AA", ...state.data.devices.map((d) => d.battery_record?.type).filter(Boolean)])].filter((x) => !rows.some((r) => r.type.toLowerCase() === x.toLowerCase()));
     return `<div class="card"><div class="card-header">${ic("battery-alert-variant-outline")}<div><h2 class="ch">${th("shop.title")}</h2><small>${sub}</small></div></div>
       ${rows.length ? `<div class="table-wrap"><table class="dt stock"><thead><tr><th>${th("shop.col_type")}</th><th>${th("shop.col_stock")}</th><th class="num">${th("shop.col_need")}</th><th class="num"><span class="sr">${th("shop.col_buy")}</span></th></tr></thead><tbody>
-        ${rows.map((r) => `<tr><td class="type"><div>${esc(r.g ? btype(r.g) : r.type)}</div>${devs(r.g)}</td><td>${stepper(r)}</td><td class="num">${r.need}</td><td class="num">${r.buy ? `<span class="buy-cell"><span class="pill">${th("shop.buy", { n: r.buy })}</span>${r.g && !unknown(r.g) && shopLink(r.type) ? `<a class="icon-btn" href="${esc(shopLink(r.type))}" target="_blank" rel="noopener" title="${esc(t("shop.search", { type: r.type }))}" aria-label="${esc(t("shop.search", { type: r.type }))}">${ic("cart-outline")}</a>` : ""}</span>` : `<span class="pill ok">${th("shop.enough")}</span>`}</td></tr>`).join("")}
+        ${rows.map((r) => `<tr><td class="type"><div>${esc(r.g ? btype(r.g) : r.type)}</div>${devs(r.g)}</td><td>${stepper(r)}</td><td class="num">${r.need}</td><td class="num">${r.buy ? `<span class="buy-cell"><span class="pill warn">${th("shop.buy", { n: r.buy })}</span>${r.g && !unknown(r.g) && shopLink(r.type) ? `<a class="icon-btn" href="${esc(shopLink(r.type))}" target="_blank" rel="noopener" title="${esc(t("shop.search", { type: r.type }))}" aria-label="${esc(t("shop.search", { type: r.type }))}">${ic("cart-outline")}</a>` : ""}</span>` : `<span class="pill ok">${th("shop.enough")}</span>`}</td></tr>`).join("")}
       </tbody></table></div>` : ""}
       <div class="stock-add"><input class="field" id="stockType" list="stockTypes" placeholder="${esc(t("shop.add_placeholder"))}" aria-label="${esc(t("battery.type"))}" maxlength="40" autocomplete="off"><input class="field num" id="stockN" type="number" min="1" max="999" value="1" aria-label="${esc(t("shop.add_count"))}"><button class="btn" data-act="stock-add">${ic("plus", "s18")}${th("shop.add")}</button>
         <datalist id="stockTypes">${types.map((x) => `<option value="${esc(x)}"></option>`).join("")}</datalist></div>
@@ -3595,7 +3596,7 @@
       const more = (inc.events_total || 0) > evs.length ? `<div class="inc-ev muted">${th("incident.more_events", { n: inc.events_total - evs.length })}</div>` : "";
       return `<div class="inc${inc.ongoing ? " ongoing" : ""}">
         <button class="log inc-head" type="button" data-act="toggle-incident" data-inc="${esc(inc.id)}" aria-expanded="${open}"><span class="state-ic" style="color:${color}">${ic(inc.ongoing ? "alert-circle" : "history")}</span>
-        <span class="text"><span class="t1">${inc.ongoing ? `<span class="pill">${th("incident.ongoing")}</span> ` : ""}<b>${incidentCause(inc)}</b></span><span class="t2">${esc(fmtDate(inc.start, false))} · ${when}${secs > 0 ? ` · ${esc(span(secs))}` : ""}</span><span class="t2">${counts} · ${th("net.network", { name: esc(netLabel(inc.instance)) })}</span>${inc.cause === "power_loss" && inc.power ? `<span class="t2">${th("incident.power_detail", { n: inc.power.n, area: esc(inc.power.area), seconds: inc.power.seconds })}${inc.power.back_together ? ` ${th("incident.power_back_together")}` : ""}</span>` : ""}</span>
+        <span class="text"><span class="t1">${inc.ongoing ? `<span class="pill err">${th("incident.ongoing")}</span> ` : ""}<b>${incidentCause(inc)}</b></span><span class="t2">${esc(fmtDate(inc.start, false))} · ${when}${secs > 0 ? ` · ${esc(span(secs))}` : ""}</span><span class="t2">${counts} · ${th("net.network", { name: esc(netLabel(inc.instance)) })}</span>${inc.cause === "power_loss" && inc.power ? `<span class="t2">${th("incident.power_detail", { n: inc.power.n, area: esc(inc.power.area), seconds: inc.power.seconds })}${inc.power.back_together ? ` ${th("incident.power_back_together")}` : ""}</span>` : ""}</span>
         ${ic(open ? "chevron-up" : "chevron-down", "s18")}</button>
         ${open ? `<div class="inc-events">${members}${more}</div>` : ""}</div>`;
     }).join("")}</div>`;
