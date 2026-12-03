@@ -1841,7 +1841,7 @@
     return `<details class="used-by" data-used="${esc(d.ieee)}"${state.usedOpen.has(d.ieee) ? " open" : ""}><summary>${ic("robot-outline", "s18")}<span>${th("used_by.summary", { what: esc(listOf(counts)) })}</span>${ic("chevron-down", "s18 chev")}</summary><ul>${USED_KINDS.flatMap(([k, s]) => (u[k] || []).map((x) => item(s, x))).join("")}</ul></details>`;
   };
 
-  document.addEventListener("click", (e) => { document.querySelectorAll("details.ib-more[open]").forEach((m) => { if (!m.contains(e.target) || e.target.closest(".ib-menu button, .ib-menu a")) m.open = false; }); });
+  document.addEventListener("click", (e) => { document.querySelectorAll("details.ib-more[open]").forEach((m) => { if (!m.contains(e.target)) { m.open = false; return; } if (!e.target.closest(".ib-menu button, .ib-menu a")) return; const had = m.contains(document.activeElement); m.open = false; if (had) m.querySelector("summary")?.focus({ preventScroll: true }); }); });
   // Keep a "Used by" list open across re-renders. toggle doesn't bubble, so listen while capturing.
   document.addEventListener("toggle", (e) => {
     const el = e.target;
@@ -5067,12 +5067,50 @@
     $("#cOk").className = `btn${filled ? " filled" : ""}${danger ? " danger" : ""}`;
     $("#cOk").disabled = false;
     dlg.returnValue = "cancel";
-    const done = () => { dlg.removeEventListener("close", done); resolve(dlg.returnValue === "ok"); };
+    // The browser puts focus back on the button that opened the dialog. One inside a menu that has since
+    // closed is hidden, so focus would fall to the page: give it to the menu's own button.
+    // The same goes for a button the page redrew while the dialog was open: find its replacement.
+    const opener = document.activeElement, openerKey = focusKey(opener);
+    const done = () => {
+      dlg.removeEventListener("close", done);
+      const el = opener?.isConnected ? opener : openerKey ? document.querySelector(openerKey) : null;
+      if (el && !el.getClientRects().length) el.closest("details")?.querySelector("summary")?.focus({ preventScroll: true });
+      else if (el && el !== opener) el.focus({ preventScroll: true });
+      resolve(dlg.returnValue === "ok");
+    };
     dlg.addEventListener("close", done);
     dlg.showModal();
     (danger ? dlg.querySelector('button[value="cancel"]') : $("#cOk")).focus();
   });
   $("#confirmDlg").addEventListener("click", (e) => { if (e.target.id === "confirmDlg") e.target.close("cancel"); });
+
+  // Keyboard focus in dialogs. The sidebar runs in a frame inside Home Assistant, and a modal dialog only
+  // blocks its own page: Tab past the last control would land on Home Assistant behind it. So Tab wraps
+  // inside the top dialog. A dialog that is redrawn while open (the next wizard step, a background
+  // refresh) loses the focused control with its old markup: focus goes back to the same control when
+  // the new markup has it, or to the first one.
+  const DIALOG_STOPS = 'button, [href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
+  const dialogStops = (dlg) => [...dlg.querySelectorAll(DIALOG_STOPS)].filter((el) => !el.disabled && el.getClientRects().length);
+  const topDialog = () => [...document.querySelectorAll("dialog[open]")].pop() || null;
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab") return;
+    const dlg = topDialog(); if (!dlg) return;
+    const stops = dialogStops(dlg); if (!stops.length) return;
+    const first = stops[0], last = stops[stops.length - 1], at = document.activeElement;
+    if (!dlg.contains(at)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+    else if (e.shiftKey && at === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+  });
+  document.querySelectorAll("dialog").forEach((dlg) => {
+    let key = null;
+    dlg.addEventListener("focusin", (e) => { key = focusKey(e.target); });
+    dlg.addEventListener("close", () => { key = null; });
+    new MutationObserver(() => {
+      if (!dlg.open || topDialog() !== dlg || dlg.contains(document.activeElement)) return;
+      const same = key && [...dlg.querySelectorAll(key)].find((el) => !el.disabled && el.getClientRects().length);
+      (same || dialogStops(dlg)[0])?.focus({ preventScroll: true });
+    }).observe(dlg, { childList: true, subtree: true });
+  });
   $("#confirmDlg").addEventListener("change", (e) => { if (e.target.name === "lo") leftoverOk(); else if (e.target.name === "nm") namingOk(); });
 
   // ------------------------------------------------------------ pause alerts
