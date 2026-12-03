@@ -106,6 +106,8 @@ The event type says what happened: `joined`, `left`, `offline`, `online`, `renam
 
 Nothing fires for events from before Home Assistant started. If many events arrive at once, the newest 20 fire.
 
+For the common cases there are [blueprints](Blueprints.md) that need no YAML.
+
 ### Example: tell me when a critical device goes offline
 
 ```yaml
@@ -194,6 +196,7 @@ The integration adds these actions for automations and scripts. Pick the device 
 | `z2m_tracker.get_issues` | Answers with the devices that need attention: `device`, `area`, `network`, `issue`, `check`, `detail`, `severity`, `critical`. | `severity`: `warning` (default), `info` or `all` |
 | `z2m_tracker.get_devices` | Answers with the tracked devices: name, area, network, vendor and model, `availability` and since when, `last_seen`, `battery` and how many issues each has. | `state`: `all` (default), `online`, `offline` or `removed`; `area`; `network` (its name in the app, such as `Main`, or its base topic) |
 | `z2m_tracker.get_batteries_due` | Answers with the devices that need a battery soon, how many of each type that takes (`needed`), the spares you have (`stock`) and what is left to buy (`to_buy`). | `days` (default 30) |
+| `z2m_tracker.get_device_report` | Answers with everything Shepherd holds on one device: model and firmware, signal and battery figures, route, outages, open issues and its latest events. For a bug report or a closer look. The note and asset details are never included. | `device_id` or `ieee`; `redact` (default on) hides the name, addresses, area, network and the free text of issues and events |
 
 Wrong input, such as a device the tracker doesn't know, stops the action with a message that says what was wrong. The actions are ready as soon as the integration starts, even while the app is slow to answer.
 
@@ -301,9 +304,17 @@ The 4-hour limit means alerts come back even if you forget to turn the helper of
 
 The integration loads the cards for you; there's no dashboard resource to add. Add them from the card picker or in YAML. Each one has a visual editor. Tapping a device opens it in the Zigbee Tracker sidebar.
 
-All four take an optional `panel` option, the page they link to. With the App store, leave it out: the cards find the sidebar page themselves. With the app in Docker, set it to the path of your **Webpage** dashboard, for example `panel: /z2m-tracker`. Only a path inside Home Assistant works, not a full web address.
+All five take an optional `panel` option, the page they link to. With the App store, leave it out: the cards find the sidebar page themselves. With the app in Docker, set it to the path of your **Webpage** dashboard, for example `panel: /z2m-tracker`. Only a path inside Home Assistant works, not a full web address.
 
 The cards update on their own when anything changes, and after you change the integration's options.
+
+The battery, health and network cards can be limited to one room or one floor, for a dashboard per room. Pick a **Floor** or an **Area** in the card's editor, or set `floor` or `area` in YAML to the floor's or area's ID (an area also works by its name). With an area set, the floor is ignored. On the network card the filter changes the counts at the top; the channel, backup and scan lines stay those of the whole network.
+
+```yaml
+type: custom:z2m-tracker-battery-card
+title: Upstairs batteries
+floor: first_floor
+```
 
 The cards follow your Home Assistant profile language, in the same languages as the sidebar (see [Configuration](Configuration.md)). They fill in issue text the same way the sidebar does. Where a language file lacks a piece, that piece shows in English. They read the app's translation files through the integration, so they need app 1.2.0 or newer as well. With an older app they stay in English.
 
@@ -382,6 +393,25 @@ show_weak_spots: true
 | --- | --- | --- |
 | `title` | `Zigbee network` | The card's heading. |
 | `show_weak_spots` | `true` | List each [single point of failure](Health-Checks.md) under the counts. |
+
+### Device card
+
+Picker name: **Zigbee Tracker device**. One device, for a room dashboard: whether it is online, its battery with the days it has left, signal and when it was last heard from, its open issues, a chart of the battery (or of the signal, for a mains device) and its latest events. **Battery replaced** records a battery change after a second tap to confirm; it shows for administrators on battery devices. **Open in Shepherd** opens the device in the sidebar.
+
+```yaml
+type: custom:z2m-tracker-device-card
+device: "0x00158d0001a2b3c4"
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `device` | none | The device: its IEEE address, or its name. The editor lists the tracked devices to pick from. |
+| `name` | the device's name | A different heading for the card. |
+| `show_chart` | `true` | Show the battery or signal chart. |
+| `show_events` | `true` | Show the device's three latest events. |
+| `show_actions` | `true` | Show the buttons. |
+
+Signal and last seen refresh once a minute; everything else on the card follows changes at once.
 
 ## Repairs
 

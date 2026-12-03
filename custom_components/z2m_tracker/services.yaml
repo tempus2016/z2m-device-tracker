@@ -217,3 +217,12 @@ adjust_battery_stock:
           min: -9999
           max: 9999
           mode: box
+
+get_device_report:
+  fields:
+    device_id: *zigbee_device
+    ieee: *ieee
+    redact:
+      default: true
+      selector:
+        boolean:
