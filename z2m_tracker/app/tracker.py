@@ -24,6 +24,7 @@ import sources
 from backup_history import BackupHistory
 from community import build_report, community_issues, issue_url, model_key, record_model, report_text
 from costs import clean_battery_prices
+from floorplan import FloorplanMixin
 from group_history import apply as apply_group_history
 from group_history import prune as prune_group_history
 from health import (
@@ -206,7 +207,7 @@ def _recent_count(times: Any, now: float) -> tuple[int, int]:
     return day, week
 
 
-class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, ActionsMixin, ReplaceMixin):
+class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, ActionsMixin, ReplaceMixin, FloorplanMixin):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
 
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
@@ -2882,6 +2883,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             "upgrade_impact": self.upgrade_impact(now),
             "single_points": {bt: self.single_points(bt) for bt in self.base_topics},
             "router_placement": {bt: self.router_placement(bt, now) for bt in self.base_topics},
+            "floorplan": self.floorplan_payload(now),
         }
 
     def _snapshot_rest(self, now: float) -> dict:
@@ -3770,6 +3772,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             "predecessor_of": predecessor_of,
             "successor_of": successor_of,
             "series": self.metrics.forget(ieee),
+            "floorplan": self._floorplan_drop(ieee),
         }
 
     def forget(self, ieee: str) -> bool:
@@ -3813,6 +3816,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                     if other is not None and not other.get("successor"):
                         other["successor"] = ieee
                 self.metrics.restore(ieee, taken["series"])
+                self._floorplan_put_back(ieee, taken.get("floorplan"))
                 self._unforget(ieee)
                 restored.append(ieee)
             if restored:

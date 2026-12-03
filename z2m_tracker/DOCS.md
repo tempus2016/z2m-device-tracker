@@ -113,13 +113,23 @@ The sidebar has seven tabs. On a phone the last three sit behind **More** in the
 | --- | --- |
 | **Health** | Problems, worst first, then one line for each part of the app on another tab, so a glance says whether anything there needs a look. |
 | **Devices** | Every device, with its own page: info, health, trends, history, battery, messages, community and notes. |
-| **Network** | **Map** (routing map, floor plan, what-if), **Coordinator** (each Zigbee2MQTT and its coordinator, and copies of its backup), **Broker** (MQTT broker statistics, stale retained messages and devices left behind in Home Assistant), **Radio** (channels and Wi-Fi overlap) and **Groups**. |
+| **Network** | **Map** (routing map, floor plan, what-if), **Floor plan** (devices on your own floor images), **Coordinator** (each Zigbee2MQTT and its coordinator, and copies of its backup), **Broker** (MQTT broker statistics, stale retained messages and devices left behind in Home Assistant), **Radio** (channels and Wi-Fi overlap) and **Groups**. |
 | **Upkeep** | **Batteries** (what to buy, and how long each brand lasts), **Maintenance** (recurring tasks and warranties), **Models** (reliability by model and device age), **Costs** (running costs) and **Community** (community ratings, and your models nobody has rated yet). |
 | **Updates** | Firmware updates. |
 | **Activity** | The logbook and incidents. |
 | **Settings** | Alerts, checks, limits, naming and the rest. |
 
 With more than one Zigbee2MQTT, **Network** starts with a network picker. **All networks** shows a card for each network (devices, how many are online, open problems, channel and Zigbee2MQTT version) and warns when the same device name is used on two networks, because Home Assistant then gives the second device's entities IDs ending in `_2`. Picking one network shows its map, coordinator, broker leftovers, radio channel and groups on their own. The app remembers the choice in this browser.
+
+## Devices on a floor image
+
+**Network → Floor plan** puts your devices on an image of your home. Add a floor (a name and one PNG, JPEG or WebP image, 5 MB at most; up to 10 floors), then choose **Move devices** and drag each device from the **Not placed** list to where it sits, or tap it and then tap its spot. With the keyboard, **Enter** on a device in the list puts it in the middle of the image, the arrow keys move it and **Delete** takes it off the plan. Devices from Zigbee2MQTT, ZHA, Matter and Wi-Fi can all be placed.
+
+A dot's shape is its role (star: coordinator, diamond: router, circle: end device). Its colour is the signal, the health or the battery, whichever you pick under **Colour by**; an offline device is grey. Signal uses link quality for Zigbee (weak below 50) and dBm for Wi-Fi (weak below -75). The value is also in each dot's tooltip and next to the name of any dot that isn't fine. Tap a dot to open the device.
+
+**Weak spots** lists the areas on the floor with a low average signal or offline devices, with the advice from **Where to add a router** when there is any for that area.
+
+The images are stored in the app's data folder (`/data/floorplans`) and go into the backup file with the floors and positions (up to 24 MB of images; a floor past that keeps its name and positions). Deleting a floor deletes its image and the positions on it. A replaced device hands its spot to the new one; a forgotten device leaves the plan.
 
 ## Live messages
 

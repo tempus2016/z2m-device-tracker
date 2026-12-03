@@ -129,6 +129,7 @@ RESTORE_KEYS = {
     "mesh_scores": dict,
     "group_history": dict,
     "group_state": dict,
+    "floorplan": dict,
 }
 # Alert state that is about now, not about when a backup was made: a restore keeps what is loaded.
 RESTORE_KEEPS = ("alerts_paused", "quiet", "discovery_topics", "escalation", "alert_actions", "alert_cleared")

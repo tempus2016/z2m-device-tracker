@@ -1265,6 +1265,47 @@
     .chips { padding-bottom: 8px; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+  /* Network > Floor plan: the user's floor image with a dot per placed device */
+  .pl-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 12px 0; }
+  .pl-bar .chips { flex-wrap: wrap; } .pl-bar .gap { flex: 1; }
+  .pl-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .pl-tools { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px 8px; }
+  .pl-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0 16px 12px; font-size: 13px; color: var(--text-2); }
+  .pl-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .pl-legend i, .pl-dot i { display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--c, var(--disabled)); flex: none; }
+  .pl-legend i.router, .pl-dot.router i { border-radius: 2px; transform: rotate(45deg); }
+  .pl-legend i.coord, .pl-dot.coord i { border-radius: 0; width: 22px; height: 22px; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+  .pl-legend i.coord { width: 16px; height: 16px; }
+  .pl-stage { position: relative; margin: 0 16px 16px; border: 1px solid var(--divider); border-radius: 8px; overflow: hidden; background: var(--sec-bg); min-height: 120px; user-select: none; -webkit-user-select: none; }
+  .pl-stage img { display: block; width: 100%; height: auto; pointer-events: none; }
+  .pl-stage.edit { cursor: crosshair; outline: 2px dashed var(--primary); outline-offset: -2px; }
+  .pl-dot { appearance: none; position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; border-radius: 50%; color: var(--text); font: inherit; }
+  .pl-dot i { box-shadow: 0 0 0 2px var(--card), 0 1px 3px rgba(0, 0, 0, 0.5); }
+  .pl-dot.coord i { box-shadow: none; filter: drop-shadow(0 0 1.5px var(--card)) drop-shadow(0 0 1.5px var(--card)); }
+  .pl-dot.off i { background: var(--disabled); }
+  .pl-dot span { position: absolute; top: 33px; left: 50%; transform: translateX(-50%); max-width: 120px; padding: 0 4px; border-radius: 4px; background: color-mix(in srgb, var(--card) 82%, transparent); font-size: 11.5px; line-height: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  .pl-dot.weak span { color: var(--error-text); font-weight: 500; } .pl-dot.fair span { color: var(--warning-text); font-weight: 500; }
+  .pl-dot:hover, .pl-dot:focus-visible { background: color-mix(in srgb, var(--primary) 18%, transparent); outline: none; z-index: 2; }
+  .pl-dot:focus-visible { box-shadow: 0 0 0 2px var(--primary); }
+  .pl-dot[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 28%, transparent); box-shadow: 0 0 0 2px var(--primary); z-index: 3; }
+  .pl-stage.edit .pl-dot { cursor: grab; touch-action: none; } .pl-dot.dragging { cursor: grabbing; z-index: 4; }
+  .pl-ghost { position: fixed; z-index: 50; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 2px var(--card), 0 2px 6px rgba(0, 0, 0, 0.5); pointer-events: none; }
+  .pl-noimg { padding: 32px 16px; text-align: center; color: var(--text-2); } .pl-noimg p { margin: 0 0 12px; }
+  .pl-side .sub-h { padding: 12px 16px 4px; font-weight: 500; }
+  .pl-side .adv { margin: 0 8px; } .pl-side .adv .t2 { color: var(--text-2); font-size: 13.5px; }
+  .pl-tip { margin: 4px 16px 8px; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--warning) 14%, transparent); font-size: 13.5px; line-height: 1.45; }
+  .pl-hint { margin: 0; padding: 8px 16px 16px; color: var(--text-2); font-size: 13.5px; line-height: 1.45; }
+  .pl-list { display: grid; gap: 2px; max-height: 420px; overflow: auto; overscroll-behavior: contain; padding: 0 8px 8px; }
+  .pl-item { appearance: none; border: 0; background: none; min-height: 44px; padding: 4px 8px; border-radius: 8px; display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; color: var(--text); font: inherit; }
+  .pl-item { user-select: none; -webkit-user-select: none; }
+  .pl-item small { display: block; color: var(--text-2); font-size: 12.5px; }
+  .pl-item > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pl-item:hover { background: var(--hover); } .pl-item[aria-pressed="true"] { background: var(--chip-on); }
+  .pl-item i { display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--text-2); flex: none; }
+  .pl-item.router i { border-radius: 2px; transform: rotate(45deg); }
+  .pl-file { display: block; margin-top: 12px; } .pl-file input { display: block; margin-top: 6px; max-width: 100%; }
+  @media (max-width: 900px) { .pl-grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 600px) { .pl-stage { margin: 0 8px 12px; } .pl-dot.strong span, .pl-dot.none span { display: none; } .pl-dot span { max-width: 84px; } }
 </style>
 </head>
 <body>
@@ -2312,12 +2353,279 @@
     return `<div class="card"><div class="card-header">${ic("sitemap")}<div><h2 class="ch">${th("nets.all")}</h2><small>${th("nets.subtitle", { n: state.data.instances.length })}</small></div></div>
       <div class="nets">${cards}</div>${warn ? `<div class="nets-warn">${warn}</div>` : ""}</div>`;
   };
+  // ------------------------------------------------------------ floor plan (Network > Floor plan)
+  // The floors, their images and each device's spot are kept by the app (floorplan.py). A position is
+  // a fraction of the image's width and height, so it holds at any size.
+  const PLAN = { floor: store.get("z2mt.planFloor"), by: ["health", "battery"].includes(store.get("z2mt.planBy")) ? store.get("z2mt.planBy") : "signal", edit: false, sel: null, html: "", imgs: new Map(), drag: null, dragged: false, nudge: null };
+  const planFloors = () => state.data.floorplan?.floors || [];
+  const planFloor = () => planFloors().find((f) => f.id === PLAN.floor) || planFloors()[0] || null;
+  const planDevs = () => state.data.devices.filter((d) => d.status !== "removed");
+  const planRole = (d) => (d.type === "Coordinator" ? "coord" : d.type === "Router" ? "router" : "end");
+  const planName = (d) => (d.type === "Coordinator" ? t("map.coordinator") : nameOf(d) || d.ieee);
+  const planFloorOf = (ieee) => planFloors().find((f) => f.positions[ieee]);
+  // Colour, level and the words that say the same thing: a dot is never told apart by colour alone.
+  const planTone = (d) => {
+    const st = statusOf(d);
+    if (st !== "active") return { c: "var(--disabled)", level: "off", text: STATUS[st].label };
+    if (PLAN.by === "battery") {
+      if (typeof d.battery !== "number") return { c: "var(--text-2)", level: "none", text: powerOf(d) || t("plan.no_battery") };
+      const low = batLow(d);
+      return { c: batColor(d.battery, low), level: d.battery <= low ? "weak" : d.battery <= low + 20 ? "fair" : "strong", text: t("plan.battery_value", { n: Math.round(d.battery) }), short: `${Math.round(d.battery)} %` };
+    }
+    if (PLAN.by === "health") {
+      const w = topWarning(d);
+      if (!w) return { c: "var(--success)", level: "strong", text: t("plan.health_ok") };
+      const bad = severe(w, d) || w.kind === "battery_low";
+      return { c: bad ? "var(--error)" : "var(--warning)", level: bad ? "weak" : "fair", text: issueLabel(w), short: issueLabel(w) };
+    }
+    if (d.type === "Coordinator") return { c: "var(--text)", level: "none", text: "" };
+    if (isWifi(d)) {
+      const v = rssiOf(d);
+      if (v === null) return { c: "var(--text-2)", level: "none", text: t("plan.no_signal") };
+      const level = v >= -67 ? "strong" : v >= -75 ? "fair" : "weak";
+      return { c: `var(--${{ strong: "success", fair: "warning", weak: "error" }[level]})`, level, text: t("wifi.signal_title", { label: t(`signal.${level}`), dbm: Math.round(v) }), short: `${Math.round(v)} dBm` };
+    }
+    const q = lqiOf(d);
+    if (q === null) return { c: "var(--text-2)", level: "none", text: t("plan.no_signal") };
+    const level = q >= 100 ? "strong" : q >= 50 ? "fair" : "weak";
+    return { c: lqiCol(q), level, text: t("signal.aria", { label: t(`signal.${level}`), lqi: Math.round(q) }), short: String(Math.round(q)) };
+  };
+  const planDot = (d, [x, y]) => {
+    const tone = planTone(d), name = planName(d);
+    const label = [name, typeLabel(d.type), d.area, tone.text].filter(Boolean).join(" · ");
+    const quiet = tone.level === "strong" || tone.level === "none";
+    return `<button type="button" class="pl-dot ${planRole(d)} ${tone.level}" data-plandot="${esc(d.ieee)}" style="left:${x * 100}%;top:${y * 100}%;--c:${tone.c}" title="${esc(label)}" aria-label="${esc(label)}"${PLAN.edit ? ` aria-pressed="${PLAN.sel === d.ieee}"` : ""}><i></i><span>${esc(name)}${quiet || !tone.short ? "" : ` ${esc(tone.short)}`}</span></button>`;
+  };
+  const planLegend = () => {
+    const dot = (c, key) => `<span><i style="--c:var(--${c})"></i>${th(key)}</span>`;
+    return `<div class="pl-legend">${dot("success", `plan.legend.${PLAN.by}.strong`)}${dot("warning", `plan.legend.${PLAN.by}.fair`)}${dot("error", `plan.legend.${PLAN.by}.weak`)}${dot("disabled", "plan.legend.offline")}
+      <span><i class="coord" style="--c:var(--text)"></i>${th("type.Coordinator")}</span><span><i class="router" style="--c:var(--text-2)"></i>${th("type.Router")}</span><span><i style="--c:var(--text-2)"></i>${th("plan.end_device")}</span></div>`;
+  };
+  // The advice "Where to add a router" already gives for this area, if it gives any.
+  const planAdvice = (area) => {
+    for (const bt of state.data.instances || []) {
+      const a = (state.data.router_placement?.[bt]?.areas || []).find((x) => x.area === area);
+      if (a) return th("place.line", { area: `<b>${esc(a.area)}</b>`, reasons: placeReasons(a), action: a.routers ? th("place.add_more", { n: a.routers }) : th("place.add") });
+    }
+    return "";
+  };
+  const planWeakHtml = (floor) => {
+    const rows = (floor.weak_spots || []).map((s) => {
+      const facts = [th("plan.spot_devices", { n: s.devices }), s.avg_lqi !== null ? th("plan.spot_lqi", { n: s.avg_lqi }) : "", s.avg_dbm !== null ? th("plan.spot_dbm", { n: s.avg_dbm }) : "", s.offline ? th("plan.spot_offline", { n: s.offline }) : ""].filter(Boolean).join(" · ");
+      const advice = planAdvice(s.area);
+      return `<div class="adv"><span class="state-ic ${s.level === "weak" ? "bad" : s.level === "fair" ? "warn" : "off"}">${ic(s.level === "ok" ? "wifi-off" : "signal")}</span><div class="text"><b>${esc(s.area)}</b> <span class="muted">${th(`plan.level.${s.level}`)}</span><div class="t2">${facts}</div></div></div>${advice ? `<div class="pl-tip">${advice}</div>` : ""}`;
+    }).join("");
+    return rows || `<div class="adv"><span class="state-ic" style="color:var(--success)">${ic("check")}</span><div class="text">${th(Object.keys(floor.positions).length ? "plan.spots_none" : "plan.spots_empty")}</div></div>`;
+  };
+  const planItem = (d) => `<button type="button" class="pl-item ${planRole(d)}" data-planpick="${esc(d.ieee)}" aria-pressed="${PLAN.sel === d.ieee}"><i></i><span>${esc(planName(d))}<small>${esc([d.area, isWifi(d) ? "Wi-Fi" : netLabel(d.instance)].filter(Boolean).join(" · "))}</small></span></button>`;
+  const planEmpty = () => `<div class="card">${emptyState("map-marker-outline", th("plan.empty_title"), `<p>${th("plan.empty_text")}</p><button class="btn filled" data-act="plan-add">${ic("plus", "s18")}${th("plan.add_floor")}</button>`)}</div>`;
+  const planHtml = () => {
+    const floors = planFloors(), floor = planFloor();
+    if (!floor) return planEmpty();
+    const devs = planDevs();
+    const placed = devs.filter((d) => floor.positions[d.ieee]);
+    const unplaced = devs.filter((d) => !planFloorOf(d.ieee)).sort((a, b) => collator.compare(a.area || "~", b.area || "~") || collator.compare(planName(a), planName(b)));
+    const chip = (attr, k, on, label) => `<button class="chip" ${attr}="${esc(k)}" aria-pressed="${on}">${ic("check", "s18")}${label}</button>`;
+    const sel = PLAN.edit && PLAN.sel ? state.byIeee.get(PLAN.sel) : null;
+    const bar = `<div class="pl-bar"><div class="chips" role="group" aria-label="${esc(t("plan.floor"))}"><span class="muted">${th("plan.floor")}</span>${floors.map((f) => chip("data-planfloor", f.id, f.id === floor.id, esc(f.name))).join("")}${floors.length < (state.data.floorplan?.max_floors || 10) ? `<button class="chip" data-act="plan-add">${th("plan.add_floor")}</button>` : ""}</div>
+      <div class="chips" role="group" aria-label="${esc(t("plan.colour_by"))}"><span class="muted">${th("plan.colour_by")}</span>${["signal", "health", "battery"].map((k) => chip("data-planby", k, PLAN.by === k, th(`plan.by.${k}`))).join("")}</div>
+      <span class="gap"></span><button class="btn ${PLAN.edit ? "filled" : "outlined"}" data-act="plan-edit" aria-pressed="${PLAN.edit}" ${floor.image ? "" : "disabled"}>${ic(PLAN.edit ? "check" : "pencil", "s18")}${th(PLAN.edit ? "plan.done" : "plan.move")}</button></div>`;
+    const tools = PLAN.edit ? `<div class="pl-tools"><button class="btn" data-act="plan-rename">${ic("pencil", "s18")}${th("plan.rename")}</button><button class="btn" data-act="plan-image">${ic("refresh", "s18")}${th("plan.replace_image")}</button><button class="btn danger" data-act="plan-delete">${ic("delete", "s18")}${th("plan.delete_floor")}</button>
+      ${sel && planFloorOf(sel.ieee) ? `<button class="btn" data-act="plan-unplace">${ic("close", "s18")}${th("plan.unplace", { name: esc(planName(sel)) })}</button>` : ""}</div>` : "";
+    const stage = floor.image
+      ? `<div class="pl-stage ${PLAN.edit ? "edit" : ""}" id="plStage" data-img="${esc(floor.id)}:${floor.image}" data-alt="${esc(t("plan.image_alt", { name: floor.name }))}">${placed.map((d) => planDot(d, floor.positions[d.ieee])).join("")}</div>`
+      : `<div class="pl-stage"><div class="pl-noimg"><p>${th("plan.no_image")}</p><button class="btn filled" data-act="plan-image">${th("plan.upload_image")}</button> <button class="btn danger" data-act="plan-delete">${th("plan.delete_floor")}</button></div></div>`;
+    const main = `<div class="card"><div class="card-header">${ic("map-marker-outline")}<div><h2 class="ch">${esc(floor.name)}</h2><small>${th("plan.placed", { n: placed.length })} · ${th("plan.unplaced", { n: unplaced.length })}</small></div></div>
+      ${tools}${planLegend()}${stage}${PLAN.edit ? `<p class="pl-hint" id="plHelp">${th("plan.edit_help")}</p>` : ""}</div>`;
+    const list = PLAN.edit
+      ? `<div class="sub-h">${th("plan.not_placed", { n: unplaced.length })}</div>${unplaced.length ? `<div class="pl-list" role="group" aria-label="${esc(t("plan.not_placed", { n: unplaced.length }))}" aria-describedby="plHelp">${unplaced.map(planItem).join("")}</div>` : `<p class="pl-hint">${th("plan.all_placed")}</p>`}`
+      : unplaced.length && floor.image ? `<div class="adv"><span class="state-ic off">${ic("map-marker-outline")}</span><div class="text"><b>${th("plan.not_placed", { n: unplaced.length })}</b><div class="t2">${esc(unplaced.slice(0, 4).map(planName).join(", "))}${unplaced.length > 4 ? "…" : ""}</div></div><button class="btn" data-act="plan-edit">${th("plan.place")}</button></div>` : "";
+    const side = `<div class="card pl-side"><div class="card-header">${ic("alert")}<div><h2 class="ch">${th("plan.spots_title")}</h2><small>${th("plan.spots_sub")}</small></div></div>${planWeakHtml(floor)}${list}<p class="pl-hint">${th("plan.hint")}</p></div>`;
+    return `${bar}<div class="pl-grid" id="plCard">${main}${side}</div>`;
+  };
+  // The <img> is kept between redraws: the page redraws on every poll and must not fetch the image again.
+  const planImage = (stage) => {
+    const key = stage.dataset.img;
+    let img = PLAN.imgs.get(key);
+    if (!img) {
+      PLAN.imgs.clear();
+      img = new Image(); img.draggable = false; img.decoding = "async";
+      const [id, rev] = key.split(":");
+      img.src = `api/floorplan/image?floor=${encodeURIComponent(id)}&v=${encodeURIComponent(rev)}`;
+      PLAN.imgs.set(key, img);
+    }
+    img.alt = stage.dataset.alt;
+    stage.prepend(img);
+  };
+  const renderPlan = (force = false) => {
+    if (PLAN.drag && !force) return;
+    if (PLAN.sel && !state.byIeee.has(PLAN.sel)) PLAN.sel = null;
+    const html = `${netPick()}${subNav("network")}${planHtml()}`;
+    if (!force && html === PLAN.html && $("#view .pl-grid, #view .empty")) return;
+    const focus = document.activeElement?.dataset?.plandot ? `[data-plandot="${CSS.escape(document.activeElement.dataset.plandot)}"]` : document.activeElement?.dataset?.planpick ? `[data-planpick="${CSS.escape(document.activeElement.dataset.planpick)}"]` : null;
+    PLAN.html = html;
+    $("#view").innerHTML = html;
+    const stage = $("#plStage");
+    if (stage) planImage(stage);
+    if (focus) $(focus)?.focus({ preventScroll: true });
+  };
+  const planFail = (err) => { snack(err.message, ERR_MS); load(true); };
+  // Shown at once, saved behind: a drag must not wait for the app's answer.
+  const planPlace = (ieee, x, y, save = true) => {
+    const floor = planFloor();
+    if (!floor || !state.byIeee.has(ieee)) return;
+    const at = [Math.min(1, Math.max(0, x)), Math.min(1, Math.max(0, y))].map((v) => Math.round(v * 10000) / 10000);
+    planFloors().forEach((f) => { delete f.positions[ieee]; });
+    floor.positions[ieee] = at;
+    PLAN.sel = ieee;
+    renderPlan(true);
+    if (save) api("api/floorplan/place", { id: floor.id, ieee, x: at[0], y: at[1] }).catch(planFail);
+  };
+  const planUnplace = (ieee) => {
+    if (!planFloorOf(ieee)) return;
+    planFloors().forEach((f) => { delete f.positions[ieee]; });
+    renderPlan(true);
+    $(`[data-planpick="${CSS.escape(ieee)}"]`)?.focus({ preventScroll: true });
+    api("api/floorplan/unplace", { ieee }).catch(planFail);
+  };
+  const planPoint = (e) => { const r = $("#plStage").getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  const planFile = (file) => new Promise((resolve, reject) => {
+    const max = state.data.floorplan?.max_image_bytes || 5000000;
+    if (!file) { reject(new Error(t("plan.err_no_file"))); return; }
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) { reject(new Error(t("plan.err_type"))); return; }
+    if (file.size > max) { reject(new Error(t("plan.err_size", { n: Math.round(max / 1000000) }))); return; }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error(t("plan.err_read")));
+    reader.onload = () => resolve(String(reader.result).split(",", 2)[1] || "");
+    reader.readAsDataURL(file);
+  });
+  const planFileField = () => `<label class="pl-file">${th("plan.image_label")}<input type="file" id="plFile" accept="image/png,image/jpeg,image/webp"></label><p class="field-hint">${th("plan.image_hint", { n: Math.round((state.data.floorplan?.max_image_bytes || 5000000) / 1000000) })}</p>`;
+  const planDone = async (msg) => { await load(true); renderPlan(true); snack(msg); };
+  const planActions = {
+    "plan-edit": () => { PLAN.edit = !PLAN.edit; PLAN.sel = null; renderPlan(true); $('[data-act="plan-edit"]')?.focus({ preventScroll: true }); },
+    async "plan-add"() {
+      const ok = await confirmDialog({ title: t("plan.add_floor"), ok: t("common.save"), filled: true,
+        html: `<p>${th("plan.add_text")}</p><label>${th("plan.name_label")}<input class="field" id="plName" maxlength="40" autocomplete="off" placeholder="${esc(t("plan.name_placeholder"))}"></label>${planFileField()}` });
+      if (!ok) return;
+      try {
+        const data = await planFile($("#plFile")?.files?.[0]);
+        const r = await api("api/floorplan/floor", { name: $("#plName")?.value || "" });
+        PLAN.floor = r.floor.id; store.set("z2mt.planFloor", PLAN.floor);
+        try { await api("api/floorplan/image", { id: r.floor.id, data }); } catch (err) { await load(true); renderPlan(true); snack(err.message, ERR_MS); return; }
+        PLAN.edit = true;
+        await planDone(t("plan.added"));
+      } catch (err) { snack(err.message, ERR_MS); }
+    },
+    async "plan-rename"() {
+      const floor = planFloor();
+      if (!floor) return;
+      const ok = await confirmDialog({ title: t("plan.rename"), ok: t("common.save"), filled: true, html: `<label>${th("plan.name_label")}<input class="field" id="plName" maxlength="40" autocomplete="off" value="${esc(floor.name)}"></label>` });
+      if (!ok) return;
+      try { await api("api/floorplan/floor", { id: floor.id, name: $("#plName")?.value || "" }); await planDone(t("common.saved")); } catch (err) { snack(err.message, ERR_MS); }
+    },
+    async "plan-image"() {
+      const floor = planFloor();
+      if (!floor) return;
+      const ok = await confirmDialog({ title: t(floor.image ? "plan.replace_image" : "plan.upload_image"), ok: t("common.save"), filled: true, html: `<p>${th(floor.image ? "plan.replace_text" : "plan.upload_text")}</p>${planFileField()}` });
+      if (!ok) return;
+      try { await api("api/floorplan/image", { id: floor.id, data: await planFile($("#plFile")?.files?.[0]) }); await planDone(t("common.saved")); } catch (err) { snack(err.message, ERR_MS); }
+    },
+    async "plan-delete"() {
+      const floor = planFloor();
+      if (!floor) return;
+      const ok = await confirmDialog({ title: t("plan.delete_title", { name: floor.name }), ok: t("plan.delete_floor"), danger: true, html: `<p>${th("plan.delete_text", { n: Object.keys(floor.positions).length })}</p>` });
+      if (!ok) return;
+      try { await api("api/floorplan/floor/remove", { id: floor.id }); PLAN.edit = false; PLAN.sel = null; await planDone(t("plan.deleted")); } catch (err) { snack(err.message, ERR_MS); }
+    },
+    "plan-unplace": () => { if (PLAN.sel) planUnplace(PLAN.sel); },
+  };
+  const onPlan = () => state.view === "network" && state.sub.network === "plan";
+  document.addEventListener("click", (e) => {
+    if (!onPlan() || !e.target.closest?.("#view")) return;
+    const act = e.target.closest("[data-act^='plan-']");
+    if (act && planActions[act.dataset.act]) { e.preventDefault(); e.stopPropagation(); planActions[act.dataset.act](act); return; }
+    const fl = e.target.closest("[data-planfloor]");
+    if (fl) { PLAN.floor = fl.dataset.planfloor; store.set("z2mt.planFloor", PLAN.floor); PLAN.sel = null; renderPlan(true); $(`[data-planfloor="${CSS.escape(PLAN.floor)}"]`)?.focus({ preventScroll: true }); return; }
+    const by = e.target.closest("[data-planby]");
+    if (by) { PLAN.by = by.dataset.planby; store.set("z2mt.planBy", PLAN.by); renderPlan(true); $(`[data-planby="${PLAN.by}"]`)?.focus({ preventScroll: true }); return; }
+    if (PLAN.dragged) { PLAN.dragged = false; return; }
+    const dot = e.target.closest("[data-plandot]");
+    if (dot) { if (!PLAN.edit) openDevice(dot.dataset.plandot); else { PLAN.sel = dot.dataset.plandot; renderPlan(true); } return; }
+    const item = e.target.closest("[data-planpick]");
+    if (item) { PLAN.sel = PLAN.sel === item.dataset.planpick ? null : item.dataset.planpick; renderPlan(true); return; }
+    // Tap a device, then tap its spot.
+    if (PLAN.edit && PLAN.sel && e.target.closest("#plStage")) { const [x, y] = planPoint(e); planPlace(PLAN.sel, x, y); }
+  }, true);
+  // Dragging: a dot on the plan with any pointer; a device out of the list with a mouse or pen
+  // (a finger scrolls the list, so touch uses tap, then tap).
+  document.addEventListener("pointerdown", (e) => {
+    if (!onPlan() || !PLAN.edit || e.button > 0 || PLAN.drag) return;
+    const dot = e.target.closest?.("#plStage [data-plandot]"), item = dot ? null : e.target.closest?.("[data-planpick]");
+    if (dot) PLAN.drag = { ieee: dot.dataset.plandot, el: dot, id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+    else if (item && e.pointerType !== "touch" && $("#plStage")) PLAN.drag = { ieee: item.dataset.planpick, el: null, id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, list: true };
+  });
+  document.addEventListener("pointermove", (e) => {
+    const g = PLAN.drag;
+    if (!g || e.pointerId !== g.id) return;
+    if (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 6) return;
+    g.moved = true;
+    e.preventDefault();
+    if (g.list) {
+      if (!g.el) { g.el = document.createElement("div"); g.el.className = "pl-ghost"; document.body.append(g.el); }
+      g.el.style.left = `${e.clientX}px`; g.el.style.top = `${e.clientY}px`;
+      return;
+    }
+    const [x, y] = planPoint(e).map((v) => Math.min(1, Math.max(0, v)));
+    g.el.classList.add("dragging");
+    g.el.style.left = `${x * 100}%`; g.el.style.top = `${y * 100}%`;
+    g.at = [x, y];
+  });
+  const planDrop = (e) => {
+    const g = PLAN.drag;
+    if (!g || e.pointerId !== g.id) return;
+    PLAN.drag = null;
+    if (g.list) g.el?.remove();
+    if (!g.moved) return;
+    // The click that follows a drag is not a tap.
+    PLAN.dragged = true; setTimeout(() => { PLAN.dragged = false; }, 0);
+    if (e.type === "pointercancel") { renderPlan(true); return; }
+    if (g.list) { const [x, y] = planPoint(e); if (x >= 0 && x <= 1 && y >= 0 && y <= 1) planPlace(g.ieee, x, y); return; }
+    if (g.at) planPlace(g.ieee, g.at[0], g.at[1]);
+  };
+  document.addEventListener("pointerup", planDrop);
+  document.addEventListener("pointercancel", planDrop);
+  // Keyboard: Enter on a device in the list puts it in the middle; the arrow keys move a placed one
+  // (Shift for bigger steps); Delete takes it off the plan.
+  document.addEventListener("keydown", (e) => {
+    if (!onPlan() || !PLAN.edit || e.altKey || e.ctrlKey || e.metaKey) return;
+    const item = e.target.closest?.("[data-planpick]"), dot = e.target.closest?.("#plStage [data-plandot]");
+    if (item && e.key === "Enter") {
+      e.preventDefault();
+      planPlace(item.dataset.planpick, 0.5, 0.5);
+      $(`[data-plandot="${CSS.escape(item.dataset.planpick)}"]`)?.focus({ preventScroll: true });
+      return;
+    }
+    if (!dot) return;
+    const ieee = dot.dataset.plandot, at = planFloor()?.positions[ieee];
+    const step = e.shiftKey ? 0.05 : 0.01;
+    const move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (move && at) {
+      e.preventDefault();
+      planPlace(ieee, at[0] + move[0], at[1] + move[1], false);
+      $(`[data-plandot="${CSS.escape(ieee)}"]`)?.focus({ preventScroll: true });
+      // One save once the keys rest, not one per step.
+      clearTimeout(PLAN.nudge);
+      PLAN.nudge = setTimeout(() => { const f = planFloorOf(ieee), p = f?.positions[ieee]; if (p) api("api/floorplan/place", { id: f.id, ieee, x: p[0], y: p[1] }).catch(planFail); }, 500);
+    } else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); planUnplace(ieee); }
+  });
+
   const renderNetwork = () => {
+    if (state.sub.network === "plan") { renderPlan(); return; }
     if (netIsWifi()) state.sub.network = "signal";
     else if (state.sub.network === "signal") state.sub.network = "map";
     const k = state.sub.network;
     if (pickedNet() === "all") { $("#view").innerHTML = `${netPick()}${allNetsCard()}`; return; }
-    if (k === "signal") { $("#view").innerHTML = `${netPick()}${wifiSignalCard()}`; return; }
+    if (k === "signal") { $("#view").innerHTML = `${netPick()}${subNav("network")}${wifiSignalCard()}`; return; }
     if (k === "map") { renderMap(); return; }
     const body = k === "coordinator" ? coordinatorsCard()
       : k === "broker" ? brokerCard() + retainedCard() + (leftoverCard() || leftoverNone())
@@ -5115,13 +5423,13 @@
   };
   // The hash holds the open device (#0x…) or, with none open, the tab (#devices, #network/broker). Health is the bare URL.
   const VIEWS = ["health", "devices", "network", "upkeep", "updates", "activity", "settings"];
-  const SUBS = { network: ["map", "coordinator", "broker", "radio", "groups"], upkeep: ["batteries", "updates", "maintenance", "models", "costs", "community"] };
+  const SUBS = { network: ["map", "plan", "coordinator", "broker", "radio", "groups"], upkeep: ["batteries", "updates", "maintenance", "models", "costs", "community"] };
   // Sections that only exist with Zigbee2MQTT: its coordinator info, the MQTT broker and Zigbee2MQTT groups.
   const Z2M_ONLY_SUBS = new Set(["coordinator", "broker", "groups", "updates"]);
   const isZha = () => state.data?.stack === "zha";
   // A device read from Home Assistant (ZHA or Matter) rather than Zigbee2MQTT: none of Zigbee2MQTT's tools.
   const viaHa = (d) => (state.data?.ha_instances || ["zha", "matter"]).includes(d?.instance);
-  const subsOf = (view) => (view === "network" && netIsWifi() ? ["signal"] : SUBS[view].filter((k) => !(isZha() && Z2M_ONLY_SUBS.has(k))));
+  const subsOf = (view) => (view === "network" && netIsWifi() ? ["signal", "plan"] : SUBS[view].filter((k) => !(isZha() && Z2M_ONLY_SUBS.has(k))));
   // Old hashes and links: the Map tab is now Network > Map.
   const ALIASES = { map: "network/map" };
   const parseView = (h) => {

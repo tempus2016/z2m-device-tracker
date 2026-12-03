@@ -12,6 +12,7 @@ import time
 from typing import Any
 
 import firmware_notes
+import floorplan
 from group_history import clean as clean_group_history
 from group_history import clean_state as clean_group_state
 from mesh_score import clean as clean_mesh_scores
@@ -125,6 +126,8 @@ class PersistenceMixin:
                     self.data["group_state"] = clean_group_state(self.data["group_state"])
                 if "storage_groups" in self.data:
                     self.data["storage_groups"] = clean_groups(self.data["storage_groups"])
+                if "floorplan" in self.data:
+                    self.data["floorplan"] = floorplan.clean(self.data["floorplan"])
             for record in self.data["devices"].values():
                 if _stamp_offline_since(record):
                     self.dirty = True
@@ -184,6 +187,7 @@ class PersistenceMixin:
                     "created": _now(),
                     "history": self.data,
                     "metrics": self.metrics.series,
+                    "floorplan_images": self._floorplan_backup_images(),
                 },
                 ensure_ascii=False,
             ).encode("utf-8")
@@ -232,6 +236,8 @@ class PersistenceMixin:
             restored["group_state"] = clean_group_state(restored["group_state"])
         if "firmware_notes" in restored:
             restored["firmware_notes"] = firmware_notes.clean_notes(restored["firmware_notes"])
+        if "floorplan" in restored:
+            restored["floorplan"] = floorplan.clean(restored["floorplan"])
         with self.lock:
             # A pause, held quiet-hours alerts and running escalations are about now, not about when
             # the backup was made. The published entities are kept so the next sync removes the ones
@@ -251,6 +257,7 @@ class PersistenceMixin:
             with self.metrics.lock:
                 self.metrics.adopt(payload["metrics"])
                 self.metrics.dirty = True
+        self._floorplan_restore_images(payload.get("floorplan_images"))
         self.save(force=True)
         self.metrics.save(force=True)
         return {"ok": True, "devices": len(self.data["devices"]), "events": len(self.data["events"])}

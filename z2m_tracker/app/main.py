@@ -33,6 +33,7 @@ import alert_actions
 import daily_summary
 import escalation
 import feedback
+import floorplan
 import paho.mqtt.client as mqtt
 import prometheus
 import sources as source_registry
@@ -2587,6 +2588,35 @@ def _post_summary(body: dict, ieee: str) -> tuple[int, dict]:
     return 200, {"ok": True, **(send_daily_summary() if body.get("daily") else send_weekly_summary())}
 
 
+@post("/api/floorplan/floor")
+def _post_floorplan_floor(body: dict, ieee: str) -> tuple[int, dict]:
+    floor, error = tracker.floorplan_save_floor(body)
+    return (400, {"ok": False, "error": error}) if error else (200, {"ok": True, "floor": floor})
+
+
+@post("/api/floorplan/floor/remove")
+def _post_floorplan_floor_remove(body: dict, ieee: str) -> tuple[int, dict]:
+    ok = tracker.floorplan_remove_floor(body.get("id"))
+    return (200 if ok else 404), {"ok": ok}
+
+
+@post("/api/floorplan/image")
+def _post_floorplan_image(body: dict, ieee: str) -> tuple[int, dict]:
+    error = tracker.floorplan_set_image(body.get("id"), body.get("data"))
+    return (400, {"ok": False, "error": error}) if error else (200, {"ok": True})
+
+
+@post("/api/floorplan/place")
+def _post_floorplan_place(body: dict, ieee: str) -> tuple[int, dict]:
+    error = tracker.floorplan_place(body.get("id"), ieee, body.get("x"), body.get("y"))
+    return (400, {"ok": False, "error": error}) if error else (200, {"ok": True})
+
+
+@post("/api/floorplan/unplace")
+def _post_floorplan_unplace(body: dict, ieee: str) -> tuple[int, dict]:
+    return 200, {"ok": tracker.floorplan_unplace(ieee)}
+
+
 @post("/api/import")
 def _post_import(body: dict, ieee: str) -> tuple[int, dict]:
     return 200, tracker.import_history()
@@ -2916,6 +2946,12 @@ class Handler(BaseHTTPRequestHandler):
                     "application/json",
                     {"Content-Disposition": f'attachment; filename="coordinator_backup-{name}-{stamp}.json"'},
                 )
+        elif path == "/api/floorplan/image":
+            found = tracker.floorplan_image(unquote(self._query().get("floor", "")))
+            if found is None:
+                self._json(404, {"error": "No such floor image"})
+            else:
+                self._send(200, found[0], found[1], {"Content-Security-Policy": "default-src 'none'; sandbox"})
         elif path == "/api/areas":
             try:
                 self._json(200, {"areas": home_assistant.list_areas(), "floors": home_assistant.list_floors()})
@@ -2961,7 +2997,7 @@ class Handler(BaseHTTPRequestHandler):
                 threading.Thread(target=discovery.sync, kwargs={"force": True}, daemon=True).start()
             self._json(200 if result["ok"] else 400, result)
             return
-        body = self._body()
+        body = self._body(floorplan.BODY_LIMITS.get(path, 100_000))
         ieee = str(body.get("ieee") or "")
         # Actions that go through Zigbee2MQTT: not without it, nor for a device on the ZHA network.
         if path in ZHA_BLOCKED_PATHS and (stack == "zha" or source_registry.via_ha(tracker.instance_of(ieee))):
