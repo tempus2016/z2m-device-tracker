@@ -37,7 +37,7 @@ def test_usable_checks_is_union_of_enabled_sources():
 
 
 def test_ha_instances():
-    assert set(sources.HA_INSTANCES) == {"zha", "matter", "wifi"}
+    assert set(sources.HA_INSTANCES) == {"zha", "matter", "wifi", "zwave"}
     assert sources.label("wifi") == "Wi-Fi" and sources.protocol_of("wifi") == "wifi"
     assert "update" not in sources.WIFI_UNUSED_CHECKS and "silent" in sources.WIFI_UNUSED_CHECKS
 

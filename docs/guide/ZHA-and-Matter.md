@@ -11,6 +11,7 @@ Three switches on the app's **Configuration** tab choose the sources. Any mix ca
 | `zigbee2mqtt` | `true` | Your Zigbee2MQTT networks, one per entry in `base_topics`, over MQTT. |
 | `zha` | `false` | Home Assistant's ZHA integration. |
 | `matter` | `false` | Home Assistant's Matter integration, over Thread or Wi-Fi. |
+| `zwave` | `false` | Home Assistant's Z-Wave JS integration (beta). |
 
 Each source shows as its own network: ZHA as **ZHA**, Matter as **Matter**, next to your Zigbee2MQTT networks. The tools that need Zigbee2MQTT stay available for the Zigbee2MQTT devices.
 
@@ -72,6 +73,23 @@ With a recent Matter server (Home Assistant's Matter Server app 9 or newer), the
 Matter devices have no IEEE address, so the app gives each one a tracker ID made from its Matter ID. It starts `0xff4d` and shows on the device's page.
 
 Zigbee2MQTT's tools (firmware updates, reporting settings, pairing, bindings, replacing and reconfiguring) aren't available for Matter devices.
+
+## Z-Wave (beta)
+
+Turn on `zwave` and restart the app to track your Z-Wave devices too. The app reads Home Assistant's Z-Wave JS integration and never sends anything to your devices. Z-Wave nodes show as their own network, named Z-Wave. The controller is not listed as a device.
+
+A node's state is Z-Wave's own: alive, asleep, awake, dead or unknown. Only **dead** counts as offline. A sleeping battery node is normal and is never raised as offline, however long it sleeps. If it stops reporting altogether, the learned rhythm says so with "Stopped reporting".
+
+What you get for each node: its history, when it was last seen, online and offline with alerts, battery level, firmware updates, the learned rhythm and its own page. From Z-Wave JS's statistics the app also shows:
+
+- **Signal** in dBm. A 24-hour average below -85 dBm is a weak signal.
+- **Reply time** in milliseconds.
+- **Dropped commands**: the share of commands to the node that got no acknowledgement since Z-Wave JS last started. At `zwave_dropped_percent` (5%) or more, with at least 20 commands sent, the node gets a "Dropping commands" warning.
+- **Route**: the nodes that repeat for it on the way to the controller, or Direct.
+
+Network → Z-Wave lists every node with these. The statistics are read every 5 minutes and need an administrator account, which the app has. With the Docker image and a token of a user who is not an administrator, enable these Z-Wave JS sensors on each node in Home Assistant instead (they are off to start with): Signal strength, Round trip time, Successful commands (TX), Commands dropped (TX) and Last seen. The route is not available that way.
+
+Not in this version: a mesh map for Z-Wave, the controller's background noise, and anything that changes the network (rebuilding routes, including, excluding). Zigbee2MQTT's tools aren't available for Z-Wave nodes.
 
 ## Networks the app no longer listens to
 

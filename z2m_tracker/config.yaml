@@ -30,6 +30,8 @@ options:
   wifi_integrations:
     - esphome
     - shelly
+  zwave: false
+  zwave_dropped_percent: 5
   base_topics:
     - zigbee2mqtt
   z2m_panels: []
@@ -107,6 +109,8 @@ schema:
   wifi: bool?
   wifi_integrations:
     - match(^[a-z0-9_]+$)?
+  zwave: bool?
+  zwave_dropped_percent: int(1,100)?
   zigbee_stack: list(z2m|zha)?
   base_topics:
     - str

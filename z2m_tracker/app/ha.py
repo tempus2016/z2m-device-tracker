@@ -16,6 +16,7 @@ from typing import Any, Callable
 
 from matter import device_key as matter_key
 from zha import zha_ieee
+from zwave import device_key as zwave_key
 
 _LOGGER = logging.getLogger("z2m_tracker")
 
@@ -64,6 +65,8 @@ def identifier_ieee(identifier: list | tuple) -> str | None:
         return zha_ieee(identifier[1])
     if identifier[0] == "matter":
         return matter_key({"identifiers": [list(identifier)]})
+    if identifier[0] == "zwave_js":
+        return zwave_key({"identifiers": [list(identifier)]})
     match = IDENT_RE.search(str(identifier[1]))
     return match.group(1) if match else None
 

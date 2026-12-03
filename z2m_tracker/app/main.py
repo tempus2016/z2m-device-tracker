@@ -38,6 +38,7 @@ import prometheus
 import sources as source_registry
 import standalone
 import wifi
+import zwave
 from battery_library import BatteryLibrary, clean_shop_url
 from broker_stats import FILTER as SYS_FILTER
 from broker_stats import BrokerStats
@@ -121,6 +122,8 @@ DEFAULT_OPTIONS = {
     "matter": False,
     "wifi": False,
     "wifi_integrations": ["esphome", "shelly"],
+    "zwave": False,
+    "zwave_dropped_percent": 5,
     "base_topics": ["zigbee2mqtt"],
     "z2m_panels": [],
     "persistent_notifications": True,
@@ -284,6 +287,7 @@ SETTINGS = {
     "community_ratings_fetch": _bool,
     # Read on every Wi-Fi poll: a change counts from the next one, no restart.
     "wifi_integrations": wifi.clean_domains,
+    "zwave_dropped_percent": _int(1, 100),
 }
 
 
@@ -400,11 +404,12 @@ base_topics = (
     + ([ZHA_INSTANCE] if "zha" in SOURCES else [])
     + ([MATTER_INSTANCE] if "matter" in SOURCES else [])
     + ([wifi.WIFI_INSTANCE] if "wifi" in SOURCES else [])
+    + ([zwave.ZWAVE_INSTANCE] if "zwave" in SOURCES else [])
 )
 # The Zigbee2MQTT base topics only: what is read and sent over MQTT. The ZHA network is not a topic.
 mqtt_topics = [t for t in base_topics if not source_registry.via_ha(t)]
 if not SOURCES:
-    _LOGGER.warning("zigbee2mqtt, zha, matter and wifi are all switched off: there is nothing to read")
+    _LOGGER.warning("zigbee2mqtt, zha, matter, wifi and zwave are all switched off: there is nothing to read")
 for _topic in base_topics:
     if _topic != _topic.strip():
         _LOGGER.warning("Base topic %r starts or ends with a space; it is used exactly as written", _topic)
@@ -3050,6 +3055,13 @@ def main() -> None:
             threading.Thread(target=wifi_source.run, name="wifi", daemon=True).start()
         else:
             _LOGGER.error("Wi-Fi devices need Home Assistant access, which the app doesn't have")
+    if "zwave" in SOURCES:
+        _LOGGER.info("Reading Home Assistant's Z-Wave JS integration (beta)")
+        if home_assistant.available:
+            zwave_source = zwave.ZwaveSource(tracker, home_assistant._ws_connect, stop_event)
+            threading.Thread(target=zwave_source.run, name="zwave", daemon=True).start()
+        else:
+            _LOGGER.error("Z-Wave needs Home Assistant access, which the app doesn't have")
     if stack == "z2m":
         client = start_mqtt()
         threading.Thread(target=command_worker, name="commands", daemon=True).start()

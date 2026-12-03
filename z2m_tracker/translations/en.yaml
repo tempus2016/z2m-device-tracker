@@ -14,6 +14,12 @@ configuration:
   wifi_integrations:
     name: Wi-Fi integrations
     description: The integrations whose devices are read when Wi-Fi is on. ESPHome and Shelly devices also show signal, restarts and IP address. Easier to change in the app's Settings.
+  zwave:
+    name: Z-Wave (beta)
+    description: Read Home Assistant's Z-Wave JS integration. Z-Wave nodes show as their own network. Read-only. Restart the app after changing it.
+  zwave_dropped_percent:
+    name: Z-Wave dropped commands (%)
+    description: Warn when a Z-Wave node drops this share of the commands sent to it, or more. Needs at least 20 commands.
   zigbee_stack:
     name: Zigbee stack (old)
     description: Replaced by the Zigbee2MQTT and ZHA switches. An older install set to ZHA keeps reading ZHA only until you change a switch.

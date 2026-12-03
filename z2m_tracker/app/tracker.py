@@ -273,6 +273,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         # community.CommunityRatings, set by main.py.
         self.community = None
         self.permit: dict[str, dict] = {}
+        # The Z-Wave controller's name and whether statistics are read (set by zwave.ZwaveSource).
+        self.zwave_info: dict | None = None
         # The Wi-Fi source's integration tick list for Settings (set by wifi.WifiSource).
         self.wifi_choices: list[dict] | None = None
         self.scans: dict[str, list] = {}
@@ -491,6 +493,23 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                         record.pop("paused", None)
                     changed = True
             if changed:
+                self._changed(structural=True)
+
+    def set_zwave(self, ieee: str, detail: dict, rssi: Any = None, update: bool | None = None) -> None:
+        """A Z-Wave node's status, route, reply time and dropped commands (record["zwave"]), its signal
+        in dBm when one was read, and whether a firmware update waits. None of it is a report."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is None:
+                return
+            if _finite(rssi):
+                record["rssi"] = rssi
+                self.metrics.add_rssi(ieee, rssi)
+            if isinstance(update, bool) and record.get("update_available") is not update:
+                record["update_available"] = update
+                self._changed(structural=True)
+            if record.get("zwave") != detail:
+                record["zwave"] = detail
                 self._changed(structural=True)
 
     def record_reboot(self, ieee: str, at: str) -> None:
@@ -1454,7 +1473,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             record["lqi"] = lqi
             self.metrics.add_lqi(ieee, lqi)
 
-        if sources.protocol_of(base_topic) == "wifi":
+        if sources.protocol_of(base_topic) in ("wifi", "zwave"):
             rssi = parsed.get("rssi")
             if _finite(rssi):
                 record["rssi"] = rssi
@@ -1963,6 +1982,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             zha = _stack_of(bt) == "zha"
             matter = _stack_of(bt) == "matter"
             wifi = _stack_of(bt) == "wifi"
+            zwave = _stack_of(bt) == "zwave"
             label = sources.label(bt)
             if bridge.get("state") == "offline" and "network_offline" not in disabled:
                 try:
@@ -1979,6 +1999,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                         "ieee": f"network:{bt}",
                         "title": "Wi-Fi devices unreadable"
                         if wifi
+                        else "Z-Wave offline"
+                        if zwave
                         else "Matter offline"
                         if matter
                         else "ZHA offline"
@@ -1989,6 +2011,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                         else f"Not responding for {mins} min. Every device on this network is unreachable. Check the coordinator's power and network connection.",
                         "msg": "network_offline_wifi"
                         if wifi
+                        else "network_offline_zwave"
+                        if zwave
                         else "network_offline_matter"
                         if matter
                         else "network_offline_zha"
@@ -2470,10 +2494,11 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             self._summaries = (now, summaries)
             for record in live.values():
                 summaries[record["ieee"]] = self.metrics.summary(record["ieee"], now)
-                if sources.protocol_of(record.get("instance")) == "wifi":
+                protocol = sources.protocol_of(record.get("instance"))
+                if protocol in ("wifi", "zwave"):
                     rssi = self.metrics.rssi_summary(record["ieee"], now)
                     summaries[record["ieee"]]["rssi"] = rssi
-                    if record["status"] == STATUS_ACTIVE and _finite(rssi.get("avg_24h")):
+                    if protocol == "wifi" and record["status"] == STATUS_ACTIVE and _finite(rssi.get("avg_24h")):
                         signal_by_net.setdefault(record.get("instance") or "", []).append(rssi["avg_24h"])
                 summary = {**summaries[record["ieee"]], **context.get(record["ieee"], {})}
                 if (
@@ -2826,6 +2851,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         item["kind"] = kind_of(record)
         item["frozen"] = self.is_frozen(record)
         item["protocol"] = sources.protocol_of(record.get("instance"))
+        if item["protocol"] == "zwave":
+            item["rssi_summary"] = self.metrics.rssi_summary(ieee, now)
         if item["protocol"] == "wifi":
             item["rssi_summary"] = self.metrics.rssi_summary(ieee, now)
             item["reboots_24h"], item["reboots_week"] = _recent_count(record.get("reboots"), now)
@@ -2851,6 +2878,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             "protocols": sorted({sources.protocol_of(bt) for bt in self.base_topics}),
             "ha_instances": list(sources.HA_INSTANCES),
             **({"wifi": {"choices": self.wifi_choices or []}} if "wifi" in self.base_topics else {}),
+            **({"zwave": self.zwave_info or {}} if "zwave" in self.base_topics else {}),
         }
 
     def _snapshot_lists(self, now: float) -> dict:
@@ -3411,6 +3439,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 if _stack_of(base_topic) == "matter"
                 else "Wi-Fi devices not read (Home Assistant unreachable)"
                 if _stack_of(base_topic) == "wifi"
+                else "Z-Wave stopped (Z-Wave JS or Home Assistant's Z-Wave integration unavailable)"
+                if _stack_of(base_topic) == "zwave"
                 else "Zigbee2MQTT stopped (coordinator or service offline)",
             )
         else:

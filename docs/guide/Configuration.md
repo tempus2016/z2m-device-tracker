@@ -17,6 +17,8 @@ With the Docker image, the options live in `/data/options.json` instead. Edit th
 | `matter` | `false` | Read Home Assistant's Matter integration (beta). |
 | `wifi` | `false` | Read the devices of chosen Home Assistant integrations, such as ESPHome and Shelly (beta). |
 | `wifi_integrations` | `esphome`, `shelly` | The integrations read when `wifi` is on. Also in Settings → Sources, where a change needs no restart. |
+| `zwave` | `false` | Read Home Assistant's Z-Wave JS integration (beta). See [Z-Wave](ZHA-and-Matter.md#z-wave-beta). |
+| `zwave_dropped_percent` | `5` | Warn when a Z-Wave node drops this share of its commands or more (1 to 100). Needs at least 20 commands. |
 
 Any mix can be on. See [ZHA and Matter](ZHA-and-Matter.md).
 

@@ -38,6 +38,7 @@ ZHA_UNUSED_CHECKS = frozenset(
         "availability_mismatch",
         "interview_failed",
         "reboots",
+        "zwave_dropped",
     }
 )
 
@@ -74,22 +75,28 @@ WIFI_UNUSED_CHECKS = (
     }
 ) - {"update", "reboots"}
 
+# Z-Wave nodes are read from Home Assistant's Z-Wave JS integration: no Zigbee links, bindings, reporting
+# setup or Zigbee2MQTT, and no restart counter. They do report firmware updates and dropped commands,
+# and a node included in or excluded from the network counts as joined or left.
+ZWAVE_UNUSED_CHECKS = (WIFI_UNUSED_CHECKS | {"reboots"}) - {"zwave_dropped", "joined", "left"}
+
 
 @dataclass(frozen=True)
 class Source:
     key: str
     label: str
-    protocol: str  # "zigbee", "matter", "wifi" or "bluetooth"
+    protocol: str  # "zigbee", "matter", "wifi", "zwave" or "bluetooth"
     via_ha: bool
     unused_checks: frozenset[str]
 
 
 REGISTRY: dict[str, Source] = {
-    "z2m": Source("z2m", "Zigbee2MQTT", "zigbee", False, frozenset({"reboots"})),
+    "z2m": Source("z2m", "Zigbee2MQTT", "zigbee", False, frozenset({"reboots", "zwave_dropped"})),
     "zha": Source("zha", "ZHA", "zigbee", True, ZHA_UNUSED_CHECKS),
     # Matter is read through Home Assistant like ZHA, so the Zigbee2MQTT-only checks can't fire either.
     "matter": Source("matter", "Matter", "matter", True, ZHA_UNUSED_CHECKS),
     "wifi": Source("wifi", "Wi-Fi", "wifi", True, WIFI_UNUSED_CHECKS),
+    "zwave": Source("zwave", "Z-Wave", "zwave", True, ZWAVE_UNUSED_CHECKS),
 }
 
 # The instances read through Home Assistant rather than over MQTT.
