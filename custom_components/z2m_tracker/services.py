@@ -14,7 +14,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 
 from .answers import battery_answer, device_rows, issue_rows
-from .const import DOMAIN, STATUS_ACTIVE
+from .const import DOMAIN, STATUS_ACTIVE, STATUS_REMOVED
 from .tracker import TrackerAppError, Z2MTracker
 
 ATTR_DEVICE_ID = "device_id"
@@ -91,6 +91,17 @@ SCHEMAS: dict[str, vol.Schema] = {
     "add_note": vol.Schema({**DEVICE_FIELDS, vol.Required("text"): vol.All(cv.string, vol.Length(min=1))}),
     "pause_alerts": vol.Schema({vol.Optional("minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=PAUSE_LIMIT))}),
     "resume_alerts": vol.Schema({}),
+    "store_device": vol.Schema({**DEVICE_FIELDS, vol.Optional("group"): cv.string}),
+    "resume_device": vol.Schema({**DEVICE_FIELDS, vol.Optional("group"): cv.string}),
+    "set_critical": vol.Schema({**DEVICE_FIELDS, vol.Optional("critical", default=True): cv.boolean}),
+    "forget_device": vol.Schema(DEVICE_FIELDS),
+    "adjust_battery_stock": vol.Schema(
+        {
+            vol.Required("battery_type"): vol.All(cv.string, vol.Length(min=1, max=40)),
+            vol.Optional("count"): vol.All(vol.Coerce(int), vol.Range(min=0, max=9999)),
+            vol.Optional("change"): vol.All(vol.Coerce(int), vol.Range(min=-9999, max=9999)),
+        }
+    ),
     "get_issues": vol.Schema({vol.Optional("severity", default="warning"): vol.In(["warning", "info", "all"])}),
     "get_devices": vol.Schema(
         {
@@ -295,6 +306,85 @@ async def _resume_alerts(hass: HomeAssistant, call: ServiceCall) -> None:
         raise _app_error(err) from err
 
 
+def _storage_group(tracker: Z2MTracker, name: str) -> str:
+    """The id of the storage group called `name` (or with that id), compared without regard to case."""
+    wanted = name.strip().casefold()
+    groups = [g for g in tracker.data.get("storage_groups") or [] if isinstance(g, dict)]
+    for group in groups:
+        if wanted in (str(group.get("name") or "").casefold(), str(group.get("id") or "").casefold()):
+            return str(group["id"])
+    raise ServiceValidationError(
+        translation_domain=DOMAIN,
+        translation_key="unknown_group",
+        translation_placeholders={
+            "group": name.strip(),
+            "known": ", ".join(str(g.get("name")) for g in groups) or "none",
+        },
+    )
+
+
+async def _set_stored(hass: HomeAssistant, call: ServiceCall, stored: bool) -> None:
+    tracker = _tracker(hass)
+    group = (call.data.get("group") or "").strip()
+    has_device = bool(call.data.get(ATTR_DEVICE_ID) or call.data.get(ATTR_IEEE))
+    if bool(group) == has_device:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="device_or_group")
+    try:
+        if group:
+            await tracker.async_store_group(_storage_group(tracker, group), stored)
+        else:
+            await tracker.async_set_stored([resolve_ieee(hass, call, tracker)], stored)
+    except TrackerAppError as err:
+        raise _app_error(err) from err
+
+
+async def _store_device(hass: HomeAssistant, call: ServiceCall) -> None:
+    await _set_stored(hass, call, True)
+
+
+async def _resume_device(hass: HomeAssistant, call: ServiceCall) -> None:
+    await _set_stored(hass, call, False)
+
+
+async def _set_critical(hass: HomeAssistant, call: ServiceCall) -> None:
+    tracker = _tracker(hass)
+    ieee = resolve_ieee(hass, call, tracker)
+    try:
+        await tracker.async_set_critical(ieee, call.data["critical"])
+    except TrackerAppError as err:
+        raise _app_error(err) from err
+
+
+async def _forget_device(hass: HomeAssistant, call: ServiceCall) -> None:
+    tracker = _tracker(hass)
+    ieee = resolve_ieee(hass, call, tracker)
+    record = tracker.data["devices"][ieee]
+    # Forgetting deletes the device's whole history, so an automation may only do it to a device
+    # that has already left its network. A device still on one is forgotten from the app, by hand.
+    if record.get("status") != STATUS_REMOVED:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="not_removed",
+            translation_placeholders={"name": record.get("friendly_name") or ieee},
+        )
+    try:
+        await tracker.async_forget(ieee)
+    except TrackerAppError as err:
+        raise _app_error(err) from err
+
+
+async def _adjust_battery_stock(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    tracker = _tracker(hass)
+    count, change = call.data.get("count"), call.data.get("change")
+    if (count is None) == (change is None):
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="count_or_change")
+    try:
+        result = await tracker.async_set_battery_stock(call.data["battery_type"].strip(), count, change)
+    except TrackerAppError as err:
+        raise _app_error(err) from err
+    return {"battery_type": result.get("type"), "count": result.get("count")}
+
+
 async def _get_issues(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
     rows = issue_rows(_tracker(hass).data, call.data["severity"])
     return {"count": len(rows), "issues": rows}
@@ -322,6 +412,11 @@ HANDLERS: dict[str, Any] = {
     "add_note": (_add_note, SupportsResponse.NONE),
     "pause_alerts": (_pause_alerts, SupportsResponse.NONE),
     "resume_alerts": (_resume_alerts, SupportsResponse.NONE),
+    "store_device": (_store_device, SupportsResponse.NONE),
+    "resume_device": (_resume_device, SupportsResponse.NONE),
+    "set_critical": (_set_critical, SupportsResponse.NONE),
+    "forget_device": (_forget_device, SupportsResponse.NONE),
+    "adjust_battery_stock": (_adjust_battery_stock, SupportsResponse.OPTIONAL),
     "get_issues": (_get_issues, SupportsResponse.ONLY),
     "get_devices": (_get_devices, SupportsResponse.ONLY),
     "get_batteries_due": (_get_batteries_due, SupportsResponse.ONLY),

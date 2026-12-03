@@ -164,3 +164,56 @@ get_batteries_due:
           max: 365
           mode: box
           unit_of_measurement: days
+
+store_device:
+  fields:
+    device_id: *zigbee_device
+    ieee: *ieee
+    group:
+      example: Christmas lights
+      selector:
+        text:
+
+resume_device:
+  fields:
+    device_id: *zigbee_device
+    ieee: *ieee
+    group:
+      example: Christmas lights
+      selector:
+        text:
+
+set_critical:
+  fields:
+    device_id: *zigbee_device
+    ieee: *ieee
+    critical:
+      default: true
+      selector:
+        boolean:
+
+forget_device:
+  fields:
+    device_id: *zigbee_device
+    ieee: *ieee
+
+adjust_battery_stock:
+  fields:
+    battery_type:
+      required: true
+      example: CR2032
+      selector:
+        text:
+    count:
+      selector:
+        number:
+          min: 0
+          max: 9999
+          mode: box
+    change:
+      example: -2
+      selector:
+        number:
+          min: -9999
+          max: 9999
+          mode: box

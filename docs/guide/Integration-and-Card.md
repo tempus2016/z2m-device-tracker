@@ -153,6 +153,11 @@ The integration adds these actions for automations and scripts. Pick the device 
 | `z2m_tracker.pause_alerts` | [Pauses alerts](Alerts-and-Notifications.md), the same as **⋮ → Pause alerts** in the app. Health still lists problems; those still there when the pause ends are sent once. | `minutes` (1–43200; leave empty to pause until you resume) |
 | `z2m_tracker.resume_alerts` | Ends a pause now. Problems found during the pause that are still there are sent. | none |
 | `z2m_tracker.import_history` | Scans Zigbee2MQTT's files and Home Assistant's registries again for older devices and names. The same as **Settings → Import history** in the app. See [Backup and data](Backup-and-Data.md). Returns `devices_found`, `new_devices` and `new_events`. | none |
+| `z2m_tracker.store_device` | Marks a device, or every device in a [storage group](Devices-and-History.md), as stored: no health checks, and time offline doesn't count against it. | `device_id` or `group` (the group's name) |
+| `z2m_tracker.resume_device` | Starts monitoring a stored device or storage group again. | `device_id` or `group` |
+| `z2m_tracker.set_critical` | Marks a device as critical, or clears the mark. | `device_id`; `critical` (default on) |
+| `z2m_tracker.forget_device` | Deletes the history of a device that has been removed from its network. It can't be undone, and a device still on a network is refused. | `ieee` (or `device_id` while Home Assistant still has the device) |
+| `z2m_tracker.adjust_battery_stock` | Sets how many spare batteries of a type you have, or adds to or takes from the count. Returns the new count. | `battery_type`; `count` or `change` |
 | `z2m_tracker.get_issues` | Answers with the devices that need attention: `device`, `area`, `network`, `issue`, `check`, `detail`, `severity`, `critical`. | `severity`: `warning` (default), `info` or `all` |
 | `z2m_tracker.get_devices` | Answers with the tracked devices: name, area, network, vendor and model, `availability` and since when, `last_seen`, `battery` and how many issues each has. | `state`: `all` (default), `online`, `offline` or `removed`; `area`; `network` (its name in the app, such as `Main`, or its base topic) |
 | `z2m_tracker.get_batteries_due` | Answers with the devices that need a battery soon, how many of each type that takes (`needed`), the spares you have (`stock`) and what is left to buy (`to_buy`). | `days` (default 30) |
@@ -180,6 +185,21 @@ actions:
     data:
       title: "{{ offline.count }} Zigbee devices offline"
       message: "{{ offline.devices | map(attribute='device') | join(', ') }}"
+```
+
+### Example: bring the Christmas lights back on 1 December
+
+```yaml
+triggers:
+  - trigger: time
+    at: "08:00:00"
+conditions:
+  - condition: template
+    value_template: "{{ now().month == 12 and now().day == 1 }}"
+actions:
+  - action: z2m_tracker.resume_device
+    data:
+      group: Christmas lights
 ```
 
 ### Example: record a battery change by scanning a tag

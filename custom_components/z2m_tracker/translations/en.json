@@ -217,6 +217,92 @@
           "description": "Count a device when its battery is due within this many days. A battery that is already low always counts."
         }
       }
+    },
+    "store_device": {
+      "name": "Store device",
+      "description": "Mark a device, or every device in a storage group, as stored. A stored device gets no health checks and its time offline doesn't count against it.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The device. Pick it by name."
+        },
+        "ieee": {
+          "name": "IEEE address",
+          "description": "Use instead of a device, for example 0x00158d0001a2b3c4."
+        },
+        "group": {
+          "name": "Storage group",
+          "description": "Use instead of a device: the name of a storage group from Settings → Stored devices in the app, such as Christmas lights."
+        }
+      }
+    },
+    "resume_device": {
+      "name": "Resume device",
+      "description": "Start monitoring a stored device, or every device in a storage group, again.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The device. Pick it by name."
+        },
+        "ieee": {
+          "name": "IEEE address",
+          "description": "Use instead of a device, for example 0x00158d0001a2b3c4."
+        },
+        "group": {
+          "name": "Storage group",
+          "description": "Use instead of a device: the name of a storage group from Settings → Stored devices in the app, such as Christmas lights."
+        }
+      }
+    },
+    "set_critical": {
+      "name": "Set critical",
+      "description": "Mark a device as critical, or clear the mark. A critical device is reported offline sooner and its alerts are high priority.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The device. Pick it by name."
+        },
+        "ieee": {
+          "name": "IEEE address",
+          "description": "Use instead of a device, for example 0x00158d0001a2b3c4."
+        },
+        "critical": {
+          "name": "Critical",
+          "description": "On marks the device critical. Off clears the mark."
+        }
+      }
+    },
+    "forget_device": {
+      "name": "Forget device",
+      "description": "Delete the history of a device that has been removed from its network. This can't be undone. A device still on a network is refused.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The device. Pick it by name."
+        },
+        "ieee": {
+          "name": "IEEE address",
+          "description": "A removed device has usually left Home Assistant too, so give its address here, for example 0x00158d0001a2b3c4."
+        }
+      }
+    },
+    "adjust_battery_stock": {
+      "name": "Adjust battery stock",
+      "description": "Set how many spare batteries of a type you have, or add to or take from the count. Answers with the new count.",
+      "fields": {
+        "battery_type": {
+          "name": "Battery type",
+          "description": "The type as the app shows it, for example CR2032."
+        },
+        "count": {
+          "name": "Set count to",
+          "description": "The new number of spares. Use this or Change, not both."
+        },
+        "change": {
+          "name": "Change by",
+          "description": "Add this many spares, or take some away with a negative number. The count never goes below zero."
+        }
+      }
     }
   },
   "issues": {
@@ -422,6 +508,18 @@
     },
     "note_too_long": {
       "message": "The note would be longer than {limit} characters. Shorten it in the app first."
+    },
+    "unknown_group": {
+      "message": "There is no storage group called {group}. Known groups: {known}."
+    },
+    "device_or_group": {
+      "message": "Choose either a device or a storage group."
+    },
+    "not_removed": {
+      "message": "{name} is still on a network. Only a removed device can be forgotten from an action; forget it in the app instead."
+    },
+    "count_or_change": {
+      "message": "Give either a count to set or a change to make."
     }
   }
 }

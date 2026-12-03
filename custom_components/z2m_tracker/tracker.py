@@ -310,6 +310,8 @@ class Z2MTracker:
             "battery_shopping": payload.get("battery_shopping") or [],
             # Spares in the cupboard by battery type, as entered in the app.
             "battery_stock": payload.get("battery_stock") or {},
+            # Named sets of devices put away together (Christmas lights), for the store and resume actions.
+            "storage_groups": payload.get("storage_groups") or [],
             "maintenance": payload.get("maintenance") or [],
             "networks": _network_summary(payload),
             # Community ratings for the models on these networks (app 2.0+; None from older apps).
@@ -570,6 +572,33 @@ class Z2MTracker:
 
     async def async_network_scan(self, base_topic: str | None = None) -> None:
         await self._request("POST", "/api/networkmap", {"instance": base_topic} if base_topic else {})
+
+    async def async_set_stored(self, ieees: list[str], stored: bool) -> None:
+        """Put devices away (no health checks while stored) or start monitoring them again."""
+        await self._request("POST", "/api/stored", {"items": ieees, "stored": stored})
+        await self.async_refresh_now()
+
+    async def async_store_group(self, group_id: str, stored: bool) -> None:
+        await self._request("POST", "/api/storage_group/store", {"id": group_id, "stored": stored})
+        await self.async_refresh_now()
+
+    async def async_set_critical(self, ieee: str, critical: bool) -> None:
+        await self._request("POST", "/api/critical", {"ieee": ieee, "critical": critical})
+        await self.async_refresh_now()
+
+    async def async_set_battery_stock(
+        self, battery_type: str, count: int | None = None, change: int | None = None
+    ) -> dict[str, Any]:
+        """Set the spare count for a battery type, or add `change` to it (negative takes some away)."""
+        body: dict[str, Any] = {"type": battery_type}
+        if count is not None:
+            body["count"] = count
+        else:
+            body["delta"] = change
+        try:
+            return await self._request("POST", "/api/battery_stock", body)
+        finally:
+            await self.async_refresh_now()
 
     async def async_pause_alerts(self, minutes: int | None = None) -> None:
         """Pause every alert for some minutes; None pauses until resumed."""
