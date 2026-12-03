@@ -2725,7 +2725,7 @@
     return `<div class="card"><div class="card-header">${ic("heart-pulse")}<div><h2 class="ch">${th(byMonth ? "review.score_title" : "review.score_days_title")}</h2><small>${th(byMonth ? "review.score_sub" : "review.score_days_sub")}</small></div></div>
       ${chart}${s?.since ? `<p class="tnote">${th("review.score_since", { date: esc(ageSince(s.since)) })}</p>` : ""}</div>`;
   };
-  const rvRow = (icon, tone, title, text) => `<div class="row"><span class="state-ic ${tone}">${ic(icon)}</span><span class="text"><span class="t1">${esc(title)}</span><span class="t2">${esc(text)}</span></span></div>`;
+  const rvRow = (icon, tone, title, text) => `<div class="row"><span class="state-ic ${tone}">${ic(icon)}</span><div class="text"><div class="t1">${esc(title)}</div><div class="t2">${esc(text)}</div></div></div>`;
   const rvRankCard = (r) => {
     const rows = [...r.best.map((d) => rvRow("thumb-up-outline", "", d.name, rvRankLine(d))), ...r.worst.map((d) => rvRow("thumb-down-outline", d.online < 95 ? "bad" : "warn", d.name, rvRankLine(d)))].join("");
     return `<div class="card"><div class="card-header">${ic("thumbs-up-down-outline")}<div><h2 class="ch">${th("review.rank_title")}</h2><small>${th("review.rank_sub", { n: r.rank_days })}</small></div></div>
