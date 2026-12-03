@@ -1,14 +1,12 @@
-# Shepherd
-
-> Shepherd used to be called **Z2M Device Tracker**. Only the name changed: your history, settings, entity IDs and automations carry on as before.
+# Z2M Device Tracker
 
 History, health checks and alerts for every device on your Zigbee2MQTT, ZHA and Matter networks.
 
-This app is the main part of Shepherd and does all the tracking. There is also an optional integration, installed separately from the Marketplace. See [Optional integration](#optional-integration).
+This app is the main part of Z2M Device Tracker and does all the tracking. There is also an optional integration, installed separately from the Marketplace. See [Optional integration](#optional-integration).
 
 Ever had a device show up as `0x30eb5affff5cf5ca` and had no idea what it used to be? This app records every name, model, area and change, keeps the record after the device is gone, and tells you when something needs attention.
 
-![The Shepherd sidebar: every device with its area, model, status, battery and signal](https://raw.githubusercontent.com/tempus2016/z2m-device-tracker/main/docs/images/devices.png)
+![The Zigbee Tracker sidebar: every device with its area, model, status, battery and signal](https://raw.githubusercontent.com/tempus2016/z2m-device-tracker/main/docs/images/devices.png)
 
 ## What you get
 
@@ -36,14 +34,14 @@ Ever had a device show up as `0x30eb5affff5cf5ca` and had no idea what it used t
 ## Getting started
 
 1. Start the app. It connects to MQTT and reads your Zigbee2MQTT devices straight away.
-2. Open **Shepherd** in the sidebar.
+2. Open **Zigbee Tracker** in the sidebar.
 3. Once it has your device lists, the first start also imports what it can find in Zigbee2MQTT's and Home Assistant's files, so older names and removed devices show up too.
 
 Every option is on the **Documentation** tab. Most can also be changed on the sidebar's **Settings** tab.
 
 ## Optional integration
 
-The second, optional part is the Shepherd integration. It installs from **Settings → Marketplace** (HACS before Home Assistant 2026.11), not from the App store. It adds summary sensors, a battery to-do list and calendar, dashboard cards, actions for automations and fixable Repairs issues, all from the data this app collects. See the [README](https://github.com/tempus2016/z2m-device-tracker#step-2-install-the-integration-optional).
+The second, optional part is the Z2M Device Tracker integration. It installs from **Settings → Marketplace** (HACS before Home Assistant 2026.11), not from the App store. It adds summary sensors, a battery to-do list and calendar, dashboard cards, actions for automations and fixable Repairs issues, all from the data this app collects. See the [README](https://github.com/tempus2016/z2m-device-tracker#step-2-install-the-integration-optional).
 
 ## Help
 

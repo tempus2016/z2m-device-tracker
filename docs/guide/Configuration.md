@@ -4,7 +4,7 @@ Most settings live in the app's **Settings**, behind the gear at the top of the 
 
 On a wide screen, Settings lists its sections down the left. Settings that depend on a switch stay hidden until it is on.
 
-Some options can only be set on the app's **Configuration** tab (**Settings → Apps → Shepherd → Configuration**): the [sources](#sources), `base_topics`, `z2m_panels`, `alert_actions`, `alert_on_join`, `networkmap_timeout_minutes`, `expected_outages`, the [MQTT broker](#mqtt-broker) options and `metrics_token`. Restart the app after changing any of them.
+Some options can only be set on the app's **Configuration** tab (**Settings → Apps → Z2M Device Tracker → Configuration**): the [sources](#sources), `base_topics`, `z2m_panels`, `alert_actions`, `alert_on_join`, `networkmap_timeout_minutes`, `expected_outages`, the [MQTT broker](#mqtt-broker) options and `metrics_token`. Restart the app after changing any of them.
 
 With the Docker image, the options live in `/data/options.json` instead. Edit the file and restart the container. See [Installation](Installation.md#home-assistant-container-docker).
 

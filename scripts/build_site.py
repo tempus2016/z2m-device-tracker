@@ -46,7 +46,7 @@ Z2M_DEVICES = "https://www.zigbee2mqtt.io/devices/"
 SITE_URL = "https://tempus2016.github.io/z2m-device-tracker/"
 REPO_URL = "https://github.com/tempus2016/z2m-device-tracker"
 RATE_URL = f"{REPO_URL}/issues/new?template=device_rating.yml"
-TITLE = "Shepherd"
+TITLE = "Z2M Device Tracker"
 RATINGS_TITLE = "Device ratings"
 
 
@@ -532,7 +532,7 @@ def ratings_page(data: dict, nav: list, info: dict[str, dict] | None = None) -> 
     body = f"""<h1>{RATINGS_TITLE}</h1>
 <p class="lede">What Zigbee2MQTT users think of the devices they own, from {reports} report{"s" if reports != 1 else ""} on {len(models)} model{"s" if len(models) != 1 else ""}. Use it before you buy. Last rebuilt {_date(data.get("updated"))}.</p>
 <div class="cta">
-  <p><strong>Got Zigbee devices?</strong> Rate them from the Shepherd sidebar (<a href="community-ratings.html">how</a>), or use the <a href="{RATE_URL}" rel="noopener">rating form</a> on GitHub. It takes about a minute, and a model needs {minimum} reports before it gets a verdict.</p>
+  <p><strong>Got Zigbee devices?</strong> Rate them from the Zigbee Tracker sidebar (<a href="community-ratings.html">how</a>), or use the <a href="{RATE_URL}" rel="noopener">rating form</a> on GitHub. It takes about a minute, and a model needs {minimum} reports before it gets a verdict.</p>
 </div>
 <div class="filters" hidden>
   <label class="search"><span class="sr">Search models</span><input type="search" id="q" placeholder="Search vendor, model or type" autocomplete="off"></label>

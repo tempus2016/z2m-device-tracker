@@ -88,7 +88,7 @@ Devices are grouped by Home Assistant floor, top floor first, then by area. Area
 
 Point at a room to see the links leaving it; the rest of the plan fades. Select a device to highlight its route to the coordinator and see the same details as on the graph. Devices that weren't in the scan show without a line. Your browser remembers the **Links** choice.
 
-Set areas on your devices, and floors on your areas, in Home Assistant to get the most out of it. A device's new area shows within a few seconds of changing it in Home Assistant. A change to an area's floor shows after you reload the Shepherd page.
+Set areas on your devices, and floors on your areas, in Home Assistant to get the most out of it. A device's new area shows within a few seconds of changing it in Home Assistant. A change to an area's floor shows after you reload the Zigbee Tracker page.
 
 ## Advice
 

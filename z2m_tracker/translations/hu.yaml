@@ -34,7 +34,7 @@ configuration:
     description: A riasztások küldése egy értesítési szolgáltatásnak is, pl. notify.mobile_app_telefon.
   alert_actions:
     name: Gombok a telefonos riasztásokon
-    description: Némítás 24 órára, Ping és Elem cserélve gombok az értesítési szolgáltatásnak küldött riasztásokon, és koppintásra az eszköz megnyitása a Shepherdben.
+    description: Némítás 24 órára, Ping és Elem cserélve gombok az értesítési szolgáltatásnak küldött riasztásokon, és koppintásra az eszköz megnyitása a Zigbee Trackerben.
   alert_on_join:
     name: Riasztás csatlakozáskor
     description: Riasztás, ha új eszköz csatlakozik.

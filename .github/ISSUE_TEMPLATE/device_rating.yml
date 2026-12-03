@@ -1,5 +1,5 @@
 name: Device rating
-description: Share how a Zigbee device works for you. Opened from the Shepherd sidebar (device details > Community).
+description: Share how a Zigbee device works for you. Opened from the Zigbee Tracker sidebar (device details > Community).
 title: "Rating: "
 labels: ["rating"]
 
@@ -8,7 +8,7 @@ body:
     attributes:
       value: |
         Thanks for rating a device. The easiest way is **Share your experience** on the device's
-        **Community** tab in the Shepherd sidebar: it fills in the report below for you.
+        **Community** tab in the Zigbee Tracker sidebar: it fills in the report below for you.
 
         A bot checks the report, closes this issue and adds it to the community ratings the
         next time they're rebuilt (once a week). Submissions are public and released under
@@ -19,7 +19,7 @@ body:
     id: report
     attributes:
       label: Report
-      description: Filled in by Shepherd. Please leave the keys as they are.
+      description: Filled in by the Zigbee Tracker. Please leave the keys as they are.
       render: yaml
       placeholder: |
         schema: 1

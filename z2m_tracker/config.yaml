@@ -1,4 +1,4 @@
-name: Shepherd
+name: Z2M Device Tracker
 version: "2.7.1"
 slug: z2m_tracker
 description: History, health monitoring and alerts for every Zigbee2MQTT, ZHA and Matter device - names, renames, signal, battery, routing and removals.
@@ -9,7 +9,7 @@ arch:
 init: false
 ingress: true
 panel_icon: mdi:radar
-panel_title: Shepherd
+panel_title: Zigbee Tracker
 homeassistant_api: true
 hassio_api: true
 services:

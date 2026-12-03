@@ -40,6 +40,6 @@ body:
     id: setup
     attributes:
       label: Setup
-      description: Optional. Filled in for you by Settings → Help & feedback in the Shepherd sidebar.
+      description: Optional. Filled in for you by Settings → Help & feedback in the Zigbee Tracker sidebar.
     validations:
       required: false

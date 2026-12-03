@@ -2,11 +2,11 @@
 
 > **Please rate your devices.** The ratings only exist because people share them. One rating takes about a minute, and every one helps the next person choose a Zigbee device that works.
 
-Community ratings show what other Shepherd users think of each device model, in the spirit of the Battery Notes device library.
+Community ratings show what other Zigbee Tracker users think of each device model, in the spirit of the Battery Notes device library.
 
 ## Rate a device
 
-1. Open **Shepherd** in the sidebar and go to **Upkeep → Community**. **Rate your devices** lists every model on your network that nobody has rated yet. The **Community** line in the **Elsewhere** card on **Health** takes you there too.
+1. Open **Zigbee Tracker** in the sidebar and go to **Upkeep → Community**. **Rate your devices** lists every model on your network that nobody has rated yet. The **Community** line in the **Elsewhere** card on **Health** takes you there too.
 2. Press **Rate** next to a model, or open any device and pick the **Community** tab on its page. Then press **Share your experience**.
 3. Pick **Recommend**, **It's OK** or **Avoid**, any tags that fit and an optional comment. The comment is public.
 4. Leave **Attach my stats for this model** on to add the numbers the tracker measured for that model: uptime over 30 days, drop-outs a month, median link quality and battery life between changes. They make the ratings much more useful.
