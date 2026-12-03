@@ -429,7 +429,7 @@ A device's problem has a **Fix** button. It offers the fixes that suit the probl
 | --- | --- |
 | **Binding lost** | **Restore the binding**, or **The binding was removed on purpose** |
 | **Low battery**, **Battery running down**, **Battery draining fast** | **Battery replaced today** |
-| **Frozen reading** | **Reconfigure the device** |
+| **Reading not changing** | **Reconfigure the device** |
 | **Firmware update** | **Install the firmware update** |
 | Every device problem | **Mute this check for 24 hours**, or **Mute this check until I unmute it** |
 

@@ -2042,7 +2042,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                     {
                         "key": f"z2m_memory:{bt}",
                         "kind": "z2m_memory",
-                        "label": "Memory climbing",
+                        "label": "Zigbee2MQTT memory climbing",
                         "severity": "info",
                         "ieee": f"network:{bt}",
                         "title": "Zigbee2MQTT memory climbing",
@@ -3688,7 +3688,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         return {
             "key": f"upgrade_worse:{bt}",
             "kind": "upgrade_worse",
-            "label": "Worse since upgrade",
+            "label": "Worse since the upgrade",
             "severity": "info",
             "ieee": f"network:{bt}",
             "title": "Worse since the upgrade",

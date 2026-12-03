@@ -84,7 +84,7 @@ The skip applies to **Update now**, **Update all** and the overnight run. Skippe
 
 **Firmware notes** in the Updates section are your own notes against a device model and firmware version, for example "Drops off the mesh every few days. Stay on 2.1.3." Use **Add note**, **Edit** and **Delete** there. The app keeps up to 200.
 
-- A device of that model running the noted version shows the note on its page, and gets a **Firmware you noted** row on Health under **Worth a look**.
+- A device of that model running the noted version shows the note on its page, and gets a **Runs firmware you noted** row on Health under **Worth a look**.
 - An update on offer to the noted version is marked "You noted problems with …" and left out of **Update all** and the overnight run. **Update anyway** on that row installs it.
 - A note covers every device of that model, on every network.
 

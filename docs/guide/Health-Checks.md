@@ -44,21 +44,21 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `offline` | Offline | Warning | Its network reports it unavailable for longer than `offline_alert_minutes` (default 60), or `critical_offline_minutes` (default 5) for a [critical device](Devices-and-History.md#critical-devices). Devices behind an offline router are grouped under it. |
 | `silent` | Not heard from | Warning | It has sent nothing for 2 days, and Zigbee2MQTT doesn't track its availability. |
 | `late` | Stopped reporting | Warning | It has sent nothing for longer than its reporting profile or [learned rhythm](Devices-and-History.md#learned-rhythm) allows, even while it still shows online. See [Expected reporting](Devices-and-History.md#expected-reporting). |
-| `frozen` | Frozen reading | Warning | A temperature, humidity, pressure, CO₂, VOC, PM2.5 or soil moisture reading has stayed the same for `frozen_alert_hours` (default 24) across at least 20 reports. A device can have its own limit. |
+| `frozen` | Reading not changing | Warning | A temperature, humidity, pressure, CO₂, VOC, PM2.5 or soil moisture reading has stayed the same for `frozen_alert_hours` (default 24) across at least 20 reports. A device can have its own limit. |
 | `stuck_measurement` | Measurement stuck | Warning | A power, energy, current, voltage or temperature reading that used to change has held one value for `stuck_measurement_days` (default 5) while the device keeps reporting. Power, energy and current on a switchable device count only while switched on, and only if they showed load while on before. Try **Reconfigure** first. See [Measurement stuck](#measurement-stuck). |
-| `impossible_reading` | Impossible readings | Warning | A temperature outside `impossible_temp_min` to `impossible_temp_max`, humidity or battery outside 0 to 100 %, or humidity stuck at exactly 0 or 100 % for longer than `humidity_stuck_hours`. |
+| `impossible_reading` | Impossible reading | Warning | A temperature outside `impossible_temp_min` to `impossible_temp_max`, humidity or battery outside 0 to 100 %, or humidity stuck at exactly 0 or 100 % for longer than `humidity_stuck_hours`. |
 | `battery_low` | Low battery | Warning | Its battery is at or below `battery_alert_percent` (default 15), or it reports low battery. A device can have its own limit. |
 | `battery_soon` | Battery running down | Info | Its battery is expected to reach 10 % within 45 days. See [Batteries](Batteries.md). |
 | `weak_signal` | Weak signal | Warning | Its average link quality over the last 24 hours is below 30. |
 | `signal_drop` | Signal dropping | Info | Its link quality today is below 60 % of the previous week's average, and below 80. |
 | `lqi_stuck` | Link quality stuck | Info | Its link quality has read the same value on 50 reports in a row across two days or more, when it showed at least three different values in the two weeks before. |
-| `unidentified` | Unidentified device | Warning | It joined but its interview never completed, so the model is unknown. |
-| `update` | Firmware update | Info | Zigbee2MQTT reports a firmware update is available. Listed under **Upkeep → Updates**, not on Health. |
+| `unidentified` | Never identified | Warning | It joined but its interview never completed, so the model is unknown. |
+| `update` | Firmware update available | Info | Zigbee2MQTT reports a firmware update is available. Listed under **Upkeep → Updates**, not on Health. |
 | `replacement` | Possible replacement | Info | It has the same name as a removed device it isn't linked to. See [Replacements](Devices-and-History.md#replacements). |
 | `network_offline` | Network offline | Warning | The network or its coordinator has stopped responding for 2 minutes. An outage at the usual time of a daily one shows as **Expected outage** instead. See [Expected outage](#expected-outage). |
 | `restart_required` | Restart needed | Info | Zigbee2MQTT says it needs a restart to apply a settings change. |
 | `pairing_open` | Pairing left open | Warning | Pairing (permit join) has been open for 10 minutes, or something other than the Zigbee Tracker opened it. One per network. |
-| `flapping` | Flapping | Warning | It went offline 4 or more times, or left the network twice, in the last 24 hours, even if each drop was too short for the Offline check. |
+| `flapping` | Keeps dropping out | Warning | It went offline 4 or more times, or left the network twice, in the last 24 hours, even if each drop was too short for the Offline check. |
 | `chatty` | Chatty device | Warning or Info | Warning when it averages more than `chatty_per_hour` messages an hour (default 1200) over 6 hours. Info when it sends 5 times its usual rate, and at least 360 an hour. |
 | `battery_drain` | Battery draining fast | Warning | Its battery fell at least 3 times faster over the last 14 days than its rate since the last battery change. Needs about 5 weeks of history. |
 | `binding_lost` | Binding lost | Warning | A binding (to another device, a group, or the coordinator for reporting) disappeared and didn't come back within 10 minutes. |
@@ -68,19 +68,19 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `slow_commands` | Slow to respond | Info | Its typical reply to commands over the last 24 hours is above 1 s, or at least 3 times its usual over the 7 days before and above 300 ms. Needs 10 commands in the 24 hours. See [Commands](Devices-and-History.md#commands). |
 | `missed_commands` | Misses commands | Warning | At least 20 % of the commands sent to it over the last 24 hours got no reply within 10 s, out of at least 10. Commands sent while Zigbee2MQTT marks it offline don't count. |
 | `coordinator_backup` | Coordinator backup | Warning | Zigbee2MQTT's `coordinator_backup.json` is missing, has no network key, doesn't match the running channel or PAN ID, or is more than 3 days old while Zigbee2MQTT has been running for over a day. Only checked when the Zigbee2MQTT data folder is inside the Home Assistant config folder. |
-| `z2m_memory` | Zigbee2MQTT memory | Info | Zigbee2MQTT's own memory use grew more than 50 % over the last 7 days, with at least 5 days of readings. One per network. Needs Zigbee2MQTT 2.5 or newer. |
+| `z2m_memory` | Zigbee2MQTT memory climbing | Info | Zigbee2MQTT's own memory use grew more than 50 % over the last 7 days, with at least 5 days of readings. One per network. Needs Zigbee2MQTT 2.5 or newer. |
 | `signal_dip` | Daily signal dip | Info | Average link quality across a network drops at least 25 % below that day's median in the same 1 to 4 hours on at least 4 of the last 7 days, and at least 30 % of its devices dip then too. One per network. |
-| `upgrade_worse` | Worse since an upgrade | Info | After a Zigbee2MQTT or coordinator firmware upgrade, the week after looks clearly worse than the week before, once at least 2 days of it have passed. Shown for 30 days. One per network. See [Effect of an upgrade](#effect-of-an-upgrade). |
+| `upgrade_worse` | Worse since the upgrade | Info | After a Zigbee2MQTT or coordinator firmware upgrade, the week after looks clearly worse than the week before, once at least 2 days of it have passed. Shown for 30 days. One per network. See [Effect of an upgrade](#effect-of-an-upgrade). |
 | `group_member_offline` | Group members offline | Info | A Zigbee2MQTT group has members that have been offline for longer than `offline_alert_minutes`. One per group, listing the offline members. |
 | `maintenance_due` | Maintenance overdue | Info | One of its [maintenance tasks](Devices-and-History.md#maintenance-tasks) is past its due date. |
 | `warranty_ending` | Warranty ending | Info | The warranty date in its asset details (**Notes** tab) is 30 days away or less. |
 | `reporting_config` | Reporting settings | Info | Its attribute reporting drains its battery, floods the mesh, or may never report a measurement. See [Reporting](Devices-and-History.md#reporting). |
 | `payload_changed` | Sends different data | Info | It stopped sending a value it always sent (often after a firmware update), and an automation or script uses that value's entity. Shown for 30 days. |
 | `naming` | Naming | Info | It's still named by its IEEE address (`0x…`), or, when a [naming pattern](Pairing-and-Moving-Devices.md) is set, its name doesn't follow it. |
-| `firmware_note` | Firmware you noted | Info | It runs a firmware version you wrote a firmware note about. See [Firmware updates](Firmware-Updates.md). |
+| `firmware_note` | Runs firmware you noted | Info | It runs a firmware version you wrote a firmware note about. See [Firmware updates](Firmware-Updates.md). |
 | `stale_retained` | Stale retained messages | Info | The broker holds retained messages under an old device name, of a removed device, or Home Assistant discovery for a device no longer in Zigbee2MQTT. One line for the whole broker. |
 | `retained_command` | Retained command | Warning | A command (`<name>/set`) is retained on the broker, so the device repeats it every time the broker or Zigbee2MQTT restarts. |
-| `availability_mismatch` | Availability disagreement | Info | Zigbee2MQTT says it's offline while it keeps sending messages (3 in 10 minutes), or online while it has sent nothing for far longer than usual. |
+| `availability_mismatch` | Availability and messages disagree | Info | Zigbee2MQTT says it's offline while it keeps sending messages (3 in 10 minutes), or online while it has sent nothing for far longer than usual. |
 | `community_avoid` | Rated poorly by others | Info | Other Zigbee Tracker users rate its model **Avoid** in the community ratings, from at least 5 reports. See [Community ratings](Community-Ratings.md). |
 
 Three more are events rather than ongoing problems. They never show on the Health tab, only as alerts:
@@ -93,7 +93,7 @@ Three more are events rather than ongoing problems. They never show on the Healt
 
 ### Choosing which checks alert
 
-On **Settings → Checks**, set each check to **Off**, **Show in Health** or **Show and notify**. Only Offline, Not heard from, Stopped reporting, Frozen reading, Low battery, Weak signal, Unidentified device, Network offline, Pairing left open and the three events notify by default. The others show on the Health tab but don't send alerts until you set them to **Show and notify**. See [Configuration](Configuration.md).
+On **Settings → Checks**, set each check to **Off**, **Show in Health** or **Show and notify**. Only Offline, Not heard from, Stopped reporting, Reading not changing, Low battery, Weak signal, Never identified, Network offline, Pairing left open and the three events notify by default. The others show on the Health tab but don't send alerts until you set them to **Show and notify**. See [Configuration](Configuration.md).
 
 ![A problem with its Used by list: the automations, scripts and scenes that use the device](../images/used-by.png)
 
@@ -101,7 +101,7 @@ A device with a problem also shows **Used by**: the Home Assistant automations, 
 
 ### With ZHA or Matter
 
-Many checks need what only Zigbee2MQTT provides: readings, firmware, bindings, commands, its own settings and health, and the broker. When Zigbee2MQTT is not one of your sources, **Settings → Checks** lists only the checks that can fire: Offline, Stopped reporting, Low battery, Battery running down, Weak signal, Signal dropping, Link quality stuck, Possible replacement, Network offline, Flapping, Battery draining fast, Single point of failure, Changes router often, Daily signal dip, Maintenance overdue, Warranty ending, Naming, Rated poorly by others, Device joined and Device left. See [ZHA and Matter](ZHA-and-Matter.md).
+Many checks need what only Zigbee2MQTT provides: readings, firmware, bindings, commands, its own settings and health, and the broker. When Zigbee2MQTT is not one of your sources, **Settings → Checks** lists only the checks that can fire: Offline, Stopped reporting, Low battery, Battery running down, Weak signal, Signal dropping, Link quality stuck, Possible replacement, Network offline, Keeps dropping out, Battery draining fast, Single point of failure, Changes router often, Daily signal dip, Maintenance overdue, Warranty ending, Naming, Rated poorly by others, Device joined and Device left. See [ZHA and Matter](ZHA-and-Matter.md).
 
 ## What to do about each
 
@@ -131,7 +131,7 @@ If the limit is one you set and the device just reports less often than you thou
 
 The check is skipped while that device's network is offline, so a network outage raises one alert, not one per device. After the network comes back, or the app reconnects to the broker or restarts, a device is only flagged once a whole limit has passed without a message.
 
-### Frozen reading
+### Reading not changing
 
 The device is still talking but one reading has stopped changing. That usually means its reporting setup was lost. Choose **Reconfigure** on the problem. For a battery device, wake it first (press its button) so it hears the request. Reconfiguring resets the report count, so the warning clears and the check starts again.
 
@@ -148,7 +148,7 @@ What counts:
 
 After an upgrade, the app reads up to 30 days of Home Assistant's long-term statistics for each reading, so a reading that stopped before the upgrade can be caught on day one. Without statistics it learns from scratch, so nothing alerts in the first days. `stuck_measurement_days` (default 5) and `stuck_measurement_enabled` are on the [Configuration](Configuration.md#thresholds) page.
 
-### Impossible readings
+### Impossible reading
 
 The device reported a value that can't be real: a temperature far outside your limits, a humidity or battery level below 0 or above 100 %, or humidity stuck at exactly 0 or 100 %. The problem shows the value, how many times in 24 hours, and the range of its other readings. It's often a failing battery or a bad contact. Battery values outside 0 to 100 % are never stored and never count towards battery estimates.
 
@@ -160,7 +160,7 @@ The device is too far from its router, or something has changed nearby. The [net
 
 The device has probably stopped measuring its link quality and keeps sending the last value. Until the value changes, Weak signal and Signal dropping can't be trusted for it. Power-cycling or re-pairing the device usually brings it back. Devices that always report one fixed value aren't flagged.
 
-### Unidentified device
+### Never identified
 
 The interview didn't finish. Remove the device in Zigbee2MQTT and pair it again, close to the coordinator or a router.
 
@@ -192,7 +192,7 @@ While pairing is open, any nearby Zigbee device can join your network. If you're
 
 The check sends an alert by default. Existing installs get this alert switched on once when they update to 1.2.0; turn it off on **Settings → Checks** if you don't want it.
 
-### Flapping
+### Keeps dropping out
 
 A device that keeps dropping out usually has a weak or unstable link, a failing power supply, or a router nearby that keeps restarting. Check its signal on the [network map](Network-Map.md), and check whether the router it uses is flapping too.
 
@@ -224,7 +224,7 @@ The router takes much longer to answer than it used to. That's often a failing p
 
 Without a current `coordinator_backup.json`, a replacement coordinator can't take over the network and every device has to be re-paired. Zigbee2MQTT writes the file itself and normally refreshes it at least daily, so an old one means writing it is failing: check the Zigbee2MQTT log. A backup for a different channel or PAN ID is left over from an older network. Restarting Zigbee2MQTT writes a fresh one. **How to back up** on the problem opens **Network → Coordinator**.
 
-### Zigbee2MQTT memory
+### Zigbee2MQTT memory climbing
 
 Zigbee2MQTT's memory keeps growing, which usually ends in a crash. Restarting Zigbee2MQTT frees it. If it keeps climbing, check its log for an extension or converter that leaks. **Network → Coordinator → More details** shows its memory over the last 14 days.
 
@@ -266,7 +266,7 @@ A job you set on the device, such as testing a smoke alarm, is due. Do it, then 
 
 The device's warranty runs out within 30 days. If it's been unreliable, now is the time to claim. **Upkeep → Maintenance** lists the warranties.
 
-### Firmware you noted
+### Runs firmware you noted
 
 You wrote a note against the firmware version this device runs, for example that it drains batteries. The noted version is held back from **Update all** and the overnight window. See [Firmware updates](Firmware-Updates.md).
 
@@ -278,7 +278,7 @@ The broker is holding messages that belong to no current device. **Review** open
 
 A `/set` command is retained on the broker, so a light switches back on or a valve opens by itself every time the broker or Zigbee2MQTT restarts. It's usually an automation or Node-RED flow that publishes with retain on: fix that first. **Clear** deletes the retained message from the broker.
 
-### Availability disagreement
+### Availability and messages disagree
 
 Zigbee2MQTT's availability for the device contradicts its messages. That's usually a stale retained `<name>/availability` topic on the broker, for example one left from when availability was turned on. While the device keeps talking, the Offline check stays quiet for it and this shows instead. Delete the retained topic (in MQTT Explorer, for example), and the tracker forgets the stale state.
 
@@ -286,7 +286,7 @@ Zigbee2MQTT's availability for the device contradicts its messages. That's usual
 
 Other users rate this model **Avoid**. Nothing is wrong with your device yet, but keep an eye on it, and look at the reasons on its **Community** tab before buying more. The check never notifies unless you turn that on.
 
-### Worse since an upgrade
+### Worse since the upgrade
 
 The week since a Zigbee2MQTT or coordinator firmware upgrade looks clearly worse than the week before. The detail lists what changed. **Network → Coordinator → More details** shows the before and after numbers. If devices keep dropping, check the release notes for the version and consider going back to the one before. See [Effect of an upgrade](#effect-of-an-upgrade).
 
@@ -314,7 +314,7 @@ Network-wide details that used to sit on Health are on the **Network** tab. Heal
 - **Adapter driver**, **Coordinator IEEE**, **Extended PAN ID**, **Zigbee libraries** (herdsman and converters versions), **Serial settings**, **Log level**, **MQTT server** and **Frontend**;
 - **Memory, last 14 days**, a bar chart of Zigbee2MQTT's own memory use.
 
-A network that is offline, or has a [Zigbee2MQTT memory](#zigbee2mqtt-memory) problem, opens with the details already showing.
+A network that is offline, or has a [Zigbee2MQTT memory climbing](#zigbee2mqtt-memory-climbing) problem, opens with the details already showing.
 
 Memory, MQTT traffic and the memory chart come from the `bridge/health` messages that Zigbee2MQTT 2.5 and newer sends. With an older version, or before the first message, the section says there's no health data yet.
 
@@ -340,7 +340,7 @@ The same rules the other way round mark a number better.
 - A number is left out when its data isn't there. Devices going offline needs availability on in Zigbee2MQTT; parent changes need 2 routing scans on each side.
 - The "before" side only covers what the app saw. An app installed three days before an upgrade compares three days.
 
-A clearly worse week raises [Worse since an upgrade](#worse-since-an-upgrade).
+A clearly worse week raises [Worse since the upgrade](#worse-since-the-upgrade).
 
 ### Zigbee2MQTT settings changes
 

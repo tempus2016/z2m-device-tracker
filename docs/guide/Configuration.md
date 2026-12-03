@@ -128,7 +128,7 @@ Some devices start unticked:
 
 ## Limits
 
-These set what the **Impossible readings** check accepts. They are in **Settings → Limits**.
+These set what the **Impossible reading** check accepts. They are in **Settings → Limits**.
 
 | Option | Default | Range | What it does |
 | --- | --- | --- | --- |

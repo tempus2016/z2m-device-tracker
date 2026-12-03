@@ -16,7 +16,7 @@ The filter chips narrow the list. **All**, **Needs attention**, **Offline** and 
 | **Needs attention** | Devices that are offline, unidentified or have a warning. Stored devices are left out. |
 | **Offline** | Devices their network reports as unavailable. |
 | **Battery** | Devices that report a battery level. |
-| **Unidentified** | Devices that joined but whose interview never completed. |
+| **Never identified** | Devices that joined but whose interview never completed. |
 | **Critical** | Devices marked as [critical](#critical-devices). Only shown when you have one. |
 | **Stored** | Devices put away in [storage](#stored-devices). Only shown when you have one. |
 | **Removed or not listened to** | Devices that are no longer in their network, and devices of a network the app doesn't listen to. See [Removed devices](#removed-devices). |
@@ -84,7 +84,7 @@ If you'd rather keep the list in view, choose **Side panel** or **Pop-up dialog*
 
 From a device you can:
 
-- **Reconfigure** it. Asks Zigbee2MQTT to re-send the device's reporting setup. This is the first fix for a [frozen reading](Health-Checks.md#frozen-reading).
+- **Reconfigure** it. Asks Zigbee2MQTT to re-send the device's reporting setup. This is the first fix for a [reading that is not changing](Health-Checks.md#reading-not-changing).
 - **Rename or set area.** Renames the device in Zigbee2MQTT (and its Home Assistant entities with it), and sets its area in Home Assistant. Names can't contain `+` or `#` or end with `/`.
 - **Update** its firmware over the air when an update is available. See [Firmware updates](Firmware-Updates.md).
 - **Ping** it (mains devices only). See [Ping](#ping).
