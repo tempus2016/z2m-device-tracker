@@ -33,7 +33,7 @@ On a phone, the battery and signal columns are hidden and shown in each row's se
 
 ### Ticking devices
 
-Each row starts with a checkbox. Tick devices to get a bar of actions for them:
+Each row starts with a checkbox. On a phone the checkboxes are hidden to leave room for the names: tap the **Select devices** button beside the filters to show them, then tap a row to tick it. The close button on the bar, or **Select devices** again, unticks everything and hides them. Tick devices to get a bar of actions for them:
 
 - **Snooze 7 days** hides every problem the ticked devices show now.
 - **Set area** moves them all to one Home Assistant area. A device Home Assistant doesn't list is skipped and stays ticked.
