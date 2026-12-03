@@ -20,6 +20,9 @@
     --primary-text: #026aa7;
     --primary-fill: #0277bd;
     --error-text: #c62828;
+    /* Text on a 14% tint must reach 4.5:1 on the card, the page and the grey band. */
+    --success-text: #1b5e20;
+    --pill-text: #616161;
     --bg: #fafafa;
     --card: #ffffff;
     --sec-bg: #f0f0f0;
@@ -44,7 +47,7 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --primary-text: #4fc3f7; --bg: #111111; --card: #1c1c1c; --sec-bg: #282828; --text: #e1e1e1; --text-2: #9b9b9b; --disabled: #6f6f6f;
-      --divider: rgba(225, 225, 225, 0.12); --hover: rgba(255, 255, 255, 0.05); --state-icon: #6b9ac4; --warning-text: #ffc163; --error-text: #f28b82;
+      --divider: rgba(225, 225, 225, 0.12); --hover: rgba(255, 255, 255, 0.05); --state-icon: #6b9ac4; --warning-text: #ffc163; --error-text: #f28b82; --success-text: #66bb6a; --pill-text: #a6a6a6;
       --chip-on: rgba(3, 169, 244, 0.22); --scrim: rgba(0, 0, 0, 0.55); --snackbar: #e1e1e1; --snack-action: #026aa7; --shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
       --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.75l4.5 4.5 4.5-4.5' fill='none' stroke='%239b9b9b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
       color-scheme: dark;
@@ -52,7 +55,7 @@
   }
   :root[data-theme="dark"] {
     --primary-text: #4fc3f7; --bg: #111111; --card: #1c1c1c; --sec-bg: #282828; --text: #e1e1e1; --text-2: #9b9b9b; --disabled: #6f6f6f;
-    --divider: rgba(225, 225, 225, 0.12); --hover: rgba(255, 255, 255, 0.05); --state-icon: #6b9ac4; --warning-text: #ffc163; --error-text: #f28b82;
+    --divider: rgba(225, 225, 225, 0.12); --hover: rgba(255, 255, 255, 0.05); --state-icon: #6b9ac4; --warning-text: #ffc163; --error-text: #f28b82; --success-text: #66bb6a; --pill-text: #a6a6a6;
     --chip-on: rgba(3, 169, 244, 0.22); --scrim: rgba(0, 0, 0, 0.55); --snackbar: #e1e1e1; --snack-action: #026aa7; --shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
     --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.75l4.5 4.5 4.5-4.5' fill='none' stroke='%239b9b9b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     color-scheme: dark;
@@ -240,7 +243,7 @@
   @media (hover: hover) and (pointer: fine) { .qty-step button:hover { background: var(--hover); } }
   .qty-step button:disabled { color: var(--disabled); cursor: default; background: none; }
   .qty-step b { min-width: 28px; text-align: center; font-weight: 500; }
-  .pill.ok { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+  .pill.ok { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success-text); }
   /* Compare two devices: one row per measure, the worse value in red. */
   table.dt.cmp { min-width: 0; table-layout: fixed; }
   .dt.cmp tbody tr { cursor: default; }
@@ -332,7 +335,7 @@
   .msgs mark { background: color-mix(in srgb, var(--warning) 35%, transparent); color: inherit; border-radius: 3px; }
   .diff { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; font-family: var(--mono); font-size: 12.5px; }
   .diff span { padding: 2px 8px; border-radius: 4px; overflow-wrap: anywhere; }
-  .diff .add { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); }
+  .diff .add { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success-text); }
   .diff .del { background: color-mix(in srgb, var(--error) 14%, transparent); color: var(--error-text); }
   .inc { border-bottom: 1px solid var(--divider); }
   .inc:last-child { border-bottom: 0; }
@@ -364,7 +367,7 @@
   .set-row .ctl { flex: none; display: flex; gap: 8px; align-items: center; }
   .set-row.disabled { opacity: 0.45; }
   /* Tags are neutral by default; red and amber are kept for device or network state. */
-  .pill { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 11px; font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; vertical-align: middle; flex: none; background: color-mix(in srgb, var(--text-2) 14%, transparent); color: var(--text-2); }
+  .pill { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 11px; font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; vertical-align: middle; flex: none; background: color-mix(in srgb, var(--text-2) 14%, transparent); color: var(--pill-text); }
   .pill .mdi { width: 14px; height: 14px; }
   .pill.err { background: color-mix(in srgb, var(--error) 14%, transparent); color: var(--error-text); }
   .pill.warn { background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning-text); }
@@ -519,7 +522,7 @@
   .dev-more .menu { top: calc(100% + 4px); right: 0; }
   .ping-result { display: flex; justify-content: center; padding: 0 16px 8px; }
   .ping-pill { display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 2px 10px; border-radius: 11px; font-size: 12px; font-weight: 500; background: var(--chip-on); color: var(--primary-text); }
-  .ping-pill.ok { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+  .ping-pill.ok { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success-text); }
   .ping-pill.bad { background: color-mix(in srgb, var(--error) 14%, transparent); color: var(--error-text); }
   .ping-bars { display: flex; align-items: flex-end; gap: 3px; height: 90px; padding: 8px 16px 0; }
   .ping-bars i { flex: 1; min-height: 2px; background: var(--primary); opacity: .75; border-radius: 2px 2px 0 0; }
@@ -584,7 +587,7 @@
   .form .field { width: 100%; }
   textarea.field { height: auto; min-height: 96px; padding: 10px 12px; resize: vertical; line-height: 1.5; width: 100%; }
   .row-actions { display: flex; gap: 8px; align-items: center; padding: 4px 16px 16px; flex-wrap: wrap; }
-  .saved { color: var(--success); font-size: 13px; opacity: 0; transition: opacity 0.2s; }
+  .saved { color: var(--success-text); font-size: 13px; opacity: 0; transition: opacity 0.2s; }
   .saved.show { opacity: 1; }
   .rep-list { padding: 0 4px 8px; }
   .rep-list .rep-acts { display: flex; flex-shrink: 0; }
@@ -996,7 +999,7 @@
   .pair-steps { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 0; padding: 0 16px 8px; font-size: 13px; color: var(--text-2); }
   .pair-steps li { display: inline-flex; align-items: center; gap: 4px; }
   .pair-steps li.now { color: var(--primary-text); font-weight: 500; }
-  .pair-steps li.done { color: var(--success); }
+  .pair-steps li.done { color: var(--success-text); }
   .pair-steps li.fail { color: var(--error); font-weight: 500; }
   .lo-list .pick .t2 .to { color: var(--text); font-weight: 500; overflow-wrap: anywhere; }
   .sig { display: inline-flex; align-items: flex-end; gap: 2px; height: 16px; vertical-align: middle; }
