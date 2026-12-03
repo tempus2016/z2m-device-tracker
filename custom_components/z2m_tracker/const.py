@@ -98,6 +98,27 @@ def card_device(record: dict) -> dict:
     return item
 
 
+# What the single-device card adds to a device's card view. These change with every message
+# (signal, last seen), so they stay out of CARD_FIELDS and the live updates: the card asks for them.
+DETAIL_FIELDS = ("vendor", "model", "kind", "power_source", "lqi", "last_seen")
+DETAIL_EVENTS = 4
+
+
+def card_detail(record: dict, events: list[dict]) -> dict:
+    """One device for the single-device card: what it is, signal and last seen, the battery and
+    signal history as [time, value] points, and its latest events (newest first)."""
+    metrics = record.get("metrics") or {}
+    ieee = record.get("ieee")
+    own = [event for event in events if event.get("ieee") == ieee][-DETAIL_EVENTS:]
+    return {
+        "ieee": ieee,
+        **{key: record.get(key) for key in DETAIL_FIELDS},
+        "battery_spark": metrics.get("battery_spark") or [],
+        "lqi_spark": metrics.get("lqi_spark") or [],
+        "events": [{"time": event.get("time"), "kind": event.get("kind")} for event in reversed(own)],
+    }
+
+
 def view_changes(old: dict, new: dict) -> dict | None:
     """What an open card needs to turn the data it has (`old`) into `new`: the devices that are new
     or different, the ones that are gone, and the other parts that changed. None when nothing did."""
