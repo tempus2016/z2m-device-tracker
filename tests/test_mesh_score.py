@@ -132,3 +132,11 @@ def test_backup_route_part_from_the_routing_scan(tracker, clock):
     mesh(tracker, [*CHAIN, link(ROUTER_B, COORD, 40)])
     tracker.evaluate_health()
     assert (tracker.mesh["zigbee2mqtt"]["backup"], tracker.mesh["zigbee2mqtt"]["backup_of"]) == (3, 3)
+
+
+def test_score_uses_signal_when_no_lqi():
+    assert score(10, 10, None, None, None, 0, signal=-60)["parts"]["lqi"] == 1.0
+    assert score(10, 10, None, None, None, 0, signal=-90)["parts"]["lqi"] == 0.0
+    assert score(10, 10, None, None, None, 0, signal=-75)["parts"]["lqi"] == 0.5
+    assert "lqi" not in score(10, 10, None, None, None, 0)["parts"]
+    assert score(10, 10, None, None, None, 0, signal=-60)["signal"] == -60

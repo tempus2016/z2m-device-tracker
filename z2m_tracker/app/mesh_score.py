@@ -24,16 +24,31 @@ HISTORY_DAYS = 90
 TREND_DAYS = 30
 FIELDS = ("score", "online", "total", "lqi", "backup", "backup_of", "problems")
 
+# Wi-Fi signal to a 0-1 share: (dBm + 90) / 30.
+SIGNAL_FLOOR = 90
+SIGNAL_SPAN = 30
+
 
 def score(
-    online: int, total: int, lqi: float | None, backup: int | None, backup_of: int | None, problems: int
+    online: int,
+    total: int,
+    lqi: float | None,
+    backup: int | None,
+    backup_of: int | None,
+    problems: int,
+    signal: float | None = None,
 ) -> dict[str, Any] | None:
-    """The score and each part's share (0-1). None for a network without devices."""
+    """The score and each part's share (0-1). None for a network without devices.
+
+    signal: a Wi-Fi network's average signal in dBm. Without link quality it fills the link part:
+    -90 dBm or worse counts nothing, -60 dBm or better counts fully."""
     if total <= 0:
         return None
     parts: dict[str, float] = {"online": online / total}
     if lqi is not None:
         parts["lqi"] = min(1.0, max(0.0, lqi / LQI_GOOD))
+    elif signal is not None:
+        parts["lqi"] = min(1.0, max(0.0, (signal + SIGNAL_FLOOR) / SIGNAL_SPAN))
     if backup is not None and backup_of:
         parts["backup"] = backup / backup_of
     parts["problems"] = max(0.0, 1 - problems / max(5, total / 5))
@@ -47,6 +62,7 @@ def score(
         "backup": backup if backup_of else None,
         "backup_of": backup_of or None,
         "problems": problems,
+        **({"signal": round(signal)} if signal is not None and lqi is None else {}),
         "parts": {k: round(v, 3) for k, v in parts.items()},
     }
 

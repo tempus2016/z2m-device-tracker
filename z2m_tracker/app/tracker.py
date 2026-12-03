@@ -2392,12 +2392,18 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             context = self._context(now)
             issues = []
             lqi_by_net: dict[str, list[float]] = {}
+            signal_by_net: dict[str, list[float]] = {}
             # Devices of a network not listened to keep their history but get no checks.
             live = {ieee: r for ieee, r in self.data["devices"].items() if not self.is_frozen(r)}
             summaries: dict[str, dict] = {}
             self._summaries = (now, summaries)
             for record in live.values():
                 summaries[record["ieee"]] = self.metrics.summary(record["ieee"], now)
+                if sources.protocol_of(record.get("instance")) == "wifi":
+                    rssi = self.metrics.rssi_summary(record["ieee"], now)
+                    summaries[record["ieee"]]["rssi"] = rssi
+                    if record["status"] == STATUS_ACTIVE and _finite(rssi.get("avg_24h")):
+                        signal_by_net.setdefault(record.get("instance") or "", []).append(rssi["avg_24h"])
                 summary = {**summaries[record["ieee"]], **context.get(record["ieee"], {})}
                 if (
                     record["status"] == STATUS_ACTIVE
@@ -2450,13 +2456,15 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
 
             changed = shape(issues) != shape(self.issues)
             self.issues = issues
-            if self._update_mesh_scores(issues, lqi_by_net):
+            if self._update_mesh_scores(issues, lqi_by_net, signal_by_net):
                 changed = True
             if changed:
                 self.revision += 1
         return issues, changed
 
-    def _mesh_inputs(self, bt: str, issues: list[dict], lqis: list[float]) -> dict | None:
+    def _mesh_inputs(
+        self, bt: str, issues: list[dict], lqis: list[float], signals: list[float] | None = None
+    ) -> dict | None:
         """The four parts of a network's mesh score (see mesh_score), or None without devices."""
         devs = [
             r
@@ -2487,15 +2495,21 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             backup=backup,
             backup_of=backup_of,
             problems=problems,
+            signal=sum(signals) / len(signals) if signals else None,
         )
 
-    def _update_mesh_scores(self, issues: list[dict], lqi_by_net: dict[str, list[float]]) -> bool:
+    def _update_mesh_scores(
+        self,
+        issues: list[dict],
+        lqi_by_net: dict[str, list[float]],
+        signal_by_net: dict[str, list[float]] | None = None,
+    ) -> bool:
         """Work out each network's mesh score and keep today's in the history. True if a score changed."""
         today = self._today()
         history = self.data.setdefault("mesh_scores", {})
         out: dict[str, dict] = {}
         for bt in self.base_topics:
-            current = self._mesh_inputs(bt, issues, lqi_by_net.get(bt, []))
+            current = self._mesh_inputs(bt, issues, lqi_by_net.get(bt, []), (signal_by_net or {}).get(bt))
             if current is None:
                 continue
             rows = history.setdefault(bt, [])

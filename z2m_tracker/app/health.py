@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import math
 import re
+from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Any
 
+import sources
 from incidents import POWER_MIN_DEVICES, POWER_WINDOW, is_battery, is_mains
 from odd_readings import issue as odd_reading_issue
 from payload_keys import SHOW_DAYS as PAYLOAD_SHOW_DAYS
@@ -261,6 +263,12 @@ CHECKS = [
         "Other Shepherd users rate the device's model Avoid in the community ratings (at least 5 reports).",
         False,
     ),
+    (
+        "reboots",
+        "Rebooting a lot",
+        "Restarted 3 or more times in 24 hours, often a power supply or a weak Wi-Fi signal.",
+        False,
+    ),
     ("joined", "Device joined", "A device joins one of your networks.", True),
     ("left", "Device left", "A device leaves one of your networks.", True),
     ("interview_failed", "Interview failed", "A newly joined device couldn't be identified.", True),
@@ -287,6 +295,7 @@ KIND_LABELS = {
     "impossible_reading": "Impossible reading",
     "weak_signal": "Weak signal",
     "signal_drop": "Signal dropping",
+    "reboots": "Rebooting a lot",
     "lqi_stuck": "Link quality stuck",
     "battery_low": "Low battery",
     "battery_soon": "Battery running down",
@@ -739,6 +748,58 @@ def active_mutes(record: dict, now: float) -> list[str]:
     return out
 
 
+# Wi-Fi: a 24-hour average signal below this is weak; today this far below the week before is a drop.
+WIFI_WEAK_DBM = -75
+WIFI_DROP_DB = 10
+# Restarts in 24 hours that make a "Rebooting a lot" warning.
+REBOOTS_WARN = 3
+
+
+def wifi_issues(record: dict, summary: dict, now: float, add: Callable[..., None]) -> None:
+    """Signal (dBm, from summary["rssi"]) and restart issues of a Wi-Fi device."""
+    rssi = summary.get("rssi") if isinstance(summary.get("rssi"), dict) else {}
+    avg = rssi.get("avg_24h") if _finite(rssi.get("avg_24h")) else None
+    week = rssi.get("avg_week") if _finite(rssi.get("avg_week")) else None
+    today = rssi.get("today") if _finite(rssi.get("today")) else None
+    if avg is not None and avg < WIFI_WEAK_DBM:
+        add(
+            "weak_signal",
+            WARNING,
+            "Weak signal",
+            f"Average Wi-Fi signal {avg:.0f} dBm over the last 24 hours.",
+            "weak_signal_dbm",
+            dbm=round(avg),
+        )
+    elif today is not None and week is not None and week - today >= WIFI_DROP_DB:
+        add(
+            "signal_drop",
+            INFO,
+            "Signal dropping",
+            f"Wi-Fi signal today {today:.0f} dBm, {week - today:.0f} dB below the previous week.",
+            "signal_drop_dbm",
+            today=round(today),
+            drop=round(week - today),
+        )
+    reboots = record.get("reboots") if isinstance(record.get("reboots"), list) else []
+    recent = 0
+    for at in reboots:
+        try:
+            when = datetime.fromisoformat(at).timestamp()
+        except (TypeError, ValueError):
+            continue
+        if 0 <= now - when <= 86400:
+            recent += 1
+    if recent >= REBOOTS_WARN:
+        add(
+            "reboots",
+            WARNING,
+            "Rebooting a lot",
+            f"Restarted {recent} times in the last 24 hours. Usually power supply or a weak Wi-Fi signal.",
+            "reboots",
+            n=recent,
+        )
+
+
 def device_issues(
     record: dict, summary: dict, options: dict, now: float, suggestions: list[dict]
 ) -> list[dict[str, Any]]:
@@ -887,6 +948,8 @@ def device_issues(
             lqi=round(lqi_24h),
             prev=round(lqi_prev),
         )
+    if sources.protocol_of(record.get("instance")) == "wifi":
+        wifi_issues(record, summary, now, add)
     stuck = summary.get("lqi_stuck")
     if isinstance(stuck, dict) and _finite(stuck.get("value")) and _finite(stuck.get("seconds")):
         add(
