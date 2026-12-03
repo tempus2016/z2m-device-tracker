@@ -454,6 +454,8 @@
   .todo-acts { grid-column: 2; display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
   .todo-also { grid-column: 2; display: flex; gap: 4px 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--divider); color: var(--text-2); }
   .todo-also .also-t { flex: 1 1 240px; }
+  .todo-acts, .todo-also .acts { align-items: center; }
+  .todo-also .acts { display: inline-flex; gap: 4px; }
   .sec-h { display: flex; align-items: baseline; gap: 12px; padding: 16px 16px 8px; flex-wrap: wrap; }
   .sec-h h3 { margin: 0; font-size: 16px; font-weight: 500; flex: 1; }
   .sec-h span { color: var(--text-2); font-size: 12px; }
@@ -1101,6 +1103,9 @@
     .inbox-row > .disc { width: 32px; height: 32px; } .inbox-row > .disc .mdi { width: 18px; height: 18px; }
     .ib-acts { grid-column: 2; margin-left: -12px; flex-wrap: wrap; }
     .ib-menu { right: auto; left: 0; }
+    /* On the device page the menu hangs off the row of buttons, so it can't run off the right edge. */
+    .todo-acts, .todo-also .acts { position: relative; }
+    .todo .ib-more { position: static; }
   }
   #view.set-grid .set-row.disabled { display: none; }
   @media (min-width: 1000px) {
@@ -1825,6 +1830,13 @@
       return out;
     }
     if (i.kind === "single_point") out.push(`<button class="btn" data-view="network/map" data-net="${esc(i.instance)}">${th("common.map")}</button>`);
+    // Problems with somewhere to look get that as the lead, so the row points at a fix, not at Snooze:
+    // a chatty device at its reporting settings, a weak or dropping link at the map or its history,
+    // an update at the Updates list.
+    if (i.kind === "chatty" && d) out.push(`<button class="btn" data-act="open-reporting" data-ieee="${esc(i.ieee)}">${th("page.review_settings")}</button>`);
+    if ((i.kind === "weak_signal" || i.kind === "signal_drop") && d && !isWifi(d) && !viaHa(d)) out.push(`<button class="btn" data-view="network/map" data-net="${esc(d.instance)}">${th("health.show_map")}</button>`);
+    if ((i.kind === "flapping" || i.kind === "reboots") && !(state.open === i.ieee && state.moreTab === "history")) out.push(`<button class="btn" data-act="open-history" data-ieee="${esc(i.ieee)}">${th("more.tab.history")}</button>`);
+    if (i.kind === "update") out.push(`<button class="btn" data-view="updates">${th("tabs.updates")}</button>`);
     if (i.kind === "reporting_config") out.push(`<button class="btn" data-act="open-reporting" data-ieee="${esc(i.ieee)}">${th("page.review_settings")}</button>`);
     if (i.kind === "community_avoid" && !(state.open === i.ieee && state.moreTab === "community")) out.push(`<button class="btn" data-act="cm-open" data-ieee="${esc(i.ieee)}">${th("more.tab.community")}</button>`);
     if (i.kind === "retained_command") out.push(`<button class="btn danger" data-act="retcmd-clear" data-ieee="${esc(i.ieee)}">${th("retcmd.clear")}</button>`);
@@ -4765,13 +4777,19 @@
     if (!list.length || d.status === "removed") return "";
     const [main, ...rest] = list;
     const tone = main.severity !== "warning" ? "info" : severe(main, d) || main.kind === "battery_low" ? "bad" : "warn";
-    const [first, ...more] = issueActionList(main);
-    const acts = [first ? first.replace('class="btn', 'class="btn filled') : "", ...more].join("");
+    // The fix is the filled button; Snooze and Ignore go in a menu beside it. A problem with nothing to
+    // do but wait keeps Snooze and Ignore in view, neither filled.
+    const dismiss = (h) => /data-act="(snooze|mute)"/.test(h);
+    const menu = (items, x) => (items.length ? `<details class="ib-more"><summary class="icon-btn" aria-label="${esc(t("health.more_actions", { name: issueTitle(x) }))}">${ic("dots-vertical")}</summary><div class="ib-menu" role="menu">${items.join("")}</div></details>` : "");
+    const split = (x) => { const all = issueActionList(x); return [all.filter((h) => !dismiss(h)), all.filter(dismiss)]; };
+    const [fixes, waits] = split(main);
+    const acts = fixes.length ? fixes[0].replace('class="btn', 'class="btn filled') + fixes.slice(1).join("") + menu(waits, main) : waits.map((h) => h.replace('class="btn', 'class="btn outlined')).join("");
+    const alsoActs = (x) => { const [f, w] = split(x); return f.length ? f.join("") + menu(w, x) : menu(w, x); };
     return `<div class="todo tone-${tone}">
         <span class="disc">${ic(KIND_ICON[main.kind] || "alert", "s20")}</span>
         <div class="todo-text"><h3>${esc(issueTitle(main))}</h3><p>${esc(issueDetail(main))}</p>${usedBy(d)}</div>
         ${acts ? `<div class="todo-acts">${acts}</div>` : ""}
-        ${rest.map((x) => `<div class="todo-also"><span class="also-t">${th("health.also", { what: esc(`${issueTitle(x)} · ${issueDetail(x)}`) })}</span><span class="acts">${issueActions(x)}</span></div>`).join("")}
+        ${rest.map((x) => `<div class="todo-also"><span class="also-t">${th("health.also", { what: esc(`${issueTitle(x)} · ${issueDetail(x)}`) })}</span><span class="acts">${alsoActs(x)}</span></div>`).join("")}
       </div>`;
   };
   const pageCard = (id, title, body, aside = "") => (body ? `<section class="card page-sec" id="psec-${id}" aria-labelledby="psec-${id}-h"><div class="sec-h"><h3 id="psec-${id}-h">${title}</h3>${aside ? `<span>${aside}</span>` : ""}</div>${body}</section>` : "");
