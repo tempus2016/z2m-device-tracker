@@ -109,3 +109,82 @@ def view_changes(old: dict, new: dict) -> dict | None:
     if not (devices or removed or rest):
         return None
     return {"devices": devices, "removed": removed, "rest": rest}
+
+
+# The kinds of event the app records, as the Activity event entity's event types (spaces and
+# hyphens become underscores). A kind a newer app adds arrives as "other", with the app's own
+# word for it in the `kind` attribute.
+ACTIVITY_KINDS = (
+    "added",
+    "joined",
+    "rejoined",
+    "re-paired",
+    "left",
+    "removed",
+    "offline",
+    "online",
+    "renamed",
+    "moved",
+    "replaced",
+    "replaced by",
+    "linked",
+    "rebooted",
+    "stored",
+    "unstored",
+    "battery replaced",
+    "battery change suggested",
+    "update available",
+    "firmware update started",
+    "firmware updated",
+    "firmware update failed",
+    "coordinator firmware updated",
+    "reconfigured",
+    "reconfigure failed",
+    "model changed",
+    "payload changed",
+    "binding added",
+    "binding removed",
+    "binding restored",
+    "binding restore failed",
+    "binding restore requested",
+    "binding change accepted",
+    "unbound",
+    "reporting changed",
+    "reporting change failed",
+    "maintenance done",
+    "network online",
+    "network offline",
+    "zigbee2mqtt restarted",
+    "zigbee2mqtt updated",
+    "routing scanned",
+    "settings changed",
+    "device list held",
+)
+ACTIVITY_OTHER = "other"
+
+
+def activity_type(kind: object) -> str:
+    """The event type for one of the app's event kinds."""
+    return re.sub(r"[ -]", "_", str(kind)) if kind in ACTIVITY_KINDS else ACTIVITY_OTHER
+
+
+ACTIVITY_TYPES = [*(activity_type(kind) for kind in ACTIVITY_KINDS), ACTIVITY_OTHER]
+
+
+def event_marker(event: dict) -> tuple:
+    return (event.get("time"), event.get("ieee"), event.get("kind"), event.get("detail"))
+
+
+def events_after(events: list[dict], marker: tuple | None, limit: int = 20) -> list[dict]:
+    """The events recorded after the one `marker` stands for, oldest first and at most `limit` (the
+    newest ones). The app's list runs oldest to newest. A marker that is no longer in the list
+    (trimmed away, or the history was restored) gives only the newest event, never a replay of
+    the whole list."""
+    if not events:
+        return []
+    if marker is None:
+        return events[-1:]
+    for back, event in enumerate(reversed(events)):
+        if event_marker(event) == marker:
+            return events[len(events) - back :][-limit:] if back else []
+    return events[-1:]

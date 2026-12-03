@@ -90,6 +90,39 @@ actions:
 
 Check the sensor's real entity ID under the service device.
 
+## Activity event
+
+`event.z2m_device_tracker_activity` fires each time the app records something: a device joined, left, went offline, came back, was renamed, had its battery replaced, got a firmware update, and so on. It shows in the logbook, and gives automations one trigger for all of it.
+
+The event type says what happened: `joined`, `left`, `offline`, `online`, `renamed`, `battery_replaced`, `update_available`, `firmware_updated`, `stored`, `unstored`, `network_offline`, `network_online` and more. The entity lists them all. A kind this version doesn't know arrives as `other`.
+
+| Attribute | What it holds |
+| --- | --- |
+| `event_type` | What happened |
+| `device`, `ieee` | The device's name and address |
+| `area`, `network` | Its area in Home Assistant and its network's name in the app |
+| `critical` | Whether the device is marked critical |
+| `detail`, `time` | The app's detail text and when it happened |
+
+Nothing fires for events from before Home Assistant started. If many events arrive at once, the newest 20 fire.
+
+### Example: tell me when a critical device goes offline
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: event.z2m_device_tracker_activity
+conditions:
+  - condition: template
+    value_template: >
+      {{ trigger.to_state.attributes.event_type == 'offline'
+         and trigger.to_state.attributes.critical }}
+actions:
+  - action: notify.notify
+    data:
+      message: "{{ trigger.to_state.attributes.device }} went offline"
+```
+
 ## Battery to-do list
 
 **Zigbee batteries** (`todo.z2m_tracker_batteries`) is the app's [shopping list](Batteries.md) as a Home Assistant to-do list. Open it from **To-do lists** in the sidebar.

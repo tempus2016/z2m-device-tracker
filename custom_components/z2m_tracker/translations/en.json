@@ -375,6 +375,70 @@
         "name": "{network} network"
       }
     },
+    "calendar": {
+      "batteries": {
+        "name": "Zigbee batteries"
+      },
+      "maintenance": {
+        "name": "Zigbee maintenance"
+      }
+    },
+    "event": {
+      "activity": {
+        "name": "Activity",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "added": "Added",
+              "joined": "Joined",
+              "rejoined": "Rejoined",
+              "re_paired": "Paired again",
+              "left": "Left the network",
+              "removed": "Removed",
+              "offline": "Went offline",
+              "online": "Came back online",
+              "renamed": "Renamed",
+              "moved": "Moved",
+              "replaced": "Replaced",
+              "replaced_by": "Replaced by another device",
+              "linked": "Linked",
+              "rebooted": "Rebooted",
+              "stored": "Stored",
+              "unstored": "Unstored",
+              "battery_replaced": "Battery replaced",
+              "battery_change_suggested": "Battery change suggested",
+              "update_available": "Update available",
+              "firmware_update_started": "Firmware update started",
+              "firmware_updated": "Firmware updated",
+              "firmware_update_failed": "Firmware update failed",
+              "coordinator_firmware_updated": "Coordinator firmware updated",
+              "reconfigured": "Reconfigured",
+              "reconfigure_failed": "Reconfigure failed",
+              "model_changed": "Model changed",
+              "payload_changed": "Payload changed",
+              "binding_added": "Binding added",
+              "binding_removed": "Binding removed",
+              "binding_restored": "Binding restored",
+              "binding_restore_failed": "Binding restore failed",
+              "binding_restore_requested": "Binding restore requested",
+              "binding_change_accepted": "Binding change accepted",
+              "unbound": "Unbound",
+              "reporting_changed": "Reporting changed",
+              "reporting_change_failed": "Reporting change failed",
+              "maintenance_done": "Maintenance done",
+              "network_online": "Network online",
+              "network_offline": "Network offline",
+              "zigbee2mqtt_restarted": "Zigbee2MQTT restarted",
+              "zigbee2mqtt_updated": "Zigbee2MQTT updated",
+              "routing_scanned": "Routing scanned",
+              "settings_changed": "Settings changed",
+              "device_list_held": "Device list held",
+              "other": "Other"
+            }
+          }
+        }
+      }
+    },
     "sensor": {
       "active_devices": {
         "name": "Active devices"
@@ -399,14 +463,6 @@
       },
       "battery_stock": {
         "name": "Battery stock {type}"
-      }
-    },
-    "calendar": {
-      "batteries": {
-        "name": "Zigbee batteries"
-      },
-      "maintenance": {
-        "name": "Zigbee maintenance"
       }
     },
     "todo": {

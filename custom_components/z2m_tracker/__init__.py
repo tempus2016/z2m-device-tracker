@@ -38,7 +38,7 @@ from .websocket import async_register_websocket_commands
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.CALENDAR, Platform.SENSOR, Platform.TODO]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.CALENDAR, Platform.EVENT, Platform.SENSOR, Platform.TODO]
 # Loading either of these makes Home Assistant add its Calendar or To-do sidebar panel.
 OPTIONAL_PLATFORMS = (Platform.CALENDAR, Platform.TODO)
 
