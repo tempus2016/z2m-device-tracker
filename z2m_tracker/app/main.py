@@ -33,8 +33,11 @@ import alert_actions
 import daily_summary
 import escalation
 import feedback
+import floorplan
+import outbound
 import paho.mqtt.client as mqtt
 import prometheus
+import review
 import sources as source_registry
 import standalone
 import wifi
@@ -173,6 +176,7 @@ DEFAULT_OPTIONS = {
     "impossible_temp_max": 60,
     "humidity_stuck_hours": 6,
     "community_ratings_fetch": True,
+    **outbound.DEFAULTS,
 }
 
 CHECK_KEYS = {key for key, _, _, _ in CHECKS}
@@ -288,6 +292,8 @@ SETTINGS = {
     # Read on every Wi-Fi poll: a change counts from the next one, no restart.
     "wifi_integrations": wifi.clean_domains,
     "zwave_dropped_percent": _int(1, 100),
+    # Places alerts are posted to without Home Assistant (outbound.py). Their secrets never go back to the page.
+    **outbound.VALIDATORS,
 }
 
 
@@ -320,6 +326,7 @@ def load_options() -> dict:
     except ValueError as err:
         _LOGGER.warning("Ignoring battery_shop_url %r: %s", options.get("battery_shop_url"), err)
         options["battery_shop_url"] = ""
+    outbound.clean_loaded(options)
     if not options.get("alert_on_join", True) and "joined" in options["notify_checks"]:
         options["notify_checks"] = [k for k in options["notify_checks"] if k != "joined"]
     return options
@@ -394,6 +401,8 @@ def load_oui() -> dict[str, str]:
 
 
 options = load_options()
+# The places alerts are posted to without Home Assistant, sent on their own thread.
+places = outbound.Outbound(options, f"{DATA_DIR}/outbound.json")
 API_TOKEN = load_api_token()
 SOURCES = sources(options)
 # Zigbee2MQTT networks (one per base topic) and the ZHA network can be read side by side.
@@ -535,7 +544,7 @@ class Alerts:
                     message = f"{message}\n\n{line}"
                     data["message"] = message
             # Each way out on its own: one that fails must not stop the others.
-            steps = []
+            steps = [lambda: places.publish(outbound.alert_event(data))]
             if options.get("fire_events", True):
                 steps.append(lambda: home_assistant.fire_event("z2m_tracker_alert", data))
             if options.get("persistent_notifications"):
@@ -611,6 +620,7 @@ class Alerts:
             channels.append(options["notify_service"])
         if options.get("fire_events", True):
             channels.append("z2m_tracker_alert event")
+        channels.extend(places.labels())
         self._send(
             "test",
             "test",
@@ -728,6 +738,7 @@ class Alerts:
         data.update(message=message, network=issue.get("instance"), escalated=True, service=service)
 
         def job() -> None:
+            places.publish(outbound.alert_event({**data, "critical": bool(issue.get("critical"))}))
             if options.get("fire_events", True):
                 home_assistant.fire_event("z2m_tracker_alert", data)
             home_assistant.notify(service, title, message, push)
@@ -1577,7 +1588,8 @@ def settings_payload() -> dict:
         ]
         networkmap = dict(tracker.data.get("networkmap") or {})
     return {
-        "settings": {key: options.get(key) for key in SETTINGS},
+        "settings": {key: options.get(key) for key in SETTINGS if key not in outbound.SECRETS},
+        "outbound": places.status(),
         # With ZHA, the checks that need Zigbee2MQTT are left out: they can never fire.
         "checks": [
             {"key": k, "label": label, "description": d, "event": e}
@@ -1906,6 +1918,7 @@ def send_weekly_summary() -> dict:
         if options.get("fire_events", True):
             home_assistant.fire_event("z2m_tracker_summary", {"title": title, "message": message})
         if options.get("alerts_enabled", True):
+            places.publish(outbound.summary_event(title, message))
             if options.get("persistent_notifications"):
                 home_assistant.persistent_notification(title, message, "z2m_tracker_weekly")
             if options.get("notify_service"):
@@ -1940,6 +1953,7 @@ def send_daily_summary(day: str | None = None, quiet: bool = False) -> dict:
         if options.get("fire_events", True):
             home_assistant.fire_event("z2m_tracker_summary", {"title": title, "message": message, "daily": True})
         if options.get("alerts_enabled", True):
+            places.publish(outbound.summary_event(title, message))
             if options.get("persistent_notifications"):
                 home_assistant.persistent_notification(title, message, "z2m_tracker_daily")
             if options.get("notify_service"):
@@ -2352,6 +2366,12 @@ def _post_test_notification(body: dict, ieee: str) -> tuple[int, dict]:
     return 200, {"ok": True, "channels": alerts.test()}
 
 
+@post("/api/outbound/test")
+def _post_outbound_test(body: dict, ieee: str) -> tuple[int, dict]:
+    result = places.test(str(body.get("place") or ""))
+    return 200, {"ok": True, "result": result, "outbound": places.status()}
+
+
 @post("/api/battery")
 def _post_battery(body: dict, ieee: str) -> tuple[int, dict]:
     ok = tracker.set_battery_info(ieee, body.get("info") if isinstance(body.get("info"), dict) else {})
@@ -2592,6 +2612,35 @@ def _post_summary(body: dict, ieee: str) -> tuple[int, dict]:
     return 200, {"ok": True, **(send_daily_summary() if body.get("daily") else send_weekly_summary())}
 
 
+@post("/api/floorplan/floor")
+def _post_floorplan_floor(body: dict, ieee: str) -> tuple[int, dict]:
+    floor, error = tracker.floorplan_save_floor(body)
+    return (400, {"ok": False, "error": error}) if error else (200, {"ok": True, "floor": floor})
+
+
+@post("/api/floorplan/floor/remove")
+def _post_floorplan_floor_remove(body: dict, ieee: str) -> tuple[int, dict]:
+    ok = tracker.floorplan_remove_floor(body.get("id"))
+    return (200 if ok else 404), {"ok": ok}
+
+
+@post("/api/floorplan/image")
+def _post_floorplan_image(body: dict, ieee: str) -> tuple[int, dict]:
+    error = tracker.floorplan_set_image(body.get("id"), body.get("data"))
+    return (400, {"ok": False, "error": error}) if error else (200, {"ok": True})
+
+
+@post("/api/floorplan/place")
+def _post_floorplan_place(body: dict, ieee: str) -> tuple[int, dict]:
+    error = tracker.floorplan_place(body.get("id"), ieee, body.get("x"), body.get("y"))
+    return (400, {"ok": False, "error": error}) if error else (200, {"ok": True})
+
+
+@post("/api/floorplan/unplace")
+def _post_floorplan_unplace(body: dict, ieee: str) -> tuple[int, dict]:
+    return 200, {"ok": tracker.floorplan_unplace(ieee)}
+
+
 @post("/api/import")
 def _post_import(body: dict, ieee: str) -> tuple[int, dict]:
     return 200, tracker.import_history()
@@ -2606,6 +2655,10 @@ def version_payload() -> dict:
     """What /api/version and /api/wait answer. `soft` counts the small changes that leave `version`
     alone (a reading, a last-seen time); `wait` tells the integration that /api/wait exists."""
     return {"version": tracker.version, "app": VERSION, "soft": tracker.soft_revision, "wait": True}
+
+
+# The largest backup file a restore reads.
+RESTORE_LIMIT = 50_000_000
 
 
 class BoundedServer(ThreadingHTTPServer):
@@ -2921,6 +2974,12 @@ class Handler(BaseHTTPRequestHandler):
                     "application/json",
                     {"Content-Disposition": f'attachment; filename="coordinator_backup-{name}-{stamp}.json"'},
                 )
+        elif path == "/api/floorplan/image":
+            found = tracker.floorplan_image(unquote(self._query().get("floor", "")))
+            if found is None:
+                self._json(404, {"error": "No such floor image"})
+            else:
+                self._send(200, found[0], found[1], {"Content-Security-Policy": "default-src 'none'; sandbox"})
         elif path == "/api/areas":
             try:
                 self._json(200, {"areas": home_assistant.list_areas(), "floors": home_assistant.list_floors()})
@@ -2937,6 +2996,13 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, tracker.retained_payload())
         elif path == "/api/broker":
             self._json(200, broker_stats.snapshot(bool(options.get("broker_stats", True))))
+        elif path == "/api/review":
+            with tracker.lock:
+                result = review.build(tracker.data, self._query().get("period", "month"), time.time(), tracker.local_tz)
+            if result is None:
+                self._json(400, {"error": "Unknown period"})
+            else:
+                self._json(200, result)
         elif path == "/api/export.csv":
             stamp = datetime.now().strftime("%Y-%m-%d")
             self._send(
@@ -2956,7 +3022,15 @@ class Handler(BaseHTTPRequestHandler):
             return
         path = self.path.split("?", 1)[0]
         if path == "/api/restore":
-            payload = self._body(limit=50_000_000)
+            try:
+                too_large = int(self.headers.get("Content-Length") or 0) > RESTORE_LIMIT
+            except ValueError:
+                too_large = False
+            if too_large:
+                error = f"The backup file is too large ({RESTORE_LIMIT // 1_000_000} MB at most)"
+                self._json(413, {"ok": False, "error": error})
+                return
+            payload = self._body(limit=RESTORE_LIMIT)
             try:
                 result = tracker.restore(payload)
             except Exception as err:  # noqa: BLE001 - report restore errors to the caller
@@ -2966,7 +3040,7 @@ class Handler(BaseHTTPRequestHandler):
                 threading.Thread(target=discovery.sync, kwargs={"force": True}, daemon=True).start()
             self._json(200 if result["ok"] else 400, result)
             return
-        body = self._body()
+        body = self._body(floorplan.BODY_LIMITS.get(path, 100_000))
         ieee = str(body.get("ieee") or "")
         # Actions that go through Zigbee2MQTT: not without it, nor for a device on the ZHA network.
         if path in ZHA_BLOCKED_PATHS and (stack == "zha" or source_registry.via_ha(tracker.instance_of(ieee))):

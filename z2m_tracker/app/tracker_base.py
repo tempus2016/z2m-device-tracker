@@ -19,6 +19,7 @@ from health import (
 )
 from history_import import IEEE_RE
 from odd_readings import clean as clean_odd_readings
+from outbound import OPTION_KEYS as OUTBOUND_OPTIONS
 from payload_keys import clean as clean_payload_keys
 from reporting import clean as clean_reportings
 from reporting import clean_sent as clean_reporting_sent
@@ -52,7 +53,7 @@ STATUS_REMOVED = "removed"
 # Availability messages kept per network for names not in its device list yet.
 MAX_UNLISTED_AVAILABILITY = 200
 # App options the sidebar never needs and must not receive.
-SECRET_OPTIONS = frozenset({"mqtt_password", "metrics_token"})
+SECRET_OPTIONS = frozenset({"mqtt_password", "metrics_token"}) | OUTBOUND_OPTIONS
 
 # Longest pause for alerts given in minutes (30 days).
 MAX_PAUSE_MINUTES = 43200
@@ -129,6 +130,7 @@ RESTORE_KEYS = {
     "mesh_scores": dict,
     "group_history": dict,
     "group_state": dict,
+    "floorplan": dict,
 }
 # Alert state that is about now, not about when a backup was made: a restore keeps what is loaded.
 RESTORE_KEEPS = ("alerts_paused", "quiet", "discovery_topics", "escalation", "alert_actions", "alert_cleared")

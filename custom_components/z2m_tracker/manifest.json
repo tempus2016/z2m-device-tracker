@@ -2,6 +2,7 @@
   "domain": "z2m_tracker",
   "name": "Shepherd",
   "after_dependencies": [
+    "conversation",
     "hassio"
   ],
   "categories": [

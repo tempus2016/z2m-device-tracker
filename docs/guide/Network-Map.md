@@ -134,6 +134,36 @@ An area scores on:
 
 Devices with problems but no area in Home Assistant aren't counted; the list says how many. If no area stands out, it says so.
 
+## Your own floor image
+
+**Network → Floor plan** shows your devices on an image of your home: a drawing, a photo of a plan or a screenshot. The map's Floor plan layout above groups devices by Home Assistant area; this view shows where each one really sits, so a weak corner is easy to see.
+
+Setting it up is a one-off job:
+
+1. Choose **Add a floor**, give the floor a name and pick its image (PNG, JPEG or WebP, 5 MB at most). You can have up to 10 floors and switch between them with the **Floor** chips.
+2. The view opens in **Move devices** mode with every device in the **Not placed** list. Drag a device onto the image, or tap it and then tap its spot. Drag a dot to move it. On a touch screen use tap, then tap, for devices in the list.
+3. Choose **Done**.
+
+With the keyboard: **Enter** on a device in the list puts it in the middle of the image, the arrow keys move it (hold **Shift** for bigger steps) and **Delete** takes it off the plan.
+
+Devices from every source can be placed: Zigbee2MQTT, ZHA, Matter and Wi-Fi. A device sits on one floor. Positions are stored relative to the image, so they hold on any screen size.
+
+The shape of a dot is its role: a star for the coordinator, a diamond for a router, a circle for an end device. **Colour by** picks what the colour means:
+
+- **Signal**: link quality for Zigbee devices (weak below 50, fair below 100) and signal strength for Wi-Fi devices (weak below -75 dBm, fair below -67 dBm).
+- **Health**: green with no open problem, amber with a warning, red with a serious one.
+- **Battery**: red at or below the device's low-battery level, amber up to 20 points above it.
+
+An offline device is grey in every mode. Colour is never the only sign: a dot that isn't fine shows its value next to its name, and every dot's tooltip gives the name, role, area and value. Tap a dot to open the device.
+
+**Weak spots** lists the Home Assistant areas with placed devices on this floor whose average signal is weak or fair, or that have offline devices, worst first. An offline device's last reading doesn't count towards the average. When [Where to add a router](#where-to-add-a-router) has advice for one of those areas, it is shown under it.
+
+In **Move devices** mode you can also rename the floor, replace its image (the positions stay) or delete it. Deleting a floor deletes its image and the positions on it; the devices and their history stay.
+
+A device you replace with **Replace device** hands its spot to the new one. A device you forget leaves the plan.
+
+The images are kept in the app's data folder and go into the [backup file](Backup-and-Data.md) with the floors and positions, up to about 15 MB of images in total. A floor whose image didn't fit keeps its name and positions and asks for the image again after a restore.
+
 ## Comparing scans
 
 Once there's more than one scan, **Options** has **Showing** and **Compare with**:

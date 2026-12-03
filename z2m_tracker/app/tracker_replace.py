@@ -203,6 +203,9 @@ class ReplaceMixin:
                 # The replacement does the same job, so it stays critical.
                 new["critical"] = True
                 copied.append("critical")
+            if not keep_old:
+                # The spot on the floor plan belongs to the place, not the hardware.
+                self._floorplan_move(old_ieee, new_ieee)
             self._changed(structural=True)
         return copied
 

@@ -66,6 +66,16 @@ Open **Zigbee Tracker** in the sidebar. Most settings can be changed on its **Se
 | `mqtt_ssl_verify` | `true` | Check the broker's TLS certificate. Turn off for a self-signed certificate. |
 | `metrics_token` | empty | Token for the Prometheus endpoint, 16 characters or more. Empty keeps the endpoint off. See [Prometheus metrics](#prometheus-metrics). |
 | `community_ratings_fetch` | `true` | Download the newest community device ratings from GitHub once a day. Off uses the copy that comes with the app, updated with each release. See [Community ratings](#community-ratings). |
+| `webhook_enabled` | `false` | Post every alert as JSON to `webhook_url`. Set these in **Settings → Where alerts go**. See [Alerts without Home Assistant](#alerts-without-home-assistant). |
+| `webhook_url` | empty | The `http://` or `https://` address alerts are posted to. No user name or password in the address. |
+| `webhook_secret` | empty | Optional. Sent with each post in the `X-Shepherd-Secret` header. |
+| `ntfy_enabled` | `false` | Publish every alert to an ntfy topic. |
+| `ntfy_url` | `https://ntfy.sh` | The ntfy server. |
+| `ntfy_topic` | empty | The topic: up to 64 letters, digits, `-` and `_`. |
+| `ntfy_token` | empty | Optional access token for a protected topic. |
+| `telegram_enabled` | `false` | Send every alert as a Telegram message from your bot. |
+| `telegram_chat_id` | empty | The chat the bot writes to: a number (negative for a group) or `@channelname`. |
+| `telegram_token` | empty | The bot token from BotFather. |
 
 ## Using ZHA instead of Zigbee2MQTT (beta)
 
@@ -132,13 +142,23 @@ The sidebar has seven tabs. On a phone the last three sit behind **More** in the
 | --- | --- |
 | **Health** | Problems, worst first, then one line for each part of the app on another tab, so a glance says whether anything there needs a look. |
 | **Devices** | Every device, with its own page: info, health, trends, history, battery, messages, community and notes. |
-| **Network** | **Map** (routing map, floor plan, what-if), **Coordinator** (each Zigbee2MQTT and its coordinator, and copies of its backup), **Broker** (MQTT broker statistics, stale retained messages and devices left behind in Home Assistant), **Radio** (channels and Wi-Fi overlap) and **Groups**. |
-| **Upkeep** | **Batteries** (what to buy, and how long each brand lasts), **Maintenance** (recurring tasks and warranties), **Models** (reliability by model and device age), **Costs** (running costs) and **Community** (community ratings, and your models nobody has rated yet). |
+| **Network** | **Map** (routing map, floor plan, what-if), **Floor plan** (devices on your own floor images), **Coordinator** (each Zigbee2MQTT and its coordinator, and copies of its backup), **Broker** (MQTT broker statistics, stale retained messages and devices left behind in Home Assistant), **Radio** (channels and Wi-Fi overlap) and **Groups**. |
+| **Upkeep** | **Batteries** (what to buy, and how long each brand lasts), **Maintenance** (recurring tasks and warranties), **Models** (reliability by model and device age), **Costs** (running costs), **Community** (community ratings, and your models nobody has rated yet) and **Review** (a month, three months or the year summed up). |
 | **Updates** | Firmware updates. |
 | **Activity** | The logbook and incidents. |
 | **Settings** | Alerts, checks, limits, naming and the rest. |
 
 With more than one Zigbee2MQTT, **Network** starts with a network picker. **All networks** shows a card for each network (devices, how many are online, open problems, channel and Zigbee2MQTT version) and warns when the same device name is used on two networks, because Home Assistant then gives the second device's entities IDs ending in `_2`. Picking one network shows its map, coordinator, broker leftovers, radio channel and groups on their own. The app remembers the choice in this browser.
+
+## Devices on a floor image
+
+**Network → Floor plan** puts your devices on an image of your home. Add a floor (a name and one PNG, JPEG or WebP image, 5 MB at most; up to 10 floors), then choose **Move devices** and drag each device from the **Not placed** list to where it sits, or tap it and then tap its spot. With the keyboard, **Enter** on a device in the list puts it in the middle of the image, the arrow keys move it and **Delete** takes it off the plan. Devices from Zigbee2MQTT, ZHA, Matter and Wi-Fi can all be placed.
+
+A dot's shape is its role (star: coordinator, diamond: router, circle: end device). Its colour is the signal, the health or the battery, whichever you pick under **Colour by**; an offline device is grey. Signal uses link quality for Zigbee (weak below 50) and dBm for Wi-Fi (weak below -75). The value is also in each dot's tooltip and next to the name of any dot that isn't fine. Tap a dot to open the device.
+
+**Weak spots** lists the areas on the floor with a low average signal or offline devices, with the advice from **Where to add a router** when there is any for that area.
+
+The images are stored in the app's data folder (`/data/floorplans`) and go into the backup file with the floors and positions (up to about 15 MB of images; a floor past that keeps its name and positions). Deleting a floor deletes its image and the positions on it. A replaced device hands its spot to the new one; a forgotten device leaves the plan.
 
 ## Live messages
 
@@ -481,6 +501,25 @@ The pause survives an app restart. The integration has the actions `z2m_tracker.
 
 Set the price of one battery per type in **Settings → Battery brands → Battery prices**. Types without a price are counted but not costed. Battery prices are kept by the app (in its history and backups), not in the app configuration.
 
+## Review of a month, three months or the year
+
+**Upkeep → Review** sums up what Shepherd has on record for **Last month**, **Last 3 months** or **This year**:
+
+- **Time online, all devices**: the share of the period your devices were online, with the number of drop-outs.
+- **Devices tracked**, with how many were added, removed or replaced.
+- **Batteries changed**, by battery type, with the cost when every type changed has a price in **Settings → Battery brands → Battery prices**.
+- **Network score by month**: the average of the daily network score. Daily scores are kept for 90 days, so a longer period starts later and says so.
+- **Most and least reliable**: devices by time online. A device is ranked only if it was tracked for 80 % of the period (never less than 7 days), so a new device with one bad day doesn't top the list.
+- **What happened**: power cuts and the longest one, firmware updates, Zigbee2MQTT and coordinator updates and whether any made the network less reliable, the longest-lasting battery and the device that gets through batteries fastest. A row with nothing on record is left out.
+
+Every network counts: Zigbee2MQTT, ZHA, Matter and Wi-Fi. A removed device counts until it was removed and a stored device until it was put in storage. The coordinator and forgotten devices are not counted.
+
+If Shepherd's history starts inside the period, the review counts from the first day it has and says "Counted from" that date. It needs 7 days of history in the period. Power cuts and firmware updates come from the event log, which keeps the newest 3,000 events; when it starts later than the period, the review says so.
+
+**Copy as text** puts the review on the clipboard. **Save as image** draws a picture of the tiles and the ranked devices to download, or to press and hold on a phone. Tick **Hide device names** first to write "Device 1", "Device 2" and so on in both, which makes them safe to post on a forum.
+
+There is no message count in the review: message counts are kept for 14 days, which is less than any of the periods.
+
 ## Critical devices
 
 Turn on **Critical device** on a device's Info tab for devices that must never fail quietly: smoke and leak sensors, the freezer plug, the heating. A critical device:
@@ -533,6 +572,38 @@ No message is sent on a day with no open problems and nothing cleared. On the da
 With `escalate_enabled` on and `escalate_service` set, an issue alert that nobody answers within `escalate_hours` is sent again to that second service, titled "Unanswered: ..." and ending "Nobody muted, pinged or fixed this in 2 h." Set it in **Settings → Notifications**.
 
 An alert counts as answered when the device is pinged (from the app or the **Ping** button on a phone alert), when any button on its phone alert is pressed, or when the problem goes away: fixed, muted or ignored. Each problem escalates once; if it clears and comes back, that is a new problem. With `escalate_critical_only` on (the default) only alerts for critical devices escalate. During quiet hours only critical devices escalate; the rest wait until quiet hours end. Nothing escalates while alerts are paused. Join, leave and interview alerts and the overnight summary never escalate. The `z2m_tracker_alert` event fires again with `escalated: true` and the `service` it went to.
+
+## Alerts without Home Assistant
+
+The app can also post alerts by itself, without Home Assistant: to a webhook, to [ntfy](https://ntfy.sh) and to Telegram. This is how the Docker image tells you about a problem when it has no Home Assistant, and it keeps alerts coming while Home Assistant is down. Set the places up in **Settings → Where alerts go**: fill in a place, press **Save**, press **Send test**, then switch it on.
+
+These places get the same messages as the notify service, after the same rules: only checks set to notify, quiet hours, pause, ignored and snoozed problems and held repeats all apply. The overnight digest, the weekly and daily summaries, escalated alerts and **Send test notification** go to them too. They get no message when a problem clears, and no buttons.
+
+| Place | What you enter | What is sent |
+| --- | --- | --- |
+| ntfy | The server (`https://ntfy.sh` or your own), a topic, and an access token if the topic is protected | A message with the alert's title and text. Critical devices are sent with the highest priority. |
+| Telegram | Your bot's token from BotFather and the chat id | A plain text message from your bot. Send the bot a message first, or Telegram won't let it write to you. |
+| Webhook | An `http://` or `https://` address, and optionally a secret | A JSON `POST`. The secret is sent in the `X-Shepherd-Secret` header, so the receiver can check who is calling. |
+
+A webhook gets this body. `event` is `alert`, `summary` (the overnight digest and the weekly and daily summaries) or `test`; `check`, `device`, `ieee`, `network` and `critical` are only there for an alert, and `escalated: true` is added to an escalated one.
+
+```json
+{
+  "event": "alert",
+  "check": "offline",
+  "device": "Sim Loft Thermostat",
+  "ieee": "0xf00dcafe00000001",
+  "network": "zigbee2mqtt",
+  "title": "Zigbee: Sim Loft Thermostat - Offline",
+  "message": "No message for 2 h.",
+  "critical": false,
+  "time": "2026-12-03T22:40:00Z"
+}
+```
+
+Each place shows its last result: when it was last sent and **delivered**, or the error, such as `HTTP 403 Forbidden`. A place that fails or hangs doesn't stop the others. The app gives up on a request after 15 seconds and doesn't follow redirects, so enter the final address.
+
+Tokens, the secret and the webhook address are stored with the app's options (in plain Docker, `/data/options.json`) and are never sent back to the page: it shows **Saved, hidden** and, for the webhook, only the host. They are left out of the log and of bug reports. On a public ntfy server anyone who knows the topic can read it, so pick a topic that is hard to guess.
 
 ## Stale retained messages
 
