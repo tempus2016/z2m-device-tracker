@@ -38,6 +38,7 @@
 - More problems lead with a fix instead of Snooze: a chatty device opens its reporting settings, a weak Zigbee2MQTT link opens the map, a device that keeps dropping out or rebooting opens its history, and an update opens Updates. On the device page the fix is the filled button and Snooze and Ignore sit in a menu beside it.
 - Devices on a phone: a device with a problem shows its status on a line under its name instead of in a narrow column that wrapped and clipped, and More filters, Group by area and Pair device share one row.
 - Each problem has one name everywhere, in the list, on Health, in Settings and in notifications: **Keeps dropping out** (was Flapping), **Reading not changing** (was Frozen reading), **Never identified** (was Unidentified), **Chatty device** (was also Very chatty and Chattier than usual), **Firmware update available**, **Zigbee2MQTT memory climbing**, **Worse since the upgrade**, **Runs firmware you noted** and **Availability and messages disagree**. Check keys, options and entities are unchanged.
+- A failed firmware update says what to do next (wake the device, move it closer, no update file) where it showed Zigbee2MQTT's own error text. Errors the app does not know are still shown as sent.
 
 ## 2.7.1
 
