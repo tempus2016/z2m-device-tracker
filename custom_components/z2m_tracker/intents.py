@@ -1,0 +1,197 @@
+"""Ask Shepherd through Assist.
+
+Two routes lead to the same answers (speech.py builds them):
+
+- Intents, registered with Home Assistant's intent helper. AI conversation agents get them as
+  tools: through llm.py from Home Assistant 2026.8, on their own before that.
+- English sentences for the built-in agent, registered the way a sentence trigger registers its
+  own, so nobody has to copy a custom_sentences file.
+
+Only ShepherdBatteryReplaced changes anything, and like the battery_replaced action it is for
+administrators (a voice satellite has no user and passes, as an automation does).
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable
+from typing import Any
+
+import voluptuous as vol
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import Unauthorized
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import intent
+
+from .const import DOMAIN
+from .services import async_require_admin
+from .speech import (
+    ADMIN_ONLY,
+    APP_UNREACHABLE,
+    INTENT_BATTERIES_DUE,
+    INTENT_BATTERY_REPLACED,
+    INTENT_DEVICE_STATUS,
+    INTENT_NETWORK_SCORE,
+    INTENT_OFFLINE,
+    INTENT_PROBLEMS,
+    NOT_LOADED,
+    SENTENCES,
+    batteries_speech,
+    battery_replace_failed_speech,
+    battery_replaced_speech,
+    device_speech,
+    match_device,
+    no_match_speech,
+    offline_speech,
+    problems_speech,
+    score_speech,
+)
+from .tracker import TrackerAppError, Z2MTracker
+
+_LOGGER = logging.getLogger(__name__)
+
+SLOT_DEVICE = "device"
+# Optional, so an agent that leaves the name out is asked for it instead of getting an error.
+DEVICE_SLOT = {vol.Optional(SLOT_DEVICE, description="The device's name as Shepherd shows it"): cv.string}
+
+# Intent name: (title, what it does, for an AI agent choosing a tool).
+INTENTS: dict[str, tuple[str, str]] = {
+    INTENT_PROBLEMS: (
+        "Devices with problems",
+        "Lists the Zigbee, Matter and Wi-Fi devices Shepherd has flagged with an open problem, and the reason",
+    ),
+    INTENT_OFFLINE: ("Offline devices", "Lists the devices Shepherd sees as offline right now"),
+    INTENT_BATTERIES_DUE: (
+        "Batteries due",
+        "Lists the devices that need a new battery in the next 30 days, the battery types to buy and the spares "
+        "in stock",
+    ),
+    INTENT_DEVICE_STATUS: (
+        "Device status",
+        "Reports on one device tracked by Shepherd: online or offline, signal, recent drop-outs, battery and "
+        "open problems",
+    ),
+    INTENT_NETWORK_SCORE: (
+        "Network score",
+        "Gives each network's Shepherd mesh score out of 100 and the main thing pulling it down",
+    ),
+    INTENT_BATTERY_REPLACED: (
+        "Battery replaced",
+        "Records in Shepherd that the user has just put a new battery in a device. Only call it when the user "
+        "says they changed the battery",
+    ),
+}
+# The intents that take a device name.
+DEVICE_INTENTS = (INTENT_DEVICE_STATUS, INTENT_BATTERY_REPLACED)
+
+
+async def async_answer(hass: HomeAssistant, intent_type: str, device: str | None, user_id: str | None) -> str:
+    """The spoken answer to one intent. Never raises for something the user can be told."""
+    tracker: Z2MTracker | None = hass.data.get(DOMAIN)
+    if tracker is None:
+        return NOT_LOADED
+    if not tracker.available:
+        return APP_UNREACHABLE
+    data = tracker.data
+    if intent_type == INTENT_PROBLEMS:
+        return problems_speech(data)
+    if intent_type == INTENT_OFFLINE:
+        return offline_speech(data)
+    if intent_type == INTENT_BATTERIES_DUE:
+        return batteries_speech(data, tracker.battery_alert_percent())
+    if intent_type == INTENT_NETWORK_SCORE:
+        return score_speech(data)
+    match = match_device(data, device)
+    if match.ieee is None:
+        return no_match_speech(match)
+    if intent_type == INTENT_DEVICE_STATUS:
+        return device_speech(data, match.ieee)
+    try:
+        await async_require_admin(hass, user_id)
+    except Unauthorized:
+        return ADMIN_ONLY
+    try:
+        await tracker.async_battery_replaced(match.ieee)
+    except TrackerAppError as err:
+        return battery_replace_failed_speech(match.name, err)
+    return battery_replaced_speech(match.name)
+
+
+class ShepherdIntentHandler(intent.IntentHandler):
+    """One Shepherd question or, for the battery change, action."""
+
+    def __init__(self, intent_type: str) -> None:
+        self.intent_type = intent_type
+        self.title, self.description = INTENTS[intent_type]
+
+    @property
+    def slot_schema(self) -> dict | None:
+        return DEVICE_SLOT if self.intent_type in DEVICE_INTENTS else None
+
+    async def async_handle(self, intent_obj: intent.Intent) -> intent.IntentResponse:
+        slots = self.async_validate_slots(intent_obj.slots)
+        device = (slots.get(SLOT_DEVICE) or {}).get("value")
+        response = intent_obj.create_response()
+        if self.intent_type != INTENT_BATTERY_REPLACED:
+            response.response_type = intent.IntentResponseType.QUERY_ANSWER
+        response.async_set_speech(
+            await async_answer(intent_obj.hass, self.intent_type, device, intent_obj.context.user_id)
+        )
+        return response
+
+
+def _register_sentences(hass: HomeAssistant, intent_type: str) -> Callable[[], None] | None:
+    """Give the built-in agent this intent's sentences, as a sentence trigger would. None when
+    this Home Assistant has no way to (before 2025.10)."""
+    # Imported here: conversation is optional, and its matcher isn't installed without it.
+    from homeassistant.components.conversation.agent_manager import get_agent_manager
+
+    async def _matched(user_input: Any, result: Any) -> str | None:
+        entity = (getattr(result, "entities", None) or {}).get(SLOT_DEVICE)
+        device = str(getattr(entity, "value", None) or getattr(entity, "text", "") or "").strip() if entity else None
+        context = getattr(user_input, "context", None)
+        return await async_answer(hass, intent_type, device, getattr(context, "user_id", None))
+
+    register = getattr(get_agent_manager(hass), "register_trigger", None)
+    if register is None:
+        return None
+    sentences = list(SENTENCES[intent_type])
+    try:
+        # Home Assistant 2026.5 and later.
+        return register(sentences=sentences, trigger_callback=_matched)
+    except TypeError:
+        # From 2025.10 until early 2026 the same two things went in one object.
+        from homeassistant.components.conversation.trigger import TriggerDetails
+
+        return register(TriggerDetails(sentences=sentences, callback=_matched))
+
+
+@callback
+def async_setup_assist(hass: HomeAssistant) -> Callable[[], None]:
+    """Register the intents and the sentences. Returns what undoes it, for the entry's unload.
+    Assist is optional: without it, or with a Home Assistant that does this differently, the
+    rest of the integration still loads."""
+    undo: list[Callable[[], None]] = []
+    for intent_type in INTENTS:
+        intent.async_register(hass, ShepherdIntentHandler(intent_type))
+        undo.append(lambda intent_type=intent_type: intent.async_remove(hass, intent_type))
+    if "conversation" in hass.config.components:
+        try:
+            for intent_type in INTENTS:
+                unregister = _register_sentences(hass, intent_type)
+                if unregister is None:
+                    _LOGGER.debug("This Home Assistant takes no sentences from integrations; AI agents still work")
+                    break
+                undo.append(unregister)
+        except Exception:  # noqa: BLE001
+            _LOGGER.warning("Couldn't give Assist the Shepherd sentences; AI agents still work", exc_info=True)
+
+    @callback
+    def _remove() -> None:
+        for one in undo:
+            try:
+                one()
+            except Exception:  # noqa: BLE001
+                _LOGGER.debug("Couldn't remove an Assist registration", exc_info=True)
+
+    return _remove

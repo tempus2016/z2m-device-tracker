@@ -32,6 +32,7 @@ from .const import (
     URL_BASE,
     VERSION,
 )
+from .intents import async_setup_assist
 from .services import async_register_services, async_require_admin
 from .tracker import TrackerAppError, Z2MTracker
 from .websocket import async_register_websocket_commands
@@ -114,6 +115,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: Z2MTrackerConfigEntry) -
     hass.data[DOMAIN] = tracker
 
     await _async_register_frontend(hass)
+    # Questions for Assist ("which devices have problems"); taken away again on unload.
+    entry.async_on_unload(async_setup_assist(hass))
 
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     platforms = _platforms(entry)
