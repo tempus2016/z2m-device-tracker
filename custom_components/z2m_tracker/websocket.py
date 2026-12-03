@@ -10,7 +10,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from .const import DOMAIN, SIGNAL_UPDATED, card_device, view_changes
+from .const import DOMAIN, SIGNAL_UPDATED, card_detail, card_device, view_changes
 from .tracker import TrackerAppError
 
 LANGUAGE_RE = re.compile(r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$")
@@ -26,6 +26,7 @@ def _tracker(hass: HomeAssistant):
 def async_register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_devices)
     websocket_api.async_register_command(hass, ws_subscribe)
+    websocket_api.async_register_command(hass, ws_device)
     websocket_api.async_register_command(hass, ws_set_note)
     websocket_api.async_register_command(hass, ws_forget)
     websocket_api.async_register_command(hass, ws_strings)
@@ -112,6 +113,21 @@ def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection
     connection.send_result(msg["id"])
     if view is not None:
         _forward()
+
+
+@websocket_api.websocket_command({vol.Required("type"): "z2m_tracker/device", vol.Required("ieee"): str})
+@callback
+def ws_device(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """What the single-device card shows beyond the cards' view. None of the admin-only fields."""
+    tracker = _tracker(hass)
+    if tracker is None:
+        connection.send_error(msg["id"], "not_loaded", "Shepherd is not loaded")
+        return
+    record = tracker.data["devices"].get(msg["ieee"])
+    if record is None or record.get("frozen"):
+        connection.send_error(msg["id"], "not_found", "Shepherd doesn't know this device")
+        return
+    connection.send_result(msg["id"], card_detail(record, tracker.data["events"]))
 
 
 @websocket_api.websocket_command(

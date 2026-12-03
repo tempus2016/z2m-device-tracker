@@ -1,6 +1,6 @@
 // /config/custom_components/z2m_tracker/www/z2m-tracker-cards.js
-// Battery, health and network cards for the Shepherd app.
-// All three read the same z2m_tracker/devices websocket data, fetched once and shared.
+// Battery, health, network and single-device cards for the Shepherd app.
+// All four read the same z2m_tracker/subscribe websocket data, fetched once and shared.
 (() => {
   const IEEE_RE = /^0x[0-9a-f]{16}$/i;
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -136,7 +136,22 @@
     get _panel() { return localPath(this._config?.panel) || localPath(STORE.data?.panel) || "/app/local_z2m_tracker"; }
 
     _devices() {
-      return (STORE.data?.devices || []).filter((d) => d.type !== "Coordinator" && d.status !== "removed");
+      const all = (STORE.data?.devices || []).filter((d) => d.type !== "Coordinator" && d.status !== "removed");
+      const areas = this._areas();
+      return areas ? all.filter((d) => areas.has(String(d.area || "").toLowerCase())) : all;
+    }
+
+    // The names of the areas the card is limited to (`area`, or every area on `floor`), or null for
+    // no limit. The app knows a device's area by name, so Home Assistant's area IDs become names here.
+    _areas() {
+      const { area, floor } = this._config || {};
+      if (!area && !floor) return null;
+      const known = Object.values(this._hass?.areas || {});
+      const picked = known.filter((a) => (area ? a.area_id === area : a.floor_id === floor));
+      const names = new Set(picked.map((a) => String(a.name || "").toLowerCase()));
+      // In YAML an area can also be given by its name.
+      if (area && !picked.length) names.add(String(area).toLowerCase());
+      return names;
     }
 
     _shell(title, extraCss) {
@@ -170,7 +185,7 @@
 
   // --------------------------------------------------------------- editor
 
-  const HELPERS = new Set(["show_all", "show_info"]);
+  const HELPERS = new Set(["show_all", "show_info", "area", "name"]);
 
   class Z2MCardEditor extends HTMLElement {
     set hass(hass) {
@@ -195,16 +210,18 @@
       this._form.hass = this._hass;
       this._form.data = { ...this.constructor.defaults, ...this._config };
       // A new schema array makes ha-form ask for the labels again after the language arrives.
-      this._form.schema = [...this.constructor.schema];
+      this._form.schema = [...(this._schema?.() || this.constructor.schema)];
     }
   }
   const TITLE = { name: "title", selector: { text: {} } };
   const MAX = { name: "max_items", selector: { number: { min: 1, max: 50, mode: "box" } } };
+  const FLOOR = { name: "floor", selector: { floor: {} } };
+  const AREA = { name: "area", selector: { area: {} } };
 
   // -------------------------------------------------------------- battery
 
   class BatteryEditor extends Z2MCardEditor {}
-  BatteryEditor.schema = [TITLE, MAX, { name: "show_all", selector: { boolean: {} } }];
+  BatteryEditor.schema = [TITLE, FLOOR, AREA, MAX, { name: "show_all", selector: { boolean: {} } }];
 
   class Z2MTrackerBatteryCard extends Z2MBaseCard {
     static getConfigElement() { return document.createElement("z2m-tracker-battery-card-editor"); }
@@ -250,7 +267,7 @@
   // --------------------------------------------------------------- health
 
   class HealthEditor extends Z2MCardEditor {}
-  HealthEditor.schema = [TITLE, MAX, { name: "show_info", selector: { boolean: {} } }];
+  HealthEditor.schema = [TITLE, FLOOR, AREA, MAX, { name: "show_info", selector: { boolean: {} } }];
 
   class Z2MTrackerHealthCard extends Z2MBaseCard {
     static getConfigElement() { return document.createElement("z2m-tracker-health-card-editor"); }
@@ -305,7 +322,7 @@
   // -------------------------------------------------------------- network
 
   class NetworkEditor extends Z2MCardEditor {}
-  NetworkEditor.schema = [TITLE, { name: "show_weak_spots", selector: { boolean: {} } }];
+  NetworkEditor.schema = [TITLE, FLOOR, AREA, { name: "show_weak_spots", selector: { boolean: {} } }];
 
   class Z2MTrackerNetworkCard extends Z2MBaseCard {
     static getConfigElement() { return document.createElement("z2m-tracker-network-card-editor"); }
@@ -401,12 +418,219 @@
   Z2MTrackerNetworkCard.defaults = NetworkEditor.defaults = { show_weak_spots: true };
   Z2MTrackerNetworkCard.titleKey = "card.network.title";
 
+  // --------------------------------------------------------------- device
+
+  const DEVICE_ICON = { Plug: "mdi:power-plug", Bulb: "mdi:lightbulb", Temp: "mdi:thermometer", Door: "mdi:door", Motion: "mdi:motion-sensor", Presence: "mdi:motion-sensor", Leak: "mdi:water-alert", Button: "mdi:gesture-tap-button", Vibration: "mdi:vibrate", Repeater: "mdi:router-wireless", Smoke: "mdi:smoke-detector", Gas: "mdi:gas-cylinder", CO: "mdi:molecule-co", Thermostat: "mdi:thermostat", Blind: "mdi:blinds", Lock: "mdi:lock", Fan: "mdi:fan", Switch: "mdi:light-switch", Air: "mdi:air-filter" };
+  const DETAIL_MS = 60000;
+  const CONFIRM_MS = 4000;
+  const cap = (v) => (v ? String(v).charAt(0).toUpperCase() + String(v).slice(1) : "");
+  // "Just now", "2 min", "3 h", "4 days"
+  const since = (iso) => {
+    const t = iso ? new Date(iso).getTime() : NaN;
+    if (Number.isNaN(t)) return null;
+    const s = Math.max(0, (Date.now() - t) / 1000);
+    if (s < 60) return T("card.device.just_now");
+    return s < 3600 ? T("unit.minutes", { n: Math.round(s / 60) }) : s < 172800 ? T("unit.hours", { n: Math.round(s / 3600) }) : T("unit.days", { n: Math.round(s / 86400) });
+  };
+  // A line chart of [time in seconds, value] points, on a scale from 0 to max.
+  const chart = (points, max, color, label, lang) => {
+    const pts = (points || []).filter((p) => Array.isArray(p) && isNum(p[0]) && isNum(p[1]));
+    if (pts.length < 2) return "";
+    const t0 = pts[0][0];
+    const span = pts[pts.length - 1][0] - t0 || 1;
+    const line = pts.map((p, i) => `${i ? "L" : "M"}${(((p[0] - t0) / span) * 300).toFixed(1)},${(60 - (Math.max(0, Math.min(max, p[1])) / max) * 56).toFixed(1)}`).join(" ");
+    const day = (t) => new Date(t * 1000).toLocaleDateString(lang || undefined, { day: "numeric", month: "short" });
+    return `<svg class="chart" viewBox="0 0 300 64" preserveAspectRatio="none" role="img" aria-label="${esc(label)}"><path d="${line} L300,64 L0,64Z" fill="${color}" opacity=".12"/><path d="${line}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+      <div class="axis"><span>${esc(day(t0))}</span><span>${esc(label)}</span><span>${esc(day(pts[pts.length - 1][0]))}</span></div>`;
+  };
+
+  class DeviceEditor extends Z2MCardEditor {
+    get hass() { return this._hass; }
+    set hass(hass) {
+      super.hass = hass;
+      if (this._asked || !hass?.callWS) return;
+      this._asked = true;
+      // The list to pick from: the open cards have it already, otherwise ask once.
+      (STORE.data ? Promise.resolve(STORE.data) : hass.callWS({ type: "z2m_tracker/devices", view: "cards" }))
+        .then((data) => {
+          this._options = (data.devices || [])
+            .filter((d) => d.type !== "Coordinator" && d.status !== "removed")
+            .map((d) => ({ value: d.ieee, label: d.area ? `${nameOf(d)} · ${d.area}` : nameOf(d) }))
+            .sort((a, b) => a.label.localeCompare(b.label));
+          this._render();
+        })
+        .catch(() => {});
+    }
+    _schema() {
+      return [
+        { name: "device", required: true, selector: this._options ? { select: { mode: "dropdown", options: this._options } } : { text: {} } },
+        { name: "name", selector: { text: {} } },
+        { name: "show_chart", selector: { boolean: {} } },
+        { name: "show_events", selector: { boolean: {} } },
+        { name: "show_actions", selector: { boolean: {} } },
+      ];
+    }
+  }
+
+  class Z2MTrackerDeviceCard extends Z2MBaseCard {
+    static getConfigElement() { return document.createElement("z2m-tracker-device-card-editor"); }
+    static getStubConfig() {
+      const first = (STORE.data?.devices || []).find((d) => d.type !== "Coordinator" && d.status !== "removed");
+      return { device: first?.ieee || "" };
+    }
+    getCardSize() { return 5; }
+
+    get hass() { return this._hass; }
+    set hass(hass) {
+      const was = this._hass?.user?.is_admin;
+      super.hass = hass;
+      // The battery button depends on who is looking, which can arrive after the first draw.
+      if (this._root && was !== hass?.user?.is_admin) this._draw();
+    }
+
+    connectedCallback() {
+      super.connectedCallback();
+      // Signal and last seen change with every message and aren't in the live updates: ask again each minute.
+      this._tick = this._tick || setInterval(() => this._detail(true), DETAIL_MS);
+    }
+    disconnectedCallback() {
+      super.disconnectedCallback();
+      clearInterval(this._tick); this._tick = null;
+      clearTimeout(this._disarm); this._armed = false;
+    }
+
+    // The device this card is for, by IEEE address or by name.
+    _device() {
+      const want = String(this._config?.device || "").trim();
+      return want ? this._devices().find((d) => d.ieee === want || nameOf(d) === want) : undefined;
+    }
+
+    // Fetch what the shared data leaves out. Again when the device changed there, or when forced.
+    _detail(force) {
+      const d = this._device();
+      const hass = this._hass;
+      if (!d || !hass?.callWS || this._asking) return;
+      const key = JSON.stringify(d);
+      if (!force && this._key === key) return;
+      this._key = key;
+      const ieee = d.ieee;
+      this._asking = hass
+        .callWS({ type: "z2m_tracker/device", ieee })
+        .then((more) => { this._more = more; })
+        .catch(() => { if (this._more?.ieee !== ieee) this._more = null; })
+        .finally(() => { this._asking = null; this._draw(); });
+    }
+
+    _render() { this._detail(false); this._draw(); }
+
+    _click(e) {
+      const act = e.target.closest?.("[data-act]");
+      if (!act) return super._click(e);
+      if (this._busy) return;
+      if (!this._armed) {
+        // The first tap asks, the second within a few seconds records the change.
+        this._armed = true;
+        clearTimeout(this._disarm);
+        this._disarm = setTimeout(() => { this._armed = false; this._draw(); }, CONFIRM_MS);
+        this._draw();
+        this._root.querySelector("[data-act]")?.focus();
+        return;
+      }
+      clearTimeout(this._disarm);
+      this._armed = false;
+      this._busy = true;
+      this._draw();
+      this._hass
+        .callService("z2m_tracker", "battery_replaced", { ieee: act.dataset.act })
+        .then(() => { this._said = T("card.device.saved"); this._detail(true); })
+        .catch((err) => { this._said = err?.message || T("card.unreachable"); })
+        .finally(() => { this._busy = false; this._draw(); setTimeout(() => { this._said = null; this._draw(); }, CONFIRM_MS); });
+    }
+
+    _draw() {
+      const cfg = this._config || {};
+      const body = this._shell(cfg.name || T("card.device.title"), `
+        .who { display: flex; align-items: center; gap: 12px; padding: 16px 16px 8px; cursor: pointer; }
+        .who:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
+        .disc { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
+        .disc ha-icon { --mdc-icon-size: 22px; }
+        .who .t1 { font-size: 16px; }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 8px; padding: 4px 16px 8px; }
+        .stats div { min-width: 0; background: var(--secondary-background-color); border-radius: 8px; padding: 8px 10px; }
+        .stats b { display: block; font-size: 18px; font-weight: 500; color: var(--c, var(--primary-text-color)); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .stats span { display: block; font-size: 12px; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .chart { display: block; box-sizing: border-box; width: 100%; height: 64px; padding: 0 16px; }
+        .axis { display: flex; justify-content: space-between; gap: 8px; padding: 2px 16px 8px; font-size: 12px; color: var(--secondary-text-color); }
+        .log { padding: 0 16px 8px; font-size: 14px; }
+        .log div { display: flex; gap: 12px; padding: 3px 0; }
+        .log time { flex: none; min-width: 104px; white-space: nowrap; color: var(--secondary-text-color); }
+        .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 8px; border-top: 1px solid var(--divider-color); }
+        .acts button { font: inherit; font-size: 14px; font-weight: 500; color: var(--primary-color); background: none; border: 0; border-radius: 4px; padding: 8px; cursor: pointer; }
+        .acts button:hover { background: color-mix(in srgb, var(--primary-color) 8%, transparent); }
+        .acts button:focus-visible { outline: 2px solid var(--primary-color); }
+        .acts button[disabled] { color: var(--disabled-text-color); cursor: default; }
+        .acts button.sure { color: var(--error-color); }
+        .acts .said { font-size: 13px; color: var(--secondary-text-color); padding: 0 8px; }
+      `);
+      if (!body) return;
+      const d = this._device();
+      if (!d) {
+        body.innerHTML = `<div class="head"><h2>${esc(cfg.name || T("card.device.title"))}</h2></div><div class="empty">${esc(T(String(cfg.device || "").trim() ? "card.device.missing" : "card.device.pick"))}</div>`;
+        return;
+      }
+      const lang = I18N()?.lang || this._hass?.locale?.language;
+      const more = this._more?.ieee === d.ieee ? this._more : {};
+      const issues = d.issues || [];
+      const bad = issues.some((i) => i.severity === "warning");
+      const tone = d.availability === "offline" || bad ? C_BAD : issues.length ? C_WARN : "var(--primary-color)";
+      const state = d.availability === "offline" ? `<span class="pill" style="--c:${C_BAD}">${esc(T("card.network.offline"))}</span>` : d.availability === "online" ? `<span class="pill" style="--c:${C_OK}">${esc(T("card.network.online"))}</span>` : "";
+      const what = [d.area, [more.vendor, more.model].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
+
+      const hasBattery = Boolean(d.battery_record) || isNum(d.battery) || d.battery_low === true;
+      const pct = isNum(d.battery) ? d.battery : null;
+      const lowAt = isNum(d.limits?.battery_percent) ? d.limits.battery_percent : Number(STORE.data.battery_alert_percent ?? 15);
+      const low = d.battery_low === true || (pct !== null && pct <= lowAt);
+      const est = d.metrics?.battery_estimate_days;
+      const tile = (value, label, color) => `<div style="${color ? `--c:${color}` : ""}"><b>${esc(value)}</b><span>${esc(label)}</span></div>`;
+      const stats = [
+        hasBattery ? tile(pct !== null ? `${Math.round(pct)}%` : d.battery_low === true ? T("card.battery.low") : "–", isNum(est) ? T("card.battery.days_left", { n: Math.max(0, Math.round(est)) }) : d.battery_record?.label || T("card.device.battery"), low ? C_BAD : pct !== null && pct <= Math.max(lowAt * 2, 30) ? C_WARN : "") : "",
+        tile(isNum(more.lqi) ? Math.round(more.lqi) : "–", T("card.device.signal")),
+        tile(since(more.last_seen) ?? "–", T("card.device.last_seen")),
+      ].join("");
+
+      const rows = issues.slice(0, 2).map((i) => {
+        const i18n = I18N();
+        const title = (i18n ? i18n.issueTitle(i) : i.title) || (i18n ? i18n.issueLabel(i) : i.label);
+        return this._row(d.ieee, KIND_ICON[i.kind] || "mdi:alert-circle-outline", i.severity === "warning" ? C_BAD : C_WARN, title, i18n ? i18n.issueDetail(i) : i.detail);
+      }).join("");
+
+      const history = cfg.show_chart === false ? "" : hasBattery
+        ? chart(more.battery_spark, 100, low ? C_BAD : C_OK, d.battery_record?.label ? T("card.device.battery_of", { type: d.battery_record.label }) : T("card.device.battery"), lang)
+        : chart(more.lqi_spark, 255, "var(--primary-color)", T("card.device.signal"), lang);
+
+      const events = cfg.show_events === false ? [] : (more.events || []).slice(0, 3);
+      const log = events.length ? `<div class="log">${events.map((e) => `<div><time>${esc(when(e.time, lang) || "")}</time><span>${esc(cap(T(`event.kind.${String(e.kind).replace(/[ -]/g, "_")}`, null, String(e.kind))))}</span></div>`).join("")}</div>` : "";
+
+      // Recording a battery change is for administrators, like the action behind it.
+      const replace = hasBattery && this._hass?.user?.is_admin ? `<button type="button" data-act="${esc(d.ieee)}" class="${this._armed ? "sure" : ""}"${this._busy ? " disabled" : ""}>${esc(T(this._armed ? "card.device.confirm" : "card.device.replaced"))}</button>` : "";
+      const acts = cfg.show_actions === false ? `<div class="pad"></div>` : `<div class="acts">${replace}<button type="button" data-ieee="${esc(d.ieee)}">${esc(T("card.device.open"))}</button>${this._said ? `<span class="said" role="status">${esc(this._said)}</span>` : ""}</div>`;
+
+      body.innerHTML = `
+        <div class="who" role="link" tabindex="0" data-ieee="${esc(d.ieee)}"><span class="disc" style="--c:${tone}"><ha-icon icon="${esc(DEVICE_ICON[more.kind] || "mdi:zigbee")}"></ha-icon></span><div class="t"><div class="t1">${esc(cfg.name || nameOf(d))}</div>${what ? `<div class="t2">${esc(what)}</div>` : ""}</div>${state}</div>
+        <div class="stats">${stats}</div>
+        ${rows}${history}${log}${acts}`;
+    }
+  }
+  Z2MTrackerDeviceCard.defaults = DeviceEditor.defaults = { show_chart: true, show_events: true, show_actions: true };
+  Z2MTrackerDeviceCard.titleKey = "card.device.title";
+
   // ------------------------------------------------------------- register
 
   const CARDS = [
     ["z2m-tracker-battery-card", Z2MTrackerBatteryCard, BatteryEditor, "Shepherd batteries", "Battery devices, lowest first, with the app's low-battery threshold."],
     ["z2m-tracker-health-card", Z2MTrackerHealthCard, HealthEditor, "Shepherd health", "How many devices need attention, are worth a look or are fine, and the top issues."],
     ["z2m-tracker-network-card", Z2MTrackerNetworkCard, NetworkEditor, "Shepherd network", "Devices, routers, offline, weak spots, channel, coordinator backup and last scan."],
+    ["z2m-tracker-device-card", Z2MTrackerDeviceCard, DeviceEditor, "Shepherd device", "One device: online or offline, battery, signal, last seen, its history and latest events."],
   ];
   window.customCards = window.customCards || [];
   for (const [type, Card, Editor, name, description] of CARDS) {

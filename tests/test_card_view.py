@@ -92,3 +92,32 @@ def test_new_and_removed_devices_and_other_parts():
         "removed": ["0xf00dcafe00000001"],
         "rest": {"networks": [{"state": "offline"}]},
     }
+
+
+def test_card_detail_carries_what_the_device_card_adds():
+    record = {
+        "ieee": "0x01",
+        "vendor": "SimWorks",
+        "model": "SW-1",
+        "kind": "Motion",
+        "power_source": "Battery",
+        "lqi": 140,
+        "last_seen": "2026-12-03T10:00:00+00:00",
+        "note": "behind the sofa",
+        "asset": {"serial": "X1"},
+        "metrics": {"battery_spark": [[1, 90], [2, 80]], "lqi_spark": [[1, 140]], "lqi_24h": 139},
+    }
+    events = [{"ieee": "0x01", "kind": str(n), "time": f"t{n}", "detail": "free text"} for n in range(6)]
+    events.insert(3, {"ieee": "0x02", "kind": "other", "time": "x"})
+    detail = const.card_detail(record, events)
+    assert detail["vendor"] == "SimWorks" and detail["lqi"] == 140 and detail["kind"] == "Motion"
+    assert detail["battery_spark"] == [[1, 90], [2, 80]] and detail["lqi_spark"] == [[1, 140]]
+    # Newest first, this device only, and no free text.
+    assert detail["events"] == [{"time": f"t{n}", "kind": str(n)} for n in (5, 4, 3, 2)]
+    assert "note" not in detail and "asset" not in detail and "metrics" not in detail
+
+
+def test_card_detail_of_a_bare_record():
+    detail = const.card_detail({"ieee": "0x01"}, [])
+    assert detail["battery_spark"] == [] and detail["lqi_spark"] == [] and detail["events"] == []
+    assert detail["lqi"] is None and detail["last_seen"] is None

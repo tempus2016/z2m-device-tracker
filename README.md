@@ -246,6 +246,13 @@ title: Zigbee network
 show_weak_spots: true
 ```
 
+One device, for a room dashboard: online or offline, battery, signal, last seen, open issues, a battery or signal chart and its latest events. The battery, health and network cards also take `area` or `floor` to show one room or one floor.
+
+```yaml
+type: custom:z2m-tracker-device-card
+device: "0x00158d0001a2b3c4"
+```
+
 ## Contributing
 
 Bug reports and ideas go in the [issues](https://github.com/tempus2016/z2m-device-tracker/issues). If you use the integration, attach its diagnostics: Settings → Devices & services → Z2M Device Tracker → ⋮ → Download diagnostics. Device addresses, names, notes, your notify services and the broker address and user are removed from the file. For code, see [CONTRIBUTING.md](CONTRIBUTING.md), and report security problems privately as described in [SECURITY.md](SECURITY.md).
