@@ -562,7 +562,7 @@ class Outbound:
             return False
         return True
 
-    def test(self, place: str, wait: float = TIMEOUT + 3) -> dict:
+    def test(self, place: str, wait: float = DEADLINE + 3) -> dict:
         """Send the test message to one place, switched on or not, and wait for its result.
         Returns {"ok", "text", "at"}; "pending" is set when the answer didn't come in time."""
         if place not in PLACES:
