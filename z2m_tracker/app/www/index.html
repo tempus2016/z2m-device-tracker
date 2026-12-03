@@ -1889,7 +1889,13 @@
     if (i.kind === "chatty" && d) out.push(`<button class="btn" data-act="open-reporting" data-ieee="${esc(i.ieee)}">${th("page.review_settings")}</button>`);
     if ((i.kind === "weak_signal" || i.kind === "signal_drop") && d && !isWifi(d) && !viaHa(d)) out.push(`<button class="btn" data-view="network/map" data-net="${esc(d.instance)}">${th("health.show_map")}</button>`);
     if ((i.kind === "flapping" || i.kind === "reboots") && !(state.open === i.ieee && state.moreTab === "history")) out.push(`<button class="btn" data-act="open-history" data-ieee="${esc(i.ieee)}">${th("more.tab.history")}</button>`);
-    if (i.kind === "update") out.push(`<button class="btn" data-view="updates">${th("tabs.updates")}</button>`);
+    if (i.kind === "update" || i.kind === "firmware_note") out.push(`<button class="btn" data-view="updates">${th("tabs.updates")}</button>`);
+    // A name is fixed by renaming: the dialog opens with the suggested name filled in.
+    if (i.kind === "naming" && d && d.status === "active" && !isZha() && !d.frozen && !viaHa(d)) out.push(`<button class="btn" data-act="rename" data-ieee="${esc(i.ieee)}" data-name="${esc(i.params?.suggested || "")}">${th("health.rename")}</button>`);
+    // No map for a Wi-Fi device or one read from Home Assistant, and none helps with a dip or a stuck value: the signal chart does.
+    const chart = ((i.kind === "weak_signal" || i.kind === "signal_drop") && d && (isWifi(d) || viaHa(d))) || i.kind === "signal_dip" || i.kind === "lqi_stuck";
+    if (chart && d && !(state.open === i.ieee && state.moreTab === "trends")) out.push(`<button class="btn" data-act="open-tab" data-tab="trends" data-ieee="${esc(i.ieee)}">${th("more.tab.trends")}</button>`);
+    if ((i.kind === "battery_soon" || i.kind === "battery_drain") && d && isBattery(d) && !(state.open === i.ieee && state.moreTab === "battery")) out.push(`<button class="btn" data-act="open-tab" data-tab="battery" data-ieee="${esc(i.ieee)}">${th("more.tab.battery")}</button>`);
     if (i.kind === "reporting_config") out.push(`<button class="btn" data-act="open-reporting" data-ieee="${esc(i.ieee)}">${th("page.review_settings")}</button>`);
     if (i.kind === "community_avoid" && !(state.open === i.ieee && state.moreTab === "community")) out.push(`<button class="btn" data-act="cm-open" data-ieee="${esc(i.ieee)}">${th("more.tab.community")}</button>`);
     if (i.kind === "retained_command") out.push(`<button class="btn danger" data-act="retcmd-clear" data-ieee="${esc(i.ieee)}">${th("retcmd.clear")}</button>`);
@@ -5000,7 +5006,7 @@
     syncTabs();
     $("#page").classList.add("wide");
     state.editing = false;
-    if (state.pageJump) { const sec = document.getElementById(`psec-${state.pageJump}`); state.pageJump = null; if (sec) { sec.scrollIntoView({ block: "start" }); fadeEdges(); return; } }
+    if (state.pageJump) { const sec = document.getElementById(`psec-${state.pageJump}`); state.pageJump = null; if (sec) { state.pageTop = false; sec.scrollIntoView({ block: "start" }); fadeEdges(); return; } }
     window.scrollTo(0, wasOpen && !state.pageTop ? y : 0);
     state.pageTop = false;
     fadeEdges();
@@ -5526,12 +5532,13 @@
       try { await api("api/mute", { ieee, kind, muted: true, days: days || null }); snack(days ? t("mute.done_days", { n: days }) : t("mute.done_forever"), 0, unmuteAll([[ieee, kind]])); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
     group(b) { state.group = !state.group; store.set("z2mt.group", state.group ? "1" : "0"); renderDevices(); },
-    async rename() {
-      const ieee = state.open, d = state.byIeee.get(ieee);
+    async rename(b) {
+      const ieee = b?.dataset.ieee || state.open, d = state.byIeee.get(ieee);
+      if (!d) return;
       await loadAreas();
       const areaOpts = state.areas ? `<option value="">${th("devices.no_area")}</option>${state.areas.map((a) => `<option value="${esc(a.id)}" ${a.name === d.area ? "selected" : ""}>${esc(a.name)}</option>`).join("")}` : "";
       const ok = await confirmDialog({ title: t("more.rename"), ok: t("common.save"),
-        html: `<p>${th("rename.text")}</p><label>${th("devices.col.name")}<input class="field" id="cName" value="${esc(nameOf(d) || "")}" maxlength="120" autocomplete="off"></label>${state.areas ? `<label>${th("devices.col.area")}<select class="field" id="cArea">${areaOpts}</select></label>` : `<p>${th("rename.no_areas")}</p>`}` });
+        html: `<p>${th("rename.text")}</p><label>${th("devices.col.name")}<input class="field" id="cName" value="${esc(b?.dataset.name || nameOf(d) || "")}" maxlength="120" autocomplete="off"></label>${state.areas ? `<label>${th("devices.col.area")}<select class="field" id="cArea">${areaOpts}</select></label>` : `<p>${th("rename.no_areas")}</p>`}` });
       if (!ok) return;
       const name = $("#cName").value.trim(), area = $("#cArea")?.value ?? null;
       const currentArea = state.areas?.find((a) => a.name === d.area)?.id || "";
@@ -6573,6 +6580,8 @@
     "rep-back"() { const r = state.replace; if (r && r.step > 1 && !r.busy) { r.step -= 1; renderReplace(); } },
     "rep-next"() { const r = state.replace; if (!r || (r.step === 1 && !r.new)) return; r.step = Math.min(3, r.step + 1); renderReplace(); },
     "open-notes"(b) { state.moreTab = "asset"; openDevice(b.dataset.ieee, "asset"); },
+    // Open a device at one tab. On the full page the Overview holds some tabs as cards: scroll to that card.
+    "open-tab"(b) { const tab = b.dataset.tab; if (state.open === b.dataset.ieee && usePage() && OVERVIEW_TABS.includes(tab)) { state.moreTab = "overview"; state.pageJump = tab; renderMore(true); return; } state.moreTab = tab; openDevice(b.dataset.ieee, tab); },
     "open-history"(b) { state.moreTab = "history"; openDevice(b.dataset.ieee, "history"); },
     "open-reporting"(b) { if (state.open === b.dataset.ieee && usePage()) { state.moreTab = "overview"; state.pageJump = "reporting"; renderMore(true); return; } const tab = usePage() ? "reporting" : "health"; state.moreTab = tab; openDevice(b.dataset.ieee, tab); },
     "open-health"(b) { state.moreTab = "health"; openDevice(b.dataset.ieee, "health"); },

@@ -255,6 +255,7 @@
   "more.select_keys": "Use ↑ and ↓ to move through the list.",
   "health.intended": "It was intended",
   "health.open_z2m": "Open Zigbee2MQTT",
+  "health.rename": "Rename",
   "health.show_map": "Show on map",
   "health.close_now": "Close now",
   "health.title": "Network health",
