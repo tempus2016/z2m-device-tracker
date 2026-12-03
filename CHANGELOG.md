@@ -44,6 +44,7 @@
 - A failed firmware update says what to do next (wake the device, move it closer, no update file) where it showed Zigbee2MQTT's own error text. Errors the app does not know are still shown as sent.
 - More problems on Health lead with a fix: a naming problem with **Rename** (the suggested name is filled in), a weak Wi-Fi signal, a daily signal dip and a stuck link quality with **Trends**, a battery running down with **Battery**, and firmware you noted with **Updates**.
 - On a phone, Settings opens as a list of its sections. Tap one to see only that section; the arrow at the top or the phone's Back returns to the list. Search still finds settings in every section.
+- On a phone, the Devices tick boxes stay hidden until you tap **Select devices** beside the filters, so names get the room. In Select mode a tap on a row ticks it.
 
 ## 2.7.1
 
