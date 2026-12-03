@@ -279,3 +279,12 @@ def test_service_devices_and_shepherd_itself_are_never_listed(make_source, ha):
     source, rec, _ = make_source(("esphome", "google_translate", "z2m_tracker"))
     poll(source, ha)
     assert not {"Google Translate en", "Shepherd"} & set(_names(rec))
+
+
+def test_unticking_holds_no_device_list(make_source, ha):
+    source, _, tracker = make_source(("esphome", "shelly", "wled"))
+    poll(source, ha)
+    tracker.options["wifi_integrations"] = []
+    poll(source, ha)
+    assert not [e for e in tracker.data["events"] if e["kind"] == "device list held"]
+    assert all(tracker.is_frozen(r) for r in tracker.data["devices"].values() if r["instance"] == "wifi")

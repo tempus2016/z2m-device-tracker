@@ -1364,7 +1364,7 @@
       ["mini switch", "gesture-tap-button"], ["push button", "gesture-tap-button"], ["switch", "light-switch"], ["dimmer", "light-switch"], ["door", "door"], ["window", "window-closed-variant"], ["contact", "door"],
       ["motion", "motion-sensor"], ["presence", "motion-sensor"], ["temperature", "thermometer"], ["humidity", "thermometer"], ["air quality", "thermometer"], ["meter", "meter-electric"], ["repeater", "router-wireless"]];
     const hit = map.find(([w]) => t.includes(w));
-    return hit ? hit[1] : d.type === "Router" ? "router-wireless" : "zigbee";
+    return hit ? hit[1] : d.instance === "wifi" ? "wifi" : d.type === "Router" ? "router-wireless" : "zigbee";
   };
   const stateIc = (d, cls = "") => {
     const st = statusOf(d);
@@ -4142,10 +4142,10 @@
       ${(() => { const fn = notesFor(d); return fn.runs.length || fn.offered.length ? `<div class="alerts">${fn.runs.map((n) => `<div class="alert" style="--a:var(--warning)">${ic("note-text-outline")}<div class="body">${th("fwnote.device_runs", { version: esc(n.version), text: esc(n.text) })}</div><button class="btn" data-view="updates">${th("fwnote.notes")}</button></div>`).join("")}${fn.offered.map((n) => `<div class="alert" style="--a:var(--warning)">${ic("note-text-outline")}<div class="body">${th("fwnote.device_offered", { version: esc(n.version), text: esc(n.text) })}</div><button class="btn" data-view="updates">${th("fwnote.notes")}</button></div>`).join("")}</div>` : ""; })()}
       ${kv([[th("devices.col.model"), deviceLine(d) || t("common.unknown")], [th("more.description"), d.description], [th("devices.col.area"), d.area], [th("more.network"), netLabel(d.instance)], [th("more.signal_24h"), lqi === null ? null : Math.round(lqi)],
         [th("devices.col.battery"), typeof d.battery === "number" ? `${Math.round(d.battery)} %` : power], [th("more.first_seen"), fmtDate(d.first_seen) || t("common.unknown")], [th("devices.col.last_seen"), fmtDate(d.last_seen) || t("time.never")],
-        [th("more.availability"), d.availability ? t("more.availability_since", { state: tx(`more.availability.${d.availability}`, null, cap(d.availability)), date: fmtDate(d.availability_since) }) : null], [th(d.instance === "matter" ? "page.matter_key" : "more.ieee"), d.ieee, true], [th(d.instance === "matter" ? "page.matter_model_id" : "more.model_id"), d.model_id, true], [th("more.manufacturer"), d.manufacturer, true],
-        [th("more.radio_maker"), d.oui_vendor], [th("more.type"), d.instance === "matter" ? t(d.type === "Router" ? "page.matter_router" : "page.matter_device") : typeLabel(d.type)], [th("more.power_source"), d.power_source], [th("more.firmware"), [d.software_build_id, d.date_code].filter(Boolean).join(" · ")],
+        [th("more.availability"), d.availability ? t("more.availability_since", { state: tx(`more.availability.${d.availability}`, null, cap(d.availability)), date: fmtDate(d.availability_since) }) : null], [th(d.instance === "matter" ? "page.matter_key" : d.instance === "wifi" ? "page.wifi_key" : "more.ieee"), d.ieee, true], [th(d.instance === "matter" || d.instance === "wifi" ? "page.matter_model_id" : "more.model_id"), d.model_id, true], [th("more.manufacturer"), d.manufacturer, true],
+        [th("more.radio_maker"), d.oui_vendor], [th("more.type"), d.instance === "matter" ? t(d.type === "Router" ? "page.matter_router" : "page.matter_device") : d.instance === "wifi" ? null : typeLabel(d.type)], [th("more.power_source"), d.power_source], [th("more.firmware"), [d.software_build_id, d.date_code].filter(Boolean).join(" · ")],
         [th("more.ota"), u.installed_version !== undefined && u.installed_version !== -1 ? (u.state === "available" ? t("more.ota_available", { installed: u.installed_version, latest: u.latest_version }) : t("more.ota_latest", { installed: u.installed_version })) : null],
-        [th("more.interview"), d.interview_state && d.instance !== "matter" ? tx(`more.interview.${d.interview_state.toLowerCase()}`, null, cap(d.interview_state.toLowerCase().replace(/_/g, " "))) : null], [th("more.ha_name"), d.ha_name]])}
+        [th("more.interview"), d.interview_state && d.instance !== "matter" && d.instance !== "wifi" ? tx(`more.interview.${d.interview_state.toLowerCase()}`, null, cap(d.interview_state.toLowerCase().replace(/_/g, " "))) : null], [th("more.ha_name"), d.ha_name]])}
       ${d.status !== "removed" && u.installed_version !== undefined && u.installed_version !== -1 && u.state !== "updating" ? `<div class="row-actions"><button class="btn" data-act="ota-check">${ic("refresh", "s18")}${th("more.ota_check")}</button></div>` : ""}
       <div class="sub-h">${th("more.routing")}</div>
       ${r ? kv([[d.type === "EndDevice" ? th("map.connects_through") : th("more.children"), d.type === "EndDevice" ? (r.parent ? nameOf(state.byIeee.get(r.parent.ieee)) || r.parent.ieee : t("more.not_in_scan")) : r.children], [th("more.depth"), r.depth], [th("more.scanned"), fmtDate(r.scanned_at)]]) +
@@ -4565,7 +4565,8 @@
     const trend = tm === null || tm === undefined ? "—" : Math.abs(tm) < 1 ? t("trends.steady") : t("trends.per_month", { value: `${tm > 0 ? "+" : "−"}${Math.abs(Math.round(tm))}` });
     const empty = b.estimate_days === null || b.estimate_days === undefined ? "—" : b.estimate_days <= 0 ? t("trends.now") : intl((l) => new Date(b.empty_at * 1000).toLocaleDateString(l, { month: "short", year: "numeric" }));
     // Matter over Wi-Fi has no link quality at all; Thread devices get it from the topology.
-    const hasLqi = d.instance !== "matter" || h.lqi.avg !== null || typeof d.lqi === "number";
+    // Wi-Fi devices have a signal in dBm (on the Connection card), never link quality.
+    const hasLqi = d.instance !== "wifi" && (d.instance !== "matter" || h.lqi.avg !== null || typeof d.lqi === "number");
     const stats = [...(hasLqi ? [[t("trends.lqi_avg", { range: label }), h.lqi.avg === null ? "—" : Math.round(h.lqi.avg)], [t("trends.lqi_trend"), trend, tm !== null && tm <= -5 ? "var(--warning-text)" : ""]] : []),
       ...(isBat ? [[t("trends.battery_drain"), b.drain_month === null ? "—" : t("trends.percent_per_month", { value: b.drain_month < 1 ? b.drain_month.toFixed(1) : Math.round(b.drain_month) })], [t("trends.reaches_10"), empty, b.estimate_days !== null && b.estimate_days <= 30 ? "var(--error)" : ""]] : [])];
     const batLabel = th(TREND.range === "24h" ? "trends.battery_7d" : "trends.battery");
@@ -4575,7 +4576,7 @@
       ${trendLegend([["var(--primary)", th(h.range === "24h" || h.range === "7d" ? "trends.hourly_avg" : "trends.daily_avg")], ["var(--primary)", th("trends.daily_range"), "opacity:.3;height:8px;vertical-align:0"], ["var(--warning)", th("trends.weak")]])}` : ""}
       ${pingChart(d)}
       ${isBat ? `<div class="sub-h">${batLabel}</div>${batteryChart(h, d)}${trendLegend([["var(--success)", th("trends.battery_pct")], ["var(--text-2)", th("trends.projection")], ["var(--state-icon)", th("trends.replaced"), "background:repeating-linear-gradient(90deg,var(--state-icon) 0 4px,transparent 4px 7px);opacity:.8"]])}` : ""}
-      ${!hasLqi && !isBat ? `<div class="card-content muted">${th("page.matter_no_trends")}</div>` : ""}
+      ${!hasLqi && !isBat ? `<div class="card-content muted">${th(d.instance === "wifi" ? "page.wifi_no_trends" : "page.matter_no_trends")}</div>` : ""}
       ${stats.length ? `<div class="trend-stats-wrap"><div class="trend-stats" style="--n:${stats.length}">${stats.map(([k, v, color]) => `<div><small>${esc(k)}</small><b${color ? ` style="color:${color}"` : ""}>${esc(v)}</b></div>`).join("")}</div></div>` : ""}
       ${isBat && (b.estimate_days === null || b.estimate_days === undefined) ? `<div class="card-content muted" style="font-size:13px">${th("trends.estimate_needs")}</div>` : ""}`;
   };
@@ -4731,15 +4732,15 @@
     const ota = u.state === "available" && d.status !== "removed" ? `<div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("issue.update.title")}</b> · ${esc(u.installed_version)} → ${esc(u.latest_version)}</div><button class="btn" data-act="ota-update">${th("common.update")}</button></div>`
       : u.state === "updating" ? `<div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("more.updating")}${u.progress != null ? ` · ${Math.round(u.progress)} %` : ""}</b></div></div>` : "";
     return `${fw || ota ? `<div class="alerts">${ota}${fw}</div>` : ""}
-      ${kv([[th("devices.col.model"), deviceLine(d) || t("common.unknown")], [th("more.description"), d.description], [th("more.type"), d.instance === "matter" ? t(d.type === "Router" ? "page.matter_router" : "page.matter_device") : typeLabel(d.type)], [th("more.power_source"), d.power_source],
-        [th("more.firmware"), [d.software_build_id, d.date_code].filter(Boolean).join(" · ")], [th("more.first_seen"), fmtDate(d.first_seen) || t("common.unknown")], [th(d.instance === "matter" ? "page.matter_key" : "more.ieee"), d.ieee, true],
-        [th(d.instance === "matter" ? "page.matter_model_id" : "more.model_id"), d.model_id, true], [th("more.radio_maker"), d.oui_vendor], [th("more.ha_name"), d.ha_name],
-        [th("more.interview"), d.interview_state && d.instance !== "matter" ? tx(`more.interview.${d.interview_state.toLowerCase()}`, null, cap(d.interview_state.toLowerCase().replace(/_/g, " "))) : null]])}
+      ${kv([[th("devices.col.model"), deviceLine(d) || t("common.unknown")], [th("more.description"), d.description], [th("more.type"), d.instance === "matter" ? t(d.type === "Router" ? "page.matter_router" : "page.matter_device") : d.instance === "wifi" ? null : typeLabel(d.type)], [th("more.power_source"), d.power_source],
+        [th("more.firmware"), [d.software_build_id, d.date_code].filter(Boolean).join(" · ")], [th("more.first_seen"), fmtDate(d.first_seen) || t("common.unknown")], [th(d.instance === "matter" ? "page.matter_key" : d.instance === "wifi" ? "page.wifi_key" : "more.ieee"), d.ieee, true],
+        [th(d.instance === "matter" || d.instance === "wifi" ? "page.matter_model_id" : "more.model_id"), d.model_id, true], [th("more.radio_maker"), d.oui_vendor], [th("more.ha_name"), d.ha_name],
+        [th("more.interview"), d.interview_state && d.instance !== "matter" && d.instance !== "wifi" ? tx(`more.interview.${d.interview_state.toLowerCase()}`, null, cap(d.interview_state.toLowerCase().replace(/_/g, " "))) : null]])}
       ${d.status !== "removed" ? `<div class="set-row"><div class="text"><div class="t1">${th("more.critical")}</div><div class="t2">${th("more.critical_desc", { minutes: esc(o.critical_offline_minutes ?? 5), normal: esc(o.offline_alert_minutes ?? 60) })}</div></div>
         <label class="switch"><input type="checkbox" id="critSw" data-ieee="${esc(d.ieee)}" ${d.critical ? "checked" : ""} aria-label="${esc(t("more.critical"))}"><span class="track"></span><span class="thumb"></span></label></div>` : ""}
       ${storeRow(d)}
       ${pingResult(d)}
-      ${d.type !== "Coordinator" && d.status !== "removed" && d.instance !== "matter" ? `<details class="sec-more"><summary>${th("page.traffic")}</summary>${tabTraffic(d)}</details>` : ""}
+      ${d.type !== "Coordinator" && d.status !== "removed" && d.instance !== "matter" && d.instance !== "wifi" ? `<details class="sec-more"><summary>${th("page.traffic")}</summary>${tabTraffic(d)}</details>` : ""}
       ${d.features?.length ? `<details class="sec-more"><summary>${th("more.capabilities")}</summary><div class="caps">${d.features.map((f) => `<span>${esc(f)}</span>`).join("")}</div></details>` : ""}
       ${infoActions(d).replace(/btn filled/g, "btn outlined")}`;
   };

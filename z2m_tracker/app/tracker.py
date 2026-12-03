@@ -678,7 +678,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         active = {
             ieee
             for ieee, record in self.data["devices"].items()
-            if record["instance"] == base_topic and record["status"] == STATUS_ACTIVE
+            # Paused (frozen) devices are left out on purpose: they never count as going missing.
+            if record["instance"] == base_topic and record["status"] == STATUS_ACTIVE and not record.get("paused")
         }
         gone = active - listed
         if len(active) < SHRINK_MIN_DEVICES or len(gone) * 2 <= len(active):
