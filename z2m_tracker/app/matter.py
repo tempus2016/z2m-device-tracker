@@ -375,14 +375,6 @@ class MatterSource:
                 pass
         return events
 
-    def show_seed(self, seed: dict) -> None:
-        """Show invented data from a seed file instead of reading Home Assistant (thread.load_seed)."""
-        devices = matter_devices(seed.get("devices") or [], set())
-        topology = seed.get("topology")
-        self.apply(devices, {}, topology_nodes(topology), topology)
-        keys = {node_id(d): device_key(d) for d in devices if node_id(d) is not None and device_key(d)}
-        self.tracker.thread_view = thread.seed_view(seed, keys)
-
     def states(self, ws: Any, devices: list[dict], entities: list[dict]) -> list[dict]:
         """The states the readings come from: the Matter entities' alone when Home Assistant can
         give those, every state otherwise."""

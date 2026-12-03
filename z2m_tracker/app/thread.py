@@ -20,9 +20,7 @@ or a node that reports no Thread diagnostics) is listed under "no_link_data".
 
 from __future__ import annotations
 
-import json
 import logging
-import os
 from collections.abc import Callable
 from typing import Any
 
@@ -36,8 +34,6 @@ ERROR = "error"
 # How often the Thread integration is asked, and how long one router discovery listens.
 REFRESH_SECONDS = 300
 DISCOVER_SECONDS = 4
-# A file with invented data to look at the Thread view without Thread hardware (see load_seed).
-SEED_FILE = "thread_seed.json"
 
 
 def norm_hex(value: Any) -> str | None:
@@ -307,32 +303,3 @@ class ThreadReader:
         self.routers = routers
         self.integration = OK
         return self.integration, self.datasets, self.routers
-
-
-def load_seed(folder: str | None = None) -> dict | None:
-    """Invented Matter and Thread data for looking at the Thread view without Thread hardware.
-
-    Read from `thread_seed.json` next to the app's code (never shipped), or the file named by the
-    THREAD_SEED environment variable: {"devices": [device registry entries], "topology": {...},
-    "datasets": {"datasets": [...]}, "routers": [thread/discover_routers events], "integration": "ok"}.
-    When it exists the Matter source shows this data instead of reading Home Assistant."""
-    path = os.environ.get("THREAD_SEED") or os.path.join(folder or os.path.dirname(__file__), SEED_FILE)
-    try:
-        with open(path, encoding="utf-8") as handle:
-            seed = json.load(handle)
-    except FileNotFoundError:
-        return None
-    except (OSError, ValueError) as err:
-        _LOGGER.warning("Thread seed file %s is unreadable (%s)", path, err)
-        return None
-    return seed if isinstance(seed, dict) and isinstance(seed.get("devices"), list) else None
-
-
-def seed_view(seed: dict, keys: dict[int, str]) -> dict:
-    """The view of a seed file (see load_seed)."""
-    routers: dict[str, dict] | None = None
-    if isinstance(seed.get("routers"), list):
-        routers = {}
-        for event in seed["routers"]:
-            apply_router_event(routers, event)
-    return build_view(seed.get("topology"), keys, seed.get("datasets"), routers, seed.get("integration", OK))

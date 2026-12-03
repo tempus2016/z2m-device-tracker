@@ -409,17 +409,3 @@ def test_checks_are_listed_for_matter_only_and_do_not_notify():
     listed = lambda enabled: {c[0] for c in sources.usable_checks(health.CHECKS, enabled)}  # noqa: E731
     assert "thread_split" in listed({"z2m", "matter"})
     assert "thread_split" not in listed({"z2m", "zha", "wifi"})
-
-
-def test_seed_file_feeds_the_view(make_tracker, tmp_path, monkeypatch):
-    monkeypatch.delenv("THREAD_SEED", raising=False)
-    assert thread.load_seed(str(tmp_path)) is None
-    seed = {"devices": DEVICES, "topology": TWO_NETS, "datasets": DATASETS, "routers": [discovered(HUB)]}
-    (tmp_path / thread.SEED_FILE).write_text(json.dumps(seed))
-    loaded = thread.load_seed(str(tmp_path))
-    source = MatterSource(make_tracker(["matter"]), connect=lambda: None, stop_event=threading.Event())
-    source.show_seed(loaded)
-    assert len(source.tracker.data["devices"]) == 5
-    assert [n["name"] for n in source.tracker.thread_view["networks"]] == ["Sim-Home", "SimSpeaker-4f2a"]
-    (tmp_path / thread.SEED_FILE).write_text("{not json")
-    assert thread.load_seed(str(tmp_path)) is None
