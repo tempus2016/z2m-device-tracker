@@ -185,3 +185,33 @@ configuration:
   community_ratings_fetch:
     name: Fetch community ratings
     description: Download the newest community device ratings from GitHub once a day. Off uses the copy that comes with the app.
+  webhook_enabled:
+    name: Send alerts to a webhook
+    description: Post every alert as JSON to the webhook address. Easier to set in the app's Settings → Where alerts go.
+  webhook_url:
+    name: Webhook address
+    description: The http or https address alerts are posted to. Hidden, because the address is often the whole credential.
+  webhook_secret:
+    name: Webhook secret
+    description: Sent with each post in the X-Shepherd-Secret header, so the receiver can check who is calling. Optional.
+  ntfy_enabled:
+    name: Send alerts to ntfy
+    description: Publish every alert to an ntfy topic.
+  ntfy_url:
+    name: ntfy server
+    description: The ntfy server, https://ntfy.sh or your own.
+  ntfy_topic:
+    name: ntfy topic
+    description: The topic alerts are published to. Up to 64 letters, digits, - and _.
+  ntfy_token:
+    name: ntfy access token
+    description: Access token for a protected topic. Optional.
+  telegram_enabled:
+    name: Send alerts to Telegram
+    description: Send every alert as a Telegram message from your bot.
+  telegram_chat_id:
+    name: Telegram chat id
+    description: The chat the bot writes to. A number (negative for a group) or a channel name like @mychannel.
+  telegram_token:
+    name: Telegram bot token
+    description: The token BotFather gave your bot.

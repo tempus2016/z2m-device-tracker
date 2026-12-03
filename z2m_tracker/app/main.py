@@ -33,6 +33,7 @@ import alert_actions
 import daily_summary
 import escalation
 import feedback
+import outbound
 import paho.mqtt.client as mqtt
 import prometheus
 import sources as source_registry
@@ -170,6 +171,7 @@ DEFAULT_OPTIONS = {
     "impossible_temp_max": 60,
     "humidity_stuck_hours": 6,
     "community_ratings_fetch": True,
+    **outbound.DEFAULTS,
 }
 
 CHECK_KEYS = {key for key, _, _, _ in CHECKS}
@@ -284,6 +286,8 @@ SETTINGS = {
     "community_ratings_fetch": _bool,
     # Read on every Wi-Fi poll: a change counts from the next one, no restart.
     "wifi_integrations": wifi.clean_domains,
+    # Places alerts are posted to without Home Assistant (outbound.py). Their secrets never go back to the page.
+    **outbound.VALIDATORS,
 }
 
 
@@ -316,6 +320,7 @@ def load_options() -> dict:
     except ValueError as err:
         _LOGGER.warning("Ignoring battery_shop_url %r: %s", options.get("battery_shop_url"), err)
         options["battery_shop_url"] = ""
+    outbound.clean_loaded(options)
     if not options.get("alert_on_join", True) and "joined" in options["notify_checks"]:
         options["notify_checks"] = [k for k in options["notify_checks"] if k != "joined"]
     return options
@@ -390,6 +395,8 @@ def load_oui() -> dict[str, str]:
 
 
 options = load_options()
+# The places alerts are posted to without Home Assistant, sent on their own thread.
+places = outbound.Outbound(options, f"{DATA_DIR}/outbound.json")
 API_TOKEN = load_api_token()
 SOURCES = sources(options)
 # Zigbee2MQTT networks (one per base topic) and the ZHA network can be read side by side.
@@ -530,7 +537,7 @@ class Alerts:
                     message = f"{message}\n\n{line}"
                     data["message"] = message
             # Each way out on its own: one that fails must not stop the others.
-            steps = []
+            steps = [lambda: places.publish(outbound.alert_event(data))]
             if options.get("fire_events", True):
                 steps.append(lambda: home_assistant.fire_event("z2m_tracker_alert", data))
             if options.get("persistent_notifications"):
@@ -606,6 +613,7 @@ class Alerts:
             channels.append(options["notify_service"])
         if options.get("fire_events", True):
             channels.append("z2m_tracker_alert event")
+        channels.extend(places.labels())
         self._send(
             "test",
             "test",
@@ -723,6 +731,7 @@ class Alerts:
         data.update(message=message, network=issue.get("instance"), escalated=True, service=service)
 
         def job() -> None:
+            places.publish(outbound.alert_event({**data, "critical": bool(issue.get("critical"))}))
             if options.get("fire_events", True):
                 home_assistant.fire_event("z2m_tracker_alert", data)
             home_assistant.notify(service, title, message, push)
@@ -1572,7 +1581,8 @@ def settings_payload() -> dict:
         ]
         networkmap = dict(tracker.data.get("networkmap") or {})
     return {
-        "settings": {key: options.get(key) for key in SETTINGS},
+        "settings": {key: options.get(key) for key in SETTINGS if key not in outbound.SECRETS},
+        "outbound": places.status(),
         # With ZHA, the checks that need Zigbee2MQTT are left out: they can never fire.
         "checks": [
             {"key": k, "label": label, "description": d, "event": e}
@@ -1901,6 +1911,7 @@ def send_weekly_summary() -> dict:
         if options.get("fire_events", True):
             home_assistant.fire_event("z2m_tracker_summary", {"title": title, "message": message})
         if options.get("alerts_enabled", True):
+            places.publish(outbound.summary_event(title, message))
             if options.get("persistent_notifications"):
                 home_assistant.persistent_notification(title, message, "z2m_tracker_weekly")
             if options.get("notify_service"):
@@ -1935,6 +1946,7 @@ def send_daily_summary(day: str | None = None, quiet: bool = False) -> dict:
         if options.get("fire_events", True):
             home_assistant.fire_event("z2m_tracker_summary", {"title": title, "message": message, "daily": True})
         if options.get("alerts_enabled", True):
+            places.publish(outbound.summary_event(title, message))
             if options.get("persistent_notifications"):
                 home_assistant.persistent_notification(title, message, "z2m_tracker_daily")
             if options.get("notify_service"):
@@ -2345,6 +2357,12 @@ def _post_alerts_resume(body: dict, ieee: str) -> tuple[int, dict]:
 @post("/api/test-notification")
 def _post_test_notification(body: dict, ieee: str) -> tuple[int, dict]:
     return 200, {"ok": True, "channels": alerts.test()}
+
+
+@post("/api/outbound/test")
+def _post_outbound_test(body: dict, ieee: str) -> tuple[int, dict]:
+    result = places.test(str(body.get("place") or ""))
+    return 200, {"ok": True, "result": result, "outbound": places.status()}
 
 
 @post("/api/battery")

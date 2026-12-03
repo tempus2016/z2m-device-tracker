@@ -64,6 +64,16 @@ Open **Zigbee Tracker** in the sidebar. Most settings can be changed on its **Se
 | `mqtt_ssl_verify` | `true` | Check the broker's TLS certificate. Turn off for a self-signed certificate. |
 | `metrics_token` | empty | Token for the Prometheus endpoint, 16 characters or more. Empty keeps the endpoint off. See [Prometheus metrics](#prometheus-metrics). |
 | `community_ratings_fetch` | `true` | Download the newest community device ratings from GitHub once a day. Off uses the copy that comes with the app, updated with each release. See [Community ratings](#community-ratings). |
+| `webhook_enabled` | `false` | Post every alert as JSON to `webhook_url`. Set these in **Settings → Where alerts go**. See [Alerts without Home Assistant](#alerts-without-home-assistant). |
+| `webhook_url` | empty | The `http://` or `https://` address alerts are posted to. No user name or password in the address. |
+| `webhook_secret` | empty | Optional. Sent with each post in the `X-Shepherd-Secret` header. |
+| `ntfy_enabled` | `false` | Publish every alert to an ntfy topic. |
+| `ntfy_url` | `https://ntfy.sh` | The ntfy server. |
+| `ntfy_topic` | empty | The topic: up to 64 letters, digits, `-` and `_`. |
+| `ntfy_token` | empty | Optional access token for a protected topic. |
+| `telegram_enabled` | `false` | Send every alert as a Telegram message from your bot. |
+| `telegram_chat_id` | empty | The chat the bot writes to: a number (negative for a group) or `@channelname`. |
+| `telegram_token` | empty | The bot token from BotFather. |
 
 ## Using ZHA instead of Zigbee2MQTT (beta)
 
@@ -514,6 +524,38 @@ No message is sent on a day with no open problems and nothing cleared. On the da
 With `escalate_enabled` on and `escalate_service` set, an issue alert that nobody answers within `escalate_hours` is sent again to that second service, titled "Unanswered: ..." and ending "Nobody muted, pinged or fixed this in 2 h." Set it in **Settings → Notifications**.
 
 An alert counts as answered when the device is pinged (from the app or the **Ping** button on a phone alert), when any button on its phone alert is pressed, or when the problem goes away: fixed, muted or ignored. Each problem escalates once; if it clears and comes back, that is a new problem. With `escalate_critical_only` on (the default) only alerts for critical devices escalate. During quiet hours only critical devices escalate; the rest wait until quiet hours end. Nothing escalates while alerts are paused. Join, leave and interview alerts and the overnight summary never escalate. The `z2m_tracker_alert` event fires again with `escalated: true` and the `service` it went to.
+
+## Alerts without Home Assistant
+
+The app can also post alerts by itself, without Home Assistant: to a webhook, to [ntfy](https://ntfy.sh) and to Telegram. This is how the Docker image tells you about a problem when it has no Home Assistant, and it keeps alerts coming while Home Assistant is down. Set the places up in **Settings → Where alerts go**: fill in a place, press **Save**, press **Send test**, then switch it on.
+
+These places get the same messages as the notify service, after the same rules: only checks set to notify, quiet hours, pause, ignored and snoozed problems and held repeats all apply. The overnight digest, the weekly and daily summaries, escalated alerts and **Send test notification** go to them too. They get no message when a problem clears, and no buttons.
+
+| Place | What you enter | What is sent |
+| --- | --- | --- |
+| ntfy | The server (`https://ntfy.sh` or your own), a topic, and an access token if the topic is protected | A message with the alert's title and text. Critical devices are sent with the highest priority. |
+| Telegram | Your bot's token from BotFather and the chat id | A plain text message from your bot. Send the bot a message first, or Telegram won't let it write to you. |
+| Webhook | An `http://` or `https://` address, and optionally a secret | A JSON `POST`. The secret is sent in the `X-Shepherd-Secret` header, so the receiver can check who is calling. |
+
+A webhook gets this body. `event` is `alert`, `summary` (the overnight digest and the weekly and daily summaries) or `test`; `check`, `device`, `ieee`, `network` and `critical` are only there for an alert, and `escalated: true` is added to an escalated one.
+
+```json
+{
+  "event": "alert",
+  "check": "offline",
+  "device": "Sim Loft Thermostat",
+  "ieee": "0xf00dcafe00000001",
+  "network": "zigbee2mqtt",
+  "title": "Zigbee: Sim Loft Thermostat - Offline",
+  "message": "No message for 2 h.",
+  "critical": false,
+  "time": "2026-12-03T22:40:00Z"
+}
+```
+
+Each place shows its last result: when it was last sent and **delivered**, or the error, such as `HTTP 403 Forbidden`. A place that fails doesn't stop the others. The app waits 10 seconds for an answer and doesn't follow redirects, so enter the final address.
+
+Tokens, the secret and the webhook address are stored with the app's options (in plain Docker, `/data/options.json`) and are never sent back to the page: it shows **Saved, hidden** and, for the webhook, only the host. They are left out of the log and of bug reports. On a public ntfy server anyone who knows the topic can read it, so pick a topic that is hard to guess.
 
 ## Stale retained messages
 

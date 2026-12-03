@@ -100,6 +100,16 @@ options:
   mqtt_ssl_verify: true
   metrics_token: ""
   community_ratings_fetch: true
+  webhook_enabled: false
+  webhook_url: ""
+  webhook_secret: ""
+  ntfy_enabled: false
+  ntfy_url: https://ntfy.sh
+  ntfy_topic: ""
+  ntfy_token: ""
+  telegram_enabled: false
+  telegram_chat_id: ""
+  telegram_token: ""
 schema:
   zigbee2mqtt: bool?
   zha: bool?
@@ -168,3 +178,13 @@ schema:
   mqtt_ssl_verify: bool?
   metrics_token: password?
   community_ratings_fetch: bool?
+  webhook_enabled: bool?
+  webhook_url: password?
+  webhook_secret: password?
+  ntfy_enabled: bool?
+  ntfy_url: str?
+  ntfy_topic: str?
+  ntfy_token: password?
+  telegram_enabled: bool?
+  telegram_chat_id: str?
+  telegram_token: password?

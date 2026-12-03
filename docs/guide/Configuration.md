@@ -213,6 +213,23 @@ If the connection fails, the app's log says why and which option to check. The a
 
 The tokens are `{area}`, `{type}`, `{model}` and `{n}`. See [Pairing and moving devices](Pairing-and-Moving-Devices.md).
 
+## Webhook, ntfy and Telegram
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `webhook_enabled` | `false` | Post every alert as JSON to `webhook_url`. Set these in **Settings → Where alerts go**. See [Alerts without Home Assistant](Alerts-and-Notifications.md#alerts-without-home-assistant). |
+| `webhook_url` | empty | The `http://` or `https://` address alerts are posted to. No user name or password in the address. |
+| `webhook_secret` | empty | Optional. Sent with each post in the `X-Shepherd-Secret` header. |
+| `ntfy_enabled` | `false` | Publish every alert to an ntfy topic. |
+| `ntfy_url` | `https://ntfy.sh` | The ntfy server. |
+| `ntfy_topic` | empty | The topic: up to 64 letters, digits, `-` and `_`. |
+| `ntfy_token` | empty | Optional access token for a protected topic. |
+| `telegram_enabled` | `false` | Send every alert as a Telegram message from your bot. |
+| `telegram_chat_id` | empty | The chat the bot writes to: a number (negative for a group) or `@channelname`. |
+| `telegram_token` | empty | The bot token from BotFather. |
+
+These are easier to set in **Settings → Where alerts go**, where a change needs no restart and each place has a **Send test** button.
+
 ## Prometheus metrics
 
 | Option | Default | What it does |
