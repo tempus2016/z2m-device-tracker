@@ -24,9 +24,9 @@ import logging
 import threading
 import time
 from collections.abc import Callable
-from datetime import datetime, timezone
 from typing import Any
 
+from ha_devices import DEAD_STATES, _iso, _ts
 from map_gate import MapGate
 
 _LOGGER = logging.getLogger(__name__)
@@ -49,7 +49,6 @@ STATES_TEMPLATE = (
     " 'unit_of_measurement': s.attributes.unit_of_measurement | default('', true)}}] %}"
     "{% endif %}{% endfor %}{{ ns.out | tojson }}"
 )
-DEAD_STATES = ("unavailable", "unknown", None)
 # Node roles from the Matter server's topology, as the device types the tracker knows.
 ROLE_TYPES = {"router": "Router", "leader": "Router", "routing_end_device": "Router", "bridge": "Router"}
 
@@ -86,21 +85,6 @@ def device_key(device: dict) -> str | None:
 
 def _name(device: dict) -> str:
     return str(device.get("name_by_user") or device.get("name") or device.get("model") or "Matter device")
-
-
-def _ts(value: Any) -> float | None:
-    if isinstance(value, (int, float)) and not isinstance(value, bool):
-        return float(value)
-    if isinstance(value, str) and value:
-        try:
-            return datetime.fromisoformat(value).timestamp()
-        except ValueError:
-            return None
-    return None
-
-
-def _iso(ts: float) -> str:
-    return datetime.fromtimestamp(ts, tz=timezone.utc).isoformat(timespec="seconds")
 
 
 def matter_devices(registry: list[dict], entry_ids: set[str]) -> list[dict]:

@@ -1,0 +1,148 @@
+[
+ {
+  "id": "d1",
+  "name": "Sim Garage Relay",
+  "name_by_user": null,
+  "config_entries": [
+   "e_esp1"
+  ],
+  "connections": [
+   [
+    "mac",
+    "02:00:00:00:00:31"
+   ]
+  ],
+  "manufacturer": "Sim Works",
+  "model": "SIM-D1",
+  "sw_version": "1.0.0",
+  "configuration_url": "http://192.0.2.31/",
+  "disabled_by": null
+ },
+ {
+  "id": "d2",
+  "name": "Sim Porch Light",
+  "name_by_user": null,
+  "config_entries": [
+   "e_sh"
+  ],
+  "connections": [
+   [
+    "mac",
+    "02:00:00:00:00:32"
+   ]
+  ],
+  "manufacturer": "Sim Works",
+  "model": "SIM-D2",
+  "sw_version": "1.0.0",
+  "configuration_url": "http://sim-porch.local:80/settings",
+  "disabled_by": null
+ },
+ {
+  "id": "d3",
+  "name": "Sim Desk Lamp",
+  "name_by_user": null,
+  "config_entries": [
+   "e_wled"
+  ],
+  "connections": [],
+  "manufacturer": "Sim Works",
+  "model": "SIM-D3",
+  "sw_version": "1.0.0",
+  "configuration_url": "homeassistant://hassio/ingress/x",
+  "disabled_by": null
+ },
+ {
+  "id": "d4",
+  "name": "Sim Tag",
+  "name_by_user": null,
+  "config_entries": [
+   "e_esp1"
+  ],
+  "connections": [
+   [
+    "bluetooth",
+    "02:00:00:00:00:41"
+   ]
+  ],
+  "manufacturer": "Sim Works",
+  "model": "SIM-D4",
+  "sw_version": "1.0.0",
+  "configuration_url": null,
+  "disabled_by": null
+ },
+ {
+  "id": "d5",
+  "name": "Sim Disabled Node",
+  "name_by_user": null,
+  "config_entries": [
+   "e_esp1"
+  ],
+  "connections": [
+   [
+    "mac",
+    "02:00:00:00:00:35"
+   ]
+  ],
+  "manufacturer": "Sim Works",
+  "model": "SIM-D5",
+  "sw_version": "1.0.0",
+  "configuration_url": null,
+  "disabled_by": "user"
+ },
+ {
+  "id": "d6",
+  "name": "Sim Garage Relay",
+  "name_by_user": null,
+  "config_entries": [
+   "e_sh"
+  ],
+  "connections": [
+   [
+    "mac",
+    "02:00:00:00:00:36"
+   ]
+  ],
+  "manufacturer": "Sim Works",
+  "model": "SIM-D6",
+  "sw_version": "1.0.0",
+  "configuration_url": null,
+  "disabled_by": null
+ },
+ {
+  "id": "d7",
+  "name": "Sim Empty Node",
+  "name_by_user": null,
+  "config_entries": [
+   "e_esp2"
+  ],
+  "connections": [
+   [
+    "mac",
+    "02:00:00:00:00:37"
+   ]
+  ],
+  "manufacturer": "Sim Works",
+  "model": "SIM-D7",
+  "sw_version": "1.0.0",
+  "configuration_url": null,
+  "disabled_by": null
+ },
+ {
+  "id": "d8",
+  "name": "Sim Dead Plug",
+  "name_by_user": null,
+  "config_entries": [],
+  "connections": [
+   [
+    "mac",
+    "02:00:00:00:00:38"
+   ]
+  ],
+  "manufacturer": "Sim Works",
+  "model": "SIM-D8",
+  "sw_version": "1.0.0",
+  "configuration_url": null,
+  "disabled_by": null,
+  "config_entry_id": "e_wled"
+ }
+]

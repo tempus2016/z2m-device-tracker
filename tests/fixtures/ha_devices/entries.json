@@ -1,0 +1,32 @@
+[
+ {
+  "entry_id": "e_esp1",
+  "domain": "esphome",
+  "title": "Sim Garage Relay",
+  "state": "loaded"
+ },
+ {
+  "entry_id": "e_esp2",
+  "domain": "esphome",
+  "title": "Sim Empty Node",
+  "state": "loaded"
+ },
+ {
+  "entry_id": "e_sh",
+  "domain": "shelly",
+  "title": "Sim Porch Light",
+  "state": "loaded"
+ },
+ {
+  "entry_id": "e_wled",
+  "domain": "wled",
+  "title": "Sim Desk Lamp",
+  "state": "loaded"
+ },
+ {
+  "entry_id": "e_old",
+  "domain": "tplink",
+  "title": "Sim Old Plug",
+  "state": "setup_retry"
+ }
+]

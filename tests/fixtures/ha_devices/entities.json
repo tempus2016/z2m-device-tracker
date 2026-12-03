@@ -1,0 +1,90 @@
+[
+ {
+  "entity_id": "sensor.sim_garage_relay_wifi_signal",
+  "device_id": "d1",
+  "disabled_by": null,
+  "original_name": null,
+  "translation_key": null,
+  "platform": "x"
+ },
+ {
+  "entity_id": "sensor.sim_garage_relay_uptime",
+  "device_id": "d1",
+  "disabled_by": null,
+  "original_name": null,
+  "translation_key": null,
+  "platform": "x"
+ },
+ {
+  "entity_id": "update.sim_garage_relay_firmware",
+  "device_id": "d1",
+  "disabled_by": null,
+  "original_name": null,
+  "translation_key": null,
+  "platform": "x"
+ },
+ {
+  "entity_id": "switch.sim_garage_relay",
+  "device_id": "d1",
+  "disabled_by": null,
+  "original_name": null,
+  "translation_key": null,
+  "platform": "x"
+ },
+ {
+  "entity_id": "sensor.sim_porch_light_battery",
+  "device_id": "d2",
+  "disabled_by": null,
+  "original_name": null,
+  "translation_key": null,
+  "platform": "x"
+ },
+ {
+  "entity_id": "sensor.sim_porch_light_rssi",
+  "device_id": "d2",
+  "disabled_by": null,
+  "original_name": null,
+  "translation_key": null,
+  "platform": "x"
+ },
+ {
+  "entity_id": "sensor.sim_porch_light_restart",
+  "device_id": "d2",
+  "disabled_by": null,
+  "original_name": null,
+  "translation_key": "last_restart",
+  "platform": "x"
+ },
+ {
+  "entity_id": "light.sim_desk_lamp",
+  "device_id": "d3",
+  "disabled_by": null,
+  "original_name": null,
+  "translation_key": null,
+  "platform": "x"
+ },
+ {
+  "entity_id": "sensor.sim_desk_lamp_hidden",
+  "device_id": "d3",
+  "disabled_by": "integration",
+  "original_name": null,
+  "translation_key": null,
+  "platform": "x"
+ },
+ {
+  "entity_id": "switch.sim_dead_plug",
+  "device_id": "d8",
+  "disabled_by": null,
+  "original_name": null,
+  "translation_key": null,
+  "platform": "x"
+ },
+ {
+  "entity_id": "sensor.sim_dead_plug_power",
+  "device_id": "d8",
+  "disabled_by": null,
+  "original_name": null,
+  "translation_key": null,
+  "platform": "x"
+ }
+]
