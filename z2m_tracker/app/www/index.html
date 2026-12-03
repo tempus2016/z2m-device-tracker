@@ -110,6 +110,30 @@
   .dt.ota tbody tr { cursor: default; }
   .dt.ota td.wrap { white-space: normal; min-width: 160px; }
   .dt.ota .bar { width: 120px; margin-top: 4px; }
+  .dt.ota { min-width: 760px; }
+  .dt.ota .ota-ver { display: none; }
+  .ota-hist .when { white-space: nowrap; }
+  /* Phones: seven columns don't fit, and a sideways scroll hides Status and the buttons. Each update
+     becomes a block: name, model and versions on the left, power on the right, status and button below. */
+  @media (max-width: 600px) {
+    .dt.ota { min-width: 0; display: block; }
+    .dt.ota thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .dt.ota tbody { display: block; }
+    .dt.ota tr { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--divider); }
+    .dt.ota td { display: block; padding: 0; border: 0; height: auto; min-width: 0; }
+    .dt.ota td.ic-cell { grid-row: 1; align-self: start; }
+    .dt.ota td.dev { grid-column: 2; }
+    .dt.ota td.c-ver { display: none; }
+    .dt.ota .ota-ver { display: block; white-space: normal; overflow-wrap: anywhere; }
+    .dt.ota td.c-pow { grid-column: 3; grid-row: 1; align-self: start; padding-top: 2px; }
+    .dt.ota td.c-st { grid-column: 2; white-space: normal; }
+    .dt.ota td.c-st:empty, .dt.ota td.c-act:empty { display: none; }
+    .dt.ota td.c-act { grid-column: 3; text-align: end; }
+    .ota-hist .row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; }
+    .ota-hist .row > .text { grid-column: 2; min-width: 0; }
+    .ota-hist .row > .when { grid-column: 2; font-size: 14px; }
+    .ota-hist .row > .btn { grid-column: 3; grid-row: 1 / span 2; }
+  }
   .ota-time { display: flex; gap: 8px; align-items: center; }
   .ota-time .field { width: 132px; }
   .dt.ota td.nw { white-space: nowrap; }
@@ -5820,12 +5844,12 @@
     const rows = list.map((d) => {
       const u = d.update || {}, [st, act] = otaStatus(d);
       return `<tr><td class="ic-cell">${stateIc(d)}</td>
-        <td class="dev"><button type="button" class="row-open open-btn" data-open="${esc(d.ieee)}"><span class="name">${esc(nameOf(d) || d.ieee)}</span><span class="name-2">${esc(deviceLine(d) || d.ieee)}</span></button></td>
-        <td class="nw"><span class="mono">${esc(otaVer(u.installed_version))}</span>${d.software_build_id ? `<div class="name-2">${th("ota.build", { build: esc(d.software_build_id) })}</div>` : ""}</td>
-        <td class="mono nw">${esc(otaVer(u.latest_version))}</td>
-        <td class="nw">${power(d)}</td>
-        <td class="wrap">${st}</td>
-        <td class="num nw">${act}</td></tr>`;
+        <td class="dev"><button type="button" class="row-open open-btn" data-open="${esc(d.ieee)}"><span class="name">${esc(nameOf(d) || d.ieee)}</span><span class="name-2">${esc(deviceLine(d) || d.ieee)}</span><span class="name-2 mono ota-ver">${esc(otaVer(u.installed_version))} → ${esc(otaVer(u.latest_version))}</span></button></td>
+        <td class="nw c-ver"><span class="mono">${esc(otaVer(u.installed_version))}</span>${d.software_build_id ? `<div class="name-2">${th("ota.build", { build: esc(d.software_build_id) })}</div>` : ""}</td>
+        <td class="mono nw c-ver">${esc(otaVer(u.latest_version))}</td>
+        <td class="nw c-pow">${power(d)}</td>
+        <td class="wrap c-st">${st}</td>
+        <td class="num nw c-act">${act}</td></tr>`;
     }).join("");
     const hist = (O.history || []).slice(0, 20).map((h) => {
       const d = state.byIeee.get(h.ieee), ok = h.result === "ok";
@@ -5834,7 +5858,7 @@
       const dur = h.duration ? ` · ${span(h.duration)}` : "";
       return `<div class="row" style="min-height:52px"><span style="color:${ok ? "var(--success)" : "var(--error)"}">${ic(ok ? "check" : "alert-circle")}</span>
         <button type="button" class="text row-open open-btn" data-open="${esc(h.ieee)}"><span class="ln">${esc((d && nameOf(d)) || h.name || h.ieee)} <span class="mono muted">${esc(from)} → ${esc(to)}</span></span>${ok ? "" : `<span class="ln muted" style="font-size:14px">${th("ota.failed_error", { error: esc(h.error ? otaReason(h.error) : t("ota.unknown_error")) })}</span>`}</button>
-        <span class="muted" style="white-space:nowrap">${esc(fmtDate(h.start))}${ok ? esc(dur) : ""}</span>${retry}</div>`;
+        <span class="muted when">${esc(fmtDate(h.start))}${ok ? esc(dur) : ""}</span>${retry}</div>`;
     }).join("");
     const [wFrom, wTo] = (O.window_valid && O.window ? O.window : "02:00-05:00").split("-");
     $("#view").innerHTML = `${subNav("upkeep")}
@@ -5842,12 +5866,12 @@
         <div class="ota-head"><div class="text"><div class="t1">${avail ? th("ota.available_n", { n: avail }) : th("ota.all_up_to_date")}</div><div class="t2">${checked} · ${sched}</div></div>
           <button class="btn outlined ${chk.running ? "busy" : ""}" data-act="ota-check-all" ${chk.running ? "disabled" : ""}>${ic("refresh", "s18")}${th(chk.running ? "ota.checking_short" : "ota.check_now")}</button>
           <button class="btn filled" data-act="ota-update-all" ${ready ? "" : "disabled"}>${ic("download", "s18")}${th("ota.update_all")}</button></div>
-        ${list.length ? `<div class="table-wrap"><table class="dt ota" style="min-width:760px"><thead><tr><th class="ic-cell"><span class="sr">${th("devices.col.type")}</span></th><th>${th("ota.col.device")}</th><th>${th("ota.col.installed")}</th><th>${th("ota.col.available")}</th><th>${th("ota.col.power")}</th><th>${th("ota.col.status")}</th><th><span class="sr">${th("ota.col.actions")}</span></th></tr></thead><tbody>${rows}</tbody></table></div>`
+        ${list.length ? `<div class="table-wrap"><table class="dt ota"><thead><tr><th class="ic-cell"><span class="sr">${th("devices.col.type")}</span></th><th>${th("ota.col.device")}</th><th>${th("ota.col.installed")}</th><th>${th("ota.col.available")}</th><th>${th("ota.col.power")}</th><th>${th("ota.col.status")}</th><th><span class="sr">${th("ota.col.actions")}</span></th></tr></thead><tbody>${rows}</tbody></table></div>`
           : emptyState("check", th("ota.nothing"), th("ota.nothing_text"))}
       </div>
       ${firmwareNotesCard()}
       <h2 class="section-title">${th("ota.recent")} <span>${(O.history || []).length}</span></h2>
-      <div class="card">${hist || `<div class="card-content muted" style="padding-top:16px">${th("ota.no_history")}</div>`}</div>
+      <div class="card ota-hist">${hist || `<div class="card-content muted" style="padding-top:16px">${th("ota.no_history")}</div>`}</div>
       <h2 class="section-title">${th("settings.schedule")}</h2>
       <div class="card">
         <div class="set-row ota-row"><div class="text"><div class="t1">${th("ota.overnight")}</div><div class="t2">${th("ota.overnight_desc")}</div></div>
