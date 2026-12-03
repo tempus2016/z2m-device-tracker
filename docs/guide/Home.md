@@ -4,7 +4,7 @@ History, health checks and alerts for every device on your Zigbee2MQTT networks,
 
 Ever had a device show up as `0x30eb5affff5cf5ca` and had no idea what it used to be? The tracker records every name, model, area and change, and keeps the record after the device is gone. It also watches each device's signal, battery and readings, learns how often each one normally reports, and tells you when something needs attention.
 
-> **New in 2.7:** forget all your removed devices in one go, from the **Removed or not listened to** chip on **Devices**. Since 2.4 the app can also read [ZHA and Matter](ZHA-and-Matter.md) (beta) next to Zigbee2MQTT.
+> **New in 2.7:** forget all your removed devices in one go, from the **Removed or not listened to** filter on **Devices**. Since 2.4 the app can also read [ZHA and Matter](ZHA-and-Matter.md) (beta) next to Zigbee2MQTT.
 
 It comes in two parts, both in the [same repository](https://github.com/tempus2016/z2m-device-tracker):
 

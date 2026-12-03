@@ -97,7 +97,7 @@ With the integration, the actions `z2m_tracker.pause_alerts` and `z2m_tracker.re
 Turn on **Critical device** in the **About** card on a device's page for devices that must never fail quietly: smoke and leak sensors, the freezer plug, the heating. A critical device:
 
 - gets an Offline alert after `critical_offline_minutes` (default 5) instead of `offline_alert_minutes`. Set it in **Settings → Thresholds → Critical device offline for**;
-- shows a red **Critical** tag on its page, in the device list and on Health, and has its own **Critical** filter in the device list;
+- shows a **Critical** tag on its page, in the device list and on Health, and has its own **Critical** filter in the device list;
 - sends its alerts with the title starting **Critical:**, and with `critical: true` in the [`z2m_tracker_alert` event](#the-z2m_tracker_alert-event);
 - alerts straight away during [quiet hours](#quiet-hours);
 - leads a [power loss](#router-outages-and-power-cuts) alert for its room.

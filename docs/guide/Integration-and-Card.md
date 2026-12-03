@@ -106,6 +106,8 @@ The event type says what happened: `joined`, `left`, `offline`, `online`, `renam
 
 Nothing fires for events from before Home Assistant started. If many events arrive at once, the newest 20 fire.
 
+For the common cases there are [blueprints](Blueprints.md) that need no YAML.
+
 ### Example: tell me when a critical device goes offline
 
 ```yaml

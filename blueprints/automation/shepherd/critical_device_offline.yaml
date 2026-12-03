@@ -1,0 +1,147 @@
+blueprint:
+  name: "Shepherd: critical device offline"
+  description: >-
+    Tells you when a device you marked as critical in Shepherd goes offline and is still offline
+    after a wait. It can hold the alert until quiet hours end, and tell you again when the device
+    comes back. Needs the Shepherd integration with its Activity event entity.
+  domain: automation
+  author: tempus2016
+  source_url: https://github.com/tempus2016/z2m-device-tracker/blob/main/blueprints/automation/shepherd/critical_device_offline.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    activity:
+      name: Activity entity
+      description: Shepherd's Activity event entity. Leave it as it is unless you renamed the entity.
+      default: event.z2m_device_tracker_activity
+      selector:
+        entity:
+          filter:
+            - domain: event
+              integration: z2m_tracker
+    only_critical:
+      name: Only devices marked critical
+      description: Turn this off to be told about every device that goes offline.
+      default: true
+      selector:
+        boolean:
+    wait:
+      name: Wait before alerting
+      description: The device must still be offline after this long, so a short drop-out stays quiet.
+      default:
+        minutes: 5
+      selector:
+        duration:
+    notify:
+      name: What to do
+      description: >-
+        The actions that send the alert. They can use {{ title }}, {{ message }}, {{ device }},
+        {{ area }} and {{ network }}. As it comes, a notification shows in Home Assistant; swap it
+        for your phone's notify action to get it there.
+      default:
+        - action: persistent_notification.create
+          data:
+            title: "{{ title }}"
+            message: "{{ message }}"
+      selector:
+        action:
+    notify_back:
+      name: Tell me when it comes back
+      description: Runs the same actions once more when the device is online again, within a day.
+      default: true
+      selector:
+        boolean:
+    quiet:
+      name: Quiet hours
+      icon: mdi:sleep
+      collapsed: true
+      input:
+        quiet_hours:
+          name: Hold alerts during quiet hours
+          description: An alert due in quiet hours waits until they end, and is dropped if the device is back by then.
+          default: false
+          selector:
+            boolean:
+        quiet_start:
+          name: Quiet hours start
+          default: "23:00:00"
+          selector:
+            time:
+        quiet_end:
+          name: Quiet hours end
+          default: "07:00:00"
+          selector:
+            time:
+
+mode: parallel
+max: 20
+max_exceeded: silent
+
+variables:
+  activity: !input activity
+  only_critical: !input only_critical
+  quiet_hours: !input quiet_hours
+  notify_back: !input notify_back
+
+triggers:
+  - trigger: state
+    entity_id: !input activity
+
+conditions:
+  - condition: state
+    entity_id: !input activity
+    attribute: event_type
+    state: offline
+  # A fresh event for a wanted device: not the entity's last event coming back after a restart.
+  - condition: template
+    value_template: >-
+      {{ (trigger.to_state.attributes.critical or not only_critical)
+         and trigger.to_state.attributes.time is not none
+         and now() - as_datetime(trigger.to_state.attributes.time) < timedelta(minutes=10) }}
+
+actions:
+  - variables:
+      device: "{{ trigger.to_state.attributes.device }}"
+      ieee: "{{ trigger.to_state.attributes.ieee }}"
+      area: "{{ trigger.to_state.attributes.area or '' }}"
+      network: "{{ trigger.to_state.attributes.network or '' }}"
+      went: "{{ as_timestamp(trigger.to_state.attributes.time) | timestamp_custom('%H:%M') }}"
+  - delay: !input wait
+  - action: z2m_tracker.get_devices
+    data:
+      state: offline
+    response_variable: offline
+  - condition: template
+    value_template: "{{ ieee in offline.devices | map(attribute='ieee') | list }}"
+  - if:
+      - condition: template
+        value_template: "{{ quiet_hours }}"
+      - condition: time
+        after: !input quiet_start
+        before: !input quiet_end
+    then:
+      - wait_for_trigger:
+          - trigger: time
+            at: !input quiet_end
+      - action: z2m_tracker.get_devices
+        data:
+          state: offline
+        response_variable: offline
+  - condition: template
+    value_template: "{{ ieee in offline.devices | map(attribute='ieee') | list }}"
+  - variables:
+      title: "{{ 'Critical device offline' if trigger.to_state.attributes.critical else 'Device offline' }}"
+      message: "{{ device }}{{ ' (' ~ area ~ ')' if area }} went offline at {{ went }} and is still offline."
+  - sequence: !input notify
+  - condition: template
+    value_template: "{{ notify_back }}"
+  - wait_for_trigger:
+      - trigger: template
+        value_template: "{{ is_state_attr(activity, 'event_type', 'online') and is_state_attr(activity, 'ieee', ieee) }}"
+    timeout:
+      hours: 24
+    continue_on_timeout: false
+  - variables:
+      title: Device back online
+      message: "{{ device }}{{ ' (' ~ area ~ ')' if area }} is back online. It went offline at {{ went }}."
+  - sequence: !input notify

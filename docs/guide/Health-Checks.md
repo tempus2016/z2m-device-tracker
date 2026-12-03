@@ -6,7 +6,7 @@ The app runs its checks every minute. Everything it finds is listed on the **Hea
 
 ![The Health tab: Needs attention and Worth a look lists, each with its fix](../images/health-issues.png)
 
-The card at the top says how many problems need attention, how many are new since you last looked, and how many other devices are fine. The count matches the Health tab's badge. It also shows each network's mesh score.
+The card at the top says how many problems need attention, how many are new since you last looked, and how many other devices are fine. The count matches the Health tab's badge. It also shows each network's score as a small ring with the change since last week. Press a ring for the four parts of the score and its 30-day trend.
 
 Below it, warnings are grouped:
 
@@ -290,7 +290,7 @@ The week since a Zigbee2MQTT or coordinator firmware upgrade looks clearly worse
 
 The ⋮ menu on a problem has two ways to stop flagging it for that device:
 
-- **Snooze 7 days** hides it for a week. It comes back if it's still wrong.
+- **Snooze 7 days** hides it for a week. It comes back if it's still wrong. The message that confirms it has an **Undo** button for a few seconds, and so does **Ignore**.
 - **Ignore** asks for how long: 1 day, 7 days, 30 days or forever.
 
 Other devices and other checks aren't affected. **Settings → Ignored alerts** lists everything you've ignored, with a button to stop ignoring each one. A device's **Readings and reporting** card lists its own ignored checks, each with **Stop ignoring**.

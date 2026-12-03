@@ -237,18 +237,11 @@
   "health.routing_scan": "Útvonal-felmérés",
   "health.alert_settings": "Riasztási beállítások",
   "health.needs_attention": "Figyelmet igényel",
-  "mesh.title": "Hálózati pontszám: {score}",
-  "mesh.title_same": "Hálózati pontszám: {score}, ugyanannyi, mint múlt héten",
-  "mesh.title_up": "Hálózati pontszám: {score}, a héten {n} ponttal javult",
-  "mesh.title_down": "Hálózati pontszám: {score}, a héten {n} ponttal romlott",
-  "mesh.aria": "Hálózati pontszám: {score} a 100-ból",
   "mesh.online": "{online} / {n} online",
   "mesh.problems": {
     "one": "{n} probléma",
     "other": "{n} probléma"
   },
-  "mesh.details": "Részletek",
-  "mesh.hide": "Elrejtés",
   "mesh.of": "{a} / {b}",
   "mesh.no_data": "Még nincs adat",
   "mesh.no_scan": "Útvonal-felmérés szükséges",
