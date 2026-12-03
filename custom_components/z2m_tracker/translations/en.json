@@ -179,6 +179,148 @@
           "description": "The text to add. It goes on a new line after the existing note."
         }
       }
+    },
+    "get_issues": {
+      "name": "Get issues",
+      "description": "Answer with the devices that need attention: device, area, network, issue and detail. Use the answer in a script, a template or with Assist.",
+      "fields": {
+        "severity": {
+          "name": "Severity",
+          "description": "Warnings need attention. Info items are worth a look."
+        }
+      }
+    },
+    "get_devices": {
+      "name": "Get devices",
+      "description": "Answer with the tracked devices: name, area, network, model, whether each is online, its last-seen time and battery level.",
+      "fields": {
+        "state": {
+          "name": "Which devices",
+          "description": "All devices on a network, only the online or offline ones, or the removed ones."
+        },
+        "area": {
+          "name": "Area",
+          "description": "Only devices in this area."
+        },
+        "network": {
+          "name": "Network",
+          "description": "Only devices on this network, by its name in the app (such as Main) or its base topic."
+        }
+      }
+    },
+    "get_batteries_due": {
+      "name": "Get batteries due",
+      "description": "Answer with the devices that need a battery soon, how many of each battery type that takes, the spares in stock and what is left to buy.",
+      "fields": {
+        "days": {
+          "name": "Within",
+          "description": "Count a device when its battery is due within this many days. A battery that is already low always counts."
+        }
+      }
+    },
+    "store_device": {
+      "name": "Store device",
+      "description": "Mark a device, or every device in a storage group, as stored. A stored device gets no health checks and its time offline doesn't count against it.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The device. Pick it by name."
+        },
+        "ieee": {
+          "name": "IEEE address",
+          "description": "Use instead of a device, for example 0x00158d0001a2b3c4."
+        },
+        "group": {
+          "name": "Storage group",
+          "description": "Use instead of a device: the name of a storage group from Settings → Stored devices in the app, such as Christmas lights."
+        }
+      }
+    },
+    "resume_device": {
+      "name": "Resume device",
+      "description": "Start monitoring a stored device, or every device in a storage group, again.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The device. Pick it by name."
+        },
+        "ieee": {
+          "name": "IEEE address",
+          "description": "Use instead of a device, for example 0x00158d0001a2b3c4."
+        },
+        "group": {
+          "name": "Storage group",
+          "description": "Use instead of a device: the name of a storage group from Settings → Stored devices in the app, such as Christmas lights."
+        }
+      }
+    },
+    "set_critical": {
+      "name": "Set critical",
+      "description": "Mark a device as critical, or clear the mark. A critical device is reported offline sooner and its alerts are high priority.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The device. Pick it by name."
+        },
+        "ieee": {
+          "name": "IEEE address",
+          "description": "Use instead of a device, for example 0x00158d0001a2b3c4."
+        },
+        "critical": {
+          "name": "Critical",
+          "description": "On marks the device critical. Off clears the mark."
+        }
+      }
+    },
+    "forget_device": {
+      "name": "Forget device",
+      "description": "Delete the history of a device that has been removed from its network. This can't be undone. A device still on a network is refused.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The device. Pick it by name."
+        },
+        "ieee": {
+          "name": "IEEE address",
+          "description": "A removed device has usually left Home Assistant too, so give its address here, for example 0x00158d0001a2b3c4."
+        }
+      }
+    },
+    "adjust_battery_stock": {
+      "name": "Adjust battery stock",
+      "description": "Set how many spare batteries of a type you have, or add to or take from the count. Answers with the new count.",
+      "fields": {
+        "battery_type": {
+          "name": "Battery type",
+          "description": "The type as the app shows it, for example CR2032."
+        },
+        "count": {
+          "name": "Set count to",
+          "description": "The new number of spares. Use this or Change, not both."
+        },
+        "change": {
+          "name": "Change by",
+          "description": "Add this many spares, or take some away with a negative number. The count never goes below zero."
+        }
+      }
+    },
+    "get_device_report": {
+      "name": "Get device report",
+      "description": "Answer with one device's facts, signal and battery figures, outages, open issues and latest events. For a bug report, or a close look at one device. Never includes its note or asset details.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The device. Pick it by name."
+        },
+        "ieee": {
+          "name": "IEEE address",
+          "description": "Use instead of a device, for example 0x00158d0001a2b3c4."
+        },
+        "redact": {
+          "name": "Hide personal details",
+          "description": "Hides the name, addresses, area, network and the free text of issues and events, so the report can be posted in public. Turn off for your own use."
+        }
+      }
     }
   },
   "issues": {
@@ -240,6 +382,14 @@
     "coordinator_backup": {
       "title": "Coordinator backup problem: {name}",
       "description": "{detail}\n\nThis repair closes itself when Zigbee2MQTT writes a good coordinator backup.\n\n[Open Shepherd]({panel})"
+    },
+    "version_app_newer": {
+      "title": "Shepherd: update the integration",
+      "description": "The Shepherd app is on {app} and the integration on {integration}. Cards, sensors and actions can miss new features or stop working until both are on the same release.\n\nUpdate Shepherd in HACS, then restart Home Assistant."
+    },
+    "version_integration_newer": {
+      "title": "Shepherd: update the app",
+      "description": "The Shepherd integration is on {integration} and the app on {app}. Cards, sensors and actions can miss new features or stop working until both are on the same release.\n\nUpdate the Shepherd app under Settings > Apps. With plain Docker, pull the new image and start the container again."
     }
   },
   "entity": {
@@ -249,6 +399,70 @@
       },
       "network": {
         "name": "{network} network"
+      }
+    },
+    "calendar": {
+      "batteries": {
+        "name": "Zigbee batteries"
+      },
+      "maintenance": {
+        "name": "Zigbee maintenance"
+      }
+    },
+    "event": {
+      "activity": {
+        "name": "Activity",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "added": "Added",
+              "joined": "Joined",
+              "rejoined": "Rejoined",
+              "re_paired": "Paired again",
+              "left": "Left the network",
+              "removed": "Removed",
+              "offline": "Went offline",
+              "online": "Came back online",
+              "renamed": "Renamed",
+              "moved": "Moved",
+              "replaced": "Replaced",
+              "replaced_by": "Replaced by another device",
+              "linked": "Linked",
+              "rebooted": "Rebooted",
+              "stored": "Stored",
+              "unstored": "Unstored",
+              "battery_replaced": "Battery replaced",
+              "battery_change_suggested": "Battery change suggested",
+              "update_available": "Update available",
+              "firmware_update_started": "Firmware update started",
+              "firmware_updated": "Firmware updated",
+              "firmware_update_failed": "Firmware update failed",
+              "coordinator_firmware_updated": "Coordinator firmware updated",
+              "reconfigured": "Reconfigured",
+              "reconfigure_failed": "Reconfigure failed",
+              "model_changed": "Model changed",
+              "payload_changed": "Payload changed",
+              "binding_added": "Binding added",
+              "binding_removed": "Binding removed",
+              "binding_restored": "Binding restored",
+              "binding_restore_failed": "Binding restore failed",
+              "binding_restore_requested": "Binding restore requested",
+              "binding_change_accepted": "Binding change accepted",
+              "unbound": "Unbound",
+              "reporting_changed": "Reporting changed",
+              "reporting_change_failed": "Reporting change failed",
+              "maintenance_done": "Maintenance done",
+              "network_online": "Network online",
+              "network_offline": "Network offline",
+              "zigbee2mqtt_restarted": "Zigbee2MQTT restarted",
+              "zigbee2mqtt_updated": "Zigbee2MQTT updated",
+              "routing_scanned": "Routing scanned",
+              "settings_changed": "Settings changed",
+              "device_list_held": "Device list held",
+              "other": "Other"
+            }
+          }
+        }
       }
     },
     "sensor": {
@@ -275,14 +489,6 @@
       },
       "battery_stock": {
         "name": "Battery stock {type}"
-      }
-    },
-    "calendar": {
-      "batteries": {
-        "name": "Zigbee batteries"
-      },
-      "maintenance": {
-        "name": "Zigbee maintenance"
       }
     },
     "todo": {
@@ -331,6 +537,21 @@
         "payload_changed": "Sends different data",
         "community_avoid": "Rated poorly by others"
       }
+    },
+    "severity": {
+      "options": {
+        "warning": "Warnings",
+        "info": "Info",
+        "all": "Both"
+      }
+    },
+    "device_state": {
+      "options": {
+        "all": "All on a network",
+        "online": "Online",
+        "offline": "Offline",
+        "removed": "Removed"
+      }
     }
   },
   "exceptions": {
@@ -369,6 +590,29 @@
     },
     "note_too_long": {
       "message": "The note would be longer than {limit} characters. Shorten it in the app first."
+    },
+    "unknown_group": {
+      "message": "There is no storage group called {group}. Known groups: {known}."
+    },
+    "device_or_group": {
+      "message": "Choose either a device or a storage group."
+    },
+    "not_removed": {
+      "message": "{name} is still on a network. Only a removed device can be forgotten from an action; forget it in the app instead."
+    },
+    "count_or_change": {
+      "message": "Give either a count to set or a change to make."
+    }
+  },
+  "system_health": {
+    "info": {
+      "app_reachable": "App reachable",
+      "app_version": "App version",
+      "integration_version": "Integration version",
+      "live_updates": "Live updates from the app",
+      "seconds_since_update": "Seconds since the last update",
+      "devices": "Devices tracked",
+      "networks": "Networks"
     }
   }
 }

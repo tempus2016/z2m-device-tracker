@@ -1,0 +1,92 @@
+blueprint:
+  name: "Shepherd: batteries to a shopping list"
+  description: >-
+    Once a day, adds the batteries your devices will need soon to a to-do list of your choice,
+    one item for each battery type, such as "CR2032 × 2". Spares you recorded in Shepherd are
+    taken off first. An item already on the list is updated, not added twice.
+  domain: automation
+  author: tempus2016
+  source_url: https://github.com/tempus2016/z2m-device-tracker/blob/main/blueprints/automation/shepherd/battery_shopping_list.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    todo_list:
+      name: To-do list
+      description: The list to add to, such as your shopping list.
+      selector:
+        entity:
+          filter:
+            - domain: todo
+    days:
+      name: Look ahead
+      description: Include devices expected to need a battery within this many days.
+      default: 30
+      selector:
+        number:
+          min: 1
+          max: 365
+          mode: box
+          unit_of_measurement: days
+    at:
+      name: Time of day
+      default: "09:00:00"
+      selector:
+        time:
+
+mode: single
+
+variables:
+  todo_list: !input todo_list
+
+triggers:
+  - trigger: time
+    at: !input at
+
+actions:
+  - action: z2m_tracker.get_batteries_due
+    data:
+      days: !input days
+    response_variable: due
+  - action: todo.get_items
+    target:
+      entity_id: !input todo_list
+    data:
+      status: needs_action
+    response_variable: listed
+  - variables:
+      open_items: "{{ listed[todo_list]['items'] | map(attribute='summary') | list }}"
+  - repeat:
+      # A device with no battery type set has nothing to put on a shopping list.
+      for_each: "{{ due.to_buy | dictsort | rejectattr('0', 'eq', 'Unknown type') | list }}"
+      sequence:
+        - variables:
+            battery: "{{ repeat.item[0] }}"
+            count: "{{ repeat.item[1] | int(0) }}"
+            summary: "{{ repeat.item[0] }} × {{ repeat.item[1] }}"
+            # The item this automation added before, whatever its count was.
+            existing: >-
+              {% set found = namespace(item='') %}
+              {% for item in open_items if (item | string).startswith(repeat.item[0] ~ ' × ') %}
+                {% set found.item = item %}
+              {% endfor %}
+              {{ found.item }}
+        - choose:
+            - conditions:
+                - condition: template
+                  value_template: "{{ count > 0 and existing == '' }}"
+              sequence:
+                - action: todo.add_item
+                  target:
+                    entity_id: !input todo_list
+                  data:
+                    item: "{{ summary }}"
+            - conditions:
+                - condition: template
+                  value_template: "{{ count > 0 and existing != summary }}"
+              sequence:
+                - action: todo.update_item
+                  target:
+                    entity_id: !input todo_list
+                  data:
+                    item: "{{ existing }}"
+                    rename: "{{ summary }}"

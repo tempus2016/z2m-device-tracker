@@ -90,6 +90,41 @@ actions:
 
 Check the sensor's real entity ID under the service device.
 
+## Activity event
+
+`event.z2m_device_tracker_activity` fires each time the app records something: a device joined, left, went offline, came back, was renamed, had its battery replaced, got a firmware update, and so on. It shows in the logbook, and gives automations one trigger for all of it.
+
+The event type says what happened: `joined`, `left`, `offline`, `online`, `renamed`, `battery_replaced`, `update_available`, `firmware_updated`, `stored`, `unstored`, `network_offline`, `network_online` and more. The entity lists them all. A kind this version doesn't know arrives as `other`.
+
+| Attribute | What it holds |
+| --- | --- |
+| `event_type` | What happened |
+| `device`, `ieee` | The device's name and address |
+| `area`, `network` | Its area in Home Assistant and its network's name in the app |
+| `critical` | Whether the device is marked critical |
+| `detail`, `time` | The app's detail text and when it happened |
+
+Nothing fires for events from before Home Assistant started. If many events arrive at once, the newest 20 fire.
+
+For the common cases there are [blueprints](Blueprints.md) that need no YAML.
+
+### Example: tell me when a critical device goes offline
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: event.z2m_device_tracker_activity
+conditions:
+  - condition: template
+    value_template: >
+      {{ trigger.to_state.attributes.event_type == 'offline'
+         and trigger.to_state.attributes.critical }}
+actions:
+  - action: notify.notify
+    data:
+      message: "{{ trigger.to_state.attributes.device }} went offline"
+```
+
 ## Battery to-do list
 
 **Zigbee batteries** (`todo.z2m_tracker_batteries`) is the app's [shopping list](Batteries.md) as a Home Assistant to-do list. Open it from **To-do lists** in the sidebar.
@@ -153,10 +188,55 @@ The integration adds these actions for automations and scripts. Pick the device 
 | `z2m_tracker.pause_alerts` | [Pauses alerts](Alerts-and-Notifications.md), the same as **⋮ → Pause alerts** in the app. Health still lists problems; those still there when the pause ends are sent once. | `minutes` (1–43200; leave empty to pause until you resume) |
 | `z2m_tracker.resume_alerts` | Ends a pause now. Problems found during the pause that are still there are sent. | none |
 | `z2m_tracker.import_history` | Scans Zigbee2MQTT's files and Home Assistant's registries again for older devices and names. The same as **Settings → Import history** in the app. See [Backup and data](Backup-and-Data.md). Returns `devices_found`, `new_devices` and `new_events`. | none |
+| `z2m_tracker.store_device` | Marks a device, or every device in a [storage group](Devices-and-History.md), as stored: no health checks, and time offline doesn't count against it. | `device_id` or `group` (the group's name) |
+| `z2m_tracker.resume_device` | Starts monitoring a stored device or storage group again. | `device_id` or `group` |
+| `z2m_tracker.set_critical` | Marks a device as critical, or clears the mark. | `device_id`; `critical` (default on) |
+| `z2m_tracker.forget_device` | Deletes the history of a device that has been removed from its network. It can't be undone, and a device still on a network is refused. | `ieee` (or `device_id` while Home Assistant still has the device) |
+| `z2m_tracker.adjust_battery_stock` | Sets how many spare batteries of a type you have, or adds to or takes from the count. Returns the new count. | `battery_type`; `count` or `change` |
+| `z2m_tracker.get_issues` | Answers with the devices that need attention: `device`, `area`, `network`, `issue`, `check`, `detail`, `severity`, `critical`. | `severity`: `warning` (default), `info` or `all` |
+| `z2m_tracker.get_devices` | Answers with the tracked devices: name, area, network, vendor and model, `availability` and since when, `last_seen`, `battery` and how many issues each has. | `state`: `all` (default), `online`, `offline` or `removed`; `area`; `network` (its name in the app, such as `Main`, or its base topic) |
+| `z2m_tracker.get_batteries_due` | Answers with the devices that need a battery soon, how many of each type that takes (`needed`), the spares you have (`stock`) and what is left to buy (`to_buy`). | `days` (default 30) |
+| `z2m_tracker.get_device_report` | Answers with everything Shepherd holds on one device: model and firmware, signal and battery figures, route, outages, open issues and its latest events. For a bug report or a closer look. The note and asset details are never included. | `device_id` or `ieee`; `redact` (default on) hides the name, addresses, area, network and the free text of issues and events |
 
 Wrong input, such as a device the tracker doesn't know, stops the action with a message that says what was wrong. The actions are ready as soon as the integration starts, even while the app is slow to answer.
 
 From 1.4.0 these actions, and ticking items on the battery to-do list, are for administrators. Automations and scripts can still call them. A user who isn't an administrator gets **Unauthorized**, and the cards show them the devices without notes or asset details.
+
+### Example: a morning message listing what is offline
+
+The three `get_` actions return data, so call them with `response_variable`. They also let an Assist conversation agent that can run scripts answer "which Zigbee devices are offline?".
+
+```yaml
+triggers:
+  - trigger: time
+    at: "07:30:00"
+actions:
+  - action: z2m_tracker.get_devices
+    data:
+      state: offline
+    response_variable: offline
+  - condition: template
+    value_template: "{{ offline.count > 0 }}"
+  - action: notify.notify
+    data:
+      title: "{{ offline.count }} Zigbee devices offline"
+      message: "{{ offline.devices | map(attribute='device') | join(', ') }}"
+```
+
+### Example: bring the Christmas lights back on 1 December
+
+```yaml
+triggers:
+  - trigger: time
+    at: "08:00:00"
+conditions:
+  - condition: template
+    value_template: "{{ now().month == 12 and now().day == 1 }}"
+actions:
+  - action: z2m_tracker.resume_device
+    data:
+      group: Christmas lights
+```
 
 ### Example: record a battery change by scanning a tag
 
@@ -224,9 +304,17 @@ The 4-hour limit means alerts come back even if you forget to turn the helper of
 
 The integration loads the cards for you; there's no dashboard resource to add. Add them from the card picker or in YAML. Each one has a visual editor. Tapping a device opens it in the Zigbee Tracker sidebar.
 
-All four take an optional `panel` option, the page they link to. With the App store, leave it out: the cards find the sidebar page themselves. With the app in Docker, set it to the path of your **Webpage** dashboard, for example `panel: /z2m-tracker`. Only a path inside Home Assistant works, not a full web address.
+All five take an optional `panel` option, the page they link to. With the App store, leave it out: the cards find the sidebar page themselves. With the app in Docker, set it to the path of your **Webpage** dashboard, for example `panel: /z2m-tracker`. Only a path inside Home Assistant works, not a full web address.
 
 The cards update on their own when anything changes, and after you change the integration's options.
+
+The battery, health and network cards can be limited to one room or one floor, for a dashboard per room. Pick a **Floor** or an **Area** in the card's editor, or set `floor` or `area` in YAML to the floor's or area's ID (an area also works by its name). With an area set, the floor is ignored. On the network card the filter changes the counts at the top; the channel, backup and scan lines stay those of the whole network.
+
+```yaml
+type: custom:z2m-tracker-battery-card
+title: Upstairs batteries
+floor: first_floor
+```
 
 The cards follow your Home Assistant profile language, in the same languages as the sidebar (see [Configuration](Configuration.md)). They fill in issue text the same way the sidebar does. Where a language file lacks a piece, that piece shows in English. They read the app's translation files through the integration, so they need app 1.2.0 or newer as well. With an older app they stay in English.
 
@@ -306,6 +394,25 @@ show_weak_spots: true
 | `title` | `Zigbee network` | The card's heading. |
 | `show_weak_spots` | `true` | List each [single point of failure](Health-Checks.md) under the counts. |
 
+### Device card
+
+Picker name: **Zigbee Tracker device**. One device, for a room dashboard: whether it is online, its battery with the days it has left, signal and when it was last heard from, its open issues, a chart of the battery (or of the signal, for a mains device) and its latest events. **Battery replaced** records a battery change after a second tap to confirm; it shows for administrators on battery devices. **Open in Shepherd** opens the device in the sidebar.
+
+```yaml
+type: custom:z2m-tracker-device-card
+device: "0x00158d0001a2b3c4"
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `device` | none | The device: its IEEE address, or its name. The editor lists the tracked devices to pick from. |
+| `name` | the device's name | A different heading for the card. |
+| `show_chart` | `true` | Show the battery or signal chart. |
+| `show_events` | `true` | Show the device's three latest events. |
+| `show_actions` | `true` | Show the buttons. |
+
+Signal and last seen refresh once a minute; everything else on the card follows changes at once.
+
 ## Repairs
 
 The integration copies the app's warnings, and every check you've set to **Show and notify**, into **Settings → Repairs**, next to the rest of your system's issues. Each one is titled `Zigbee: <device> - <problem>` and links to the Zigbee Tracker. It clears itself when the problem is fixed.
@@ -333,6 +440,14 @@ After a battery change or a binding restore, the problem stays out of Repairs fo
 A critical device's offline issue offers only the two mute fixes.
 
 Network-wide problems, such as **Zigbee2MQTT offline** or **Coordinator backup problem**, have no Fix button. They close themselves when the problem is fixed.
+
+### When the app and the integration are on different versions
+
+The app updates from the app store and the integration from HACS, so one can get ahead of the other. When they are a feature release apart (2.8 and 2.7, say), a repair tells you which one to update. A bug-fix release apart (2.7.0 and 2.7.1) raises nothing. The repair clears by itself once both match.
+
+## System information
+
+**Settings → System → Repairs → ⋮ → System information** has a Shepherd block: whether the app can be reached, the app's and the integration's versions, whether live updates are running, how long ago the last update came in, how many devices are tracked and which networks.
 
 ### Turning Repairs off
 

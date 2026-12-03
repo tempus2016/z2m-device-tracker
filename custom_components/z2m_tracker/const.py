@@ -98,6 +98,27 @@ def card_device(record: dict) -> dict:
     return item
 
 
+# What the single-device card adds to a device's card view. These change with every message
+# (signal, last seen), so they stay out of CARD_FIELDS and the live updates: the card asks for them.
+DETAIL_FIELDS = ("vendor", "model", "kind", "power_source", "lqi", "last_seen")
+DETAIL_EVENTS = 4
+
+
+def card_detail(record: dict, events: list[dict]) -> dict:
+    """One device for the single-device card: what it is, signal and last seen, the battery and
+    signal history as [time, value] points, and its latest events (newest first)."""
+    metrics = record.get("metrics") or {}
+    ieee = record.get("ieee")
+    own = [event for event in events if event.get("ieee") == ieee][-DETAIL_EVENTS:]
+    return {
+        "ieee": ieee,
+        **{key: record.get(key) for key in DETAIL_FIELDS},
+        "battery_spark": metrics.get("battery_spark") or [],
+        "lqi_spark": metrics.get("lqi_spark") or [],
+        "events": [{"time": event.get("time"), "kind": event.get("kind")} for event in reversed(own)],
+    }
+
+
 def view_changes(old: dict, new: dict) -> dict | None:
     """What an open card needs to turn the data it has (`old`) into `new`: the devices that are new
     or different, the ones that are gone, and the other parts that changed. None when nothing did."""
@@ -109,3 +130,101 @@ def view_changes(old: dict, new: dict) -> dict | None:
     if not (devices or removed or rest):
         return None
     return {"devices": devices, "removed": removed, "rest": rest}
+
+
+# The kinds of event the app records, as the Activity event entity's event types (spaces and
+# hyphens become underscores). A kind a newer app adds arrives as "other", with the app's own
+# word for it in the `kind` attribute.
+ACTIVITY_KINDS = (
+    "added",
+    "joined",
+    "rejoined",
+    "re-paired",
+    "left",
+    "removed",
+    "offline",
+    "online",
+    "renamed",
+    "moved",
+    "replaced",
+    "replaced by",
+    "linked",
+    "rebooted",
+    "stored",
+    "unstored",
+    "battery replaced",
+    "battery change suggested",
+    "update available",
+    "firmware update started",
+    "firmware updated",
+    "firmware update failed",
+    "coordinator firmware updated",
+    "reconfigured",
+    "reconfigure failed",
+    "model changed",
+    "payload changed",
+    "binding added",
+    "binding removed",
+    "binding restored",
+    "binding restore failed",
+    "binding restore requested",
+    "binding change accepted",
+    "unbound",
+    "reporting changed",
+    "reporting change failed",
+    "maintenance done",
+    "network online",
+    "network offline",
+    "zigbee2mqtt restarted",
+    "zigbee2mqtt updated",
+    "routing scanned",
+    "settings changed",
+    "device list held",
+)
+ACTIVITY_OTHER = "other"
+
+
+def activity_type(kind: object) -> str:
+    """The event type for one of the app's event kinds."""
+    return re.sub(r"[ -]", "_", str(kind)) if kind in ACTIVITY_KINDS else ACTIVITY_OTHER
+
+
+ACTIVITY_TYPES = [*(activity_type(kind) for kind in ACTIVITY_KINDS), ACTIVITY_OTHER]
+
+
+def event_marker(event: dict) -> tuple:
+    return (event.get("time"), event.get("ieee"), event.get("kind"), event.get("detail"))
+
+
+def events_after(events: list[dict], marker: tuple | None, limit: int = 20) -> list[dict]:
+    """The events recorded after the one `marker` stands for, oldest first and at most `limit` (the
+    newest ones). The app's list runs oldest to newest. A marker that is no longer in the list
+    (trimmed away, or the history was restored) gives only the newest event, never a replay of
+    the whole list."""
+    if not events:
+        return []
+    if marker is None:
+        return events[-1:]
+    for back, event in enumerate(reversed(events)):
+        if event_marker(event) == marker:
+            return events[len(events) - back :][-limit:] if back else []
+    return events[-1:]
+
+
+# The Repairs issue raised when the app and the integration are a feature release apart.
+VERSION_ISSUE = "version_mismatch"
+
+
+def version_gap(app: object, integration: object) -> str | None:
+    """ "app_newer" or "integration_newer" when the two differ in major or minor version, else None.
+    A patch release apart (2.7.0 and 2.7.1) is fine: those only fix bugs. A version that can't be
+    read gives None, so an odd version string never raises a repair."""
+
+    def feature(version: object) -> tuple[int, int] | None:
+        match = re.match(r"\s*v?(\d+)\.(\d+)", str(version or ""))
+        return (int(match[1]), int(match[2])) if match else None
+
+    ours, theirs = feature(integration), feature(app)
+    if ours is None or theirs is None or ours == theirs:
+        return None
+    return "app_newer" if theirs > ours else "integration_newer"
