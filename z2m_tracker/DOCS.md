@@ -181,7 +181,7 @@ The top of **Health** shows one score from 0 to 100 for each network, worked out
 
 A part without data yet (no link quality, or no routing scan) is left out, and the others are scaled up to 100. The coordinator isn't counted.
 
-**Details** shows each part with its change since a week ago and the score over the last 30 days. The app keeps one value a day (the day's last) for 90 days in `history.json`.
+Each score is a ring with the change since last week under it. Press a ring to see each part with its change since a week ago and the score over the last 30 days. The app keeps one value a day (the day's last) for 90 days in `history.json`.
 
 With `ha_entities` on, each network also gets a sensor through MQTT discovery, on a device named after the base topic, so the first network's is `sensor.zigbee2mqtt_mesh_score`. Its attributes hold the four parts and the score a week ago.
 

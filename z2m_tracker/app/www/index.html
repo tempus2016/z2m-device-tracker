@@ -774,13 +774,11 @@
   table.copies .num { text-align: right; }
   table.copies td.chg { white-space: normal; overflow-wrap: anywhere; min-width: 160px; }
   table.copies .pill { margin: 2px 0; }
-  .score-row + .score-row { border-top: 1px solid var(--divider); }
-  .score-top { display: flex; align-items: center; gap: 16px; padding: 12px 16px; }
-  .score-top .text { flex: 1; min-width: 0; }
-  .score-top .t1 { font-size: 16px; }
-  .score-top .t2 { font-size: 14px; color: var(--text-2); }
   .ring { width: 52px; height: 52px; border-radius: 50%; display: grid; place-content: center; flex: none; background: radial-gradient(var(--card) 60%, transparent 61%), conic-gradient(var(--c) 0 var(--p), var(--sec-bg) 0); }
   .ring b { font-size: 18px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .ring.sm { width: 36px; height: 36px; background: radial-gradient(var(--card) 58%, transparent 60%), conic-gradient(var(--c) 0 var(--p), var(--sec-bg) 0); }
+  .ring.sm b { font-size: 13px; }
+  .score-chip[aria-expanded="true"] .ring.sm, .score-chip:hover .ring.sm { background: radial-gradient(var(--card) 58%, transparent 60%), conic-gradient(var(--c) 0 var(--p), var(--divider) 0); }
   .kv.tight { padding: 0 4px 4px; }
   .kv.tight > div { padding: 6px 12px; }
   .score-more .chart { height: 60px; }
@@ -1016,12 +1014,22 @@
   .disc { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; color: var(--c, var(--state-icon)); background: color-mix(in srgb, var(--c, var(--state-icon)) 12%, transparent); }
   .tone-ok { --c: var(--success); --ct: var(--success); } .tone-warn { --c: var(--warning); --ct: var(--warning-text); }
   .tone-bad { --c: var(--error); --ct: var(--error-text); } .tone-info { --c: var(--info); --ct: var(--primary-text); }
-  .status-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 16px; padding: 16px; }
+  .status-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px; }
+  .status-card > .status-top { flex: 1 1 280px; }
   .status-top { display: flex; gap: 16px; align-items: center; min-width: 0; }
   .status-top h2 { margin: 0; font-size: 20px; font-weight: 400; }
   .status-top p { margin: 2px 0 0; color: var(--text-2); }
-  .status-score .score-row { padding: 0; border: 0; }
-  .status-score .score-more { grid-column: 1 / -1; }
+  .score-strip { display: flex; flex-wrap: wrap; gap: 4px; margin: -4px -8px -4px 0; }
+  .score-chip { appearance: none; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 8px; border-radius: 8px; min-width: 0; }
+  .score-chip .text { display: grid; min-width: 0; flex: 1; }
+  .score-chip .t1 { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .score-chip .t2 { font-size: 12px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .score-chip > .mdi { color: var(--text-2); flex: none; }
+  .score-chip[aria-expanded="true"] { background: var(--sec-bg); }
+  @media (hover: hover) and (pointer: fine) { .score-chip:hover { background: var(--hover); } }
+  .status-card > .score-more { flex: 1 1 100%; border-top: 1px solid var(--divider); margin: 4px -16px -16px; padding: 12px 12px 12px; }
+  .score-more-h { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; padding: 0 16px 4px; }
+  .score-more-h .t1 { font-size: 16px; } .score-more-h .t2 { color: var(--text-2); }
   .health-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
   .health-main, .health-side { display: grid; gap: 16px; align-content: start; min-width: 0; }
   @media (min-width: 1000px) { .health-grid { grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); align-items: start; } }
@@ -1067,7 +1075,7 @@
   .kv-mini small { display: block; color: var(--text-2); font-size: 12px; }
   .side-card .fine-list { grid-template-columns: 1fr; border-top: 0; }
   @media (max-width: 600px) {
-    .status-card { grid-template-columns: 1fr; }
+    .score-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1 1 100%; margin: 0 -8px -4px; }
     .inbox-row { grid-template-columns: 32px minmax(0, 1fr); padding: 12px; gap: 4px 12px; }
     .inbox-row > .disc { width: 32px; height: 32px; } .inbox-row > .disc .mdi { width: 18px; height: 18px; }
     .ib-acts { grid-column: 2; margin-left: -12px; flex-wrap: wrap; }
@@ -1948,7 +1956,7 @@
       <section class="card status-card tone-${head.tone}">
         <div class="status-top"><span class="disc">${ic(head.tone === "ok" ? "check" : "heart-pulse")}</span>
           <div class="text"><h2>${head.t1}</h2><p>${esc(head.t2)}</p></div></div>
-        ${nets.length ? `<div class="status-score">${nets.map((bt) => meshRow(bt, nets.length > 1)).join("")}</div>` : ""}
+        ${nets.length ? `<div class="score-strip">${nets.map((bt) => scoreChip(bt, nets.length > 1)).join("")}</div>${nets.filter((bt) => state.openScores.has(bt)).map((bt) => scoreMore(bt, nets.length > 1)).join("")}` : ""}
       </section>
       ${powerIncs.length ? `<div class="card inc-banner">${powerIncs.map((x) => `<div class="row"><span class="state-ic bad">${ic("power-plug")}</span>
         <div class="text"><div class="t1">${th("incident.power_open", { area: esc(x.power.area) })}</div><div class="t2">${th("incident.power_open_text", { n: x.power.n, seconds: x.power.seconds, time: esc(fmtTime(x.start)), area: esc(x.power.area) })}</div></div>
@@ -1972,36 +1980,40 @@
       </div>`;
   };
 
-  // Mesh score per network (state.data.mesh_scores, see mesh_score.py): a compact row at the top of Health,
-  // Details opens the four parts with their change since a week ago and the last 30 days.
+  // Score per network (state.data.mesh_scores, see mesh_score.py): one strip of small rings in Health's status
+  // card, so the problems below stay on the first screen. A ring opens the four parts with their change since
+  // a week ago and the last 30 days.
   const meshTone = (n) => (n >= 80 ? "var(--success)" : n >= 60 ? "var(--warning)" : "var(--error)");
   const meshDelta = (now, then) => (now == null || then == null ? "" : ` (${now - then > 0 ? "+" : now - then < 0 ? "−" : "±"}${Math.abs(now - then)})`);
-  const meshRow = (bt, many) => {
-    const m = state.data.mesh_scores[bt], w = m.week, open = state.openScores.has(bt);
+  const scoreParts = (bt) => {
+    const m = state.data.mesh_scores[bt], w = m.week, wifi = bt === "wifi";
     const diff = w && w.score != null ? m.score - w.score : null;
-    const head = diff === null ? t("mesh.title", { score: m.score }) : diff === 0 ? t("mesh.title_same", { score: m.score }) : t(diff > 0 ? "mesh.title_up" : "mesh.title_down", { score: m.score, n: Math.abs(diff) });
-    const wifi = bt === "wifi";
     const rebooting = wifi ? (state.data.issues || []).filter((i) => i.kind === "reboots" && i.instance === bt).length : 0;
-    const line = [many ? netLabel(bt) : null, t("mesh.online", { online: m.online, n: m.total }), wifi ? t("mesh.rebooting", { n: rebooting }) : t("mesh.problems", { n: m.problems })].filter(Boolean).join(" · ");
+    return { m, w, wifi, diff, rebooting, pct: Math.max(0, Math.min(100, m.score)),
+      delta: diff === null ? "" : diff === 0 ? t("mesh.delta_same") : t(diff > 0 ? "mesh.delta_up" : "mesh.delta_down", { n: Math.abs(diff) }),
+      short: diff === null ? "" : diff === 0 ? t("mesh.short_same") : t(diff > 0 ? "mesh.short_up" : "mesh.short_down", { n: Math.abs(diff) }) };
+  };
+  // Matter and Wi-Fi are scored the same way but aren't meshes, so on their own they are a "network score".
+  const scoreName = (bt, many) => (many ? netLabel(bt) : t(bt === "wifi" || bt === "matter" ? "mesh.name_net" : "mesh.name"));
+  // One small button per network: ring, name and the change this week. Pressing it opens that network's details.
+  const scoreChip = (bt, many) => {
+    const { m, pct, delta, short } = scoreParts(bt), open = state.openScores.has(bt), name = scoreName(bt, many);
+    return `<button class="score-chip" data-act="toggle-score" data-bt="${esc(bt)}" aria-expanded="${open}" aria-label="${esc([t("mesh.aria_net", { name, score: m.score }), delta].filter(Boolean).join(". "))}">
+      <span class="ring sm" style="--p:${pct}%;--c:${meshTone(m.score)}"><b>${esc(m.score)}</b></span>
+      <span class="text"><span class="t1">${esc(name)}</span>${short ? `<span class="t2">${esc(short)}</span>` : ""}</span>${ic(open ? "chevron-up" : "chevron-down", "s18")}</button>`;
+  };
+  const scoreMore = (bt, many) => {
+    const { m, w, wifi, rebooting, delta } = scoreParts(bt);
+    const line = [delta || null, t("mesh.online", { online: m.online, n: m.total }), wifi ? t("mesh.rebooting", { n: rebooting }) : t("mesh.problems", { n: m.problems })].filter(Boolean).join(" · ");
     const rows = [[th("mesh.part_online"), t("mesh.of", { a: m.online, b: m.total }) + meshDelta(m.online, w?.online)],
       wifi ? [th("mesh.part_signal"), m.signal == null ? t("mesh.no_data") : `${m.signal} dBm`] : [th("mesh.part_lqi"), m.lqi == null ? t("mesh.no_data") : `${m.lqi}${meshDelta(m.lqi, w?.lqi)}`],
       ...(wifi ? [] : [[th("mesh.part_backup"), m.backup_of ? t("mesh.of", { a: m.backup, b: m.backup_of }) + meshDelta(m.backup, w?.backup_of ? w.backup : null) : t("mesh.no_scan")]]),
       [th("mesh.part_problems"), `${m.problems}${meshDelta(m.problems, w?.problems)}`]];
     const pts = (m.trend || []).map(([d, v]) => [Date.parse(`${d}T12:00:00`) / 1000, v]);
-    const pct = Math.max(0, Math.min(100, m.score));
-    return `<div class="score-row">
-      <div class="score-top"><div class="ring" style="--p:${pct}%;--c:${meshTone(m.score)}" role="img" aria-label="${esc(t("mesh.aria", { score: m.score }))}"><b>${esc(m.score)}</b></div>
-        <div class="text"><div class="t1">${esc(head)}</div><div class="t2">${esc(line)}</div></div>
-        <button class="btn" data-act="toggle-score" data-bt="${esc(bt)}" aria-expanded="${open}">${th(open ? "mesh.hide" : "mesh.details")}</button></div>
-      ${open ? `<div class="score-more">${kv(rows).replace('class="kv"', 'class="kv tight"')}
-        ${pts.length >= 2 ? sparkline(pts, { min: 0, max: 100, color: meshTone(m.score), hover: { key: `mesh-${bt}`, value: (v) => t("mesh.chart_value", { score: Math.round(v) }) } }) : `<p class="tnote">${th("mesh.trend_soon")}</p>`}
-        <p class="tnote">${th("mesh.note", { sensor: `<span class="mono">sensor.${esc(bt.replace(/[^A-Za-z0-9_]/g, "_").toLowerCase())}_mesh_score</span>` })}</p></div>` : ""}
-    </div>`;
-  };
-  const meshCard = () => {
-    const M = state.data.mesh_scores || {};
-    const nets = state.data.instances.filter((bt) => M[bt]);
-    return nets.length ? `<div class="card score-card">${nets.map((bt) => meshRow(bt, nets.length > 1)).join("")}</div>` : "";
+    return `<div class="score-more"><div class="score-more-h"><span class="t1">${esc(t("mesh.heading", { name: scoreName(bt, many), score: m.score }))}</span><span class="t2">${esc(line)}</span></div>
+      ${kv(rows).replace('class="kv"', 'class="kv tight"')}
+      ${pts.length >= 2 ? sparkline(pts, { min: 0, max: 100, color: meshTone(m.score), hover: { key: `mesh-${bt}`, value: (v) => t("mesh.chart_value", { score: Math.round(v) }) } }) : `<p class="tnote">${th("mesh.trend_soon")}</p>`}
+      <p class="tnote">${th("mesh.note", { sensor: `<span class="mono">sensor.${esc(bt.replace(/[^A-Za-z0-9_]/g, "_").toLowerCase())}_mesh_score</span>` })}</p></div>`;
   };
 
   // Health's last card: one line for each part of the app that lives on another tab, so a glance here

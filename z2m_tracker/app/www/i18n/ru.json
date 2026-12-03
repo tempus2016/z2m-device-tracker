@@ -253,11 +253,6 @@
   "health.routing_scan": "Сканирование маршрутов",
   "health.alert_settings": "Настройки оповещений",
   "health.needs_attention": "Требует внимания",
-  "mesh.title": "Оценка mesh-сети: {score}",
-  "mesh.title_same": "Оценка mesh-сети: {score}, без изменений за неделю",
-  "mesh.title_up": "Оценка mesh-сети: {score}, рост на {n} за неделю",
-  "mesh.title_down": "Оценка mesh-сети: {score}, снижение на {n} за неделю",
-  "mesh.aria": "Оценка mesh-сети: {score} из 100",
   "mesh.online": "В сети: {online} из {n}",
   "mesh.problems": {
     "one": "{n} проблема",
@@ -265,8 +260,6 @@
     "many": "{n} проблем",
     "other": "{n} проблемы"
   },
-  "mesh.details": "Подробнее",
-  "mesh.hide": "Скрыть",
   "mesh.of": "{a} из {b}",
   "mesh.no_data": "Пока нет данных",
   "mesh.no_scan": "Нужно сканирование маршрутов",
