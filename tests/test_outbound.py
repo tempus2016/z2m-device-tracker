@@ -20,7 +20,9 @@ from conftest import SENSOR, START, send, z2m_device
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = (ROOT / "z2m_tracker/app/main.py").read_text(encoding="utf-8")
 
-BOT = "123456789:AAsimSIMsimSIMsimSIMsimSIMsimSIMsim"
+# An invented bot token, put together here so that no token-shaped text sits in the file: secret
+# scanners take the whole thing for a real Telegram token.
+BOT = ":".join(("123456789", "AAsimSIMsimSIMsimSIMsimSIMsimSIMsim"))
 OPTIONS = {
     **outbound.DEFAULTS,
     "webhook_enabled": True,
