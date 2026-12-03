@@ -9,6 +9,7 @@ import time
 from collections.abc import Callable
 from datetime import timedelta
 from typing import Any
+from urllib.parse import quote
 
 import aiohttp
 from homeassistant.core import HomeAssistant, callback
@@ -30,8 +31,17 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
+# An app without /api/wait (before 2.8) is asked for its version this often, and for everything
+# on every 8th ask: readings and last-seen times change without a new version.
 POLL_INTERVAL = timedelta(seconds=15)
 FULL_REFRESH_EVERY = 8
+# A newer app holds one request open and answers the moment its data changes, or after this long.
+WAIT_SECONDS = 25
+WAIT_TIMEOUT = aiohttp.ClientTimeout(total=WAIT_SECONDS + 15)
+# Small changes (a reading, a last-seen time) are fetched at most this often, and only when there are some.
+SOFT_REFRESH_SECONDS = 120
+# A burst of changes (a network coming back) is fetched once per this many seconds, not once per change.
+MIN_LOAD_GAP = 2.0
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=20)
 TEST_TIMEOUT = aiohttp.ClientTimeout(total=10)
 # Requests the app answers only after Zigbee2MQTT replies (reconfigure waits up to 40 s).
@@ -186,6 +196,12 @@ class Z2MTracker:
         self._version: str | None = None
         self._polls = 0
         self._unsub_poll: Callable[[], None] | None = None
+        # The open /api/wait request to an app that has it; while it runs, the timed poll stands down.
+        self._watch_task: asyncio.Task | None = None
+        self._stopped = False
+        # The app's count of small changes at the last fetch, and when that fetch was (monotonic).
+        self._soft: Any = None
+        self._loaded_at = 0.0
         self._listeners: set[Callable[[], None]] = set()
         self._lock = asyncio.Lock()
         # Repairs issue ids fixed from HA, hidden until the deadline (monotonic) or until the app clears them.
@@ -200,9 +216,13 @@ class Z2MTracker:
         self._unsub_poll = async_track_time_interval(self.hass, self._async_poll, POLL_INTERVAL)
 
     async def async_stop(self) -> None:
+        self._stopped = True
         if self._unsub_poll:
             self._unsub_poll()
             self._unsub_poll = None
+        if self._watch_task:
+            self._watch_task.cancel()
+            self._watch_task = None
         self._clear_repairs()
 
     async def _request(
@@ -231,18 +251,53 @@ class Z2MTracker:
             raise TrackerAppError(str(err) or err.__class__.__name__) from err
 
     async def _async_poll(self, _now: Any) -> None:
+        if self._watch_task and not self._watch_task.done():
+            # The app tells us about changes itself.
+            return
         async with self._lock:
             self._polls += 1
             try:
-                version = (await self._request("GET", "/api/version")).get("version")
+                payload = await self._request("GET", "/api/version")
+                version = payload.get("version")
                 if version != self._version or not self.available or self._polls % FULL_REFRESH_EVERY == 0:
                     await self._async_load()
+                    self._soft = payload.get("soft")
             except TrackerAppError as err:
                 # Logged when it goes away, and on the first poll so a wrong URL or token shows at once.
                 if self.available or self._polls == 1:
                     _LOGGER.warning("Shepherd app unreachable at %s: %s", redact_url(self.app_url), err)
                     self.available = False
                     self._notify()
+                return
+        if payload.get("wait") is True and not self._stopped:
+            self._watch_task = self.hass.async_create_background_task(self._async_watch(), f"{DOMAIN}_watch")
+
+    async def _async_watch(self) -> None:
+        """Keep one request open to the app. It answers the moment its data changes, so sensors,
+        Repairs and cards follow within a second, and nothing is fetched while nothing changes.
+        Ends when the app can't be reached; the timed poll then takes over and starts it again."""
+        while True:
+            asked = time.monotonic()
+            try:
+                path = f"/api/wait?version={quote(self._version or '', safe='')}&timeout={WAIT_SECONDS}"
+                payload = await self._request("GET", path, timeout=WAIT_TIMEOUT)
+                changed = payload.get("version") != self._version
+                # Readings and last-seen times: worth a fetch now and then, but only when there are some.
+                stale = payload.get("soft") != self._soft and time.monotonic() - self._loaded_at >= SOFT_REFRESH_SECONDS
+                if changed or stale:
+                    await asyncio.sleep(max(0.0, MIN_LOAD_GAP - (time.monotonic() - self._loaded_at)))
+                    async with self._lock:
+                        await self._async_load()
+                    self._soft = payload.get("soft")
+                elif time.monotonic() - asked < 1:
+                    # Answered at once with nothing new (a proxy that won't hold a request): don't spin.
+                    await asyncio.sleep(1)
+            except TrackerAppError as err:
+                if self.available:
+                    _LOGGER.warning("Shepherd app unreachable at %s: %s", redact_url(self.app_url), err)
+                    self.available = False
+                    self._notify()
+                return
 
     async def _async_load(self) -> None:
         payload = await self._request("GET", "/api/devices")
@@ -261,6 +316,7 @@ class Z2MTracker:
         if self.repairs:
             self._sync_repairs()
         self.base_topics = payload.get("instances") or []
+        self._loaded_at = time.monotonic()
         changed = payload.get("version") != self._version or not self.available
         self._version = payload.get("version")
         self.available = True

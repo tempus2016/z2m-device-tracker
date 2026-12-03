@@ -166,6 +166,7 @@ class PersistenceMixin:
 
     def _soft_change(self) -> None:
         self._dirty = True
+        self.soft_revision += 1
 
     def _changed(self, structural: bool) -> None:
         if structural:

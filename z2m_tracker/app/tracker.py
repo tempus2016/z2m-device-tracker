@@ -249,6 +249,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         self._summaries: tuple[float, dict[str, dict]] = (0.0, {})
         self.boot_id = uuid.uuid4().hex[:8]
         self.revision = 0
+        # Counts the small changes (a reading, a last-seen time) that leave `revision` alone.
+        self.soft_revision = 0
         self._incidents_cache: tuple[tuple, list[dict]] | None = None
         self.publish: Callable[[str, dict], None] | None = None
         self.on_event: Callable[[dict], None] | None = None

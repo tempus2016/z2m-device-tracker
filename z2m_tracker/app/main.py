@@ -2584,6 +2584,17 @@ def _post_import(body: dict, ieee: str) -> tuple[int, dict]:
     return 200, tracker.import_history()
 
 
+# /api/wait: the longest it holds a request open, and how often it looks for a change meanwhile.
+WAIT_MAX_SECONDS = 25.0
+WAIT_STEP_SECONDS = 0.2
+
+
+def version_payload() -> dict:
+    """What /api/version and /api/wait answer. `soft` counts the small changes that leave `version`
+    alone (a reading, a last-seen time); `wait` tells the integration that /api/wait exists."""
+    return {"version": tracker.version, "app": VERSION, "soft": tracker.soft_revision, "wait": True}
+
+
 class BoundedServer(ThreadingHTTPServer):
     """One thread per connection, but not without end: a caller that opens connections and sends
     nothing (or a byte a minute) would otherwise hold a thread each until memory runs out."""
@@ -2714,6 +2725,21 @@ class Handler(BaseHTTPRequestHandler):
         text = self.path.split("?", 1)[1] if "?" in self.path else ""
         return dict(part.split("=", 1) for part in text.split("&") if "=" in part)
 
+    def _wait(self) -> None:
+        """Answer when the data version is no longer the one the caller has, or after `timeout` seconds
+        (25 at most). The integration keeps one of these open, so it hears of a change at once
+        without asking every few seconds."""
+        query = self._query()
+        asked = unquote_plus(query.get("version", ""))
+        try:
+            seconds = min(max(float(query.get("timeout", WAIT_MAX_SECONDS)), 0.0), WAIT_MAX_SECONDS)
+        except ValueError:
+            seconds = WAIT_MAX_SECONDS
+        deadline = time.monotonic() + seconds
+        while tracker.version == asked and time.monotonic() < deadline and not stop_event.is_set():
+            stop_event.wait(WAIT_STEP_SECONDS)
+        self._json(200, version_payload())
+
     def _gzip_ok(self) -> bool:
         accepted = (self.headers.get("Accept-Encoding") or "").lower()
         return "gzip" in (part.split(";")[0].strip() for part in accepted.split(","))
@@ -2806,7 +2832,9 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/community":
             self._json(200, community.all_models())
         elif path == "/api/version":
-            self._json(200, {"version": tracker.version, "app": VERSION})
+            self._json(200, version_payload())
+        elif path == "/api/wait":
+            self._wait()
         elif path == "/api/ota":
             self._json(200, ota_manager.snapshot())
         elif path == "/api/scans":
