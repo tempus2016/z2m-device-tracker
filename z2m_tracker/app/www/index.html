@@ -715,6 +715,9 @@
   @media (hover: hover) and (pointer: fine) { svg.map.names-routers .mnode:not(.rt):hover:not(:focus-visible):not(.sel):not(.near) text.lbl { display: block; } }
   svg.map .mnode.sel text.lbl { fill: var(--text); font-weight: 500; }
   .mnode { cursor: pointer; transition: opacity 0.15s; }
+  /* Map dots are small. On a touch screen each carries an unseen square around it that takes the tap. */
+  .mnode .hit { fill: transparent; pointer-events: none; }
+  @media (pointer: coarse) { .mnode:not(.off) .hit { pointer-events: all; } }
   .mnode:focus-visible circle, .mnode.sel circle { stroke: var(--text); stroke-width: 3; } @media (hover: hover) and (pointer: fine) { .mnode:hover circle { stroke: var(--text); stroke-width: 3; } }
   .mnode.dim, svg.map line.dim { opacity: 0.12; }
   .mnode.ctx { opacity: 0.4; }
@@ -1161,6 +1164,14 @@
     .set-row.wide-ctl .field { width: auto; flex: 1; }
     .tools-right { flex-wrap: wrap; width: 100%; margin-left: 0; }
     .tools-right > * { justify-content: center; flex: 1 1 auto; }
+    /* One row for More filters, Group by area and Pair: the group toggle is its icon alone. */
+    .tools-right { flex-wrap: nowrap; }
+    .tools-right > .toggle { flex: 0 0 44px; padding: 0; }
+    .tools-right > .toggle .tg-text { display: none; }
+    /* Devices rows: the status has no column of its own on a phone. A device with a problem says so
+       on a line under its name; a healthy one stays two lines. */
+    .dt td { height: 60px; padding-block: 8px; }
+    .phone-st { margin: 1px 0; font-size: 14px; }
     .flt .ib-menu { left: 0; right: auto; }
     /* A banner's button drops under its text, lined up with it. */
     .alert:has(> .btn) { flex-wrap: wrap; row-gap: 0; }
@@ -1170,8 +1181,9 @@
   @media (pointer: coarse) { input, select, textarea, .field { font-size: 16px; } }
   /* On touch screens chips, buttons and icon buttons keep their look but get a tap area at least 44px tall and wide. */
   @media (pointer: coarse) {
-    .chip, .btn, .icon-btn, .map-legend .lg, .more-chip, .ib-link, .qty-step button { position: relative; }
-    .chip::before, .btn::before, .icon-btn::before, .map-legend .lg::before, .more-chip::before, .ib-link::before, .qty-step button::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+    .chip, .btn, .icon-btn, .map-legend .lg, .more-chip, .ib-link, .qty-step button, .sort-btn { position: relative; }
+    .field { min-height: 44px; }
+    .chip::before, .btn::before, .icon-btn::before, .map-legend .lg::before, .more-chip::before, .ib-link::before, .qty-step button::before, .sort-btn::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
     /* A sideways-scrolling chip row clips anything outside it: give the taller tap areas room inside. */
     .chips { padding-block: 6px; margin-block: -6px; }
   }
@@ -1759,10 +1771,10 @@
       return `<tr class="${st === "removed" || st === "frozen" ? "removed" : ""}" data-open="${esc(d.ieee)}" tabindex="0" aria-selected="${state.open === d.ieee}">
         <td class="pick-cell"><label class="tick"><input type="checkbox" data-pick="${esc(d.ieee)}" ${state.picked.has(d.ieee) ? "checked" : ""} aria-label="${esc(t("select.one", { name: nameOf(d) || d.ieee }))}"></label></td>
         <td class="ic-cell">${stateIc(d)}</td>
-        <td><div class="name">${esc(nameOf(d) || t("devices.unnamed"))}${protoChip(d)}${d.critical && d.status !== "removed" ? ` ${critTag()}` : ""}${d.stored && d.status !== "removed" ? ` ${storeTag()}` : ""}</div><div class="name-2 lg-only">${esc(second)}</div>${phoneLine ? `<div class="name-2 sm-only phone-line">${phoneLine}</div>` : ""}</td>
+        <td><div class="name">${esc(nameOf(d) || t("devices.unnamed"))}${protoChip(d)}${d.critical && d.status !== "removed" ? ` ${critTag()}` : ""}${d.stored && d.status !== "removed" ? ` ${storeTag()}` : ""}</div><div class="name-2 lg-only">${esc(second)}</div>${st === "active" && !w ? "" : `<div class="sm-only phone-st"><span class="st" style="--c:${statusC}">${esc(statusTxt)}</span></div>`}${phoneLine ? `<div class="name-2 sm-only phone-line">${phoneLine}</div>` : ""}</td>
         <td class="cell-sub hide-sm col-area">${esc(d.area || "—")}</td>
         <td class="cell-sub hide-md col-model">${esc(deviceLine(d) || (d.oui_vendor ? t("devices.radio_of", { vendor: d.oui_vendor }) : t("common.unknown")))}</td>
-        <td><span class="st" style="--c:${statusC}">${esc(statusTxt)}</span><span class="st-seen muted" title="${seenTitle}">${seen}</span></td>
+        <td class="hide-sm"><span class="st" style="--c:${statusC}">${esc(statusTxt)}</span><span class="st-seen muted" title="${seenTitle}">${seen}</span></td>
         <td class="num hide-sm">${bat}</td>
         <td class="num hide-md">${sigCell(d) ?? '<span class="muted">—</span>'}</td>
         <td class="cell-sub hide-md" title="${seenTitle}">${seen}</td>
@@ -1780,7 +1792,7 @@
         <div class="tools-right">${moreFilters.length || multiProto() ? `<details class="ib-more flt"><summary class="chip${proto === "all" ? "" : " on"}" aria-label="${esc(proto === "all" ? t("devices.more_filters") : `${t("devices.more_filters")}: ${protoLabel(proto)}`)}">${ic("filter-variant", "s18")}<span>${proto === "all" ? th("devices.more_filters") : esc(protoLabel(proto))}</span>${ic("chevron-down", "s18")}</summary>
           <div class="ib-menu" role="menu">${moreFilters.length ? `<div class="flt-h">${th("devices.filter_show")}</div>${moreFilters.map(([k, l, p]) => `<button class="btn" role="menuitemradio" aria-checked="${state.chip === k}" data-chip="${state.chip === k ? "all" : k}">${ic("check", "s18")}<span>${th(l)}</span><span class="n">${matched.filter(p).length}</span></button>`).join("")}` : ""}
             ${multiProto() ? `<div class="flt-h">${th("devices.protocol.filter")}</div>${["all", ...state.data.protocols].map((p) => `<button class="btn" role="menuitemradio" aria-checked="${proto === p}" data-proto="${esc(p)}">${ic("check", "s18")}<span>${esc(p === "all" ? t("devices.protocol.all") : protoLabel(p))}</span>${p === "all" ? "" : `<span class="n">${all.filter((x) => x.protocol === p).length}</span>`}</button>`).join("")}` : ""}</div></details>` : ""}
-          <button class="chip toggle" data-act="group" aria-pressed="${state.group}">${ic("map-marker-outline", "s18")}${th("devices.group_by_area")}</button><button class="btn outlined" data-act="pair">${ic("plus", "s18")}${th("devices.pair")}</button></div>
+          <button class="chip toggle" data-act="group" aria-pressed="${state.group}" aria-label="${esc(t("devices.group_by_area"))}" title="${esc(t("devices.group_by_area"))}">${ic("map-marker-outline", "s18")}<span class="tg-text">${th("devices.group_by_area")}</span></button><button class="btn outlined" data-act="pair">${ic("plus", "s18")}${th("devices.pair")}</button></div>
       </div>
       <div class="${pane ? "split" : ""}"><div class="split-list">
       ${state.chip === "removed" && gone.length ? `<div class="card forget-bar"><span class="muted">${th("forget.all_hint")}</span><button class="btn danger" data-act="forget-removed">${ic("delete-sweep", "s18")}${th("forget.all", { n: gone.length })}</button></div>` : ""}
@@ -3255,7 +3267,7 @@
     const diff = mapDiff(bt);
     const diffCol = (l) => { const st = diff.status[[l.a, l.b].sort().join("|")]; return st === "moved" ? "var(--info)" : st === "better" ? "var(--success)" : st === "worse" ? "var(--error)" : "var(--disabled)"; };
     gl.innerHTML = L.map((l, i) => { const changed = diff && diff.status[[l.a, l.b].sort().join("|")]; return `<line data-i="${i}" stroke="${diff ? diffCol(l) : lqiCol(l.lqi)}" stroke-width="${changed ? 3 : l.parent ? 1.6 : 1.1}" ${l.parent ? "" : 'stroke-dasharray="5 4"'} opacity="${diff && !changed ? 0.35 : l.parent ? 0.85 : 0.6}"><title>LQI ${esc(l.lqi ?? "?")}</title></line>`; }).join("");
-    gn.innerHTML = nodes.map((n, i) => `<g class="mnode ${n.d.type === "Router" ? "rt" : ""}" data-n="${i}" tabindex="0" role="button" aria-label="${esc([...new Set([nameOf(n.d) || (n.d.type === "Coordinator" ? t("map.coordinator") : n.id), typeLabel(n.d.type), n.d.area].filter(Boolean))].join(", "))}"><circle r="${n.r}" fill="${mapNodeCol(n.d)}" stroke="var(--card)" stroke-width="2"/>${n.d.type === "Coordinator" ? `<text class="c" text-anchor="middle" dy="4">C</text>` : `<text class="lbl" text-anchor="middle" dy="${-n.r - 5}">${esc((nameOf(n.d) || t("devices.unnamed")).slice(0, 28))}</text>`}<title>${esc(nameOf(n.d) || (n.d.type === "Coordinator" ? t("map.coordinator") : n.id))}${n.d.area ? " · " + esc(n.d.area) : ""}</title></g>`).join("");
+    gn.innerHTML = nodes.map((n, i) => `<g class="mnode ${n.d.type === "Router" ? "rt" : ""}" data-n="${i}" tabindex="0" role="button" aria-label="${esc([...new Set([nameOf(n.d) || (n.d.type === "Coordinator" ? t("map.coordinator") : n.id), typeLabel(n.d.type), n.d.area].filter(Boolean))].join(", "))}"><rect class="hit" x="-28" y="-28" width="56" height="56"/><circle r="${n.r}" fill="${mapNodeCol(n.d)}" stroke="var(--card)" stroke-width="2"/>${n.d.type === "Coordinator" ? `<text class="c" text-anchor="middle" dy="4">C</text>` : `<text class="lbl" text-anchor="middle" dy="${-n.r - 5}">${esc((nameOf(n.d) || t("devices.unnamed")).slice(0, 28))}</text>`}<title>${esc(nameOf(n.d) || (n.d.type === "Coordinator" ? t("map.coordinator") : n.id))}${n.d.area ? " · " + esc(n.d.area) : ""}</title></g>`).join("");
     const lineEls = [...gl.children], nodeEls = [...gn.children];
     const hadView = !!MAP.view?.[bt];
     let view = MAP.view?.[bt] || { k: 1, x: 0, y: 0 };
