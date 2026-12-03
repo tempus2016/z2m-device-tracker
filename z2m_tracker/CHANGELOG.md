@@ -33,6 +33,7 @@
 - **A shorter filter row on Devices.** All, Needs attention, Offline and Battery stay as chips. Unidentified, Critical, Stored, Removed and the protocol filter move into a **More filters** menu; a filter picked there shows as a chip at the front of the row, and the button shows the protocol you picked. The filter and protocol are remembered the next time you open Shepherd (a search is not). **Pair device** is now an outlined button, so the list has no filled button competing with it.
 - Health shows the first 25 problems of each group, with **Show all** for the rest, so a large network on a bad day stays short enough to scan.
 - The bar for ticked devices shows Snooze 7 days, Set area and Store; Compare, Print labels, Add to group and Ignore problems are under **More**.
+- More problems lead with a fix instead of Snooze: a chatty device opens its reporting settings, a weak Zigbee2MQTT link opens the map, a device that keeps dropping out or rebooting opens its history, and an update opens Updates. On the device page the fix is the filled button and Snooze and Ignore sit in a menu beside it.
 
 ## 2.7.1
 
