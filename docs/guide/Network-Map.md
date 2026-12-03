@@ -28,9 +28,9 @@ The last 40 scans of each network are kept.
 
 Above each map:
 
-- **Graph** and **Floor plan** switch the layout. Your browser remembers the one you used last.
+- **Graph** and **Rooms** switch the layout. Your browser remembers the one you used last.
 - On the graph, the zoom buttons (+ and −) and **Reset layout** sit beside **Options**. On a phone they sit on the map itself.
-- **Options** opens the less-used settings: **Showing** and **Compare with** (see [Comparing scans](#comparing-scans)), [**Names**](#names), and **All router links** on the graph or [**Links**](#floor-plan) on the floor plan. It opens by itself while an older scan or a comparison is shown.
+- **Options** opens the less-used settings: **Showing** and **Compare with** (see [Comparing scans](#comparing-scans)), [**Names**](#names), and **All router links** on the graph or [**Links**](#rooms) on the Rooms layout. It opens by itself while an older scan or a comparison is shown.
 
 The colour key is under the controls. On a phone, **How the map works** opens a short help text.
 
@@ -42,7 +42,7 @@ The colour key is under the controls. On a phone, **How the map works** opens a 
 - **Routers only**: names on routers. Battery devices show as a dot.
 - **Off**: no names, just the dots.
 
-A device you select still shows its name, and so do the devices it links to (on the graph) or the devices on its route (on the floor plan). With a mouse, pointing at a device shows its name too. Your browser remembers the choice.
+A device you select still shows its name, and so do the devices it links to (on the graph) or the devices on its route (on the Rooms layout). With a mouse, pointing at a device shows its name too. Your browser remembers the choice.
 
 ## Graph
 
@@ -69,9 +69,9 @@ Each device is in exactly one group, matching its dot colour. A router or batter
 
 The filter only applies to the graph.
 
-## Floor plan
+## Rooms
 
-![The floor-plan layout: devices grouped by floor and area, with lines to their routers and a weak area flagged](../images/floor-plan.png)
+![The Rooms layout: devices grouped by floor and area, with lines to their routers and a weak area flagged](../images/floor-plan.png)
 
 Devices are grouped by Home Assistant floor, top floor first, then by area. Areas without a floor are under **Other areas**, and devices without an area are under **Devices without an area**. If you don't use floors in Home Assistant, all the areas are listed together.
 
@@ -123,7 +123,7 @@ The mesh picks its own routes, so this is the likely outcome, not a promise. Sle
 
 ## Where to add a router
 
-Under the advice, **Where to add a router** ranks your Home Assistant areas by how much an extra router would help, and flags the top 3 on the floor plan. Each line names the area, what counts against it and what to do, for example "Hallway: 2 with no backup route, 1 weak device → add a plug-in router here". An area that has routers already gets "move one closer to them, or add another" instead.
+Under the advice, **Where to add a router** ranks your Home Assistant areas by how much an extra router would help, and flags the top 3 on the Rooms layout. Each line names the area, what counts against it and what to do, for example "Hallway: 2 with no backup route, 1 weak device → add a plug-in router here". An area that has routers already gets "move one closer to them, or add another" instead.
 
 An area scores on:
 
@@ -136,7 +136,7 @@ Devices with problems but no area in Home Assistant aren't counted; the list say
 
 ## Your own floor image
 
-**Network → Floor plan** shows your devices on an image of your home: a drawing, a photo of a plan or a screenshot. The map's Floor plan layout above groups devices by Home Assistant area; this view shows where each one really sits, so a weak corner is easy to see.
+**Network → Floor plan** shows your devices on an image of your home: a drawing, a photo of a plan or a screenshot. The map's Rooms layout above groups devices by Home Assistant area; this view shows where each one really sits, so a weak corner is easy to see.
 
 Setting it up is a one-off job:
 

@@ -144,7 +144,7 @@ The sidebar has seven tabs. On a phone the last three sit behind **More** in the
 | --- | --- |
 | **Health** | Problems, worst first, then one line for each part of the app on another tab, so a glance says whether anything there needs a look. |
 | **Devices** | Every device, with its own page: info, health, trends, history, battery, messages, community and notes. |
-| **Network** | **Map** (routing map, floor plan, what-if), **Floor plan** (devices on your own floor images), **Coordinator** (each Zigbee2MQTT and its coordinator, and copies of its backup), **Broker** (MQTT broker statistics, stale retained messages and devices left behind in Home Assistant), **Radio** (channels and Wi-Fi overlap) and **Groups**. |
+| **Network** | **Map** (routing map as a graph or by room, what-if), **Floor plan** (devices on your own floor images), **Coordinator** (each Zigbee2MQTT and its coordinator, and copies of its backup), **Broker** (MQTT broker statistics, stale retained messages and devices left behind in Home Assistant), **Radio** (channels and Wi-Fi overlap) and **Groups**. |
 | **Upkeep** | **Batteries** (what to buy, and how long each brand lasts), **Maintenance** (recurring tasks and warranties), **Models** (reliability by model and device age), **Costs** (running costs), **Community** (community ratings, and your models nobody has rated yet) and **Review** (a month, three months or the year summed up). |
 | **Updates** | Firmware updates. |
 | **Activity** | The logbook and incidents. |

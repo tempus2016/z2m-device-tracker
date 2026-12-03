@@ -264,7 +264,7 @@ These are in **Settings → Appearance & data** but are stored per browser, not 
 - **Language**: see below.
 - **Device details**: open a device as a **Full page** (the default), in a **Side panel** next to the list, or in a **Pop-up dialog**.
 
-The Map also remembers, per browser, whether you last used the graph or the floor plan, and your view options.
+The Map also remembers, per browser, whether you last used the Graph or the Rooms layout, and your view options.
 
 ## Language
 
