@@ -18,6 +18,7 @@
 - **Dashboard cards download far less and need no timer.** The four cards used to fetch every device's whole record, and fetch it again on each change and once a minute. They now get only the fields they draw (about a seventh of the size on a test network), delivered with the live subscription: the first message carries everything, later ones only the devices that changed. The cards fetch on a timer only when live updates can't be had.
 - **The Back button works inside Shepherd.** Opening a device or changing tab now adds a step to the browser's history, so Back (and the back gesture in the Home Assistant app on Android) closes the device or returns to the last tab instead of leaving Shepherd. Forward reopens it. Closing a device yourself removes its step, so Back doesn't bring it up again. Keyboard focus moves to the device page's back button when it opens, returns to the row you opened it from when it closes, and no longer drops out of the page when a chart finishes loading.
 - **The card editors load only when you edit a card.** The battery, health, network and device cards' editors moved to their own file, fetched the first time one is opened, so a dashboard that is only looked at downloads about 3 KB less.
+- **Tags are grey unless they show a fault.** The protocol tag (Zigbee, Matter, Wi-Fi), Critical, On and Off used the red fault colour, so a healthy network looked like it had problems. Red is now kept for an ongoing incident and a changed network key, PAN or channel. Amber marks batteries to buy and firmware that was never updated.
 
 ## 2.7.1
 
