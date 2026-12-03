@@ -2,7 +2,7 @@
 
 Most settings live in the app's **Settings**, behind the gear at the top of the sidebar. The firmware update options are under **Upkeep → Updates**. Changes there take effect straight away and are saved back to the app's configuration, so the two always match.
 
-On a wide screen, Settings lists its sections down the left. Settings that depend on a switch stay hidden until it is on.
+On a wide screen, Settings lists its sections down the left. The search box at the top narrows the page to the settings that mention what you type; a word from a section's heading shows that whole section. Settings that depend on a switch stay hidden until it is on.
 
 Some options can only be set on the app's **Configuration** tab (**Settings → Apps → Z2M Device Tracker → Configuration**): the [sources](#sources), `base_topics`, `z2m_panels`, `alert_actions`, `alert_on_join`, `networkmap_timeout_minutes`, `expected_outages`, the [MQTT broker](#mqtt-broker) options and `metrics_token`. Restart the app after changing any of them.
 

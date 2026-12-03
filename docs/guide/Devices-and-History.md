@@ -33,7 +33,14 @@ On a phone, the battery and signal columns are hidden and shown in each row's se
 
 ### Ticking devices
 
-Each row starts with a checkbox. Tick devices to get a bar of actions for them: **Compare** (exactly two devices), **Print labels**, **Snooze 7 days** (hides every problem the ticked devices show now, with **Undo**), **Store** and **Add to group** (see [Stored devices](#stored-devices)).
+Each row starts with a checkbox. Tick devices to get a bar of actions for them:
+
+- **Snooze 7 days** hides every problem the ticked devices show now.
+- **Set area** moves them all to one Home Assistant area. A device Home Assistant doesn't list is skipped and stays ticked.
+- **Store** puts them in storage (see [Stored devices](#stored-devices)).
+- **More** holds **Ignore problems** (hide every open problem for 1, 7 or 30 days, or for good), **Compare** (exactly two devices), **Print labels** and **Add to group**.
+
+Snooze, Set area, Store and Ignore problems each confirm with a message that has an **Undo** button.
 
 ## A device's page
 

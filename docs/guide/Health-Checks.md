@@ -18,6 +18,10 @@ Info problems are in a separate list, **Worth a look**.
 
 Each device has one row, led by its main problem, with one main action. The ⋮ menu holds the other actions, including **Snooze 7 days** and **Ignore** (see [Ignoring a problem](#ignoring-a-problem)). A device's other problems fold under "+1 more" (or "+2 more" and so on); open it to see them, each with its own actions. A router that is offline with devices behind it is one row, with **Show N** to list those devices. A power loss in a room is one row too. See [Alerts and notifications](Alerts-and-Notifications.md).
 
+The main action is the fix where there is one: **Review settings** for a chatty device, **Show on map** for a weak link on a Zigbee2MQTT network, **History** for a device that keeps dropping out or rebooting. On the device's own page the fix is the filled button, with **Snooze 7 days** and **Ignore** in the ⋮ menu beside it.
+
+Each group lists its first 25 problems. **Show all** below them opens the rest.
+
 Beside the inbox, or below it on a phone:
 
 - **This week** sums up outages, joins, devices that left, renames and batteries due.
