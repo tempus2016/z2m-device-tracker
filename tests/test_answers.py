@@ -129,6 +129,47 @@ def test_batteries_due_compares_need_with_stock(answers):
     assert answer["to_buy"] == {"CR2032": 1, "CR2450": 1}
 
 
+def _report_data() -> dict:
+    record = _device(
+        "0xf00dcafe00000001",
+        "Sim Plug Kitchen",
+        area="Kitchen",
+        model="SW-PLUG-01",
+        note="key under mat",
+        asset={"serial": "S1"},
+        metrics={"lqi_24h": 189.9, "lqi_spark": [[1, 2]]},
+        routing={"parent": "0xf00dcafe00000000", "depth": 1, "neighbours": [{}, {}]},
+        outages=[{"start": f"2026-06-01T12:00:{n:02d}+00:00", "end": None} for n in range(30)],
+        issues=[{"kind": "flapping", "severity": "warning", "detail": "Sim Plug Kitchen went offline 5 times."}],
+        muted={"late": {}},
+    )
+    events = [
+        {"time": "t1", "ieee": "0xf00dcafe00000001", "kind": "renamed", "detail": "Old → Sim Plug Kitchen"},
+        {"time": "t2", "ieee": "0xf00dcafe00000002", "kind": "offline", "detail": ""},
+    ]
+    return {"devices": {record["ieee"]: record}, "events": events}
+
+
+def test_device_report_redacted_names_nothing(answers):
+    report = answers.device_report(_report_data(), "0xf00dcafe00000001", "2.8.0", "2.8.0")
+    text = json.dumps(report)
+    for private in ("Sim Plug Kitchen", "0xf00dcafe", "Kitchen", "key under mat", "S1", "Main"):
+        assert private not in text, private
+    assert report["model"] == "SW-PLUG-01" and report["lqi_24h"] == 189.9
+    assert report["outage_count"] == 30 and len(report["outages"]) == 20
+    assert report["issues"] == [{"check": "flapping", "severity": "warning", "detail": answers.REDACTED}]
+    assert [e["kind"] for e in report["events"]] == ["renamed"]
+    assert report["muted_checks"] == ["late"] and report["routing"]["neighbours"] == 2
+
+
+def test_device_report_in_full_still_leaves_out_note_and_asset(answers):
+    report = answers.device_report(_report_data(), "0xf00dcafe00000001", "2.8.0", "2.8.0", redact=False)
+    text = json.dumps(report)
+    assert report["friendly_name"] == "Sim Plug Kitchen" and report["area"] == "Kitchen"
+    assert report["routing"]["parent"] == "0xf00dcafe00000000"
+    assert "key under mat" not in text and "S1" not in text and "lqi_spark" not in text
+
+
 def test_every_action_has_a_name_and_its_fields_described():
     """Each action in services.yaml needs its texts in strings.json and the English file (hassfest
     checks the same)."""

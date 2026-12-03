@@ -303,6 +303,24 @@
           "description": "Add this many spares, or take some away with a negative number. The count never goes below zero."
         }
       }
+    },
+    "get_device_report": {
+      "name": "Get device report",
+      "description": "Answer with one device's facts, signal and battery figures, outages, open issues and latest events. For a bug report, or a close look at one device. Never includes its note or asset details.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The device. Pick it by name."
+        },
+        "ieee": {
+          "name": "IEEE address",
+          "description": "Use instead of a device, for example 0x00158d0001a2b3c4."
+        },
+        "redact": {
+          "name": "Hide personal details",
+          "description": "Hides the name, addresses, area, network and the free text of issues and events, so the report can be posted in public. Turn off for your own use."
+        }
+      }
     }
   },
   "issues": {

@@ -13,8 +13,8 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError,
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 
-from .answers import battery_answer, device_rows, issue_rows
-from .const import DOMAIN, STATUS_ACTIVE, STATUS_REMOVED
+from .answers import battery_answer, device_report, device_rows, issue_rows
+from .const import DOMAIN, STATUS_ACTIVE, STATUS_REMOVED, VERSION
 from .tracker import TrackerAppError, Z2MTracker
 
 ATTR_DEVICE_ID = "device_id"
@@ -110,6 +110,7 @@ SCHEMAS: dict[str, vol.Schema] = {
             vol.Optional("network"): cv.string,
         }
     ),
+    "get_device_report": vol.Schema({**DEVICE_FIELDS, vol.Optional("redact", default=True): cv.boolean}),
     "get_batteries_due": vol.Schema(
         {vol.Optional("days", default=30): vol.All(vol.Coerce(int), vol.Range(min=1, max=365))}
     ),
@@ -403,6 +404,12 @@ async def _get_batteries_due(hass: HomeAssistant, call: ServiceCall) -> ServiceR
     return {"count": len(answer["devices"]), **answer}
 
 
+async def _get_device_report(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    tracker = _tracker(hass)
+    ieee = resolve_ieee(hass, call, tracker)
+    return device_report(tracker.data, ieee, tracker.app_version, VERSION, call.data["redact"])
+
+
 HANDLERS: dict[str, Any] = {
     "battery_replaced": (_battery_replaced, SupportsResponse.NONE),
     "mute_device": (_mute_device, SupportsResponse.NONE),
@@ -420,6 +427,7 @@ HANDLERS: dict[str, Any] = {
     "get_issues": (_get_issues, SupportsResponse.ONLY),
     "get_devices": (_get_devices, SupportsResponse.ONLY),
     "get_batteries_due": (_get_batteries_due, SupportsResponse.ONLY),
+    "get_device_report": (_get_device_report, SupportsResponse.ONLY),
 }
 
 
