@@ -2831,5 +2831,71 @@
   "storage.group_stored": "Stored {n} devices of {name}",
   "storage.group_back": "Brought back {n} devices of {name}",
   "event.kind.stored": "stored",
-  "event.kind.unstored": "back from storage"
+  "event.kind.unstored": "back from storage",
+  "sources.title": "Sources",
+  "sources.desc": "Where devices come from. Each source is its own network.",
+  "sources.on": "On",
+  "sources.off_short": "Off",
+  "sources.off": "Off. Turn it on in the app's Configuration tab.",
+  "sources.networks": {
+    "one": "{n} network",
+    "other": "{n} networks"
+  },
+  "sources.devices": {
+    "one": "{n} device",
+    "other": "{n} devices"
+  },
+  "sources.wifi": "Wi-Fi and other devices",
+  "sources.wifi_extras": {
+    "one": "{n} device · signal, reboots and IP",
+    "other": "{n} devices · signal, reboots and IP"
+  },
+  "sources.wifi_basic": {
+    "one": "{n} device · online, firmware, history",
+    "other": "{n} devices · online, firmware, history"
+  },
+  "sources.extra_detail": "Extra detail",
+  "sources.wifi_note": "Zigbee2MQTT, ZHA, Matter and Bluetooth devices aren't listed here; their own sources cover them. ESPHome and Shelly give Wi-Fi signal and reboots when those sensors are on in Home Assistant. A change counts from the next minute.",
+  "sources.wifi_waiting": "Waiting for the first read of Home Assistant's integrations.",
+  "sources.restart_note": "Switch a source on or off on the app's Configuration tab, then restart the app.",
+  "devices.protocol.filter": "Protocol",
+  "devices.protocol.all": "All",
+  "devices.protocol.zigbee": "Zigbee",
+  "devices.protocol.matter": "Matter",
+  "devices.protocol.wifi": "Wi-Fi",
+  "devices.protocol.bluetooth": "Bluetooth",
+  "wifi.signal_title": "{label} signal, {dbm} dBm",
+  "wifi.integration": "Integration",
+  "wifi.all_n": "All {n}",
+  "wifi.card_title": "Wi-Fi signal",
+  "wifi.card_sub": "Weakest first. Devices without signal data say how to turn it on.",
+  "wifi.col.integration": "Integration",
+  "wifi.col.signal": "Signal",
+  "wifi.col.ip": "IP address",
+  "wifi.col.reboots": "Reboots (7 days)",
+  "wifi.col.last_seen": "Last seen",
+  "wifi.no_signal": "No signal data",
+  "wifi.turn_on_esphome": "Turn on {sensor}",
+  "wifi.turn_on_shelly": "Enable the RSSI entity in Home Assistant",
+  "wifi.offline": "Offline",
+  "sub.signal": "Signal",
+  "sub.empty_wifi": "No Wi-Fi devices yet",
+  "sub.empty_wifi_text": "Tick the integrations to read in Settings → Sources.",
+  "page.connection.title": "Connection",
+  "page.connection.opens": "(opens the device's own page)",
+  "page.connection.mac": "MAC",
+  "page.connection.last_reboot": "Last reboot",
+  "page.connection.reboots_week": "Reboots this week",
+  "page.connection.firmware": "Firmware",
+  "page.connection.update": "Update available",
+  "page.connection.steady": "steady",
+  "page.connection.down": "down {n} dB this week",
+  "page.connection.up": "up {n} dB this week",
+  "page.connection.uptime_esphome": "Add the uptime sensor in ESPHome to see restarts",
+  "page.connection.uptime_shelly": "Enable the last restart entity in Home Assistant to see restarts",
+  "mesh.part_signal": "Average Wi-Fi signal",
+  "mesh.rebooting": {
+    "one": "{n} rebooting",
+    "other": "{n} rebooting"
+  }
 }

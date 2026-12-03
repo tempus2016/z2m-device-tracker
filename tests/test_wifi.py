@@ -118,6 +118,9 @@ def test_extras_only_for_esphome_and_shelly(make_source, ha):
     assert payloads["Sim Garage Relay"]["rssi"] == -67.0
     assert payloads["Sim Garage Relay"]["ip"] == "192.0.2.31"
     relay = tracker.data["devices"]["0xff57020000000031"]
+    assert relay["integration"] == "esphome" and relay["mac"] == "02:00:00:00:00:31"
+    assert relay["booted"] == "2026-12-01T08:00:00+00:00"
+    assert "booted" not in payloads["Sim Desk Lamp"]
     assert relay["rssi"] == -67.0 and relay["ip"] == "192.0.2.31" and relay["update_available"] is True
 
 

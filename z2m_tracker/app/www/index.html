@@ -322,6 +322,14 @@
   @media (max-width: 600px) { .inc-events { margin-left: 16px; } }
 
   .set-row { display: flex; align-items: center; gap: 16px; padding: 12px 16px; min-height: 72px; border-top: 1px solid var(--divider); }
+  .src-ic { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, transparent); }
+  .src-ic .mdi { width: 22px; height: 22px; }
+  .src-sub { padding-left: 56px; }
+  .src-sub .set-row { min-height: 56px; border-top: 0; padding: 8px 16px 8px 0; }
+  .src-tick { cursor: pointer; }
+  .src-tick input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); flex: none; }
+  .src-foot { padding: 0 16px 16px; }
+  .pill.proto { margin-left: 6px; vertical-align: middle; font-weight: 400; }
   .set-row:first-child { border-top: 0; }
   .set-row .text { flex: 1; min-width: 0; }
   .set-row .t1 { font-size: 16px; }
@@ -1299,7 +1307,7 @@
   // inline: for use mid-sentence ("Last seen just now"); Intl output is already lower case where the language wants it.
   const relTime = (iso, inline = false) => { const s = ago(iso); if (s === null) return t(inline ? "time.never_inline" : "time.never"); if (s < 60) return t(inline ? "time.just_now_inline" : "time.just_now"); if (s < 3600) return unit(Math.round(s / 60), "minute"); if (s < 172800) return unit(Math.round(s / 3600), "hour"); if (s < 5184000) return unit(Math.round(s / 86400), "day"); if (s < 63072000) return unit(Math.round(s / 2592000), "month"); return unit(Math.round(s / 31536000), "year"); };
   const todayIso = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
-  const netLabel = (bt) => (!bt || bt === "unknown" ? t("common.unknown") : bt === "zha" ? "ZHA" : bt === "matter" ? "Matter" : bt === "zigbee2mqtt" ? t("net.main") : cap(bt.replace(/^zigbee2mqtt[_-]?/, "").replace(/[_-]/g, " ").trim()) || bt);
+  const netLabel = (bt) => (!bt || bt === "unknown" ? t("common.unknown") : bt === "zha" ? "ZHA" : bt === "matter" ? "Matter" : bt === "wifi" ? "Wi-Fi" : bt === "zigbee2mqtt" ? t("net.main") : cap(bt.replace(/^zigbee2mqtt[_-]?/, "").replace(/[_-]/g, " ").trim()) || bt);
   const nameOf = (d) => {
     if (!d) return null;
     if (d.friendly_name && !IEEE_RE.test(d.friendly_name)) return d.friendly_name;
@@ -1332,6 +1340,22 @@
     const label = t(n >= 3 ? "signal.strong" : n === 2 ? "signal.fair" : "signal.weak");
     return `<span class="sig" role="img" style="--c:${c}" title="${esc(t("signal.title", { label, lqi: Math.round(q) }))}" aria-label="${esc(t("signal.aria", { label, lqi: Math.round(q) }))}">${[1, 2, 3, 4].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span>`;
   };
+  // Wi-Fi signal in dBm as the same four bars: -55 or better 4, -67 3, -75 2, weaker 1.
+  const dbmBars = (dbm) => {
+    const n = dbm >= -55 ? 4 : dbm >= -67 ? 3 : dbm >= -75 ? 2 : 1;
+    const c = n >= 3 ? "var(--success)" : n === 2 ? "var(--warning)" : "var(--error)";
+    const label = t("wifi.signal_title", { label: t(n >= 3 ? "signal.strong" : n === 2 ? "signal.fair" : "signal.weak"), dbm: Math.round(dbm) });
+    return `<span class="sig" role="img" style="--c:${c}" title="${esc(label)}" aria-label="${esc(label)}">${[1, 2, 3, 4].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span>`;
+  };
+  const rssiOf = (d) => (d.status === "removed" ? null : d.rssi_summary?.avg_24h ?? d.rssi ?? null);
+  const isWifi = (d) => d?.protocol === "wifi";
+  const WIFI_EXTRAS = ["esphome", "shelly"];
+  // The protocol chip and filter only show once more than one protocol is in use.
+  const multiProto = () => (state.data?.protocols || []).length > 1;
+  const protoLabel = (p) => t(`devices.protocol.${p}`);
+  const protoChip = (d) => (multiProto() && d.protocol ? ` <span class="pill proto">${esc(protoLabel(d.protocol))}</span>` : "");
+  const sigCell = (d) => (isWifi(d) ? (rssiOf(d) == null ? null : dbmBars(rssiOf(d))) : lqiOf(d) == null ? null : sigBars(lqiOf(d)));
+  const noSignalHint = (d) => (d.integration === "esphome" ? th("wifi.turn_on_esphome", { sensor: "<code>wifi_signal</code>" }) : d.integration === "shelly" ? th("wifi.turn_on_shelly") : th("wifi.no_signal"));
   const batColor = (v, low = 15) => (v === null || v === undefined ? "var(--text-2)" : v <= low ? "var(--error)" : v <= low + 20 ? "var(--warning)" : "var(--success)");
   const batLow = (d) => d.limits?.battery_percent ?? state.data?.options?.battery_alert_percent ?? 15;
   const kindIcon = (d) => {
@@ -1570,7 +1594,8 @@
   ];
   const filtered = () => {
     const pred = (CHIPS.find((c) => c[0] === state.chip) || CHIPS[0])[2];
-    const list = visible().filter(pred).filter(matchesQuery(queryTerms()));
+    const proto = multiProto() ? state.proto || "all" : "all";
+    const list = visible().filter(pred).filter((d) => proto === "all" || d.protocol === proto).filter(matchesQuery(queryTerms()));
     const clean = (v) => (v ? String(v).replace(/^[^\p{L}\p{N}]+/u, "") || null : null);
     const time = (v) => { const t = v ? Date.parse(v) : NaN; return isNaN(t) ? null : t; };
     const order = { ghost: 0, offline: 1, active: 2, frozen: 3, removed: 4 };
@@ -1673,16 +1698,16 @@
       const second = pane ? [d.area, prev || deviceLine(d)].filter(Boolean).join(" · ") : prev || d.ieee;
       const seen = esc(relTime(d.last_seen)), seenTitle = esc(fmtDate(d.last_seen));
       // Phones hide the battery, signal and last seen columns, so they move into the second line instead of the IEEE address.
-      const phoneLine = d.status === "removed" ? esc(second) : [typeof d.battery === "number" ? bat : power ? esc(power) : null, lqi === null ? null : sigBars(lqi), `<span title="${seenTitle}">${seen}</span>`].filter(Boolean).join('<span class="sep"></span>');
+      const phoneLine = d.status === "removed" ? esc(second) : [typeof d.battery === "number" ? bat : power ? esc(power) : null, sigCell(d), `<span title="${seenTitle}">${seen}</span>`].filter(Boolean).join('<span class="sep"></span>');
       return `<tr class="${st === "removed" || st === "frozen" ? "removed" : ""}" data-open="${esc(d.ieee)}" tabindex="0" aria-selected="${state.open === d.ieee}">
         <td class="pick-cell"><label class="tick"><input type="checkbox" data-pick="${esc(d.ieee)}" ${state.picked.has(d.ieee) ? "checked" : ""} aria-label="${esc(t("select.one", { name: nameOf(d) || d.ieee }))}"></label></td>
         <td class="ic-cell">${stateIc(d)}</td>
-        <td><div class="name">${esc(nameOf(d) || t("devices.unnamed"))}${d.critical && d.status !== "removed" ? ` ${critTag()}` : ""}${d.stored && d.status !== "removed" ? ` ${storeTag()}` : ""}</div><div class="name-2 lg-only">${esc(second)}</div>${phoneLine ? `<div class="name-2 sm-only phone-line">${phoneLine}</div>` : ""}</td>
+        <td><div class="name">${esc(nameOf(d) || t("devices.unnamed"))}${protoChip(d)}${d.critical && d.status !== "removed" ? ` ${critTag()}` : ""}${d.stored && d.status !== "removed" ? ` ${storeTag()}` : ""}</div><div class="name-2 lg-only">${esc(second)}</div>${phoneLine ? `<div class="name-2 sm-only phone-line">${phoneLine}</div>` : ""}</td>
         <td class="cell-sub hide-sm col-area">${esc(d.area || "—")}</td>
         <td class="cell-sub hide-md col-model">${esc(deviceLine(d) || (d.oui_vendor ? t("devices.radio_of", { vendor: d.oui_vendor }) : t("common.unknown")))}</td>
         <td><span class="st" style="--c:${statusC}">${esc(statusTxt)}</span><span class="st-seen muted" title="${seenTitle}">${seen}</span></td>
         <td class="num hide-sm">${bat}</td>
-        <td class="num hide-md">${lqi === null ? '<span class="muted">—</span>' : sigBars(lqi)}</td>
+        <td class="num hide-md">${sigCell(d) ?? '<span class="muted">—</span>'}</td>
         <td class="cell-sub hide-md" title="${seenTitle}">${seen}</td>
       </tr>`;
     }
@@ -1691,6 +1716,7 @@
       <div class="tools">
         <label class="search">${ic("magnify")}<input id="q" type="search" placeholder="${esc(t("devices.search"))}" value="${esc(state.query)}" autocomplete="off" spellcheck="false" aria-label="${esc(t("devices.search"))}"></label>
         <div class="chips">${CHIPS.filter(([k, , p]) => !["critical", "stored"].includes(k) || state.chip === k || all.some(p)).map(([k, l, p]) => `<button class="chip" data-chip="${k}" aria-pressed="${state.chip === k}">${ic("check", "s18")}${th(l)} <span class="n">${matched.filter(p).length}</span></button>`).join("")}</div>
+        ${multiProto() ? `<div class="chips" role="group" aria-label="${esc(t("devices.protocol.filter"))}"><span class="muted">${th("devices.protocol.filter")}</span>${["all", ...state.data.protocols].map((p) => `<button class="chip" data-proto="${esc(p)}" aria-pressed="${(state.proto || "all") === p}">${ic("check", "s18")}${esc(p === "all" ? t("devices.protocol.all") : protoLabel(p))}${p === "all" ? "" : ` <span class="n">${all.filter((x) => x.protocol === p).length}</span>`}</button>`).join("")}</div>` : ""}
         <div class="tools-right"><button class="chip toggle" data-act="group" aria-pressed="${state.group}">${ic("map-marker-outline", "s18")}${th("devices.group_by_area")}</button><button class="btn filled" data-act="pair">${ic("plus", "s18")}${th("devices.pair")}</button></div>
       </div>
       <div class="${pane ? "split" : ""}"><div class="split-list">
@@ -1952,10 +1978,12 @@
     const m = state.data.mesh_scores[bt], w = m.week, open = state.openScores.has(bt);
     const diff = w && w.score != null ? m.score - w.score : null;
     const head = diff === null ? t("mesh.title", { score: m.score }) : diff === 0 ? t("mesh.title_same", { score: m.score }) : t(diff > 0 ? "mesh.title_up" : "mesh.title_down", { score: m.score, n: Math.abs(diff) });
-    const line = [many ? netLabel(bt) : null, t("mesh.online", { online: m.online, n: m.total }), t("mesh.problems", { n: m.problems })].filter(Boolean).join(" · ");
+    const wifi = bt === "wifi";
+    const rebooting = wifi ? (state.data.issues || []).filter((i) => i.kind === "reboots" && i.instance === bt).length : 0;
+    const line = [many ? netLabel(bt) : null, t("mesh.online", { online: m.online, n: m.total }), wifi ? t("mesh.rebooting", { n: rebooting }) : t("mesh.problems", { n: m.problems })].filter(Boolean).join(" · ");
     const rows = [[th("mesh.part_online"), t("mesh.of", { a: m.online, b: m.total }) + meshDelta(m.online, w?.online)],
-      [th("mesh.part_lqi"), m.lqi == null ? t("mesh.no_data") : `${m.lqi}${meshDelta(m.lqi, w?.lqi)}`],
-      [th("mesh.part_backup"), m.backup_of ? t("mesh.of", { a: m.backup, b: m.backup_of }) + meshDelta(m.backup, w?.backup_of ? w.backup : null) : t("mesh.no_scan")],
+      wifi ? [th("mesh.part_signal"), m.signal == null ? t("mesh.no_data") : `${m.signal} dBm`] : [th("mesh.part_lqi"), m.lqi == null ? t("mesh.no_data") : `${m.lqi}${meshDelta(m.lqi, w?.lqi)}`],
+      ...(wifi ? [] : [[th("mesh.part_backup"), m.backup_of ? t("mesh.of", { a: m.backup, b: m.backup_of }) + meshDelta(m.backup, w?.backup_of ? w.backup : null) : t("mesh.no_scan")]]),
       [th("mesh.part_problems"), `${m.problems}${meshDelta(m.problems, w?.problems)}`]];
     const pts = (m.trend || []).map(([d, v]) => [Date.parse(`${d}T12:00:00`) / 1000, v]);
     const pct = Math.max(0, Math.min(100, m.score));
@@ -2046,6 +2074,32 @@
     if (!multiNet()) return null;
     return state.net === "all" || state.data.instances.includes(state.net) ? state.net : state.data.instances[0];
   };
+  // The Wi-Fi network has no mesh: its Network view is the signal list.
+  const netIsWifi = () => {
+    const p = pickedNet(), only = state.data?.instances?.length === 1 ? state.data.instances[0] : null;
+    return (p && p !== "all" ? p : only) === "wifi";
+  };
+  const wifiSignalCard = () => {
+    const devs = state.data.devices.filter((d) => d.instance === "wifi" && d.status === "active");
+    if (!devs.length) return subEmpty("wifi", "wifi");
+    const ints = [...new Set(devs.map((d) => d.integration).filter(Boolean))].sort();
+    const pick = ints.includes(state.wifiInt) ? state.wifiInt : "all";
+    const title = (dom) => (state.data.wifi?.choices || []).find((c) => c.domain === dom)?.title || dom;
+    const far = (d) => rssiOf(d) ?? Infinity;
+    const shown = devs.filter((d) => pick === "all" || d.integration === pick).sort((a, b) => far(a) - far(b) || collator.compare(nameOf(a) || "", nameOf(b) || ""));
+    const chips = ints.length > 1 ? `<div class="chips" role="group" aria-label="${esc(t("wifi.integration"))}"><span class="muted">${th("wifi.integration")}</span>${["all", ...ints].map((x) => `<button class="chip" data-act="wifi-int" data-int="${esc(x)}" aria-pressed="${pick === x}">${ic("check", "s18")}${esc(x === "all" ? t("wifi.all_n", { n: devs.length }) : title(x))}${x === "all" ? "" : ` <span class="n">${devs.filter((d) => d.integration === x).length}</span>`}</button>`).join("")}</div>` : "";
+    const rows = shown.map((d) => {
+      const r = rssiOf(d), off = d.availability === "offline", many = (d.reboots_week || 0) >= 3;
+      return `<tr data-open="${esc(d.ieee)}" tabindex="0"><td><div class="name">${esc(nameOf(d) || t("devices.unnamed"))}</div></td>
+        <td class="cell-sub hide-sm">${esc(d.area || "—")}</td><td class="cell-sub hide-sm">${esc(d.integration ? title(d.integration) : "—")}</td>
+        <td>${r == null ? `<span class="muted small">${noSignalHint(d)}</span>` : `${dbmBars(r)} <span class="tnum">${Math.round(r)} dBm</span>`}</td>
+        <td class="cell-sub hide-md mono">${esc(d.ip || "—")}</td>
+        <td class="num hide-md"${many ? ' style="color:var(--error)"' : ""}>${WIFI_EXTRAS.includes(d.integration) ? esc(d.reboots_week ?? 0) : '<span class="muted">—</span>'}</td>
+        <td class="cell-sub"${off ? ' style="color:var(--error)"' : ""}>${esc(off ? `${t("wifi.offline")} · ${relTime(d.availability_since)}` : relTime(d.last_seen))}</td></tr>`;
+    }).join("");
+    return `${chips}<div class="card"><div class="card-header">${ic("wifi")}<div><h2 class="ch">${th("wifi.card_title")}</h2><small>${th("wifi.card_sub")}</small></div></div>
+      <div class="table-wrap"><table class="dt"><thead><tr><th>${th("devices.col.name")}</th><th class="hide-sm">${th("devices.col.area")}</th><th class="hide-sm">${th("wifi.col.integration")}</th><th>${th("wifi.col.signal")}</th><th class="hide-md">${th("wifi.col.ip")}</th><th class="num hide-md">${th("wifi.col.reboots")}</th><th>${th("wifi.col.last_seen")}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  };
   const netsShown = () => { const p = pickedNet(); return p && p !== "all" ? [p] : state.data.instances; };
   const netPick = () => !multiNet() ? "" : `<div class="chips net-pick" role="group" aria-label="${esc(t("nets.picker"))}"><span class="muted">${th("nets.network")}</span>${["all", ...state.data.instances]
     .map((n) => `<button class="chip" data-act="pick-net" data-net="${esc(n)}" aria-pressed="${pickedNet() === n}">${ic("check", "s18")}${esc(n === "all" ? t("nets.all") : netLabel(n))}</button>`).join("")}</div>`;
@@ -2073,8 +2127,11 @@
       <div class="nets">${cards}</div>${warn ? `<div class="nets-warn">${warn}</div>` : ""}</div>`;
   };
   const renderNetwork = () => {
+    if (netIsWifi()) state.sub.network = "signal";
+    else if (state.sub.network === "signal") state.sub.network = "map";
     const k = state.sub.network;
     if (pickedNet() === "all") { $("#view").innerHTML = `${netPick()}${allNetsCard()}`; return; }
+    if (k === "signal") { $("#view").innerHTML = `${netPick()}${wifiSignalCard()}`; return; }
     if (k === "map") { renderMap(); return; }
     const body = k === "coordinator" ? coordinatorsCard()
       : k === "broker" ? brokerCard() + retainedCard() + (leftoverCard() || leftoverNone())
@@ -3582,6 +3639,26 @@
         ${devRows}
       </div>`;
   };
+  // Settings → Sources: what is read, and the Wi-Fi integration tick list (saved live, no restart).
+  const SOURCE_ROWS = [["z2m", "Zigbee2MQTT", "zigbee"], ["zha", "ZHA", "zigbee"], ["matter", "Matter", "chip"], ["wifi", null, "wifi"]];
+  const stackOfNet = (bt) => (["zha", "matter", "wifi"].includes(bt) ? bt : "z2m");
+  const sourcesCard = (S) => {
+    const d = state.data;
+    if (!d) return "";
+    const on = new Set(S.sources || []), ticked = new Set(S.settings.wifi_integrations || []);
+    const devs = d.devices.filter((x) => x.status === "active" && x.type !== "Coordinator");
+    const rows = SOURCE_ROWS.map(([key, label, icon]) => {
+      const nets = d.instances.filter((bt) => stackOfNet(bt) === key).length;
+      const n = devs.filter((x) => stackOfNet(x.instance) === key).length;
+      const line = !on.has(key) ? t("sources.off") : [key === "z2m" && nets > 1 ? t("sources.networks", { n: nets }) : null, t("sources.devices", { n })].filter(Boolean).join(" · ");
+      return `<div class="set-row"><span class="src-ic">${ic(icon)}</span><div class="text"><div class="t1">${esc(label || t("sources.wifi"))}</div><div class="t2">${esc(line)}</div></div><span class="pill">${th(on.has(key) ? "sources.on" : "sources.off_short")}</span></div>`;
+    }).join("");
+    const choices = d.wifi?.choices || [];
+    const ticks = !on.has("wifi") ? "" : choices.length
+      ? `<div class="src-sub">${choices.map((c) => `<label class="set-row src-tick"><input type="checkbox" data-wifidom="${esc(c.domain)}" ${ticked.has(c.domain) ? "checked" : ""}><div class="text"><div class="t1">${esc(c.title)}</div><div class="t2">${esc(t(c.extras ? "sources.wifi_extras" : "sources.wifi_basic", { n: c.devices }))}</div></div>${c.extras ? `<span class="pill">${th("sources.extra_detail")}</span>` : ""}</label>`).join("")}<p class="tnote">${th("sources.wifi_note")}</p></div>`
+      : `<p class="tnote src-sub">${th("sources.wifi_waiting")}</p>`;
+    return `<div class="card"><div class="card-header"><div><h2 class="ch">${th("sources.title")}</h2><small>${th("sources.desc")}</small></div></div>${rows}${ticks}<p class="tnote src-foot">${th("sources.restart_note")}</p></div>`;
+  };
   const renderSettings = async (refetch = true) => {
     if (refetch || !state.settings) {
       if (!state.settings) $("#view").innerHTML = `<div class="card">${emptyState("cog", th("settings.loading"), "")}</div>`;
@@ -3608,6 +3685,7 @@
     const hours = [`<option value="-1" ${s.networkmap_hour < 0 ? "selected" : ""}>${th("settings.scan_off")}</option>`].concat([...Array(24).keys()].map((h) => `<option value="${h}" ${s.networkmap_hour === h ? "selected" : ""}>${th("settings.scan_daily", { time: `${String(h).padStart(2, "0")}:00` })}</option>`)).join("");
     const weekdays = [...Array(7).keys()].map((i) => intl((l) => new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(l, { weekday: "long", timeZone: "UTC" })));
     $("#view").innerHTML = `
+      ${sourcesCard(S)}
       <div class="card"><div class="card-header"><h2 class="ch">${th("settings.notifications")}</h2></div>
         ${off ? `<div class="card-content"><div class="alert" style="--a: var(--warning)">${ic("bell-off")}<div class="body"><b>${th("settings.alerts_off")}</b> ${th("settings.alerts_off_text")}</div></div></div>` : ""}
         ${sw("alerts_enabled", s.alerts_enabled, t("settings.send_alerts"), th("settings.send_alerts_desc"))}
@@ -4665,6 +4743,23 @@
       ${d.features?.length ? `<details class="sec-more"><summary>${th("more.capabilities")}</summary><div class="caps">${d.features.map((f) => `<span>${esc(f)}</span>`).join("")}</div></details>` : ""}
       ${infoActions(d).replace(/btn filled/g, "btn outlined")}`;
   };
+  // A Wi-Fi device's page: signal, address, restarts and firmware in place of link quality.
+  const connectionCard = (d) => {
+    const r = rssiOf(d), s = d.rssi_summary || {}, extras = WIFI_EXTRAS.includes(d.integration);
+    const trend = r == null || s.avg_week == null || s.today == null ? ""
+      : Math.abs(s.today - s.avg_week) < 3 ? t("page.connection.steady")
+      : t(s.today < s.avg_week ? "page.connection.down" : "page.connection.up", { n: Math.round(Math.abs(s.avg_week - s.today)) });
+    const last = (d.reboots || []).slice(-1)[0] || d.booted || null;
+    const rows = [
+      [th("wifi.col.signal"), r == null ? `<span class="muted">${noSignalHint(d)}</span>` : `${dbmBars(r)} <span class="tnum">${Math.round(r)} dBm</span>${trend ? `, ${esc(trend)}` : ""}`],
+      d.ip ? [th("wifi.col.ip"), `<a href="http://${esc(d.ip)}/" target="_blank" rel="noopener">${esc(d.ip)}</a> <span class="muted small">${th("page.connection.opens")}</span>`] : null,
+      d.mac ? [th("page.connection.mac"), `<span class="mono">${esc(d.mac)}</span>`] : null,
+      extras ? [th("page.connection.last_reboot"), last ? esc(relTime(last)) : `<span class="muted">${th(d.integration === "esphome" ? "page.connection.uptime_esphome" : "page.connection.uptime_shelly")}</span>`] : null,
+      extras ? [th("page.connection.reboots_week"), esc(d.reboots_week ?? 0)] : null,
+      d.software_build_id || d.update_available ? [th("page.connection.firmware"), `${esc(d.software_build_id || "")}${d.update_available ? `${d.software_build_id ? " · " : ""}<span style="color:var(--info)">${th("page.connection.update")}</span>` : ""}`] : null,
+    ].filter(Boolean);
+    return `<div class="kv">${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>`;
+  };
   const pageHtml = (d) => {
     const isBat = isBattery(d) || !!d.battery_record;
     const fns = { history: tabHistory, messages: tabMessages, community: tabCommunity, asset: tabAsset };
@@ -4682,11 +4777,12 @@
       [t("page.last_message"), esc(d.last_seen ? relTime(d.last_seen) : t("time.never"))],
       ...(typeof d.battery === "number" ? [[t("devices.col.battery"), `<span class="tnum">${Math.round(d.battery)} %</span>${d.battery_record?.unreliable ? `<small>${th("battery.unreliable_short")}</small>` : est != null ? `<small>${esc(est <= 0 ? t("battery.due_now") : t("battery.days_left", { n: Math.round(est) }))}</small>` : ""}`, batTone ? `tone-${batTone} colored` : ""]] : []),
       ...(lqi !== null && lqi !== undefined && d.type !== "Coordinator" ? [[t("page.link_quality"), `${bars(lqi)}<span class="tnum">${Math.round(lqi)}</span><small>${esc(t("page.of_255", { word: lqiWord(lqi) }))}</small>`]] : []),
+      ...(isWifi(d) && rssiOf(d) != null ? [[t("wifi.col.signal"), `${dbmBars(rssiOf(d))}<span class="tnum">${Math.round(rssiOf(d))}</span><small>dBm</small>`]] : []),
     ];
     const body = state.moreTab === "overview"
       ? `<div class="page-grid">
           ${d.type !== "Coordinator" && d.status !== "removed" ? pageCard("health", th("page.when_alerts"), offlineTiming(d, false) + reportEvery(d)) : ""}
-          ${d.instance === "matter" && lqiOf(d) == null ? "" : pageCard("signal", th("page.link_quality"), linkCard(d), esc(t("page.higher_better")))}
+          ${isWifi(d) ? pageCard("connection", th("page.connection.title"), connectionCard(d)) : d.instance === "matter" && lqiOf(d) == null ? "" : pageCard("signal", th("page.link_quality"), linkCard(d), esc(t("page.higher_better")))}
           ${isBat ? pageCard("battery", th("more.tab.battery"), tabBattery(d, true)) : ""}
           ${pageCard("reporting", th("page.readings"), readingsCard(d))}
           ${pageCard("info", th("page.about"), aboutCard(d))}
@@ -4699,7 +4795,7 @@
       <div class="card dev-card">
         <div class="dev-head tone-${tone}"><span class="disc">${ic(kindIcon(d))}</span>
           <div class="titles"><h2 id="moreTitle" class="${name ? "" : "unknown"}">${esc(name || t("devices.unnamed"))}${d.critical && d.status !== "removed" ? ` ${critTag()}` : ""}${d.stored && d.status !== "removed" ? ` ${storeTag()}` : ""}</h2>
-            <div class="meta"><span>${esc([d.area, t("net.network", { name: netLabel(d.instance) }), deviceLine(d)].filter(Boolean).join(" · "))}</span></div><div class="meta"${d.instance === "matter" ? " hidden" : ""}><span class="mono">${esc(d.ieee)}</span><button class="icon-btn sm" data-act="copy" data-ieee="${esc(d.ieee)}" aria-label="${esc(t("more.copy_ieee"))}" title="${esc(t("more.copy", { ieee: d.ieee }))}">${ic("content-copy", "s18")}</button></div></div></div>
+            <div class="meta"><span>${esc([d.area, t("net.network", { name: netLabel(d.instance) }), deviceLine(d)].filter(Boolean).join(" · "))}</span></div><div class="meta"${d.instance === "matter" || isWifi(d) ? " hidden" : ""}><span class="mono">${esc(d.ieee)}</span><button class="icon-btn sm" data-act="copy" data-ieee="${esc(d.ieee)}" aria-label="${esc(t("more.copy_ieee"))}" title="${esc(t("more.copy", { ieee: d.ieee }))}">${ic("content-copy", "s18")}</button></div></div></div>
         <dl class="facts">${facts.map(([k, v, cls = ""]) => `<div class="${cls}"><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>
         ${removed ? `<div class="alerts">${removed}</div>` : ""}
         ${todoBlock(d)}
@@ -4761,8 +4857,8 @@
   const Z2M_ONLY_SUBS = new Set(["coordinator", "broker", "groups", "updates"]);
   const isZha = () => state.data?.stack === "zha";
   // A device read from Home Assistant (ZHA or Matter) rather than Zigbee2MQTT: none of Zigbee2MQTT's tools.
-  const viaHa = (d) => d?.instance === "zha" || d?.instance === "matter";
-  const subsOf = (view) => SUBS[view].filter((k) => !(isZha() && Z2M_ONLY_SUBS.has(k)));
+  const viaHa = (d) => (state.data?.ha_instances || ["zha", "matter"]).includes(d?.instance);
+  const subsOf = (view) => (view === "network" && netIsWifi() ? ["signal"] : SUBS[view].filter((k) => !(isZha() && Z2M_ONLY_SUBS.has(k))));
   // Old hashes and links: the Map tab is now Network > Map.
   const ALIASES = { map: "network/map" };
   const parseView = (h) => {
@@ -4999,6 +5095,7 @@
     "toggle-group": (b) => { const g = state.openGroups; if (!g.delete(b.dataset.ieee)) g.add(b.dataset.ieee); render(); },
     "toggle-score": (b) => { const o = state.openScores; if (!o.delete(b.dataset.bt)) o.add(b.dataset.bt); render(); },
     "pick-net": (b) => { state.net = b.dataset.net; store.set("z2mt.net", state.net); render(); },
+    "wifi-int": (b) => { state.wifiInt = b.dataset.int; render(); },
     "group-history": (b) => { const o = state.openGroupHist; if (!o.delete(b.dataset.key)) o.add(b.dataset.key); render(); },
     "dev-all"() { state.devAll = true; renderDevices(); },
     "models-all"() { state.modelsAll = true; render(); },
@@ -6374,6 +6471,8 @@
     if (view) { if ($("#more").open || (usePage() && state.open)) closeDevice(); if (view.dataset.net && multiNet()) state.net = view.dataset.net; go(view.dataset.view); return; }
     const sub = e.target.closest("[data-sub]");
     if (sub) { const [v, k] = sub.dataset.sub.split("/"); goSub(v, k); return; }
+    const protoBtn = e.target.closest("[data-proto]");
+    if (protoBtn) { state.proto = protoBtn.dataset.proto; render(); return; }
     const chip = e.target.closest("[data-chip]");
     if (chip) { state.chip = chip.dataset.chip; state.view = "devices"; render(); return; }
     const th = e.target.closest("th[data-sort]");
@@ -6411,6 +6510,13 @@
     if (state.view !== "settings") return;
     const el = e.target;
     if (el.dataset.set) saveSettings({ [el.dataset.set]: el.checked });
+    else if (el.dataset.wifidom !== undefined) {
+      // Integrations ticked earlier but not listed now (not loaded at the moment) stay ticked.
+      const listed = new Set((state.data?.wifi?.choices || []).map((c) => c.domain));
+      const kept = (state.settings.settings.wifi_integrations || []).filter((x) => !listed.has(x));
+      const now = [...document.querySelectorAll("[data-wifidom]")].filter((x) => x.checked).map((x) => x.dataset.wifidom);
+      saveSettings({ wifi_integrations: [...new Set([...kept, ...now])] });
+    }
     else if (el.dataset.num) {
       const v = Number(el.value);
       if (!Number.isFinite(v) || v < Number(el.min) || v > Number(el.max)) { rangeError(el, state.settings.settings[el.dataset.num]); return; }

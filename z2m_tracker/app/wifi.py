@@ -169,7 +169,10 @@ class WifiSource(HaDeviceSource):
                 # The first read after a start replays a time from before we were listening: not a report.
                 first = key not in self._last
                 self._last[key] = at
-                payload: dict[str, Any] = {"last_seen": _iso(at)}
+                payload: dict[str, Any] = {"last_seen": _iso(at), "integration": device.get("_domain")}
+                mac = has_connection(device, "mac")
+                if mac:
+                    payload["mac"] = mac.lower()
                 if reading.get("battery") is not None:
                     payload["battery"] = reading["battery"]
                 if isinstance(reading.get("update"), bool):
@@ -180,6 +183,8 @@ class WifiSource(HaDeviceSource):
                     ip = ip_of(device)
                     if ip:
                         payload["ip"] = ip
+                    if reading.get("boot"):
+                        payload["booted"] = _iso(reading["boot"])
                 self.tracker.apply_state(WIFI_INSTANCE, name, payload, rhythm=not first)
             boot = reading.get("boot")
             if extras and boot:
