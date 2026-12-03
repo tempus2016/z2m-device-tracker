@@ -42,7 +42,25 @@
   // ------------------------------------------------------------ shared data
 
   const STORE = { hass: null, data: null, error: null, cards: new Set(), unsub: null, timer: null, loading: null };
+  // What a z2m_tracker/subscribe event (view "cards") makes of the data so far: the first one
+  // carries everything ("full"), later ones only the devices that changed or went and the other changed parts.
+  const merged = (data, msg) => {
+    if (msg.full) return msg.full;
+    if (!data) return data;
+    const gone = new Set(msg.removed || []);
+    const fresh = new Map((msg.devices || []).map((d) => [d.ieee, d]));
+    const devices = data.devices.filter((d) => !gone.has(d.ieee)).map((d) => { const n = fresh.get(d.ieee); fresh.delete(d.ieee); return n || d; });
+    return { ...data, ...(msg.rest || {}), devices: [...devices, ...fresh.values()] };
+  };
   const notify = () => STORE.cards.forEach((c) => c._render());
+  const apply = (msg) => {
+    if (msg.error) { if (!STORE.data) STORE.error = msg.error; }
+    else { STORE.data = merged(STORE.data, msg); STORE.error = null; }
+    notify();
+  };
+  // Only when live updates can't be had (an integration from before them, still running after an
+  // update until Home Assistant restarts): fetch everything, and again every minute.
+  const poll = () => { load(); if (!STORE.timer) STORE.timer = setInterval(load, 60000); };
   const load = () => {
     if (!STORE.hass) return Promise.resolve();
     if (STORE.loading) return STORE.loading;
@@ -57,11 +75,10 @@
     const first = !STORE.hass;
     STORE.hass = hass;
     STORE.cards.add(card);
-    if (first || (!STORE.data && !STORE.loading)) load();
-    if (!STORE.timer) STORE.timer = setInterval(load, 60000);
-    if (!STORE.unsub && hass.connection) {
-      STORE.unsub = hass.connection.subscribeMessage(() => load(), { type: "z2m_tracker/subscribe" }).catch(() => null);
-    }
+    if (STORE.unsub) return;
+    if (!hass.connection) { if (first) poll(); return; }
+    // The data comes with the subscription and stays current through it: no fetch, no timer.
+    STORE.unsub = hass.connection.subscribeMessage(apply, { type: "z2m_tracker/subscribe", view: "cards" }).catch(() => { poll(); return null; });
   };
   const detach = (card) => {
     STORE.cards.delete(card);

@@ -26,6 +26,28 @@ CARD_FILE = "z2m-tracker-card.js"
 CARDS_FILE = "z2m-tracker-cards.js"
 I18N_FILE = "z2m-tracker-i18n.js"
 
+# What the dashboard cards read from a device record. The rest (history, readings, routing, notes)
+# stays in the app: a card that gets the whole record downloads far more than it draws.
+CARD_FIELDS = (
+    "ieee",
+    "instance",
+    "friendly_name",
+    "names",
+    "ha_name",
+    "area",
+    "type",
+    "status",
+    "availability",
+    "battery",
+    "battery_low",
+    "battery_record",
+    "limits",
+    "issues",
+    "rssi",
+    "rssi_summary",
+    "reboots_week",
+)
+
 STATUS_ACTIVE = "active"
 STATUS_REMOVED = "removed"
 
@@ -65,3 +87,25 @@ def repairs_wanted(issues: list[dict], options: dict, limit: int) -> dict[str, d
         if serious_repair(issue) or issue.get("severity") == "warning" or issue.get("kind") in notify:
             wanted["issue_" + re.sub(r"[^a-z0-9_]+", "_", str(issue.get("key", "")).lower())] = issue
     return wanted
+
+
+def card_device(record: dict) -> dict:
+    """A device record cut down to what the dashboard cards draw."""
+    item = {key: record[key] for key in CARD_FIELDS if key in record}
+    estimate = (record.get("metrics") or {}).get("battery_estimate_days")
+    if estimate is not None:
+        item["metrics"] = {"battery_estimate_days": estimate}
+    return item
+
+
+def view_changes(old: dict, new: dict) -> dict | None:
+    """What an open card needs to turn the data it has (`old`) into `new`: the devices that are new
+    or different, the ones that are gone, and the other parts that changed. None when nothing did."""
+    before = {device["ieee"]: device for device in old.get("devices") or []}
+    after = {device["ieee"]: device for device in new.get("devices") or []}
+    devices = [device for ieee, device in after.items() if before.get(ieee) != device]
+    removed = [ieee for ieee in before if ieee not in after]
+    rest = {key: value for key, value in new.items() if key != "devices" and old.get(key) != value}
+    if not (devices or removed or rest):
+        return None
+    return {"devices": devices, "removed": removed, "rest": rest}

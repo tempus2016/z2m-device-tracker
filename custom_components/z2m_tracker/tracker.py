@@ -317,11 +317,11 @@ class Z2MTracker:
             self._sync_repairs()
         self.base_topics = payload.get("instances") or []
         self._loaded_at = time.monotonic()
-        changed = payload.get("version") != self._version or not self.available
         self._version = payload.get("version")
         self.available = True
-        if changed:
-            self._notify()
+        # Every time, not only on a new version: readings and last-seen times change without one,
+        # and the cards have no timer of their own to pick those up.
+        self._notify()
 
     async def async_refresh_now(self) -> None:
         async with self._lock:

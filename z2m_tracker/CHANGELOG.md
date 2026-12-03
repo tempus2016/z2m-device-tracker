@@ -7,6 +7,7 @@
 
 ### Changed
 - **Home Assistant hears about a change within a second.** The integration used to ask the app every 15 seconds whether anything was new, so a device going offline could take that long to reach the sensors, Repairs and the dashboard cards. The app now holds one request open (`/api/wait`) and answers the moment something changes. Nothing is fetched while nothing changes: the full device list was downloaded every 2 minutes before, and is now downloaded on a change, or every 2 minutes only while readings are coming in. Needs both the app and the integration from this version; with an older app the integration keeps asking every 15 seconds as before.
+- **Dashboard cards download far less and need no timer.** The four cards used to fetch every device's whole record, and fetch it again on each change and once a minute. They now get only the fields they draw (about a seventh of the size on a test network), delivered with the live subscription: the first message carries everything, later ones only the devices that changed. The cards fetch on a timer only when live updates can't be had.
 
 ## 2.7.1
 

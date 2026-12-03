@@ -15,6 +15,17 @@ const I18N = () => window.Z2MTrackerI18n;
 const T = (key, vars, fallback) => I18N()?.t(key, vars, fallback) ?? fallback ?? key;
 const KIND_ICON = { offline: "mdi:wifi-off", silent: "mdi:wifi-off", late: "mdi:timer-sand", frozen: "mdi:thermometer-alert", stuck_measurement: "mdi:meter-electric", weak_signal: "mdi:signal-cellular-1", signal_drop: "mdi:signal-cellular-2", battery_low: "mdi:battery-alert-variant-outline", battery_soon: "mdi:battery-clock-outline", update: "mdi:chip", unidentified: "mdi:help-circle-outline", replacement: "mdi:link-variant", router_hopping: "mdi:swap-horizontal", slow_router: "mdi:router-wireless", maintenance_due: "mdi:wrench-clock", slow_commands: "mdi:timer-sand", missed_commands: "mdi:gesture-tap-button", reporting_config: "mdi:tune", naming: "mdi:rename", community_avoid: "mdi:thumb-down-outline" };
 
+// What a z2m_tracker/subscribe event (view "cards") makes of the data so far: the first one carries
+// everything ("full"), later ones only the devices that changed or went and the other changed parts.
+const merged = (data, msg) => {
+  if (msg.full) return msg.full;
+  if (!data) return data;
+  const gone = new Set(msg.removed || []);
+  const fresh = new Map((msg.devices || []).map((d) => [d.ieee, d]));
+  const devices = data.devices.filter((d) => !gone.has(d.ieee)).map((d) => { const n = fresh.get(d.ieee); fresh.delete(d.ieee); return n || d; });
+  return { ...data, ...(msg.rest || {}), devices: [...devices, ...fresh.values()] };
+};
+
 class Z2MTrackerCard extends HTMLElement {
   setConfig(config) {
     this._config = { max_items: 5, ...config };
@@ -29,7 +40,7 @@ class Z2MTrackerCard extends HTMLElement {
     if (first) this._start();
   }
 
-  connectedCallback() { if (this._hass && !this._timer) this._start(); }
+  connectedCallback() { if (this._hass && !this._timer && !this._unsub) this._start(); }
 
   disconnectedCallback() {
     if (this._lang) I18N()?.forget(this._lang);
@@ -80,11 +91,24 @@ class Z2MTrackerCard extends HTMLElement {
         .err { padding: 16px; color: var(--error-color); }
       </style><ha-card><div id="body"></div></ha-card>`;
     }
+    if (this._unsub) { this._render(); return; }
+    if (!this._hass?.connection) { this._poll(); return; }
+    // The data comes with the subscription and stays current through it: no fetch, no timer.
+    this._unsub = this._hass.connection.subscribeMessage((msg) => this._apply(msg), { type: "z2m_tracker/subscribe", view: "cards" }).catch(() => { this._poll(); return null; });
+    this._render();
+  }
+
+  _apply(msg) {
+    if (msg.error) { if (!this._data) { this._error = msg.error; this._failed = true; } }
+    else { this._data = merged(this._data, msg); this._error = null; this._failed = false; }
+    this._render();
+  }
+
+  // Only when live updates can't be had (an integration from before them, still running after an
+  // update until Home Assistant restarts): fetch everything, and again every minute.
+  _poll() {
     this._load();
     if (!this._timer) this._timer = setInterval(() => this._load(), 60000);
-    if (!this._unsub && this._hass?.connection) {
-      this._unsub = this._hass.connection.subscribeMessage(() => this._load(), { type: "z2m_tracker/subscribe" }).catch(() => null);
-    }
   }
 
   async _load() {
