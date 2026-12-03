@@ -59,7 +59,7 @@ It comes in two parts, both in the [same repository](https://github.com/tempus20
 | **Health** | One inbox of everything that needs attention, grouped into **New**, **Ongoing** and **Network**, with **This week** and **Recent** beside it. **Activity**, the day-by-day log, opens from here. |
 | **Devices** | Every device, current and removed, with search and filters. A device opens as its own page with **Overview**, **History**, **Messages**, **Community** and **Notes** tabs. |
 | **Network** | **Map**, **Coordinator**, **Broker**, **Radio** and **Groups**. |
-| **Upkeep** | **Batteries**, **Maintenance**, **Models**, **Costs**, **Community** and **Updates** (firmware updates). |
+| **Upkeep** | **Batteries**, **Maintenance**, **Models**, **Costs**, **Community**, **Review** and **Updates** (firmware updates). |
 
 **Settings** is behind the gear at the top. The **⋮** menu next to it has **Export CSV**, **Run routing scan**, **Import history**, **Pause alerts** and the theme.
 

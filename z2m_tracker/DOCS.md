@@ -114,7 +114,7 @@ The sidebar has seven tabs. On a phone the last three sit behind **More** in the
 | **Health** | Problems, worst first, then one line for each part of the app on another tab, so a glance says whether anything there needs a look. |
 | **Devices** | Every device, with its own page: info, health, trends, history, battery, messages, community and notes. |
 | **Network** | **Map** (routing map, floor plan, what-if), **Coordinator** (each Zigbee2MQTT and its coordinator, and copies of its backup), **Broker** (MQTT broker statistics, stale retained messages and devices left behind in Home Assistant), **Radio** (channels and Wi-Fi overlap) and **Groups**. |
-| **Upkeep** | **Batteries** (what to buy, and how long each brand lasts), **Maintenance** (recurring tasks and warranties), **Models** (reliability by model and device age), **Costs** (running costs) and **Community** (community ratings, and your models nobody has rated yet). |
+| **Upkeep** | **Batteries** (what to buy, and how long each brand lasts), **Maintenance** (recurring tasks and warranties), **Models** (reliability by model and device age), **Costs** (running costs), **Community** (community ratings, and your models nobody has rated yet) and **Review** (a month, three months or the year summed up). |
 | **Updates** | Firmware updates. |
 | **Activity** | The logbook and incidents. |
 | **Settings** | Alerts, checks, limits, naming and the rest. |
@@ -461,6 +461,25 @@ The pause survives an app restart. The integration has the actions `z2m_tracker.
 - A table per model and battery type: batteries per year and cost per year for each device.
 
 Set the price of one battery per type in **Settings → Battery brands → Battery prices**. Types without a price are counted but not costed. Battery prices are kept by the app (in its history and backups), not in the app configuration.
+
+## Review of a month, three months or the year
+
+**Upkeep → Review** sums up what Shepherd has on record for **Last month**, **Last 3 months** or **This year**:
+
+- **Time online, all devices**: the share of the period your devices were online, with the number of drop-outs.
+- **Devices tracked**, with how many were added, removed or replaced.
+- **Batteries changed**, by battery type, with the cost when every type changed has a price in **Settings → Battery brands → Battery prices**.
+- **Network score by month**: the average of the daily network score. Daily scores are kept for 90 days, so a longer period starts later and says so.
+- **Most and least reliable**: devices by time online. A device is ranked only if it was tracked for 80 % of the period (never less than 7 days), so a new device with one bad day doesn't top the list.
+- **What happened**: power cuts and the longest one, firmware updates, Zigbee2MQTT and coordinator updates and whether any made the network less reliable, the longest-lasting battery and the device that gets through batteries fastest. A row with nothing on record is left out.
+
+Every network counts: Zigbee2MQTT, ZHA, Matter and Wi-Fi. A removed device counts until it was removed and a stored device until it was put in storage. The coordinator and forgotten devices are not counted.
+
+If Shepherd's history starts inside the period, the review counts from the first day it has and says "Counted from" that date. It needs 7 days of history in the period. Power cuts and firmware updates come from the event log, which keeps the newest 3,000 events; when it starts later than the period, the review says so.
+
+**Copy as text** puts the review on the clipboard. **Save as image** draws a picture of the tiles and the ranked devices to download, or to press and hold on a phone. Tick **Hide device names** first to write "Device 1", "Device 2" and so on in both, which makes them safe to post on a forum.
+
+There is no message count in the review: message counts are kept for 14 days, which is less than any of the periods.
 
 ## Critical devices
 

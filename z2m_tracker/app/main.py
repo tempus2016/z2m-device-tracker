@@ -35,6 +35,7 @@ import escalation
 import feedback
 import paho.mqtt.client as mqtt
 import prometheus
+import review
 import sources as source_registry
 import standalone
 import wifi
@@ -2932,6 +2933,13 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, tracker.retained_payload())
         elif path == "/api/broker":
             self._json(200, broker_stats.snapshot(bool(options.get("broker_stats", True))))
+        elif path == "/api/review":
+            with tracker.lock:
+                result = review.build(tracker.data, self._query().get("period", "month"), time.time(), tracker.local_tz)
+            if result is None:
+                self._json(400, {"error": "Unknown period"})
+            else:
+                self._json(200, result)
         elif path == "/api/export.csv":
             stamp = datetime.now().strftime("%Y-%m-%d")
             self._send(
