@@ -1643,7 +1643,8 @@
   // one that is picked there shows as a chip too, so the list never hides why it is short.
   const MAIN_CHIPS = ["all", "attention", "offline", "battery"];
   // The chosen filter and protocol are remembered between visits. A search is not: a forgotten word would hide devices.
-  const setChip = (k) => { state.chip = CHIPS.some((c) => c[0] === k) ? k : "all"; store.set("z2mt.chip", state.chip); };
+  // The stored value is the list's own key, never the caller's string: k can come from the page address.
+  const setChip = (k) => { state.chip = (CHIPS.find((c) => c[0] === k) || CHIPS[0])[0]; store.set("z2mt.chip", state.chip); };
   const setProto = (p) => { state.proto = p || "all"; store.set("z2mt.proto", state.proto); };
   const protoNow = () => (multiProto() && (state.data.protocols || []).includes(state.proto) ? state.proto : "all");
   const filtered = () => {
@@ -4944,6 +4945,7 @@
   let histNav = false;
   // The Devices filters ride in the address, so a filtered list can be bookmarked, shared or reloaded.
   // Changing a filter rewrites the current history entry: Back still means "the last tab", not "the last filter".
+  const PROTOCOLS = ["zigbee", "matter", "wifi", "bluetooth"];
   const filterQuery = () => {
     if (state.view !== "devices") return "";
     const p = new URLSearchParams();
@@ -4958,7 +4960,7 @@
   const readFilters = (reset = false) => {
     const p = hashParams();
     if (p.has("show") || reset) setChip(p.get("show") || "all");
-    if (p.has("net") || reset) setProto(p.get("net") || "all");
+    if (p.has("net") || reset) setProto(PROTOCOLS.find((x) => x === p.get("net")) || "all");
     if (p.has("q") || reset) state.query = (p.get("q") || "").slice(0, 200);
   };
   const syncHash = (push = false) => {
