@@ -73,6 +73,11 @@
     "card.network.routers_n": { one: "{n} router", other: "{n} routers" },
     "card.network.devices_n": { one: "{n} device", other: "{n} devices" },
     "card.network.none": "No Zigbee2MQTT network seen yet.",
+    "card.network.online_of": "{n} of {total}",
+    "card.network.weak_signal": "Weak signal",
+    "card.network.restarted": "Restarted this week",
+    "card.network.devices_count": { one: "{n} device", other: "{n} devices" },
+    "card.network.none_yet": "None",
     "card.editor.title": "Title",
     "card.editor.max_items": "Rows to show",
     "card.editor.show_all": "Show every battery device",
@@ -103,7 +108,7 @@
   const list = (items) => intl((l) => new Intl.ListFormat(l, { type: "conjunction" }).format(items.map(String)));
   const span = (s) => (s < 3600 ? t("unit.minutes", { n: Math.max(1, Math.round(s / 60)) }) : s < 172800 ? t("unit.hours", { n: Math.round(s / 3600) }) : t("unit.days", { n: Math.round(s / 86400) }));
   const date = (iso) => { const d = new Date(typeof iso === "number" ? iso * 1000 : iso); return Number.isNaN(d.getTime()) ? "" : intl((l) => d.toLocaleString(l, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })); };
-  const netLabel = (bt) => (bt === "zigbee2mqtt" ? t("net.main") : cap(String(bt).replace(/^zigbee2mqtt[_-]?/, "").replace(/[_-]/g, " ").trim()) || bt);
+  const netLabel = (bt) => (bt === "zigbee2mqtt" ? t("net.main") : bt === "zha" ? "ZHA" : bt === "matter" ? "Matter" : bt === "wifi" ? "Wi-Fi" : cap(String(bt).replace(/^zigbee2mqtt[_-]?/, "").replace(/[_-]/g, " ").trim()) || bt);
 
   // The app sends English issue text plus msg + params; the same keys as the sidebar translate it.
   // Some messages need a value worked out first (a duration, a list of names). The rules below are

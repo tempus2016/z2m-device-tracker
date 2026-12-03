@@ -347,9 +347,23 @@
         return T("card.network.only_route", { what });
       };
       const kv = (label, [value, color]) => `<div><span>${esc(label)}</span><b style="${color ? `--c:${color}` : ""}">${esc(value)}</b></div>`;
+      // Networks Shepherd reads through Home Assistant (Matter, Wi-Fi) have no channel, coordinator backup or routing scan.
+      const viaHa = (n) => n.topic === "matter" || n.topic === "wifi";
+      const counted = (n) => (n ? [T("card.network.devices_count", { n }), C_WARN] : [T("card.network.none_yet"), ""]);
+      const haRows = (n) => {
+        const mine = devs.filter((d) => d.instance === n.topic);
+        const on = mine.filter((d) => d.availability !== "offline").length;
+        const rows = [kv(T("card.network.online"), [T("card.network.online_of", { n: on, total: mine.length }), on < mine.length ? C_BAD : ""])];
+        if (n.topic === "wifi") {
+          // Same line as the app's weak_signal check: a 24 h average (or the last reading) below -75 dBm.
+          const weakSignal = mine.filter((d) => { const r = d.rssi_summary?.avg_24h ?? d.rssi; return isNum(r) && r < -75; }).length;
+          rows.push(kv(T("card.network.weak_signal"), counted(weakSignal)), kv(T("card.network.restarted"), counted(mine.filter((d) => d.reboots_week > 0).length)));
+        }
+        return rows.join("");
+      };
       const sections = nets.map((n) => `
         ${nets.length > 1 ? `<div class="sub">${esc(T(n.state === "offline" ? "card.network.section_offline" : "card.network.section", { name: netLabel(n.topic) }))}</div>` : ""}
-        <div class="kv">${kv(T("card.network.channel"), channel(n))}${kv(T("card.network.backup"), backup(n))}${kv(T("card.network.last_scan"), scan(n))}</div>`).join("");
+        <div class="kv">${viaHa(n) ? haRows(n) : `${kv(T("card.network.channel"), channel(n))}${kv(T("card.network.backup"), backup(n))}${kv(T("card.network.last_scan"), scan(n))}`}</div>`).join("");
       const weakRows = cfg.show_weak_spots !== false && weak.length
         ? `<div class="sub">${esc(T("card.network.single_points"))}</div>` + weak.map((p) => this._row(p.ieee, "mdi:alert", C_WARN, p.name || p.ieee,
             `${onlyRoute(p)}${nets.length > 1 ? ` · ${netLabel(p.topic)}` : ""}`)).join("") + `<div class="pad"></div>`
@@ -358,7 +372,7 @@
       body.innerHTML = `
         <div class="head"><h2>${esc(cfg.title)}</h2>${status}</div>
         <div class="grid">
-          ${stat("mdi:zigbee", devs.length, T("card.network.devices"))}
+          ${stat(nets.some(viaHa) ? "mdi:devices" : "mdi:zigbee", devs.length, T("card.network.devices"))}
           ${stat("mdi:router-wireless", routers, T("card.network.routers"))}
           ${stat("mdi:lan-disconnect", offline, T("card.network.offline"), C_BAD)}
           ${stat("mdi:alert", weak.length, T("card.network.weak_spots", { n: weak.length }), C_WARN)}

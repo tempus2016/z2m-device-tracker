@@ -50,6 +50,7 @@ DEVICE_CHECKS = [
     "router_hopping",
     "slow_router",
     "maintenance_due",
+    "reboots",
     "warranty_ending",
     "slow_commands",
     "missed_commands",

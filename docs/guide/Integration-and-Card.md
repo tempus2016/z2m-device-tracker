@@ -283,7 +283,7 @@ show_info: true
 
 ### Network card
 
-Picker name: **Shepherd network**. Devices, routers, offline devices and weak spots (single-point-of-failure routers), then for each network its channel and whether it overlaps your Wi-Fi, the coordinator backup's age and the last routing scan.
+Picker name: **Shepherd network**. Devices, routers, offline devices and weak spots (single-point-of-failure routers), then for each Zigbee network its channel and whether it overlaps your Wi-Fi, the coordinator backup's age and the last routing scan. Matter and Wi-Fi networks show how many devices are online instead, and Wi-Fi adds how many have a weak signal or restarted this week.
 
 ```yaml
 type: custom:z2m-tracker-network-card

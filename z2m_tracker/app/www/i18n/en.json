@@ -2181,6 +2181,14 @@
     "other": "{n} devices"
   },
   "card.network.none": "No Zigbee2MQTT network seen yet.",
+  "card.network.online_of": "{n} of {total}",
+  "card.network.weak_signal": "Weak signal",
+  "card.network.restarted": "Restarted this week",
+  "card.network.devices_count": {
+    "one": "{n} device",
+    "other": "{n} devices"
+  },
+  "card.network.none_yet": "None",
   "card.editor.title": "Title",
   "card.editor.max_items": "Rows to show",
   "card.editor.show_all": "Show every battery device",
