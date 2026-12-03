@@ -129,7 +129,7 @@ A dot's shape is its role (star: coordinator, diamond: router, circle: end devic
 
 **Weak spots** lists the areas on the floor with a low average signal or offline devices, with the advice from **Where to add a router** when there is any for that area.
 
-The images are stored in the app's data folder (`/data/floorplans`) and go into the backup file with the floors and positions (up to 24 MB of images; a floor past that keeps its name and positions). Deleting a floor deletes its image and the positions on it. A replaced device hands its spot to the new one; a forgotten device leaves the plan.
+The images are stored in the app's data folder (`/data/floorplans`) and go into the backup file with the floors and positions (up to about 15 MB of images; a floor past that keeps its name and positions). Deleting a floor deletes its image and the positions on it. A replaced device hands its spot to the new one; a forgotten device leaves the plan.
 
 ## Live messages
 

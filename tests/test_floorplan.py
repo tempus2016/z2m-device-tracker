@@ -293,10 +293,58 @@ def test_a_backup_without_floors_still_restores(tracker):
 
 def test_images_past_the_backup_budget_are_left_out(tracker, monkeypatch):
     ground, up = floor_with_image(tracker), floor_with_image(tracker, "Upstairs", JPEG)
+    # The budget is the base64 text in the file, not the raw bytes: enough raw room is not enough.
+    assert len(b64(PNG)) > len(PNG)
     monkeypatch.setattr(floorplan, "BACKUP_IMAGE_BYTES", len(PNG))
+    assert json.loads(tracker.backup())["floorplan_images"] == {}
+    monkeypatch.setattr(floorplan, "BACKUP_IMAGE_BYTES", len(b64(PNG)))
     backup = json.loads(tracker.backup())
     assert list(backup["floorplan_images"]) == [ground]
     assert [f["id"] for f in backup["history"]["floorplan"]["floors"]] == [ground, up]
+
+
+def test_the_image_budget_leaves_the_history_most_of_a_restore():
+    source = (ROOT / "z2m_tracker/app/main.py").read_text(encoding="utf-8")
+    assert "RESTORE_LIMIT = 50_000_000" in source and "self._body(limit=RESTORE_LIMIT)" in source
+    assert floorplan.BACKUP_IMAGE_BYTES <= 20_000_000
+    # A file over the limit is told so, not called "not a backup".
+    assert "The backup file is too large" in source
+
+
+def test_an_id_with_a_line_break_at_the_end_is_refused(tracker, data_dir):
+    devices(tracker)
+    fid = floor_with_image(tracker)
+    assert floorplan.FLOOR_ID.match("abc") and not floorplan.FLOOR_ID.match("abc\n")
+    assert floorplan.IEEE.match(SENSOR) and not floorplan.IEEE.match(SENSOR + "\n")
+    assert tracker.floorplan_image(fid + "\n") is None
+    assert tracker.floorplan_set_image(fid + "\n", b64(PNG)) == "Unknown floor"
+    assert tracker.floorplan_place(fid + "\n", SENSOR, 0.5, 0.5) == "Unknown floor"
+    assert tracker.floorplan_place(fid, SENSOR + "\n", 0.5, 0.5) == "Unknown device"
+    stored = {
+        "floors": [
+            {"id": "abc\n", "name": "Break", "positions": {}},
+            {"id": "abc", "name": "Fine", "positions": {SENSOR + "\n": [0.5, 0.5], SENSOR: [0.1, 0.1]}},
+        ]
+    }
+    assert floorplan.clean(stored) == {
+        "floors": [{"id": "abc", "name": "Fine", "image": None, "positions": {SENSOR: [0.1, 0.1]}}]
+    }
+
+
+def test_old_image_files_are_removed_with_the_lock_held(tracker, data_dir, monkeypatch):
+    fid = floor_with_image(tracker)
+    held = []
+    remove = tracker._remove_floor_files
+
+    def watched(floor_id, keep=None):
+        held.append((keep, tracker.lock._is_owned()))
+        remove(floor_id, keep)
+
+    monkeypatch.setattr(tracker, "_remove_floor_files", watched)
+    assert tracker.floorplan_set_image(fid, b64(JPEG)) is None
+    assert [p.name for p in (data_dir / "floorplans").iterdir()] == [f"{fid}.jpg"]
+    assert tracker.floorplan_remove_floor(fid) is True
+    assert held == [("jpg", True), (None, True)]
 
 
 # ------------------------------------------------------------------ weak spots

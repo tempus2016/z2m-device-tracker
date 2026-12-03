@@ -162,7 +162,7 @@ In **Move devices** mode you can also rename the floor, replace its image (the p
 
 A device you replace with **Replace device** hands its spot to the new one. A device you forget leaves the plan.
 
-The images are kept in the app's data folder and go into the [backup file](Backup-and-Data.md) with the floors and positions, up to 24 MB of images in total. A floor whose image didn't fit keeps its name and positions and asks for the image again after a restore.
+The images are kept in the app's data folder and go into the [backup file](Backup-and-Data.md) with the floors and positions, up to about 15 MB of images in total. A floor whose image didn't fit keeps its name and positions and asks for the image again after a restore.
 
 ## Comparing scans
 

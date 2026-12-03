@@ -41,11 +41,13 @@ MAX_IMAGE_BYTES = 5_000_000
 IMAGE_BODY_LIMIT = MAX_IMAGE_BYTES * 4 // 3 + 10_000
 # Requests that may be larger than the usual limit, by path (read by main.py).
 BODY_LIMITS = {"/api/floorplan/image": IMAGE_BODY_LIMIT}
-# Images a backup file carries, all floors together. A restore takes 50 MB at most, and the
-# history needs its share: floors past this keep their name and positions, not their image.
-BACKUP_IMAGE_BYTES = 24_000_000
-FLOOR_ID = re.compile(r"^[a-z0-9]{1,32}$")
-IEEE = re.compile(r"^[0-9A-Za-z_:.-]{1,64}$")
+# Images a backup file carries, all floors together, counted as the base64 text that goes into the
+# file. A restore takes 50 MB at most, and the history needs its share: floors past this keep
+# their name and positions, not their image.
+BACKUP_IMAGE_BYTES = 20_000_000
+# \Z, not $: "$" also matches before a line break at the end.
+FLOOR_ID = re.compile(r"^[a-z0-9]{1,32}\Z")
+IEEE = re.compile(r"^[0-9A-Za-z_:.-]{1,64}\Z")
 CONTENT_TYPES = {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp"}
 FOLDER = "floorplans"
 
@@ -276,7 +278,7 @@ class FloorplanMixin:
                 return False
             self._floors().remove(floor)
             self._changed(structural=True)
-        self._remove_floor_files(floor["id"])
+            self._remove_floor_files(floor["id"])
         return True
 
     def floorplan_set_image(self, floor_id: Any, raw: Any) -> str | None:
@@ -292,7 +294,8 @@ class FloorplanMixin:
             _write_bytes(os.path.join(self._floorplan_dir, f"{floor['id']}.{kind}"), data)
             floor["image"] = {"ext": kind, "rev": ((floor.get("image") or {}).get("rev") or 0) + 1}
             self._changed(structural=True)
-        self._remove_floor_files(floor["id"], keep=kind)
+            # With the lock held: a second upload of another type must not find its new file removed.
+            self._remove_floor_files(floor["id"], keep=kind)
         return None
 
     def floorplan_image(self, floor_id: Any) -> tuple[bytes, str] | None:
@@ -407,9 +410,10 @@ class FloorplanMixin:
         left = BACKUP_IMAGE_BYTES
         for floor in clean(self.data.get("floorplan"))["floors"]:
             found = self.floorplan_image(floor["id"])
-            if found and len(found[0]) <= left:
-                left -= len(found[0])
-                out[floor["id"]] = base64.b64encode(found[0]).decode("ascii")
+            text = base64.b64encode(found[0]).decode("ascii") if found else ""
+            if text and len(text) <= left:
+                left -= len(text)
+                out[floor["id"]] = text
         return out
 
     def _floorplan_restore_images(self, images: Any) -> None:

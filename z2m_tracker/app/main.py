@@ -2633,6 +2633,10 @@ def version_payload() -> dict:
     return {"version": tracker.version, "app": VERSION, "soft": tracker.soft_revision, "wait": True}
 
 
+# The largest backup file a restore reads.
+RESTORE_LIMIT = 50_000_000
+
+
 class BoundedServer(ThreadingHTTPServer):
     """One thread per connection, but not without end: a caller that opens connections and sends
     nothing (or a byte a minute) would otherwise hold a thread each until memory runs out."""
@@ -2987,7 +2991,15 @@ class Handler(BaseHTTPRequestHandler):
             return
         path = self.path.split("?", 1)[0]
         if path == "/api/restore":
-            payload = self._body(limit=50_000_000)
+            try:
+                too_large = int(self.headers.get("Content-Length") or 0) > RESTORE_LIMIT
+            except ValueError:
+                too_large = False
+            if too_large:
+                error = f"The backup file is too large ({RESTORE_LIMIT // 1_000_000} MB at most)"
+                self._json(413, {"ok": False, "error": error})
+                return
+            payload = self._body(limit=RESTORE_LIMIT)
             try:
                 result = tracker.restore(payload)
             except Exception as err:  # noqa: BLE001 - report restore errors to the caller
