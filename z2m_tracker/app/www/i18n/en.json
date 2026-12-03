@@ -145,6 +145,34 @@
     "other": "Snoozed {n} problems for 7 days"
   },
   "select.snooze_none": "The ticked devices have no problems to snooze.",
+  "select.more": "More",
+  "select.ignore": "Ignore problems…",
+  "select.ignore_none": "The ticked devices have no problems to ignore.",
+  "select.ignore_title": {
+    "one": "Ignore {n} problem?",
+    "other": "Ignore {n} problems?"
+  },
+  "select.ignore_text": {
+    "one": "Every open problem on the ticked device is hidden and stops alerting. New kinds of problem still show.",
+    "other": "Every open problem on the {n} ticked devices is hidden and stops alerting. New kinds of problem still show."
+  },
+  "select.ignored": {
+    "one": "Ignored {n} problem",
+    "other": "Ignored {n} problems"
+  },
+  "select.area": "Set area",
+  "select.area_title": {
+    "one": "Set the area of {n} device",
+    "other": "Set the area of {n} devices"
+  },
+  "select.area_ok": "Set area",
+  "select.area_text": "This changes each device's area in Home Assistant.",
+  "select.area_done": {
+    "one": "Area set for {n} device",
+    "other": "Area set for {n} devices"
+  },
+  "select.area_some": "Area set for {n}. {failed} not in Home Assistant's device list.",
+  "select.area_undone": "Areas put back",
   "devices.col.name": "Name",
   "devices.col.area": "Area",
   "devices.col.model": "Model",
