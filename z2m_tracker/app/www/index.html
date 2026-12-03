@@ -2452,9 +2452,17 @@
     const level = q >= 100 ? "strong" : q >= 50 ? "fair" : "weak";
     return { c: lqiCol(q), level, text: t("signal.aria", { label: t(`signal.${level}`), lqi: Math.round(q) }), short: String(Math.round(q)) };
   };
+  // Z-Wave, Wi-Fi and Matter devices all arrive as "EndDevice", which reads as
+  // "Battery device". Say what is known about them instead.
+  const planKind = (d) => {
+    if (d.instance === "matter") return t(d.type === "Router" ? "page.matter_router" : "page.matter_device");
+    if (!dbmNet(d)) return typeLabel(d.type);
+    if (d.power_source === "Battery" || typeof d.battery === "number") return t("map.battery_device");
+    return isZwave(d) ? t("plan.mains_device") : null;
+  };
   const planDot = (d, [x, y]) => {
     const tone = planTone(d), name = planName(d);
-    const label = [name, typeLabel(d.type), d.area, tone.text].filter(Boolean).join(" · ");
+    const label = [name, planKind(d), d.area, tone.text].filter(Boolean).join(" · ");
     const quiet = tone.level === "strong" || tone.level === "none";
     return `<button type="button" class="pl-dot ${planRole(d)} ${tone.level}" data-plandot="${esc(d.ieee)}" style="left:${x * 100}%;top:${y * 100}%;--c:${tone.c}" title="${esc(label)}" aria-label="${esc(label)}"${PLAN.edit ? ` aria-pressed="${PLAN.sel === d.ieee}"` : ""}><i></i><span>${esc(name)}${quiet || !tone.short ? "" : ` ${esc(tone.short)}`}</span></button>`;
   };

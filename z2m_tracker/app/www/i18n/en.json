@@ -3174,6 +3174,7 @@
   "plan.edit_help": "Drag a device from the list onto the image, or tap it and then tap its spot. Drag a dot to move it. With the keyboard: Enter on a device in the list puts it in the middle, the arrow keys move it (Shift for bigger steps) and Delete takes it off the plan.",
   "plan.hint": "Upload one image per floor, then put each device where it sits. Positions follow the image at any size.",
   "plan.end_device": "End device",
+  "plan.mains_device": "Mains device",
   "plan.no_battery": "No battery",
   "plan.no_signal": "No signal reading yet",
   "plan.battery_value": "Battery {n} %",
