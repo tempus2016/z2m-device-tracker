@@ -7,6 +7,7 @@ import email.message
 import io
 import json
 import logging
+import threading
 import urllib.error
 from datetime import datetime, timezone
 from pathlib import Path
@@ -322,6 +323,19 @@ def test_send_scrubs_the_bot_token_from_every_failure():
         assert not ok and "AAsim" not in text and BOT.split(":")[0] not in text
 
 
+def test_error_text_uses_the_standard_words_not_the_receivers():
+    def odd_reason(request):
+        raise http_error(request.full_url, 403, "<b>Call 0800 SIM now</b>")
+
+    def odd_code(request):
+        raise http_error(request.full_url, 799, "Made Up")
+
+    request = outbound.build("webhook", OPTIONS, outbound.alert_event(ALERT, START))
+    assert outbound.send(request, FakeOpener(odd_reason)) == (False, "HTTP 403 Forbidden")
+    assert outbound.send(request, FakeOpener(odd_code)) == (False, "HTTP 799")
+    assert outbound.send(request, FakeOpener(lambda r: FakeResponse(503))) == (False, "HTTP 503 Service Unavailable")
+
+
 def test_redirects_are_not_followed():
     handler = outbound._NoRedirect()
     assert handler.redirect_request(None, None, 302, "Found", {}, "file:///etc/passwd") is None
@@ -510,3 +524,83 @@ def test_options_in_config():
         assert config["schema"][f"{place}_enabled"] == "bool?"
     labels = yaml.safe_load((ROOT / "z2m_tracker/translations/en.yaml").read_text(encoding="utf-8"))
     assert outbound.OPTION_KEYS <= set(labels["configuration"])
+
+
+# ------------------------------------------------------------------ a slow receiver
+
+
+class Hanging:
+    """An opener whose webhook never answers until `release` is set; the other places answer at once."""
+
+    def __init__(self) -> None:
+        self.release = threading.Event()
+        self.started = threading.Event()
+        self.calls: list[str] = []
+
+    def open(self, request, timeout=None):
+        host = request.full_url.split("/")[2]
+        self.calls.append(host)
+        if host == "hooks.example":
+            self.started.set()
+            assert self.release.wait(5)
+        return FakeResponse()
+
+
+def test_a_request_is_given_up_at_the_deadline(tmp_path):
+    opener = Hanging()
+    places = outbound.Outbound(dict(OPTIONS), str(tmp_path / "o.json"), opener=opener, start=False, deadline=0.05)
+    try:
+        places.publish(outbound.alert_event(ALERT, START))
+        assert places.drain() == 3  # the calling thread is back although the webhook never answered
+        assert places.results["webhook"]["ok"] is False
+        assert places.results["webhook"]["text"] == "No answer within 0.05 s"
+        assert places.results["ntfy"]["ok"] and places.results["telegram"]["ok"]
+        assert places.in_flight("webhook") and not places.in_flight("ntfy")
+        # While that request is still stuck, the place sends nothing new: one in flight at most.
+        for _ in range(5):
+            places.publish(outbound.alert_event(ALERT, START))
+        places.drain()
+        assert opener.calls.count("hooks.example") == 1
+        assert places.results["webhook"]["text"] == "Not sent: the last message is still waiting for an answer"
+        assert opener.calls.count("ntfy.example") == 6
+        helper = places._stuck["webhook"]
+    finally:
+        opener.release.set()
+    helper.join(5)
+    # The answer that came too late changes nothing, and the place sends again.
+    assert places.results["webhook"]["text"].startswith("Not sent")
+    assert not places.in_flight("webhook")
+    places.publish(outbound.alert_event(ALERT, START))
+    places.drain()
+    assert places.results["webhook"]["ok"] is True and opener.calls.count("hooks.example") == 2
+
+
+def test_default_deadline_covers_the_whole_request():
+    assert outbound.TIMEOUT < outbound.DEADLINE <= 20
+    assert outbound.Outbound(dict(OPTIONS), start=False).deadline == outbound.DEADLINE
+    assert f"No answer within {outbound.DEADLINE:g} s" == "No answer within 15 s"
+
+
+def test_a_hanging_place_does_not_hold_up_the_others(tmp_path):
+    """With the workers running: ntfy and Telegram are delivered while the webhook is still stuck."""
+    opener = Hanging()
+    places = outbound.Outbound(dict(OPTIONS), str(tmp_path / "o.json"), opener=opener, deadline=30)
+    try:
+        places.publish(outbound.alert_event(ALERT, START))
+        assert opener.started.wait(5)
+        assert places.test("ntfy", wait=5)["ok"] is True
+        assert places.test("telegram", wait=5)["ok"] is True
+        assert "webhook" not in places.results
+        # The page's test of the stuck place still comes back within its wait.
+        assert places.test("webhook", wait=0.05) == {"ok": False, "pending": True, "text": "Still sending"}
+    finally:
+        opener.release.set()
+
+
+def test_each_place_has_its_own_capped_queue(tmp_path):
+    places, _ = make(tmp_path)
+    for _ in range(outbound.QUEUE_SIZE):
+        places.queues["webhook"].put_nowait((None, None))
+    assert places.publish(outbound.alert_event(ALERT, START)) == ["ntfy", "telegram"]
+    assert places.results["webhook"]["text"] == "Not sent: too many messages waiting"
+    assert places.queues["ntfy"].qsize() == 1 and places.queues["telegram"].qsize() == 1

@@ -553,7 +553,7 @@ A webhook gets this body. `event` is `alert`, `summary` (the overnight digest an
 }
 ```
 
-Each place shows its last result: when it was last sent and **delivered**, or the error, such as `HTTP 403 Forbidden`. A place that fails doesn't stop the others. The app waits 10 seconds for an answer and doesn't follow redirects, so enter the final address.
+Each place shows its last result: when it was last sent and **delivered**, or the error, such as `HTTP 403 Forbidden`. A place that fails or hangs doesn't stop the others. The app gives up on a request after 15 seconds and doesn't follow redirects, so enter the final address.
 
 Tokens, the secret and the webhook address are stored with the app's options (in plain Docker, `/data/options.json`) and are never sent back to the page: it shows **Saved, hidden** and, for the webhook, only the host. They are left out of the log and of bug reports. On a public ntfy server anyone who knows the topic can read it, so pick a topic that is hard to guess.
 

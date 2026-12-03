@@ -15,13 +15,16 @@ Discord or Slack the address is the whole credential. The page gets "saved" flag
 cut down to its host (status()).
 
 The functions that check a value or build a request are pure, so they are tested without a network.
-Sending happens on this module's own thread: a slow or dead server never holds up the MQTT thread, a
-web request or the Home Assistant channels. Redirects are not followed, so a secret header is never
-passed on to another host.
+Sending happens on this module's own threads: a slow or dead server never holds up the MQTT thread, a
+web request or the Home Assistant channels. Each place has its own queue and worker, so one place
+that hangs can't hold up the others, and each request has a deadline for the whole of it (DEADLINE):
+TIMEOUT only limits one read, which a server that drips a byte now and then would never reach.
+Redirects are not followed, so a secret header is never passed on to another host.
 """
 
 from __future__ import annotations
 
+import http
 import http.client
 import json
 import logging
@@ -58,6 +61,8 @@ OPTION_KEYS = frozenset(DEFAULTS)
 SECRETS = frozenset({"webhook_url", "webhook_secret", "ntfy_token", "telegram_token"})
 
 TIMEOUT = 10
+# The longest one request may take from start to finish, however slowly the answer drips in.
+DEADLINE = 15
 MAX_URL = 500
 MAX_SECRET = 256
 MAX_TITLE = 250
@@ -365,6 +370,15 @@ def _telegram_reason(err: urllib.error.HTTPError) -> str:
     return detail if isinstance(detail, str) else ""
 
 
+def _status_text(code: Any) -> str:
+    """ "HTTP 403 Forbidden", with the standard words for the code: what the server chose to call it
+    is its own text, and is not shown."""
+    try:
+        return f"HTTP {int(code)} {http.HTTPStatus(int(code)).phrase}"
+    except (TypeError, ValueError):
+        return f"HTTP {int(code)}" if isinstance(code, int) else "HTTP error"
+
+
 def send(request: Request, opener: Any = None, timeout: float = TIMEOUT) -> tuple[bool, str]:
     """POST the request. Returns (delivered, text), text being "delivered" or the error to show.
     Never raises, and the text never has a secret in it."""
@@ -377,14 +391,14 @@ def send(request: Request, opener: Any = None, timeout: float = TIMEOUT) -> tupl
             status = int(getattr(response, "status", 200) or 200)
         if 200 <= status < 300:
             return True, "delivered"
-        return False, f"HTTP {status}"
+        return False, _status_text(status)
     except urllib.error.HTTPError as err:
-        text = f"HTTP {err.code} {err.reason or ''}".strip()
+        text = _status_text(err.code)
         if 300 <= err.code < 400:
             text += " (redirects are not followed: enter the final address)"
         elif request.place == "telegram":
             detail = _telegram_reason(err)
-            if detail and detail.lower() != str(err.reason or "").lower():
+            if detail and f"HTTP {err.code} {detail}".lower() != text.lower():
                 text += f": {detail}"
         return False, scrub(text, request.secrets)
     except urllib.error.URLError as err:
@@ -422,10 +436,15 @@ def clean_results(value: Any) -> dict[str, dict]:
 
 
 class Outbound:
-    """Queues messages for the places and sends them on one worker thread.
+    """Queues messages for the places and sends them, each place on its own worker thread.
 
     `options` is the app's live options dict. `path` is where the last result of each place is kept
-    (no secret is ever written there). `start=False` leaves the worker off, for tests: call drain().
+    (no secret is ever written there). `start=False` leaves the workers off, for tests: call drain().
+
+    A request that has no answer after `deadline` seconds is given up: the place's result says so and
+    its worker moves on. The thread still stuck in that request can't be stopped, so it is left to
+    end by itself, and until it has, that place sends nothing new (its messages fail at once). So
+    there is never more than one request in flight per place, however long a server hangs.
     """
 
     def __init__(
@@ -435,16 +454,21 @@ class Outbound:
         opener: Any = None,
         clock: Any = time.time,
         start: bool = True,
+        deadline: float = DEADLINE,
     ) -> None:
         self.options = options
         self.path = path
         self.opener = opener
         self.clock = clock
         self.lock = threading.Lock()
-        self.queue: queue.Queue = queue.Queue(maxsize=QUEUE_SIZE)
+        self.deadline = deadline
+        self.queues: dict[str, queue.Queue] = {place: queue.Queue(maxsize=QUEUE_SIZE) for place in PLACES}
+        # Per place: the thread of a request that was given up and hasn't ended yet.
+        self._stuck: dict[str, threading.Thread] = {}
         self.results: dict[str, dict] = self._load()
         if start:
-            threading.Thread(target=self._worker, name="outbound", daemon=True).start()
+            for place in PLACES:
+                threading.Thread(target=self._worker, args=(place,), name=f"outbound-{place}", daemon=True).start()
 
     # -------------------------------------------------------------- results
 
@@ -531,7 +555,7 @@ class Outbound:
             self.record(place, False, f"Not sent: {err}")
             return False
         try:
-            self.queue.put_nowait((request, done))
+            self.queues[place].put_nowait((request, done))
         except queue.Full:
             _LOGGER.warning("%s: too many messages waiting, this one is not sent", LABELS[place])
             self.record(place, False, "Not sent: too many messages waiting")
@@ -553,8 +577,31 @@ class Outbound:
             return {"ok": False, "pending": True, "text": "Still sending"}
         return dict(done["result"])
 
+    def in_flight(self, place: str) -> bool:
+        """True while a request to the place that was given up is still stuck."""
+        helper = self._stuck.get(place)
+        return helper is not None and helper.is_alive()
+
+    def _send_within(self, request: Request) -> tuple[bool, str]:
+        """send(), but back within the deadline whatever the server does. Only the place's worker
+        calls this, so the place has one request in flight at most."""
+        place = request.place
+        if self.in_flight(place):
+            return False, "Not sent: the last message is still waiting for an answer"
+        self._stuck.pop(place, None)
+        box: list[tuple[bool, str]] = []
+        helper = threading.Thread(
+            target=lambda: box.append(send(request, self.opener)), name=f"outbound-{place}-send", daemon=True
+        )
+        helper.start()
+        helper.join(self.deadline)
+        if helper.is_alive():
+            self._stuck[place] = helper
+            return False, f"No answer within {self.deadline:g} s"
+        return box[0] if box else (False, "Couldn't send")
+
     def _deliver(self, request: Request, done: dict | None) -> None:
-        ok, text = send(request, self.opener)
+        ok, text = self._send_within(request)
         result = self.record(request.place, ok, text)
         if ok:
             _LOGGER.info("%s: delivered", LABELS[request.place])
@@ -567,21 +614,23 @@ class Outbound:
     def drain(self) -> int:
         """Send everything that is waiting, on the calling thread (tests)."""
         sent = 0
-        while True:
-            try:
-                request, done = self.queue.get_nowait()
-            except queue.Empty:
-                return sent
-            self._deliver(request, done)
-            sent += 1
+        for place in PLACES:
+            while True:
+                try:
+                    request, done = self.queues[place].get_nowait()
+                except queue.Empty:
+                    break
+                self._deliver(request, done)
+                sent += 1
+        return sent
 
-    def _worker(self) -> None:
+    def _worker(self, place: str) -> None:
         while True:
-            request, done = self.queue.get()
+            request, done = self.queues[place].get()
             try:
                 self._deliver(request, done)
             except Exception:  # noqa: BLE001 - never let one failure stop the worker
-                _LOGGER.exception("Sending to %s failed", LABELS.get(request.place, "a place"))
+                _LOGGER.exception("Sending to %s failed", LABELS[place])
                 if done is not None:
                     done["result"] = {"ok": False, "text": "Couldn't send"}
                     done["event"].set()
