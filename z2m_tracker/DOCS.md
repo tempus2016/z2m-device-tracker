@@ -467,7 +467,7 @@ Set the price of one battery per type in **Settings → Battery brands → Batte
 Turn on **Critical device** on a device's Info tab for devices that must never fail quietly: smoke and leak sensors, the freezer plug, the heating. A critical device:
 
 - gets an Offline alert after `critical_offline_minutes` (default 5) instead of `offline_alert_minutes`;
-- shows a red **Critical** tag in its panel and on the Health tab, and has its own filter in the device list;
+- shows a **Critical** tag in its panel and on the Health tab, and has its own filter in the device list;
 - sends its alerts with the title starting **Critical:**, and with `critical: true` in the `z2m_tracker_alert` event;
 - alerts straight away during quiet hours.
 
