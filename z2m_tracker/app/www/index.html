@@ -110,6 +110,30 @@
   .dt.ota tbody tr { cursor: default; }
   .dt.ota td.wrap { white-space: normal; min-width: 160px; }
   .dt.ota .bar { width: 120px; margin-top: 4px; }
+  .dt.ota { min-width: 760px; }
+  .dt.ota .ota-ver { display: none; }
+  .ota-hist .when { white-space: nowrap; }
+  /* Phones: seven columns don't fit, and a sideways scroll hides Status and the buttons. Each update
+     becomes a block: name, model and versions on the left, power on the right, status and button below. */
+  @media (max-width: 600px) {
+    .dt.ota { min-width: 0; display: block; }
+    .dt.ota thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .dt.ota tbody { display: block; }
+    .dt.ota tr { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--divider); }
+    .dt.ota td { display: block; padding: 0; border: 0; height: auto; min-width: 0; }
+    .dt.ota td.ic-cell { grid-row: 1; align-self: start; }
+    .dt.ota td.dev { grid-column: 2; }
+    .dt.ota td.c-ver { display: none; }
+    .dt.ota .ota-ver { display: block; white-space: normal; overflow-wrap: anywhere; }
+    .dt.ota td.c-pow { grid-column: 3; grid-row: 1; align-self: start; padding-top: 2px; }
+    .dt.ota td.c-st { grid-column: 2; white-space: normal; }
+    .dt.ota td.c-st:empty, .dt.ota td.c-act:empty { display: none; }
+    .dt.ota td.c-act { grid-column: 3; text-align: end; }
+    .ota-hist .row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; }
+    .ota-hist .row > .text { grid-column: 2; min-width: 0; }
+    .ota-hist .row > .when { grid-column: 2; font-size: 14px; }
+    .ota-hist .row > .btn { grid-column: 3; grid-row: 1 / span 2; }
+  }
   .ota-time { display: flex; gap: 8px; align-items: center; }
   .ota-time .field { width: 132px; }
   .dt.ota td.nw { white-space: nowrap; }
@@ -173,6 +197,8 @@
   .search input { width: 100%; height: 48px; padding: 0 44px; border: 1px solid var(--divider); border-radius: 24px; background: var(--card); font-size: 16px; }
   .search input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
   .search .clear { position: absolute; right: 4px; top: 4px; }
+  .set-find { display: flex; margin-bottom: 12px; }
+  .set-find .search { flex: 1 1 auto; max-width: 480px; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; }
   .chip { appearance: none; height: 32px; padding: 0 12px; border: 1px solid var(--divider); border-radius: 8px; background: var(--card); cursor: pointer; font-size: 14px; font-weight: 500; color: var(--text); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   @media (hover: hover) and (pointer: fine) { .chip:hover { background: var(--hover); } }
@@ -454,6 +480,8 @@
   .todo-acts { grid-column: 2; display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
   .todo-also { grid-column: 2; display: flex; gap: 4px 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--divider); color: var(--text-2); }
   .todo-also .also-t { flex: 1 1 240px; }
+  .todo-acts, .todo-also .acts { align-items: center; }
+  .todo-also .acts { display: inline-flex; gap: 4px; }
   .sec-h { display: flex; align-items: baseline; gap: 12px; padding: 16px 16px 8px; flex-wrap: wrap; }
   .sec-h h3 { margin: 0; font-size: 16px; font-weight: 500; flex: 1; }
   .sec-h span { color: var(--text-2); font-size: 12px; }
@@ -667,6 +695,12 @@
   .sel-dock:empty { display: none; }
   .sel-bar { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 16px; background: var(--card); background-image: linear-gradient(var(--chip-on), var(--chip-on)); border-radius: 12px; color: var(--primary-text); flex-wrap: wrap; box-shadow: var(--shadow); }
   .sel-bar b { font-weight: 500; }
+  .sel-more > summary { display: inline-flex; }
+  /* The bar sits at the bottom of the screen, so its menu opens upward. It hangs off the bar's right
+     edge, not off the button: the button moves when the bar wraps on a phone. */
+  .sel-bar { position: relative; }
+  .sel-bar .sel-more { position: static; }
+  .sel-more .ib-menu { top: auto; bottom: calc(100% + 4px); right: 4px; left: auto; }
   @media (max-width: 600px) { .sel-dock { bottom: calc(72px + var(--sab, env(safe-area-inset-bottom, 0px))); } .dt .pick-cell { padding-left: 4px; } }
   .rep-foot .count { margin-right: auto; font-size: 14px; color: var(--text-2); }
   @media (max-width: 520px) { .swap { grid-template-columns: minmax(0, 1fr); } .swap > .mdi { transform: rotate(90deg); justify-self: center; } .stepper .s span { display: none; } .stepper .s.cur span { display: inline; } }
@@ -1049,6 +1083,7 @@
   .ib-group span { color: var(--text-2); font-weight: 400; }
   .inbox-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 16px; align-items: start; padding: 12px 8px 12px 16px; border-top: 1px solid var(--divider); }
   .ib-group + .inbox-row { border-top: 0; }
+  .ib-rest { display: flex; justify-content: center; padding: 12px 16px; border-top: 1px solid var(--divider); }
   .inbox-row > .disc { margin-top: 2px; }
   .ib-name { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 16px; }
   .ib-name small { display: inline; font-size: 12px; color: var(--text-2); }
@@ -1104,11 +1139,15 @@
     .inbox-row > .disc { width: 32px; height: 32px; } .inbox-row > .disc .mdi { width: 18px; height: 18px; }
     .ib-acts { grid-column: 2; margin-left: -12px; flex-wrap: wrap; }
     .ib-menu { right: auto; left: 0; }
+    /* On the device page the menu hangs off the row of buttons, so it can't run off the right edge. */
+    .todo-acts, .todo-also .acts { position: relative; }
+    .todo .ib-more { position: static; }
   }
   #view.set-grid .set-row.disabled { display: none; }
   @media (min-width: 1000px) {
     #view.set-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
     #view.set-grid > * { grid-column: 2; }
+    #view.set-grid > .set-find { margin-bottom: 0; }
     #view.set-grid > .set-nav { grid-column: 1; grid-row: 1 / span 60; position: sticky; top: 120px; display: grid; gap: 2px; padding: 8px; background: var(--card); border-radius: 12px; box-shadow: var(--shadow); flex-wrap: nowrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
     #view.set-grid > .set-nav .chip { justify-content: flex-start; border: 0; height: 40px; background: none; white-space: normal; text-align: left; }
     #view.set-grid > .set-nav .chip[aria-current="true"] { background: var(--chip-on); color: var(--primary-text); }
@@ -1560,7 +1599,7 @@
     layout: ["dialog", "pane"].includes(store.get("z2mt.layout")) ? store.get("z2mt.layout") : "page",
     // Network picked on the Network tab when more than one Zigbee2MQTT is tracked: "all" or a base topic.
     net: store.get("z2mt.net") || null,
-    group: store.get("z2mt.group") === "1", areas: null, pairNet: null, pairForm: {}, openGroups: new Set(), openCoords: new Set(), openGroupHist: new Set(), usedOpen: new Set(), openScores: new Set(),
+    group: store.get("z2mt.group") === "1", areas: null, pairNet: null, pairForm: {}, openGroups: new Set(), ibAll: new Set(), setQuery: "", openCoords: new Set(), openGroupHist: new Set(), usedOpen: new Set(), openScores: new Set(),
     // Maintenance task being edited on the device panel: { ieee, id } or null.
     mtEdit: null,
     // Network > Broker: which stale retained messages show ("all" or a reason), and whether past the first page.
@@ -1688,11 +1727,15 @@
   // itself to SEL_ACTIONS as [action, label key, icon, enabled(n)]. Ticks last until cleared or reload.
   state.picked = new Set();
   const SEL_ACTIONS = [];
+  const SEL_MAIN = ["snooze-picked", "area-picked", "store-picked"];
   const pickedList = () => [...state.picked].filter((ieee) => state.byIeee?.has(ieee));
   const selBarHtml = () => {
     const n = pickedList().length;
     if (!n) return "";
-    return `<div class="sel-bar" role="region" aria-label="${esc(t("select.bar"))}"><b aria-live="polite">${th("select.n", { n })}</b><span class="spacer"></span>${SEL_ACTIONS.map(([act, label, icon, ok]) => `<button class="btn" data-act="${act}" ${ok(n) ? "" : "disabled"}>${ic(icon, "s18")}${th(label)}</button>`).join("")}<button class="icon-btn" data-act="pick-clear" aria-label="${esc(t("select.clear"))}" title="${esc(t("select.clear"))}">${ic("close", "s20")}</button></div>`;
+    // Three actions sit on the bar; the rest are in a More menu, so the bar stays one line on a phone.
+    const btn = ([act, label, icon, ok]) => `<button class="btn" data-act="${act}" ${ok(n) ? "" : "disabled"}${SEL_MAIN.includes(act) ? `>${ic(icon, "s18")}` : ' role="menuitem">'}${th(label)}</button>`;
+    const main = SEL_MAIN.map((a) => SEL_ACTIONS.find((x) => x[0] === a)).filter(Boolean), more = SEL_ACTIONS.filter((x) => !SEL_MAIN.includes(x[0]));
+    return `<div class="sel-bar" role="region" aria-label="${esc(t("select.bar"))}"><b aria-live="polite">${th("select.n", { n })}</b><span class="spacer"></span>${main.map(btn).join("")}${more.length ? `<details class="ib-more sel-more"><summary class="btn">${th("select.more")}${ic("chevron-down", "s18")}</summary><div class="ib-menu" role="menu">${more.map(btn).join("")}</div></details>` : ""}<button class="icon-btn" data-act="pick-clear" aria-label="${esc(t("select.clear"))}" title="${esc(t("select.clear"))}">${ic("close", "s20")}</button></div>`;
   };
   const syncPicks = () => {
     const bar = $("#selBar");
@@ -1837,6 +1880,13 @@
       return out;
     }
     if (i.kind === "single_point") out.push(`<button class="btn" data-view="network/map" data-net="${esc(i.instance)}">${th("common.map")}</button>`);
+    // Problems with somewhere to look get that as the lead, so the row points at a fix, not at Snooze:
+    // a chatty device at its reporting settings, a weak or dropping link at the map or its history,
+    // an update at the Updates list.
+    if (i.kind === "chatty" && d) out.push(`<button class="btn" data-act="open-reporting" data-ieee="${esc(i.ieee)}">${th("page.review_settings")}</button>`);
+    if ((i.kind === "weak_signal" || i.kind === "signal_drop") && d && !isWifi(d) && !viaHa(d)) out.push(`<button class="btn" data-view="network/map" data-net="${esc(d.instance)}">${th("health.show_map")}</button>`);
+    if ((i.kind === "flapping" || i.kind === "reboots") && !(state.open === i.ieee && state.moreTab === "history")) out.push(`<button class="btn" data-act="open-history" data-ieee="${esc(i.ieee)}">${th("more.tab.history")}</button>`);
+    if (i.kind === "update") out.push(`<button class="btn" data-view="updates">${th("tabs.updates")}</button>`);
     if (i.kind === "reporting_config") out.push(`<button class="btn" data-act="open-reporting" data-ieee="${esc(i.ieee)}">${th("page.review_settings")}</button>`);
     if (i.kind === "community_avoid" && !(state.open === i.ieee && state.moreTab === "community")) out.push(`<button class="btn" data-act="cm-open" data-ieee="${esc(i.ieee)}">${th("more.tab.community")}</button>`);
     if (i.kind === "retained_command") out.push(`<button class="btn danger" data-act="retcmd-clear" data-ieee="${esc(i.ieee)}">${th("retcmd.clear")}</button>`);
@@ -1930,6 +1980,7 @@
   const relDay = (iso) => { const d = new Date(iso), now = new Date(); const days = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 86400000); return days === 0 ? fmtTime(iso) : days === 1 ? t("week.yesterday") : fmtDate(iso, false); };
 
   const scanLine = (topics, nm) => topics.map((bt) => { const x = nm[bt] || {}; return `${netLabel(bt)}: ${x.running_since ? t("common.scanning_lower") : x.scanned_at ? relTime(x.scanned_at) : t("time.never_inline")}`; }).join(" · ");
+  const IB_LIMIT = 25;
   const renderHealth = () => {
     const issues = state.data.issues || [];
     const o = state.data.options || {};
@@ -2011,7 +2062,13 @@
     markSeen(own.flatMap((g) => g.map((x) => x.key)));
     const renames = namingRenames().length;
     const fine = state.data.devices.filter((d) => d.status === "active" && d.type !== "Coordinator" && !d.frozen && !warn.some((g) => g[0].ieee === d.ieee)).length;
-    const grp = (icon, label, list) => (list.length ? `<div class="ib-group">${ic(icon, "s18")}${label}<span>${list.length}</span></div>${list.map(item).join("")}` : "");
+    // A big install with a bad day (a power cut, a dead router) can list hundreds of problems. Each group
+    // shows its first IB_LIMIT rows, with a button for the rest, so the page stays short enough to scan.
+    const grp = (key, icon, label, list) => {
+      if (!list.length) return "";
+      const shown = state.ibAll.has(key) ? list : list.slice(0, IB_LIMIT);
+      return `<div class="ib-group">${ic(icon, "s18")}${label}<span>${list.length}</span></div>${shown.map(item).join("")}${shown.length < list.length ? `<div class="ib-rest"><button class="btn outlined" data-act="ib-all" data-group="${key}">${th("health.show_all", { n: list.length })}</button></div>` : ""}`;
+    };
     const head = warn.length
       ? { tone: warn.some((g) => severe(g[0])) ? "bad" : "warn", t1: th("health.problems", { n: warn.length }), t2: [fresh.length ? t("health.new_since", { n: fresh.length }) : null, t("health.fine", { n: fine })].filter(Boolean).join(" ") }
       : { tone: "ok", t1: th("health.all_clear"), t2: info.length ? t("health.to_review", { n: info.length }) : t("health.fine", { n: fine }) };
@@ -2030,8 +2087,8 @@
         <div class="acts"><button class="btn" data-act="open-incident" data-inc="${esc(x.id)}">${th("common.open")}</button></div></div>`).join("")}</div>` : ""}
       <div class="health-grid">
         <div class="health-main">
-          ${warn.length ? `<section class="card inbox" aria-label="${esc(t("health.needs_attention"))}">${grp("alert-circle", th("health.group_new"), fresh)}${grp("history", th("health.group_ongoing"), ongoing)}${grp("lan-disconnect", th("health.group_network"), netWarn)}</section>` : ""}
-          ${info.length ? `<section class="card inbox quiet" aria-label="${esc(t("health.worth_a_look"))}"><div class="ib-group">${ic("information-outline", "s18")}${th("health.worth_a_look")}<span>${info.length}</span></div>${info.map(item).join("")}</section>` : ""}
+          ${warn.length ? `<section class="card inbox" aria-label="${esc(t("health.needs_attention"))}">${grp("new", "alert-circle", th("health.group_new"), fresh)}${grp("ongoing", "history", th("health.group_ongoing"), ongoing)}${grp("network", "lan-disconnect", th("health.group_network"), netWarn)}</section>` : ""}
+          ${info.length ? `<section class="card inbox quiet" aria-label="${esc(t("health.worth_a_look"))}">${grp("info", "information-outline", th("health.worth_a_look"), info)}</section>` : ""}
           ${!own.length ? `<div class="card">${emptyState("check", th("health.all_clear"), th("health.all_clear_text"))}</div>` : ""}
         </div>
         <div class="health-side">
@@ -3740,6 +3797,30 @@
       : `<p class="tnote src-sub">${th("sources.wifi_waiting")}</p>`;
     return `<div class="card"><div class="card-header"><div><h2 class="ch">${th("sources.title")}</h2><small>${th("sources.desc")}</small></div></div>${rows}${ticks}<p class="tnote src-foot">${th("sources.restart_note")}</p></div>`;
   };
+  // Settings search: a row shows when every word typed is in its title or description; a word in a
+  // section's heading shows the whole section. The controls' own text (option lists) is not searched,
+  // or "notify" would match every check.
+  const applySetSearch = () => {
+    const view = $("#view"), none = $("#setNone");
+    if (!none) return;
+    const words = state.setQuery.toLowerCase().split(/\s+/).filter(Boolean);
+    const has = (el) => { const text = (el?.textContent || "").toLowerCase(); return words.every((w) => text.includes(w)); };
+    let shown = 0;
+    view.querySelectorAll(":scope > .card:not(#setNone)").forEach((card) => {
+      const rows = [...card.querySelectorAll(".set-row")], head = card.querySelector(":scope > .card-header");
+      const whole = !words.length || (head && has(head)) || (!rows.length && has(card));
+      // Rows that are switched off (quiet hours while alerts are off) are not drawn, so they don't count.
+      card.hidden = false;
+      rows.forEach((r) => { r.hidden = !(whole || has(r.querySelector(".text") || r)); });
+      const any = whole || rows.some((r) => r.getClientRects().length);
+      card.hidden = !any;
+      if (any) shown++;
+    });
+    const nav = view.querySelector(".set-nav");
+    if (nav) nav.hidden = !!words.length;
+    none.hidden = !words.length || shown > 0;
+    if (!none.hidden) none.innerHTML = emptyState("magnify", th("settings.none_found"), th("settings.no_match", { query: esc(state.setQuery.trim()) }));
+  };
   const renderSettings = async (refetch = true) => {
     if (refetch || !state.settings) {
       if (!state.settings) $("#view").innerHTML = `<div class="card">${emptyState("cog", th("settings.loading"), "")}</div>`;
@@ -3873,6 +3954,15 @@
       if (b.textContent) nav.append(b);
     });
     $("#view").prepend(nav);
+    // Search sits above the section chips. It filters what is drawn, so it never asks the app for anything.
+    const find = document.createElement("div");
+    find.className = "set-find";
+    find.innerHTML = `<label class="search">${ic("magnify")}<input id="setQ" type="search" placeholder="${esc(t("settings.search"))}" value="${esc(state.setQuery)}" autocomplete="off" spellcheck="false" aria-label="${esc(t("settings.search"))}"></label>`;
+    const none = document.createElement("div");
+    none.className = "card"; none.id = "setNone"; none.hidden = true; none.setAttribute("role", "status");
+    $("#view").prepend(find);
+    $("#view").append(none);
+    applySetSearch();
     fbRefresh();
     markSetNav();
     fadeEdges();
@@ -4777,13 +4867,19 @@
     if (!list.length || d.status === "removed") return "";
     const [main, ...rest] = list;
     const tone = main.severity !== "warning" ? "info" : severe(main, d) || main.kind === "battery_low" ? "bad" : "warn";
-    const [first, ...more] = issueActionList(main);
-    const acts = [first ? first.replace('class="btn', 'class="btn filled') : "", ...more].join("");
+    // The fix is the filled button; Snooze and Ignore go in a menu beside it. A problem with nothing to
+    // do but wait keeps Snooze and Ignore in view, neither filled.
+    const dismiss = (h) => /data-act="(snooze|mute)"/.test(h);
+    const menu = (items, x) => (items.length ? `<details class="ib-more"><summary class="icon-btn" aria-label="${esc(t("health.more_actions", { name: issueTitle(x) }))}">${ic("dots-vertical")}</summary><div class="ib-menu" role="menu">${items.join("")}</div></details>` : "");
+    const split = (x) => { const all = issueActionList(x); return [all.filter((h) => !dismiss(h)), all.filter(dismiss)]; };
+    const [fixes, waits] = split(main);
+    const acts = fixes.length ? fixes[0].replace('class="btn', 'class="btn filled') + fixes.slice(1).join("") + menu(waits, main) : waits.map((h) => h.replace('class="btn', 'class="btn outlined')).join("");
+    const alsoActs = (x) => { const [f, w] = split(x); return f.length ? f.join("") + menu(w, x) : menu(w, x); };
     return `<div class="todo tone-${tone}">
         <span class="disc">${ic(KIND_ICON[main.kind] || "alert", "s20")}</span>
         <div class="todo-text"><h3>${esc(issueTitle(main))}</h3><p>${esc(issueDetail(main))}</p>${usedBy(d)}</div>
         ${acts ? `<div class="todo-acts">${acts}</div>` : ""}
-        ${rest.map((x) => `<div class="todo-also"><span class="also-t">${th("health.also", { what: esc(`${issueTitle(x)} · ${issueDetail(x)}`) })}</span><span class="acts">${issueActions(x)}</span></div>`).join("")}
+        ${rest.map((x) => `<div class="todo-also"><span class="also-t">${th("health.also", { what: esc(`${issueTitle(x)} · ${issueDetail(x)}`) })}</span><span class="acts">${alsoActs(x)}</span></div>`).join("")}
       </div>`;
   };
   const pageCard = (id, title, body, aside = "") => (body ? `<section class="card page-sec" id="psec-${id}" aria-labelledby="psec-${id}-h"><div class="sec-h"><h3 id="psec-${id}-h">${title}</h3>${aside ? `<span>${aside}</span>` : ""}</div>${body}</section>` : "");
@@ -5093,6 +5189,7 @@
   $("#more").addEventListener("input", () => { state.editing = true; });
   $("#devicePage").addEventListener("input", () => { state.editing = true; });
   $("#view").addEventListener("input", (e) => { if (e.target.closest("#pane")) state.editing = true; });
+  $("#view").addEventListener("input", (e) => { if (e.target.id === "setQ") { state.setQuery = e.target.value; applySetSearch(); } });
   $("#view").addEventListener("input", (e) => { if (e.target.id === "namePattern") $("#nameExample").textContent = namingExample(e.target.value.trim()); });
   $("#view").addEventListener("scroll", (e) => { if (e.target.classList?.contains("more-body")) state.paneScroll = e.target.scrollTop; }, true);
 
@@ -5290,6 +5387,13 @@
       renderMore(true); cmRefresh(); document.querySelector(`[data-act="cm-tag"][data-v="${CSS.escape(k)}"]`)?.focus();
     },
     "cm-open": (b) => { state.moreTab = "community"; openDevice(b.dataset.ieee, "community"); },
+    // Show the rest of a Health group, and put focus on the first row that was hidden.
+    "ib-all"(b) {
+      const quiet = !!b.closest(".inbox.quiet"), box = () => document.querySelector(quiet ? ".inbox.quiet" : ".inbox:not(.quiet)");
+      const at = [...box().querySelectorAll(".inbox-row")].filter((r) => r.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).length;
+      state.ibAll.add(b.dataset.group); renderHealth();
+      box()?.querySelectorAll(".inbox-row")[at]?.querySelector("button, summary, a")?.focus({ preventScroll: true });
+    },
     async "cm-all"() { try { state.cmAll = await api("api/community"); render(); document.getElementById("cmSearch")?.focus(); } catch (err) { snack(err.message, ERR_MS); } },
     "model-filter": (b) => { state.query = b.dataset.q || ""; setChip("all"); go("devices"); },
     "log-more"() { state.logLimit = (state.logLimit || LOG_PAGE) + LOG_PAGE; renderActivity(); },
@@ -5370,6 +5474,36 @@
       catch (err) { snack(err.message, ERR_MS); if (!done.length) return; }
       state.picked.clear();
       snack(t("select.snoozed", { n: done.length }), 0, unmuteAll(done)); load();
+    },
+    // Ignore every open problem on the ticked devices, for a chosen time. Undo brings them all back.
+    async "mute-picked"() {
+      const pairs = pickedList().flatMap((ieee) => warnings(state.byIeee.get(ieee)).filter((i) => i.kind && !i.muted).map((i) => [ieee, i.kind]));
+      if (!pairs.length) { snack(t("select.ignore_none")); return; }
+      const ok = await confirmDialog({ title: t("select.ignore_title", { n: pairs.length }), ok: t("common.ignore"),
+        html: `<p>${th("select.ignore_text", { n: new Set(pairs.map((x) => x[0])).size })}</p><label>${th("mute.for")}<select class="field" id="cDays">${[1, 7, 30].map((n) => `<option value="${n}" ${n === 7 ? "selected" : ""}>${th("unit.days", { n })}</option>`).join("")}<option value="0">${th("mute.forever")}</option></select></label>` });
+      if (!ok) return;
+      const days = Number($("#cDays").value), done = [];
+      try { for (const [ieee, kind] of pairs) { await api("api/mute", { ieee, kind, muted: true, days: days || null }); done.push([ieee, kind]); } }
+      catch (err) { snack(err.message, ERR_MS); if (!done.length) return; }
+      state.picked.clear();
+      snack(t("select.ignored", { n: done.length }), 0, unmuteAll(done)); load();
+    },
+    // Move the ticked devices to one Home Assistant area. A device Home Assistant doesn't list is skipped
+    // and stays ticked. Undo puts each device back where it was.
+    async "area-picked"() {
+      await loadAreas();
+      if (!state.areas) { snack(t("rename.no_areas"), ERR_MS); return; }
+      const picked = pickedList();
+      const ok = await confirmDialog({ title: t("select.area_title", { n: picked.length }), ok: t("select.area_ok"), filled: true,
+        html: `<label>${th("devices.col.area")}<select class="field" id="cArea"><option value="">${th("devices.no_area")}</option>${state.areas.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("")}</select></label><p class="muted">${th("select.area_text")}</p>` });
+      if (!ok) return;
+      const area = $("#cArea").value, idOf = (ieee) => state.areas.find((a) => a.name === state.byIeee.get(ieee)?.area)?.id || "";
+      const todo = picked.map((ieee) => [ieee, idOf(ieee)]).filter(([, was]) => was !== area), done = [];
+      let failed = 0;
+      for (const [ieee, was] of todo) { try { await api("api/area", { ieee, area_id: area || null }); done.push([ieee, was]); state.picked.delete(ieee); } catch (err) { failed++; } }
+      picked.filter((ieee) => idOf(ieee) === area).forEach((ieee) => state.picked.delete(ieee));
+      const undo = done.length ? async () => { for (const [ieee, was] of done) await api("api/area", { ieee, area_id: was || null }); snack(t("select.area_undone")); load(); } : null;
+      snack(failed ? t("select.area_some", { n: done.length, failed }) : t("select.area_done", { n: done.length }), failed ? ERR_MS : 0, undo); load();
     },
     async "rhythm-normal"(b) {
       b.disabled = true;
@@ -5832,12 +5966,12 @@
     const rows = list.map((d) => {
       const u = d.update || {}, [st, act] = otaStatus(d);
       return `<tr><td class="ic-cell">${stateIc(d)}</td>
-        <td class="dev"><button type="button" class="row-open open-btn" data-open="${esc(d.ieee)}"><span class="name">${esc(nameOf(d) || d.ieee)}</span><span class="name-2">${esc(deviceLine(d) || d.ieee)}</span></button></td>
-        <td class="nw"><span class="mono">${esc(otaVer(u.installed_version))}</span>${d.software_build_id ? `<div class="name-2">${th("ota.build", { build: esc(d.software_build_id) })}</div>` : ""}</td>
-        <td class="mono nw">${esc(otaVer(u.latest_version))}</td>
-        <td class="nw">${power(d)}</td>
-        <td class="wrap">${st}</td>
-        <td class="num nw">${act}</td></tr>`;
+        <td class="dev"><button type="button" class="row-open open-btn" data-open="${esc(d.ieee)}"><span class="name">${esc(nameOf(d) || d.ieee)}</span><span class="name-2">${esc(deviceLine(d) || d.ieee)}</span><span class="name-2 mono ota-ver">${esc(otaVer(u.installed_version))} → ${esc(otaVer(u.latest_version))}</span></button></td>
+        <td class="nw c-ver"><span class="mono">${esc(otaVer(u.installed_version))}</span>${d.software_build_id ? `<div class="name-2">${th("ota.build", { build: esc(d.software_build_id) })}</div>` : ""}</td>
+        <td class="mono nw c-ver">${esc(otaVer(u.latest_version))}</td>
+        <td class="nw c-pow">${power(d)}</td>
+        <td class="wrap c-st">${st}</td>
+        <td class="num nw c-act">${act}</td></tr>`;
     }).join("");
     const hist = (O.history || []).slice(0, 20).map((h) => {
       const d = state.byIeee.get(h.ieee), ok = h.result === "ok";
@@ -5846,7 +5980,7 @@
       const dur = h.duration ? ` · ${span(h.duration)}` : "";
       return `<div class="row" style="min-height:52px"><span style="color:${ok ? "var(--success)" : "var(--error)"}">${ic(ok ? "check" : "alert-circle")}</span>
         <button type="button" class="text row-open open-btn" data-open="${esc(h.ieee)}"><span class="ln">${esc((d && nameOf(d)) || h.name || h.ieee)} <span class="mono muted">${esc(from)} → ${esc(to)}</span></span>${ok ? "" : `<span class="ln muted" style="font-size:14px">${th("ota.failed_error", { error: esc(h.error ? otaReason(h.error) : t("ota.unknown_error")) })}</span>`}</button>
-        <span class="muted" style="white-space:nowrap">${esc(fmtDate(h.start))}${ok ? esc(dur) : ""}</span>${retry}</div>`;
+        <span class="muted when">${esc(fmtDate(h.start))}${ok ? esc(dur) : ""}</span>${retry}</div>`;
     }).join("");
     const [wFrom, wTo] = (O.window_valid && O.window ? O.window : "02:00-05:00").split("-");
     $("#view").innerHTML = `${subNav("upkeep")}
@@ -5854,12 +5988,12 @@
         <div class="ota-head"><div class="text"><div class="t1">${avail ? th("ota.available_n", { n: avail }) : th("ota.all_up_to_date")}</div><div class="t2">${checked} · ${sched}</div></div>
           <button class="btn outlined ${chk.running ? "busy" : ""}" data-act="ota-check-all" ${chk.running ? "disabled" : ""}>${ic("refresh", "s18")}${th(chk.running ? "ota.checking_short" : "ota.check_now")}</button>
           <button class="btn filled" data-act="ota-update-all" ${ready ? "" : "disabled"}>${ic("download", "s18")}${th("ota.update_all")}</button></div>
-        ${list.length ? `<div class="table-wrap"><table class="dt ota" style="min-width:760px"><thead><tr><th class="ic-cell"><span class="sr">${th("devices.col.type")}</span></th><th>${th("ota.col.device")}</th><th>${th("ota.col.installed")}</th><th>${th("ota.col.available")}</th><th>${th("ota.col.power")}</th><th>${th("ota.col.status")}</th><th><span class="sr">${th("ota.col.actions")}</span></th></tr></thead><tbody>${rows}</tbody></table></div>`
+        ${list.length ? `<div class="table-wrap"><table class="dt ota"><thead><tr><th class="ic-cell"><span class="sr">${th("devices.col.type")}</span></th><th>${th("ota.col.device")}</th><th>${th("ota.col.installed")}</th><th>${th("ota.col.available")}</th><th>${th("ota.col.power")}</th><th>${th("ota.col.status")}</th><th><span class="sr">${th("ota.col.actions")}</span></th></tr></thead><tbody>${rows}</tbody></table></div>`
           : emptyState("check", th("ota.nothing"), th("ota.nothing_text"))}
       </div>
       ${firmwareNotesCard()}
       <h2 class="section-title">${th("ota.recent")} <span>${(O.history || []).length}</span></h2>
-      <div class="card">${hist || `<div class="card-content muted" style="padding-top:16px">${th("ota.no_history")}</div>`}</div>
+      <div class="card ota-hist">${hist || `<div class="card-content muted" style="padding-top:16px">${th("ota.no_history")}</div>`}</div>
       <h2 class="section-title">${th("settings.schedule")}</h2>
       <div class="card">
         <div class="set-row ota-row"><div class="text"><div class="t1">${th("ota.overnight")}</div><div class="t2">${th("ota.overnight_desc")}</div></div>
@@ -6520,6 +6654,8 @@
   const groupById = (id) => (state.data?.storage_groups || []).find((g) => g.id === id);
   const saveGroup = async (group) => { const res = await api("api/storage_group", { group }); return res.id; };
   SEL_ACTIONS.push(["snooze-picked", "select.snooze", "bell-off", (n) => n > 0]);
+  SEL_ACTIONS.push(["area-picked", "select.area", "map-marker-outline", (n) => n > 0]);
+  SEL_ACTIONS.unshift(["mute-picked", "select.ignore", "bell-off", (n) => n > 0]);
   SEL_ACTIONS.push(["store-picked", "storage.store", "archive-outline", (n) => n > 0]);
   SEL_ACTIONS.push(["group-picked", "storage.add_to_group", "folder-plus-outline", (n) => n > 0]);
   Object.assign(actions, {
