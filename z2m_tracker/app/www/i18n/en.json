@@ -131,6 +131,7 @@
   "devices.filter_show": "Show",
   "devices.group_by_area": "Group by area",
   "devices.pair": "Pair device",
+  "select.mode": "Select devices",
   "select.all": "Tick all devices shown",
   "select.one": "Tick {name}",
   "select.bar": "Ticked devices",
