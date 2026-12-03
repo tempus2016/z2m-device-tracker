@@ -69,6 +69,21 @@ A device's last report is the newest time any of its sensors or switches reporte
 
 With a recent Matter server (Home Assistant's Matter Server app 9 or newer), the app also reads each device's role and, for Thread, the links between devices for the map. A new map is stored when the links change, or once a day. If the Matter server returns an error, the app asks again ten minutes later.
 
+### Thread networks and border routers
+
+With the Matter network picked, **Network → Thread** shows the Thread side of Matter:
+
+- **Thread networks**: each Thread network your Matter devices are on, with its devices. The channel shows when Home Assistant's Thread integration knows the network.
+- **Border routers**: the devices that join Thread to your home network, with their maker, model and Thread network, and whether Home Assistant sees them now. A speaker or hub that is a border router but not a Matter device shows here only. It is not tracked as a device.
+- **No link data**: Matter devices that report no Thread network. They are on Wi-Fi or Ethernet, or they send no Thread diagnostics. The app doesn't guess where they are.
+
+Two checks use this, both one per Matter network:
+
+- **Thread network split**: your Matter devices are on more than one Thread network. Devices on different Thread networks can't route for each other.
+- **One border router**: a Thread network with devices has a single border router. If it loses power, its devices can't be reached.
+
+The networks come from the Matter server's topology, so they need the same recent Matter server as the map. The border router list and the channels come from Home Assistant's Thread integration, asked every 5 minutes. Without that integration the Thread view says so in one line, the networks still show, and the One border router check stays quiet. A border router that stops answering can take a while, up to an hour or so, to show as **Not seen**: Home Assistant remembers what it found on the network for some time.
+
 Matter devices have no IEEE address, so the app gives each one a tracker ID made from its Matter ID. It starts `0xff4d` and shows on the device's page.
 
 Zigbee2MQTT's tools (firmware updates, reporting settings, pairing, bindings, replacing and reconfiguring) aren't available for Matter devices.

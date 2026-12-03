@@ -26,6 +26,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
+import thread
 from ha_devices import DEAD_STATES, STATES_TEMPLATE, _iso, _ts
 from map_gate import MapGate
 
@@ -216,6 +217,9 @@ class MatterSource:
         self._map = MapGate()
         # None until tried; False once the short read failed, then every state is read as before.
         self.template_states: bool | None = None
+        # Thread networks and border routers (thread.py), worked out on each read.
+        self._thread = thread.ThreadReader()
+        self.thread_view: dict | None = None
 
     # ------------------------------------------------------------ feeding the tracker
     def apply(
@@ -226,6 +230,7 @@ class MatterSource:
             if self._online is not False:
                 self.tracker.set_bridge_state(MATTER_INSTANCE, "offline")
                 self._online = False
+            self.tracker.thread_view = None
             return
         if self._online is not True:
             self.tracker.set_bridge_state(MATTER_INSTANCE, "online")
@@ -325,7 +330,58 @@ class MatterSource:
                     # Anything else (the Matter server restarting) passes: ask again later.
                     self._topology_retry_at = time.monotonic() + REGISTRY_REFRESH_SECONDS
                     _LOGGER.info("Reading the Matter network topology failed (%s); trying again later", err)
+        self.thread_view = self._thread_view(ws, devices, topology)
         return devices, readings, topology_nodes(topology), topology
+
+    def _thread_view(self, ws: Any, devices: list[dict], topology: Any) -> dict:
+        """The Thread networks and border routers. Home Assistant's Thread integration is only asked
+        when there is a topology to go with it; without it, or when it fails, Matter reads as before."""
+        keys = {node_id(d): device_key(d) for d in devices if node_id(d) is not None and device_key(d)}
+        status, datasets, routers = None, None, None
+        if topology is not None:
+            status, datasets, routers = self._thread.read(
+                lambda message: self._call(ws, message),
+                lambda message, seconds: self._collect(ws, message, seconds),
+                time.monotonic(),
+            )
+        return thread.build_view(topology, keys, datasets, routers, status)
+
+    def _collect(self, ws: Any, message: dict, seconds: float) -> list:
+        """Subscribe, gather the events of `seconds`, unsubscribe. An event can come before the
+        subscription's own result, so both are read here."""
+        self._next_id += 1
+        sub = self._next_id
+        ws.send(json.dumps({"id": sub, **message}))
+        events: list = []
+        deadline = time.monotonic() + seconds
+        try:
+            while not self.stop_event.is_set() and time.monotonic() < deadline:
+                try:
+                    reply = json.loads(ws.recv())
+                except Exception as err:
+                    if _is_timeout(err):
+                        continue
+                    raise
+                if reply.get("id") != sub:
+                    continue
+                if reply.get("type") == "event":
+                    events.append(reply.get("event"))
+                elif reply.get("success") is False:
+                    raise RuntimeError((reply.get("error") or {}).get("message") or "error")
+        finally:
+            try:
+                self._call(ws, {"type": "unsubscribe_events", "subscription": sub})
+            except (RuntimeError, TimeoutError):
+                pass
+        return events
+
+    def show_seed(self, seed: dict) -> None:
+        """Show invented data from a seed file instead of reading Home Assistant (thread.load_seed)."""
+        devices = matter_devices(seed.get("devices") or [], set())
+        topology = seed.get("topology")
+        self.apply(devices, {}, topology_nodes(topology), topology)
+        keys = {node_id(d): device_key(d) for d in devices if node_id(d) is not None and device_key(d)}
+        self.tracker.thread_view = thread.seed_view(seed, keys)
 
     def states(self, ws: Any, devices: list[dict], entities: list[dict]) -> list[dict]:
         """The states the readings come from: the Matter entities' alone when Home Assistant can
@@ -405,6 +461,7 @@ class MatterSource:
             if self._logged_down or self._online is not True:
                 _LOGGER.info("Reading Matter: %d devices", len(devices))
             self.apply(devices, readings, nodes, topology)
+            self.tracker.thread_view = self.thread_view
             self._logged_down = False
             if self._idle(ws, self.poll_seconds):
                 return

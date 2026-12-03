@@ -74,6 +74,7 @@ from storage import check_group, clean_groups, is_stored
 from stuck import observe as observe_stuck
 from stuck import seed as seed_stuck
 from stuck import unseeded as stuck_unseeded
+from thread import issues as thread_issues
 from tracker_actions import ActionsMixin
 from tracker_alerts import AlertsMixin
 from tracker_base import (
@@ -283,6 +284,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         self._device_limit_warned = 0.0
         # Per base topic while pairing is open: {"since", "origin" (app/mqtt/frontend/None), "device"}.
         self.permit_meta: dict[str, dict] = {}
+        # Matter's Thread networks and border routers (thread.py), set by the Matter source. Not stored.
+        self.thread_view: dict | None = None
         self._permit_hint: dict[str, dict] = {}
         self.groups: dict[str, dict[str, str]] = {}
         # Current member IEEEs per group per base topic (memory only; bridge/groups is retained).
@@ -2071,6 +2074,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                             "instance": bt,
                         }
                     )
+            if matter and bridge.get("state") != "offline":
+                out.extend(thread_issues(self.thread_view, disabled, label))
             if "upgrade_worse" not in disabled:
                 issue = self._upgrade_issue(bt, label, now)
                 if issue:
@@ -2881,6 +2886,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             "network_hours": self.network_hours(now),
             "upgrade_impact": self.upgrade_impact(now),
             "single_points": {bt: self.single_points(bt) for bt in self.base_topics},
+            "thread": self.thread_view if "matter" in self.base_topics else None,
             "router_placement": {bt: self.router_placement(bt, now) for bt in self.base_topics},
         }
 

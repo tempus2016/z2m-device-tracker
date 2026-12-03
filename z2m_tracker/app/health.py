@@ -196,6 +196,20 @@ CHECKS = [
         False,
     ),
     (
+        "thread_split",
+        "Thread network split",
+        "Matter devices are spread over more than one Thread network, so they can't route for each other. "
+        "One per Matter network. Needs a Matter server that reports its network topology.",
+        False,
+    ),
+    (
+        "thread_single_border_router",
+        "One border router",
+        "A Thread network with Matter devices on it has a single border router: one way out. "
+        "Needs Home Assistant's Thread integration, which lists the border routers.",
+        False,
+    ),
+    (
         "signal_dip",
         "Daily signal dip",
         "Link quality drops across a network at the same 1 to 4 hours on at least 4 of the last 7 days.",
@@ -324,6 +338,8 @@ KIND_LABELS = {
     "missed_commands": "Misses commands",
     "coordinator_backup": "Coordinator backup",
     "z2m_memory": "Zigbee2MQTT memory climbing",
+    "thread_split": "Thread network split",
+    "thread_single_border_router": "One border router",
     "signal_dip": "Daily signal dip",
     "group_member_offline": "Group members offline",
     "maintenance_due": "Maintenance overdue",

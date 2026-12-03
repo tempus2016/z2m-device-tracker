@@ -3003,5 +3003,59 @@
   },
   "event.kind.rebooted": "rebooted",
   "issue.network_offline_wifi.title": "Wi-Fi devices unreadable",
-  "issue.network_offline_wifi.detail": "Not read for {duration}. Shepherd can't reach Home Assistant to read the Wi-Fi devices."
+  "issue.network_offline_wifi.detail": "Not read for {duration}. Shepherd can't reach Home Assistant to read the Wi-Fi devices.",
+  "sub.thread": "Thread",
+  "sub.empty_thread": "No Thread data yet",
+  "sub.empty_thread_text": "Thread networks and border routers show here once the Matter devices have been read.",
+  "thread.networks_title": "Thread networks",
+  "thread.networks_sub": {
+    "one": "{devices} Matter devices on {n} Thread network",
+    "other": "{devices} Matter devices on {n} Thread networks"
+  },
+  "thread.devices_n": {
+    "one": "{n} device",
+    "other": "{n} devices"
+  },
+  "thread.brs_n": {
+    "one": "{n} border router",
+    "other": "{n} border routers"
+  },
+  "thread.preferred": "preferred in Home Assistant",
+  "thread.no_networks": "No Thread network found",
+  "thread.no_networks_text": "No Matter device reports the Thread network it is on. Wi-Fi Matter devices are listed below.",
+  "thread.brs_title": "Border routers",
+  "thread.brs_sub": "The doors between Thread and your home network",
+  "thread.border_router": "Border router",
+  "thread.online": "Online",
+  "thread.not_seen": "Not seen",
+  "thread.unconfigured": "not set up",
+  "thread.no_brs": "Home Assistant finds no border router on your network.",
+  "thread.no_brs_unknown": "No border router is known.",
+  "thread.no_topology": "The Matter server gives no network topology, so Thread networks can't be shown. A newer Matter server does.",
+  "thread.no_integration": "Home Assistant's Thread integration isn't set up, so border routers and channels aren't read. Networks come from the Matter devices alone.",
+  "thread.integration_error": "Home Assistant's Thread integration didn't answer, so border routers and channels aren't read. Shepherd asks again in a few minutes.",
+  "thread.no_link_title": "No link data",
+  "thread.no_link_sub": {
+    "one": "{n} Matter device reports no Thread network: on Wi-Fi or Ethernet, or it sends no Thread diagnostics",
+    "other": "{n} Matter devices report no Thread network: on Wi-Fi or Ethernet, or they send no Thread diagnostics"
+  },
+  "thread.reason_wifi": "Wi-Fi",
+  "thread.reason_ethernet": "Ethernet",
+  "thread.map_caption": {
+    "one": "Thread network, devices in brackets: {names}",
+    "other": "Thread networks, devices in brackets: {names}"
+  },
+  "issue.label.thread_split": "Thread network split",
+  "issue.thread_split.title": "Thread network split",
+  "issue.thread_split.detail": "Matter devices are on {n} Thread networks, devices on each in brackets: {names}. Devices on different Thread networks can't route for each other. Move the border routers onto one network (Home Assistant: Settings → Devices & services → Thread) so every device can use all of them.",
+  "issue.label.thread_single_border_router": "One border router",
+  "issue.thread_single_border_router.title": "One border router",
+  "issue.thread_single_border_router.detail": {
+    "one": "{names} has one border router, {router}. If it loses power or its network connection, its Matter devices ({devices}) can't be reached. A second border router on the same Thread network removes the risk.",
+    "other": "{n} Thread networks have one border router each, border router in brackets: {names}. If one loses power or its network connection, its devices can't be reached ({devices} in all). A second border router on the same Thread network removes the risk."
+  },
+  "check.thread_split.label": "Thread network split",
+  "check.thread_split.description": "Matter devices are spread over more than one Thread network, so they can't route for each other. One per Matter network. Needs a Matter server that reports its network topology.",
+  "check.thread_single_border_router.label": "One border router",
+  "check.thread_single_border_router.description": "A Thread network with Matter devices on it has a single border router: one way out. Needs Home Assistant's Thread integration, which lists the border routers."
 }

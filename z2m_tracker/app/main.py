@@ -37,6 +37,7 @@ import paho.mqtt.client as mqtt
 import prometheus
 import sources as source_registry
 import standalone
+import thread
 import wifi
 from battery_library import BatteryLibrary, clean_shop_url
 from broker_stats import FILTER as SYS_FILTER
@@ -3038,7 +3039,13 @@ def main() -> None:
         _LOGGER.info("Reading Home Assistant's Matter integration (beta)")
         if home_assistant.available:
             matter_source = MatterSource(tracker, home_assistant._ws_connect, stop_event)
-            threading.Thread(target=matter_source.run, name="matter", daemon=True).start()
+            thread_seed = thread.load_seed()
+            if thread_seed:
+                # Only with a seed file put next to the code by hand: a look at the Thread view without hardware.
+                _LOGGER.warning("Showing invented Matter and Thread data from a seed file, not Home Assistant's")
+                matter_source.show_seed(thread_seed)
+            else:
+                threading.Thread(target=matter_source.run, name="matter", daemon=True).start()
         else:
             _LOGGER.error("Matter needs Home Assistant access, which the app doesn't have")
     if "wifi" in SOURCES:

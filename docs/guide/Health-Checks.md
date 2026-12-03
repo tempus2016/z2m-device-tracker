@@ -69,6 +69,8 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `missed_commands` | Misses commands | Warning | At least 20 % of the commands sent to it over the last 24 hours got no reply within 10 s, out of at least 10. Commands sent while Zigbee2MQTT marks it offline don't count. |
 | `coordinator_backup` | Coordinator backup | Warning | Zigbee2MQTT's `coordinator_backup.json` is missing, has no network key, doesn't match the running channel or PAN ID, or is more than 3 days old while Zigbee2MQTT has been running for over a day. Only checked when the Zigbee2MQTT data folder is inside the Home Assistant config folder. |
 | `z2m_memory` | Zigbee2MQTT memory climbing | Info | Zigbee2MQTT's own memory use grew more than 50 % over the last 7 days, with at least 5 days of readings. One per network. Needs Zigbee2MQTT 2.5 or newer. |
+| `thread_split` | Thread network split | Warning | Matter devices are on more than one Thread network, so they can't route for each other. One per Matter network. Needs a Matter server that reports its network topology. |
+| `thread_single_border_router` | One border router | Info | A Thread network with Matter devices on it has a single border router. One per Matter network. Needs Home Assistant's Thread integration. |
 | `signal_dip` | Daily signal dip | Info | Average link quality across a network drops at least 25 % below that day's median in the same 1 to 4 hours on at least 4 of the last 7 days, and at least 30 % of its devices dip then too. One per network. |
 | `upgrade_worse` | Worse since the upgrade | Info | After a Zigbee2MQTT or coordinator firmware upgrade, the week after looks clearly worse than the week before, once at least 2 days of it have passed. Shown for 30 days. One per network. See [Effect of an upgrade](#effect-of-an-upgrade). |
 | `group_member_offline` | Group members offline | Info | A Zigbee2MQTT group has members that have been offline for longer than `offline_alert_minutes`. One per group, listing the offline members. |
@@ -229,6 +231,14 @@ Without a current `coordinator_backup.json`, a replacement coordinator can't tak
 Zigbee2MQTT's memory keeps growing, which usually ends in a crash. Restarting Zigbee2MQTT frees it. If it keeps climbing, check its log for an extension or converter that leaks. **Network → Coordinator → More details** shows its memory over the last 14 days.
 
 The check uses the `bridge/health` messages Zigbee2MQTT 2.5 and newer sends, every 10 minutes by default (its `health.interval` setting).
+
+### Thread network split
+
+Your Matter devices are on more than one Thread network. Each border router maker tends to start its own network, and devices on different Thread networks can't route for each other. Move the border routers onto one network: in Home Assistant, **Settings → Devices & services → Thread** shows the networks and which one is preferred. **Network → Thread** lists which device is on which network. See [ZHA and Matter](ZHA-and-Matter.md#thread-networks-and-border-routers).
+
+### One border router
+
+A Thread network with Matter devices has a single border router, so there is one way out. If that border router loses power or its network connection, none of the devices can be reached. A second border router on the same Thread network removes the risk. The check only runs when Home Assistant's Thread integration lists the border routers.
 
 ### Group members offline
 

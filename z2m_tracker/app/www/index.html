@@ -1342,7 +1342,7 @@
     frozen: { get label() { return t("status.frozen"); }, c: "var(--disabled)" },
   };
   const KIND_ICON = { community_avoid: "thumb-down-outline", offline: "wifi-off", silent: "wifi-off", late: "history", frozen: "thermometer", stuck_measurement: "meter-electric", impossible_reading: "alert", weak_signal: "signal", signal_drop: "signal", lqi_stuck: "signal", battery_low: "battery-alert-variant-outline", battery_soon: "battery-alert-variant-outline", update: "chip", unidentified: "help-circle-outline", replacement: "link-variant",
-    flapping: "swap-horizontal", chatty: "signal", battery_drain: "battery-alert-variant-outline", binding_lost: "link-variant", single_point: "router-wireless", router_hopping: "swap-horizontal", coordinator_backup: "download", z2m_memory: "chip", signal_dip: "signal", group_member_offline: "lightbulb", slow_router: "router-wireless", maintenance_due: "calendar-clock", upgrade_worse: "update", slow_commands: "history", missed_commands: "gesture-tap-button", reporting_config: "tune", naming: "pencil", stale_retained: "content-copy", retained_command: "alert", availability_mismatch: "swap-horizontal", payload_changed: "pencil", warranty_ending: "calendar-clock" };
+    flapping: "swap-horizontal", chatty: "signal", battery_drain: "battery-alert-variant-outline", binding_lost: "link-variant", single_point: "router-wireless", router_hopping: "swap-horizontal", coordinator_backup: "download", thread_split: "sitemap", thread_single_border_router: "router-wireless", z2m_memory: "chip", signal_dip: "signal", group_member_offline: "lightbulb", slow_router: "router-wireless", maintenance_due: "calendar-clock", upgrade_worse: "update", slow_commands: "history", missed_commands: "gesture-tap-button", reporting_config: "tune", naming: "pencil", stale_retained: "content-copy", retained_command: "alert", availability_mismatch: "swap-horizontal", payload_changed: "pencil", warranty_ending: "calendar-clock" };
   const EVENT_ICON = (k) => {
     if (k.startsWith("interview")) return k.endsWith("successful") ? ["check", "var(--success)"] : ["alert-circle", "var(--error)"];
     return ({ joined: ["plus", "var(--success)"], added: ["plus", "var(--success)"], rejoined: ["plus", "var(--success)"], online: ["wifi", "var(--success)"], offline: ["wifi-off", "var(--error)"],
@@ -2078,7 +2078,8 @@
         const acts = i.kind === "pairing_open" ? [`<button class="btn danger" data-act="pair-stop" data-net="${esc(i.instance)}">${th("health.close_now")}</button>`]
           : i.kind === "last_seen_off" ? [`<button class="btn" data-act="last-seen-on" data-net="${esc(i.instance)}">${th("advice.turn_on")}</button>`, `<button class="btn" data-act="advice-dismiss" data-key="${esc(i.key)}">${th("advice.dismiss")}</button>`]
           : i.kind === "stale_retained" ? [`<button class="btn" data-view="network/broker">${th("ret.review")}</button>`]
-          : i.kind === "coordinator_backup" ? [`<button class="btn" data-view="network/coordinator">${th("health.backup_how")}</button>`] : [];
+          : i.kind === "coordinator_backup" ? [`<button class="btn" data-view="network/coordinator">${th("health.backup_how")}</button>`]
+          : i.kind === "thread_split" || i.kind === "thread_single_border_router" ? [`<button class="btn" data-view="network/thread" data-net="matter">${th("sub.thread")}</button>`] : [];
         if (panel) acts.push(`<a class="btn" href="${esc(panel)}" target="_top">${th("health.open_z2m")}</a>`);
         return row({ tone: toneOf(i), icon, name: esc(issueName(i)), title: esc(issueTitle(i)), detail: esc(issueDetail(i)), acts, label: issueName(i) });
       }
@@ -2312,9 +2313,55 @@
     return `<div class="card"><div class="card-header">${ic("sitemap")}<div><h2 class="ch">${th("nets.all")}</h2><small>${th("nets.subtitle", { n: state.data.instances.length })}</small></div></div>
       <div class="nets">${cards}</div>${warn ? `<div class="nets-warn">${warn}</div>` : ""}</div>`;
   };
+  // Matter's Thread side (state.data.thread, built by thread.py): the Thread networks, the border routers
+  // and the devices no Thread network could be read for. Shown on Network with the Matter network picked.
+  const netIsMatter = () => {
+    const p = pickedNet(), only = state.data?.instances?.length === 1 ? state.data.instances[0] : null;
+    return (p && p !== "all" ? p : only) === "matter";
+  };
+  const threadCaption = () => {
+    const nets = (state.data.thread?.networks || []).filter((n) => n.devices.length);
+    return nets.length ? `<p class="tnote">${esc(t("thread.map_caption", { n: nets.length, names: listOf(nets.map((n) => `${n.name} (${n.devices.length})`)) }))}</p>` : "";
+  };
+  const threadCard = () => {
+    const v = state.data.thread;
+    if (!v) return subEmpty("sitemap", "thread");
+    const chip = (ieee) => { const d = state.byIeee.get(ieee); return `<a href="#${esc(ieee)}" data-open="${esc(ieee)}" style="--c:var(--${d && d.availability === "offline" ? "error" : "disabled"})">${esc((d && nameOf(d)) || ieee)}</a>`; };
+    const used = v.networks.filter((n) => n.devices.length);
+    // The two checks' own text, so the card and Health say the same thing.
+    const notes = (state.data.issues || []).filter((i) => i.instance === "matter" && (i.kind === "thread_split" || i.kind === "thread_single_border_router"))
+      .map((i) => `<div class="alert" style="--a:var(--${i.severity === "warning" ? "warning" : "info"})">${ic(i.severity === "warning" ? "alert" : "information-outline")}<div class="body"><b>${esc(issueTitle(i))}</b> ${esc(issueDetail(i))}</div></div>`).join("");
+    // One line when Home Assistant's Thread integration gave no border router list, or the Matter server no topology.
+    const soft = !v.topology ? th("thread.no_topology") : v.integration === "missing" ? th("thread.no_integration") : v.integration === "error" ? th("thread.integration_error") : "";
+    const netRows = v.networks.map((n) => {
+      const facts = [n.channel != null ? t("nets.channel", { n: n.channel }) : null, t("thread.devices_n", { n: n.devices.length }), v.routers_listed || n.border_routers ? t("thread.brs_n", { n: n.border_routers }) : null, n.preferred ? t("thread.preferred") : null].filter(Boolean);
+      return `<div class="row${n.devices.length ? " has-members" : " compact"}"><span class="state-ic">${ic("sitemap", n.devices.length ? "" : "s18")}</span>
+        <div class="text"><div class="t1">${esc(n.name)}</div><div class="t2">${esc(facts.join(" · "))}</div></div></div>${n.devices.length ? `<div class="members">${n.devices.map(chip).join("")}</div>` : ""}`;
+    }).join("");
+    const brRows = v.border_routers.map((r) => {
+      const net = v.networks.find((n) => n.id === r.network);
+      const facts = [[r.vendor, r.model].filter(Boolean).join(" "), r.unconfigured ? t("thread.unconfigured") : net ? net.name : r.network_name].filter(Boolean);
+      const name = esc(r.name || t("thread.border_router"));
+      // Grey unless it is a fault: only a border router that has gone gets a colour.
+      const pill = r.online === true ? `<span class="pill">${th("thread.online")}</span>` : r.online === false ? `<span class="pill warn">${th("thread.not_seen")}</span>` : "";
+      return `<div class="row"><span class="state-ic${r.online === false ? " warn" : ""}">${ic("router-wireless")}</span>
+        <div class="text"><div class="t1">${r.ieee ? `<button type="button" class="ib-link open-btn" data-open="${esc(r.ieee)}">${name}</button>` : name}</div><div class="t2">${esc(facts.join(" · "))}</div></div>${pill}</div>`;
+    }).join("");
+    const reasons = { wifi: t("thread.reason_wifi"), ethernet: t("thread.reason_ethernet") };
+    const quiet = v.no_link_data.filter((x) => state.byIeee.get(x.ieee)?.status !== "removed");
+    const noLink = quiet.length ? `<div class="card"><div class="card-header">${ic("help-circle-outline")}<div><h2 class="ch">${th("thread.no_link_title")}</h2><small>${th("thread.no_link_sub", { n: quiet.length })}</small></div></div>
+      <div class="members">${quiet.map((x) => { const d = state.byIeee.get(x.ieee); return `<a href="#${esc(x.ieee)}" data-open="${esc(x.ieee)}" style="--c:var(--disabled)">${esc((d && nameOf(d)) || x.ieee)}${reasons[x.reason] ? ` · ${esc(reasons[x.reason])}` : ""}</a>`; }).join("")}</div></div>` : "";
+    return `${notes || soft ? `<div class="nets-warn" style="padding:0">${notes}${soft ? `<div class="alert" style="--a:var(--info)">${ic("information-outline")}<div class="body">${soft}</div></div>` : ""}</div>` : ""}
+      <div class="card"><div class="card-header">${ic("sitemap")}<div><h2 class="ch">${th("thread.networks_title")}</h2><small>${th("thread.networks_sub", { n: used.length, devices: used.reduce((a, n) => a + n.devices.length, 0) })}</small></div></div>
+        ${netRows || emptyState("sitemap", th("thread.no_networks"), `<p>${th("thread.no_networks_text")}</p>`)}</div>
+      <div class="card"><div class="card-header">${ic("router-wireless")}<div><h2 class="ch">${th("thread.brs_title")}</h2><small>${th("thread.brs_sub")}</small></div></div>
+        ${brRows || `<p class="tnote">${th(v.routers_listed ? "thread.no_brs" : "thread.no_brs_unknown")}</p>`}</div>
+      ${noLink}`;
+  };
   const renderNetwork = () => {
     if (netIsWifi()) state.sub.network = "signal";
     else if (state.sub.network === "signal") state.sub.network = "map";
+    if (state.sub.network === "thread" && !netIsMatter()) state.sub.network = "map";
     const k = state.sub.network;
     if (pickedNet() === "all") { $("#view").innerHTML = `${netPick()}${allNetsCard()}`; return; }
     if (k === "signal") { $("#view").innerHTML = `${netPick()}${wifiSignalCard()}`; return; }
@@ -2322,6 +2369,7 @@
     const body = k === "coordinator" ? coordinatorsCard()
       : k === "broker" ? brokerCard() + retainedCard() + (leftoverCard() || leftoverNone())
       : k === "radio" ? radioCard() || subEmpty("signal", "radio")
+      : k === "thread" ? threadCard()
       : groupsCard() || subEmpty("lightbulb", "groups");
     $("#view").innerHTML = `${netPick()}${subNav("network")}${body}`;
   };
@@ -3286,7 +3334,9 @@
       ${netsShown().map((bt) => {
         const info = nm[bt] || {};
         const g = mapGraph(bt);
-        const head = `<div class="card-header">${ic("sitemap")}<div><h2 class="ch">${th("net.network", { name: esc(netLabel(bt)) })}</h2><small>${info.running_since ? th("map.scanning_now") : info.scanned_at ? th("map.scanned", { when: esc(relTime(info.scanned_at, true)), n: esc(info.nodes ?? g.devs.length), links: esc(info.links ?? "?") }) : th("map.not_scanned")}</small></div></div>`;
+        let head = `<div class="card-header">${ic("sitemap")}<div><h2 class="ch">${th("net.network", { name: esc(netLabel(bt)) })}</h2><small>${info.running_since ? th("map.scanning_now") : info.scanned_at ? th("map.scanned", { when: esc(relTime(info.scanned_at, true)), n: esc(info.nodes ?? g.devs.length), links: esc(info.links ?? "?") }) : th("map.not_scanned")}</small></div></div>`;
+        // Matter: which Thread networks the devices on this map are on.
+        if (bt === "matter") head += threadCaption();
         if (g.devs.filter((d) => d.routing).length === 0) return `<div class="card map-card">${head}${emptyState("sitemap", th("map.no_data"), th(isZha() ? "map.no_data_text_zha" : "map.no_data_text"))}</div>`;
         const advice = mapAdvice(bt);
         const times = (state.data.scan_times?.[bt] || []).slice().reverse();
@@ -5115,13 +5165,13 @@
   };
   // The hash holds the open device (#0x…) or, with none open, the tab (#devices, #network/broker). Health is the bare URL.
   const VIEWS = ["health", "devices", "network", "upkeep", "updates", "activity", "settings"];
-  const SUBS = { network: ["map", "coordinator", "broker", "radio", "groups"], upkeep: ["batteries", "updates", "maintenance", "models", "costs", "community"] };
+  const SUBS = { network: ["map", "coordinator", "broker", "radio", "groups", "thread"], upkeep: ["batteries", "updates", "maintenance", "models", "costs", "community"] };
   // Sections that only exist with Zigbee2MQTT: its coordinator info, the MQTT broker and Zigbee2MQTT groups.
   const Z2M_ONLY_SUBS = new Set(["coordinator", "broker", "groups", "updates"]);
   const isZha = () => state.data?.stack === "zha";
   // A device read from Home Assistant (ZHA or Matter) rather than Zigbee2MQTT: none of Zigbee2MQTT's tools.
   const viaHa = (d) => (state.data?.ha_instances || ["zha", "matter"]).includes(d?.instance);
-  const subsOf = (view) => (view === "network" && netIsWifi() ? ["signal"] : SUBS[view].filter((k) => !(isZha() && Z2M_ONLY_SUBS.has(k))));
+  const subsOf = (view) => (view === "network" && netIsWifi() ? ["signal"] : SUBS[view].filter((k) => !(isZha() && Z2M_ONLY_SUBS.has(k)) && (k !== "thread" || netIsMatter())));
   // Old hashes and links: the Map tab is now Network > Map.
   const ALIASES = { map: "network/map" };
   const parseView = (h) => {
