@@ -257,3 +257,25 @@ def test_esphome_bluetooth_proxy_is_read(make_source, ha):
     source, rec, _ = make_source(("esphome",))
     poll(source, ha)
     assert "Sim Kitchen Proxy" in _names(rec)
+
+
+def test_service_devices_and_shepherd_itself_are_never_listed(make_source, ha):
+    ha["entries"] += [
+        {"entry_id": "e_tts", "domain": "google_translate", "title": "Google Translate", "state": "loaded"},
+        {"entry_id": "e_me", "domain": "z2m_tracker", "title": "Shepherd", "state": "loaded"},
+    ]
+    ha["registry"] += [
+        {
+            "id": "dt",
+            "name": "Google Translate en",
+            "config_entries": ["e_tts"],
+            "connections": [],
+            "entry_type": "service",
+        },
+        {"id": "dm", "name": "Shepherd", "config_entries": ["e_me"], "connections": []},
+    ]
+    domains = {c["domain"] for c in wifi.integration_choices(ha["entries"], ha["registry"], set())}
+    assert "google_translate" not in domains and "z2m_tracker" not in domains
+    source, rec, _ = make_source(("esphome", "google_translate", "z2m_tracker"))
+    poll(source, ha)
+    assert not {"Google Translate en", "Shepherd"} & set(_names(rec))

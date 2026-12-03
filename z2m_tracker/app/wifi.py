@@ -51,6 +51,7 @@ NEVER_DOMAINS = frozenset(
         "shopping_list",
         "zone",
         "person",
+        "z2m_tracker",
     }
 )
 # A boot time that moves later by more than this is a restart; less is the sensor's own jitter.
@@ -85,6 +86,8 @@ def clean_domains(value: Any) -> list[str]:
 def _skipped(device: dict) -> bool:
     """A Bluetooth-only device (a bluetooth connection and no network MAC) is never a Wi-Fi device.
     An ESPHome Bluetooth proxy has both and is a Wi-Fi device."""
+    if device.get("entry_type") == "service":
+        return True  # a service (text to speech, a cloud account), not a device on the network
     return has_connection(device, "bluetooth") is not None and has_connection(device, "mac") is None
 
 
