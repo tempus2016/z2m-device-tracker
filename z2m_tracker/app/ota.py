@@ -338,7 +338,7 @@ class OtaManager:
                             ),
                             "duration": round(now - seen["start"]),
                             "result": "ok" if ok else "failed",
-                            "error": None if ok else "Zigbee2MQTT reported the update didn't finish",
+                            "error": None if ok else friendly_z2m_error("Update did not finish"),
                             "source": "Zigbee2MQTT",
                         }
                     )

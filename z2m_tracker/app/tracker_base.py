@@ -884,8 +884,25 @@ def _z2m_version(text: Any) -> tuple[int, int] | None:
 
 
 def friendly_z2m_error(raw: str | None) -> str:
+    """Turn a Zigbee2MQTT error into a sentence that says what to do. Unknown errors pass through."""
     text = str(raw or "")
     low = text.lower()
+    # Firmware update errors first: several of them also hold "timeout" or "not found".
+    if "does not support ota" in low or "doesn't support ota" in low:
+        return "This device can't be updated through Zigbee2MQTT."
+    if "already in progress" in low:
+        return "An update or a check was already running for this device. Try again when it has finished."
+    if "respond to ota" in low:
+        return (
+            "The device didn't answer the update request. Battery devices sleep most of the time: "
+            "press a button on it to wake it, then retry."
+        )
+    if "no image" in low:
+        return "Zigbee2MQTT has no update file for this device right now."
+    if "did not start" in low or "did not finish" in low or "didn't finish" in low:
+        return (
+            "The update started but did not finish. Move the device closer to a router or the coordinator, then retry."
+        )
     if "timeout" in low or "timed out" in low or "no response" in low:
         return "The device didn't respond. It's probably offline, out of range, or asleep if it runs on battery."
     if "not found" in low or "doesn't exist" in low or "does not exist" in low:
