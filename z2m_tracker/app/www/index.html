@@ -36,7 +36,7 @@
     --info: #039be5;
     --chip-on: rgba(3, 169, 244, 0.14);
     --scrim: rgba(0, 0, 0, 0.32);
-    --snackbar: #323232;
+    --snackbar: #323232; --snack-action: #4fc3f7;
     --shadow: 0 2px 2px rgba(0, 0, 0, 0.14), 0 1px 5px rgba(0, 0, 0, 0.12), 0 3px 1px -2px rgba(0, 0, 0, 0.2);
     --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.75l4.5 4.5 4.5-4.5' fill='none' stroke='%23727272' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     color-scheme: light;
@@ -45,7 +45,7 @@
     :root:not([data-theme="light"]) {
       --primary-text: #4fc3f7; --bg: #111111; --card: #1c1c1c; --sec-bg: #282828; --text: #e1e1e1; --text-2: #9b9b9b; --disabled: #6f6f6f;
       --divider: rgba(225, 225, 225, 0.12); --hover: rgba(255, 255, 255, 0.05); --state-icon: #6b9ac4; --warning-text: #ffc163; --error-text: #f28b82;
-      --chip-on: rgba(3, 169, 244, 0.22); --scrim: rgba(0, 0, 0, 0.55); --snackbar: #e1e1e1; --shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+      --chip-on: rgba(3, 169, 244, 0.22); --scrim: rgba(0, 0, 0, 0.55); --snackbar: #e1e1e1; --snack-action: #026aa7; --shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
       --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.75l4.5 4.5 4.5-4.5' fill='none' stroke='%239b9b9b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
       color-scheme: dark;
     }
@@ -53,7 +53,7 @@
   :root[data-theme="dark"] {
     --primary-text: #4fc3f7; --bg: #111111; --card: #1c1c1c; --sec-bg: #282828; --text: #e1e1e1; --text-2: #9b9b9b; --disabled: #6f6f6f;
     --divider: rgba(225, 225, 225, 0.12); --hover: rgba(255, 255, 255, 0.05); --state-icon: #6b9ac4; --warning-text: #ffc163; --error-text: #f28b82;
-    --chip-on: rgba(3, 169, 244, 0.22); --scrim: rgba(0, 0, 0, 0.55); --snackbar: #e1e1e1; --shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+    --chip-on: rgba(3, 169, 244, 0.22); --scrim: rgba(0, 0, 0, 0.55); --snackbar: #e1e1e1; --snack-action: #026aa7; --shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
     --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.75l4.5 4.5 4.5-4.5' fill='none' stroke='%239b9b9b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     color-scheme: dark;
   }
@@ -974,6 +974,11 @@
   .btn.filled:active { filter: brightness(0.94); }
   .snack { position: fixed; left: 50%; bottom: 24px; bottom: calc(24px + var(--sab, env(safe-area-inset-bottom, 0px))); transform: translate(-50%, 20px); min-width: 280px; max-width: calc(100vw - 32px); padding: 14px 16px; border-radius: 4px; background: var(--snackbar); color: var(--card); font-size: 14px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 60; }
   .snack.show { opacity: 1; transform: translate(-50%, 0); }
+  /* With an Undo button the bar takes clicks and lays the button out at the end. */
+  .snack.has-act { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 16px; }
+  .snack.has-act.show { pointer-events: auto; }
+  .snack .btn { margin-left: auto; flex: none; color: var(--snack-action); }
+  @media (hover: hover) and (pointer: fine) { .snack .btn:hover { background: color-mix(in srgb, var(--snack-action) 14%, transparent); } }
   .conn { display: none; }
   .conn.show { display: flex; }
 
@@ -1549,7 +1554,20 @@
   };
   window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", () => applyTheme());
   let snackT;
-  const snack = (msg, ms = 2600) => { const s = $("#snack"); s.textContent = msg; s.classList.add("show"); clearTimeout(snackT); snackT = setTimeout(() => s.classList.remove("show"), ms); };
+  // A short message at the bottom of the screen. Pass undo (an async function) to add an Undo button; the
+  // message then stays 8 s. An error passes a longer time itself, so it can be read before it goes.
+  const snack = (msg, ms = 2600, undo = null) => {
+    const s = $("#snack"); s.textContent = msg; s.classList.toggle("has-act", !!undo);
+    if (undo) {
+      const b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = t("common.undo");
+      b.addEventListener("click", async () => { s.classList.remove("show"); try { await undo(); } catch (err) { snack(err.message, ERR_MS); } });
+      s.append(b); ms = Math.max(ms, 8000);
+    }
+    s.classList.add("show"); clearTimeout(snackT); snackT = setTimeout(() => s.classList.remove("show"), ms);
+  };
+  const ERR_MS = 6000;
+  // Undo for Snooze and Ignore: bring the given [ieee, kind] problems back.
+  const unmuteAll = (pairs) => async () => { for (const [ieee, kind] of pairs) await api("api/mute", { ieee, kind, muted: false }); snack(t("snack.unmuted")); load(); };
 
   // ------------------------------------------------------------ data
   const visible = () => (state.data ? state.data.devices.filter((d) => d.type !== "Coordinator") : []);
@@ -2553,7 +2571,7 @@
       if (copy) copy.disabled = !!r.problems.length;
       const note = go?.closest(".cm-share")?.querySelector(":scope > .cm-note");
       if (note) note.textContent = t(r.problems.length ? "community.pick_verdict" : "community.github_note");
-    } catch (err) { if (seq === cmSeq) snack(err.message); }
+    } catch (err) { if (seq === cmSeq) snack(err.message, ERR_MS); }
   };
   document.addEventListener("input", (e) => {
     if (e.target.id !== "cmComment" || !state.share) return;
@@ -4890,7 +4908,7 @@
     if (!n || !d || n.value === (d.note || "")) return;
     const note = n.value, before = d.note;
     d.note = note; HAY.delete(d);
-    api("api/note", { ieee, note }).then(() => snack(t("asset.note_saved"))).catch((err) => { d.note = before; snack(err.message); });
+    api("api/note", { ieee, note }).then(() => snack(t("asset.note_saved"))).catch((err) => { d.note = before; snack(err.message, ERR_MS); });
   };
   const markSelected = () => document.querySelectorAll(".dt tbody tr[data-open]").forEach((r) => r.setAttribute("aria-selected", String(r.dataset.open === state.open)));
   const openDevice = (ieee, tab) => {
@@ -4963,21 +4981,21 @@
         await api("api/report_profile", { ieee, profile });
         snack(t("profile.saved", { profile: e.target.selectedOptions[0].textContent }));
         await redrawSheet();
-      } catch (err) { snack(err.message); }
+      } catch (err) { snack(err.message, ERR_MS); }
       return;
     }
     if (e.target.dataset.profdef) {
-      try { await api("api/report_defaults", { defaults: { [e.target.dataset.profdef]: e.target.value } }); snack(t("profile.defaults_saved")); await load(); if (state.view === "settings") renderSettings(false); } catch (err) { snack(err.message); }
+      try { await api("api/report_defaults", { defaults: { [e.target.dataset.profdef]: e.target.value } }); snack(t("profile.defaults_saved")); await load(); if (state.view === "settings") renderSettings(false); } catch (err) { snack(err.message, ERR_MS); }
       return;
     }
     if (e.target.id === "batUnrelSw") {
       const ieee = e.target.dataset.ieee, unreliable = e.target.checked;
-      try { await api("api/battery/unreliable", { ieee, unreliable }); snack(t(unreliable ? "battery.unreliable_on" : "battery.unreliable_off")); load(); } catch (err) { e.target.checked = !unreliable; snack(err.message); }
+      try { await api("api/battery/unreliable", { ieee, unreliable }); snack(t(unreliable ? "battery.unreliable_on" : "battery.unreliable_off")); load(); } catch (err) { e.target.checked = !unreliable; snack(err.message, ERR_MS); }
       return;
     }
     if (e.target.id === "storeSw") {
       const ieee = e.target.dataset.ieee, stored = e.target.checked;
-      try { await api("api/stored", { ieee, stored }); snack(t(stored ? "storage.stored_one" : "storage.back_one")); await load(); renderMore(true); } catch (err) { e.target.checked = !stored; snack(err.message); }
+      try { await api("api/stored", { ieee, stored }); snack(t(stored ? "storage.stored_one" : "storage.back_one")); await load(); renderMore(true); } catch (err) { e.target.checked = !stored; snack(err.message, ERR_MS); }
       return;
     }
     if (e.target.id !== "critSw") return;
@@ -4987,7 +5005,7 @@
       const d = state.byIeee.get(ieee); if (d) d.critical = critical || undefined;
       snack(t(critical ? "snack.critical_on" : "snack.critical_off"));
       renderMore(true); load();
-    } catch (err) { e.target.checked = !critical; snack(err.message); }
+    } catch (err) { e.target.checked = !critical; snack(err.message, ERR_MS); }
   });
   // Leaving the note saves it: a background redraw after that shows the saved text, not the old one.
   document.addEventListener("focusout", (e) => { if (e.target?.id === "note") flushNote(e.target); });
@@ -5153,7 +5171,7 @@
       renderMore(true); cmRefresh(); document.querySelector(`[data-act="cm-tag"][data-v="${CSS.escape(k)}"]`)?.focus();
     },
     "cm-open": (b) => { state.moreTab = "community"; openDevice(b.dataset.ieee, "community"); },
-    async "cm-all"() { try { state.cmAll = await api("api/community"); render(); document.getElementById("cmSearch")?.focus(); } catch (err) { snack(err.message); } },
+    async "cm-all"() { try { state.cmAll = await api("api/community"); render(); document.getElementById("cmSearch")?.focus(); } catch (err) { snack(err.message, ERR_MS); } },
     "model-filter": (b) => { state.query = b.dataset.q || ""; state.chip = "all"; go("devices"); },
     "log-more"() { state.logLimit = (state.logLimit || LOG_PAGE) + LOG_PAGE; renderActivity(); },
     "log-mode"(b) { state.logMode = b.dataset.mode === "incidents" ? "incidents" : "all"; store.set("z2mt.logMode", state.logMode); renderActivity(); },
@@ -5175,7 +5193,7 @@
       try { const r = await api("api/z2m/last_seen", { instance: net }); snack(t(r.restart_required ? "advice.done_restart" : "advice.done"), 5000); setTimeout(load, 2500); }
       catch (err) { snack(t("advice.failed", { error: err.message }), 6000); b.disabled = false; b.classList.remove("busy"); }
     },
-    async "advice-dismiss"(b) { try { await api("api/advice/dismiss", { key: b.dataset.key }); snack(t("advice.dismissed")); load(); } catch (err) { snack(err.message); } },
+    async "advice-dismiss"(b) { try { await api("api/advice/dismiss", { key: b.dataset.key }); snack(t("advice.dismissed")); load(); } catch (err) { snack(err.message, ERR_MS); } },
     async copy(b) { try { await navigator.clipboard.writeText(b.dataset.ieee); snack(t("snack.ieee_copied")); } catch (e) { snack(b.dataset.ieee); } },
     async reconfigure(b) {
       const ieee = b.dataset.ieee, d = state.byIeee.get(ieee);
@@ -5224,12 +5242,23 @@
       if (!ok) return;
       try { await api("api/rhythm_forget", { ieee: b.dataset.ieee }); snack(t("rhythm.forget_done")); load(); } catch (err) { snack(err.message, 5000); }
     },
+    // Ticked devices: snooze every warning they show now for 7 days. Undo brings them all back.
+    async "snooze-picked"() {
+      const pairs = pickedList().flatMap((ieee) => warnings(state.byIeee.get(ieee)).filter((i) => i.kind && !i.muted).map((i) => [ieee, i.kind]));
+      if (!pairs.length) { snack(t("select.snooze_none")); return; }
+      let done = [];
+      try { for (const [ieee, kind] of pairs) { await api("api/mute", { ieee, kind, muted: true, days: 7 }); done.push([ieee, kind]); } }
+      catch (err) { snack(err.message, ERR_MS); if (!done.length) return; }
+      state.picked.clear();
+      snack(t("select.snoozed", { n: done.length }), 0, unmuteAll(done)); load();
+    },
     async "rhythm-normal"(b) {
       b.disabled = true;
       try { await api("api/rhythm_normal", { ieee: b.dataset.ieee }); snack(t("rhythm.normal_done")); load(); } catch (err) { b.disabled = false; snack(err.message, 5000); }
     },
     async snooze(b) {
-      try { await api("api/mute", { ieee: b.dataset.ieee, kind: b.dataset.kind, muted: true, days: 7 }); snack(t("health.snoozed")); load(); } catch (err) { snack(err.message); }
+      const { ieee, kind } = b.dataset;
+      try { await api("api/mute", { ieee, kind, muted: true, days: 7 }); snack(t("health.snoozed"), 0, unmuteAll([[ieee, kind]])); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
     async mute(b) {
       const d = state.byIeee.get(b.dataset.ieee);
@@ -5237,7 +5266,8 @@
         html: `<p>${th("mute.text", { name: esc(nameOf(d) || b.dataset.ieee) })}</p><label>${th("mute.for")}<select class="field" id="cDays">${[1, 7, 30].map((n) => `<option value="${n}" ${n === 7 ? "selected" : ""}>${th("unit.days", { n })}</option>`).join("")}<option value="0">${th("mute.forever")}</option></select></label>` });
       if (!ok) return;
       const days = Number($("#cDays").value);
-      try { await api("api/mute", { ieee: b.dataset.ieee, kind: b.dataset.kind, muted: true, days: days || null }); snack(days ? t("mute.done_days", { n: days }) : t("mute.done_forever")); load(); } catch (err) { snack(err.message); }
+      const { ieee, kind } = b.dataset;
+      try { await api("api/mute", { ieee, kind, muted: true, days: days || null }); snack(days ? t("mute.done_days", { n: days }) : t("mute.done_forever"), 0, unmuteAll([[ieee, kind]])); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
     group(b) { state.group = !state.group; store.set("z2mt.group", state.group ? "1" : "0"); renderDevices(); },
     async rename() {
@@ -5331,7 +5361,7 @@
       } catch (err) { snack(err.message, 5000); }
       b.disabled = false;
     },
-    async "pair-stop"(b) { const net = b?.dataset.net || (state.move ? state.byIeee.get(state.move.target)?.instance : state.pairNet); try { await api("api/pairing", { instance: net, seconds: 0 }); snack(t("pair.closed")); await load(); } catch (err) { snack(err.message); } },
+    async "pair-stop"(b) { const net = b?.dataset.net || (state.move ? state.byIeee.get(state.move.target)?.instance : state.pairNet); try { await api("api/pairing", { instance: net, seconds: 0 }); snack(t("pair.closed")); await load(); } catch (err) { snack(err.message, ERR_MS); } },
     async "pair-save"(b) {
       const ieee = b.dataset.ieee, d = state.byIeee.get(ieee), box = b.closest(".pair-dev");
       const name = box.querySelector("[name=name]").value.trim(), area = box.querySelector("[name=area]")?.value || "", btype = box.querySelector("[name=btype]")?.value.trim();
@@ -5346,16 +5376,16 @@
       b.disabled = false;
     },
     async "save-wifi"() { await saveSettings({ wifi_channels: $("#wifiCh").value.trim() }); },
-    async "send-summary"() { try { const r = await api("api/summary", {}); snack(r.title, 4000); } catch (err) { snack(err.message); } },
-    async "send-daily"() { try { const r = await api("api/summary", { daily: true }); snack(r.title || t("settings.daily_nothing"), 4000); } catch (err) { snack(err.message); } },
+    async "send-summary"() { try { const r = await api("api/summary", {}); snack(r.title, 4000); } catch (err) { snack(err.message, ERR_MS); } },
+    async "send-daily"() { try { const r = await api("api/summary", { daily: true }); snack(r.title || t("settings.daily_nothing"), 4000); } catch (err) { snack(err.message, ERR_MS); } },
     restore() { $("#restoreFile").click(); },
     "settings-retry"(b) { b.disabled = true; renderSettings(); },
-    async unmute(b) { try { await api("api/mute", { ieee: b.dataset.ieee, kind: b.dataset.kind, muted: false }); snack(t("snack.unmuted")); if (state.view === "settings") await renderSettings(); load(); } catch (err) { snack(err.message); } },
+    async unmute(b) { try { await api("api/mute", { ieee: b.dataset.ieee, kind: b.dataset.kind, muted: false }); snack(t("snack.unmuted")); if (state.view === "settings") await renderSettings(); load(); } catch (err) { snack(err.message, ERR_MS); } },
     async "unmute-all"() { for (const m of state.settings?.muted || []) { try { await api("api/mute", { ieee: m.ieee, kind: m.kind, muted: false }); } catch (e) { /* keep going */ } } snack(t("snack.unmuted_all")); await renderSettings(); load(); },
-    async "bindings-ack"(b) { try { await api("api/bindings/ack", { ieee: b.dataset.ieee }); snack(t("snack.bindings_dismissed")); load(); } catch (err) { snack(err.message); } },
-    async link(b) { try { await api("api/link", { old: b.dataset.old, new: b.dataset.new }); snack(t("snack.linked_carried")); load(); } catch (err) { snack(err.message); } },
-    async "link-sel"() { const old = $("#linkSel")?.value; if (!old) { snack(t("snack.choose_removed")); return; } try { await api("api/link", { old, new: state.open }); snack(t("snack.linked")); load(); } catch (err) { snack(err.message); } },
-    async unlink(b) { try { await api("api/unlink", { old: b.dataset.old, new: b.dataset.new }); snack(t("snack.unlinked")); load(); } catch (err) { snack(err.message); } },
+    async "bindings-ack"(b) { try { await api("api/bindings/ack", { ieee: b.dataset.ieee }); snack(t("snack.bindings_dismissed")); load(); } catch (err) { snack(err.message, ERR_MS); } },
+    async link(b) { try { await api("api/link", { old: b.dataset.old, new: b.dataset.new }); snack(t("snack.linked_carried")); load(); } catch (err) { snack(err.message, ERR_MS); } },
+    async "link-sel"() { const old = $("#linkSel")?.value; if (!old) { snack(t("snack.choose_removed")); return; } try { await api("api/link", { old, new: state.open }); snack(t("snack.linked")); load(); } catch (err) { snack(err.message, ERR_MS); } },
+    async unlink(b) { try { await api("api/unlink", { old: b.dataset.old, new: b.dataset.new }); snack(t("snack.unlinked")); load(); } catch (err) { snack(err.message, ERR_MS); } },
     async pause() {
       const morning = new Date().getHours() < 8 ? "pause.morning_today" : "pause.morning";
       const html = `<p>${th("pause.text")}</p><div class="chips pause-chips" role="group" aria-label="${esc(t("pause.title"))}">${PAUSES.map(([k, l]) => `<button type="button" class="chip" data-pausefor="${k}" aria-pressed="${k === "60"}">${ic("check", "s18")}${th(k === "at" ? morning : l)}</button>`).join("")}</div>`;
@@ -5365,28 +5395,28 @@
       try { await api("api/alerts/pause", body); snack(t("pause.paused")); load(); } catch (err) { snack(err.message, 4000); }
     },
     async "resume-alerts"() { try { await api("api/alerts/resume", {}); snack(t("pause.resumed")); load(); } catch (err) { snack(err.message, 4000); } },
-    async scan() { try { await api("api/networkmap", {}); snack(t("snack.scan_started"), 4000); setTimeout(load, 1500); } catch (err) { snack(err.message); } },
-    async import() { try { const r = await api("api/import", {}); snack(t("snack.import_done", { devices: r.new_devices, events: r.new_events }), 4000); load(); } catch (err) { snack(err.message); } },
+    async scan() { try { await api("api/networkmap", {}); snack(t("snack.scan_started"), 4000); setTimeout(load, 1500); } catch (err) { snack(err.message, ERR_MS); } },
+    async import() { try { const r = await api("api/import", {}); snack(t("snack.import_done", { devices: r.new_devices, events: r.new_events }), 4000); load(); } catch (err) { snack(err.message, ERR_MS); } },
     theme() { theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]; store.set("z2mt.theme", theme); applyTheme(); snack(t("menu.theme", { theme: t(`theme.${theme}`) })); if (state.view === "settings") renderSettings(false); },
     "profile-edit"() { state.profEdit = !state.profEdit; renderSettings(false); },
     async "save-report-every"() {
       const n = Number($("#repN").value), size = REPORT_UNITS.find(([k]) => k === $("#repU").value)?.[1] || 60;
       const seconds = Math.round(n * size);
       if (!n || seconds < 30 || seconds > 604800) { snack(t("report.range")); return; }
-      try { await api("api/report_every", { ieee: state.open, seconds }); snack(t("report.saved", { every: span(seconds) })); await redrawSheet(); } catch (err) { snack(err.message); }
+      try { await api("api/report_every", { ieee: state.open, seconds }); snack(t("report.saved", { every: span(seconds) })); await redrawSheet(); } catch (err) { snack(err.message, ERR_MS); }
     },
-    async "clear-report-every"() { try { await api("api/report_every", { ieee: state.open, seconds: null }); snack(t("report.cleared")); await redrawSheet(); } catch (err) { snack(err.message); } },
-    async "save-note"() { const note = $("#note").value; try { await api("api/note", { ieee: state.open, note }); state.byIeee.get(state.open).note = note; flash("#savedNote"); state.editing = false; } catch (err) { snack(err.message); } },
-    async "save-asset"() { const asset = Object.fromEntries(new FormData($("#assetForm")).entries()); try { await api("api/asset", { ieee: state.open, asset }); state.byIeee.get(state.open).asset = asset; flash("#savedAsset"); state.editing = false; load(); } catch (err) { snack(err.message); } },
+    async "clear-report-every"() { try { await api("api/report_every", { ieee: state.open, seconds: null }); snack(t("report.cleared")); await redrawSheet(); } catch (err) { snack(err.message, ERR_MS); } },
+    async "save-note"() { const note = $("#note").value; try { await api("api/note", { ieee: state.open, note }); state.byIeee.get(state.open).note = note; flash("#savedNote"); state.editing = false; } catch (err) { snack(err.message, ERR_MS); } },
+    async "save-asset"() { const asset = Object.fromEntries(new FormData($("#assetForm")).entries()); try { await api("api/asset", { ieee: state.open, asset }); state.byIeee.get(state.open).asset = asset; flash("#savedAsset"); state.editing = false; load(); } catch (err) { snack(err.message, ERR_MS); } },
     async "save-limits"() {
       const body = { ieee: state.open };
       document.querySelectorAll("[data-limit]").forEach((el) => { body[el.dataset.limit] = el.value.trim() === "" ? null : Number(el.value); });
-      try { await api("api/limits", body); flash("#savedLimits"); state.editing = false; load(); } catch (err) { snack(err.message); }
+      try { await api("api/limits", body); flash("#savedLimits"); state.editing = false; load(); } catch (err) { snack(err.message, ERR_MS); }
     },
     async "limits-reset"() {
-      try { await api("api/limits", { ieee: state.open, battery_percent: null, frozen_hours: null }); state.editing = false; snack(t("common.saved")); load(); } catch (err) { snack(err.message); }
+      try { await api("api/limits", { ieee: state.open, battery_percent: null, frozen_hours: null }); state.editing = false; snack(t("common.saved")); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
-    async "save-battery"() { const info = Object.fromEntries(new FormData($("#batForm")).entries()); try { await api("api/battery", { ieee: state.open, info }); flash("#savedBat"); state.editing = false; load(); } catch (err) { snack(err.message); } },
+    async "save-battery"() { const info = Object.fromEntries(new FormData($("#batForm")).entries()); try { await api("api/battery", { ieee: state.open, info }); flash("#savedBat"); state.editing = false; load(); } catch (err) { snack(err.message, ERR_MS); } },
     "dev-more"(b) {
       const m = b.nextElementSibling;
       if (!m.hidden) { closeDevMenu(true); return; }
@@ -5407,7 +5437,7 @@
         state.data.battery_stock = { ...(state.data.battery_stock || {}), [r.type]: r.count };
         if (state.view === "upkeep") render();
         load();
-      } catch (err) { snack(err.message); }
+      } catch (err) { snack(err.message, ERR_MS); }
     },
     async "stock-add"() {
       const type = $("#stockType")?.value.trim(), n = Math.round(Number($("#stockN")?.value || 1));
@@ -5419,7 +5449,7 @@
         snack(t("shop.added", { n, type: r.type }));
         if (state.view === "upkeep") render();
         load();
-      } catch (err) { snack(err.message); }
+      } catch (err) { snack(err.message, ERR_MS); }
     },
     async "bat-brand"(b) {
       const ieee = state.open, index = Number(b.dataset.index);
@@ -5428,7 +5458,7 @@
       const ok = await confirmDialog({ title: t(r.brand ? "battery.brand_edit" : "battery.brand_add"), ok: t("common.save"),
         html: `<p>${th("battery.brand_text", { date: esc(fmtDate(r.date, false)) })}</p>${brandField(r.brand || "", true)}` });
       if (!ok) return;
-      try { await api("api/battery/brand", { ieee, index, brand: $("#cBrand").value.trim() }); snack(t("common.saved")); load(); } catch (err) { snack(err.message); }
+      try { await api("api/battery/brand", { ieee, index, brand: $("#cBrand").value.trim() }); snack(t("common.saved")); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
     "manage-brands"() {
       const dlg = $("#confirmDlg"); if (dlg.open) dlg.close("cancel");
@@ -5475,22 +5505,22 @@
         await api("api/maintenance/remove", { ieee: state.open, id: task.id });
         if (state.mtEdit?.id === task.id) state.mtEdit = null;
         snack(t("maint.removed")); load();
-      } catch (err) { snack(err.message); }
+      } catch (err) { snack(err.message, ERR_MS); }
     },
     async "mt-done"(b) {
       b.disabled = true;
       try {
         const r = await api("api/maintenance/done", { ieee: b.dataset.ieee, id: b.dataset.id });
         snack(t("maint.marked", { title: r.task.title })); load();
-      } catch (err) { b.disabled = false; snack(err.message); }
+      } catch (err) { b.disabled = false; snack(err.message, ERR_MS); }
     },
     async "bat-pending"(b) {
       const yes = b.dataset.action === "confirm";
-      try { await api("api/battery/pending", { ieee: state.open, action: b.dataset.action }); snack(t(yes ? "battery.pending_confirmed" : "battery.pending_dismissed")); load(); } catch (err) { snack(err.message); }
+      try { await api("api/battery/pending", { ieee: state.open, action: b.dataset.action }); snack(t(yes ? "battery.pending_confirmed" : "battery.pending_dismissed")); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
     async "bat-remove"(b) {
       if (!(await confirmDialog({ title: t("battery.remove_title"), ok: t("common.remove"), danger: true, html: `<p>${th("battery.remove_text")}</p>` }))) return;
-      try { await api("api/battery/remove", { ieee: state.open, index: Number(b.dataset.index) }); load(); } catch (err) { snack(err.message); }
+      try { await api("api/battery/remove", { ieee: state.open, index: Number(b.dataset.index) }); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
     async forget() {
       const ieee = state.open, d = state.byIeee.get(ieee);
@@ -5498,14 +5528,14 @@
       const ok = await confirmDialog({ title: nameOf(d) ? t("forget.title", { name: nameOf(d) }) : t("forget.title_unnamed"), ok: t("forget.ok"), danger: true,
         html: `<p>${th("forget.text")}</p><div class="facts"><span class="mono">${esc(ieee)}</span><br>${esc([t("forget.names", { n: formerOf(d).length }), t("forget.events", { n: events }), d?.note ? t("forget.note") : null].filter(Boolean).join(" · "))}</div>${d?.status !== "removed" ? `<p>${th("forget.still_in_z2m")}</p>` : ""}` });
       if (!ok) return;
-      try { await api("api/forget", { ieee }); closeDevice(true); snack(t("forget.done")); load(); } catch (err) { snack(err.message); }
+      try { await api("api/forget", { ieee }); closeDevice(true); snack(t("forget.done")); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
     async "forget-removed"() {
       const ieees = filtered().filter((d) => d.status === "removed").map((d) => d.ieee);
       if (!ieees.length) return;
       const ok = await confirmDialog({ title: t("forget.all_title", { n: ieees.length }), ok: t("forget.ok"), danger: true, html: `<p>${th("forget.all_text")}</p>` });
       if (!ok) return;
-      try { const r = await api("api/forget_removed", { ieees }); snack(t("forget.all_done", { n: r.forgotten.length })); load(); } catch (err) { snack(err.message); }
+      try { const r = await api("api/forget_removed", { ieees }); snack(t("forget.all_done", { n: r.forgotten.length })); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
     async "save-notify"() { await saveSettings({ notify_service: $("#notifySvc").value.trim() }); },
     async "save-escalate"() { await saveSettings({ escalate_service: $("#escSvc").value.trim() }); },
@@ -5549,7 +5579,7 @@
     },
     async "save-shop-url"() { await saveSettings({ battery_shop_url: $("#shopUrl").value.trim() }); },
     async "save-naming"() { await saveSettings({ naming_pattern: $("#namePattern").value.trim() }); },
-    async "test-notify"(b) { b.disabled = true; try { const r = await api("api/test-notification", {}); snack(r.channels.length ? t("snack.test_sent", { channels: r.channels.join(", ") }) : t("snack.all_off"), 4000); } catch (err) { snack(err.message); } b.disabled = false; },
+    async "test-notify"(b) { b.disabled = true; try { const r = await api("api/test-notification", {}); snack(r.channels.length ? t("snack.test_sent", { channels: r.channels.join(", ") }) : t("snack.all_off"), 4000); } catch (err) { snack(err.message, ERR_MS); } b.disabled = false; },
   };
 
   // ------------------------------------------------------------ updates (OTA)
@@ -5767,7 +5797,7 @@
       try { const r = await api("api/ota/queue", { ieees: [d.ieee], force: force || undefined }); snack(r.queued.length ? t(state.ota?.current ? "ota.queued_after" : "ota.starting_now") : t("ota.not_queued", { reason: r.skipped[0]?.reason ? otaReason(r.skipped[0].reason) : t("ota.reason.already_queued") }), 4000); } catch (err) { snack(err.message, 5000); }
       load();
     },
-    async "ota-cancel"(b) { try { await api("api/ota/cancel", { ieee: b.dataset.ieee }); snack(t("ota.removed_from_queue")); } catch (err) { snack(err.message); } load(); },
+    async "ota-cancel"(b) { try { await api("api/ota/cancel", { ieee: b.dataset.ieee }); snack(t("ota.removed_from_queue")); } catch (err) { snack(err.message, ERR_MS); } load(); },
   });
 
   // ------------------------------------------------------------ pairing assistant
@@ -6370,11 +6400,16 @@
   const storageDone = async (msg) => { if (msg) snack(msg); await load(); if (state.view === "settings") renderSettings(false); };
   const groupById = (id) => (state.data?.storage_groups || []).find((g) => g.id === id);
   const saveGroup = async (group) => { const res = await api("api/storage_group", { group }); return res.id; };
+  SEL_ACTIONS.push(["snooze-picked", "select.snooze", "bell-off", (n) => n > 0]);
   SEL_ACTIONS.push(["store-picked", "storage.store", "archive-outline", (n) => n > 0]);
   SEL_ACTIONS.push(["group-picked", "storage.add_to_group", "folder-plus-outline", (n) => n > 0]);
   Object.assign(actions, {
     async "store-picked"() {
-      try { const res = await api("api/stored", { items: pickedList(), stored: true }); state.picked.clear(); await storageDone(t("storage.stored_n", { n: res.changed })); } catch (err) { snack(err.message); }
+      const items = pickedList().filter((ieee) => !state.byIeee.get(ieee)?.stored);
+      try {
+        const res = await api("api/stored", { items: pickedList(), stored: true }); state.picked.clear(); await storageDone();
+        snack(t("storage.stored_n", { n: res.changed }), 0, async () => { await api("api/stored", { items, stored: false }); await storageDone(t("storage.back_n", { n: items.length })); });
+      } catch (err) { snack(err.message, ERR_MS); }
     },
     async "group-picked"() {
       const groups = state.data?.storage_groups || [], picked = pickedList();
@@ -6388,13 +6423,13 @@
         else await saveGroup({ name: $("#sgName")?.value || "", devices: picked });
         state.picked.clear();
         await storageDone(t("storage.added", { n: picked.length, name: g ? g.name : $("#sgName")?.value || "" }));
-      } catch (err) { snack(err.message); }
+      } catch (err) { snack(err.message, ERR_MS); }
     },
     async "sg-new"() {
       const ok = await confirmDialog({ title: t("storage.new_group"), ok: t("common.save"), filled: true,
         html: `<p>${th("storage.new_text")}</p><label>${th("storage.new_name")}<input class="field" id="sgName" maxlength="40" autocomplete="off" placeholder="${esc(t("storage.name_placeholder"))}"></label>` });
       if (!ok) return;
-      try { await saveGroup({ name: $("#sgName")?.value || "", devices: [] }); await storageDone(t("storage.created")); } catch (err) { snack(err.message); }
+      try { await saveGroup({ name: $("#sgName")?.value || "", devices: [] }); await storageDone(t("storage.created")); } catch (err) { snack(err.message, ERR_MS); }
     },
     async "sg-edit"(b) {
       const g = groupById(b.dataset.id);
@@ -6406,21 +6441,21 @@
           ${members.length ? `<div class="lo-list">${members.map((d) => `<label class="pick"><input type="checkbox" name="sgm" value="${esc(d.ieee)}" checked><div class="text"><div class="t1">${esc(nameOf(d) || d.ieee)}</div><div class="t2">${esc([d.area, d.stored ? t("storage.tag") : null].filter(Boolean).join(" · "))}</div></div></label>`).join("")}</div>` : ""}` });
       if (!ok) return;
       const keep = [...document.querySelectorAll('#cText input[name="sgm"]:checked')].map((x) => x.value);
-      try { await saveGroup({ id: g.id, name: $("#sgName")?.value || "", devices: keep }); await storageDone(t("storage.saved")); } catch (err) { snack(err.message); }
+      try { await saveGroup({ id: g.id, name: $("#sgName")?.value || "", devices: keep }); await storageDone(t("storage.saved")); } catch (err) { snack(err.message, ERR_MS); }
     },
     async "sg-remove"(b) {
       const g = groupById(b.dataset.id);
       if (!g) return;
       const ok = await confirmDialog({ title: t("storage.remove", { name: g.name }), ok: t("common.remove"), danger: true, html: `<p>${th("storage.remove_text")}</p>` });
       if (!ok) return;
-      try { await api("api/storage_group/remove", { id: g.id }); await storageDone(t("storage.removed")); } catch (err) { snack(err.message); }
+      try { await api("api/storage_group/remove", { id: g.id }); await storageDone(t("storage.removed")); } catch (err) { snack(err.message, ERR_MS); }
     },
     async "sg-store"(b) {
       const stored = b.dataset.v === "1", g = groupById(b.dataset.id);
-      try { const res = await api("api/storage_group/store", { id: b.dataset.id, stored }); await storageDone(t(stored ? "storage.group_stored" : "storage.group_back", { n: res.changed, name: g?.name || "" })); } catch (err) { snack(err.message); }
+      try { const res = await api("api/storage_group/store", { id: b.dataset.id, stored }); await storageDone(t(stored ? "storage.group_stored" : "storage.group_back", { n: res.changed, name: g?.name || "" })); } catch (err) { snack(err.message, ERR_MS); }
     },
     async "stored-back"(b) {
-      try { await api("api/stored", { ieee: b.dataset.ieee, stored: false }); await storageDone(t("storage.back_one")); } catch (err) { snack(err.message); }
+      try { await api("api/stored", { ieee: b.dataset.ieee, stored: false }); await storageDone(t("storage.back_one")); } catch (err) { snack(err.message, ERR_MS); }
     },
   });
   $("#bulkDlg").addEventListener("change", (e) => {

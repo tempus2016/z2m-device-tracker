@@ -52,6 +52,7 @@
   "links.releases": "Releases",
   "links.github": "GitHub",
   "common.cancel": "Cancel",
+  "common.undo": "Undo",
   "common.unknown": "Unknown",
   "common.close": "Close",
   "common.save": "Save",
@@ -135,6 +136,12 @@
     "other": "{n} ticked"
   },
   "select.clear": "Untick all",
+  "select.snooze": "Snooze 7 days",
+  "select.snoozed": {
+    "one": "Snoozed {n} problem for 7 days",
+    "other": "Snoozed {n} problems for 7 days"
+  },
+  "select.snooze_none": "The ticked devices have no problems to snooze.",
   "devices.col.name": "Name",
   "devices.col.area": "Area",
   "devices.col.model": "Model",
@@ -2871,6 +2878,10 @@
   "storage.stored_one": "Stored. No checks until it's back.",
   "storage.back_one": "Brought back. Checks run again.",
   "storage.stored_n": "Stored {n} devices",
+  "storage.back_n": {
+    "one": "Brought back {n} device",
+    "other": "Brought back {n} devices"
+  },
   "storage.group_stored": "Stored {n} devices of {name}",
   "storage.group_back": "Brought back {n} devices of {name}",
   "event.kind.stored": "stored",

@@ -29,7 +29,7 @@ On a phone, the battery and signal columns are hidden and shown in each row's se
 
 ### Ticking devices
 
-Each row starts with a checkbox. Tick devices to get a bar of actions for them: **Compare** (exactly two devices), **Print labels**, **Store** and **Add to group** (see [Stored devices](#stored-devices)).
+Each row starts with a checkbox. Tick devices to get a bar of actions for them: **Compare** (exactly two devices), **Print labels**, **Snooze 7 days** (hides every problem the ticked devices show now, with **Undo**), **Store** and **Add to group** (see [Stored devices](#stored-devices)).
 
 ## A device's page
 
