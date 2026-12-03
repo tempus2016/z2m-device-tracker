@@ -1147,6 +1147,19 @@
     .todo .ib-more { position: static; }
   }
   #view.set-grid .set-row.disabled { display: none; }
+  /* Phone: Settings is a list of sections, and one section is shown at a time. Search still shows every match. */
+  #view > .set-back, .set-nav .sn-d, .set-nav .chip > .mdi { display: none; }
+  @media (max-width: 600px) {
+    #view.set-grid.set-idx > .card[id^="set-"], #view.set-grid.set-one > .card:not(.set-cur), #view.set-grid.set-one > .set-nav, #view.set-grid.set-one > .set-find { display: none; }
+    #view.set-grid.set-one > .set-back { display: flex; margin-bottom: 4px; }
+    #view.set-grid.set-idx > .set-nav { display: block; padding: 4px 0; margin-bottom: 16px; background: var(--card); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; -webkit-mask-image: none; mask-image: none; }
+    #view.set-grid.set-idx > .set-nav .chip { display: grid; grid-template-columns: minmax(0, 1fr) 24px; align-items: center; align-content: center; column-gap: 8px; width: 100%; height: auto; min-height: 56px; padding: 10px 12px 10px 16px; border: 0; border-radius: 0; background: none; text-align: left; white-space: normal; font-size: 16px; font-weight: 400; color: var(--text); }
+    #view.set-grid.set-idx > .set-nav .chip + .chip { border-top: 1px solid var(--divider); }
+    #view.set-grid.set-idx > .set-nav .chip::before { content: none; }
+    #view.set-grid.set-idx > .set-nav .chip > .mdi { display: block; grid-column: 2; grid-row: 1 / span 2; color: var(--text-2); }
+    #view.set-grid.set-idx > .set-nav .sn-d { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; grid-column: 1; font-size: 14px; line-height: 20px; color: var(--text-2); }
+    #view.set-grid.set-idx > .set-nav .sn-d:empty { display: none; }
+  }
   @media (min-width: 1000px) {
     #view.set-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
     #view.set-grid > * { grid-column: 2; }
@@ -1602,7 +1615,7 @@
     layout: ["dialog", "pane"].includes(store.get("z2mt.layout")) ? store.get("z2mt.layout") : "page",
     // Network picked on the Network tab when more than one Zigbee2MQTT is tracked: "all" or a base topic.
     net: store.get("z2mt.net") || null,
-    group: store.get("z2mt.group") === "1", areas: null, pairNet: null, pairForm: {}, openGroups: new Set(), ibAll: new Set(), setQuery: "", openCoords: new Set(), openGroupHist: new Set(), usedOpen: new Set(), openScores: new Set(),
+    group: store.get("z2mt.group") === "1", areas: null, pairNet: null, pairForm: {}, openGroups: new Set(), ibAll: new Set(), setQuery: "", setSec: null, openCoords: new Set(), openGroupHist: new Set(), usedOpen: new Set(), openScores: new Set(),
     // Maintenance task being edited on the device panel: { ieee, id } or null.
     mtEdit: null,
     // Network > Broker: which stale retained messages show ("all" or a reason), and whether past the first page.
@@ -3829,6 +3842,31 @@
     if (nav) nav.hidden = !!words.length;
     none.hidden = !words.length || shown > 0;
     if (!none.hidden) none.innerHTML = emptyState("magnify", th("settings.none_found"), th("settings.no_match", { query: esc(state.setQuery.trim()) }));
+    applySetSec();
+  };
+  // Phone only (the CSS decides): the list of sections, or the one section that is open. A search shows
+  // every match, so it switches both off. The classes do nothing on a wider screen.
+  const setPhone = () => matchMedia("(max-width: 600px)").matches;
+  const applySetSec = () => {
+    const view = $("#view"), searching = !!state.setQuery.trim();
+    const cur = state.setSec === null ? null : document.getElementById(`set-${state.setSec}`);
+    if (!cur) state.setSec = null;
+    view.classList.toggle("set-idx", !searching && !cur);
+    view.classList.toggle("set-one", !searching && !!cur);
+    view.querySelectorAll(":scope > .card.set-cur").forEach((c) => c.classList.remove("set-cur"));
+    cur?.classList.add("set-cur");
+  };
+  // Opening a section adds a history entry, so Back (and the Android back gesture) returns to the list.
+  const openSetSec = (n) => {
+    state.setIdxY = window.scrollY; state.setSec = n;
+    history.pushState({ z2mt: 1, setSec: n }, "", location.href);
+    applySetSec(); window.scrollTo(0, 0);
+    $("#view .set-back .btn")?.focus({ preventScroll: true });
+  };
+  const closeSetSec = () => {
+    const was = state.setSec; state.setSec = null;
+    applySetSec(); window.scrollTo(0, state.setIdxY || 0);
+    document.querySelector(`#view .set-nav [data-jump="set-${was}"]`)?.focus({ preventScroll: true });
   };
   const renderSettings = async (refetch = true) => {
     if (refetch || !state.settings) {
@@ -3959,8 +3997,11 @@
       c.id = `set-${n}`;
       const b = document.createElement("button");
       b.className = "chip"; b.type = "button"; b.dataset.jump = c.id;
-      b.textContent = (h.querySelector(":scope > div")?.firstChild?.textContent || h.firstChild?.textContent || "").trim();
-      if (b.textContent) nav.append(b);
+      const title = (h.querySelector(":scope > div")?.firstChild?.textContent || h.firstChild?.textContent || "").trim();
+      if (!title) return;
+      // The description and the chevron only show in the phone's section list.
+      b.innerHTML = `<span class="sn-t">${esc(title)}</span><span class="sn-d">${esc((h.querySelector("small")?.textContent || "").trim())}</span>${ic("chevron-right")}`;
+      nav.append(b);
     });
     $("#view").prepend(nav);
     // Search sits above the section chips. It filters what is drawn, so it never asks the app for anything.
@@ -3969,7 +4010,11 @@
     find.innerHTML = `<label class="search">${ic("magnify")}<input id="setQ" type="search" placeholder="${esc(t("settings.search"))}" value="${esc(state.setQuery)}" autocomplete="off" spellcheck="false" aria-label="${esc(t("settings.search"))}"></label>`;
     const none = document.createElement("div");
     none.className = "card"; none.id = "setNone"; none.hidden = true; none.setAttribute("role", "status");
+    const back = document.createElement("div");
+    back.className = "crumb set-back";
+    back.innerHTML = `<button class="btn" data-act="set-back">${ic("arrow-left", "s18")}${th("tabs.settings")}</button>`;
     $("#view").prepend(find);
+    $("#view").prepend(back);
     $("#view").append(none);
     applySetSearch();
     fbRefresh();
@@ -5289,7 +5334,7 @@
     chips.forEach((c) => c.setAttribute("aria-current", String(c === cur)));
   };
   window.addEventListener("scroll", () => requestAnimationFrame(markSetNav), { passive: true });
-  document.addEventListener("click", (e) => { const j = e.target.closest?.("[data-jump]"); const to = j && document.getElementById(j.dataset.jump); if (to) window.scrollTo({ top: to.getBoundingClientRect().top + window.scrollY - $(".toolbar").offsetHeight - 8, behavior: "smooth" }); });
+  document.addEventListener("click", (e) => { const j = e.target.closest?.("[data-jump]"); const to = j && document.getElementById(j.dataset.jump); if (to && setPhone() && state.view === "settings" && $("#view").classList.contains("set-idx")) { openSetSec(Number(j.dataset.jump.slice(4))); return; } if (to) window.scrollTo({ top: to.getBoundingClientRect().top + window.scrollY - $(".toolbar").offsetHeight - 8, behavior: "smooth" }); });
 
   // A refresh redraws the view. Remember which control had keyboard focus so it can be focused again,
   // instead of focus dropping to the top of the page every minute.
@@ -5352,7 +5397,7 @@
     flushNote();
     state.view = v.view;
     if (v.sub) { state.sub[v.view] = v.sub; store.set(`z2mt.sub.${v.view}`, v.sub); }
-    state.settingsShown = false;
+    state.settingsShown = false; state.setSec = null;
     if (!state.open) syncHash(true);
     render(); window.scrollTo(0, 0);
   };
@@ -5642,6 +5687,8 @@
     async "send-summary"() { try { const r = await api("api/summary", {}); snack(r.title, 4000); } catch (err) { snack(err.message, ERR_MS); } },
     async "send-daily"() { try { const r = await api("api/summary", { daily: true }); snack(r.title || t("settings.daily_nothing"), 4000); } catch (err) { snack(err.message, ERR_MS); } },
     restore() { $("#restoreFile").click(); },
+    // Back to the list of sections. Use the history entry the section added when there is one.
+    "set-back"() { if (history.state?.setSec !== undefined && history.state?.setSec !== null) history.back(); else closeSetSec(); },
     "settings-retry"(b) { b.disabled = true; renderSettings(); },
     async unmute(b) { try { await api("api/mute", { ieee: b.dataset.ieee, kind: b.dataset.kind, muted: false }); snack(t("snack.unmuted")); if (state.view === "settings") await renderSettings(); load(); } catch (err) { snack(err.message, ERR_MS); } },
     async "unmute-all"() { for (const m of state.settings?.muted || []) { try { await api("api/mute", { ieee: m.ieee, kind: m.kind, muted: false }); } catch (e) { /* keep going */ } } snack(t("snack.unmuted_all")); await renderSettings(); load(); },
@@ -6901,6 +6948,7 @@
       const was = filterQuery();
       if (parseView(to).view === "devices") readFilters(true);
       if (to !== viewHash()) go(to); else if (was !== filterQuery()) render();
+      else if (state.view === "settings" && state.setSec !== (history.state?.setSec ?? null)) { if (history.state?.setSec === undefined || history.state?.setSec === null) closeSetSec(); else { state.setSec = history.state.setSec; applySetSec(); window.scrollTo(0, 0); } }
     } finally { histNav = false; }
   });
 
