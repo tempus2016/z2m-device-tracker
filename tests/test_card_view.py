@@ -42,7 +42,7 @@ def test_card_device_has_no_admin_only_field():
 def test_every_field_the_cards_read_is_in_the_view():
     """A device field a card reads (`d.something`) must be in CARD_FIELDS, or the card draws a blank."""
     fields: set[str] = set()
-    for name in ("z2m-tracker-card.js", "z2m-tracker-cards.js"):
+    for name in ("z2m-tracker-card.js", "z2m-tracker-cards.js", "z2m-tracker-cards-editor.js"):
         fields |= set(re.findall(r"\b(?:d|x\.d)\.([a-z_0-9]+)", (ROOT / "www" / name).read_text()))
     not_device_fields = {"get", "length", "slice", "js", "metrics"}
     # Translation keys start "card.", and their parts match the pattern too.
@@ -121,3 +121,16 @@ def test_card_detail_of_a_bare_record():
     detail = const.card_detail({"ieee": "0x01"}, [])
     assert detail["battery_spark"] == [] and detail["lqi_spark"] == [] and detail["events"] == []
     assert detail["lqi"] is None and detail["last_seen"] is None
+
+
+def test_editors_are_not_in_the_file_every_dashboard_loads():
+    """The editors' file is fetched on the first edit; the cards' file must not carry or need them."""
+    www = ROOT / "www"
+    cards = (www / "z2m-tracker-cards.js").read_text()
+    editors = (www / "z2m-tracker-cards-editor.js").read_text()
+    assert "ha-form" not in cards and "ha-form" in editors
+    types = set(re.findall(r'\["(z2m-tracker-[a-z]+-card)", ', cards))
+    assert types and types == set(re.findall(r'"(z2m-tracker-[a-z]+-card)": \w+Editor', editors))
+    # Every card hands out its editor through the loader.
+    assert cards.count("static getConfigElement() { return editor(") == len(types)
+    assert "/z2m_tracker/z2m-tracker-cards-editor.js" in cards and const.URL_BASE == "/z2m_tracker"

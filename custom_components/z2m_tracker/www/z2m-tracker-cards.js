@@ -87,6 +87,14 @@
     if (STORE.unsub) { STORE.unsub.then((fn) => fn && fn()).catch(() => {}); STORE.unsub = null; }
   };
 
+  // The editors are in their own file, fetched the first time a card is edited: a dashboard
+  // that is only looked at never loads them. The version keeps the two files from the same release.
+  let editors = null;
+  const editor = (type) => {
+    editors = editors || import(`/z2m_tracker/z2m-tracker-cards-editor.js?v=${encodeURIComponent(STORE.data?.version || "")}`).catch((err) => { editors = null; throw err; });
+    return editors.then(() => document.createElement(`${type}-editor`));
+  };
+
   const go = (path) => { history.pushState(null, "", path); window.dispatchEvent(new CustomEvent("location-changed")); };
 
   // ------------------------------------------------------------- base class
@@ -183,48 +191,10 @@
     }
   }
 
-  // --------------------------------------------------------------- editor
-
-  const HELPERS = new Set(["show_all", "show_info", "area", "name"]);
-
-  class Z2MCardEditor extends HTMLElement {
-    set hass(hass) {
-      this._hass = hass;
-      this._lang = this._lang || (() => this._render());
-      I18N()?.use(hass, this._lang);
-      if (this._form) this._form.hass = hass;
-    }
-    disconnectedCallback() { if (this._lang) I18N()?.forget(this._lang); }
-    setConfig(config) { this._config = config; this._render(); }
-    _render() {
-      if (!this._form) {
-        this._form = document.createElement("ha-form");
-        this._form.computeLabel = (s) => T(`card.editor.${s.name}`, null, s.name);
-        this._form.computeHelper = (s) => (HELPERS.has(s.name) ? T(`card.editor.${s.name}_help`) : undefined);
-        this._form.addEventListener("value-changed", (e) => {
-          this._config = e.detail.value;
-          this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config }, bubbles: true, composed: true }));
-        });
-        this.appendChild(this._form);
-      }
-      this._form.hass = this._hass;
-      this._form.data = { ...this.constructor.defaults, ...this._config };
-      // A new schema array makes ha-form ask for the labels again after the language arrives.
-      this._form.schema = [...(this._schema?.() || this.constructor.schema)];
-    }
-  }
-  const TITLE = { name: "title", selector: { text: {} } };
-  const MAX = { name: "max_items", selector: { number: { min: 1, max: 50, mode: "box" } } };
-  const FLOOR = { name: "floor", selector: { floor: {} } };
-  const AREA = { name: "area", selector: { area: {} } };
-
   // -------------------------------------------------------------- battery
 
-  class BatteryEditor extends Z2MCardEditor {}
-  BatteryEditor.schema = [TITLE, FLOOR, AREA, MAX, { name: "show_all", selector: { boolean: {} } }];
-
   class Z2MTrackerBatteryCard extends Z2MBaseCard {
-    static getConfigElement() { return document.createElement("z2m-tracker-battery-card-editor"); }
+    static getConfigElement() { return editor("z2m-tracker-battery-card"); }
     static getStubConfig() { return { max_items: 8 }; }
     getCardSize() { return 1 + Math.min(this._shown || this._config?.max_items || 8, 12); }
 
@@ -261,16 +231,13 @@
         ${devs.length ? rows + this._more(devs.length - shown.length) : `<div class="empty">${esc(T("card.battery.none"))}</div>`}`;
     }
   }
-  Z2MTrackerBatteryCard.defaults = BatteryEditor.defaults = { max_items: 8, show_all: false };
+  Z2MTrackerBatteryCard.defaults = { max_items: 8, show_all: false };
   Z2MTrackerBatteryCard.titleKey = "card.battery.title";
 
   // --------------------------------------------------------------- health
 
-  class HealthEditor extends Z2MCardEditor {}
-  HealthEditor.schema = [TITLE, FLOOR, AREA, MAX, { name: "show_info", selector: { boolean: {} } }];
-
   class Z2MTrackerHealthCard extends Z2MBaseCard {
-    static getConfigElement() { return document.createElement("z2m-tracker-health-card-editor"); }
+    static getConfigElement() { return editor("z2m-tracker-health-card"); }
     static getStubConfig() { return { max_items: 5 }; }
     getCardSize() { return 3 + Math.min(this._shown ?? 3, 10); }
 
@@ -316,16 +283,13 @@
         ${issues.length ? rows + this._more(issues.length - shown.length) : `<div class="empty">${esc(T("card.nothing"))}</div>`}`;
     }
   }
-  Z2MTrackerHealthCard.defaults = HealthEditor.defaults = { max_items: 5, show_info: true };
+  Z2MTrackerHealthCard.defaults = { max_items: 5, show_info: true };
   Z2MTrackerHealthCard.titleKey = "card.health.title";
 
   // -------------------------------------------------------------- network
 
-  class NetworkEditor extends Z2MCardEditor {}
-  NetworkEditor.schema = [TITLE, FLOOR, AREA, { name: "show_weak_spots", selector: { boolean: {} } }];
-
   class Z2MTrackerNetworkCard extends Z2MBaseCard {
-    static getConfigElement() { return document.createElement("z2m-tracker-network-card-editor"); }
+    static getConfigElement() { return editor("z2m-tracker-network-card"); }
     static getStubConfig() { return {}; }
     getCardSize() { return 4 + 3 * Math.max(1, (STORE.data?.networks || []).length); }
 
@@ -415,7 +379,7 @@
         ${weakRows}`;
     }
   }
-  Z2MTrackerNetworkCard.defaults = NetworkEditor.defaults = { show_weak_spots: true };
+  Z2MTrackerNetworkCard.defaults = { show_weak_spots: true };
   Z2MTrackerNetworkCard.titleKey = "card.network.title";
 
   // --------------------------------------------------------------- device
@@ -444,36 +408,8 @@
       <div class="axis"><span>${esc(day(t0))}</span><span>${esc(label)}</span><span>${esc(day(pts[pts.length - 1][0]))}</span></div>`;
   };
 
-  class DeviceEditor extends Z2MCardEditor {
-    get hass() { return this._hass; }
-    set hass(hass) {
-      super.hass = hass;
-      if (this._asked || !hass?.callWS) return;
-      this._asked = true;
-      // The list to pick from: the open cards have it already, otherwise ask once.
-      (STORE.data ? Promise.resolve(STORE.data) : hass.callWS({ type: "z2m_tracker/devices", view: "cards" }))
-        .then((data) => {
-          this._options = (data.devices || [])
-            .filter((d) => d.type !== "Coordinator" && d.status !== "removed")
-            .map((d) => ({ value: d.ieee, label: d.area ? `${nameOf(d)} · ${d.area}` : nameOf(d) }))
-            .sort((a, b) => a.label.localeCompare(b.label));
-          this._render();
-        })
-        .catch(() => {});
-    }
-    _schema() {
-      return [
-        { name: "device", required: true, selector: this._options ? { select: { mode: "dropdown", options: this._options } } : { text: {} } },
-        { name: "name", selector: { text: {} } },
-        { name: "show_chart", selector: { boolean: {} } },
-        { name: "show_events", selector: { boolean: {} } },
-        { name: "show_actions", selector: { boolean: {} } },
-      ];
-    }
-  }
-
   class Z2MTrackerDeviceCard extends Z2MBaseCard {
-    static getConfigElement() { return document.createElement("z2m-tracker-device-card-editor"); }
+    static getConfigElement() { return editor("z2m-tracker-device-card"); }
     static getStubConfig() {
       const first = (STORE.data?.devices || []).find((d) => d.type !== "Coordinator" && d.status !== "removed");
       return { device: first?.ieee || "" };
@@ -621,22 +557,23 @@
         ${rows}${history}${log}${acts}`;
     }
   }
-  Z2MTrackerDeviceCard.defaults = DeviceEditor.defaults = { show_chart: true, show_events: true, show_actions: true };
+  Z2MTrackerDeviceCard.defaults = { show_chart: true, show_events: true, show_actions: true };
   Z2MTrackerDeviceCard.titleKey = "card.device.title";
 
   // ------------------------------------------------------------- register
 
   const CARDS = [
-    ["z2m-tracker-battery-card", Z2MTrackerBatteryCard, BatteryEditor, "Shepherd batteries", "Battery devices, lowest first, with the app's low-battery threshold."],
-    ["z2m-tracker-health-card", Z2MTrackerHealthCard, HealthEditor, "Shepherd health", "How many devices need attention, are worth a look or are fine, and the top issues."],
-    ["z2m-tracker-network-card", Z2MTrackerNetworkCard, NetworkEditor, "Shepherd network", "Devices, routers, offline, weak spots, channel, coordinator backup and last scan."],
-    ["z2m-tracker-device-card", Z2MTrackerDeviceCard, DeviceEditor, "Shepherd device", "One device: online or offline, battery, signal, last seen, its history and latest events."],
+    ["z2m-tracker-battery-card", Z2MTrackerBatteryCard, "Shepherd batteries", "Battery devices, lowest first, with the app's low-battery threshold."],
+    ["z2m-tracker-health-card", Z2MTrackerHealthCard, "Shepherd health", "How many devices need attention, are worth a look or are fine, and the top issues."],
+    ["z2m-tracker-network-card", Z2MTrackerNetworkCard, "Shepherd network", "Devices, routers, offline, weak spots, channel, coordinator backup and last scan."],
+    ["z2m-tracker-device-card", Z2MTrackerDeviceCard, "Shepherd device", "One device: online or offline, battery, signal, last seen, its history and latest events."],
   ];
+  // What the editors' file needs from this one.
+  window.Z2MTrackerCards = { STORE, T, nameOf, types: CARDS.map((c) => c[0]) };
   window.customCards = window.customCards || [];
-  for (const [type, Card, Editor, name, description] of CARDS) {
+  for (const [type, Card, name, description] of CARDS) {
     if (customElements.get(type)) continue;
     customElements.define(type, Card);
-    customElements.define(`${type}-editor`, Editor);
     window.customCards.push({ type, name, description, preview: true });
   }
 })();
