@@ -212,7 +212,6 @@
   @media (hover: hover) and (pointer: fine) { .qty-step button:hover { background: var(--hover); } }
   .qty-step button:disabled { color: var(--disabled); cursor: default; background: none; }
   .qty-step b { min-width: 28px; text-align: center; font-weight: 500; }
-  .pill { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 11px; font-size: 12px; font-weight: 500; white-space: nowrap; background: color-mix(in srgb, var(--error) 14%, transparent); color: var(--error-text); }
   .pill.ok { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
   /* Compare two devices: one row per measure, the worse value in red. */
   table.dt.cmp { min-width: 0; table-layout: fixed; }
@@ -336,9 +335,11 @@
   .set-row .t2 { font-size: 14px; color: var(--text-2); }
   .set-row .ctl { flex: none; display: flex; gap: 8px; align-items: center; }
   .set-row.disabled { opacity: 0.45; }
-  .pill { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 11px; font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; vertical-align: middle; flex: none; background: color-mix(in srgb, var(--error) 14%, transparent); color: var(--error-text); }
+  /* Tags are neutral by default; red and amber are kept for device or network state. */
+  .pill { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 11px; font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; vertical-align: middle; flex: none; background: color-mix(in srgb, var(--text-2) 14%, transparent); color: var(--text-2); }
   .pill .mdi { width: 14px; height: 14px; }
-  .pill.neutral { background: color-mix(in srgb, var(--text-2) 14%, transparent); color: var(--text-2); }
+  .pill.err { background: color-mix(in srgb, var(--error) 14%, transparent); color: var(--error-text); }
+  .pill.warn { background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning-text); }
   .set-row.links .text { min-width: 160px; }
   .switch { position: relative; width: 36px; height: 20px; flex: none; }
   .switch input { position: absolute; inset: -10px; width: 56px; height: 40px; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
@@ -774,13 +775,11 @@
   table.copies .num { text-align: right; }
   table.copies td.chg { white-space: normal; overflow-wrap: anywhere; min-width: 160px; }
   table.copies .pill { margin: 2px 0; }
-  .score-row + .score-row { border-top: 1px solid var(--divider); }
-  .score-top { display: flex; align-items: center; gap: 16px; padding: 12px 16px; }
-  .score-top .text { flex: 1; min-width: 0; }
-  .score-top .t1 { font-size: 16px; }
-  .score-top .t2 { font-size: 14px; color: var(--text-2); }
   .ring { width: 52px; height: 52px; border-radius: 50%; display: grid; place-content: center; flex: none; background: radial-gradient(var(--card) 60%, transparent 61%), conic-gradient(var(--c) 0 var(--p), var(--sec-bg) 0); }
   .ring b { font-size: 18px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .ring.sm { width: 36px; height: 36px; background: radial-gradient(var(--card) 58%, transparent 60%), conic-gradient(var(--c) 0 var(--p), var(--sec-bg) 0); }
+  .ring.sm b { font-size: 13px; }
+  .score-chip[aria-expanded="true"] .ring.sm, .score-chip:hover .ring.sm { background: radial-gradient(var(--card) 58%, transparent 60%), conic-gradient(var(--c) 0 var(--p), var(--divider) 0); }
   .kv.tight { padding: 0 4px 4px; }
   .kv.tight > div { padding: 6px 12px; }
   .score-more .chart { height: 60px; }
@@ -1021,12 +1020,22 @@
   .disc { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; color: var(--c, var(--state-icon)); background: color-mix(in srgb, var(--c, var(--state-icon)) 12%, transparent); }
   .tone-ok { --c: var(--success); --ct: var(--success); } .tone-warn { --c: var(--warning); --ct: var(--warning-text); }
   .tone-bad { --c: var(--error); --ct: var(--error-text); } .tone-info { --c: var(--info); --ct: var(--primary-text); }
-  .status-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 16px; padding: 16px; }
+  .status-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px; }
+  .status-card > .status-top { flex: 1 1 280px; }
   .status-top { display: flex; gap: 16px; align-items: center; min-width: 0; }
   .status-top h2 { margin: 0; font-size: 20px; font-weight: 400; }
   .status-top p { margin: 2px 0 0; color: var(--text-2); }
-  .status-score .score-row { padding: 0; border: 0; }
-  .status-score .score-more { grid-column: 1 / -1; }
+  .score-strip { display: flex; flex-wrap: wrap; gap: 4px; margin: -4px -8px -4px 0; }
+  .score-chip { appearance: none; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 8px; border-radius: 8px; min-width: 0; }
+  .score-chip .text { display: grid; min-width: 0; flex: 1; }
+  .score-chip .t1 { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .score-chip .t2 { font-size: 12px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .score-chip > .mdi { color: var(--text-2); flex: none; }
+  .score-chip[aria-expanded="true"] { background: var(--sec-bg); }
+  @media (hover: hover) and (pointer: fine) { .score-chip:hover { background: var(--hover); } }
+  .status-card > .score-more { flex: 1 1 100%; border-top: 1px solid var(--divider); margin: 4px -16px -16px; padding: 12px 12px 12px; }
+  .score-more-h { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; padding: 0 16px 4px; }
+  .score-more-h .t1 { font-size: 16px; } .score-more-h .t2 { color: var(--text-2); }
   .health-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
   .health-main, .health-side { display: grid; gap: 16px; align-content: start; min-width: 0; }
   @media (min-width: 1000px) { .health-grid { grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); align-items: start; } }
@@ -1053,6 +1062,19 @@
   .ib-menu { position: absolute; right: 0; top: 44px; z-index: 30; min-width: 200px; padding: 8px 0; background: var(--card); border-radius: 4px; box-shadow: 0 5px 5px -3px rgba(0,0,0,.2), 0 8px 10px 1px rgba(0,0,0,.14), 0 3px 14px 2px rgba(0,0,0,.12); display: grid; }
   .ib-menu .btn { border-radius: 0; justify-content: flex-start; height: 44px; padding: 0 16px; color: var(--text); font-weight: 400; }
   .ib-menu .btn.danger { color: var(--error-text); }
+  /* Devices: the More filters menu. A tick marks the picked filter and the picked protocol. */
+  .flt > summary { user-select: none; }
+  .flt > summary .mdi { display: block; }
+  .flt > summary.on { background: var(--chip-on); border-color: transparent; color: var(--primary-text); }
+  .flt[open] > summary { background: var(--sec-bg); }
+  .flt .ib-menu { top: 38px; min-width: 240px; }
+  .flt-h { padding: 8px 16px 4px; font-size: 12px; font-weight: 500; color: var(--text-2); }
+  .flt-h:not(:first-child) { border-top: 1px solid var(--divider); margin-top: 8px; padding-top: 12px; }
+  .flt .ib-menu .btn { gap: 12px; }
+  .flt .ib-menu .btn > .mdi { visibility: hidden; color: var(--primary-text); }
+  .flt .ib-menu .btn[aria-checked="true"] > .mdi { visibility: visible; }
+  .flt .ib-menu .btn > span:first-of-type { flex: 1; text-align: start; }
+  .flt .ib-menu .btn .n { color: var(--text-2); font-variant-numeric: tabular-nums; }
   .more-chip { display: inline-flex; align-items: center; height: 24px; margin-top: 6px; padding: 0 8px; border-radius: 8px; border: 0; background: var(--sec-bg); color: var(--text-2); font: inherit; font-size: 12px; cursor: pointer; justify-self: start; }
   .ib-text { display: grid; min-width: 0; }
   .ib-text .also-list { margin-top: 6px; }
@@ -1072,7 +1094,7 @@
   .kv-mini small { display: block; color: var(--text-2); font-size: 12px; }
   .side-card .fine-list { grid-template-columns: 1fr; border-top: 0; }
   @media (max-width: 600px) {
-    .status-card { grid-template-columns: 1fr; }
+    .score-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1 1 100%; margin: 0 -8px -4px; }
     .inbox-row { grid-template-columns: 32px minmax(0, 1fr); padding: 12px; gap: 4px 12px; }
     .inbox-row > .disc { width: 32px; height: 32px; } .inbox-row > .disc .mdi { width: 18px; height: 18px; }
     .ib-acts { grid-column: 2; margin-left: -12px; flex-wrap: wrap; }
@@ -1135,8 +1157,9 @@
     .set-row .text { flex: 1 1 160px; }
     .set-row.wide-ctl .ctl { flex: 1 1 100%; }
     .set-row.wide-ctl .field { width: auto; flex: 1; }
-    .tools-right { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-left: 0; }
-    .tools-right > * { justify-content: center; width: 100%; }
+    .tools-right { flex-wrap: wrap; width: 100%; margin-left: 0; }
+    .tools-right > * { justify-content: center; flex: 1 1 auto; }
+    .flt .ib-menu { left: 0; right: auto; }
     /* A banner's button drops under its text, lined up with it. */
     .alert:has(> .btn) { flex-wrap: wrap; row-gap: 0; }
     .alert:has(> .btn) > .body { flex: 1 1 calc(100% - 36px); }
@@ -1331,7 +1354,7 @@
   const topWarning = (d) => { const w = warnings(d); return w.find((i) => severe(i, d)) || w[0]; };
   const critTag = () => `<span class="pill">${ic("alert")}${th("critical.tag")}</span>`;
   // Stored: put away for part of the year (Christmas lights). No checks run on it until it comes back.
-  const storeTag = () => `<span class="pill neutral">${ic("archive-outline")}${th("storage.tag")}</span>`;
+  const storeTag = () => `<span class="pill">${ic("archive-outline")}${th("storage.tag")}</span>`;
   const storeRow = (d) => d.status !== "removed" && d.type !== "Coordinator" ? `<div class="set-row"><div class="text"><div class="t1">${th("storage.device")}</div><div class="t2">${d.stored ? th("storage.device_since", { date: esc(fmtDate(d.stored.since, false)) }) : th("storage.device_desc")}</div></div>
         <label class="switch"><input type="checkbox" id="storeSw" data-ieee="${esc(d.ieee)}" ${d.stored ? "checked" : ""} aria-label="${esc(t("storage.device"))}"><span class="track"></span><span class="thumb"></span></label></div>` : "";
   const vendorOf = (d) => d.vendor || (/^_T[ZY]/.test(d.manufacturer || "") ? "Tuya" : d.manufacturer);
@@ -1512,7 +1535,7 @@
   };
 
   const state = {
-    data: null, byIeee: new Map(), view: "health", chip: "all", query: "",
+    data: null, byIeee: new Map(), view: "health", chip: store.get("z2mt.chip") || "all", proto: store.get("z2mt.proto") || "all", query: "",
     // Open sub-tab of each section with sub-tabs (Network, Upkeep).
     sub: { network: "map", upkeep: "batteries" },
     sort: store.get("z2mt.sort") || "status", dir: Number(store.get("z2mt.dir")) || 0,
@@ -1612,9 +1635,16 @@
     ["stored", "devices.chip.stored", (d) => d.status !== "removed" && !!d.stored],
     ["removed", "devices.chip.removed", (d) => d.status === "removed" || !!d.frozen],
   ];
+  // The four filters people use daily stay as chips. The rest, and the protocol, sit in the More filters menu;
+  // one that is picked there shows as a chip too, so the list never hides why it is short.
+  const MAIN_CHIPS = ["all", "attention", "offline", "battery"];
+  // The chosen filter and protocol are remembered between visits. A search is not: a forgotten word would hide devices.
+  const setChip = (k) => { state.chip = CHIPS.some((c) => c[0] === k) ? k : "all"; store.set("z2mt.chip", state.chip); };
+  const setProto = (p) => { state.proto = p || "all"; store.set("z2mt.proto", state.proto); };
+  const protoNow = () => (multiProto() && (state.data.protocols || []).includes(state.proto) ? state.proto : "all");
   const filtered = () => {
     const pred = (CHIPS.find((c) => c[0] === state.chip) || CHIPS[0])[2];
-    const proto = multiProto() ? state.proto || "all" : "all";
+    const proto = protoNow();
     const list = visible().filter(pred).filter((d) => proto === "all" || d.protocol === proto).filter(matchesQuery(queryTerms()));
     const clean = (v) => (v ? String(v).replace(/^[^\p{L}\p{N}]+/u, "") || null : null);
     const time = (v) => { const t = v ? Date.parse(v) : NaN; return isNaN(t) ? null : t; };
@@ -1731,13 +1761,19 @@
         <td class="cell-sub hide-md" title="${seenTitle}">${seen}</td>
       </tr>`;
     }
+    const proto = protoNow();
+    const chipBtn = ([k, l, p]) => `<button class="chip" data-chip="${k}" aria-pressed="${state.chip === k}">${ic("check", "s18")}${th(l)} <span class="n">${matched.filter(p).length}</span></button>`;
+    // Critical and Stored only appear once a device is marked that way.
+    const moreFilters = CHIPS.filter(([k, , p]) => !MAIN_CHIPS.includes(k) && (!["critical", "stored"].includes(k) || state.chip === k || all.some(p)));
     const html = `
 
       <div class="tools">
         <label class="search">${ic("magnify")}<input id="q" type="search" placeholder="${esc(t("devices.search"))}" value="${esc(state.query)}" autocomplete="off" spellcheck="false" aria-label="${esc(t("devices.search"))}"></label>
-        <div class="chips">${CHIPS.filter(([k, , p]) => !["critical", "stored"].includes(k) || state.chip === k || all.some(p)).map(([k, l, p]) => `<button class="chip" data-chip="${k}" aria-pressed="${state.chip === k}">${ic("check", "s18")}${th(l)} <span class="n">${matched.filter(p).length}</span></button>`).join("")}</div>
-        ${multiProto() ? `<div class="chips" role="group" aria-label="${esc(t("devices.protocol.filter"))}"><span class="muted">${th("devices.protocol.filter")}</span>${["all", ...state.data.protocols].map((p) => `<button class="chip" data-proto="${esc(p)}" aria-pressed="${(state.proto || "all") === p}">${ic("check", "s18")}${esc(p === "all" ? t("devices.protocol.all") : protoLabel(p))}${p === "all" ? "" : ` <span class="n">${all.filter((x) => x.protocol === p).length}</span>`}</button>`).join("")}</div>` : ""}
-        <div class="tools-right"><button class="chip toggle" data-act="group" aria-pressed="${state.group}">${ic("map-marker-outline", "s18")}${th("devices.group_by_area")}</button><button class="btn filled" data-act="pair">${ic("plus", "s18")}${th("devices.pair")}</button></div>
+        <div class="chips">${[...CHIPS.filter(([k]) => state.chip === k && !MAIN_CHIPS.includes(k)), ...CHIPS.filter(([k]) => MAIN_CHIPS.includes(k))].map(chipBtn).join("")}</div>
+        <div class="tools-right">${moreFilters.length || multiProto() ? `<details class="ib-more flt"><summary class="chip${proto === "all" ? "" : " on"}" aria-label="${esc(proto === "all" ? t("devices.more_filters") : `${t("devices.more_filters")}: ${protoLabel(proto)}`)}">${ic("filter-variant", "s18")}<span>${proto === "all" ? th("devices.more_filters") : esc(protoLabel(proto))}</span>${ic("chevron-down", "s18")}</summary>
+          <div class="ib-menu" role="menu">${moreFilters.length ? `<div class="flt-h">${th("devices.filter_show")}</div>${moreFilters.map(([k, l, p]) => `<button class="btn" role="menuitemradio" aria-checked="${state.chip === k}" data-chip="${state.chip === k ? "all" : k}">${ic("check", "s18")}<span>${th(l)}</span><span class="n">${matched.filter(p).length}</span></button>`).join("")}` : ""}
+            ${multiProto() ? `<div class="flt-h">${th("devices.protocol.filter")}</div>${["all", ...state.data.protocols].map((p) => `<button class="btn" role="menuitemradio" aria-checked="${proto === p}" data-proto="${esc(p)}">${ic("check", "s18")}<span>${esc(p === "all" ? t("devices.protocol.all") : protoLabel(p))}</span>${p === "all" ? "" : `<span class="n">${all.filter((x) => x.protocol === p).length}</span>`}</button>`).join("")}` : ""}</div></details>` : ""}
+          <button class="chip toggle" data-act="group" aria-pressed="${state.group}">${ic("map-marker-outline", "s18")}${th("devices.group_by_area")}</button><button class="btn outlined" data-act="pair">${ic("plus", "s18")}${th("devices.pair")}</button></div>
       </div>
       <div class="${pane ? "split" : ""}"><div class="split-list">
       ${state.chip === "removed" && gone.length ? `<div class="card forget-bar"><span class="muted">${th("forget.all_hint")}</span><button class="btn danger" data-act="forget-removed">${ic("delete-sweep", "s18")}${th("forget.all", { n: gone.length })}</button></div>` : ""}
@@ -1966,7 +2002,7 @@
       <section class="card status-card tone-${head.tone}">
         <div class="status-top"><span class="disc">${ic(head.tone === "ok" ? "check" : "heart-pulse")}</span>
           <div class="text"><h2>${head.t1}</h2><p>${esc(head.t2)}</p></div></div>
-        ${nets.length ? `<div class="status-score">${nets.map((bt) => meshRow(bt, nets.length > 1)).join("")}</div>` : ""}
+        ${nets.length ? `<div class="score-strip">${nets.map((bt) => scoreChip(bt, nets.length > 1)).join("")}</div>${nets.filter((bt) => state.openScores.has(bt)).map((bt) => scoreMore(bt, nets.length > 1)).join("")}` : ""}
       </section>
       ${powerIncs.length ? `<div class="card inc-banner">${powerIncs.map((x) => `<div class="row"><span class="state-ic bad">${ic("power-plug")}</span>
         <div class="text"><div class="t1">${th("incident.power_open", { area: esc(x.power.area) })}</div><div class="t2">${th("incident.power_open_text", { n: x.power.n, seconds: x.power.seconds, time: esc(fmtTime(x.start)), area: esc(x.power.area) })}</div></div>
@@ -1990,36 +2026,40 @@
       </div>`;
   };
 
-  // Mesh score per network (state.data.mesh_scores, see mesh_score.py): a compact row at the top of Health,
-  // Details opens the four parts with their change since a week ago and the last 30 days.
+  // Score per network (state.data.mesh_scores, see mesh_score.py): one strip of small rings in Health's status
+  // card, so the problems below stay on the first screen. A ring opens the four parts with their change since
+  // a week ago and the last 30 days.
   const meshTone = (n) => (n >= 80 ? "var(--success)" : n >= 60 ? "var(--warning)" : "var(--error)");
   const meshDelta = (now, then) => (now == null || then == null ? "" : ` (${now - then > 0 ? "+" : now - then < 0 ? "−" : "±"}${Math.abs(now - then)})`);
-  const meshRow = (bt, many) => {
-    const m = state.data.mesh_scores[bt], w = m.week, open = state.openScores.has(bt);
+  const scoreParts = (bt) => {
+    const m = state.data.mesh_scores[bt], w = m.week, wifi = bt === "wifi";
     const diff = w && w.score != null ? m.score - w.score : null;
-    const head = diff === null ? t("mesh.title", { score: m.score }) : diff === 0 ? t("mesh.title_same", { score: m.score }) : t(diff > 0 ? "mesh.title_up" : "mesh.title_down", { score: m.score, n: Math.abs(diff) });
-    const wifi = bt === "wifi";
     const rebooting = wifi ? (state.data.issues || []).filter((i) => i.kind === "reboots" && i.instance === bt).length : 0;
-    const line = [many ? netLabel(bt) : null, t("mesh.online", { online: m.online, n: m.total }), wifi ? t("mesh.rebooting", { n: rebooting }) : t("mesh.problems", { n: m.problems })].filter(Boolean).join(" · ");
+    return { m, w, wifi, diff, rebooting, pct: Math.max(0, Math.min(100, m.score)),
+      delta: diff === null ? "" : diff === 0 ? t("mesh.delta_same") : t(diff > 0 ? "mesh.delta_up" : "mesh.delta_down", { n: Math.abs(diff) }),
+      short: diff === null ? "" : diff === 0 ? t("mesh.short_same") : t(diff > 0 ? "mesh.short_up" : "mesh.short_down", { n: Math.abs(diff) }) };
+  };
+  // Matter and Wi-Fi are scored the same way but aren't meshes, so on their own they are a "network score".
+  const scoreName = (bt, many) => (many ? netLabel(bt) : t(bt === "wifi" || bt === "matter" ? "mesh.name_net" : "mesh.name"));
+  // One small button per network: ring, name and the change this week. Pressing it opens that network's details.
+  const scoreChip = (bt, many) => {
+    const { m, pct, delta, short } = scoreParts(bt), open = state.openScores.has(bt), name = scoreName(bt, many);
+    return `<button class="score-chip" data-act="toggle-score" data-bt="${esc(bt)}" aria-expanded="${open}" aria-label="${esc([t("mesh.aria_net", { name, score: m.score }), delta].filter(Boolean).join(". "))}">
+      <span class="ring sm" style="--p:${pct}%;--c:${meshTone(m.score)}"><b>${esc(m.score)}</b></span>
+      <span class="text"><span class="t1">${esc(name)}</span>${short ? `<span class="t2">${esc(short)}</span>` : ""}</span>${ic(open ? "chevron-up" : "chevron-down", "s18")}</button>`;
+  };
+  const scoreMore = (bt, many) => {
+    const { m, w, wifi, rebooting, delta } = scoreParts(bt);
+    const line = [delta || null, t("mesh.online", { online: m.online, n: m.total }), wifi ? t("mesh.rebooting", { n: rebooting }) : t("mesh.problems", { n: m.problems })].filter(Boolean).join(" · ");
     const rows = [[th("mesh.part_online"), t("mesh.of", { a: m.online, b: m.total }) + meshDelta(m.online, w?.online)],
       wifi ? [th("mesh.part_signal"), m.signal == null ? t("mesh.no_data") : `${m.signal} dBm`] : [th("mesh.part_lqi"), m.lqi == null ? t("mesh.no_data") : `${m.lqi}${meshDelta(m.lqi, w?.lqi)}`],
       ...(wifi ? [] : [[th("mesh.part_backup"), m.backup_of ? t("mesh.of", { a: m.backup, b: m.backup_of }) + meshDelta(m.backup, w?.backup_of ? w.backup : null) : t("mesh.no_scan")]]),
       [th("mesh.part_problems"), `${m.problems}${meshDelta(m.problems, w?.problems)}`]];
     const pts = (m.trend || []).map(([d, v]) => [Date.parse(`${d}T12:00:00`) / 1000, v]);
-    const pct = Math.max(0, Math.min(100, m.score));
-    return `<div class="score-row">
-      <div class="score-top"><div class="ring" style="--p:${pct}%;--c:${meshTone(m.score)}" role="img" aria-label="${esc(t("mesh.aria", { score: m.score }))}"><b>${esc(m.score)}</b></div>
-        <div class="text"><div class="t1">${esc(head)}</div><div class="t2">${esc(line)}</div></div>
-        <button class="btn" data-act="toggle-score" data-bt="${esc(bt)}" aria-expanded="${open}">${th(open ? "mesh.hide" : "mesh.details")}</button></div>
-      ${open ? `<div class="score-more">${kv(rows).replace('class="kv"', 'class="kv tight"')}
-        ${pts.length >= 2 ? sparkline(pts, { min: 0, max: 100, color: meshTone(m.score), hover: { key: `mesh-${bt}`, value: (v) => t("mesh.chart_value", { score: Math.round(v) }) } }) : `<p class="tnote">${th("mesh.trend_soon")}</p>`}
-        <p class="tnote">${th("mesh.note", { sensor: `<span class="mono">sensor.${esc(bt.replace(/[^A-Za-z0-9_]/g, "_").toLowerCase())}_mesh_score</span>` })}</p></div>` : ""}
-    </div>`;
-  };
-  const meshCard = () => {
-    const M = state.data.mesh_scores || {};
-    const nets = state.data.instances.filter((bt) => M[bt]);
-    return nets.length ? `<div class="card score-card">${nets.map((bt) => meshRow(bt, nets.length > 1)).join("")}</div>` : "";
+    return `<div class="score-more"><div class="score-more-h"><span class="t1">${esc(t("mesh.heading", { name: scoreName(bt, many), score: m.score }))}</span><span class="t2">${esc(line)}</span></div>
+      ${kv(rows).replace('class="kv"', 'class="kv tight"')}
+      ${pts.length >= 2 ? sparkline(pts, { min: 0, max: 100, color: meshTone(m.score), hover: { key: `mesh-${bt}`, value: (v) => t("mesh.chart_value", { score: Math.round(v) }) } }) : `<p class="tnote">${th("mesh.trend_soon")}</p>`}
+      <p class="tnote">${th("mesh.note", { sensor: `<span class="mono">sensor.${esc(bt.replace(/[^A-Za-z0-9_]/g, "_").toLowerCase())}_mesh_score</span>` })}</p></div>`;
   };
 
   // Health's last card: one line for each part of the app that lives on another tab, so a glance here
@@ -2232,9 +2272,9 @@
     const list = (xs) => esc(xs.slice(0, 3).map(copyDev).join(", ") + (xs.length > 3 ? ` ${t("copies.and_more", { n: xs.length - 3 })}` : ""));
     if (c.added.length) parts.push(`${th("copies.added", { n: c.added.length })} (${list(c.added)})`);
     if (c.removed.length) parts.push(`${th("copies.removed", { n: c.removed.length })} (${list(c.removed)})`);
-    if (c.key_changed) parts.push(`<span class="pill">${th("copies.key_changed")}</span>`);
-    if (c.pan_changed) parts.push(`<span class="pill">${th("copies.pan_changed")}</span>`);
-    if (c.channel_changed) parts.push(`<span class="pill">${th("copies.channel_changed")}</span>`);
+    if (c.key_changed) parts.push(`<span class="pill err">${th("copies.key_changed")}</span>`);
+    if (c.pan_changed) parts.push(`<span class="pill err">${th("copies.pan_changed")}</span>`);
+    if (c.channel_changed) parts.push(`<span class="pill err">${th("copies.channel_changed")}</span>`);
     return parts.length ? parts.join(" ") : `<span class="muted">${th("copies.no_change")}</span>`;
   };
   const coordCopies = (bt) => {
@@ -2736,7 +2776,7 @@
     const fw = (x) => (x.firmware_changed ? esc(relTime(x.firmware_changed)) : `<span class="muted">${th("age.fw_not_seen")}</span>`);
     const rows = shown.map((x) => {
       const d = state.byIeee.get(x.ieee);
-      return `<tr data-open="${esc(x.ieee)}" tabindex="0"><td class="type"><div class="name">${esc((d && nameOf(d)) || x.name)}</div><div class="name-2">${esc(t(x.source === "bought" ? "age.bought" : "age.first_seen", { date: ageSince(x.since) }))}</div></td><td class="num">${esc(ageText(x.age_days))}</td><td class="mono">${esc(x.firmware ?? "—")}</td><td>${x.stale ? `<span class="pill">${th("age.not_updated")}</span> ` : ""}${fw(x)}</td></tr>`;
+      return `<tr data-open="${esc(x.ieee)}" tabindex="0"><td class="type"><div class="name">${esc((d && nameOf(d)) || x.name)}</div><div class="name-2">${esc(t(x.source === "bought" ? "age.bought" : "age.first_seen", { date: ageSince(x.since) }))}</div></td><td class="num">${esc(ageText(x.age_days))}</td><td class="mono">${esc(x.firmware ?? "—")}</td><td>${x.stale ? `<span class="pill warn">${th("age.not_updated")}</span> ` : ""}${fw(x)}</td></tr>`;
     }).join("");
     return `<div class="card"><div class="card-header">${ic("history")}<div><h2 class="ch">${th("age.title")}</h2><small>${stale ? th("age.n_stale", { n: stale }) : th("age.subtitle", { n: all.length })}</small></div></div>
       <div class="table-wrap"><table class="dt stock ages"><thead><tr><th>${th("age.col_device")}</th><th class="num">${th("age.col_age")}</th><th>${th("age.col_firmware")}</th><th>${th("age.col_changed")}</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -2766,7 +2806,7 @@
     const types = [...new Set(["CR2032", "CR2450", "CR2477", "CR1632", "CR123A", "AAA", "AA", ...state.data.devices.map((d) => d.battery_record?.type).filter(Boolean)])].filter((x) => !rows.some((r) => r.type.toLowerCase() === x.toLowerCase()));
     return `<div class="card"><div class="card-header">${ic("battery-alert-variant-outline")}<div><h2 class="ch">${th("shop.title")}</h2><small>${sub}</small></div></div>
       ${rows.length ? `<div class="table-wrap"><table class="dt stock"><thead><tr><th>${th("shop.col_type")}</th><th>${th("shop.col_stock")}</th><th class="num">${th("shop.col_need")}</th><th class="num"><span class="sr">${th("shop.col_buy")}</span></th></tr></thead><tbody>
-        ${rows.map((r) => `<tr><td class="type"><div>${esc(r.g ? btype(r.g) : r.type)}</div>${devs(r.g)}</td><td>${stepper(r)}</td><td class="num">${r.need}</td><td class="num">${r.buy ? `<span class="buy-cell"><span class="pill">${th("shop.buy", { n: r.buy })}</span>${r.g && !unknown(r.g) && shopLink(r.type) ? `<a class="icon-btn" href="${esc(shopLink(r.type))}" target="_blank" rel="noopener" title="${esc(t("shop.search", { type: r.type }))}" aria-label="${esc(t("shop.search", { type: r.type }))}">${ic("cart-outline")}</a>` : ""}</span>` : `<span class="pill ok">${th("shop.enough")}</span>`}</td></tr>`).join("")}
+        ${rows.map((r) => `<tr><td class="type"><div>${esc(r.g ? btype(r.g) : r.type)}</div>${devs(r.g)}</td><td>${stepper(r)}</td><td class="num">${r.need}</td><td class="num">${r.buy ? `<span class="buy-cell"><span class="pill warn">${th("shop.buy", { n: r.buy })}</span>${r.g && !unknown(r.g) && shopLink(r.type) ? `<a class="icon-btn" href="${esc(shopLink(r.type))}" target="_blank" rel="noopener" title="${esc(t("shop.search", { type: r.type }))}" aria-label="${esc(t("shop.search", { type: r.type }))}">${ic("cart-outline")}</a>` : ""}</span>` : `<span class="pill ok">${th("shop.enough")}</span>`}</td></tr>`).join("")}
       </tbody></table></div>` : ""}
       <div class="stock-add"><input class="field" id="stockType" list="stockTypes" placeholder="${esc(t("shop.add_placeholder"))}" aria-label="${esc(t("battery.type"))}" maxlength="40" autocomplete="off"><input class="field num" id="stockN" type="number" min="1" max="999" value="1" aria-label="${esc(t("shop.add_count"))}"><button class="btn" data-act="stock-add">${ic("plus", "s18")}${th("shop.add")}</button>
         <datalist id="stockTypes">${types.map((x) => `<option value="${esc(x)}"></option>`).join("")}</datalist></div>
@@ -3613,7 +3653,7 @@
       const more = (inc.events_total || 0) > evs.length ? `<div class="inc-ev muted">${th("incident.more_events", { n: inc.events_total - evs.length })}</div>` : "";
       return `<div class="inc${inc.ongoing ? " ongoing" : ""}">
         <button class="log inc-head" type="button" data-act="toggle-incident" data-inc="${esc(inc.id)}" aria-expanded="${open}"><span class="state-ic" style="color:${color}">${ic(inc.ongoing ? "alert-circle" : "history")}</span>
-        <span class="text"><span class="t1">${inc.ongoing ? `<span class="pill">${th("incident.ongoing")}</span> ` : ""}<b>${incidentCause(inc)}</b></span><span class="t2">${esc(fmtDate(inc.start, false))} · ${when}${secs > 0 ? ` · ${esc(span(secs))}` : ""}</span><span class="t2">${counts} · ${th("net.network", { name: esc(netLabel(inc.instance)) })}</span>${inc.cause === "power_loss" && inc.power ? `<span class="t2">${th("incident.power_detail", { n: inc.power.n, area: esc(inc.power.area), seconds: inc.power.seconds })}${inc.power.back_together ? ` ${th("incident.power_back_together")}` : ""}</span>` : ""}</span>
+        <span class="text"><span class="t1">${inc.ongoing ? `<span class="pill err">${th("incident.ongoing")}</span> ` : ""}<b>${incidentCause(inc)}</b></span><span class="t2">${esc(fmtDate(inc.start, false))} · ${when}${secs > 0 ? ` · ${esc(span(secs))}` : ""}</span><span class="t2">${counts} · ${th("net.network", { name: esc(netLabel(inc.instance)) })}</span>${inc.cause === "power_loss" && inc.power ? `<span class="t2">${th("incident.power_detail", { n: inc.power.n, area: esc(inc.power.area), seconds: inc.power.seconds })}${inc.power.back_together ? ` ${th("incident.power_back_together")}` : ""}</span>` : ""}</span>
         ${ic(open ? "chevron-up" : "chevron-down", "s18")}</button>
         ${open ? `<div class="inc-events">${members}${more}</div>` : ""}</div>`;
     }).join("")}</div>`;
@@ -5172,7 +5212,7 @@
     },
     "cm-open": (b) => { state.moreTab = "community"; openDevice(b.dataset.ieee, "community"); },
     async "cm-all"() { try { state.cmAll = await api("api/community"); render(); document.getElementById("cmSearch")?.focus(); } catch (err) { snack(err.message, ERR_MS); } },
-    "model-filter": (b) => { state.query = b.dataset.q || ""; state.chip = "all"; go("devices"); },
+    "model-filter": (b) => { state.query = b.dataset.q || ""; setChip("all"); go("devices"); },
     "log-more"() { state.logLimit = (state.logLimit || LOG_PAGE) + LOG_PAGE; renderActivity(); },
     "log-mode"(b) { state.logMode = b.dataset.mode === "incidents" ? "incidents" : "all"; store.set("z2mt.logMode", state.logMode); renderActivity(); },
     "open-incident"(b) { state.logMode = "incidents"; store.set("z2mt.logMode", "incidents"); state.openIncidents.add(b.dataset.inc); go("activity"); },
@@ -6547,9 +6587,9 @@
     const sub = e.target.closest("[data-sub]");
     if (sub) { const [v, k] = sub.dataset.sub.split("/"); goSub(v, k); return; }
     const protoBtn = e.target.closest("[data-proto]");
-    if (protoBtn) { state.proto = protoBtn.dataset.proto; render(); return; }
+    if (protoBtn) { setProto(protoBtn.dataset.proto); render(); return; }
     const chip = e.target.closest("[data-chip]");
-    if (chip) { state.chip = chip.dataset.chip; state.view = "devices"; render(); return; }
+    if (chip) { setChip(chip.dataset.chip); state.view = "devices"; render(); return; }
     const th = e.target.closest("th[data-sort]");
     if (th) { const k = th.dataset.sort; if (state.sort === k) state.dir = -sortDir(); else { state.sort = k; state.dir = 0; } store.set("z2mt.sort", state.sort); store.set("z2mt.dir", String(state.dir)); renderDevices(); document.querySelector(`th[data-sort="${CSS.escape(k)}"] .sort-btn`)?.focus(); }
   });

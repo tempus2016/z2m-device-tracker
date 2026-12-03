@@ -6,7 +6,7 @@ The app runs its checks every minute. Everything it finds is listed on the **Hea
 
 ![The Health tab: Needs attention and Worth a look lists, each with its fix](../images/health-issues.png)
 
-The card at the top says how many problems need attention, how many are new since you last looked, and how many other devices are fine. The count matches the Health tab's badge. It also shows each network's mesh score.
+The card at the top says how many problems need attention, how many are new since you last looked, and how many other devices are fine. The count matches the Health tab's badge. It also shows each network's score as a small ring with the change since last week. Press a ring for the four parts of the score and its 30-day trend.
 
 Below it, warnings are grouped:
 

@@ -1,0 +1,141 @@
+blueprint:
+  name: "Shepherd: digest"
+  description: >-
+    One message on the days you pick: how many devices need attention and which, what is
+    offline, and the batteries due soon with what is left to buy.
+  domain: automation
+  author: tempus2016
+  source_url: https://github.com/tempus2016/z2m-device-tracker/blob/main/blueprints/automation/shepherd/weekly_digest.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    weekdays:
+      name: Days to send it
+      default:
+        - sun
+      selector:
+        select:
+          multiple: true
+          options:
+            - label: Monday
+              value: mon
+            - label: Tuesday
+              value: tue
+            - label: Wednesday
+              value: wed
+            - label: Thursday
+              value: thu
+            - label: Friday
+              value: fri
+            - label: Saturday
+              value: sat
+            - label: Sunday
+              value: sun
+    at:
+      name: Time of day
+      default: "18:00:00"
+      selector:
+        time:
+    days:
+      name: "Batteries: look ahead"
+      description: List devices expected to need a battery within this many days.
+      default: 30
+      selector:
+        number:
+          min: 1
+          max: 365
+          mode: box
+          unit_of_measurement: days
+    skip_when_fine:
+      name: Skip it when there is nothing to report
+      default: false
+      selector:
+        boolean:
+    notify:
+      name: What to do
+      description: >-
+        The actions that send the digest. They can use {{ title }} and {{ message }}. As it
+        comes, a notification shows in Home Assistant; swap it for your phone's notify action
+        to get it there.
+      default:
+        - action: persistent_notification.create
+          data:
+            title: "{{ title }}"
+            message: "{{ message }}"
+      selector:
+        action:
+
+mode: single
+
+variables:
+  days: !input days
+  skip_when_fine: !input skip_when_fine
+
+triggers:
+  - trigger: time
+    at: !input at
+
+conditions:
+  - condition: time
+    weekday: !input weekdays
+
+actions:
+  - action: z2m_tracker.get_issues
+    data:
+      severity: all
+    response_variable: issues
+  - action: z2m_tracker.get_devices
+    data:
+      state: offline
+    response_variable: offline
+  - action: z2m_tracker.get_batteries_due
+    data:
+      days: !input days
+    response_variable: due
+  - variables:
+      attention: "{{ issues.issues | selectattr('severity', 'eq', 'warning') | list }}"
+      worth_a_look: "{{ issues.issues | selectattr('severity', 'eq', 'info') | list | count }}"
+      to_buy: "{{ due.to_buy | dictsort | selectattr('1', 'gt', 0) | list }}"
+  - condition: template
+    value_template: "{{ not skip_when_fine or attention | count > 0 or offline.count > 0 or due.count > 0 }}"
+  - variables:
+      title: Shepherd digest
+      message: >-
+        {{ attention | count }} need attention, {{ worth_a_look }} worth a look, {{ offline.count }} offline.
+        {%- if attention %}
+
+
+        Need attention:
+        {%- for row in attention[:8] %}
+
+        - {{ row.device }}: {{ row.issue }}
+        {%- endfor %}
+        {%- if attention | count > 8 %}
+
+        - and {{ attention | count - 8 }} more
+        {%- endif %}
+        {%- endif %}
+        {%- if offline.count %}
+
+
+        Offline: {{ offline.devices[:8] | map(attribute='device') | join(', ') }}{{ ' and ' ~ (offline.count - 8) ~ ' more' if offline.count > 8 }}
+        {%- endif %}
+        {%- if due.count %}
+
+
+        Batteries within {{ days }} days:
+        {%- for row in due.devices[:8] %}
+
+        - {{ row.device }}: {{ row.battery_type }}, {{ 'now' if row.days == 0 else row.days ~ ' days' }}
+        {%- endfor %}
+        {%- if due.count > 8 %}
+
+        - and {{ due.count - 8 }} more
+        {%- endif %}
+        {%- if to_buy %}
+
+
+        To buy: {{ to_buy | map('join', ' × ') | join(', ') }}
+        {%- endif %}
+        {%- endif %}
+  - sequence: !input notify

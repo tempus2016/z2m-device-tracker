@@ -10,7 +10,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from .const import DOMAIN, SIGNAL_UPDATED, card_detail, card_device, view_changes
+from .const import DOMAIN, SIGNAL_UPDATED, VERSION, card_detail, card_device, view_changes
 from .tracker import TrackerAppError
 
 LANGUAGE_RE = re.compile(r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$")
@@ -42,6 +42,8 @@ def _payload(tracker, connection: websocket_api.ActiveConnection, view: str | No
     # Frozen devices (a network the app no longer listens to) stay in the app's history only.
     devices = [d for d in tracker.data["devices"].values() if not d.get("frozen")]
     payload = {
+        # The cards load their editors' file by this, so both files come from one release.
+        "version": VERSION,
         "panel": tracker.panel,
         "battery_alert_percent": tracker.battery_alert_percent(),
         "networks": tracker.data.get("networks") or [],
