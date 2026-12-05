@@ -399,3 +399,22 @@ def test_hidden_private_address_device_leaves_the_list(make_source, ha):
     ha["registry"][-1]["name_by_user"] = None
     poll(source, ha)
     assert tracker.data["devices"][key]["status"] == "removed" and not tracker.data["devices"][key].get("paused")
+
+
+def test_bluetooth_device_listing_its_address_as_mac_is_not_wifi(make_source, ha):
+    ha["entries"].append({"entry_id": "e_sb", "domain": "switchbot", "title": "Blind", "state": "loaded"})
+    addr = "cd:c7:3e:00:00:01"
+    ha["registry"].append(
+        {
+            "id": "sb",
+            "name": "Sim Blind",
+            "config_entries": ["e_sb"],
+            "connections": [["mac", addr], ["bluetooth", addr.upper()]],
+        }
+    )
+    assert wifi.bluetooth_only(ha["registry"][-1])
+    assert not wifi.bluetooth_only({"connections": [["mac", "02:00:00:00:00:01"], ["bluetooth", "02:00:00:00:00:03"]]})
+    source, rec, _ = make_source(("switchbot", "shelly"))
+    picked, paused = source.select(ha["entries"], ha["registry"], ha["entities"])
+    assert "sb" not in {d["id"] for d in picked} and "0xff57cdc73e000001" not in paused
+    assert "switchbot" not in {c["domain"] for c in source.choices}

@@ -104,12 +104,21 @@ def clean_domains(value: Any) -> list[str]:
     return sorted(set(value))
 
 
+def bluetooth_only(device: dict) -> bool:
+    """A Bluetooth device: a bluetooth connection and either no network MAC or a "MAC" that is the
+    Bluetooth address itself (SwitchBot blinds list both). An ESPHome Bluetooth proxy has a Wi-Fi MAC
+    of its own and is a Wi-Fi device."""
+    bt = has_connection(device, "bluetooth")
+    if bt is None:
+        return False
+    mac = has_connection(device, "mac")
+    return mac is None or mac.lower() == bt.lower()
+
+
 def _skipped(device: dict) -> bool:
-    """A Bluetooth-only device (a bluetooth connection and no network MAC) is never a Wi-Fi device.
-    An ESPHome Bluetooth proxy has both and is a Wi-Fi device."""
     if device.get("entry_type") == "service":
         return True  # a service (text to speech, a cloud account), not a device on the network
-    return has_connection(device, "bluetooth") is not None and has_connection(device, "mac") is None
+    return bluetooth_only(device)
 
 
 def ticked_domains(options: dict) -> set[str]:
@@ -219,7 +228,19 @@ class WifiSource(HaDeviceSource):
         picked = [d for d in picked if d.get("id") not in hidden]
         self.choices = integration_choices(entries, registry, ticked)
         self.tracker.wifi_choices = self.choices
-        read = {d.get("id") for d in picked} | {a.get("id") for d in picked for a in d.get("_also", [])} | hidden
+        # Bluetooth devices were read as Wi-Fi before they were told apart: a tracked one leaves the
+        # list rather than freezing.
+        bluetooth = {
+            d.get("id")
+            for d in (registry if isinstance(registry, list) else [])
+            if isinstance(d, dict) and bluetooth_only(d)
+        }
+        read = (
+            {d.get("id") for d in picked}
+            | {a.get("id") for d in picked for a in d.get("_also", [])}
+            | hidden
+            | bluetooth
+        )
         # Known to Home Assistant but not read now (its integration unticked): frozen.
         paused = {
             key
