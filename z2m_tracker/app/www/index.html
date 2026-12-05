@@ -4628,7 +4628,9 @@
       </div>
       ${fbCard()}`;
     // Settings runs to many screens on a phone: a row of chips jumps to each section.
-    // Hidden cards (Zigbee2MQTT-only ones with ZHA) get no chip.
+    // Hidden cards (Zigbee2MQTT-only ones with ZHA) get no chip. The phone's section classes come off
+    // first: with one section open they hide every card, which would leave none numbered and close it.
+    $("#view").classList.remove("set-idx", "set-one");
     const cards = [...$("#view").querySelectorAll(":scope > .card")].filter((c) => c.querySelector(":scope > .card-header") && getComputedStyle(c).display !== "none");
     const nav = document.createElement("nav");
     nav.className = "chips jump set-nav";
