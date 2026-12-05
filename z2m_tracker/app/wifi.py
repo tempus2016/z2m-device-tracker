@@ -54,6 +54,27 @@ NEVER_DOMAINS = frozenset(
         "z2m_tracker",
     }
 )
+# Integrations that see a device on the network without owning it (a router's client list, a ping).
+# A device another ticked integration also has, by MAC, is that integration's device: the copy from
+# one of these never names it or sets its integration.
+PRESENCE_DOMAINS = frozenset(
+    {
+        "tplink_router",
+        "tplink_omada",
+        "unifi",
+        "fritz",
+        "asuswrt",
+        "netgear",
+        "mikrotik",
+        "keenetic_ndms2",
+        "luci",
+        "ubus",
+        "huawei_lte",
+        "nmap_tracker",
+        "ping",
+        "upnp",
+    }
+)
 # A boot time that moves later by more than this is a restart; less is the sensor's own jitter.
 REBOOT_MIN_SECONDS = 120
 # Integration names people know, for the tick list; others show their domain.
@@ -95,6 +116,39 @@ def ticked_domains(options: dict) -> set[str]:
     value = options.get("wifi_integrations")
     chosen = value if isinstance(value, list) else list(DEFAULT_INTEGRATIONS)
     return {d for d in chosen if isinstance(d, str)} - NEVER_DOMAINS
+
+
+def merge_same_device(devices: list[dict]) -> list[dict]:
+    """One device per key. Home Assistant can hold the same hardware twice: a Shelly from the Shelly
+    integration and again from the router's client list, both with its MAC. They would share one
+    tracker key and overwrite each other. The owning integration's copy wins (any but a presence
+    integration, an extra-detail one first); the others ride along under "_also". A name the user
+    gave only the other copy still counts."""
+    groups: dict[str, list[dict]] = {}
+    order: list[list[dict]] = []
+    for device in devices:
+        key = device_key(KEY_PREFIX, device)
+        if not key:
+            order.append([device])
+            continue
+        if key not in groups:
+            groups[key] = []
+            order.append(groups[key])
+        groups[key].append(device)
+    out = []
+    for group in order:
+        group = sorted(
+            group, key=lambda d: (d.get("_domain") in PRESENCE_DOMAINS, d.get("_domain") not in EXTRA_DOMAINS)
+        )
+        main = dict(group[0])
+        if len(group) > 1:
+            main["_also"] = group[1:]
+            if not main.get("name_by_user"):
+                renamed = next((d["name_by_user"] for d in group[1:] if d.get("name_by_user")), None)
+                if renamed:
+                    main["name_by_user"] = renamed
+        out.append(main)
+    return out
 
 
 def integration_choices(entries: list[dict], registry: list[dict], ticked: set[str]) -> list[dict]:
@@ -148,9 +202,10 @@ class WifiSource(HaDeviceSource):
         picked = pick_devices(registry, every, ticked, _skipped, entities)
         for device in picked:
             device["_loaded"] = any(e in loaded for e in owner_entries(device) if every.get(e) in ticked)
+        picked = merge_same_device(picked)
         self.choices = integration_choices(entries, registry, ticked)
         self.tracker.wifi_choices = self.choices
-        read = {d.get("id") for d in picked}
+        read = {d.get("id") for d in picked} | {a.get("id") for d in picked for a in d.get("_also", [])}
         # Known to Home Assistant but not read now (its integration unticked): frozen.
         paused = {
             key

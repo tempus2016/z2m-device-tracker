@@ -318,3 +318,36 @@ def test_unused_device_is_frozen_not_listed(make_source, ha):
     poll(source, ha)
     assert "Sim Spare Clamp" not in _names(rec)
     assert hd.device_key(wifi.KEY_PREFIX, ha["registry"][-1]) in paused
+
+
+def test_same_mac_twice_is_one_device_owned_by_the_real_integration(make_source, ha):
+    # The router's client list holds the porch light again, same MAC, same name.
+    ha["entries"].append({"entry_id": "e_rt", "domain": "tplink_router", "title": "Router", "state": "loaded"})
+    ha["registry"].append(
+        {
+            "id": "r2",
+            "name": "Sim Porch Light",
+            "name_by_user": "Porch",
+            "config_entries": ["e_rt"],
+            "connections": [["mac", "02:00:00:00:00:32"]],
+            "disabled_by": None,
+        }
+    )
+    source, rec, tracker = make_source(("shelly", "tplink_router"))
+    picked, paused = source.select(ha["entries"], ha["registry"], ha["entities"])
+    porch = [d for d in picked if d["id"] in ("d2", "r2")]
+    assert [d["id"] for d in porch] == ["d2"] and [a["id"] for a in porch[0]["_also"]] == ["r2"]
+    assert "0xff57020000000032" not in paused
+    poll(source, ha)
+    assert "Porch" in _names(rec) and not any(n.startswith("Sim Porch Light (") for n in _names(rec))
+    assert tracker.data["devices"]["0xff57020000000032"]["integration"] == "shelly"
+
+
+def test_router_only_device_still_listed(make_source, ha):
+    ha["entries"].append({"entry_id": "e_rt", "domain": "tplink_router", "title": "Router", "state": "loaded"})
+    ha["registry"].append(
+        {"id": "r9", "name": "Sim Laptop", "config_entries": ["e_rt"], "connections": [["mac", "02:00:00:00:00:99"]]}
+    )
+    source, rec, _ = make_source(("tplink_router",))
+    picked, _ = source.select(ha["entries"], ha["registry"], ha["entities"])
+    assert [d["id"] for d in picked] == ["r9"] and "_also" not in picked[0]
