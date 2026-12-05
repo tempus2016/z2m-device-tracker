@@ -151,3 +151,33 @@ def test_esphome_duration_uptime_gives_boot_time(ha):
     ha["states"][-1]["state"], ha["states"][-1]["attributes"]["unit_of_measurement"] = "2", "h"
     readings = hd.readings(ha["registry"], ha["entities"], ha["states"])
     assert readings["d1"]["boot"] == datetime.fromisoformat("2026-12-03T08:00:00+00:00").timestamp()
+
+
+def test_sub_device_is_named_after_its_parent_and_borrows_its_model(ha):
+    parent = {
+        "id": "p1",
+        "name": "Sim Kitchen Relay",
+        "manufacturer": "Sim Works",
+        "model": "SIM-2CH",
+        "sw_version": "2.0",
+        "config_entries": ["e_sh"],
+    }
+    registry = [
+        parent,
+        {"id": "c1", "name": "Channel 1", "via_device_id": "p1", "config_entries": ["e_sh"], "connections": []},
+        {"id": "c2", "name": "Channel 2", "via_device_id": "p1", "config_entries": ["e_sh"], "connections": []},
+        {"id": "c3", "name": "Sim Kitchen Relay Lights", "via_device_id": "p1", "config_entries": ["e_sh"]},
+        {"id": "c4", "name": "Channel 1", "via_device_id": "gone", "config_entries": ["e_sh"]},
+    ]
+    picked = hd.pick_devices(registry, {"e_sh": "shelly"}, {"shelly"}, lambda d: False)
+    assert [d.get("_parent", {}).get("id") for d in picked] == [None, "p1", "p1", "p1", None]
+    entries = hd.device_entries(picked[1:4], "0xff57")
+    assert [e["friendly_name"] for e in entries] == [
+        "Sim Kitchen Relay Channel 1",
+        "Sim Kitchen Relay Channel 2",
+        "Sim Kitchen Relay Lights",
+    ]
+    assert entries[0]["definition"] == {"model": "SIM-2CH", "vendor": "Sim Works"}
+    assert entries[0]["software_build_id"] == "2.0"
+    # A parent the registry no longer has: the name stays as it is.
+    assert hd.device_entries(picked[4:], "0xff57")[0]["friendly_name"] == "Channel 1"

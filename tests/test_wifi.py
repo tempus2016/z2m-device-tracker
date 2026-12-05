@@ -288,3 +288,23 @@ def test_unticking_holds_no_device_list(make_source, ha):
     poll(source, ha)
     assert not [e for e in tracker.data["events"] if e["kind"] == "device list held"]
     assert all(tracker.is_frozen(r) for r in tracker.data["devices"].values() if r["instance"] == "wifi")
+
+
+def test_sub_device_takes_parent_mac_and_address(make_source, ha):
+    ha["registry"].append(
+        {"id": "c1", "name": "Channel 1", "via_device_id": "d2", "config_entries": ["e_sh"], "connections": []}
+    )
+    ha["entities"].append({"entity_id": "switch.sim_porch_channel_1", "device_id": "c1", "disabled_by": None})
+    ha["states"].append(
+        {
+            "entity_id": "switch.sim_porch_channel_1",
+            "state": "on",
+            "last_reported": "2026-12-03T10:00:00+00:00",
+            "attributes": {},
+        }
+    )
+    source, rec, _ = make_source(("shelly",))
+    poll(source, ha)
+    assert "Sim Porch Light Channel 1" in _names(rec)
+    payload = next(c[1][2] for c in rec.of("apply_state") if c[1][1] == "Sim Porch Light Channel 1")
+    assert payload["mac"] == "02:00:00:00:00:32" and payload["ip"] == "sim-porch.local"

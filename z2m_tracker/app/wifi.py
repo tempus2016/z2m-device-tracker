@@ -186,7 +186,8 @@ class WifiSource(HaDeviceSource):
                 first = key not in self._last
                 self._last[key] = at
                 payload: dict[str, Any] = {"last_seen": _iso(at), "integration": device.get("_domain")}
-                mac = has_connection(device, "mac")
+                parent = device.get("_parent") or {}
+                mac = has_connection(device, "mac") or has_connection(parent, "mac")
                 if mac:
                     payload["mac"] = mac.lower()
                 if reading.get("battery") is not None:
@@ -196,7 +197,7 @@ class WifiSource(HaDeviceSource):
                 if extras:
                     if reading.get("rssi") is not None:
                         payload["rssi"] = reading["rssi"]
-                    ip = ip_of(device)
+                    ip = ip_of(device) or ip_of(parent)
                     if ip:
                         payload["ip"] = ip
                     if reading.get("boot"):

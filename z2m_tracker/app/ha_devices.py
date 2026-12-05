@@ -111,7 +111,9 @@ def pick_devices(
     registry: list[dict], entry_domains: dict[str, str], domains: set[str], skip: Callable[[dict], bool]
 ) -> list[dict]:
     """The registry's devices of the chosen integrations: not disabled, owned by a loaded entry whose
-    domain is chosen, and not skipped. Each gets "_domain"."""
+    domain is chosen, and not skipped. Each gets "_domain", and a sub-device (a Shelly's "Channel 1")
+    gets "_parent", the registry device it hangs off."""
+    by_id = {d["id"]: d for d in registry if isinstance(d, dict) and d.get("id")} if isinstance(registry, list) else {}
     out = []
     for device in registry if isinstance(registry, list) else []:
         if not isinstance(device, dict) or device.get("disabled_by"):
@@ -119,7 +121,8 @@ def pick_devices(
         owned = sorted(entry_domains[e] for e in owner_entries(device) if entry_domains.get(e) in domains)
         if not owned or skip(device):
             continue
-        out.append({**device, "_domain": owned[0]})
+        parent = by_id.get(device.get("via_device_id"))
+        out.append({**device, "_domain": owned[0], **({"_parent": parent} if parent else {})})
     return out
 
 
@@ -218,8 +221,25 @@ def ip_of(device: dict) -> str | None:
     return host
 
 
-def _name(device: dict) -> str:
+def _own_name(device: dict) -> str:
     return str(device.get("name_by_user") or device.get("name") or device.get("model") or "Device")
+
+
+def _name(device: dict) -> str:
+    """A sub-device's name on its own ("Channel 1") says nothing, so it is led by its parent's name,
+    unless it already starts with it."""
+    own = _own_name(device)
+    parent = device.get("_parent")
+    if not isinstance(parent, dict):
+        return own
+    lead = _own_name(parent)
+    return own if own.lower().startswith(lead.lower()) else f"{lead} {own}"
+
+
+def parent_or_own(device: dict, key: str) -> Any:
+    """A device's own value for key, else its parent's (a sub-device has no MAC, address or model)."""
+    parent = device.get("_parent")
+    return device.get(key) or (parent.get(key) if isinstance(parent, dict) else None)
 
 
 def device_entries(devices: list[dict], prefix: str) -> list[dict]:
@@ -242,10 +262,13 @@ def device_entries(devices: list[dict], prefix: str) -> list[dict]:
                 "type": "EndDevice",
                 "interview_state": "SUCCESSFUL",
                 "power_source": None,
-                "manufacturer": device.get("manufacturer"),
-                "model_id": device.get("model"),
-                "software_build_id": device.get("sw_version"),
-                "definition": {"model": device.get("model"), "vendor": device.get("manufacturer")},
+                "manufacturer": parent_or_own(device, "manufacturer"),
+                "model_id": parent_or_own(device, "model"),
+                "software_build_id": parent_or_own(device, "sw_version"),
+                "definition": {
+                    "model": parent_or_own(device, "model"),
+                    "vendor": parent_or_own(device, "manufacturer"),
+                },
             }
         )
     return out
