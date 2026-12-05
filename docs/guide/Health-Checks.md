@@ -57,7 +57,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `replacement` | Possible replacement | Info | It has the same name as a removed device it isn't linked to. See [Replacements](Devices-and-History.md#replacements). |
 | `network_offline` | Network offline | Warning | The network or its coordinator has stopped responding for 2 minutes. An outage at the usual time of a daily one shows as **Expected outage** instead. See [Expected outage](#expected-outage). |
 | `restart_required` | Restart needed | Info | Zigbee2MQTT says it needs a restart to apply a settings change. |
-| `pairing_open` | Pairing left open | Warning | Pairing (permit join) has been open for 10 minutes, or something other than the Zigbee Tracker opened it. One per network. |
+| `pairing_open` | Pairing left open | Warning | Pairing (permit join) has been open for 10 minutes, or something other than Shepherd opened it. One per network. |
 | `flapping` | Keeps dropping out | Warning | It went offline 4 or more times, or left the network twice, in the last 24 hours, even if each drop was too short for the Offline check. |
 | `chatty` | Chatty device | Warning or Info | Warning when it averages more than `chatty_per_hour` messages an hour (default 1200) over 6 hours. Info when it sends 5 times its usual rate, and at least 360 an hour. |
 | `battery_drain` | Battery draining fast | Warning | Its battery fell at least 3 times faster over the last 14 days than its rate since the last battery change. Needs about 5 weeks of history. |
@@ -83,7 +83,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `stale_retained` | Stale retained messages | Info | The broker holds retained messages under an old device name, of a removed device, or Home Assistant discovery for a device no longer in Zigbee2MQTT. One line for the whole broker. |
 | `retained_command` | Retained command | Warning | A command (`<name>/set`) is retained on the broker, so the device repeats it every time the broker or Zigbee2MQTT restarts. |
 | `availability_mismatch` | Availability and messages disagree | Info | Zigbee2MQTT says it's offline while it keeps sending messages (3 in 10 minutes), or online while it has sent nothing for far longer than usual. |
-| `community_avoid` | Rated poorly by others | Info | Other Zigbee Tracker users rate its model **Avoid** in the community ratings, from at least 5 reports. See [Community ratings](Community-Ratings.md). |
+| `community_avoid` | Rated poorly by others | Info | Other Shepherd users rate its model **Avoid** in the community ratings, from at least 5 reports. See [Community ratings](Community-Ratings.md). |
 
 Three more are events rather than ongoing problems. They never show on the Health tab, only as alerts:
 

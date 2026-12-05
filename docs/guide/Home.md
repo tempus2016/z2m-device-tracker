@@ -1,4 +1,6 @@
-# Z2M Device Tracker
+# Shepherd
+
+> Shepherd used to be called **Z2M Device Tracker**. Only the name changed: your history, settings, entity IDs and automations carry on as before.
 
 History, health checks and alerts for every device on your Zigbee2MQTT networks, and on ZHA and Matter too.
 
@@ -10,7 +12,7 @@ It comes in two parts, both in the [same repository](https://github.com/tempus20
 
 | Part | What it does |
 | --- | --- |
-| **App** | Reads Zigbee2MQTT over MQTT, and ZHA and Matter through Home Assistant. Keeps the history, runs the health checks and sends alerts. Opens as **Zigbee Tracker** in the sidebar. Required. |
+| **App** | Reads Zigbee2MQTT over MQTT, and ZHA and Matter through Home Assistant. Keeps the history, runs the health checks and sends alerts. Opens as **Shepherd** in the sidebar. Required. |
 | **Integration** | Optional. Adds summary sensors, battery and maintenance to-do lists and calendars, actions for automations, dashboard cards and Repairs issues you can fix from Home Assistant. |
 
 ## Start here
