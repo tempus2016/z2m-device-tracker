@@ -132,7 +132,9 @@ class WifiSource(HaDeviceSource):
         # The tick list for Settings, refreshed on every read.
         self.choices: list[dict] = []
 
-    def select(self, entries: list[dict], registry: list[dict]) -> tuple[list[dict], set[str]]:
+    def select(
+        self, entries: list[dict], registry: list[dict], entities: list[dict] | None = None
+    ) -> tuple[list[dict], set[str]]:
         # Read live: a change in Settings counts from the next poll.
         ticked = ticked_domains(self.tracker.options)
         loaded = domains_by_entry(entries)
@@ -143,7 +145,7 @@ class WifiSource(HaDeviceSource):
             for e in (entries if isinstance(entries, list) else [])
             if isinstance(e, dict) and e.get("entry_id") and e.get("domain")
         }
-        picked = pick_devices(registry, every, ticked, _skipped)
+        picked = pick_devices(registry, every, ticked, _skipped, entities)
         for device in picked:
             device["_loaded"] = any(e in loaded for e in owner_entries(device) if every.get(e) in ticked)
         self.choices = integration_choices(entries, registry, ticked)

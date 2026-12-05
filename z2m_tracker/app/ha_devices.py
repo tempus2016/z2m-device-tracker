@@ -107,21 +107,62 @@ def device_key(prefix: str, device: dict) -> str | None:
     return prefix + hashlib.sha1(str(device["id"]).encode("utf-8"), usedforsecurity=False).hexdigest()[:12]
 
 
+def _parent_finder(registry: list[dict]) -> Callable[[dict], dict | None]:
+    """The device a sub-device hangs off: its via_device_id, else the device whose identifier its own
+    extends with "-<part>". A Shelly EM's "Channel 1" is ("shelly", "<MAC>-emeter_0") under
+    ("shelly", "<MAC>"), with no via_device_id."""
+    devices = [d for d in registry if isinstance(d, dict) and d.get("id")] if isinstance(registry, list) else []
+    by_id = {d["id"]: d for d in devices}
+    by_ident: dict[tuple[str, str], dict] = {}
+    for d in devices:
+        for ident in d.get("identifiers") or []:
+            if isinstance(ident, (list, tuple)) and len(ident) == 2:
+                by_ident.setdefault((str(ident[0]), str(ident[1])), d)
+
+    def find(device: dict) -> dict | None:
+        parent = by_id.get(device.get("via_device_id"))
+        if parent:
+            return parent
+        for ident in device.get("identifiers") or []:
+            if isinstance(ident, (list, tuple)) and len(ident) == 2 and "-" in str(ident[1]):
+                parent = by_ident.get((str(ident[0]), str(ident[1]).rsplit("-", 1)[0]))
+                if parent and parent.get("id") != device.get("id"):
+                    return parent
+        return None
+
+    return find
+
+
+def _all_disabled(entities: list[dict] | None) -> set[str]:
+    """The ids of devices that have entities and every one of them disabled: switched off in Home
+    Assistant (a Shelly EM's unused second clamp), so never read."""
+    seen: dict[str, bool] = {}
+    for e in entities if isinstance(entities, list) else []:
+        if isinstance(e, dict) and e.get("device_id"):
+            seen[e["device_id"]] = seen.get(e["device_id"], True) and bool(e.get("disabled_by"))
+    return {device_id for device_id, off in seen.items() if off}
+
+
 def pick_devices(
-    registry: list[dict], entry_domains: dict[str, str], domains: set[str], skip: Callable[[dict], bool]
+    registry: list[dict],
+    entry_domains: dict[str, str],
+    domains: set[str],
+    skip: Callable[[dict], bool],
+    entities: list[dict] | None = None,
 ) -> list[dict]:
     """The registry's devices of the chosen integrations: not disabled, owned by a loaded entry whose
-    domain is chosen, and not skipped. Each gets "_domain", and a sub-device (a Shelly's "Channel 1")
-    gets "_parent", the registry device it hangs off."""
-    by_id = {d["id"]: d for d in registry if isinstance(d, dict) and d.get("id")} if isinstance(registry, list) else {}
+    domain is chosen, not skipped, and with entities not all disabled. Each gets "_domain", and a
+    sub-device (a Shelly's "Channel 1") gets "_parent", the registry device it hangs off."""
+    parent_of = _parent_finder(registry)
+    unused = _all_disabled(entities)
     out = []
     for device in registry if isinstance(registry, list) else []:
-        if not isinstance(device, dict) or device.get("disabled_by"):
+        if not isinstance(device, dict) or device.get("disabled_by") or device.get("id") in unused:
             continue
         owned = sorted(entry_domains[e] for e in owner_entries(device) if entry_domains.get(e) in domains)
         if not owned or skip(device):
             continue
-        parent = by_id.get(device.get("via_device_id"))
+        parent = parent_of(device)
         out.append({**device, "_domain": owned[0], **({"_parent": parent} if parent else {})})
     return out
 
@@ -309,7 +350,9 @@ class HaDeviceSource:
         self.template_states: bool | None = None
 
     # ------------------------------------------------------------ for subclasses
-    def select(self, entries: list[dict], registry: list[dict]) -> tuple[list[dict], set[str]]:
+    def select(
+        self, entries: list[dict], registry: list[dict], entities: list[dict] | None = None
+    ) -> tuple[list[dict], set[str]]:
         """The devices to read (from pick_devices) and the keys of devices known but not read now."""
         raise NotImplementedError
 
@@ -448,7 +491,7 @@ class HaDeviceSource:
     def poll(self, ws: Any) -> int:
         """One read and feed. The number of devices read."""
         entries, registry, entities = self.read(ws)
-        devices, paused = self.select(entries, registry)
+        devices, paused = self.select(entries, registry, entities)
         states = self.states(ws, devices, entities)
         self.apply(devices, readings(devices, entities, states), paused)
         return len(devices)

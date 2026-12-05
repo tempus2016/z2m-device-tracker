@@ -181,3 +181,33 @@ def test_sub_device_is_named_after_its_parent_and_borrows_its_model(ha):
     assert entries[0]["software_build_id"] == "2.0"
     # A parent the registry no longer has: the name stays as it is.
     assert hd.device_entries(picked[4:], "0xff57")[0]["friendly_name"] == "Channel 1"
+
+
+def test_sub_device_found_by_identifier_without_via_device():
+    # A Shelly EM's channels on prod: no via_device_id, identifier "<MAC>-emeter_N" under "<MAC>".
+    registry = [
+        {"id": "p", "name": "Sim Meter", "identifiers": [["shelly", "02AA"]], "config_entries": ["e_sh"]},
+        {"id": "c1", "name": "Channel 1", "identifiers": [["shelly", "02AA-emeter_0"]], "config_entries": ["e_sh"]},
+        {"id": "c2", "name": "Channel 1", "identifiers": [["other", "02AA-emeter_0"]], "config_entries": ["e_sh"]},
+        {"id": "c3", "name": "Lone-Wolf", "identifiers": [["shelly", "Lone-Wolf"]], "config_entries": ["e_sh"]},
+    ]
+    picked = hd.pick_devices(registry, {"e_sh": "shelly"}, {"shelly"}, lambda d: False)
+    parents = {d["id"]: d.get("_parent", {}).get("id") for d in picked}
+    assert parents == {"p": None, "c1": "p", "c2": None, "c3": None}
+    assert hd.device_entries(picked[1:2], "0xff57")[0]["friendly_name"] == "Sim Meter Channel 1"
+
+
+def test_device_with_every_entity_disabled_is_not_read():
+    registry = [
+        {"id": "a", "name": "Sim Used", "config_entries": ["e_sh"]},
+        {"id": "b", "name": "Sim Unused Clamp", "config_entries": ["e_sh"]},
+        {"id": "c", "name": "Sim No Entities", "config_entries": ["e_sh"]},
+    ]
+    entities = [
+        {"entity_id": "sensor.a_power", "device_id": "a", "disabled_by": None},
+        {"entity_id": "sensor.a_pf", "device_id": "a", "disabled_by": "user"},
+        {"entity_id": "sensor.b_power", "device_id": "b", "disabled_by": "user"},
+        {"entity_id": "sensor.b_energy", "device_id": "b", "disabled_by": "integration"},
+    ]
+    picked = hd.pick_devices(registry, {"e_sh": "shelly"}, {"shelly"}, lambda d: False, entities)
+    assert [d["id"] for d in picked] == ["a", "c"]

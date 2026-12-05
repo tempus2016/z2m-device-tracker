@@ -54,7 +54,7 @@ def make_source(make_tracker):
 
 
 def poll(source, ha, states=None):
-    picked, paused = source.select(ha["entries"], ha["registry"])
+    picked, paused = source.select(ha["entries"], ha["registry"], ha["entities"])
     readings = hd.readings(picked, ha["entities"], states if states is not None else ha["states"])
     source.apply(picked, readings, paused)
     return picked
@@ -308,3 +308,13 @@ def test_sub_device_takes_parent_mac_and_address(make_source, ha):
     assert "Sim Porch Light Channel 1" in _names(rec)
     payload = next(c[1][2] for c in rec.of("apply_state") if c[1][1] == "Sim Porch Light Channel 1")
     assert payload["mac"] == "02:00:00:00:00:32" and payload["ip"] == "sim-porch.local"
+
+
+def test_unused_device_is_frozen_not_listed(make_source, ha):
+    ha["registry"].append({"id": "u1", "name": "Sim Spare Clamp", "config_entries": ["e_sh"], "connections": []})
+    ha["entities"].append({"entity_id": "sensor.sim_spare_clamp_power", "device_id": "u1", "disabled_by": "user"})
+    source, rec, _ = make_source(("shelly",))
+    _, paused = source.select(ha["entries"], ha["registry"], ha["entities"])
+    poll(source, ha)
+    assert "Sim Spare Clamp" not in _names(rec)
+    assert hd.device_key(wifi.KEY_PREFIX, ha["registry"][-1]) in paused
