@@ -182,16 +182,22 @@ def integration_choices(
     names = names or {}
     entry_domains = {e: d for e, d in domains_by_entry(entries).items() if d not in NEVER_DOMAINS}
     counts: dict[str, int] = {}
+    # Devices with a sign of being on the network: a MAC or a local address. Cloud integrations (Tuya,
+    # Alexa) record neither for real Wi-Fi devices, so it sorts the list, it doesn't filter it.
+    network: dict[str, int] = {}
     for device in registry if isinstance(registry, list) else []:
         if not isinstance(device, dict) or device.get("disabled_by") or _skipped(device):
             continue
+        on_net = bool(has_connection(device, "mac") or ip_of(device))
         for domain in {entry_domains[e] for e in owner_entries(device) if e in entry_domains}:
             counts[domain] = counts.get(domain, 0) + 1
+            network[domain] = network.get(domain, 0) + on_net
     return [
         {
             "domain": domain,
             "title": names.get(domain) or TITLES.get(domain, domain.replace("_", " ").capitalize()),
             "devices": count,
+            "network": network.get(domain, 0) > 0,
             "extras": domain in EXTRA_DOMAINS,
             "ticked": domain in ticked,
         }

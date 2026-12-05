@@ -204,9 +204,9 @@ def test_joined_events_do_not_notify_for_wifi(make_source, ha):
 def test_integration_choices_counts_and_order(ha):
     choices = wifi.integration_choices(ha["entries"], ha["registry"], {"shelly"})
     assert choices == [
-        {"domain": "esphome", "title": "ESPHome", "devices": 2, "extras": True, "ticked": False},
-        {"domain": "shelly", "title": "Shelly", "devices": 2, "extras": True, "ticked": True},
-        {"domain": "wled", "title": "WLED", "devices": 2, "extras": False, "ticked": False},
+        {"domain": "esphome", "title": "ESPHome", "devices": 2, "network": True, "extras": True, "ticked": False},
+        {"domain": "shelly", "title": "Shelly", "devices": 2, "network": True, "extras": True, "ticked": True},
+        {"domain": "wled", "title": "WLED", "devices": 2, "network": True, "extras": False, "ticked": False},
     ]
 
 
@@ -498,3 +498,14 @@ def test_zwave_js_is_never_wifi():
     assert "zwave_js" in wifi.NEVER_DOMAINS and "zwave_js" not in wifi.ticked_domains(
         {"wifi_integrations": ["zwave_js"]}
     )
+
+
+def test_tick_list_marks_integrations_with_network_devices(make_source, ha):
+    ha["entries"].append({"entry_id": "e_car", "domain": "dvla", "title": "Car", "state": "loaded"})
+    ha["registry"].append(
+        {"id": "car", "name": "Sim Car", "config_entries": ["e_car"], "configuration_url": "https://example.gov/"}
+    )
+    source, _, _ = make_source(("shelly",))
+    source.select(ha["entries"], ha["registry"], ha["entities"])
+    net = {c["domain"]: c["network"] for c in source.choices}
+    assert net["shelly"] is True and net["dvla"] is False

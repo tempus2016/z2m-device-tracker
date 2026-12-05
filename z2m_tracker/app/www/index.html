@@ -363,6 +363,9 @@
   .src-sub { padding-left: 56px; }
   .src-sub .set-row { min-height: 56px; border-top: 0; padding: 8px 16px 8px 0; }
   .src-tick { cursor: pointer; }
+  .src-other > summary { cursor: pointer; padding: 12px 16px 12px 0; color: var(--primary-text); font-weight: 500; list-style: none; }
+  .src-other > summary::-webkit-details-marker { display: none; }
+  .src-other > summary .n { color: var(--text-2); font-weight: 400; }
   .src-tick input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); flex: none; }
   .src-foot { padding: 0 16px 16px; }
   .pill.proto { margin-left: 6px; vertical-align: middle; font-weight: 400; }
@@ -4431,9 +4434,20 @@
     }).join("");
     const choices = d.wifi?.choices || [];
     const ticks = !on.has("wifi") ? "" : choices.length
-      ? `<div class="src-sub">${choices.map((c) => `<label class="set-row src-tick"><input type="checkbox" data-wifidom="${esc(c.domain)}" ${ticked.has(c.domain) ? "checked" : ""}><div class="text"><div class="t1">${esc(c.title)}</div><div class="t2">${esc(t(c.extras ? "sources.wifi_extras" : "sources.wifi_basic", { n: c.devices }))}</div></div>${c.extras ? `<span class="pill">${th("sources.extra_detail")}</span>` : ""}</label>`).join("")}<p class="tnote">${th("sources.wifi_note")}</p></div>`
+      ? `<div class="src-sub">${srcGroups(choices, ticked)}<p class="tnote">${th("sources.wifi_note")}</p></div>`
       : `<p class="tnote src-sub">${th("sources.wifi_waiting")}</p>`;
     return `<div class="card"><div class="card-header"><div><h2 class="ch">${th("sources.title")}</h2><small>${th("sources.desc")}</small></div></div>${rows}${ticks}<p class="tnote src-foot">${th("sources.restart_note")}</p></div>`;
+  };
+  // Integrations whose devices show a MAC or a local address first; the rest (cars, accounts, cloud
+  // services, and cloud Wi-Fi like Tuya that records neither) fold away, open while one is ticked.
+  // An app that predates the "network" flag sends none: everything stays in the first group.
+  const srcGroups = (choices, ticked) => {
+    const row = (c) => `<label class="set-row src-tick"><input type="checkbox" data-wifidom="${esc(c.domain)}" ${ticked.has(c.domain) ? "checked" : ""}><div class="text"><div class="t1">${esc(c.title)}</div><div class="t2">${esc(t(c.extras ? "sources.wifi_extras" : "sources.wifi_basic", { n: c.devices }))}</div></div>${c.extras ? `<span class="pill">${th("sources.extra_detail")}</span>` : ""}</label>`;
+    const net = choices.filter((c) => c.network !== false), other = choices.filter((c) => c.network === false);
+    const open = other.some((c) => ticked.has(c.domain)) ? " open" : "";
+    return net.map(row).join("") + (other.length
+      ? `<details class="src-other"${open}><summary>${th("sources.wifi_other")} <span class="n">${other.length}</span></summary><p class="tnote">${th("sources.wifi_other_note")}</p>${other.map(row).join("")}</details>`
+      : "");
   };
   // Where alerts go: the places Shepherd posts to without Home Assistant (outbound.py). The page never
   // gets a secret back: a "saved" flag, and the webhook address cut down to its host.

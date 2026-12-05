@@ -3050,6 +3050,8 @@
   },
   "sources.extra_detail": "Extra detail",
   "sources.wifi_note": "Zigbee2MQTT, ZHA, Matter and Bluetooth devices aren't listed here; their own sources cover them. ESPHome and Shelly give Wi-Fi signal and reboots when those sensors are on in Home Assistant. A change counts from the next minute.",
+  "sources.wifi_other": "Other integrations",
+  "sources.wifi_other_note": "No MAC or local address on their devices: cars, accounts and cloud services, but also cloud Wi-Fi devices such as Tuya plugs or Echo speakers. Tick one if its devices are on your network.",
   "sources.wifi_waiting": "Waiting for the first read of Home Assistant's integrations.",
   "sources.restart_note": "Switch a source on or off on the app's Configuration tab, then restart the app.",
   "devices.protocol.filter": "Protocol",
