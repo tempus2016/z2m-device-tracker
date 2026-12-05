@@ -4426,17 +4426,18 @@
     if (!d) return "";
     const on = new Set(S.sources || []), ticked = new Set(S.settings.wifi_integrations || []);
     const devs = d.devices.filter((x) => x.status === "active" && x.type !== "Coordinator");
-    const rows = SOURCE_ROWS.map(([key, label, icon]) => {
-      const nets = d.instances.filter((bt) => stackOfNet(bt) === key).length;
-      const n = devs.filter((x) => stackOfNet(x.instance) === key).length;
-      const line = !on.has(key) ? t("sources.off") : [key === "z2m" && nets > 1 ? t("sources.networks", { n: nets }) : null, t("sources.devices", { n })].filter(Boolean).join(" · ");
-      return `<div class="set-row"><span class="src-ic">${ic(icon)}</span><div class="text"><div class="t1">${esc(label || t("sources.wifi"))}</div><div class="t2">${esc(line)}</div></div><span class="pill">${th(on.has(key) ? "sources.on" : "sources.off_short")}</span></div>`;
-    }).join("");
     const choices = d.wifi?.choices || [];
     const ticks = !on.has("wifi") ? "" : choices.length
       ? `<div class="src-sub">${srcGroups(choices, ticked)}<p class="tnote">${th("sources.wifi_note")}</p></div>`
       : `<p class="tnote src-sub">${th("sources.wifi_waiting")}</p>`;
-    return `<div class="card"><div class="card-header"><div><h2 class="ch">${th("sources.title")}</h2><small>${th("sources.desc")}</small></div></div>${rows}${ticks}<p class="tnote src-foot">${th("sources.restart_note")}</p></div>`;
+    // The Wi-Fi tick list sits right under its own row, not after the last source.
+    const rows = SOURCE_ROWS.map(([key, label, icon]) => {
+      const nets = d.instances.filter((bt) => stackOfNet(bt) === key).length;
+      const n = devs.filter((x) => stackOfNet(x.instance) === key).length;
+      const line = !on.has(key) ? t("sources.off") : [key === "z2m" && nets > 1 ? t("sources.networks", { n: nets }) : null, t("sources.devices", { n })].filter(Boolean).join(" · ");
+      return `<div class="set-row"><span class="src-ic">${ic(icon)}</span><div class="text"><div class="t1">${esc(label || t("sources.wifi"))}</div><div class="t2">${esc(line)}</div></div><span class="pill">${th(on.has(key) ? "sources.on" : "sources.off_short")}</span></div>${key === "wifi" ? ticks : ""}`;
+    }).join("");
+    return `<div class="card"><div class="card-header"><div><h2 class="ch">${th("sources.title")}</h2><small>${th("sources.desc")}</small></div></div>${rows}<p class="tnote src-foot">${th("sources.restart_note")}</p></div>`;
   };
   // Integrations whose devices show a MAC or a local address first; the rest (cars, accounts, cloud
   // services, and cloud Wi-Fi like Tuya that records neither) fold away, open while one is ticked.
