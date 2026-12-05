@@ -346,8 +346,56 @@ def test_same_mac_twice_is_one_device_owned_by_the_real_integration(make_source,
 def test_router_only_device_still_listed(make_source, ha):
     ha["entries"].append({"entry_id": "e_rt", "domain": "tplink_router", "title": "Router", "state": "loaded"})
     ha["registry"].append(
-        {"id": "r9", "name": "Sim Laptop", "config_entries": ["e_rt"], "connections": [["mac", "02:00:00:00:00:99"]]}
+        {"id": "r9", "name": "Sim Laptop", "config_entries": ["e_rt"], "connections": [["mac", "00:00:00:00:00:99"]]}
     )
     source, rec, _ = make_source(("tplink_router",))
     picked, _ = source.select(ha["entries"], ha["registry"], ha["entities"])
     assert [d["id"] for d in picked] == ["r9"] and "_also" not in picked[0]
+
+
+def _router(ha, dev_id, name, mac, tracker_state, renamed=None):
+    if not any(e["entry_id"] == "e_rt" for e in ha["entries"]):
+        ha["entries"].append({"entry_id": "e_rt", "domain": "tplink_router", "title": "Router", "state": "loaded"})
+    ha["registry"].append(
+        {"id": dev_id, "name": name, "name_by_user": renamed, "config_entries": ["e_rt"], "connections": [["mac", mac]]}
+    )
+    for kind, state in (("device_tracker", tracker_state), ("sensor", "12345")):
+        eid = f"{kind}.{dev_id}_x"
+        ha["entities"].append({"entity_id": eid, "device_id": dev_id, "disabled_by": None})
+        ha["states"].append(
+            {"entity_id": eid, "state": state, "last_reported": "2026-12-03T10:00:00+00:00", "attributes": {}}
+        )
+
+
+def test_router_device_online_only_when_home(make_source, ha):
+    _router(ha, "rh", "Sim Laptop", "00:00:00:00:00:a1", "home")
+    _router(ha, "ra", "Sim Tablet", "00:00:00:00:00:a2", "not_home")
+    source, rec, tracker = make_source(("tplink_router",))
+    poll(source, ha)
+    avail = {c[1][1]: c[1][2] for c in rec.of("apply_availability")}
+    assert avail == {"Sim Laptop": "online", "Sim Tablet": "offline"}
+    states = {c[1][1]: c[1][2] for c in rec.of("apply_state")}
+    # Away: no report, so last seen stays at the last time it was home.
+    assert "Sim Tablet" not in states and states["Sim Laptop"]["presence"] is True
+    assert tracker.data["devices"]["0xff570000000000a1"]["presence"] is True
+
+
+def test_router_private_address_hidden_unless_named(make_source, ha):
+    _router(ha, "p1", "6A-FF-7B-00-00-01", "6a:ff:7b:00:00:01", "home")
+    _router(ha, "p2", "Phone", "6a:ff:7b:00:00:02", "home", renamed="John's phone")
+    _router(ha, "p3", "Printer", "00:11:22:00:00:03", "home")
+    source, rec, _ = make_source(("tplink_router",))
+    picked, paused = source.select(ha["entries"], ha["registry"], ha["entities"])
+    assert sorted(d["id"] for d in picked) == ["p2", "p3"]
+    assert "0xff576aff7b000001" not in paused
+
+
+def test_hidden_private_address_device_leaves_the_list(make_source, ha):
+    _router(ha, "p1", "Phone", "6a:ff:7b:00:00:01", "home", renamed="Old Phone")
+    source, rec, tracker = make_source(("tplink_router",))
+    poll(source, ha)
+    key = "0xff576aff7b000001"
+    assert tracker.data["devices"][key]["status"] == "active"
+    ha["registry"][-1]["name_by_user"] = None
+    poll(source, ha)
+    assert tracker.data["devices"][key]["status"] == "removed" and not tracker.data["devices"][key].get("paused")

@@ -502,3 +502,9 @@ def test_damaged_lqi_stuck_summary_raises_nothing():
     for bad in ("x", {"value": "a", "seconds": 5}, {"value": 87}):
         issues = health.device_issues(record(), {"lqi_stuck": bad}, {}, START, [])
         assert not [i for i in issues if i["kind"] == "lqi_stuck"]
+
+
+def test_away_router_only_device_is_not_an_offline_issue():
+    away = record(availability="offline", availability_since=iso(3 * 3600))
+    assert kinds(away) == ["offline"]
+    assert kinds({**away, "presence": True}) == []

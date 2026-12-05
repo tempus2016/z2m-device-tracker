@@ -187,7 +187,11 @@ def _is_uptime(entity: dict, attrs: dict) -> bool:
 
 def readings(devices: list[dict], entities: list[dict], states: list[dict]) -> dict[str, dict]:
     """Per HA device id: last report, availability (None without entities that have a state), battery,
-    Wi-Fi signal in dBm, boot time and whether a firmware update is waiting."""
+    Wi-Fi signal in dBm, boot time and whether a firmware update is waiting.
+
+    A device marked "_presence" (seen only by a router's client list) is read from its device_tracker
+    alone: "home" is online and a report, "not_home" offline. Its other entities (traffic counters)
+    update on every poll of the router whether the device is there or not."""
     by_device: dict[str, list[dict]] = {}
     for entity in entities if isinstance(entities, list) else []:
         if isinstance(entity, dict) and entity.get("device_id") and not entity.get("disabled_by"):
@@ -205,11 +209,22 @@ def readings(devices: list[dict], entities: list[dict], states: list[dict]) -> d
         }
         live = dead = 0
         seen = []
+        presence = bool(device.get("_presence"))
         for entity in by_device.get(device.get("id"), []):
             state = state_of.get(entity.get("entity_id"))
             if not state:
                 continue
             value = state.get("state")
+            if presence:
+                if str(entity.get("entity_id") or "").startswith("device_tracker."):
+                    if value == "home":
+                        live += 1
+                        at = _ts(state.get("last_reported")) or _ts(state.get("last_updated"))
+                        if at:
+                            seen.append(at)
+                    elif value in ("not_home", "unavailable"):
+                        dead += 1
+                continue
             attrs = state.get("attributes") or {}
             # "unknown" (a button, an event, a sensor not reported yet) says nothing either way.
             if value == "unavailable":

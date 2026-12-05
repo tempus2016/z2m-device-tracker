@@ -118,6 +118,14 @@ def ticked_domains(options: dict) -> set[str]:
     return {d for d in chosen if isinstance(d, str)} - NEVER_DOMAINS
 
 
+def random_mac(device: dict) -> bool:
+    """A locally administered MAC: a phone, tablet or watch using a private Wi-Fi address, which it
+    changes, so the same device turns up again and again under new addresses."""
+    mac = has_connection(device, "mac") or ""
+    digits = "".join(c for c in mac.lower() if c in "0123456789abcdef")
+    return len(digits) == 12 and bool(int(digits[:2], 16) & 2)
+
+
 def merge_same_device(devices: list[dict]) -> list[dict]:
     """One device per key. Home Assistant can hold the same hardware twice: a Shelly from the Shelly
     integration and again from the router's client list, both with its MAC. They would share one
@@ -203,9 +211,15 @@ class WifiSource(HaDeviceSource):
         for device in picked:
             device["_loaded"] = any(e in loaded for e in owner_entries(device) if every.get(e) in ticked)
         picked = merge_same_device(picked)
+        for device in picked:
+            device["_presence"] = device.get("_domain") in PRESENCE_DOMAINS
+        # Private-address devices only a router sees are noise unless the user named them in Home
+        # Assistant. They count as read, so a tracked one leaves the list instead of freezing.
+        hidden = {d.get("id") for d in picked if d["_presence"] and not d.get("name_by_user") and random_mac(d)}
+        picked = [d for d in picked if d.get("id") not in hidden]
         self.choices = integration_choices(entries, registry, ticked)
         self.tracker.wifi_choices = self.choices
-        read = {d.get("id") for d in picked} | {a.get("id") for d in picked for a in d.get("_also", [])}
+        read = {d.get("id") for d in picked} | {a.get("id") for d in picked for a in d.get("_also", [])} | hidden
         # Known to Home Assistant but not read now (its integration unticked): frozen.
         paused = {
             key
@@ -243,6 +257,8 @@ class WifiSource(HaDeviceSource):
                 first = key not in self._last
                 self._last[key] = at
                 payload: dict[str, Any] = {"last_seen": _iso(at), "integration": device.get("_domain")}
+                if device.get("_presence"):
+                    payload["presence"] = True
                 parent = device.get("_parent") or {}
                 mac = has_connection(device, "mac") or has_connection(parent, "mac")
                 if mac:

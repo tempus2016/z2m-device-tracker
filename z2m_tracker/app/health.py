@@ -930,7 +930,12 @@ def device_issues(
                 f"timeout for battery devices. Likely a stale retained {p['topic']}."
             )
         add("availability_mismatch", INFO, "Availability and messages disagree", detail, mismatch["msg"], **p)
-    if record.get("availability") == "offline" and not (mismatch and mismatch["msg"].endswith("_offline")):
+    # A device only a router's client list sees is "offline" whenever it is away (a phone at work): not a fault.
+    if (
+        record.get("availability") == "offline"
+        and not record.get("presence")
+        and not (mismatch and mismatch["msg"].endswith("_offline"))
+    ):
         # A device that keeps sending messages isn't offline: the mismatch above says so instead.
         age = _age(record.get("availability_since"), now) or 0
         if age >= offline_minutes * 60:

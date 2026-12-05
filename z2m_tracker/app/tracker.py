@@ -1482,7 +1482,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             if _finite(rssi):
                 record["rssi"] = rssi
                 self.metrics.add_rssi(ieee, rssi)
-            for key in ("ip", "update_available", "integration", "mac", "booted"):
+            for key in ("ip", "update_available", "integration", "mac", "booted", "presence"):
                 if key in parsed and record.get(key) != parsed[key]:
                     record[key] = parsed[key] if isinstance(parsed[key], (str, bool)) else None
                     structural = True
