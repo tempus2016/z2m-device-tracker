@@ -458,3 +458,43 @@ def test_router_copy_gives_band_and_counts_rejoins(make_source, ha):
     )
     poll(source, ha)
     assert tracker.data["devices"][key]["reconnects"] == ["2026-12-03T10:19:30+00:00"]
+
+
+def test_account_device_is_not_wifi_and_tick_list_uses_integration_names(make_source, ha):
+    ha["entries"].append({"entry_id": "e_am", "domain": "alexa_media", "title": "me", "state": "loaded"})
+    ha["registry"].append(
+        {"id": "acct", "name": "Sim Account (01K9)", "model": "Alexa Account", "config_entries": ["e_am"]}
+    )
+    ha["registry"].append({"id": "dot", "name": "Sim Echo", "model": "Echo Dot", "config_entries": ["e_am"]})
+    source, rec, _ = make_source(("alexa_media",))
+    source.names = {"alexa_media": "Alexa Media Player"}
+    picked, paused = source.select(ha["entries"], ha["registry"], ha["entities"])
+    assert [d["id"] for d in picked] == ["dot"]
+    assert not any(k.endswith(hd.device_key("", ha["registry"][-2])[-12:]) for k in paused)
+    titles = {c["domain"]: c["title"] for c in source.choices}
+    assert titles["alexa_media"] == "Alexa Media Player" and titles["shelly"] == "Shelly"
+
+
+def test_integration_names_fetched_once_per_domain(make_source, ha):
+    source, _, _ = make_source(("shelly",))
+    calls = []
+
+    def fake_call(ws, message):
+        calls.append(message)
+        if message["type"] == "manifest/list":
+            return [{"domain": d, "name": d.upper()} for d in message["integrations"]]
+        return {"config_entries/get": ha["entries"], "config/device_registry/list": ha["registry"]}.get(
+            message["type"], ha["entities"]
+        )
+
+    source._call = fake_call
+    source.read(None)
+    source.read(None)
+    lists = [c for c in calls if c["type"] == "manifest/list"]
+    assert len(lists) == 1 and source.names["shelly"] == "SHELLY"
+
+
+def test_zwave_js_is_never_wifi():
+    assert "zwave_js" in wifi.NEVER_DOMAINS and "zwave_js" not in wifi.ticked_domains(
+        {"wifi_integrations": ["zwave_js"]}
+    )

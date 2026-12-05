@@ -40,6 +40,7 @@ NEVER_DOMAINS = frozenset(
         "mqtt",
         "zha",
         "matter",
+        "zwave_js",
         "bluetooth",
         "private_ble_device",
         "ibeacon",
@@ -115,9 +116,14 @@ def bluetooth_only(device: dict) -> bool:
     return mac is None or mac.lower() == bt.lower()
 
 
+_ACCOUNT_RE = re.compile(r"\baccount\b", re.IGNORECASE)
+
+
 def _skipped(device: dict) -> bool:
     if device.get("entry_type") == "service":
         return True  # a service (text to speech, a cloud account), not a device on the network
+    if _ACCOUNT_RE.search(str(device.get("model") or "")):
+        return True  # a cloud account an integration files as a device (Alexa Media's "Alexa Account")
     return bluetooth_only(device)
 
 
@@ -168,8 +174,12 @@ def merge_same_device(devices: list[dict]) -> list[dict]:
     return out
 
 
-def integration_choices(entries: list[dict], registry: list[dict], ticked: set[str]) -> list[dict]:
-    """One row per loaded integration that has devices Wi-Fi could read, most devices first."""
+def integration_choices(
+    entries: list[dict], registry: list[dict], ticked: set[str], names: dict[str, str] | None = None
+) -> list[dict]:
+    """One row per loaded integration that has devices Wi-Fi could read, most devices first. Titled
+    with the integration's own name (names, from its manifest) where known."""
+    names = names or {}
     entry_domains = {e: d for e, d in domains_by_entry(entries).items() if d not in NEVER_DOMAINS}
     counts: dict[str, int] = {}
     for device in registry if isinstance(registry, list) else []:
@@ -180,7 +190,7 @@ def integration_choices(entries: list[dict], registry: list[dict], ticked: set[s
     return [
         {
             "domain": domain,
-            "title": TITLES.get(domain, domain.replace("_", " ").capitalize()),
+            "title": names.get(domain) or TITLES.get(domain, domain.replace("_", " ").capitalize()),
             "devices": count,
             "extras": domain in EXTRA_DOMAINS,
             "ticked": domain in ticked,
@@ -203,6 +213,23 @@ class WifiSource(HaDeviceSource):
         self._since: dict[str, float] = {}
         # The tick list for Settings, refreshed on every read.
         self.choices: list[dict] = []
+        # Integration names from their manifests, by domain: fetched for domains not seen before.
+        self.names: dict[str, str] = {}
+        self._named: set[str] = set()
+
+    def read(self, ws: Any) -> tuple[list[dict], list[dict], list[dict]]:
+        entries, registry, entities = super().read(ws)
+        domains = {e["domain"] for e in entries if isinstance(e, dict) and isinstance(e.get("domain"), str)}
+        new = sorted(domains - self._named)
+        if new:
+            self._named |= set(new)
+            try:
+                for manifest in self._call(ws, {"type": "manifest/list", "integrations": new}) or []:
+                    if isinstance(manifest, dict) and manifest.get("domain") and manifest.get("name"):
+                        self.names[manifest["domain"]] = str(manifest["name"])
+            except (RuntimeError, TimeoutError):
+                pass  # titles fall back to the built-in list
+        return entries, registry, entities
 
     def select(
         self, entries: list[dict], registry: list[dict], entities: list[dict] | None = None
@@ -227,14 +254,12 @@ class WifiSource(HaDeviceSource):
         # Assistant. They count as read, so a tracked one leaves the list instead of freezing.
         hidden = {d.get("id") for d in picked if d["_presence"] and not d.get("name_by_user") and random_mac(d)}
         picked = [d for d in picked if d.get("id") not in hidden]
-        self.choices = integration_choices(entries, registry, ticked)
+        self.choices = integration_choices(entries, registry, ticked, self.names)
         self.tracker.wifi_choices = self.choices
-        # Bluetooth devices were read as Wi-Fi before they were told apart: a tracked one leaves the
-        # list rather than freezing.
+        # Bluetooth devices and accounts were read as Wi-Fi before they were told apart: a tracked one
+        # leaves the list rather than freezing.
         bluetooth = {
-            d.get("id")
-            for d in (registry if isinstance(registry, list) else [])
-            if isinstance(d, dict) and bluetooth_only(d)
+            d.get("id") for d in (registry if isinstance(registry, list) else []) if isinstance(d, dict) and _skipped(d)
         }
         read = (
             {d.get("id") for d in picked}
