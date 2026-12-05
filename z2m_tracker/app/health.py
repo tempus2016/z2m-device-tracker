@@ -295,6 +295,13 @@ CHECKS = [
         False,
     ),
     (
+        "reconnects",
+        "Reconnecting a lot",
+        "A Wi-Fi device rejoined the router 5 or more times in 24 hours without restarting: weak signal, "
+        "a mesh extender or roaming between access points. Needs a router integration that reports connection time.",
+        False,
+    ),
+    (
         "zwave_dropped",
         "Dropping commands",
         "A Z-Wave node dropped 5% or more of the commands sent to it since Z-Wave JS started. Needs at least 20 commands.",
@@ -328,6 +335,7 @@ KIND_LABELS = {
     "weak_signal": "Weak signal",
     "signal_drop": "Signal dropping",
     "reboots": "Rebooting a lot",
+    "reconnects": "Reconnecting a lot",
     "zwave_dropped": "Dropping commands",
     "lqi_stuck": "Link quality stuck",
     "battery_low": "Low battery",
@@ -828,6 +836,20 @@ WIFI_WEAK_DBM = -75
 WIFI_DROP_DB = 10
 # Restarts in 24 hours that make a "Rebooting a lot" warning.
 REBOOTS_WARN = 3
+# Rejoins of the router in 24 hours that make a "Reconnecting a lot" warning.
+RECONNECTS_WARN = 5
+
+
+def _in_last_day(times: Any, now: float) -> int:
+    count = 0
+    for at in times if isinstance(times, list) else []:
+        try:
+            when = datetime.fromisoformat(at).timestamp()
+        except (TypeError, ValueError):
+            continue
+        if 0 <= now - when <= 86400:
+            count += 1
+    return count
 
 
 def wifi_issues(record: dict, summary: dict, now: float, add: Callable[..., None]) -> None:
@@ -872,6 +894,18 @@ def wifi_issues(record: dict, summary: dict, now: float, add: Callable[..., None
             f"Restarted {recent} times in the last 24 hours. Usually power supply or a weak Wi-Fi signal.",
             "reboots",
             n=recent,
+        )
+    # A device only the router sees comes and goes (a phone leaving the house): only a device another
+    # integration owns counts its rejoins.
+    rejoins = 0 if record.get("presence") else _in_last_day(record.get("reconnects"), now)
+    if rejoins >= RECONNECTS_WARN:
+        add(
+            "reconnects",
+            WARNING,
+            "Reconnecting a lot",
+            f"Rejoined Wi-Fi {rejoins} times in the last 24 hours. Usually a weak signal, an extender or roaming.",
+            "reconnects",
+            n=rejoins,
         )
 
 

@@ -52,6 +52,7 @@ DEVICE_CHECKS = [
     "slow_router",
     "maintenance_due",
     "reboots",
+    "reconnects",
     "zwave_dropped",
     "warranty_ending",
     "slow_commands",

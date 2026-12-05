@@ -211,3 +211,23 @@ def test_device_with_every_entity_disabled_is_not_read():
     ]
     picked = hd.pick_devices(registry, {"e_sh": "shelly"}, {"shelly"}, lambda d: False, entities)
     assert [d["id"] for d in picked] == ["a", "c"]
+
+
+def test_router_link_reads_band_rate_and_connection_start():
+    state = {
+        "last_updated": "2026-12-05T12:00:00+00:00",
+        "attributes": {
+            "source_type": "router",
+            "connection": "host",
+            "band": "2G",
+            "online_time": 600.0,
+            "tx_rate": 72000,
+            "rx_rate": "144400",
+        },
+    }
+    link = hd.router_link(state)
+    assert link["band"] == "2.4 GHz" and link["link_rate"] == 144.4
+    assert link["since"] == datetime.fromisoformat("2026-12-05T11:50:00+00:00").timestamp()
+    assert hd.router_link({"attributes": {"source_type": "router", "connection": "wired"}}) == {"band": "wired"}
+    assert hd.router_link({"attributes": {"source_type": "gps", "band": "5G"}}) is None
+    assert hd.router_link({"attributes": {}}) is None

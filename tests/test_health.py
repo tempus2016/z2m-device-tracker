@@ -508,3 +508,11 @@ def test_away_router_only_device_is_not_an_offline_issue():
     away = record(availability="offline", availability_since=iso(3 * 3600))
     assert kinds(away) == ["offline"]
     assert kinds({**away, "presence": True}) == []
+
+
+def test_reconnecting_a_lot_only_for_owned_wifi_devices():
+    times = [iso(h * 3600) for h in range(1, 6)]
+    rec = record(instance="wifi", reconnects=times)
+    assert "reconnects" in kinds(rec)
+    assert "reconnects" not in kinds({**rec, "reconnects": times[:4]})
+    assert "reconnects" not in kinds({**rec, "presence": True})

@@ -200,6 +200,7 @@ class WifiSource(HaDeviceSource):
         super().__init__(tracker, connect, stop_event, WIFI_INSTANCE, poll_seconds)
         self._last: dict[str, float] = {}
         self._boot: dict[str, float] = {}
+        self._since: dict[str, float] = {}
         # The tick list for Settings, refreshed on every read.
         self.choices: list[dict] = []
 
@@ -267,6 +268,15 @@ class WifiSource(HaDeviceSource):
             key, name = entry["ieee_address"], entry["friendly_name"]
             reading = readings.get(device.get("id")) or {}
             extras = device.get("_domain") in EXTRA_DOMAINS
+            # The router's view: the device's own tracker, or the router copy merged into it.
+            link = reading.get("link") or next(
+                (
+                    readings.get(a.get("id"), {}).get("link")
+                    for a in device.get("_also", [])
+                    if readings.get(a.get("id"), {}).get("link")
+                ),
+                None,
+            )
             if device.get("_loaded") is False:
                 self.tracker.apply_availability(WIFI_INSTANCE, name, "offline")
                 continue
@@ -288,6 +298,10 @@ class WifiSource(HaDeviceSource):
                     payload["battery"] = reading["battery"]
                 if isinstance(reading.get("update"), bool):
                     payload["update_available"] = reading["update"]
+                if link and link.get("band"):
+                    payload["band"] = link["band"]
+                if link and link.get("link_rate"):
+                    payload["link_rate"] = link["link_rate"]
                 if extras:
                     if reading.get("rssi") is not None:
                         payload["rssi"] = reading["rssi"]
@@ -297,6 +311,14 @@ class WifiSource(HaDeviceSource):
                     if reading.get("boot"):
                         payload["booted"] = _iso(reading["boot"])
                 self.tracker.apply_state(WIFI_INSTANCE, name, payload, rhythm=not first)
+            since = (link or {}).get("since")
+            if since:
+                before = self._since.get(key)
+                self._since[key] = since
+                # The connection time restarting, without the device itself restarting, is a rejoin.
+                restarted = reading.get("boot") and abs(reading["boot"] - since) <= REBOOT_MIN_SECONDS
+                if before and since - before > REBOOT_MIN_SECONDS and not restarted:
+                    self.tracker.record_reconnect(key, _iso(since))
             boot = reading.get("boot")
             if extras and boot:
                 before = self._boot.get(key)

@@ -55,7 +55,8 @@ def make_source(make_tracker):
 
 def poll(source, ha, states=None):
     picked, paused = source.select(ha["entries"], ha["registry"], ha["entities"])
-    readings = hd.readings(picked, ha["entities"], states if states is not None else ha["states"])
+    every = picked + [a for d in picked for a in d.get("_also", [])]
+    readings = hd.readings(every, ha["entities"], states if states is not None else ha["states"])
     source.apply(picked, readings, paused)
     return picked
 
@@ -418,3 +419,42 @@ def test_bluetooth_device_listing_its_address_as_mac_is_not_wifi(make_source, ha
     picked, paused = source.select(ha["entries"], ha["registry"], ha["entities"])
     assert "sb" not in {d["id"] for d in picked} and "0xff57cdc73e000001" not in paused
     assert "switchbot" not in {c["domain"] for c in source.choices}
+
+
+def test_router_copy_gives_band_and_counts_rejoins(make_source, ha):
+    ha["entries"].append({"entry_id": "e_rt", "domain": "tplink_router", "title": "Router", "state": "loaded"})
+    ha["registry"].append(
+        {
+            "id": "r2",
+            "name": "Sim Porch Light",
+            "config_entries": ["e_rt"],
+            "connections": [["mac", "02:00:00:00:00:32"]],
+        }
+    )
+    ha["entities"].append({"entity_id": "device_tracker.sim_porch", "device_id": "r2", "disabled_by": None})
+    tracker_state = {
+        "entity_id": "device_tracker.sim_porch",
+        "state": "home",
+        "last_reported": "2026-12-03T10:00:00+00:00",
+        "last_updated": "2026-12-03T10:00:00+00:00",
+        "attributes": {"source_type": "router", "connection": "host", "band": "5G", "online_time": 3600},
+    }
+    ha["states"].append(tracker_state)
+    source, rec, tracker = make_source(("shelly", "tplink_router"))
+    poll(source, ha)
+    key = "0xff57020000000032"
+    _bump(ha, "sensor.sim_porch_light_rssi", "2026-12-03T10:05:00+00:00")
+    poll(source, ha)
+    assert tracker.data["devices"][key]["band"] == "5 GHz"
+    # Same connection, router polled again: no rejoin.
+    tracker_state.update(
+        last_updated="2026-12-03T10:10:00+00:00", attributes={**tracker_state["attributes"], "online_time": 4200}
+    )
+    poll(source, ha)
+    assert not tracker.data["devices"][key].get("reconnects")
+    # Connection time restarted: a rejoin.
+    tracker_state.update(
+        last_updated="2026-12-03T10:20:00+00:00", attributes={**tracker_state["attributes"], "online_time": 30}
+    )
+    poll(source, ha)
+    assert tracker.data["devices"][key]["reconnects"] == ["2026-12-03T10:19:30+00:00"]

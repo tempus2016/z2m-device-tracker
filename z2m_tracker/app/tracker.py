@@ -530,6 +530,20 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             self._add_event(_now(), record["instance"], ieee, record.get("friendly_name"), "rebooted", "")
             self._changed(structural=True)
 
+    def record_reconnect(self, ieee: str, at: str) -> None:
+        """A Wi-Fi device rejoined its router at `at` (ISO): kept in record["reconnects"], no event
+        (a phone rejoins every time it comes home)."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is None:
+                return
+            seen = record.get("reconnects") if isinstance(record.get("reconnects"), list) else []
+            if at in seen:
+                return
+            seen.append(at)
+            record["reconnects"] = sorted(r for r in seen if isinstance(r, str))[-MAX_REBOOTS:]
+            self._changed(structural=False)
+
     def _record_for(self, base_topic: str, name: str) -> dict | None:
         ieee = self.names.get(base_topic, {}).get(name)
         return self.data["devices"].get(ieee) if ieee else None
@@ -1482,10 +1496,13 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             if _finite(rssi):
                 record["rssi"] = rssi
                 self.metrics.add_rssi(ieee, rssi)
-            for key in ("ip", "update_available", "integration", "mac", "booted", "presence"):
+            for key in ("ip", "update_available", "integration", "mac", "booted", "presence", "band"):
                 if key in parsed and record.get(key) != parsed[key]:
                     record[key] = parsed[key] if isinstance(parsed[key], (str, bool)) else None
                     structural = True
+            rate = parsed.get("link_rate")
+            if _finite(rate) and record.get("link_rate") != rate:
+                record["link_rate"] = rate
 
         # Impossible readings: the believable range of each checked reading, and when it wasn't believable.
         checked = [(key, parsed[key]) for key in ODD_KEYS if _finite(parsed.get(key))]
@@ -2862,6 +2879,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         if item["protocol"] == "wifi":
             item["rssi_summary"] = self.metrics.rssi_summary(ieee, now)
             item["reboots_24h"], item["reboots_week"] = _recent_count(record.get("reboots"), now)
+            item["reconnects_24h"], item["reconnects_week"] = _recent_count(record.get("reconnects"), now)
         if self.community is not None:
             item["community_key"] = self.community.key_for(record)
         return item

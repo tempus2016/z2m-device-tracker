@@ -37,7 +37,11 @@ STATES_TEMPLATE = (
     " 'last_reported': s.last_reported.isoformat() if s.last_reported else '',"
     " 'last_updated': s.last_updated.isoformat() if s.last_updated else '',"
     " 'attributes': {'device_class': s.attributes.device_class | default('', true),"
-    " 'unit_of_measurement': s.attributes.unit_of_measurement | default('', true)}}] %}"
+    " 'unit_of_measurement': s.attributes.unit_of_measurement | default('', true),"
+    " 'source_type': s.attributes.source_type | default('', true), 'band': s.attributes.band | default('', true),"
+    " 'connection': s.attributes.connection | default('', true),"
+    " 'online_time': s.attributes.online_time | default('', true),"
+    " 'tx_rate': s.attributes.tx_rate | default('', true), 'rx_rate': s.attributes.rx_rate | default('', true)}}] %}"
     "{% endif %}{% endfor %}{{ ns.out | tojson }}"
 )
 DEAD_STATES = ("unavailable", "unknown", None)
@@ -185,6 +189,33 @@ def _is_uptime(entity: dict, attrs: dict) -> bool:
     return str(entity.get("entity_id") or "").endswith("_uptime") or "uptime" in names
 
 
+BANDS = {"2G": "2.4 GHz", "2.4G": "2.4 GHz", "5G": "5 GHz", "6G": "6 GHz"}
+
+
+def router_link(state: dict) -> dict | None:
+    """What a router's device_tracker says about a connected client (tplink_router and alike):
+    the band, or "wired", the link rate in Mbit/s (the router gives kbit/s) and when this connection started (a timestamp,
+    from the connection time the router counts). None when the tracker carries none of it."""
+    attrs = state.get("attributes") or {}
+    if attrs.get("source_type") not in (None, "", "router"):
+        return None
+    out: dict[str, Any] = {}
+    connection = str(attrs.get("connection") or "").lower()
+    band = BANDS.get(str(attrs.get("band") or "").upper())
+    if connection == "wired":
+        out["band"] = "wired"
+    elif band:
+        out["band"] = band
+    rates = [r for r in (_float(attrs.get("tx_rate")), _float(attrs.get("rx_rate"))) if r]
+    if rates:
+        out["link_rate"] = round(max(rates) / 1000, 1)
+    online = _float(attrs.get("online_time"))
+    at = _ts(state.get("last_updated")) or _ts(state.get("last_reported"))
+    if online is not None and online >= 0 and at:
+        out["since"] = at - online
+    return out or None
+
+
 def readings(devices: list[dict], entities: list[dict], states: list[dict]) -> dict[str, dict]:
     """Per HA device id: last report, availability (None without entities that have a state), battery,
     Wi-Fi signal in dBm, boot time and whether a firmware update is waiting.
@@ -206,6 +237,7 @@ def readings(devices: list[dict], entities: list[dict], states: list[dict]) -> d
             "rssi": None,
             "boot": None,
             "update": None,
+            "link": None,
         }
         live = dead = 0
         seen = []
@@ -215,6 +247,10 @@ def readings(devices: list[dict], entities: list[dict], states: list[dict]) -> d
             if not state:
                 continue
             value = state.get("state")
+            if str(entity.get("entity_id") or "").startswith("device_tracker.") and value == "home":
+                link = router_link(state)
+                if link:
+                    reading["link"] = link
             if presence:
                 if str(entity.get("entity_id") or "").startswith("device_tracker."):
                     if value == "home":
@@ -507,8 +543,10 @@ class HaDeviceSource:
         """One read and feed. The number of devices read."""
         entries, registry, entities = self.read(ws)
         devices, paused = self.select(entries, registry, entities)
-        states = self.states(ws, devices, entities)
-        self.apply(devices, readings(devices, entities, states), paused)
+        # A merged device's other copies (its router entry) are read for what they add.
+        every = devices + [a for d in devices for a in d.get("_also", [])]
+        states = self.states(ws, every, entities)
+        self.apply(devices, readings(every, entities, states), paused)
         return len(devices)
 
     def _session(self, ws: Any) -> None:

@@ -526,6 +526,7 @@
         "slow_router": "Router getting slower",
         "maintenance_due": "Maintenance overdue",
         "reboots": "Rebooting a lot",
+        "reconnects": "Reconnecting a lot",
         "zwave_dropped": "Dropping commands",
         "warranty_ending": "Warranty ending",
         "slow_commands": "Slow to respond",
