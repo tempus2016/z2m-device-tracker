@@ -1530,13 +1530,13 @@
   const isZwave = (d) => d?.protocol === "zwave";
   // Networks whose signal is in dBm, and whose devices have no Zigbee address, type or interview.
   const dbmNet = (d) => isWifi(d) || isZwave(d);
-  const WIFI_EXTRAS = ["esphome", "shelly"];
+  const WIFI_EXTRAS = ["esphome", "shelly", "wled"];
   // The protocol chip and filter only show once more than one protocol is in use.
   const multiProto = () => (state.data?.protocols || []).length > 1;
   const protoLabel = (p) => t(`devices.protocol.${p}`);
   const protoChip = (d) => (multiProto() && d.protocol ? ` <span class="pill proto">${esc(protoLabel(d.protocol))}</span>` : "");
   const sigCell = (d) => (dbmNet(d) ? (rssiOf(d) == null ? null : dbmBars(rssiOf(d), dbmCut(d))) : lqiOf(d) == null ? null : sigBars(lqiOf(d)));
-  const noSignalHint = (d) => (d.integration === "esphome" ? th("wifi.turn_on_esphome", { sensor: "<code>wifi_signal</code>" }) : d.integration === "shelly" ? th("wifi.turn_on_shelly") : th("wifi.no_signal"));
+  const noSignalHint = (d) => (d.integration === "esphome" ? th("wifi.turn_on_esphome", { sensor: "<code>wifi_signal</code>" }) : d.integration === "shelly" ? th("wifi.turn_on_shelly") : d.integration === "wled" ? th("wifi.turn_on_wled") : th("wifi.no_signal"));
   const batColor = (v, low = 15) => (v === null || v === undefined ? "var(--text-2)" : v <= low ? "var(--error)" : v <= low + 20 ? "var(--warning)" : "var(--success)");
   const batLow = (d) => d.limits?.battery_percent ?? state.data?.options?.battery_alert_percent ?? 15;
   const kindIcon = (d) => {
@@ -5650,7 +5650,7 @@
       d.band ? [th("page.connection.band"), esc(d.band === "wired" ? t("page.connection.wired") : d.band)] : null,
       d.link_rate ? [th("page.connection.link_rate"), `<span class="tnum">${esc(Math.round(d.link_rate))} Mbit/s</span>`] : null,
       d.band && d.band !== "wired" && !d.presence ? [th("page.connection.reconnects_week"), esc(d.reconnects_week ?? 0)] : null,
-      extras ? [th("page.connection.last_reboot"), last ? esc(relTime(last)) : `<span class="muted">${th(d.integration === "esphome" ? "page.connection.uptime_esphome" : "page.connection.uptime_shelly")}</span>`] : null,
+      extras ? [th("page.connection.last_reboot"), last ? esc(relTime(last)) : `<span class="muted">${th(d.integration === "esphome" ? "page.connection.uptime_esphome" : d.integration === "wled" ? "page.connection.uptime_wled" : "page.connection.uptime_shelly")}</span>`] : null,
       extras ? [th("page.connection.reboots_week"), esc(d.reboots_week ?? 0)] : null,
       d.software_build_id || d.update_available ? [th("page.connection.firmware"), `${esc(d.software_build_id || "")}${d.update_available ? `${d.software_build_id ? " · " : ""}<span style="color:var(--info)">${th("page.connection.update")}</span>` : ""}`] : null,
     ].filter(Boolean);

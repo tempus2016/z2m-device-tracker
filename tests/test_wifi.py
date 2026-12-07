@@ -102,27 +102,98 @@ def test_never_domains_are_skipped_even_if_ticked(make_source, ha):
     assert "Sim Mqtt Thing" not in _names(rec)
 
 
-def test_extras_only_for_esphome_and_shelly(make_source, ha):
+def _add_sensor(ha, entity_id, device_id, state, device_class, unit=None):
+    attrs = {"device_class": device_class}
+    if unit:
+        attrs["unit_of_measurement"] = unit
     ha["states"].append(
         {
-            "entity_id": "sensor.sim_desk_lamp_signal",
-            "state": "-60",
+            "entity_id": entity_id,
+            "state": state,
             "last_reported": "2026-12-03T10:00:00+00:00",
-            "attributes": {"device_class": "signal_strength", "unit_of_measurement": "dBm"},
+            "last_updated": "2026-12-03T10:00:00+00:00",
+            "attributes": attrs,
         }
     )
-    ha["entities"].append({"entity_id": "sensor.sim_desk_lamp_signal", "device_id": "d3", "disabled_by": None})
-    source, rec, tracker = make_source(("wled", "esphome"))
+    ha["entities"].append({"entity_id": entity_id, "device_id": device_id, "disabled_by": None})
+
+
+def _wled(ha):
+    return next(d for d in ha["registry"] if d["id"] == "d3")
+
+
+def test_extras_only_for_extra_detail_integrations(make_source, ha):
+    ha["entries"].append({"entry_id": "e_sim", "domain": "simplug", "title": "Sim Plugs", "state": "loaded"})
+    ha["registry"].append(
+        {
+            "id": "dp",
+            "name": "Sim Wall Plug",
+            "config_entries": ["e_sim"],
+            "connections": [["mac", "02:00:00:00:00:51"]],
+            "configuration_url": "http://192.0.2.51",
+            "disabled_by": None,
+        }
+    )
+    _add_sensor(ha, "sensor.sim_wall_plug_signal", "dp", "-60", "signal_strength", "dBm")
+    _add_sensor(ha, "sensor.sim_wall_plug_uptime", "dp", "2026-12-01T08:00:00+00:00", "timestamp")
+    source, rec, tracker = make_source(("simplug", "esphome"))
     poll(source, ha)
     payloads = {c[1][1]: c[1][2] for c in rec.of("apply_state")}
-    assert "rssi" not in payloads["Sim Desk Lamp"] and "ip" not in payloads["Sim Desk Lamp"]
+    plug = payloads["Sim Wall Plug"]
+    assert "rssi" not in plug and "ip" not in plug and "booted" not in plug
     assert payloads["Sim Garage Relay"]["rssi"] == -67.0
     assert payloads["Sim Garage Relay"]["ip"] == "192.0.2.31"
     relay = tracker.data["devices"]["0xff57020000000031"]
     assert relay["integration"] == "esphome" and relay["mac"] == "02:00:00:00:00:31"
     assert relay["booted"] == "2026-12-01T08:00:00+00:00"
-    assert "booted" not in payloads["Sim Desk Lamp"]
     assert relay["rssi"] == -67.0 and relay["ip"] == "192.0.2.31" and relay["update_available"] is True
+    _state(ha, "sensor.sim_wall_plug_uptime", "2026-12-03T10:20:00+00:00")
+    _bump(ha, "sensor.sim_wall_plug_uptime", "2026-12-03T10:20:05+00:00")
+    poll(source, ha)
+    assert not rec.of("record_reboot")
+
+
+def test_wled_gets_signal_and_ip(make_source, ha):
+    _wled(ha)["configuration_url"] = "http://192.0.2.40"
+    _add_sensor(ha, "sensor.sim_desk_lamp_wi_fi_rssi", "d3", "-58", "signal_strength", "dBm")
+    # WLED's percentage "Wi-Fi Signal" sensor is not a dBm reading and is never used.
+    _add_sensor(ha, "sensor.sim_desk_lamp_wi_fi_signal", "d3", "84", None, "%")
+    source, rec, tracker = make_source(("wled",))
+    poll(source, ha)
+    payload = {c[1][1]: c[1][2] for c in rec.of("apply_state")}["Sim Desk Lamp"]
+    assert payload["integration"] == "wled"
+    assert payload["rssi"] == -58.0 and payload["ip"] == "192.0.2.40"
+    record = next(d for d in tracker.data["devices"].values() if d.get("friendly_name") == "Sim Desk Lamp")
+    assert record["rssi"] == -58.0 and record["ip"] == "192.0.2.40"
+
+
+def test_wled_uptime_sets_booted_and_counts_real_restarts_only(make_source, ha):
+    uptime = "sensor.sim_desk_lamp_uptime"
+    _add_sensor(ha, uptime, "d3", "2026-12-01T08:00:00+00:00", "timestamp")
+    source, rec, tracker = make_source(("wled",))
+    poll(source, ha)
+    payload = {c[1][1]: c[1][2] for c in rec.of("apply_state")}["Sim Desk Lamp"]
+    assert payload["booted"] == "2026-12-01T08:00:00+00:00"
+    assert not rec.of("record_reboot")
+    # WLED works the boot time out again each poll, so it drifts by seconds: not a restart.
+    _state(ha, uptime, "2026-12-01T08:00:30+00:00")
+    _bump(ha, uptime, "2026-12-03T10:10:00+00:00")
+    poll(source, ha)
+    assert not rec.of("record_reboot")
+    _state(ha, uptime, "2026-12-03T10:20:00+00:00")
+    _bump(ha, uptime, "2026-12-03T10:20:05+00:00")
+    poll(source, ha)
+    reboots = rec.of("record_reboot")
+    assert len(reboots) == 1 and reboots[0][1][1] == "2026-12-03T10:20:00+00:00"
+    record = tracker.data["devices"][reboots[0][1][0]]
+    assert record["friendly_name"] == "Sim Desk Lamp" and record["reboots"] == ["2026-12-03T10:20:00+00:00"]
+
+
+def test_wled_row_is_extra_detail_but_not_ticked_by_default(ha):
+    choices = wifi.integration_choices(ha["entries"], ha["registry"], set(wifi.DEFAULT_INTEGRATIONS))
+    wled = next(c for c in choices if c["domain"] == "wled")
+    assert wled["extras"] is True and wled["ticked"] is False
+    assert "wled" not in wifi.DEFAULT_INTEGRATIONS
 
 
 def test_failed_read_marks_network_offline_only(make_source, ha):
@@ -206,7 +277,7 @@ def test_integration_choices_counts_and_order(ha):
     assert choices == [
         {"domain": "esphome", "title": "ESPHome", "devices": 2, "network": True, "extras": True, "ticked": False},
         {"domain": "shelly", "title": "Shelly", "devices": 2, "network": True, "extras": True, "ticked": True},
-        {"domain": "wled", "title": "WLED", "devices": 2, "network": True, "extras": False, "ticked": False},
+        {"domain": "wled", "title": "WLED", "devices": 2, "network": True, "extras": True, "ticked": False},
     ]
 
 

@@ -3,8 +3,8 @@ network named "wifi".
 
 Read-only, through Home Assistant's registries and states (see ha_devices.py). A device's last report
 is the newest `last_reported` of its entities, it is offline when every entity is unavailable, and
-its battery comes from a battery sensor. For ESPHome and Shelly devices Shepherd also reads the Wi-Fi
-signal (dBm), restarts (an uptime or last-restart timestamp moving on) and the device's IP address.
+its battery comes from a battery sensor. For ESPHome, Shelly and WLED devices Shepherd also reads the
+Wi-Fi signal (dBm), restarts (an uptime or last-restart timestamp moving on) and the device's IP address.
 
 Device keys start 0xff57 ("W"), then the MAC address, so they never clash with a Zigbee address.
 """
@@ -32,8 +32,9 @@ from ha_devices import (
 WIFI_INSTANCE = "wifi"
 KEY_PREFIX = "0xff57"
 DEFAULT_INTEGRATIONS = ("esphome", "shelly")
-# Integrations whose devices carry signal, restart and address detail.
-EXTRA_DOMAINS = frozenset({"esphome", "shelly"})
+# Integrations whose devices carry signal, restart and address detail. WLED's Wi-Fi RSSI and Uptime
+# entities are off by default in Home Assistant; the user turns them on.
+EXTRA_DOMAINS = frozenset({"esphome", "shelly", "wled"})
 # Never read as Wi-Fi devices: other sources, Bluetooth, and Home Assistant's own services.
 NEVER_DOMAINS = frozenset(
     {

@@ -3049,7 +3049,7 @@
     "other": "{n} devices · online, firmware, history"
   },
   "sources.extra_detail": "Extra detail",
-  "sources.wifi_note": "Zigbee2MQTT, ZHA, Matter and Bluetooth devices aren't listed here; their own sources cover them. ESPHome and Shelly give Wi-Fi signal and reboots when those sensors are on in Home Assistant. A change counts from the next minute.",
+  "sources.wifi_note": "Zigbee2MQTT, ZHA, Matter and Bluetooth devices aren't listed here; their own sources cover them. ESPHome, Shelly and WLED give Wi-Fi signal and reboots when those sensors are on in Home Assistant. A change counts from the next minute.",
   "sources.wifi_other": "Other integrations",
   "sources.wifi_other_note": "No MAC or local address on their devices: cars, accounts and cloud services, but also cloud Wi-Fi devices such as Tuya plugs or Echo speakers. Tick one if its devices are on your network.",
   "sources.wifi_waiting": "Waiting for the first read of Home Assistant's integrations.",
@@ -3073,6 +3073,7 @@
   "wifi.no_signal": "No signal data",
   "wifi.turn_on_esphome": "Turn on {sensor}",
   "wifi.turn_on_shelly": "Enable the RSSI entity in Home Assistant",
+  "wifi.turn_on_wled": "Enable the Wi-Fi RSSI entity in Home Assistant",
   "wifi.offline": "Offline",
   "sub.signal": "Signal",
   "sub.empty_wifi": "No Wi-Fi devices yet",
@@ -3093,6 +3094,7 @@
   "page.connection.up": "up {n} dB this week",
   "page.connection.uptime_esphome": "Add the uptime sensor in ESPHome to see restarts",
   "page.connection.uptime_shelly": "Enable the last restart entity in Home Assistant to see restarts",
+  "page.connection.uptime_wled": "Enable the Uptime entity in Home Assistant to see restarts",
   "mesh.part_signal": "Average Wi-Fi signal",
   "mesh.rebooting": {
     "one": "{n} rebooting",
