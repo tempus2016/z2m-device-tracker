@@ -167,9 +167,11 @@ def test_wled_gets_signal_and_ip(make_source, ha):
     assert record["rssi"] == -58.0 and record["ip"] == "192.0.2.40"
 
 
-def test_wled_uptime_sets_booted_and_counts_real_restarts_only(make_source, ha):
+# Home Assistant up to 2026.11 gives the Uptime entity the timestamp class; 2026.12 on gives it "uptime".
+@pytest.mark.parametrize("device_class", ["timestamp", "uptime"])
+def test_wled_uptime_sets_booted_and_counts_real_restarts_only(make_source, ha, device_class):
     uptime = "sensor.sim_desk_lamp_uptime"
-    _add_sensor(ha, uptime, "d3", "2026-12-01T08:00:00+00:00", "timestamp")
+    _add_sensor(ha, uptime, "d3", "2026-12-01T08:00:00+00:00", device_class)
     source, rec, tracker = make_source(("wled",))
     poll(source, ha)
     payload = {c[1][1]: c[1][2] for c in rec.of("apply_state")}["Sim Desk Lamp"]
@@ -187,6 +189,22 @@ def test_wled_uptime_sets_booted_and_counts_real_restarts_only(make_source, ha):
     assert len(reboots) == 1 and reboots[0][1][1] == "2026-12-03T10:20:00+00:00"
     record = tracker.data["devices"][reboots[0][1][0]]
     assert record["friendly_name"] == "Sim Desk Lamp" and record["reboots"] == ["2026-12-03T10:20:00+00:00"]
+
+
+def test_uptime_class_is_a_boot_time_whatever_the_entity_is_called(make_source, ha):
+    _add_sensor(ha, "sensor.sim_desk_lamp_started", "d3", "2026-12-01T08:00:00+00:00", "uptime")
+    source, rec, _ = make_source(("wled",))
+    poll(source, ha)
+    payload = {c[1][1]: c[1][2] for c in rec.of("apply_state")}["Sim Desk Lamp"]
+    assert payload["booted"] == "2026-12-01T08:00:00+00:00"
+
+
+def test_timestamp_not_named_for_a_restart_is_not_a_boot_time(make_source, ha):
+    _add_sensor(ha, "sensor.sim_desk_lamp_started", "d3", "2026-12-01T08:00:00+00:00", "timestamp")
+    source, rec, _ = make_source(("wled",))
+    poll(source, ha)
+    payload = {c[1][1]: c[1][2] for c in rec.of("apply_state")}["Sim Desk Lamp"]
+    assert "booted" not in payload
 
 
 def test_wled_row_is_extra_detail_but_not_ticked_by_default(ha):

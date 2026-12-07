@@ -172,6 +172,10 @@ def pick_devices(
 
 
 def _is_boot(entity: dict, attrs: dict) -> bool:
+    # Home Assistant 2026.12 gave boot times their own class, "uptime": the time the device last
+    # restarted, whatever the entity is called. Older cores use a timestamp sensor named for it.
+    if attrs.get("device_class") == "uptime":
+        return True
     if attrs.get("device_class") != "timestamp":
         return False
     entity_id = str(entity.get("entity_id") or "")
