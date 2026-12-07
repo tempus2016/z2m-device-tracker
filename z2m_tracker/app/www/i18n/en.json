@@ -2037,6 +2037,7 @@
   "dhealth.limits": "Limits for this device",
   "dhealth.limit_battery": "Low battery at",
   "dhealth.limit_frozen": "Reading unchanged for",
+  "dhealth.limit_weak": "Weak signal below",
   "dhealth.limit_settings": "Settings: {value}",
   "dhealth.use_settings": "Use Settings values",
   "issue.label.slow_router": "Router getting slower",
