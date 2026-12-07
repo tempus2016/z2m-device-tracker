@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated": "2026-11-30T19:41:14Z",
+ "updated": "2026-12-07T20:09:44Z",
  "source": "https://github.com/tempus2016/z2m-device-tracker/issues?q=label%3Arating",
  "licence": "CC0-1.0",
  "min_reports": 5,
@@ -166,30 +166,32 @@
   "aqara|sjcgq11lm": {
    "vendor": "Aqara",
    "model": "SJCGQ11LM",
-   "reports": 1,
+   "reports": 2,
    "counts": {
-    "recommend": 1,
+    "recommend": 2,
     "ok": 0,
     "avoid": 0
    },
    "verdict": null,
    "tags": {
-    "pairs_easily": 1,
-    "long_battery": 1
+    "pairs_easily": 2,
+    "long_battery": 2,
+    "stable": 1
    },
    "stats": {
-    "samples": 1,
+    "samples": 2,
     "uptime": 100.0,
     "dropouts_per_month": 0.0,
-    "lqi": 102.0,
+    "lqi": 178.0,
     "battery_months": null
    },
    "best_firmware": null,
    "adapters": [
+    "EZSP v8",
     "ZStack3x0"
    ],
    "comments": [],
-   "latest": "2026-11-26"
+   "latest": "2026-12-02"
   },
   "aqara|speuc01": {
    "vendor": "Aqara",
@@ -320,6 +322,46 @@
    "comments": [],
    "latest": "2026-11-23"
   },
+  "girier|jrzpm03": {
+   "vendor": "Girier",
+   "model": "JR-ZPM03",
+   "reports": 2,
+   "counts": {
+    "recommend": 1,
+    "ok": 1,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 2,
+    "good_router": 2,
+    "stable": 1,
+    "fast_response": 1,
+    "drops_off": 1
+   },
+   "stats": {
+    "samples": 2,
+    "uptime": 100.0,
+    "dropouts_per_month": 0.1,
+    "lqi": 233.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ConBee2/RaspBee2",
+    "EZSP v8"
+   ],
+   "comments": [
+    {
+     "verdict": "ok",
+     "text": "They work, but don't use for critical devices. Sometimes they just click off/on for no reason (my NAS did not appreciate that) and they sometimes drop off the network. Removing them from power and reconnecting them solves that, so no biggy if they're used for lighting.\nReadings seem accurate and pop up in HA with no effort.",
+     "firmware": "500+TZSKT31BS102",
+     "adapter": "ConBee2/RaspBee2",
+     "date": "2026-12-01"
+    }
+   ],
+   "latest": "2026-12-02"
+  },
   "gledopto|glc008p": {
    "vendor": "Gledopto",
    "model": "GL-C-008P",
@@ -442,6 +484,41 @@
    ],
    "comments": [],
    "latest": "2026-11-26"
+  },
+  "ikeaofsweden|bilresadualbutton": {
+   "vendor": "IKEA of Sweden",
+   "model": "BILRESA dual button",
+   "reports": 1,
+   "counts": {
+    "recommend": 0,
+    "ok": 1,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "fast_response": 1,
+    "hard_to_pair": 1,
+    "needs_ota": 1
+   },
+   "stats": {
+    "samples": 0,
+    "uptime": null,
+    "dropouts_per_month": null,
+    "lqi": null,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [],
+   "comments": [
+    {
+     "verdict": "ok",
+     "text": "It can be troublesome to onboard unless you use a mainstream Thread server such as Google devices. On Android can be an issue if your phone is stuck connected to Google matter as the HA app cannot make itself connectable. I found using my PC and web browser that can access Bluetooth on your PC to be the best way to pair them directly to HA.\nNeeds a firmware update to be truly dependable, and the firmware process is very slow and often needs to be restarted many times before it finally finishes.",
+     "firmware": null,
+     "adapter": null,
+     "date": "2026-12-05"
+    }
+   ],
+   "latest": "2026-12-05"
   },
   "ikea|e160xe170xe190x": {
    "vendor": "IKEA",
@@ -662,6 +739,35 @@
    "comments": [],
    "latest": "2026-11-19"
   },
+  "innr|sp240": {
+   "vendor": "Innr",
+   "model": "SP 240",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "stable": 1,
+    "good_router": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 0.0,
+    "lqi": 217.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ConBee2/RaspBee2"
+   ],
+   "comments": [],
+   "latest": "2026-12-01"
+  },
   "inovelli|vzm31sn": {
    "vendor": "Inovelli",
    "model": "VZM31-SN",
@@ -759,6 +865,77 @@
    "comments": [],
    "latest": "2026-11-25"
   },
+  "moes|bht002bht006": {
+   "vendor": "Moes",
+   "model": "BHT-002/BHT-006",
+   "reports": 1,
+   "counts": {
+    "recommend": 0,
+    "ok": 0,
+    "avoid": 1
+   },
+   "verdict": null,
+   "tags": {
+    "inaccurate": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 0.0,
+    "lqi": 127.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ZStack3x0"
+   ],
+   "comments": [
+    {
+     "verdict": "avoid",
+     "text": "I have 4 of them 2 already have issues with the screen. Some cells stopped working, some lights all the time. The biggest issue that it is very chappy and can break zigbee network because of that",
+     "firmware": "Zigbee module: 1.0.10, MCU module: 0.0.1",
+     "adapter": "ZStack3x0",
+     "date": "2026-12-07"
+    }
+   ],
+   "latest": "2026-12-07"
+  },
+  "moes|ztbeu3": {
+   "vendor": "Moes",
+   "model": "ZT-B-EU3",
+   "reports": 1,
+   "counts": {
+    "recommend": 0,
+    "ok": 1,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "slow_response": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 0.0,
+    "lqi": null,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ConBee2/RaspBee2"
+   ],
+   "comments": [
+    {
+     "verdict": "ok",
+     "text": "Quite often the first button press after a while does nothing. In a short period (I would say up to about 30 minutes) after that, they work, but after that, the first press is likely ignored again.\nI had two, but 1 just started eating batteries within a day, so replaced it with an Aqara 2-rocker which is much better in every way.",
+     "firmware": null,
+     "adapter": "ConBee2/RaspBee2",
+     "date": "2026-12-01"
+    }
+   ],
+   "latest": "2026-12-01"
+  },
   "nous|e8": {
    "vendor": "Nous",
    "model": "E8",
@@ -795,6 +972,42 @@
     }
    ],
    "latest": "2026-11-18"
+  },
+  "osram|ab3257001nj": {
+   "vendor": "OSRAM",
+   "model": "AB3257001NJ",
+   "reports": 1,
+   "counts": {
+    "recommend": 0,
+    "ok": 1,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "poor_router": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 0.0,
+    "lqi": 195.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ConBee2/RaspBee2"
+   ],
+   "comments": [
+    {
+     "verdict": "ok",
+     "text": "Works, but it seems that they can interfere with the network, as not all devices I own will happily connect through them. Especially Aqara devices are unhappy when connecting through these.",
+     "firmware": "V1.05.09",
+     "adapter": "ConBee2/RaspBee2",
+     "date": "2026-12-01"
+    }
+   ],
+   "latest": "2026-12-01"
   },
   "philips|5110131h5": {
    "vendor": "Philips",
@@ -1003,6 +1216,34 @@
    ],
    "latest": "2026-11-29"
   },
+  "sonoff|s31zb": {
+   "vendor": "SONOFF",
+   "model": "S31ZB",
+   "reports": 1,
+   "counts": {
+    "recommend": 0,
+    "ok": 0,
+    "avoid": 1
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "poor_router": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 0.0,
+    "lqi": 210.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "EZSP v8"
+   ],
+   "comments": [],
+   "latest": "2026-12-02"
+  },
   "sonoff|s60zbtpf": {
    "vendor": "SONOFF",
    "model": "S60ZBTPF",
@@ -1060,6 +1301,33 @@
    ],
    "comments": [],
    "latest": "2026-11-26"
+  },
+  "sonoff|snzb02": {
+   "vendor": "SONOFF",
+   "model": "SNZB-02",
+   "reports": 1,
+   "counts": {
+    "recommend": 0,
+    "ok": 1,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "accurate": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 0.0,
+    "lqi": 221.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "EZSP v8"
+   ],
+   "comments": [],
+   "latest": "2026-12-02"
   },
   "sonoff|snzb02b": {
    "vendor": "SONOFF",
@@ -1359,32 +1627,33 @@
   "sonoff|zbminir2": {
    "vendor": "SONOFF",
    "model": "ZBMINIR2",
-   "reports": 1,
+   "reports": 2,
    "counts": {
-    "recommend": 1,
+    "recommend": 2,
     "ok": 0,
     "avoid": 0
    },
    "verdict": null,
    "tags": {
-    "pairs_easily": 1,
-    "stable": 1,
-    "fast_response": 1,
-    "good_router": 1
+    "pairs_easily": 2,
+    "stable": 2,
+    "fast_response": 2,
+    "good_router": 2
    },
    "stats": {
-    "samples": 1,
+    "samples": 2,
     "uptime": 100.0,
-    "dropouts_per_month": 2.0,
-    "lqi": 128.0,
+    "dropouts_per_month": 1.0,
+    "lqi": 168.0,
     "battery_months": null
    },
    "best_firmware": null,
    "adapters": [
+    "EmberZNet",
     "ZStack3x0"
    ],
    "comments": [],
-   "latest": "2026-11-26"
+   "latest": "2026-12-06"
   },
   "tuya|bleyl01": {
    "vendor": "Tuya",
