@@ -113,9 +113,12 @@ Turn on `wifi` and restart the app to track the devices of other Home Assistant 
 
 Choose which integrations are read in Settings → Sources (or with `wifi_integrations` here). ESPHome and Shelly are ticked to start with. A change in Settings counts from the next minute, without a restart. Unticking an integration freezes its devices: their history is kept and they get no checks until you tick it again.
 
-What you get for each device: its history, when it last reported, online and offline with alerts, battery level when it has a battery sensor, firmware updates, the learned rhythm and its own page. ESPHome, Shelly and WLED devices also give:
+What you get for each device: its history, when it last reported, online and offline with alerts, battery level when it has a battery sensor, firmware updates, the learned rhythm and its own page.
 
-- **Signal**: the Wi-Fi signal in dBm. A 24-hour average below -75 dBm is a weak signal, and a day 10 dB below the previous week is a drop. For ESPHome add the `wifi_signal` sensor to the device; for Shelly enable its RSSI entity in Home Assistant; for WLED enable its Wi-Fi RSSI entity.
+**Signal** comes from any ticked integration whose device has a signal strength sensor in dBm that is on in Home Assistant, such as Tasmota's "Signal" sensor. Tasmota's "RSSI" sensor is a 0-100 percentage, not dBm, and is not used. A device with more than one dBm signal sensor uses the one named for Wi-Fi or RSSI, otherwise the first. A 24-hour average below -75 dBm is a weak signal, and a day 10 dB below the previous week is a drop. For ESPHome add the `wifi_signal` sensor to the device; for Shelly enable its RSSI entity in Home Assistant; for WLED enable its Wi-Fi RSSI entity. A device only your router sees uses a signal sensor the router integration gives it.
+
+ESPHome, Shelly and WLED devices also give:
+
 - **Restarts**: from the device's uptime or last-restart sensor (for WLED its Uptime entity, which is disabled by default in Home Assistant). Three or more in 24 hours is a "Rebooting a lot" warning, usually a power supply or a weak signal.
 - **IP address**, with a link to the device's own page.
 

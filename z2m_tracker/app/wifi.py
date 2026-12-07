@@ -334,9 +334,20 @@ class WifiSource(HaDeviceSource):
                     payload["band"] = link["band"]
                 if link and link.get("link_rate"):
                     payload["link_rate"] = link["link_rate"]
+                # Any integration's dBm signal sensor; the owning copy's first, else a merged copy's.
+                rssi = reading.get("rssi")
+                if rssi is None:
+                    rssi = next(
+                        (
+                            readings.get(a.get("id"), {}).get("rssi")
+                            for a in device.get("_also", [])
+                            if readings.get(a.get("id"), {}).get("rssi") is not None
+                        ),
+                        None,
+                    )
+                if rssi is not None:
+                    payload["rssi"] = rssi
                 if extras:
-                    if reading.get("rssi") is not None:
-                        payload["rssi"] = reading["rssi"]
                     ip = ip_of(device) or ip_of(parent)
                     if ip:
                         payload["ip"] = ip

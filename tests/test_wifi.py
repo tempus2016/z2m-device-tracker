@@ -140,7 +140,8 @@ def test_extras_only_for_extra_detail_integrations(make_source, ha):
     poll(source, ha)
     payloads = {c[1][1]: c[1][2] for c in rec.of("apply_state")}
     plug = payloads["Sim Wall Plug"]
-    assert "rssi" not in plug and "ip" not in plug and "booted" not in plug
+    # Any integration's dBm signal counts; address and restarts stay with the extra-detail ones.
+    assert plug["rssi"] == -60.0 and "ip" not in plug and "booted" not in plug
     assert payloads["Sim Garage Relay"]["rssi"] == -67.0
     assert payloads["Sim Garage Relay"]["ip"] == "192.0.2.31"
     relay = tracker.data["devices"]["0xff57020000000031"]
@@ -598,3 +599,47 @@ def test_tick_list_marks_integrations_with_network_devices(make_source, ha):
     source.select(ha["entries"], ha["registry"], ha["entities"])
     net = {c["domain"]: c["network"] for c in source.choices}
     assert net["shelly"] is True and net["dvla"] is False
+
+
+def test_any_ticked_integration_gives_signal(make_source, ha):
+    ha["entries"].append({"entry_id": "e_tas", "domain": "tasmota", "title": "Tasmota", "state": "loaded"})
+    ha["registry"].append(
+        {
+            "id": "ta",
+            "name": "Sim Tasmota Plug",
+            "config_entries": ["e_tas"],
+            "connections": [["mac", "02:00:00:00:00:61"]],
+            "configuration_url": "http://192.0.2.61",
+            "disabled_by": None,
+        }
+    )
+    _add_sensor(ha, "sensor.sim_tasmota_plug_rssi", "ta", "84", None, "%")
+    _add_sensor(ha, "sensor.sim_tasmota_plug_signal", "ta", "-62", "signal_strength", "dBm")
+    source, rec, tracker = make_source(("tasmota",))
+    poll(source, ha)
+    payload = {c[1][1]: c[1][2] for c in rec.of("apply_state")}["Sim Tasmota Plug"]
+    assert payload["integration"] == "tasmota" and payload["rssi"] == -62.0
+    assert "ip" not in payload and "booted" not in payload
+    assert tracker.data["devices"]["0xff57020000000061"]["rssi"] == -62.0
+
+
+def test_owning_device_borrows_signal_from_merged_copy(make_source, ha):
+    ha["entries"].append({"entry_id": "e_tas", "domain": "tasmota", "title": "Tasmota", "state": "loaded"})
+    ha["registry"].append(
+        {
+            "id": "tb",
+            "name": "Sim Tasmota Bulb",
+            "config_entries": ["e_tas"],
+            "connections": [["mac", "02:00:00:00:00:62"]],
+            "disabled_by": None,
+        }
+    )
+    _add_sensor(ha, "sensor.sim_tasmota_bulb_power", "tb", "5", "power", "W")
+    _router(ha, "rb", "Sim Tasmota Bulb", "02:00:00:00:00:62", "home")
+    _add_sensor(ha, "sensor.rb_signal", "rb", "-71", "signal_strength", "dBm")
+    source, rec, _ = make_source(("tasmota", "tplink_router"))
+    picked = poll(source, ha)
+    bulb = next(d for d in picked if d["id"] == "tb")
+    assert [a["id"] for a in bulb["_also"]] == ["rb"]
+    payload = {c[1][1]: c[1][2] for c in rec.of("apply_state")}["Sim Tasmota Bulb"]
+    assert payload["rssi"] == -71.0

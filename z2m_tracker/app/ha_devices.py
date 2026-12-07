@@ -220,13 +220,32 @@ def router_link(state: dict) -> dict | None:
     return out or None
 
 
+# A signal entity named like one of these is the Wi-Fi one when a device has several.
+WIFI_SIGNAL_WORDS = ("wifi", "wi_fi", "wi-fi", "rssi")
+
+
+def _signal(attrs: dict, value: Any) -> float | None:
+    """A signal strength in dBm, from any integration. Percent scores (Tasmota's "RSSI") are not dBm."""
+    if attrs.get("device_class") == "signal_strength" and attrs.get("unit_of_measurement") == "dBm":
+        return _float(value)
+    return None
+
+
+def _wifi_named(entity: dict) -> bool:
+    text = f"{entity.get('entity_id') or ''} {entity.get('original_name') or ''}".lower()
+    return any(word in text for word in WIFI_SIGNAL_WORDS)
+
+
 def readings(devices: list[dict], entities: list[dict], states: list[dict]) -> dict[str, dict]:
     """Per HA device id: last report, availability (None without entities that have a state), battery,
     Wi-Fi signal in dBm, boot time and whether a firmware update is waiting.
 
     A device marked "_presence" (seen only by a router's client list) is read from its device_tracker
     alone: "home" is online and a report, "not_home" offline. Its other entities (traffic counters)
-    update on every poll of the router whether the device is there or not."""
+    update on every poll of the router whether the device is there or not. A signal sensor attached
+    to it is still read for its value.
+
+    With several dBm signal entities, one named for Wi-Fi wins, else the first in registry order."""
     by_device: dict[str, list[dict]] = {}
     for entity in entities if isinstance(entities, list) else []:
         if isinstance(entity, dict) and entity.get("device_id") and not entity.get("disabled_by"):
@@ -245,12 +264,17 @@ def readings(devices: list[dict], entities: list[dict], states: list[dict]) -> d
         }
         live = dead = 0
         seen = []
+        wifi_named = False
         presence = bool(device.get("_presence"))
         for entity in by_device.get(device.get("id"), []):
             state = state_of.get(entity.get("entity_id"))
             if not state:
                 continue
             value = state.get("state")
+            signal = _signal(state.get("attributes") or {}, value)
+            if signal is not None and (reading["rssi"] is None or (not wifi_named and _wifi_named(entity))):
+                reading["rssi"] = signal
+                wifi_named = _wifi_named(entity)
             if str(entity.get("entity_id") or "").startswith("device_tracker.") and value == "home":
                 link = router_link(state)
                 if link:
@@ -280,7 +304,7 @@ def readings(devices: list[dict], entities: list[dict], states: list[dict]) -> d
             elif attrs.get("device_class") == "battery" and attrs.get("unit_of_measurement") == "%":
                 reading["battery"] = _float(value)
             elif attrs.get("device_class") == "signal_strength" and attrs.get("unit_of_measurement") == "dBm":
-                reading["rssi"] = _float(value)
+                pass  # read above, for router-only devices too
             elif _is_boot(entity, attrs):
                 reading["boot"] = _ts(value)
             elif _is_uptime(entity, attrs):

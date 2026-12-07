@@ -231,3 +231,82 @@ def test_router_link_reads_band_rate_and_connection_start():
     assert hd.router_link({"attributes": {"source_type": "router", "connection": "wired"}}) == {"band": "wired"}
     assert hd.router_link({"attributes": {"source_type": "gps", "band": "5G"}}) is None
     assert hd.router_link({"attributes": {}}) is None
+
+
+def _signal_state(entity_id, value, unit="dBm", device_class="signal_strength", when="2026-12-03T10:00:00+00:00"):
+    attrs = {"unit_of_measurement": unit}
+    if device_class:
+        attrs["device_class"] = device_class
+    return {"entity_id": entity_id, "state": value, "last_reported": when, "last_updated": when, "attributes": attrs}
+
+
+def test_wifi_named_signal_wins_over_earlier_signal():
+    registry = [{"id": "t1", "name": "Sim Tasmota Plug"}]
+    entities = [
+        {"entity_id": "sensor.t1_bt", "device_id": "t1", "original_name": "Bluetooth signal"},
+        {"entity_id": "sensor.t1_signal", "device_id": "t1", "original_name": "WiFi signal"},
+        {"entity_id": "sensor.t1_other", "device_id": "t1", "original_name": "Signal"},
+    ]
+    states = [
+        _signal_state("sensor.t1_bt", "-80"),
+        _signal_state("sensor.t1_signal", "-55"),
+        _signal_state("sensor.t1_other", "-90"),
+    ]
+    assert hd.readings(registry, entities, states)["t1"]["rssi"] == -55.0
+
+
+def test_first_signal_wins_without_a_wifi_name():
+    registry = [{"id": "t1", "name": "Sim Plug"}]
+    entities = [
+        {"entity_id": "sensor.t1_signal", "device_id": "t1", "original_name": "Signal"},
+        {"entity_id": "sensor.t1_link", "device_id": "t1", "original_name": "Link"},
+    ]
+    states = [_signal_state("sensor.t1_signal", "-61"), _signal_state("sensor.t1_link", "-77")]
+    assert hd.readings(registry, entities, states)["t1"]["rssi"] == -61.0
+
+
+def test_percent_rssi_and_classless_signal_are_ignored():
+    registry = [{"id": "t1", "name": "Sim Tasmota Plug"}]
+    entities = [
+        {"entity_id": "sensor.t1_rssi", "device_id": "t1", "original_name": "RSSI"},
+        {"entity_id": "sensor.t1_wifi_level", "device_id": "t1", "original_name": "WiFi level"},
+    ]
+    states = [
+        _signal_state("sensor.t1_rssi", "84", unit="%"),
+        _signal_state("sensor.t1_wifi_level", "-50", device_class=None),
+    ]
+    assert hd.readings(registry, entities, states)["t1"]["rssi"] is None
+
+
+def test_unavailable_signal_keeps_the_number_found():
+    registry = [{"id": "t1", "name": "Sim Plug"}]
+    entities = [
+        {"entity_id": "sensor.t1_signal", "device_id": "t1", "original_name": "Signal"},
+        {"entity_id": "sensor.t1_wifi_signal", "device_id": "t1", "original_name": "WiFi signal"},
+    ]
+    states = [_signal_state("sensor.t1_signal", "-63"), _signal_state("sensor.t1_wifi_signal", "unavailable")]
+    assert hd.readings(registry, entities, states)["t1"]["rssi"] == -63.0
+
+
+def test_router_only_device_reads_its_signal_but_not_its_reports():
+    registry = [{"id": "r1", "name": "Sim Phone", "_presence": True}]
+    entities = [
+        {"entity_id": "device_tracker.r1", "device_id": "r1"},
+        {"entity_id": "sensor.r1_signal", "device_id": "r1", "original_name": "Signal"},
+    ]
+    states = [
+        {
+            "entity_id": "device_tracker.r1",
+            "state": "home",
+            "last_reported": "2026-12-03T10:00:00+00:00",
+            "attributes": {},
+        },
+        _signal_state("sensor.r1_signal", "-66", when="2026-12-03T11:00:00+00:00"),
+    ]
+    reading = hd.readings(registry, entities, states)["r1"]
+    assert reading["rssi"] == -66.0
+    assert reading["available"] is True
+    assert reading["last_reported"] == datetime.fromisoformat("2026-12-03T10:00:00+00:00").timestamp()
+    states[0]["state"] = "not_home"
+    reading = hd.readings(registry, entities, states)["r1"]
+    assert reading["available"] is False and reading["last_reported"] is None and reading["rssi"] == -66.0

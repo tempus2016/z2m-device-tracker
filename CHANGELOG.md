@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Wi-Fi signal from any integration.** A Wi-Fi device of any ticked integration (Tasmota, TP-Link, the companion app and others) now shows its signal and gets the weak-signal and signal-drop checks, when it has a signal strength sensor in dBm. Percentage scores such as Tasmota's "RSSI" are not used. A device with several picks the one named for Wi-Fi, and a device only the router sees uses the router's signal sensor for it. Restarts and IP address stay ESPHome, Shelly and WLED only.
+
 ## 3.0.0
 
 Z2M Device Tracker is now **Shepherd**. It watches more than Zigbee2MQTT these days, so the name had to go. Only the name changed: the app slug and integration domain stay `z2m_tracker`, and your history, settings, entity IDs and automations carry on as before. This release also adds Z-Wave and Wi-Fi devices (both beta, off until you switch them on), a Thread view for Matter, floor plans, a monthly review, Assist answers, alerts straight to a webhook, ntfy or Telegram, many new sensors, actions and blueprints, and live updates to Home Assistant within a second. Update the app and the integration together.

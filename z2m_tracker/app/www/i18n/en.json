@@ -3049,7 +3049,7 @@
     "other": "{n} devices · online, firmware, history"
   },
   "sources.extra_detail": "Extra detail",
-  "sources.wifi_note": "Zigbee2MQTT, ZHA, Matter and Bluetooth devices aren't listed here; their own sources cover them. ESPHome, Shelly and WLED give Wi-Fi signal and reboots when those sensors are on in Home Assistant. A change counts from the next minute.",
+  "sources.wifi_note": "Zigbee2MQTT, ZHA, Matter and Bluetooth devices aren't listed here; their own sources cover them. Any integration's Wi-Fi signal sensor in dBm is used when it is on in Home Assistant; ESPHome, Shelly and WLED also give reboots and IP. A change counts from the next minute.",
   "sources.wifi_other": "Other integrations",
   "sources.wifi_other_note": "No MAC or local address on their devices: cars, accounts and cloud services, but also cloud Wi-Fi devices such as Tuya plugs or Echo speakers. Tick one if its devices are on your network.",
   "sources.wifi_waiting": "Waiting for the first read of Home Assistant's integrations.",
