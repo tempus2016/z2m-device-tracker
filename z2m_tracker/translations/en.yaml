@@ -98,6 +98,9 @@ configuration:
   chatty_per_hour:
     name: Chatty threshold (messages an hour)
     description: Messages an hour (averaged over 6 hours) above which a device is flagged as chatty.
+  weak_signal_lqi:
+    name: Weak signal below (link quality)
+    description: Average link quality over 24 hours below which a Zigbee device is flagged as having a weak signal.
   ota_window:
     name: Automatic update window
     description: Time window for automatic firmware updates, e.g. 02:00-05:00 (local time, may cross midnight). Empty turns automatic updates off. A failed update is retried once, the next night.

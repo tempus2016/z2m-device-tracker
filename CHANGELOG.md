@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- **Weak signal limit.** The link quality below which a Zigbee device gets **Weak signal** was fixed at 30. It's now `weak_signal_lqi` (default 30, 1 to 255), under **Settings → Thresholds → Weak signal below**. A dense mesh where every router reads 30 to 40 can set it lower, so a device sitting just under 30 with no missed commands stops raising the warning. Wi-Fi and Z-Wave signal limits are unchanged.
 - **Wi-Fi signal from any integration.** A Wi-Fi device of any ticked integration (Tasmota, TP-Link, the companion app and others) now shows its signal and gets the weak-signal and signal-drop checks, when it has a signal strength sensor in dBm. Percentage scores such as Tasmota's "RSSI" are not used. A device with several picks the one named for Wi-Fi, and a device only the router sees uses the router's signal sensor for it. Restarts and IP address stay ESPHome, Shelly and WLED only.
 
 ## 3.0.0

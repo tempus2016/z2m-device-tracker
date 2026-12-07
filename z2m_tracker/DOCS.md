@@ -42,6 +42,7 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `daily_summary` | `false` | Send a short summary every day. See [Daily summary](#daily-summary). |
 | `wifi_channels` | empty | Your 2.4 GHz Wi-Fi channels, e.g. `1, 6`, used for the radio channel check. |
 | `chatty_per_hour` | `1200` | Messages an hour (averaged over 6 hours) above which a device is flagged as chatty. |
+| `weak_signal_lqi` | `30` | Average link quality over 24 hours (1 to 255) below which a Zigbee device is flagged as having a weak signal. A dense mesh that reads 30 to 40 everywhere can set this lower. |
 | `ota_window` | empty | Time window for automatic firmware updates, e.g. `02:00-05:00` (local time, may cross midnight). Empty turns automatic updates off. A failed update is retried once, the next night. |
 | `ota_min_battery` | `30` | Battery devices below this level are skipped by automatic and bulk updates. **Update anyway** overrides it for one device. |
 | `battery_auto_detect` | `true` | Record a battery change when a device's battery level jumps up by 25 points or more in a day. Off records changes only when you mark them. Set it in **Settings → Batteries**. See [Detected battery changes](#detected-battery-changes). |

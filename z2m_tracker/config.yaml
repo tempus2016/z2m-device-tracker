@@ -73,6 +73,7 @@ options:
   daily_summary: false
   wifi_channels: ""
   chatty_per_hour: 1200
+  weak_signal_lqi: 30
   ota_window: ""
   ota_min_battery: 30
   battery_auto_detect: true
@@ -153,6 +154,7 @@ schema:
   daily_summary: bool?
   wifi_channels: str?
   chatty_per_hour: int(60,36000)?
+  weak_signal_lqi: int(1,255)?
   ota_window: str?
   ota_min_battery: int(0,100)?
   battery_auto_detect: bool?

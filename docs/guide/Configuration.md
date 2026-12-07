@@ -112,6 +112,7 @@ With `learn_rhythm` off, learned limits stop flagging anything. Gaps keep being 
 | `stuck_measurement_days` | `5` | 1–60 | Measurement stuck for | How many days a power, energy, current, voltage or temperature reading that used to change must hold one value before it's flagged. |
 | `battery_alert_percent` | `15` | 0–100 | Low battery at | Battery level at or below which a device is flagged. |
 | `chatty_per_hour` | `1200` | 60–36000 | Chatty above | Messages an hour, averaged over 6 hours, above which a device is flagged as chatty. |
+| `weak_signal_lqi` | `30` | 1–255 | Weak signal below | Average link quality over 24 hours below which a Zigbee device is flagged as having a weak signal. |
 
 A device can have its own low battery level and frozen reading time, under **Limits for this device** on its page. See [Devices and history](Devices-and-History.md).
 

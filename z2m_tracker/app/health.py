@@ -46,6 +46,7 @@ FLAP_OUTAGES = 4
 FLAP_LEAVES = 2
 BINDING_GRACE_SECONDS = 600
 DEFAULT_CHATTY_PER_HOUR = 1200
+DEFAULT_WEAK_LQI = 30
 # Shortest per-device "should report at least every" interval, and the longest (7 days).
 REPORT_EVERY_MIN = 30
 REPORT_EVERY_MAX = 7 * 86400
@@ -106,7 +107,12 @@ CHECKS = [
         False,
     ),
     ("battery_soon", "Battery running down", "Battery expected to reach 10% within 45 days.", False),
-    ("weak_signal", "Weak signal", "Average link quality below 30 over the last 24 hours.", False),
+    (
+        "weak_signal",
+        "Weak signal",
+        "Average link quality over the last 24 hours below the weak signal threshold.",
+        False,
+    ),
     ("signal_drop", "Signal dropping", "Link quality today is well below the previous week.", False),
     (
         "lqi_stuck",
@@ -1057,7 +1063,8 @@ def device_issues(
     # Saved metrics from before input was checked can hold NaN or infinity: treat those as no data.
     lqi_24h = summary.get("lqi_24h") if _finite(summary.get("lqi_24h")) else None
     lqi_prev = summary.get("lqi_prev_7d") if _finite(summary.get("lqi_prev_7d")) else None
-    if lqi_24h is not None and lqi_24h < 30:
+    weak_lqi = max(1, int(options.get("weak_signal_lqi", DEFAULT_WEAK_LQI) or DEFAULT_WEAK_LQI))
+    if lqi_24h is not None and lqi_24h < weak_lqi:
         add(
             "weak_signal",
             WARNING,

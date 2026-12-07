@@ -178,6 +178,18 @@ def test_weak_signal_wins_over_drop():
     assert kinds(record(), {"lqi_24h": 10, "lqi_prev_7d": 200}) == ["weak_signal"]
 
 
+def test_weak_signal_option():
+    assert kinds(record(), {"lqi_24h": 29}, {"weak_signal_lqi": 25}) == []
+    assert kinds(record(), {"lqi_24h": 24}, {"weak_signal_lqi": 25}) == ["weak_signal"]
+    assert kinds(record(), {"lqi_24h": 45}, {"weak_signal_lqi": 50}) == ["weak_signal"]
+    # 0 or missing falls back to the default rather than switching the check off.
+    assert kinds(record(), {"lqi_24h": 22}, {"weak_signal_lqi": 0}) == ["weak_signal"]
+
+
+def test_signal_drop_still_checked_under_a_lower_weak_limit():
+    assert kinds(record(), {"lqi_24h": 28, "lqi_prev_7d": 100}, {"weak_signal_lqi": 20}) == ["signal_drop"]
+
+
 # ------------------------------------------------------------------ battery
 
 
