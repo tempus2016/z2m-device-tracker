@@ -5066,6 +5066,7 @@
     const rows = [
       d.battery_record ? row("limBat", "battery_percent", "dhealth.limit_battery", 0, 100, "%", o.battery_alert_percent) : "",
       hasReadings ? row("limFrozen", "frozen_hours", "dhealth.limit_frozen", 1, 720, t("settings.unit_h"), o.frozen_alert_hours) : "",
+      typeof d.lqi === "number" && d.type !== "Coordinator" ? row("limWeak", "weak_lqi", "dhealth.limit_weak", 1, 255, "LQI", o.weak_signal_lqi ?? 30) : "",
     ].join("");
     if (!rows) return "";
     return `<div class="sub-h">${th("dhealth.limits")}</div>${rows}
@@ -6394,7 +6395,7 @@
       try { await api("api/limits", body); flash("#savedLimits"); state.editing = false; load(); } catch (err) { snack(err.message, ERR_MS); }
     },
     async "limits-reset"() {
-      try { await api("api/limits", { ieee: state.open, battery_percent: null, frozen_hours: null }); state.editing = false; snack(t("common.saved")); load(); } catch (err) { snack(err.message, ERR_MS); }
+      try { await api("api/limits", { ieee: state.open, battery_percent: null, frozen_hours: null, weak_lqi: null }); state.editing = false; snack(t("common.saved")); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
     async "save-battery"() { const info = Object.fromEntries(new FormData($("#batForm")).entries()); try { await api("api/battery", { ieee: state.open, info }); flash("#savedBat"); state.editing = false; load(); } catch (err) { snack(err.message, ERR_MS); } },
     "dev-more"(b) {

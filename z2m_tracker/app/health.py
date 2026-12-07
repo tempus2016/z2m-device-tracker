@@ -390,8 +390,13 @@ def offer_new_kinds(notify_checks: list[str], offered: list[str]) -> tuple[list[
 LIMITS = {
     "battery_percent": ("battery_alert_percent", 0, 100, 15),
     "frozen_hours": ("frozen_alert_hours", 1, 720, 24),
+    "weak_lqi": ("weak_signal_lqi", 1, 255, DEFAULT_WEAK_LQI),
 }
-LIMIT_NAMES = {"battery_percent": "Low battery limit", "frozen_hours": "Frozen reading limit"}
+LIMIT_NAMES = {
+    "battery_percent": "Low battery limit",
+    "frozen_hours": "Frozen reading limit",
+    "weak_lqi": "Weak signal limit",
+}
 
 
 def limit_of(record: dict, options: dict, key: str) -> int:
@@ -1063,7 +1068,8 @@ def device_issues(
     # Saved metrics from before input was checked can hold NaN or infinity: treat those as no data.
     lqi_24h = summary.get("lqi_24h") if _finite(summary.get("lqi_24h")) else None
     lqi_prev = summary.get("lqi_prev_7d") if _finite(summary.get("lqi_prev_7d")) else None
-    weak_lqi = max(1, int(options.get("weak_signal_lqi", DEFAULT_WEAK_LQI) or DEFAULT_WEAK_LQI))
+    # The device's own limit, else the setting; 0 or missing falls back to the default, never off.
+    weak_lqi = max(1, limit_of(record, options, "weak_lqi") or DEFAULT_WEAK_LQI)
     if lqi_24h is not None and lqi_24h < weak_lqi:
         add(
             "weak_signal",

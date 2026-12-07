@@ -2250,7 +2250,7 @@ def _post_critical(body: dict, ieee: str) -> tuple[int, dict]:
 
 @post("/api/limits")
 def _post_limits(body: dict, ieee: str) -> tuple[int, dict]:
-    changes = {k: body[k] for k in ("battery_percent", "frozen_hours") if k in body}
+    changes = {k: body[k] for k in ("battery_percent", "frozen_hours", "weak_lqi") if k in body}
     result = tracker.set_limits(ieee, changes)
     return 200 if result["ok"] else (404 if result["error"] == "Unknown device" else 400), result
 

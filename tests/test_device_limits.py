@@ -52,6 +52,20 @@ def test_disabled_check_still_wins_over_limit():
     assert kinds(rec, options={"disabled_checks": ["battery_low"]}) == []
 
 
+def test_weak_signal_limit_overrides_global():
+    rec = record(limits={"weak_lqi": 20})
+    assert kinds(rec, {"lqi_24h": 25}) == []
+    assert kinds(rec, {"lqi_24h": 19}) == ["weak_signal"]
+    # The device's own limit wins over the setting in both directions.
+    assert kinds(record(limits={"weak_lqi": 60}), {"lqi_24h": 50}, {"weak_signal_lqi": 20}) == ["weak_signal"]
+
+
+def test_weak_signal_warning_names_the_devices_limit():
+    issues = health.device_issues(record(limits={"weak_lqi": 45}), {"lqi_24h": 40}, {}, 0, [])
+    weak = [i for i in issues if i["kind"] == "weak_signal"][0]
+    assert weak["params"]["limit"] == 45 and "below the limit of 45" in weak["detail"]
+
+
 @pytest.mark.parametrize("bad", [None, "25", 25.0, True, -1, 101])
 def test_invalid_stored_battery_limit_falls_back(bad):
     assert health.limit_of({"limits": {"battery_percent": bad}}, {"battery_alert_percent": 15}, "battery_percent") == 15
@@ -60,6 +74,8 @@ def test_invalid_stored_battery_limit_falls_back(bad):
 def test_limit_of_uses_defaults_without_options():
     assert health.limit_of({}, {}, "battery_percent") == 15
     assert health.limit_of({}, {}, "frozen_hours") == 24
+    assert health.limit_of({}, {}, "weak_lqi") == 30
+    assert health.limit_of({}, {"weak_signal_lqi": 40}, "weak_lqi") == 40
     assert health.limit_of({"limits": {"frozen_hours": 0}}, {}, "frozen_hours") == 24
 
 
@@ -74,6 +90,8 @@ def test_limit_of_uses_defaults_without_options():
         ({"frozen_hours": 1}, {"frozen_hours": 1}),
         ({"frozen_hours": 720}, {"frozen_hours": 720}),
         ({"frozen_hours": 48.0}, {"frozen_hours": 48}),
+        ({"weak_lqi": 1}, {"weak_lqi": 1}),
+        ({"weak_lqi": 255}, {"weak_lqi": 255}),
         ({"battery_percent": 20, "frozen_hours": 96}, {"battery_percent": 20, "frozen_hours": 96}),
         ({"unknown": 5}, {}),
     ],
@@ -90,6 +108,8 @@ def test_clean_limits_accepts(changes, expected):
         {"frozen_hours": 0},
         {"frozen_hours": 721},
         {"frozen_hours": 1.5},
+        {"weak_lqi": 0},
+        {"weak_lqi": 256},
         {"battery_percent": "20"},
         {"battery_percent": True},
         {"battery_percent": float("nan")},
