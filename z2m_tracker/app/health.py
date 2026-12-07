@@ -11,6 +11,7 @@ from typing import Any
 import sources
 import zwave
 from incidents import POWER_MIN_DEVICES, POWER_WINDOW, is_battery, is_mains
+from metrics import CMD_MIN, CMD_SLOW_FLOOR_MS
 from odd_readings import issue as odd_reading_issue
 from payload_keys import SHOW_DAYS as PAYLOAD_SHOW_DAYS
 from reporting import audit as reporting_audit
@@ -1070,16 +1071,26 @@ def device_issues(
     lqi_prev = summary.get("lqi_prev_7d") if _finite(summary.get("lqi_prev_7d")) else None
     # The device's own limit, else the setting; 0 or missing falls back to the default, never off.
     weak_lqi = max(1, limit_of(record, options, "weak_lqi") or DEFAULT_WEAK_LQI)
+    # A low reading is no problem for a device that answered every command quickly: enough commands
+    # to say so (the command checks' own minimum), none missed and a typical reply that isn't slow.
+    commands = summary.get("cmd") or {}
+    answers = (
+        (commands.get("commands_24h") or 0) >= CMD_MIN
+        and commands.get("missed_24h") == 0
+        and _finite(commands.get("median_ms"))
+        and commands["median_ms"] <= CMD_SLOW_FLOOR_MS
+    )
     if lqi_24h is not None and lqi_24h < weak_lqi:
-        add(
-            "weak_signal",
-            WARNING,
-            "Weak signal",
-            f"Average link quality {lqi_24h:.0f} over 24 h, below the limit of {weak_lqi}.",
-            "weak_signal",
-            lqi=round(lqi_24h),
-            limit=weak_lqi,
-        )
+        if not answers:
+            add(
+                "weak_signal",
+                WARNING,
+                "Weak signal",
+                f"Average link quality {lqi_24h:.0f} over 24 h, below the limit of {weak_lqi}.",
+                "weak_signal",
+                lqi=round(lqi_24h),
+                limit=weak_lqi,
+            )
     elif lqi_24h is not None and lqi_prev and lqi_24h < lqi_prev * 0.6 and lqi_24h < 80:
         add(
             "signal_drop",

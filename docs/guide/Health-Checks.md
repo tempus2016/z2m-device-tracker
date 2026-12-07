@@ -49,7 +49,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `impossible_reading` | Impossible reading | Warning | A temperature outside `impossible_temp_min` to `impossible_temp_max`, humidity or battery outside 0 to 100 %, or humidity stuck at exactly 0 or 100 % for longer than `humidity_stuck_hours`. |
 | `battery_low` | Low battery | Warning | Its battery is at or below `battery_alert_percent` (default 15), or it reports low battery. A device can have its own limit. |
 | `battery_soon` | Battery running down | Info | Its battery is expected to reach 10 % within 45 days. See [Batteries](Batteries.md). |
-| `weak_signal` | Weak signal | Warning | Its average link quality over the last 24 hours is below `weak_signal_lqi` (default 30). |
+| `weak_signal` | Weak signal | Warning | Its average link quality over the last 24 hours is below `weak_signal_lqi` (default 30), unless it answered every command in that time quickly (see below). |
 | `signal_drop` | Signal dropping | Info | Its link quality today is below 60 % of the previous week's average, and below 80. |
 | `lqi_stuck` | Link quality stuck | Info | Its link quality has read the same value on 50 reports in a row across two days or more, when it showed at least three different values in the two weeks before. |
 | `unidentified` | Never identified | Warning | It joined but its interview never completed, so the model is unknown. |
@@ -157,6 +157,8 @@ The device reported a value that can't be real: a temperature far outside your l
 ### Weak signal and signal dropping
 
 The device is too far from its router, or something has changed nearby. The [network map](Network-Map.md#advice) suggests a better router where it can. You can [move the device](Pairing-and-Moving-Devices.md) to it, or add a mains-powered Zigbee plug closer by.
+
+Link quality is only an estimate. A device that answered at least 10 commands in the last 24 hours, missed none and has a typical reply of 300 ms or less gets no Weak signal warning, whatever its link quality: it clearly gets through. A sensor that's never sent commands, or a device that misses one, is still checked on link quality alone.
 
 ### Link quality stuck
 
