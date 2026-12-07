@@ -153,7 +153,8 @@ def test_frozen_reports_once_for_several_readings():
 def test_weak_signal():
     issues = health.device_issues(record(), {"lqi_24h": 22.4}, {}, START, [])
     assert [i["kind"] for i in issues] == ["weak_signal"]
-    assert issues[0]["detail"] == "Average link quality 22 over 24 h."
+    assert issues[0]["detail"] == "Average link quality 22 over 24 h, below the limit of 30."
+    assert issues[0]["params"] == {"lqi": 22, "limit": 30}
 
 
 def test_signal_drop():

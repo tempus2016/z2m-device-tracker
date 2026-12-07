@@ -1069,9 +1069,10 @@ def device_issues(
             "weak_signal",
             WARNING,
             "Weak signal",
-            f"Average link quality {lqi_24h:.0f} over 24 h.",
+            f"Average link quality {lqi_24h:.0f} over 24 h, below the limit of {weak_lqi}.",
             "weak_signal",
             lqi=round(lqi_24h),
+            limit=weak_lqi,
         )
     elif lqi_24h is not None and lqi_prev and lqi_24h < lqi_prev * 0.6 and lqi_24h < 80:
         add(

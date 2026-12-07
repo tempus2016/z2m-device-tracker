@@ -399,7 +399,7 @@
   "issue.last_seen_off.title": "last_seen is off in Zigbee2MQTT",
   "issue.last_seen_off.detail": "Silent checks for battery devices are weaker without it: messages Zigbee2MQTT repeats from its cache look new, so a device that has gone quiet can still look alive.",
   "issue.weak_signal.title": "Weak signal",
-  "issue.weak_signal.detail": "Average link quality {lqi} over 24 h.",
+  "issue.weak_signal.detail": "Average link quality {lqi} over 24 h, below the limit of {limit}.",
   "issue.weak_signal_dbm.title": "Weak signal",
   "issue.weak_signal_dbm.detail": "Average Wi-Fi signal {dbm} dBm over the last 24 hours.",
   "issue.signal_drop.title": "Signal dropping",
