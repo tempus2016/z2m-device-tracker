@@ -187,6 +187,24 @@ def test_weak_signal_option():
     assert kinds(record(), {"lqi_24h": 22}, {"weak_signal_lqi": 0}) == ["weak_signal"]
 
 
+def _answers(commands=12, missed=0, median_ms=120):
+    return {"commands_24h": commands, "missed_24h": missed, "median_ms": median_ms}
+
+
+def test_weak_signal_skipped_when_every_command_is_answered_quickly():
+    assert kinds(record(), {"lqi_24h": 25, "cmd": _answers()}) == []
+    # Nor does it fall through to Signal dropping.
+    assert kinds(record(), {"lqi_24h": 25, "lqi_prev_7d": 200, "cmd": _answers()}) == []
+
+
+def test_weak_signal_kept_when_commands_say_little_or_go_badly():
+    assert kinds(record(), {"lqi_24h": 25, "cmd": _answers(commands=9)}) == ["weak_signal"]
+    assert kinds(record(), {"lqi_24h": 25, "cmd": _answers(missed=1)}) == ["weak_signal"]
+    assert kinds(record(), {"lqi_24h": 25, "cmd": _answers(median_ms=301)}) == ["weak_signal"]
+    assert kinds(record(), {"lqi_24h": 25, "cmd": _answers(median_ms=None)}) == ["weak_signal"]
+    assert kinds(record(), {"lqi_24h": 25}) == ["weak_signal"]
+
+
 def test_signal_drop_still_checked_under_a_lower_weak_limit():
     assert kinds(record(), {"lqi_24h": 28, "lqi_prev_7d": 100}, {"weak_signal_lqi": 20}) == ["signal_drop"]
 
