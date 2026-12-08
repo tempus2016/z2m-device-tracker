@@ -27,7 +27,7 @@ The filter, protocol and search in use are also part of the page address (for ex
 
 If a search finds nothing under the chip you're on but finds devices under **All**, the empty list offers **Show N matches in All**.
 
-**Group by area** splits the list by room. Click a column heading to sort by name, area, model, status, battery, signal or last seen. When the list is too narrow for every column (a smaller window, long names or a longer language), the Model column is dropped so **Last seen** is never cut off. With the [side panel](#side-panel-and-pop-up) open, the arrow keys move up and down the list.
+**Group by area** splits the list by room. Click a column heading to sort by name, area, model, status, battery, signal or last seen. When the list is too narrow for every column (a smaller window, long names or a longer language), the Model column is dropped first. If that is still not enough, the status and headings wrap onto two lines, and then **Last seen** moves under the status, so it is never cut off. With the [side panel](#side-panel-and-pop-up) open, the arrow keys move up and down the list.
 
 On a phone, the battery and signal columns are hidden and shown in each row's second line instead. The sidebar's four tabs (**Health**, **Devices**, **Network** and **Upkeep**) move to a bar at the bottom of the screen.
 

@@ -32,9 +32,49 @@ def test_width_media_rule_kept():
 def test_fit_function_measures_devices_table_only():
     fn = _block("const fitDevTable = ", "};")
     assert "#view .split-list .table-wrap > table.dt" in fn
-    assert 'classList.remove("fit-model")' in fn
+    assert re.search(r'classList\.remove\("fit-model",\s*"fit-wrap",\s*"fit-seen"\)', fn)
     assert "scrollWidth > wrap.clientWidth + 1" in fn
     assert 'classList.add("fit-model")' in fn
+
+
+def test_fit_function_steps_in_order_behind_overflow_checks():
+    fn = _block("const fitDevTable = ", "};")
+    remove = fn.index("classList.remove(")
+    steps = [fn.index(f'classList.add("{c}")') for c in ("fit-model", "fit-wrap", "fit-seen")]
+    assert remove < steps[0] < steps[1] < steps[2]
+    for c in ("fit-model", "fit-wrap", "fit-seen"):
+        line = next(ln for ln in fn.splitlines() if f'classList.add("{c}")' in ln)
+        assert "overflows()" in line or "scrollWidth > wrap.clientWidth + 1" in line
+
+
+def test_fit_wrap_css_lets_status_wrap():
+    m = re.search(r"table\.dt\.fit-wrap th\.col-status,\s*table\.dt\.fit-wrap td\.col-status\s*\{([^}]*)\}", HTML)
+    assert m
+    assert "white-space: normal" in m.group(1)
+    assert "min-width" in m.group(1)
+    assert re.search(r"table\.dt\.fit-wrap th\s*\{[^}]*white-space:\s*normal", HTML)
+
+
+def test_fit_seen_css_hides_last_seen_and_shows_it_under_status():
+    assert re.search(
+        r"table\.dt\.fit-seen th\.col-seen,\s*table\.dt\.fit-seen td\.col-seen\s*\{\s*display:\s*none;?\s*\}", HTML
+    )
+    assert re.search(r"table\.dt\.fit-seen \.st-seen\s*\{[^}]*display:\s*block", HTML)
+    assert re.search(r"table\.dt\.fit-seen \.st-seen::before\s*\{\s*content:\s*none", HTML)
+
+
+def test_status_and_last_seen_cells_carry_classes():
+    assert 'col("status", "devices.col.status", "col-status")' in HTML
+    assert 'col("last_seen", "devices.col.last_seen", "hide-md col-seen")' in HTML
+    assert '<td class="hide-sm col-status"><span class="st"' in HTML
+    assert '<td class="cell-sub hide-md col-seen" title="${seenTitle}">${seen}</td>' in HTML
+
+
+def test_tablet_seen_rule_kept():
+    assert (
+        "@media (min-width: 601px) and (max-width: 870px) { .dt .st-seen { display: block; padding-left: 16px;"
+        " font-size: 12px; } .dt .st-seen::before { content: none; } }"
+    ) in HTML
 
 
 def test_render_devices_calls_fit_on_both_paths():
