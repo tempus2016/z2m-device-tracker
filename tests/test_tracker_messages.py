@@ -259,6 +259,56 @@ def test_trimmed_topic_does_not_match_padded_name(tracker, clock):
     assert rec["availability"] is None
 
 
+def _aqara_contact(exposes=None) -> dict:
+    """An Aqara door sensor: its chip temperature is exposed as device_temperature, not temperature."""
+    props = exposes or ("contact", "battery", "device_temperature", "voltage", "linkquality")
+    definition = {"model": "MCCGQ11LM", "vendor": "Aqara", "exposes": [{"property": p} for p in props]}
+    return z2m_device(SENSOR, "Back door", definition=definition)
+
+
+def test_stale_cached_key_is_not_a_reading(make_tracker, clock):
+    # Zigbee2MQTT resends an old cached "temperature" with every message; only device_temperature is live.
+    tracker = make_tracker(options={"frozen_alert_hours": 24})
+    send(tracker, "bridge/devices", [_aqara_contact()])
+    for tick in range(4 * 24):
+        send(tracker, "Back door", {"contact": True, "device_temperature": 15 + tick % 6, "temperature": 21})
+        clock.advance(1800)
+    rec = tracker.data["devices"][SENSOR]
+    assert "temperature" not in rec["readings"]
+    assert "temperature" not in rec["stuck_watch"]
+    issues, _ = tracker.evaluate_health()
+    assert [i for i in issues if i["ieee"] == SENSOR and i["kind"] in ("frozen", "stuck_measurement")] == []
+
+
+def test_reading_already_recorded_goes_when_no_longer_exposed(tracker, clock):
+    send(tracker, "bridge/devices", [_aqara_contact(("temperature", "device_temperature"))])
+    send(tracker, "Back door", {"temperature": 21, "device_temperature": 17})
+    rec = tracker.data["devices"][SENSOR]
+    assert rec["readings"]["temperature"]["value"] == 21
+    assert "temperature" in rec["stuck_watch"]
+    send(tracker, "bridge/devices", [_aqara_contact()])
+    clock.advance(60)
+    send(tracker, "Back door", {"temperature": 21, "device_temperature": 17})
+    assert "temperature" not in rec["readings"]
+    assert "temperature" not in rec["stuck_watch"]
+
+
+def test_nested_exposed_key_is_a_reading(tracker):
+    climate = {"type": "climate", "features": [{"property": "local_temperature"}]}
+    definition = {"model": "TRV-1", "vendor": "FakeCo", "exposes": [climate]}
+    send(tracker, "bridge/devices", [z2m_device(PLUG, "Hall radiator", "Router", definition=definition)])
+    send(tracker, "Hall radiator", {"local_temperature": 19.5})
+    assert tracker.data["devices"][PLUG]["readings"]["local_temperature"]["value"] == 19.5
+
+
+def test_device_without_exposes_keeps_every_reading(tracker):
+    send(tracker, "bridge/devices", [z2m_device(SENSOR, "Back door", definition={"model": "X", "exposes": []})])
+    send(tracker, "Back door", {"temperature": 21, "humidity": 40})
+    rec = tracker.data["devices"][SENSOR]
+    assert rec["readings"]["temperature"]["value"] == 21
+    assert rec["readings"]["humidity"]["value"] == 40
+
+
 def test_state_last_seen_from_payload(tracker, clock):
     send(tracker, "bridge/devices", [z2m_device(SENSOR, "S")])
     later_ms = int((clock.now + 120) * 1000)

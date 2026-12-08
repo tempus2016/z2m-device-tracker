@@ -880,6 +880,21 @@ def _endpoint_clusters(device: dict) -> dict[str, set[str]]:
     return out
 
 
+def _exposed_properties(exposes: Any) -> set[str]:
+    """Every payload key a Zigbee2MQTT device exposes, nested ones (a thermostat's local_temperature) included."""
+    found: set[str] = set()
+    stack = list(exposes) if isinstance(exposes, list) else []
+    while stack and len(found) < 500:
+        item = stack.pop()
+        if not isinstance(item, dict):
+            continue
+        if isinstance(item.get("property"), str):
+            found.add(item["property"])
+        if isinstance(item.get("features"), list):
+            stack.extend(item["features"])
+    return found
+
+
 def _z2m_version(text: Any) -> tuple[int, int] | None:
     match = re.match(r"\s*(\d+)\.(\d+)", str(text or ""))
     return (int(match.group(1)), int(match.group(2))) if match else None
