@@ -947,6 +947,21 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         ieee = (binding.get("target") or "").partition("/")[0]
         return (self.data["devices"].get(ieee) or {}).get("type") == "Coordinator"
 
+    def _drop_replaced_coordinator_bindings(self, record: dict, current: list[dict]) -> list[dict]:
+        """Clear lost coordinator bindings that a current coordinator binding replaces.
+
+        After the coordinator's address changes, Reconfigure binds the same endpoint and cluster
+        to the new coordinator, so the key differs from the lost one. Returns the dropped entries.
+        """
+        lost = record.get("lost_bindings") or []
+        if not lost:
+            return []
+        to_coordinator = {(b["ep"], b["cluster"]) for b in current if self._is_coordinator_target(b)}
+        dropped = [b for b in lost if b.get("coordinator") and (b.get("ep"), b.get("cluster")) in to_coordinator]
+        if dropped:
+            record["lost_bindings"] = [b for b in lost if b not in dropped]
+        return dropped
+
     def _update_bindings(
         self, base_topic: str, record: dict, device: dict, name: str | None, now: str, tracking_already: bool
     ) -> bool:
@@ -960,26 +975,31 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         record["bindings"] = current
         if previous is None:
             return True
+        replaced = self._drop_replaced_coordinator_bindings(record, current)
         old = {b["key"]: b for b in previous}
         new = {b["key"]: b for b in current}
-        if old.keys() == new.keys():
-            return False
         removed = [old[k] for k in sorted(old.keys() - new.keys())]
         added = [new[k] for k in sorted(new.keys() - old.keys())]
         lost = record.setdefault("lost_bindings", [])
         if added:
             back = {b["key"] for b in added}
-            restored = [b for b in lost if b["key"] in back]
+            restored = {b["key"] for b in lost if b["key"] in back}
             record["lost_bindings"] = lost = [b for b in lost if b["key"] not in back]
-            text = "; ".join(self.binding_label(base_topic, b) for b in added[:6]) + ("…" if len(added) > 6 else "")
-            self._add_event(
-                now,
-                base_topic,
-                record["ieee"],
-                name,
-                "binding restored" if restored and len(restored) == len(added) else "binding added",
-                text,
+            swapped = {(b["ep"], b["cluster"]) for b in replaced}
+            all_back = all(
+                b["key"] in restored or ((b["ep"], b["cluster"]) in swapped and self._is_coordinator_target(b))
+                for b in added
             )
+            text = "; ".join(self.binding_label(base_topic, b) for b in added[:6]) + ("…" if len(added) > 6 else "")
+            kind = "binding restored" if all_back and (restored or replaced) else "binding added"
+            self._add_event(now, base_topic, record["ieee"], name, kind, text)
+            if kind == "binding restored":
+                replaced = []
+        if replaced:
+            text = "; ".join(b.get("label") or b["key"] for b in replaced[:6]) + ("…" if len(replaced) > 6 else "")
+            self._add_event(now, base_topic, record["ieee"], name, "binding restored", text)
+        if not added and not removed:
+            return bool(replaced)
         if removed:
             unbound_at = self._unbinds.pop(record["ieee"], 0)
             intended = time.time() - unbound_at < 180
