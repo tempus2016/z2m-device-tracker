@@ -1,19 +1,30 @@
 # Changelog
 
-## Unreleased
+## 3.1.0
+
+A release mostly about Wi-Fi devices and the Weak signal warning. WLED joins ESPHome and Shelly with signal, restarts and IP address, and any integration with a dBm signal sensor now gets the signal checks. Devices the router sees are merged with their real integration and show band, link speed and a new **Reconnecting a lot** check. The Weak signal limit can be set for the network and for one device, and a device that answers its commands is no longer flagged. Fixes cover stale cached readings, lost coordinator bindings after a coordinator change, names with spaces and the Devices table on wide windows. Update the app and the integration together.
 
 ### Added
 - **A weak signal limit for one device.** A Zigbee device can have its own **Weak signal below** link quality, under **Limits for this device** on its Health tab, next to its low battery and frozen reading limits. Use it for a device that always reads low but works, instead of lowering the limit for the whole network. **Use Settings values** clears it.
 - **Weak signal limit.** The link quality below which a Zigbee device gets **Weak signal** was fixed at 30. It's now `weak_signal_lqi` (default 30, 1 to 255), under **Settings → Thresholds → Weak signal below**. A dense mesh where every router reads 30 to 40 can set it lower, so a device sitting just under 30 with no missed commands stops raising the warning. The warning now says which limit the device fell below. Wi-Fi and Z-Wave signal limits are unchanged.
 - **Wi-Fi signal from any integration.** A Wi-Fi device of any ticked integration (Tasmota, TP-Link, the companion app and others) now shows its signal and gets the weak-signal and signal-drop checks, when it has a signal strength sensor in dBm. Percentage scores such as Tasmota's "RSSI" are not used. A device with several picks the one named for Wi-Fi, and a device only the router sees uses the router's signal sensor for it. Restarts and IP address stay ESPHome, Shelly and WLED only.
+- **WLED in Wi-Fi.** WLED joins ESPHome and Shelly as an integration with extra detail: its Wi-Fi signal (dBm), uptime and address now reach Shepherd, so WLED devices get the signal checks, the restart count and an IP link. WLED is not ticked by default. Restarts are also read from Home Assistant 2026.12's uptime sensors, which WLED, Shelly and ESPHome now use.
+- **Band, link speed and Reconnecting a lot.** Router integrations' client data now feeds Wi-Fi devices: the band (or wired) and link speed show on the device page, and a device that keeps rejoining the router gets the new **Reconnecting a lot** check.
+- **Devices only the router sees follow home and away.** They are read from their device tracker: home is online, away is offline, and away raises no offline problem. Ones with a private, rotating MAC address are hidden unless you named them in Home Assistant.
 
 ### Changed
 - **No Weak signal warning for a device that clearly works.** A Zigbee device that answered at least 10 commands in the last 24 hours, missed none and has a typical reply of 300 ms or less is no longer flagged for low link quality. Sensors that never get commands, and devices that miss any, are checked as before.
+- **One device per piece of Wi-Fi hardware.** Home Assistant can list the same hardware twice, under its own integration and in the router's client list. Those copies now merge into one device owned by the real integration.
+- **The Wi-Fi tick list is easier to use.** It sits right under the Wi-Fi source row in **Settings → Sources**, shows each integration's own name, and lists integrations with network devices first, with the rest (cars, accounts, cloud services) folded under **Other integrations**. Account devices, Z-Wave JS nodes and Bluetooth devices that give their Bluetooth address as a MAC are no longer treated as Wi-Fi.
+- Shelly channels are named after their device ("Kitchen Relay Channel 1" instead of "Channel 1 (176e)"), and a Shelly EM's channels find their meter. Devices whose entities are all disabled are no longer read.
 
 ### Fixed
 - Devices whose Zigbee2MQTT name starts or ends with a space now get their updates.
 - On a wide window the Devices list no longer cuts off **Last seen** (and sometimes **Signal**) behind a sideways scrollbar. When the table is wider than its card, the Model column steps aside, as it already did on smaller windows.
 - **No more "Reading not changing" for a value the device doesn't have.** Zigbee2MQTT keeps old keys in its cache and resends them with every message, so some Aqara door sensors carried a leftover `temperature` next to their real `device_temperature`. Shepherd now only tracks readings a device's Zigbee2MQTT definition exposes, and drops the leftover on the next message.
+- **Binding lost warnings clear after the coordinator changes.** When a coordinator firmware update gave it a new address, every device warned about a lost binding to the old one, and Reconfigure never cleared it. A lost coordinator binding now counts as restored once the device has the same binding to the current coordinator, so warnings that are already stuck clear too.
+- On a phone, ticking a box in Settings no longer closes the section and drops you back to the list.
+- The community ratings list is updated (58 models).
 
 ## 3.0.0
 
