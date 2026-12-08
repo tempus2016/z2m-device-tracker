@@ -223,7 +223,6 @@ def test_state_updates_readings_metrics_and_battery(tracker, clock):
     assert rec["readings"]["temperature"] == {"value": 21, "changed_at": clock.iso(), "reports": 0}
 
 
-
 def test_padded_friendly_name_gets_its_messages(tracker, clock):
     # Zigbee2MQTT keeps a leading or trailing space in the topic, so the lookup must too.
     for padded in ("Kitchen temp ", " Kitchen temp"):
@@ -258,6 +257,7 @@ def test_trimmed_topic_does_not_match_padded_name(tracker, clock):
     assert rec["battery"] is None
     assert "temperature" not in rec["readings"]
     assert rec["availability"] is None
+
 
 def test_state_last_seen_from_payload(tracker, clock):
     send(tracker, "bridge/devices", [z2m_device(SENSOR, "S")])
