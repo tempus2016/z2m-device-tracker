@@ -755,6 +755,12 @@
   @container (max-width: 720px) { table.dt.compact .st-seen { display: block; padding-left: 16px; font-size: 12px; } table.dt.compact .st-seen::before { content: none; } }
   /* Tablet widths have no room beside the status, so the time goes under it, lined up with the status word. */
   @media (min-width: 601px) and (max-width: 870px) { .dt .st-seen { display: block; padding-left: 16px; font-size: 12px; } .dt .st-seen::before { content: none; } }
+  /* Still too wide without Model (long status labels in some languages): let the status and the headers wrap, then fold Last seen under the status. */
+  table.dt.fit-wrap th { white-space: normal; }
+  table.dt.fit-wrap th.col-status, table.dt.fit-wrap td.col-status { white-space: normal; min-width: 120px; }
+  table.dt.fit-seen th.col-seen, table.dt.fit-seen td.col-seen { display: none; }
+  table.dt.fit-seen .st-seen { display: block; padding-left: 16px; font-size: 12px; }
+  table.dt.fit-seen .st-seen::before { content: none; }
   .tools-right { display: flex; gap: 8px; align-items: center; margin-left: auto; }
   .chip.toggle .mdi { display: block; }
   .dt tr.grp td { height: 40px; background: var(--sec-bg); color: var(--text-2); font-weight: 500; cursor: default; }
@@ -1884,8 +1890,12 @@
     const table = document.querySelector("#view .split-list .table-wrap > table.dt");
     if (!table) return;
     const wrap = table.parentElement;
-    table.classList.remove("fit-model");
-    if (wrap.scrollWidth > wrap.clientWidth + 1) table.classList.add("fit-model");
+    const overflows = () => wrap.scrollWidth > wrap.clientWidth + 1;
+    // One step at a time, measuring again after each: hide Model, let the status wrap, then fold Last seen under the status.
+    table.classList.remove("fit-model", "fit-wrap", "fit-seen");
+    if (overflows()) table.classList.add("fit-model");
+    if (overflows()) table.classList.add("fit-wrap");
+    if (overflows()) table.classList.add("fit-seen");
   };
 
   const renderDevices = (listOnly = false) => {
@@ -1933,10 +1943,10 @@
         <td><div class="name">${esc(nameOf(d) || t("devices.unnamed"))}${protoChip(d)}${d.critical && d.status !== "removed" ? ` ${critTag()}` : ""}${d.stored && d.status !== "removed" ? ` ${storeTag()}` : ""}</div><div class="name-2 lg-only">${esc(second)}</div>${st === "active" && !w ? "" : `<div class="sm-only phone-st"><span class="st" style="--c:${statusC}">${esc(statusTxt)}</span></div>`}${phoneLine ? `<div class="name-2 sm-only phone-line">${phoneLine}</div>` : ""}</td>
         <td class="cell-sub hide-sm col-area">${esc(d.area || "—")}</td>
         <td class="cell-sub hide-md col-model">${esc(deviceLine(d) || (d.oui_vendor ? t("devices.radio_of", { vendor: d.oui_vendor }) : t("common.unknown")))}</td>
-        <td class="hide-sm"><span class="st" style="--c:${statusC}">${esc(statusTxt)}</span><span class="st-seen muted" title="${seenTitle}">${seen}</span></td>
+        <td class="hide-sm col-status"><span class="st" style="--c:${statusC}">${esc(statusTxt)}</span><span class="st-seen muted" title="${seenTitle}">${seen}</span></td>
         <td class="num hide-sm">${bat}</td>
         <td class="num hide-md">${sigCell(d) ?? '<span class="muted">—</span>'}</td>
-        <td class="cell-sub hide-md" title="${seenTitle}">${seen}</td>
+        <td class="cell-sub hide-md col-seen" title="${seenTitle}">${seen}</td>
       </tr>`;
     }
     const proto = protoNow();
@@ -1956,7 +1966,7 @@
       <div class="${pane ? "split" : ""}"><div class="split-list">
       ${state.chip === "removed" && gone.length ? `<div class="card forget-bar"><span class="muted">${th("forget.all_hint")}</span><button class="btn danger" data-act="forget-removed">${ic("delete-sweep", "s18")}${th("forget.all", { n: gone.length })}</button></div>` : ""}
       <div class="card">
-        <div class="table-wrap">${list.length ? `<table class="dt ${pane ? "compact" : ""}${selOn() ? " sel-on" : ""}"><thead><tr><th class="pick-cell"><label class="tick"><input type="checkbox" id="pickAll" aria-label="${esc(t("select.all"))}"></label></th><th class="ic-cell"><span class="sr">${th("devices.col.type")}</span></th>${col("name", "devices.col.name")}${col("area", "devices.col.area", "hide-sm col-area")}${col("model", "devices.col.model", "hide-md col-model")}${col("status", "devices.col.status")}${col("battery", "devices.col.battery", "num hide-sm")}${col("signal", "devices.col.signal", "num hide-md")}${col("last_seen", "devices.col.last_seen", "hide-md")}</tr></thead><tbody>${rows}</tbody></table>`
+        <div class="table-wrap">${list.length ? `<table class="dt ${pane ? "compact" : ""}${selOn() ? " sel-on" : ""}"><thead><tr><th class="pick-cell"><label class="tick"><input type="checkbox" id="pickAll" aria-label="${esc(t("select.all"))}"></label></th><th class="ic-cell"><span class="sr">${th("devices.col.type")}</span></th>${col("name", "devices.col.name")}${col("area", "devices.col.area", "hide-sm col-area")}${col("model", "devices.col.model", "hide-md col-model")}${col("status", "devices.col.status", "col-status")}${col("battery", "devices.col.battery", "num hide-sm")}${col("signal", "devices.col.signal", "num hide-md")}${col("last_seen", "devices.col.last_seen", "hide-md col-seen")}</tr></thead><tbody>${rows}</tbody></table>`
           : emptyState("magnify", th("devices.none_found"), (state.query ? th("devices.no_match", { query: esc(state.query) }) : th("devices.empty_filter")) + (state.query && state.chip !== "all" && matched.filter(CHIPS[0][2]).length ? `<button class="btn outlined" data-chip="all" style="margin-top:12px">${th("devices.match_elsewhere", { n: matched.filter(CHIPS[0][2]).length })}</button>` : ""))}</div>
       </div>
       ${shown.length < list.length ? `<div class="row-actions" style="justify-content:center;padding-top:12px"><button class="btn outlined" data-act="dev-all">${th("devices.show_all", { n: list.length })}</button></div>` : ""}
