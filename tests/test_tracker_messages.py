@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from conftest import COORD, PLUG, SENSOR, coordinator, events_of, send, z2m_device
+from conftest import COORD, PLUG, ROUTER_A, SENSOR, coordinator, events_of, send, z2m_device
+
+# A second coordinator address, as after re-forming the network on a re-flashed adapter.
+COORD_NEW = "0x00124b0000c00002"
 
 # ------------------------------------------------------------------ bridge/devices
 
@@ -464,6 +467,70 @@ def test_lost_binding_restored(tracker, clock):
     send(tracker, "bridge/devices", bound_list(("genOnOff", PLUG)))
     assert tracker.data["devices"][SENSOR]["lost_bindings"] == []
     assert [e["kind"] for e in events_of(tracker)] == ["binding removed", "binding restored"]
+
+
+def binding_kinds(tracker) -> list[str]:
+    return [e["kind"] for e in events_of(tracker) if e["kind"].startswith("binding")]
+
+
+def moved_list(*targets):
+    """Same devices as bound_list, but with the coordinator at its new address."""
+    return [
+        coordinator(COORD_NEW),
+        z2m_device(PLUG, "Lamp", "Router"),
+        with_bindings(z2m_device(SENSOR, "Switch"), *targets),
+    ]
+
+
+def test_coordinator_address_change_then_reconfigure(tracker):
+    send(tracker, "bridge/devices", bound_list(("genOnOff", COORD)))
+    send(tracker, "bridge/devices", moved_list())
+    rec = tracker.data["devices"][SENSOR]
+    assert [b["coordinator"] for b in rec["lost_bindings"]] == [True]
+    send(tracker, "bridge/devices", moved_list(("genOnOff", COORD_NEW)))
+    assert rec["lost_bindings"] == []
+    assert binding_kinds(tracker) == ["binding removed", "binding restored"]
+    assert events_of(tracker, "binding restored")[0]["detail"] == "genOnOff → Coordinator"
+
+
+def test_already_stuck_coordinator_binding_is_cleared(tracker):
+    send(tracker, "bridge/devices", moved_list(("genOnOff", COORD_NEW)))
+    rec = tracker.data["devices"][SENSOR]
+    rec["lost_bindings"] = [
+        {
+            "key": f"1:genOnOff>{COORD}/1",
+            "ep": "1",
+            "cluster": "genOnOff",
+            "target": f"{COORD}/1",
+            "label": "genOnOff → Coordinator",
+            "coordinator": True,
+            "lost_at": "2026-01-01T00:00:00+00:00",
+        }
+    ]
+    revision = tracker.revision
+    send(tracker, "bridge/devices", moved_list(("genOnOff", COORD_NEW)))
+    assert rec["lost_bindings"] == []
+    assert [e["detail"] for e in events_of(tracker, "binding restored")] == ["genOnOff → Coordinator"]
+    assert tracker.revision > revision
+
+
+def test_coordinator_binding_on_other_cluster_stays_lost(tracker):
+    send(tracker, "bridge/devices", bound_list(("genPowerCfg", COORD)))
+    send(tracker, "bridge/devices", moved_list())
+    send(tracker, "bridge/devices", moved_list(("genOnOff", COORD_NEW)))
+    rec = tracker.data["devices"][SENSOR]
+    assert [b["cluster"] for b in rec["lost_bindings"]] == ["genPowerCfg"]
+    assert binding_kinds(tracker) == ["binding removed", "binding added"]
+
+
+def test_device_binding_not_cleared_by_other_device(tracker):
+    devices = [coordinator(), z2m_device(PLUG, "Lamp", "Router"), z2m_device(ROUTER_A, "Fan", "Router")]
+    send(tracker, "bridge/devices", [*devices, with_bindings(z2m_device(SENSOR, "Switch"), ("genOnOff", PLUG))])
+    send(tracker, "bridge/devices", [*devices, with_bindings(z2m_device(SENSOR, "Switch"))])
+    send(tracker, "bridge/devices", [*devices, with_bindings(z2m_device(SENSOR, "Switch"), ("genOnOff", ROUTER_A))])
+    rec = tracker.data["devices"][SENSOR]
+    assert [b["label"] for b in rec["lost_bindings"]] == ["genOnOff → Lamp"]
+    assert [e["kind"] for e in events_of(tracker)] == ["binding removed", "binding added"]
 
 
 def test_new_binding_is_just_added(tracker):
