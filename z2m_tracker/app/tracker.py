@@ -568,9 +568,11 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
 
         for device, ieee in entries:
             listed.add(ieee)
-            name = _text(device.get("friendly_name"))
+            raw_name = device.get("friendly_name")
+            name = _text(raw_name)
             if name:
-                names[name] = ieee
+                # Topics carry the name exactly as Zigbee2MQTT has it, spaces and all, so match on that.
+                names[raw_name] = ieee
 
             record = records.get(ieee)
             if record is None:

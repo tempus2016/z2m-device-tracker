@@ -223,6 +223,42 @@ def test_state_updates_readings_metrics_and_battery(tracker, clock):
     assert rec["readings"]["temperature"] == {"value": 21, "changed_at": clock.iso(), "reports": 0}
 
 
+
+def test_padded_friendly_name_gets_its_messages(tracker, clock):
+    # Zigbee2MQTT keeps a leading or trailing space in the topic, so the lookup must too.
+    for padded in ("Kitchen temp ", " Kitchen temp"):
+        send(tracker, "bridge/devices", [z2m_device(SENSOR, padded)])
+        clock.advance(60)
+        send(tracker, padded, {"temperature": 21.5, "battery": 90, "linkquality": 120})
+        rec = tracker.data["devices"][SENSOR]
+        assert rec["last_seen"] == clock.iso()
+        assert rec["battery"] == 90
+        assert rec["lqi"] == 120
+        assert rec["readings"]["temperature"]["value"] == 21.5
+        send(tracker, f"{padded}/availability", "offline")
+        assert rec["availability"] == "offline"
+        send(tracker, f"{padded}/availability", "online")
+        assert rec["availability"] == "online"
+
+
+def test_padded_friendly_name_is_stored_trimmed(tracker, clock):
+    send(tracker, "bridge/devices", [z2m_device(SENSOR, "Kitchen temp ")])
+    clock.advance(60)
+    send(tracker, "bridge/devices", [z2m_device(SENSOR, "Kitchen temp ")])
+    assert tracker.data["devices"][SENSOR]["friendly_name"] == "Kitchen temp"
+    assert events_of(tracker, "renamed") == []
+
+
+def test_trimmed_topic_does_not_match_padded_name(tracker, clock):
+    send(tracker, "bridge/devices", [z2m_device(SENSOR, "Kitchen temp ")])
+    clock.advance(60)
+    send(tracker, "Kitchen temp", {"temperature": 21.5, "battery": 90})
+    send(tracker, "Kitchen temp/availability", "offline")
+    rec = tracker.data["devices"][SENSOR]
+    assert rec["battery"] is None
+    assert "temperature" not in rec["readings"]
+    assert rec["availability"] is None
+
 def test_state_last_seen_from_payload(tracker, clock):
     send(tracker, "bridge/devices", [z2m_device(SENSOR, "S")])
     later_ms = int((clock.now + 120) * 1000)

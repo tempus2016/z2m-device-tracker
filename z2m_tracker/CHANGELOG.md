@@ -10,6 +10,9 @@
 ### Changed
 - **No Weak signal warning for a device that clearly works.** A Zigbee device that answered at least 10 commands in the last 24 hours, missed none and has a typical reply of 300 ms or less is no longer flagged for low link quality. Sensors that never get commands, and devices that miss any, are checked as before.
 
+### Fixed
+- Devices whose Zigbee2MQTT name starts or ends with a space now get their updates.
+
 ## 3.0.0
 
 Z2M Device Tracker is now **Shepherd**. It watches more than Zigbee2MQTT these days, so the name had to go. Only the name changed: the app slug and integration domain stay `z2m_tracker`, and your history, settings, entity IDs and automations carry on as before. This release also adds Z-Wave and Wi-Fi devices (both beta, off until you switch them on), a Thread view for Matter, floor plans, a monthly review, Assist answers, alerts straight to a webhook, ntfy or Telegram, many new sensors, actions and blueprints, and live updates to Home Assistant within a second. Update the app and the integration together.
