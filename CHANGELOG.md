@@ -12,6 +12,7 @@
 
 ### Fixed
 - Devices whose Zigbee2MQTT name starts or ends with a space now get their updates.
+- On a wide window the Devices list no longer cuts off **Last seen** (and sometimes **Signal**) behind a sideways scrollbar. When the table is wider than its card, the Model column steps aside, as it already did on smaller windows.
 - **No more "Reading not changing" for a value the device doesn't have.** Zigbee2MQTT keeps old keys in its cache and resends them with every message, so some Aqara door sensors carried a leftover `temperature` next to their real `device_temperature`. Shepherd now only tracks readings a device's Zigbee2MQTT definition exposes, and drops the leftover on the next message.
 
 ## 3.0.0

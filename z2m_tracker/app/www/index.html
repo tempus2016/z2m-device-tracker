@@ -744,6 +744,8 @@
   .dt tbody tr[aria-selected="true"] :is(.name-2, .cell-sub, .muted) { color: color-mix(in srgb, var(--text-2) 70%, var(--text)); }
   .dt tbody tr[aria-selected="true"] td:first-child { box-shadow: inset 3px 0 0 var(--primary); }
   @media (max-width: 1360px) { table.dt.compact th.hide-md, table.dt.compact td.hide-md { display: none; } table.dt th.col-model, table.dt td.col-model { display: none; } }
+  /* Wider windows: the Devices list drops Model when the table is still wider than its box (long names, longer languages). */
+  table.dt.fit-model th.col-model, table.dt.fit-model td.col-model { display: none; }
   /* Last seen joins the status cell wherever its own column is hidden (phones put it in the second line instead). */
   .st-seen { display: none; }
   .st-seen::before { content: "·"; margin: 0 6px; }
@@ -1717,7 +1719,7 @@
   let paneMode = usePane();
   window.addEventListener("resize", () => {
     clearTimeout(window._rz);
-    window._rz = setTimeout(() => { const now = usePane(); if (now !== paneMode) { paneMode = now; if (state.view === "devices") renderDevices(); if (!now) { $("#page").classList.remove("wide"); if (state.open) renderMore(true); } } }, 150);
+    window._rz = setTimeout(() => { const now = usePane(); if (now !== paneMode) { paneMode = now; if (state.view === "devices") renderDevices(); if (!now) { $("#page").classList.remove("wide"); if (state.open) renderMore(true); } } if (state.view === "devices") fitDevTable(); }, 150);
   });
 
   // ------------------------------------------------------------ theme + snackbar
@@ -1877,6 +1879,15 @@
   const DEV_LIMIT = 200;
   // listOnly: the search text changed. Only the chips and the list are replaced, so the search box
   // (and a keyboard's composition in it) and the device panel beside the list stay as they are.
+  // Hide the Devices table's Model column when the whole table doesn't fit its box; measured, so it works for every language.
+  const fitDevTable = () => {
+    const table = document.querySelector("#view .split-list .table-wrap > table.dt");
+    if (!table) return;
+    const wrap = table.parentElement;
+    table.classList.remove("fit-model");
+    if (wrap.scrollWidth > wrap.clientWidth + 1) table.classList.add("fit-model");
+  };
+
   const renderDevices = (listOnly = false) => {
     const all = visible();
     const list = filtered();
@@ -1957,12 +1968,13 @@
       const fresh = document.createElement("template");
       fresh.innerHTML = html;
       for (const part of [".chips", ".split-list"]) view.querySelector(part).replaceWith(fresh.content.querySelector(part));
-      syncPicks(); markSelected();
+      syncPicks(); markSelected(); fitDevTable();
       return;
     }
     view.innerHTML = html;
     $("#page").classList.toggle("wide", pane);
     syncPicks();
+    fitDevTable();
     if (pane) renderMore(true, true);
     const q = $("#q");
     q.addEventListener("input", () => { state.query = q.value; clearTimeout(q._t); q._t = setTimeout(() => { renderDevices(true); if (!state.open) syncHash(); }, 120); });
