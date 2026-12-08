@@ -12,6 +12,7 @@
 
 ### Fixed
 - Devices whose Zigbee2MQTT name starts or ends with a space now get their updates.
+- **No more "Reading not changing" for a value the device doesn't have.** Zigbee2MQTT keeps old keys in its cache and resends them with every message, so some Aqara door sensors carried a leftover `temperature` next to their real `device_temperature`. Shepherd now only tracks readings a device's Zigbee2MQTT definition exposes, and drops the leftover on the next message.
 
 ## 3.0.0
 

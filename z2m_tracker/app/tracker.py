@@ -127,6 +127,7 @@ from tracker_base import (
     _dumps,
     _endpoint_clusters,
     _expected_reply,
+    _exposed_properties,
     _finite,
     _ieee,
     _iso_date,
@@ -314,6 +315,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         self._hours_at: int | None = None
         self.addresses: dict[str, dict] = {}
         self.endpoint_clusters: dict[str, dict[str, set[str]]] = {}
+        # IEEE -> every payload key its Zigbee2MQTT definition exposes. Not saved: bridge/devices is retained.
+        self.exposed: dict[str, set[str]] = {}
         self._save_lock = threading.Lock()
         # Per base topic: (IEEEs, first seen) of a device list that would remove most devices, held until it repeats.
         self._held_list: dict[str, tuple[frozenset, float]] = {}
@@ -603,6 +606,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                                 record.pop(key, None)
                         self.endpoint_clusters.pop(ieee, None)
                         self.addresses.pop(ieee, None)
+                        self.exposed.pop(ieee, None)
                 record["instance"] = base_topic
                 changed = True
 
@@ -672,6 +676,11 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             clusters = _endpoint_clusters(device)
             if clusters:
                 self.endpoint_clusters[ieee] = clusters
+            exposed = _exposed_properties(exposes) if not zha else set()
+            if exposed:
+                self.exposed[ieee] = exposed
+            else:
+                self.exposed.pop(ieee, None)
             if self._update_bindings(base_topic, record, device, name, now, tracking_already):
                 changed = True
             if self._update_reportings(record, device):
@@ -1516,6 +1525,12 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             for key, value in checked:
                 if note_odd_reading(store, key, value, self.options, time.time(), day):
                     structural = True
+        # Zigbee2MQTT keeps every key a device ever sent in its cache and resends it with each message,
+        # so a key the device's definition doesn't expose (an old "temperature" beside "device_temperature")
+        # holds one value for ever. Readings only come from exposed keys once the device list says which.
+        exposed = self.exposed.get(ieee) if _stack_of(base_topic) == "z2m" else None
+        measured = parsed if exposed is None else {k: v for k, v in parsed.items() if k in exposed}
+
         # Which keys a device sends, and how often: Zigbee2MQTT's payloads only. ZHA's updates come in
         # pieces (signal from the device list, battery from its sensor), which would look like changes.
         if _stack_of(base_topic) == "z2m":
@@ -1533,7 +1548,10 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 watch = record.get("stuck_watch")
                 if not isinstance(watch, dict):
                     watch = record["stuck_watch"] = {}
-                observe_stuck(watch, parsed, time.time())
+                if exposed is not None:
+                    for key in [k for k in watch if k not in exposed]:
+                        del watch[key]
+                observe_stuck(watch, measured, time.time())
             if added or removed:
                 self._payload_changed(base_topic, record, name, added, removed, now)
                 structural = True
@@ -1588,8 +1606,12 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 structural = True
 
         readings = record.setdefault("readings", {})
+        if exposed is not None:
+            for key in [k for k in readings if k not in exposed]:
+                del readings[key]
+                structural = True
         for key in MEASURE_KEYS:
-            value = parsed.get(key)
+            value = measured.get(key)
             if not isinstance(value, (int, float)) or isinstance(value, bool):
                 continue
             reading = readings.get(key)

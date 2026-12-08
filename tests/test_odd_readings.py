@@ -13,7 +13,9 @@ HOUR = 3600
 
 
 def setup(tracker) -> None:
-    send(tracker, "bridge/devices", [coordinator(), z2m_device(SENSOR, "Garage")])
+    exposes = [{"property": key} for key in ("temperature", "humidity", "battery", "linkquality")]
+    definition = {"model": "FK-1", "vendor": "FakeCo", "description": "Fake sensor", "exposes": exposes}
+    send(tracker, "bridge/devices", [coordinator(), z2m_device(SENSOR, "Garage", definition=definition)])
 
 
 def impossible(tracker) -> list[dict]:

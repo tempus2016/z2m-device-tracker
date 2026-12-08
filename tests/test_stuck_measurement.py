@@ -18,9 +18,27 @@ NAME = "Double socket"
 STEP = 1800  # one payload every 30 minutes
 
 
+SOCKET_EXPOSES = [
+    {"type": "switch", "endpoint": "left", "features": [{"property": "state_left"}]},
+    {"type": "switch", "endpoint": "right", "features": [{"property": "state_right"}]},
+    {"property": "power_left"},
+    {"property": "power_right"},
+    {"property": "linkquality"},
+]
+# A TRV's temperature sits inside its climate expose, not at the top level.
+TRV_EXPOSES = [
+    {"type": "climate", "features": [{"property": "local_temperature"}, {"property": "occupied_heating_setpoint"}]},
+    {"property": "linkquality"},
+]
+
+
+def _definition(exposes: list) -> dict:
+    return {"model": "FK-1", "vendor": "FakeCo", "description": "Fake device", "exposes": exposes}
+
+
 def _socket(make_tracker, options=None):
     tracker = make_tracker(options=options if options is not None else {})
-    send(tracker, "bridge/devices", [z2m_device(SOCKET, NAME, "Router")])
+    send(tracker, "bridge/devices", [z2m_device(SOCKET, NAME, "Router", definition=_definition(SOCKET_EXPOSES))])
     send(tracker, f"{NAME}/availability", "online")
     return tracker
 
@@ -168,11 +186,12 @@ def test_disabled_check_and_muted_device(make_tracker, clock):
 
 def test_retained_replay_is_not_a_report(make_tracker, clock):
     tracker = _socket(make_tracker)
-    send(tracker, NAME, {"power": 5.5, "state": "ON"})
-    before = dict(tracker.data["devices"][SOCKET]["stuck_watch"]["power"])
+    send(tracker, NAME, {"power_left": 5.5, "state_left": "ON"})
+    before = dict(tracker.data["devices"][SOCKET]["stuck_watch"]["power_left"])
     clock.advance(60)
-    tracker.handle_message("zigbee2mqtt", f"zigbee2mqtt/{NAME}", b'{"power": 5.5, "state": "ON"}', retained=True)
-    assert tracker.data["devices"][SOCKET]["stuck_watch"]["power"] == before
+    payload = b'{"power_left": 5.5, "state_left": "ON"}'
+    tracker.handle_message("zigbee2mqtt", f"zigbee2mqtt/{NAME}", payload, retained=True)
+    assert tracker.data["devices"][SOCKET]["stuck_watch"]["power_left"] == before
 
 
 def test_snapshot_leaves_the_learning_out(make_tracker, clock):
@@ -347,7 +366,7 @@ def test_frozen_temperature_is_not_named_twice(make_tracker, clock):
     """A TRV's local_temperature stuck (a receiver whose sensor froze): frozen names it at 24 h; this check adds nothing."""
     trv = "0x00158d0000700001"
     tracker = make_tracker(options={"frozen_alert_hours": 24})
-    send(tracker, "bridge/devices", [z2m_device(trv, "Hall receiver", "Router")])
+    send(tracker, "bridge/devices", [z2m_device(trv, "Hall receiver", "Router", definition=_definition(TRV_EXPOSES))])
     for tick in range(10 * 48):
         send(tracker, "Hall receiver", {"local_temperature": 18 + (tick % 9) / 2})
         clock.advance(STEP)
