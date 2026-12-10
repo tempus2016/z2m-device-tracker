@@ -2698,6 +2698,16 @@ class BoundedServer(ThreadingHTTPServer):
         finally:
             self._closed(client_address[0])
 
+    def handle_error(self, request, client_address) -> None:
+        """A caller that hangs up before the answer is sent is normal: Home Assistant restarting or
+        the integration reloading drops its held-open /api/wait. Log that as one debug line, not as
+        a traceback on stderr; anything else still gets the full traceback."""
+        error = sys.exc_info()[1]
+        if isinstance(error, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)):
+            _LOGGER.debug("Client %s went away before its answer was sent", client_address[0])
+            return
+        super().handle_error(request, client_address)
+
     def _closed(self, peer: str) -> None:
         with self._open_lock:
             left = self._open.get(peer, 0) - 1

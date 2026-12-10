@@ -5,6 +5,9 @@
 ### Added
 - **Battery due date from the model.** A new battery no longer shows only "Learning" for weeks. When a device has no estimate of its own yet, Shepherd uses the typical battery life of your other devices of the same model and battery type, once it has recorded at least 3 full battery lives for them. A device whose level is already under half is left to its own readings. The device's Battery card shows the date and what it's based on ("7 of your SNZB-04P with CR2032 · typical life 10 to 12 months"), and **Upkeep → Batteries** has a new **Next battery per device** list showing where each date comes from. Batteries due, the Next battery due sensor, `get_batteries_due` and the shopping list use it too. The device's own estimate takes over once its readings show a trend.
 
+### Fixed
+- The app log no longer fills with a `BrokenPipeError` traceback each time Home Assistant restarts or the integration reloads. The integration's held-open live-update request is simply dropped then; it is now logged as one line at `debug` level.
+
 ## 3.1.0
 
 A release mostly about Wi-Fi devices and the Weak signal warning. WLED joins ESPHome and Shelly with signal, restarts and IP address, and any integration with a dBm signal sensor now gets the signal checks. Devices the router sees are merged with their real integration and show band, link speed and a new **Reconnecting a lot** check. The Weak signal limit can be set for the network and for one device, and a device that answers its commands is no longer flagged. Fixes cover stale cached readings, lost coordinator bindings after a coordinator change, names with spaces and the Devices table on wide windows. Update the app and the integration together.
