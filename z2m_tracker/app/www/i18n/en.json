@@ -794,6 +794,7 @@
   "map.no_data_text_matter": "This map shows the Thread links between your Matter devices, as Home Assistant's Matter server reports them. Shepherd reads them every minute, so a routing scan doesn't apply to Matter.",
   "map.no_data_text_matter_no_topology": "The Matter server gives no network topology, so there are no links to draw. Home Assistant's Matter Server app 9 or newer gives them.",
   "map.no_data_text_matter_wifi": "Matter devices on Wi-Fi or Ethernet don't form a mesh, so this map has no lines for them. Their history, last seen and alerts still work.",
+  "map.no_data_text_matter_border_router_only": "The Matter server reports no Thread links between two of your Matter devices. Links to a border router aren't drawn here, because a border router isn't a device Shepherd tracks, so when each Thread device talks straight to its border router the map stays empty. The Thread tab shows your Thread networks, their border routers and which devices are on each.",
   "map.showing": "Showing",
   "map.latest_scan": "Latest scan ({date})",
   "map.compare_with": "Compare with",
