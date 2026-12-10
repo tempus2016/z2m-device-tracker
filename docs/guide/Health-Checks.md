@@ -10,7 +10,7 @@ The card at the top says how many problems need attention, how many are new sinc
 
 ### What changed before a bad day
 
-When a score went down, its ring also lists **What changed**: everything Shepherd recorded on that network in the 24 hours before the drop. Shepherd picks the day the score fell most in the last 7 days, and the header gives the exact window. Without a fall it shows the last 24 hours.
+When a score went down, its ring also lists **What changed**: everything Shepherd recorded on that network in the 24 hours before the drop. Shepherd picks the most recent day in the last 7 days when the score fell and something was recorded, and the header gives the exact window. Without a fall it shows the last 24 hours.
 
 The list has two parts:
 

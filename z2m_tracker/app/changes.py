@@ -5,9 +5,11 @@ list, the device records and the routing scans. Nothing here reads the clock; ca
 
 The window
 ----------
-drop_window() looks at the daily scores of the last DROP_DAYS days and picks the day the score fell
-most against the day before (or the last day with a score, up to MAX_GAP_DAYS earlier). The window is the 24 hours that end when that day ends (or now, if the
-day is today). Without a fall in those days the window is the last 24 hours.
+drop_windows() lists every day of the last DROP_DAYS days whose score fell against the day before (or
+the last day with a score, up to MAX_GAP_DAYS earlier), newest first. Each window is the 24 hours that
+end when that day ends (or now, if the day is today). The tracker shows the newest fall that has
+anything recorded in its window, so a fall with nothing behind it doesn't hide a later one that has.
+Without a fall in those days the window is the last 24 hours.
 
 Likely causes (the rule)
 ------------------------
@@ -83,27 +85,47 @@ def _iso(seconds: float) -> str:
     return datetime.fromtimestamp(seconds, tz=timezone.utc).isoformat(timespec="seconds")
 
 
-def drop_window(history: list, now: float, tz: tzinfo) -> dict:
-    """The window to look at: {since, until, day, from, to}. day/from/to are None without a fall."""
+def drop_windows(history: list, now: float, tz: tzinfo) -> list[dict]:
+    """Every fall of the last DROP_DAYS days as a window {since, until, day, from, to}, newest first.
+
+    A fall is a day whose score is lower than the day before (or the last day with a score, up to
+    MAX_GAP_DAYS earlier). Its window is the 24 hours that end when that day ends, or now for today.
+    """
     today = datetime.fromtimestamp(now, tz=tz).date()
     first = (today - timedelta(days=DROP_DAYS - 1)).isoformat()
-    best: tuple[int, str, int, int] | None = None
     rows = [r for r in history or [] if isinstance(r, list) and len(r) > 1 and isinstance(r[1], int | float)]
+    out = []
     for prev, cur in zip(rows, rows[1:], strict=False):
         if cur[0] < first or cur[0] > today.isoformat():
             continue
         # A gap of more than a couple of days (the app was off) is not a fall "since the day before".
         if (date.fromisoformat(cur[0]) - date.fromisoformat(prev[0])).days > MAX_GAP_DAYS:
             continue
-        fall = round(prev[1] - cur[1])
-        # The newest day wins a tie, so ">=".
-        if fall > 0 and (best is None or fall >= best[0]):
-            best = (fall, cur[0], round(prev[1]), round(cur[1]))
-    if best is None:
-        return {"since": _iso(now - WINDOW_SECONDS), "until": _iso(now), "day": None, "from": None, "to": None}
-    day_end = datetime.combine(date.fromisoformat(best[1]) + timedelta(days=1), time(0), tzinfo=tz).timestamp()
-    until = min(day_end, now)
-    return {"since": _iso(until - WINDOW_SECONDS), "until": _iso(until), "day": best[1], "from": best[2], "to": best[3]}
+        if round(prev[1] - cur[1]) <= 0:
+            continue
+        day_end = datetime.combine(date.fromisoformat(cur[0]) + timedelta(days=1), time(0), tzinfo=tz).timestamp()
+        until = min(day_end, now)
+        out.append(
+            {
+                "since": _iso(until - WINDOW_SECONDS),
+                "until": _iso(until),
+                "day": cur[0],
+                "from": round(prev[1]),
+                "to": round(cur[1]),
+            }
+        )
+    return out[::-1]
+
+
+def recent_window(now: float) -> dict:
+    """The last 24 hours, for a network whose score didn't fall."""
+    return {"since": _iso(now - WINDOW_SECONDS), "until": _iso(now), "day": None, "from": None, "to": None}
+
+
+def drop_window(history: list, now: float, tz: tzinfo) -> dict:
+    """The newest fall's window (see drop_windows), or the last 24 hours without one."""
+    falls = drop_windows(history, now, tz)
+    return falls[0] if falls else recent_window(now)
 
 
 def _parents_at(scans: list[dict], when: float) -> dict[str, str]:

@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Added
-- **What changed before a bad day.** When a network's score went down, pressing its ring on **Health** now also lists everything Shepherd recorded on that network in the 24 hours before the drop. It picks the day the score fell most in the last week. **Likely causes** come first: Zigbee2MQTT and coordinator updates, setting changes, restarts, router firmware updates and routers that went offline, each with how many devices dropped out after it. Everything else is under **Also changed**, with route changes, offline devices and power cuts each folded into one row. **Copy as text** copies the list, and **Open Activity for this window** shows only those events on the Activity page.
+- **What changed before a bad day.** When a network's score went down, pressing its ring on **Health** now also lists everything Shepherd recorded on that network in the 24 hours before the drop. It looks at the most recent fall in the last week that has something recorded behind it. **Likely causes** come first: Zigbee2MQTT and coordinator updates, setting changes, restarts, router firmware updates and routers that went offline, each with how many devices dropped out after it. Everything else is under **Also changed**, with route changes, offline devices and power cuts each folded into one row. **Copy as text** copies the list, and **Open Activity for this window** shows only those events on the Activity page.
 
 ## 3.1.0
 

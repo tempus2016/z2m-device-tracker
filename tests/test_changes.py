@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from changes import changes, drop_window
+from changes import changes, drop_window, drop_windows
 
 UTC = timezone.utc
 NET = "zigbee2mqtt"
@@ -58,7 +58,7 @@ def run(events: list[dict], scans: list[dict] | None = None) -> dict:
 # ------------------------------------------------------------------ window
 
 
-def test_window_is_the_day_the_score_fell_most():
+def test_windows_are_every_fall_newest_first():
     history = [
         ["2026-12-05", 90],
         ["2026-12-06", 88],
@@ -67,11 +67,13 @@ def test_window_is_the_day_the_score_fell_most():
         ["2026-12-09", 66],
     ]
     now = datetime(2026, 12, 9, 15, 0, tzinfo=UTC).timestamp()
-    window = drop_window(history, now, UTC)
-    assert window["day"] == "2026-12-07"
+    falls = drop_windows(history, now, UTC)
+    assert [w["day"] for w in falls] == ["2026-12-08", "2026-12-07", "2026-12-06"]
+    window = falls[1]
     assert (window["from"], window["to"]) == (88, 70)
     assert window["until"] == "2026-12-08T00:00:00+00:00"
     assert window["since"] == "2026-12-07T00:00:00+00:00"
+    assert drop_window(history, now, UTC)["day"] == "2026-12-08"
 
 
 def test_window_today_ends_now():
@@ -243,3 +245,26 @@ def test_tracker_changes_endpoint_data(tracker, clock):
     assert [r["kind"] for r in result["likely"]] == ["zigbee2mqtt updated"]
     fixed = tracker.changes(NET, now - 600, now)
     assert fixed["day"] is None and fixed["likely"] == []
+
+
+def test_tracker_skips_a_fall_with_nothing_recorded(tracker, clock):
+    """A bigger fall two days ago with no events must not hide today's fall that has some."""
+    now = clock.time()
+    day = datetime.fromtimestamp(now, tz=tracker.local_tz).date()
+    d = [(day - timedelta(days=n)).isoformat() for n in (3, 2, 1, 0)]
+    tracker.data["mesh_scores"] = {NET: [[d[0], 95], [d[1], 70], [d[2], 70], [day.isoformat(), 60]]}
+    when = datetime.fromtimestamp(now - 3600, tz=UTC).isoformat(timespec="seconds")
+    tracker.data["events"].append(
+        {
+            "time": when,
+            "instance": NET,
+            "ieee": "network",
+            "name": "Network",
+            "kind": "zigbee2mqtt restarted",
+            "detail": "",
+        }
+    )
+    result = tracker.changes(NET)
+    assert result["day"] == day.isoformat() and (result["from"], result["to"]) == (70, 60)
+    tracker.data["events"].clear()
+    assert tracker.changes(NET)["day"] == day.isoformat()

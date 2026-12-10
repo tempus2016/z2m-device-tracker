@@ -23,7 +23,7 @@ import firmware_notes
 import sources
 from backup_history import BackupHistory
 from changes import changes as find_changes
-from changes import drop_window
+from changes import drop_windows, recent_window
 from community import build_report, community_issues, issue_url, model_key, record_model, report_text
 from costs import clean_battery_prices
 from floorplan import FloorplanMixin
@@ -2847,18 +2847,28 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         now = time.time()
         with self.lock:
             if since is None or until is None:
-                window = drop_window((self.data.get("mesh_scores") or {}).get(base_topic) or [], now, self.local_tz)
+                falls = drop_windows((self.data.get("mesh_scores") or {}).get(base_topic) or [], now, self.local_tz)
+                # The newest fall with something recorded behind it; else the newest fall, else the last day.
+                for window in falls:
+                    rows = self._changes_in(base_topic, window)
+                    if rows["likely"] or rows["also"]:
+                        return {"net": base_topic, **window, **rows}
+                window = falls[0] if falls else recent_window(now)
             else:
                 stamp = [
                     datetime.fromtimestamp(t, tz=timezone.utc).isoformat(timespec="seconds") for t in (since, until)
                 ]
                 window = {"since": stamp[0], "until": stamp[1], "day": None, "from": None, "to": None}
-            start = datetime.fromisoformat(window["since"]).timestamp()
-            end = datetime.fromisoformat(window["until"]).timestamp()
-            rows = find_changes(
-                self.data["events"], self.data["devices"], self.scans.get(base_topic) or [], base_topic, start, end
-            )
+            rows = self._changes_in(base_topic, window)
         return {"net": base_topic, **window, **rows}
+
+    def _changes_in(self, base_topic: str, window: dict) -> dict:
+        """find_changes for one window. Call with the lock held."""
+        start = datetime.fromisoformat(window["since"]).timestamp()
+        end = datetime.fromisoformat(window["until"]).timestamp()
+        return find_changes(
+            self.data["events"], self.data["devices"], self.scans.get(base_topic) or [], base_topic, start, end
+        )
 
     def snapshot_json(self, gzipped: bool = False) -> bytes:
         """The page's data. gzipped=True gives it compressed (about a tenth of the size)."""
