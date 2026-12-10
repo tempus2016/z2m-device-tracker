@@ -158,6 +158,22 @@ An offline device is grey in every mode. Colour is never the only sign: a dot th
 
 **Weak spots** lists the Home Assistant areas with placed devices on this floor whose average signal is weak or fair, or that have offline devices, worst first. An offline device's last reading doesn't count towards the average. When [Where to add a router](#where-to-add-a-router) has advice for one of those areas, it is shown under it.
 
+### Going back in time
+
+The slider under the plan replays the last 30 days, so you can see whether a new router fixed a weak spot. Drag it to a day, or press **Play** to step through the days one by one; it stops at today. **Today** goes back to the live view.
+
+On a past day the dots take that day's colours:
+
+- **Signal**: the day's average link quality (or Wi-Fi and Z-Wave signal in dBm).
+- **Battery**: the last battery level that day.
+- **Health**: only whether the device was online. A device offline at the end of the day is grey, and one that dropped off for a while is amber. The other health checks keep no day-by-day history.
+
+A device that joined later is grey with "Not on the network yet". Devices found when Shepherd was first installed count as there from the start.
+
+**Weak spots** then shows each area with trouble on that day next to the same area today, for example "Kitchen on 23 Nov: Average LQI 48 · 2 weak" and "Kitchen today: Average LQI 112 · 0 weak (router Sim Plug Kitchen added 25 Nov)". A router placed in the area that joined after the picked day is named there. Days run midnight to midnight UTC, like the device charts' daily values.
+
+Moving devices is off while a past day is shown.
+
 In **Move devices** mode you can also rename the floor, replace its image (the positions stay) or delete it. Deleting a floor deletes its image and the positions on it; the devices and their history stay.
 
 A device you replace with **Replace device** hands its spot to the new one. A device you forget leaves the plan.

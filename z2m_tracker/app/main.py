@@ -3025,6 +3025,12 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "No such floor image"})
             else:
                 self._send(200, found[0], found[1], {"Content-Security-Policy": "default-src 'none'; sandbox"})
+        elif path == "/api/floorplan/timeline":
+            result = tracker.floorplan_timeline(unquote(self._query().get("floor", "")), time.time())
+            if result is None:
+                self._json(404, {"error": "Unknown floor"})
+            else:
+                self._json(200, result)
         elif path == "/api/areas":
             try:
                 self._json(200, {"areas": home_assistant.list_areas(), "floors": home_assistant.list_floors()})
