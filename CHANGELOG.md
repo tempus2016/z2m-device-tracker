@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Zigbee channel overlaps Wi-Fi.** A new info check fires when a Zigbee network's channel sits inside one of your 2.4 GHz Wi-Fi channels. It names the network, its Zigbee channel and frequency, and the Wi-Fi channel it falls in, then lists the Zigbee channels that are clear of all your Wi-Fi channels. It works for Zigbee2MQTT and ZHA networks. **How to change** opens the guide, and **Snooze** hides it for 7 days. Enter your Wi-Fi channels under **Your 2.4 GHz Wi-Fi channels**, now also on **Network → Radio**. Shepherd doesn't read them from your router: no router integration reports a reliable channel.
+- **Network → Radio** lists each network's channel against your Wi-Fi, the Wi-Fi channels in use and the clear Zigbee channels, and colours the band drawing to match. A Zigbee channel counts as overlapping when its centre falls inside the Wi-Fi channel's 22 MHz, so the "just beside Wi-Fi" note now only shows for a channel whose edge touches a Wi-Fi channel.
+
 ## 3.1.0
 
 A release mostly about Wi-Fi devices and the Weak signal warning. WLED joins ESPHome and Shelly with signal, restarts and IP address, and any integration with a dBm signal sensor now gets the signal checks. Devices the router sees are merged with their real integration and show band, link speed and a new **Reconnecting a lot** check. The Weak signal limit can be set for the network and for one device, and a device that answers its commands is no longer flagged. Fixes cover stale cached readings, lost coordinator bindings after a coordinator change, names with spaces and the Devices table on wide windows. Update the app and the integration together.
