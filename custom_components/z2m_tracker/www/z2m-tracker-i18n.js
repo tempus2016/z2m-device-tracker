@@ -136,7 +136,7 @@
 
   // The app sends English issue text plus msg + params; the same keys as the sidebar translate it.
   // Some messages need a value worked out first (a duration, a list of names). The rules below are
-  // the sidebar's (ISSUE_VARS in the app's index.html): keep the two in step. A message this file
+  // the sidebar's (ISSUE_VARS in the app's www/js/core.js): keep the two in step. A message this file
   // has no rule for, or a language file without one of the small pieces, shows the app's English
   // text rather than a half-filled sentence.
   let incomplete = false;

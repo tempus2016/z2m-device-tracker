@@ -1,0 +1,419 @@
+// Shepherd sidebar script, part 8 of 12 (settings): Settings.
+// Plain scripts with no build step: they share one global scope and index.html loads them in order.
+"use strict";
+  // ------------------------------------------------------------ settings
+  // Settings card: storage groups and the devices in storage now.
+  const storageCard = (autoRow) => {
+    const groups = state.data?.storage_groups || [];
+    const devs = (state.data?.devices || []).filter((d) => d.stored && d.status !== "removed").sort((x, y) => (nameOf(x) || x.ieee).localeCompare(nameOf(y) || y.ieee));
+    const gname = (id) => groups.find((g) => g.id === id)?.name;
+    const gid = (g) => `data-id="${esc(g.id)}"`;
+    const groupRows = groups.length ? groups.map((g) => `<div class="set-row"><div class="text"><div class="t1">${esc(g.name)}</div><div class="t2">${th("storage.group_count", { stored: g.stored, n: g.devices.length })}</div></div><div class="ctl">
+        ${g.stored < g.active ? `<button class="btn" data-act="sg-store" ${gid(g)} data-v="1">${ic("archive-outline", "s18")}${th("storage.store_all")}</button>` : ""}
+        ${g.stored ? `<button class="btn" data-act="sg-store" ${gid(g)} data-v="0">${ic("archive-arrow-up-outline", "s18")}${th("storage.back_all")}</button>` : ""}
+        <button class="icon-btn" data-act="sg-edit" ${gid(g)} aria-label="${esc(t("storage.edit", { name: g.name }))}" title="${esc(t("storage.edit", { name: g.name }))}">${ic("pencil")}</button>
+        <button class="icon-btn" data-act="sg-remove" ${gid(g)} aria-label="${esc(t("storage.remove", { name: g.name }))}" title="${esc(t("storage.remove", { name: g.name }))}">${ic("delete")}</button></div></div>`).join("")
+      : `<div class="card-content muted">${th("storage.no_groups")}</div>`;
+    const devRows = devs.map((d) => `<div class="set-row"><div class="text"><div class="t1">${esc(nameOf(d) || d.ieee)}</div><div class="t2">${[th("storage.since", { date: esc(fmtDate(d.stored.since, false)) }), d.stored.group && gname(d.stored.group) ? esc(gname(d.stored.group)) : ""].filter(Boolean).join(" · ")}</div></div><div class="ctl"><button class="btn" data-act="stored-back" data-ieee="${esc(d.ieee)}">${th("storage.back")}</button></div></div>`).join("");
+    return `<div class="card" data-section="storage"><div class="card-header"><div><h2 class="ch">${th("storage.title")}</h2><small>${th("storage.desc")}</small></div></div>
+        ${autoRow}
+        <div class="set-row"><div class="text"><div class="t1">${th("storage.groups")}</div><div class="t2">${th("storage.groups_desc")}</div></div><div class="ctl"><button class="btn" data-act="sg-new">${ic("plus", "s18")}${th("storage.new_group")}</button></div></div>
+        ${groupRows}
+        <div class="set-row"><div class="text"><div class="t1">${th("storage.stored_now")}</div><div class="t2">${devs.length ? th("storage.stored_now_n", { n: devs.length }) : th("storage.stored_none")}</div></div></div>
+        ${devRows}
+      </div>`;
+  };
+  // Settings → Sources: what is read, and the Wi-Fi integration tick list (saved live, no restart).
+  const SOURCE_ROWS = [["z2m", "Zigbee2MQTT", "zigbee"], ["zha", "ZHA", "zigbee"], ["matter", "Matter", "chip"], ["bluetooth", "Bluetooth", "bluetooth"], ["wifi", null, "wifi"], ["zwave", "Z-Wave", "router-wireless"]];
+  const stackOfNet = (bt) => (["zha", "matter", "wifi", "zwave", "bluetooth"].includes(bt) ? bt : "z2m");
+  const sourcesCard = (S) => {
+    const d = state.data;
+    if (!d) return "";
+    const on = new Set(S.sources || []), ticked = new Set(S.settings.wifi_integrations || []);
+    const devs = d.devices.filter((x) => x.status === "active" && x.type !== "Coordinator");
+    const choices = d.wifi?.choices || [];
+    const ticks = !on.has("wifi") ? "" : choices.length
+      ? `<div class="src-sub">${srcGroups(choices, ticked)}<p class="tnote">${th("sources.wifi_note")}</p></div>`
+      : `<p class="tnote src-sub">${th("sources.wifi_waiting")}</p>`;
+    // The Wi-Fi tick list sits right under its own row, not after the last source.
+    const rows = SOURCE_ROWS.map(([key, label, icon]) => {
+      const nets = d.instances.filter((bt) => stackOfNet(bt) === key).length;
+      const n = devs.filter((x) => stackOfNet(x.instance) === key).length;
+      const rx = key === "bluetooth" ? d.bluetooth?.receivers || [] : [];
+      const line = !on.has(key) ? t("sources.off") : [key === "z2m" && nets > 1 ? t("sources.networks", { n: nets }) : null, t("sources.devices", { n }), rx.length ? t("sources.bt_receivers", { n: rx.length, names: rx.map((r) => r.name || r.source).join(", ") }) : null].filter(Boolean).join(" · ");
+      return `<div class="set-row"><span class="src-ic">${ic(icon)}</span><div class="text"><div class="t1">${esc(label || t("sources.wifi"))}</div><div class="t2">${esc(line)}</div></div><span class="pill">${th(on.has(key) ? "sources.on" : "sources.off_short")}</span></div>${key === "wifi" ? ticks : ""}`;
+    }).join("");
+    return `<div class="card"><div class="card-header"><div><h2 class="ch">${th("sources.title")}</h2><small>${th("sources.desc")}</small></div></div>${rows}<p class="tnote src-foot">${th("sources.restart_note")}</p></div>`;
+  };
+  // Integrations whose devices show a MAC or a local address first; the rest (cars, accounts, cloud
+  // services, and cloud Wi-Fi like Tuya that records neither) fold away, open while one is ticked.
+  // An app that predates the "network" flag sends none: everything stays in the first group.
+  const srcGroups = (choices, ticked) => {
+    const row = (c) => `<label class="set-row src-tick"><input type="checkbox" data-wifidom="${esc(c.domain)}" ${ticked.has(c.domain) ? "checked" : ""}><div class="text"><div class="t1">${esc(c.title)}</div><div class="t2">${esc(t(c.extras ? "sources.wifi_extras" : "sources.wifi_basic", { n: c.devices }))}</div></div>${c.extras ? `<span class="pill">${th("sources.extra_detail")}</span>` : ""}</label>`;
+    const net = choices.filter((c) => c.network !== false), other = choices.filter((c) => c.network === false);
+    const open = other.some((c) => ticked.has(c.domain)) ? " open" : "";
+    return net.map(row).join("") + (other.length
+      ? `<details class="src-other"${open}><summary>${th("sources.wifi_other")} <span class="n">${other.length}</span></summary><p class="tnote">${th("sources.wifi_other_note")}</p>${other.map(row).join("")}</details>`
+      : "");
+  };
+  // Where alerts go: the places Shepherd posts to without Home Assistant (outbound.py). The page never
+  // gets a secret back: a "saved" flag, and the webhook address cut down to its host.
+  const outboundCard = (S) => {
+    const O = S.outbound;
+    if (!O) return "";
+    const last = (p) => !p.last ? "" : p.last.ok ? th("outbound.last_ok", { when: esc(fmtDate(p.last.at)) }) : `<span class="ob-bad">${th("outbound.last_failed", { when: esc(fmtDate(p.last.at)), error: esc(p.last.text) })}</span>`;
+    const head = (key, name, icon, p, shown) => `<div class="set-row"><span class="src-ic">${ic(icon)}</span><div class="text"><div class="t1" translate="no">${name}</div><div class="t2">${[p.ready ? shown : th("outbound.not_set_up"), last(p)].filter(Boolean).join(" · ")}</div></div><div class="ctl"><button class="btn" data-act="test-outbound" data-place="${key}" ${p.ready ? "" : "disabled"}>${th("outbound.send_test")}</button><label class="switch"><input type="checkbox" data-set="${key}_enabled" ${p.enabled ? "checked" : ""} ${p.ready || p.enabled ? "" : "disabled"} aria-label="${esc(t("outbound.switch", { place: name }))}"><span class="track"></span><span class="thumb"></span></label></div></div>`;
+    // keep: an empty field means "leave it as it is" (the page doesn't have the value to show).
+    const field = (key, title, desc, o = {}) => `<div class="set-row wide-ctl"><div class="text"><div class="t1">${th(title)}</div><div class="t2">${th(desc, o.vars)}</div></div><div class="ctl"><input class="field" data-ob="${key}" ${o.keep ? 'data-keep="1"' : ""} type="${o.hidden ? "password" : "text"}" autocomplete="${o.hidden ? "new-password" : "off"}" spellcheck="false" autocapitalize="off" maxlength="${o.max || 256}" value="${esc(o.value || "")}" placeholder="${esc(o.saved && o.hidden ? t("outbound.saved_hidden") : o.ph || "")}" aria-label="${esc(t(title))}">${o.saved ? `<button class="btn" data-act="clear-outbound" data-key="${key}">${th("outbound.remove")}</button>` : ""}${o.save ? `<button class="btn" data-act="save-outbound" data-place="${o.save}">${th("common.save")}</button>` : ""}</div></div>`;
+    const w = O.webhook, n = O.ntfy, g = O.telegram;
+    const none = !S.home_assistant && !(w.enabled || n.enabled || g.enabled);
+    return `<div class="card" data-section="outbound"><div class="card-header"><div><h2 class="ch">${th("outbound.title")}</h2><small>${th("outbound.desc")}</small></div></div>
+      ${none ? `<div class="card-content"><div class="alert" style="--a: var(--warning)">${ic("information-outline")}<div class="body">${th("outbound.no_ha")}</div></div></div>` : ""}
+      ${head("ntfy", "ntfy", "bell-ring-outline", n, `<span translate="no">${esc(`${n.url}/${n.topic}`)}</span>`)}
+      ${field("ntfy_url", "outbound.ntfy_url", "outbound.ntfy_url_desc", { value: n.url, ph: "https://ntfy.sh", max: 500 })}
+      ${field("ntfy_topic", "outbound.ntfy_topic", "outbound.ntfy_topic_desc", { value: n.topic, max: 64 })}
+      ${field("ntfy_token", "outbound.ntfy_token", "outbound.optional", { keep: true, hidden: true, saved: n.token_saved, save: "ntfy" })}
+      ${head("telegram", "Telegram", "send-outline", g, [g.token_saved ? th("outbound.token_saved") : "", th("outbound.chat", { chat: `<span translate="no">${esc(g.chat_id)}</span>` })].filter(Boolean).join(" · "))}
+      ${field("telegram_token", "outbound.telegram_token", "outbound.telegram_token_desc", { keep: true, hidden: true, saved: g.token_saved })}
+      ${field("telegram_chat_id", "outbound.telegram_chat", "outbound.telegram_chat_desc", { value: g.chat_id, max: 33, save: "telegram" })}
+      ${head("webhook", "Webhook", "webhook", w, `<span translate="no">${esc(w.url)}</span>`)}
+      ${field("webhook_url", "outbound.webhook_url", "outbound.webhook_url_desc", { keep: true, saved: Boolean(w.url), ph: w.url || "https://…", max: 500 })}
+      ${field("webhook_secret", "outbound.webhook_secret", "outbound.webhook_secret_desc", { keep: true, hidden: true, saved: w.secret_saved, save: "webhook", vars: { header: '<span translate="no" class="mono">X-Shepherd-Secret</span>' } })}
+      <p class="tnote src-foot">${th("outbound.note")}</p></div>`;
+  };
+  // Settings search: a row shows when every word typed is in its title or description; a word in a
+  // section's heading shows the whole section. The controls' own text (option lists) is not searched,
+  // or "notify" would match every check.
+  const applySetSearch = () => {
+    const view = $("#view"), none = $("#setNone");
+    if (!none) return;
+    const words = state.setQuery.toLowerCase().split(/\s+/).filter(Boolean);
+    const has = (el) => { const text = (el?.textContent || "").toLowerCase(); return words.every((w) => text.includes(w)); };
+    let shown = 0;
+    view.querySelectorAll(":scope > .card:not(#setNone)").forEach((card) => {
+      const rows = [...card.querySelectorAll(".set-row")], head = card.querySelector(":scope > .card-header");
+      const whole = !words.length || (head && has(head)) || (!rows.length && has(card));
+      // Rows that are switched off (quiet hours while alerts are off) are not drawn, so they don't count.
+      card.hidden = false;
+      rows.forEach((r) => { r.hidden = !(whole || has(r.querySelector(".text") || r)); });
+      const any = whole || rows.some((r) => r.getClientRects().length);
+      card.hidden = !any;
+      if (any) shown++;
+    });
+    const nav = view.querySelector(".set-nav");
+    if (nav) nav.hidden = !!words.length;
+    none.hidden = !words.length || shown > 0;
+    if (!none.hidden) none.innerHTML = emptyState("magnify", th("settings.none_found"), th("settings.no_match", { query: esc(state.setQuery.trim()) }));
+    applySetSec();
+  };
+  // Phone only (the CSS decides): the list of sections, or the one section that is open. A search shows
+  // every match, so it switches both off. The classes do nothing on a wider screen.
+  const setPhone = () => matchMedia("(max-width: 600px)").matches;
+  const applySetSec = () => {
+    const view = $("#view"), searching = !!state.setQuery.trim();
+    const cur = state.setSec === null ? null : document.getElementById(`set-${state.setSec}`);
+    if (!cur) state.setSec = null;
+    view.classList.toggle("set-idx", !searching && !cur);
+    view.classList.toggle("set-one", !searching && !!cur);
+    view.querySelectorAll(":scope > .card.set-cur").forEach((c) => c.classList.remove("set-cur"));
+    cur?.classList.add("set-cur");
+  };
+  // Opening a section adds a history entry, so Back (and the Android back gesture) returns to the list.
+  const openSetSec = (n) => {
+    state.setIdxY = window.scrollY; state.setSec = n;
+    history.pushState({ z2mt: 1, setSec: n }, "", location.href);
+    applySetSec(); window.scrollTo(0, 0);
+    $("#view .set-back .btn")?.focus({ preventScroll: true });
+  };
+  const closeSetSec = () => {
+    const was = state.setSec; state.setSec = null;
+    applySetSec(); window.scrollTo(0, state.setIdxY || 0);
+    document.querySelector(`#view .set-nav [data-jump="set-${was}"]`)?.focus({ preventScroll: true });
+  };
+  const renderSettings = async (refetch = true) => {
+    if (refetch || !state.settings) {
+      if (!state.settings) $("#view").innerHTML = `<div class="card">${emptyState("cog", th("settings.loading"), "")}</div>`;
+      try { state.settings = await api("api/settings"); } catch (err) {
+        if (state.view !== "settings") return;
+        $("#view").innerHTML = `<div class="card">${emptyState("alert-circle", th("settings.load_failed"), `<p>${th("settings.load_failed_text")}</p><button class="btn filled" data-act="settings-retry">${ic("refresh", "s18")}${th("ota.retry")}</button><p class="err-detail">${esc(err.message)}</p>`)}</div>`;
+        return;
+      }
+    }
+    if (state.view !== "settings") return;
+    const S = state.settings, s = S.settings;
+    const off = !s.alerts_enabled;
+    const disabled = new Set(s.disabled_checks || []), notify = new Set(s.notify_checks || []);
+    const sw = (key, checked, title, desc, dis = false) => `<div class="set-row ${dis ? "disabled" : ""}"><div class="text"><div class="t1">${esc(title)}</div><div class="t2">${desc}</div></div><div class="ctl"><label class="switch"><input type="checkbox" data-set="${key}" ${checked ? "checked" : ""} ${dis ? "disabled" : ""} aria-label="${esc(title)}"><span class="track"></span><span class="thumb"></span></label></div></div>`;
+    const num = (key, title, desc, min, max, unit) => `<div class="set-row"><div class="text"><div class="t1">${esc(title)}</div><div class="t2">${desc}</div></div><div class="ctl"><input class="field num" type="number" ${min < 0 ? "" : 'inputmode="numeric" '}data-num="${key}" min="${min}" max="${max}" value="${esc(s[key])}" aria-label="${esc(title)}"><span class="unit">${unit}</span></div></div>`;
+    const checks = S.checks.map((c) => {
+      const cur = disabled.has(c.key) ? "off" : notify.has(c.key) ? "notify" : c.event ? "off" : "show";
+      const opts = c.event ? [["off", t("settings.check.off")], ["notify", t("settings.check.notify")]] : [["off", t("settings.check.off")], ["show", t("settings.check.show")], ["notify", t("settings.check.show_notify")]];
+      const rowDis = off && c.event;
+      return `<div class="set-row ${rowDis ? "disabled" : ""}"><div class="text"><div class="t1">${esc(checkLabel(c))}</div><div class="t2">${esc(checkDesc(c))}</div></div><div class="ctl"><select class="field" data-checksel="${c.key}" data-event="${c.event ? 1 : 0}" aria-label="${esc(checkLabel(c))}" ${rowDis ? "disabled" : ""}>${opts.map(([v, l]) => `<option value="${v}" ${cur === v ? "selected" : ""} ${off && v === "notify" && cur !== "notify" ? "disabled" : ""}>${esc(l)}</option>`).join("")}</select></div></div>`;
+    }).join("");
+    const nm = S.networkmap || {};
+    const scans = scanLine(S.networks.map((n) => n.topic), nm);
+    const hours = [`<option value="-1" ${s.networkmap_hour < 0 ? "selected" : ""}>${th("settings.scan_off")}</option>`].concat([...Array(24).keys()].map((h) => `<option value="${h}" ${s.networkmap_hour === h ? "selected" : ""}>${th("settings.scan_daily", { time: `${String(h).padStart(2, "0")}:00` })}</option>`)).join("");
+    const weekdays = [...Array(7).keys()].map((i) => intl((l) => new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(l, { weekday: "long", timeZone: "UTC" })));
+    $("#view").innerHTML = `
+      ${sourcesCard(S)}
+      <div class="card"><div class="card-header"><h2 class="ch">${th("settings.notifications")}</h2></div>
+        ${off ? `<div class="card-content"><div class="alert" style="--a: var(--warning)">${ic("bell-off")}<div class="body"><b>${th("settings.alerts_off")}</b> ${th("settings.alerts_off_text")}</div></div></div>` : ""}
+        ${sw("alerts_enabled", s.alerts_enabled, t("settings.send_alerts"), th("settings.send_alerts_desc"))}
+        ${sw("persistent_notifications", s.persistent_notifications, t("settings.ha_notifications"), th("settings.ha_notifications_desc"), off)}
+        ${sw("fire_events", s.fire_events, t("settings.automation_event"), th("settings.automation_event_desc", { event: "<span class='mono'>z2m_tracker_alert</span>" }), off)}
+        ${sw("ha_repairs", s.ha_repairs !== false, t("settings.ha_repairs"), th("settings.ha_repairs_desc"), off)}
+        <div class="set-row wide-ctl ${off ? "disabled" : ""}"><div class="text"><div class="t1">${th("settings.mobile")}</div><div class="t2">${th("settings.mobile_desc", { example: '<span translate="no" class="mono">notify.mobile_app_your_phone</span>' })}</div></div>
+          <div class="ctl"><input class="field" id="notifySvc" aria-label="${esc(t("settings.mobile"))}" autocomplete="off" value="${esc(s.notify_service || "")}" placeholder="notify.mobile_app_…" spellcheck="false" ${off ? "disabled" : ""}><button class="btn" data-act="save-notify" ${off ? "disabled" : ""}>${th("common.save")}</button></div></div>
+        ${sw("quiet_hours", s.quiet_hours, t("settings.quiet"), th("settings.quiet_desc"), off)}
+        <div class="set-row ${off || !s.quiet_hours ? "disabled" : ""}"><div class="text"><div class="t1">${th("settings.quiet_from")}</div></div><div class="ctl">
+          <input class="field" type="time" id="quietStart" style="width:120px" value="${esc(s.quiet_start || "23:00")}" aria-label="${esc(t("settings.quiet_from"))}" ${off || !s.quiet_hours ? "disabled" : ""}><span class="muted">${th("settings.quiet_to")}</span>
+          <input class="field" type="time" id="quietEnd" style="width:120px" value="${esc(s.quiet_end || "07:00")}" aria-label="${esc(t("settings.quiet_to"))}" ${off || !s.quiet_hours ? "disabled" : ""}></div></div>
+        <div class="set-row ${off || !s.quiet_hours ? "disabled" : ""}"><div class="text"><div class="t1">${th("settings.quiet_critical")}</div><div class="t2">${th("settings.quiet_critical_desc")}</div></div><span class="pill">${th("settings.quiet_not_held")}</span></div>
+        ${sw("escalate_enabled", s.escalate_enabled, t("settings.escalate"), th("settings.escalate_desc"), off)}
+        ${(() => { const dis = off || !s.escalate_enabled ? "disabled" : ""; return `<div class="set-row ${dis}"><div class="text"><div class="t1">${th("settings.escalate_after")}</div></div><div class="ctl"><input class="field num" type="number" inputmode="numeric" data-num="escalate_hours" min="1" max="168" value="${esc(s.escalate_hours ?? 2)}" aria-label="${esc(t("settings.escalate_after"))}" ${dis}><span class="unit">${th("settings.unit_h")}</span></div></div>
+        <div class="set-row wide-ctl ${dis}"><div class="text"><div class="t1">${th("settings.escalate_to")}</div><div class="t2">${th("settings.escalate_to_desc", { example: '<span translate="no" class="mono">notify.mobile_app_partner</span>' })}</div></div>
+          <div class="ctl"><input class="field" id="escSvc" aria-label="${esc(t("settings.escalate_to"))}" autocomplete="off" value="${esc(s.escalate_service || "")}" placeholder="notify.mobile_app_…" spellcheck="false" ${dis}><button class="btn" data-act="save-escalate" ${dis}>${th("common.save")}</button></div></div>
+        ${sw("escalate_critical_only", s.escalate_critical_only !== false, t("settings.escalate_critical"), th("settings.escalate_critical_desc"), Boolean(dis))}`; })()}
+        <div class="card-actions"><button class="btn" data-act="test-notify" ${off ? "disabled" : ""}>${ic("bell", "s18")}${th("settings.test_notification")}</button></div>
+      </div>
+      ${outboundCard(S)}
+      <div class="card"><div class="card-header"><div><h2 class="ch">${th("settings.weekly")}</h2><small>${th("settings.weekly_desc")}</small></div></div>
+        ${sw("weekly_summary", s.weekly_summary, t("settings.weekly_send"), th("settings.weekly_send_desc", { event: "z2m_tracker_summary" }))}
+        <div class="set-row ${s.weekly_summary ? "" : "disabled"}"><div class="text"><div class="t1">${th("settings.when")}</div><div class="t2">${th("settings.when_desc")}</div></div><div class="ctl">
+          <select class="field" id="sumDay" aria-label="${esc(t("settings.when_day"))}" ${s.weekly_summary ? "" : "disabled"}>${weekdays.map((n, i) => `<option value="${i}" ${s.summary_day === i ? "selected" : ""}>${n}</option>`).join("")}</select>
+          <select class="field" id="sumHour" aria-label="${esc(t("settings.when_hour"))}" ${s.weekly_summary ? "" : "disabled"}>${[...Array(24).keys()].map((h) => `<option value="${h}" ${s.summary_hour === h ? "selected" : ""}>${String(h).padStart(2, "0")}:00</option>`).join("")}</select></div></div>
+        ${sw("daily_summary", s.daily_summary === true, t("settings.daily_send"), th("settings.daily_send_desc"))}
+        <div class="card-actions"><button class="btn" data-act="send-summary">${th("settings.send_now")}</button><button class="btn" data-act="send-daily">${th("settings.send_daily_now")}</button></div>
+      </div>
+      <div class="card"><div class="card-header"><div><h2 class="ch">${th("settings.checks")}</h2><small>${th("settings.checks_desc")}</small></div></div>${sw("learn_rhythm", s.learn_rhythm !== false, t("rhythm.setting"), th("rhythm.setting_desc"))}${profileDefaults()}${checks}</div>
+      <div class="card"><div class="card-header"><h2 class="ch">${th("settings.thresholds")}</h2></div>
+        ${num("offline_alert_minutes", t("settings.offline_for"), th("settings.offline_for_desc"), 0, 10080, th("settings.unit_min"))}
+        ${num("critical_offline_minutes", t("settings.critical_offline_for"), th("settings.critical_offline_for_desc"), 0, 1440, th("settings.unit_min"))}
+        ${num("alert_repeat_hours", t("settings.alert_repeat"), th("settings.alert_repeat_desc"), 0, 168, th("settings.unit_h"))}
+        ${num("frozen_alert_hours", t("settings.frozen_for"), th("settings.frozen_for_desc"), 1, 720, th("settings.unit_h"))}
+        ${sw("stuck_measurement_enabled", s.stuck_measurement_enabled !== false, t("settings.stuck_check"), th("settings.stuck_check_desc"))}
+        ${num("stuck_measurement_days", t("settings.stuck_for"), th("settings.stuck_for_desc"), 1, 60, th("settings.unit_days"))}
+        ${num("battery_alert_percent", t("settings.battery_at"), th("settings.battery_at_desc"), 0, 100, "%")}
+        ${num("chatty_per_hour", t("settings.chatty_above"), th("settings.chatty_above_desc"), 60, 36000, th("settings.unit_per_h"))}
+        ${num("weak_signal_lqi", t("settings.weak_below"), th("settings.weak_below_desc"), 1, 255, "LQI")}
+        <div class="set-row"><div class="text"><div class="t1">${th("report.title")}</div><div class="t2">${th("bulk.desc", { n: state.data ? state.data.devices.filter((d) => customEvery(d) && d.status !== "removed").length : 0 })}</div></div><div class="ctl"><button class="btn" data-act="bulk-open" ${state.data ? "" : "disabled"}>${th("bulk.open")}</button></div></div>
+      </div>
+      <div class="card"><div class="card-header"><div><h2 class="ch">${th("settings.limits")}</h2><small>${th("settings.limits_desc")}</small></div></div>
+        <div class="set-row"><div class="text"><div class="t1">${th("settings.temp_range")}</div><div class="t2">${th("settings.temp_range_desc")}</div></div><div class="ctl">
+          <input class="field num" type="number" data-num="impossible_temp_min" min="-100" max="100" value="${esc(s.impossible_temp_min ?? -30)}" aria-label="${esc(t("settings.temp_lowest"))}"><span class="unit">${th("settings.range_to")}</span>
+          <input class="field num" type="number" data-num="impossible_temp_max" min="-100" max="100" value="${esc(s.impossible_temp_max ?? 60)}" aria-label="${esc(t("settings.temp_highest"))}"><span class="unit">°C</span></div></div>
+        ${num("humidity_stuck_hours", t("settings.humidity_stuck"), th("settings.humidity_stuck_desc"), 1, 168, th("settings.unit_h"))}
+      </div>
+      <div class="card z2m-only"><div class="card-header"><div><h2 class="ch">${th("settings.routing_scan")}</h2><small>${th("settings.routing_scan_desc")}</small></div></div>
+        <div class="set-row"><div class="text"><div class="t1">${th("settings.wifi")}</div><div class="t2">${th("settings.wifi_desc")}</div></div><div class="ctl"><input class="field" id="wifiCh" aria-label="${esc(t("settings.wifi"))}" autocomplete="off" style="width:120px" value="${esc(s.wifi_channels || "")}" placeholder="${esc(t("settings.wifi_placeholder"))}" inputmode="numeric"><button class="btn" data-act="save-wifi">${th("common.save")}</button></div></div>
+        <div class="set-row"><div class="text"><div class="t1">${th("settings.schedule")}</div><div class="t2">${th("settings.last_scans", { scans: esc(scans) })}</div></div><div class="ctl"><select class="field" id="scanHour" aria-label="${esc(t("settings.schedule"))}">${hours}</select></div></div>
+        <div class="card-actions"><button class="btn" data-act="scan">${ic("sitemap", "s18")}${th("settings.scan_now")}</button></div>
+      </div>
+      <div class="card"><div class="card-header"><div><h2 class="ch">${th("settings.naming")}</h2><small>${th("settings.naming_desc")}</small></div></div>
+        <div class="set-row wide-ctl"><div class="text"><div class="t1">${th("settings.naming_pattern")}</div><div class="t2">${th("settings.naming_tokens", NAME_TOKENS_HTML)}</div></div>
+          <div class="ctl"><input class="field" id="namePattern" aria-label="${esc(t("settings.naming_pattern"))}" aria-describedby="nameExample" autocomplete="off" spellcheck="false" maxlength="80" value="${esc(s.naming_pattern || "")}" placeholder="{area} {type} {n}…"><button class="btn" data-act="save-naming">${th("common.save")}</button></div></div>
+        <div class="set-row"><div class="text"><div class="t1">${th("settings.naming_example")}</div><div class="t2" id="nameExample" aria-live="polite">${esc(namingExample(s.naming_pattern))}</div></div></div>
+      </div>
+      <div class="card z2m-only"><div class="card-header"><h2 class="ch">${th("settings.broker")}</h2></div>
+        ${sw("retained_autoclear", s.retained_autoclear, t("settings.retained_autoclear"), th("settings.retained_autoclear_desc"))}
+        ${sw("broker_stats", s.broker_stats !== false, t("settings.broker_stats"), th("settings.broker_stats_desc"))}
+      </div>
+      <div class="card z2m-only"><div class="card-header"><h2 class="ch">${th("settings.entities")}</h2></div>
+        ${sw("ha_entities", s.ha_entities, t("settings.entities_add"), th("settings.entities_desc", { n: S.entities }))}
+      </div>
+      ${storageCard(sw("storage_auto_resume", s.storage_auto_resume !== false, t("storage.auto"), th("storage.auto_desc")))}
+      <div class="card"><div class="card-header"><h2 class="ch">${th("settings.ignored")}</h2></div>
+        ${S.muted.length ? S.muted.map((m) => { const c = S.checks.find((x) => x.key === m.kind); return `<div class="set-row"><div class="text"><div class="t1">${esc(m.name)}</div><div class="t2">${esc(c ? checkLabel(c) : m.kind)} · ${m.until ? th("settings.until", { date: esc(fmtDate(m.until)) }) : th("settings.forever")}</div></div><div class="ctl"><button class="btn" data-act="unmute" data-ieee="${esc(m.ieee)}" data-kind="${esc(m.kind)}">${th("common.stop_ignoring")}</button></div></div>`; }).join("") + `<div class="card-actions"><button class="btn" data-act="unmute-all">${th("settings.stop_ignoring_all")}</button></div>` : `<div class="set-row"><div class="text"><div class="t2">${th("settings.nothing_ignored")}</div></div></div>`}
+      </div>
+      <div class="card" data-section="batteries"><div class="card-header"><div><h2 class="ch">${th("settings.batteries")}</h2><small>${th("settings.batteries_desc")}</small></div></div>
+        ${sw("battery_auto_detect", s.battery_auto_detect !== false, t("settings.battery_detect"), th("settings.battery_detect_desc"))}
+        ${sw("battery_confirm_detected", s.battery_confirm_detected === true, t("settings.battery_confirm"), th("settings.battery_confirm_desc"), s.battery_auto_detect === false)}
+      </div>
+      <div class="card" data-section="brands"><div class="card-header"><div><h2 class="ch">${th("brands.settings_title")}</h2><small>${th("brands.settings_desc")}</small></div></div>
+        ${brandList().length ? brandList().map((b) => `<div class="set-row compact"><div class="text"><div class="t1">${esc(b)}</div></div><div class="ctl"><button class="icon-btn" data-act="brand-remove" data-brand="${esc(b)}" aria-label="${esc(t("brands.remove", { brand: b }))}">${ic("delete", "s20")}</button></div></div>`).join("") : `<div class="set-row"><div class="text"><div class="t2">${th("brands.none")}</div></div></div>`}
+        <div class="stock-add"><input class="field" id="brandNew" maxlength="40" autocomplete="off" placeholder="${esc(t("battery.brand_placeholder"))}" aria-label="${esc(t("brands.new"))}"><button class="btn" data-act="brand-add">${ic("plus", "s18")}${th("shop.add")}</button></div>
+        ${batteryPricesHtml()}
+        <div class="set-row wide-ctl"><div class="text"><div class="t1">${th("shop.url_title")}</div><div class="t2">${th("shop.url_desc")}</div></div><div class="ctl"><input class="field" id="shopUrl" autocomplete="off" spellcheck="false" maxlength="200" value="${esc(s.battery_shop_url || "")}" placeholder="https://www.amazon.co.uk/s?k={type}+battery…" aria-label="${esc(t("shop.url_title"))}"><button class="btn" data-act="save-shop-url">${th("common.save")}</button></div></div>
+      </div>
+      <div class="card"><div class="card-header"><div><h2 class="ch">${th("community.title")}</h2><small>${th("settings.community_desc")}</small></div></div>
+        ${sw("community_ratings_fetch", s.community_ratings_fetch !== false, t("settings.community_fetch"), th("settings.community_fetch_desc"))}
+      </div>
+      <div class="card"><div class="card-header"><h2 class="ch">${th("settings.appearance")}</h2></div>
+        <div class="set-row"><div class="text"><div class="t1">${th("settings.language")}</div><div class="t2">${th("settings.language_desc")}</div></div><div class="ctl"><select class="field" id="langSel" aria-label="${esc(t("settings.language"))}"><option value="auto" ${I18N.pref === "auto" ? "selected" : ""}>${th("settings.language_auto", { code: esc(I18N.auto) })}</option>${I18N.langs.map((l) => `<option value="${esc(l.code)}" ${I18N.pref === l.code ? "selected" : ""}>${esc(l.name || l.code)}</option>`).join("")}</select></div></div>
+        <div class="set-row"><div class="text"><div class="t1">${th("settings.theme")}</div><div class="t2">${th("settings.theme_desc")}</div></div><div class="ctl"><select class="field" id="themeSel" aria-label="${esc(t("settings.theme"))}">${THEMES.map((x) => `<option value="${x}" ${theme === x ? "selected" : ""}>${th(`theme.${x}`)}</option>`).join("")}</select></div></div>
+        <div class="set-row"><div class="text"><div class="t1">${th("menu.import_history")}</div><div class="t2">${th("settings.import_desc")}</div></div><div class="ctl"><button class="btn" data-act="import">${th("common.import")}</button></div></div>
+        <div class="set-row"><div class="text"><div class="t1">${th("settings.backup")}</div><div class="t2">${th("settings.backup_desc")}</div></div><div class="ctl"><a class="btn" href="api/backup" download>${th("common.download")}</a><button class="btn" data-act="restore">${th("common.restore")}</button><input type="file" id="restoreFile" accept=".json,application/json" hidden></div></div>
+        <div class="set-row"><div class="text"><div class="t1">${th("settings_file.title")}</div><div class="t2">${th("settings_file.desc")}</div></div><div class="ctl"><a class="btn" href="api/settings_file" download>${th("settings_file.export")}</a><button class="btn" data-act="settings-import">${th("common.import")}</button><input type="file" id="settingsFile" accept=".json,application/json" hidden></div></div>
+        <div class="set-row"><div class="text"><div class="t1">${th("settings.export")}</div><div class="t2">${th("settings.export_desc")}</div></div><div class="ctl"><a class="btn" href="api/export.csv" download>${th("menu.export_csv")}</a></div></div>
+        <div class="set-row"><div class="text"><div class="t1">${th("settings.networks")}</div><div class="t2">${th("settings.networks_desc", { topics: S.networks.map((n) => esc(n.topic)).join(", ") })}</div></div><div class="ctl">${S.networks.filter((n) => n.panel).map((n) => `<a class="btn" href="${esc(n.panel)}" target="_top">${esc(netLabel(n.topic))}${ic("open-in-new", "s18")}</a>`).join("")}</div></div>
+        <div class="set-row"><div class="text"><div class="t1">${th("settings.details")}</div><div class="t2">${th("settings.details_desc")}</div></div><div class="ctl"><select class="field" id="layoutSel" aria-label="${esc(t("settings.details"))}"><option value="page" ${state.layout === "page" ? "selected" : ""}>${th("settings.full_page")}</option><option value="pane" ${state.layout === "pane" ? "selected" : ""}>${th("settings.side_panel")}</option><option value="dialog" ${state.layout === "dialog" ? "selected" : ""}>${th("settings.popup")}</option></select></div></div>
+        <div class="set-row links"><div class="text"><div class="t1">${th("settings.version")}</div><div class="t2">Shepherd ${esc(S.version)}</div></div><div class="ctl">${LINKS.map(([href, label]) => `<a class="btn" href="${href}" target="_blank" rel="noopener">${th(label)}${ic("open-in-new", "s18")}</a>`).join("")}<a class="btn support" href="${SUPPORT}" target="_blank" rel="noopener">${ic("heart-outline", "s18")}${th("links.support_short")}</a></div></div>
+      </div>
+      ${fbCard()}`;
+    // Settings runs to many screens on a phone: a row of chips jumps to each section.
+    // Hidden cards (Zigbee2MQTT-only ones with ZHA) get no chip. The phone's section classes come off
+    // first: with one section open they hide every card, which would leave none numbered and close it.
+    $("#view").classList.remove("set-idx", "set-one");
+    const cards = [...$("#view").querySelectorAll(":scope > .card")].filter((c) => c.querySelector(":scope > .card-header") && getComputedStyle(c).display !== "none");
+    const nav = document.createElement("nav");
+    nav.className = "chips jump set-nav";
+    nav.setAttribute("aria-label", t("tabs.settings"));
+    cards.forEach((c, n) => {
+      const h = c.querySelector(":scope > .card-header");
+      c.id = `set-${n}`;
+      const b = document.createElement("button");
+      b.className = "chip"; b.type = "button"; b.dataset.jump = c.id;
+      const title = (h.querySelector(":scope > div")?.firstChild?.textContent || h.firstChild?.textContent || "").trim();
+      if (!title) return;
+      // The description and the chevron only show in the phone's section list.
+      b.innerHTML = `<span class="sn-t">${esc(title)}</span><span class="sn-d">${esc((h.querySelector("small")?.textContent || "").trim())}</span>${ic("chevron-right")}`;
+      nav.append(b);
+    });
+    $("#view").prepend(nav);
+    // Search sits above the section chips. It filters what is drawn, so it never asks the app for anything.
+    const find = document.createElement("div");
+    find.className = "set-find";
+    find.innerHTML = `<label class="search">${ic("magnify")}<input id="setQ" type="search" placeholder="${esc(t("settings.search"))}" value="${esc(state.setQuery)}" autocomplete="off" spellcheck="false" aria-label="${esc(t("settings.search"))}"></label>`;
+    const none = document.createElement("div");
+    none.className = "card"; none.id = "setNone"; none.hidden = true; none.setAttribute("role", "status");
+    const back = document.createElement("div");
+    back.className = "crumb set-back";
+    back.innerHTML = `<button class="btn" data-act="set-back">${ic("arrow-left", "s18")}${th("tabs.settings")}</button>`;
+    $("#view").prepend(find);
+    $("#view").prepend(back);
+    $("#view").append(none);
+    applySetSearch();
+    fbRefresh();
+    markSetNav();
+    fadeEdges();
+    if (state.jumpPrices) { state.jumpPrices = false; const to = $("#batteryPrices"); if (to) { window.scrollTo({ top: to.getBoundingClientRect().top + window.scrollY - $(".toolbar").offsetHeight - 8 }); $("[data-bprice]")?.focus({ preventScroll: true }); } }
+    if (state.jumpBrands) { state.jumpBrands = false; const to = $("#view [data-section=brands]"); if (to) { window.scrollTo({ top: to.getBoundingClientRect().top + window.scrollY - $(".toolbar").offsetHeight - 8 }); $("#brandNew")?.focus({ preventScroll: true }); } }
+  };
+  // Settings → Help & feedback: a bug report or feature request, built by api/feedback as a
+  // pre-filled GitHub "new issue" link. Nothing is sent from here: it is posted on GitHub.
+  // Typing never re-renders the card; the draft is kept in localStorage until it is opened.
+  const FB_KEY = "z2mt.feedback";
+  const FB_FIELDS = { bug: [["what_happened", true, 4], ["expected", false, 2], ["steps", false, 3]], feature: [["problem", true, 4], ["solution", false, 3], ["alternatives", false, 2]] };
+  const fbDraft = () => {
+    if (state.fb) return state.fb;
+    let saved = null;
+    try { saved = JSON.parse(store.get(FB_KEY) || "null"); } catch (e) { saved = null; }
+    const blank = { kind: "bug", setup: true, logs: true, bug: {}, feature: {} };
+    state.fb = saved && typeof saved === "object" ? { ...blank, ...saved, kind: saved.kind === "feature" ? "feature" : "bug" } : blank;
+    return state.fb;
+  };
+  const fbBrowser = () => {
+    const ua = navigator.userAgent; let m, os = "";
+    if ((m = /(?:iPhone|iPad|CPU) OS (\d+)[_.](\d+)/.exec(ua))) os = `iOS ${m[1]}.${m[2]}`;
+    else if ((m = /Android (\d+)/.exec(ua))) os = `Android ${m[1]}`;
+    else if (/Mac OS X/.test(ua)) os = "macOS"; else if (/Windows/.test(ua)) os = "Windows"; else if (/Linux/.test(ua)) os = "Linux";
+    const name = /Home ?Assistant\//.test(ua) ? "Home Assistant app" : (m = /Edg\/(\d+)/.exec(ua)) ? `Edge ${m[1]}` : (m = /(?:Firefox|FxiOS)\/(\d+)/.exec(ua)) ? `Firefox ${m[1]}`
+      : (m = /(?:Chrome|CriOS)\/(\d+)/.exec(ua)) ? `Chrome ${m[1]}` : (m = /Version\/(\d+).*Safari/.exec(ua)) ? `Safari ${m[1]}` : "";
+    return [name, os].filter(Boolean).join(" on ");
+  };
+  const fbCard = () => {
+    const d = fbDraft(), form = d[d.kind];
+    const kinds = ["bug", "feature"].map((k) => `<button type="button" class="chip" data-act="fb-kind" data-v="${k}" aria-pressed="${d.kind === k}">${ic(k === "bug" ? "bug-outline" : "lightbulb", "s18")}${th(`feedback.kind_${k}`)}</button>`).join("");
+    const text = ([key, req, rows]) => `<label class="wide">${th(`feedback.${d.kind}_${key}`)}${req ? " *" : ""}<textarea class="field" data-fb="${key}" rows="${rows}" maxlength="4000" ${req ? 'aria-required="true"' : ""} placeholder="${esc(t(`feedback.${d.kind}_${key}_hint`))}">${esc(form[key] || "")}</textarea></label>`;
+    const sw2 = (key, label, desc) => `<div class="set-row"><div class="text"><div class="t1">${th(label)}</div><div class="t2">${th(desc)}</div></div><div class="ctl"><label class="switch"><input type="checkbox" data-fb-opt="${key}" ${d[key] !== false ? "checked" : ""} aria-label="${esc(t(label))}"><span class="track"></span><span class="thumb"></span></label></div></div>`;
+    return `<div class="card fb" data-section="feedback"><div class="card-header"><div><h2 class="ch">${th("feedback.title")}</h2><small>${th("feedback.desc")}</small></div></div>
+      <div class="chips fb-kinds" role="group" aria-label="${esc(t("feedback.title"))}">${kinds}</div>
+      <div class="form">
+        <label class="wide">${th("feedback.title_field")} *<input class="field" data-fb="title" maxlength="200" autocomplete="off" aria-required="true" value="${esc(form.title || "")}" placeholder="${esc(t(`feedback.${d.kind}_title_hint`))}"></label>
+        ${FB_FIELDS[d.kind].map(text).join("")}
+      </div>
+      ${sw2("setup", "feedback.include_setup", "feedback.include_setup_desc")}
+      ${d.kind === "bug" ? sw2("logs", "feedback.include_logs", "feedback.include_logs_desc") : ""}
+      <div class="sub-h">${th("feedback.preview")}</div>
+      <pre id="fbPreview" class="fb-pre" aria-live="polite">${esc(t("common.loading"))}</pre>
+      <div class="row-actions"><button class="btn" data-act="fb-clear">${th("feedback.clear")}</button><span class="spacer"></span>
+        <a class="btn" id="fbSearch" href="https://github.com/tempus2016/z2m-device-tracker/issues" target="_blank" rel="noopener">${ic("magnify", "s18")}${th("feedback.search")}</a>
+        <button class="btn" data-act="fb-copy">${ic("content-copy", "s18")}${th("feedback.copy")}</button>
+        <a class="btn filled" id="fbGo" href="#" target="_blank" rel="noopener" aria-disabled="true">${ic("open-in-new", "s18")}${th("feedback.open")}</a></div>
+      <p class="cm-note" id="fbStatus" aria-live="polite"></p>
+    </div>`;
+  };
+  let fbTimer = null, fbSeq = 0;
+  const fbRefresh = async () => {
+    const d = fbDraft();
+    const seq = ++fbSeq;
+    try {
+      const r = await api("api/feedback", { kind: d.kind, form: d[d.kind], setup: d.setup !== false, logs: d.logs !== false, language: I18N.code, browser: fbBrowser() });
+      if (seq !== fbSeq) return;
+      state.fbResult = r;
+      const pre = $("#fbPreview"), go = $("#fbGo"), status = $("#fbStatus"), search = $("#fbSearch");
+      if (!pre) return;
+      const preview = [r.setup, d.kind === "bug" && r.logs.length ? `${t("feedback.log_heading", { n: r.logs_used })}\n${r.logs.slice(r.logs.length - r.logs_used).join("\n")}` : ""].filter(Boolean).join("\n\n");
+      pre.textContent = preview || t("feedback.preview_empty");
+      go.href = r.url || "#"; go.setAttribute("aria-disabled", String(!r.url));
+      search.href = r.search_url;
+      status.textContent = r.missing.length ? t("feedback.missing", { fields: r.missing.map((k) => t(k === "title" ? "feedback.title_field" : `feedback.${d.kind}_${k}`)).join(", ") })
+        : r.over ? t("feedback.too_long", { n: r.over })
+        : [r.logs_dropped ? t("feedback.logs_trimmed", { n: r.logs_dropped }) : "", t("feedback.ready")].filter(Boolean).join(" ");
+    } catch (err) { if (seq === fbSeq) { const s = $("#fbStatus"); if (s) s.textContent = err.message; } }
+  };
+  const fbSave = () => { store.set(FB_KEY, JSON.stringify(state.fb)); clearTimeout(fbTimer); fbTimer = setTimeout(fbRefresh, 300); };
+  const fbCopy = async (text, done = "feedback.copied") => {
+    try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); snack(t(done)); return; } } catch (e) { /* plain http: fall back */ }
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+    document.body.append(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    ta.remove(); snack(t(ok ? done : "feedback.copy_failed"));
+  };
+  $("#view").addEventListener("input", (e) => {
+    const key = e.target.dataset?.fb;
+    if (!key || !state.fb) return;
+    state.fb[state.fb.kind][key] = e.target.value;
+    fbSave();
+  });
+  $("#view").addEventListener("change", (e) => {
+    const key = e.target.dataset?.fbOpt;
+    if (!key || !state.fb) return;
+    state.fb[key] = e.target.checked;
+    fbSave();
+  });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest?.("[data-act^='fb-'], #fbGo");
+    if (!b || !state.fb) return;
+    if (b.id === "fbGo") {
+      if (b.getAttribute("aria-disabled") === "true") { e.preventDefault(); $("#fbStatus")?.focus?.(); snack($("#fbStatus")?.textContent || ""); return; }
+      // GitHub opens in a new tab with the report filled in; the draft is done with.
+      setTimeout(() => { state.fb = null; store.set(FB_KEY, ""); renderSettings(false); snack(t("feedback.opened"), 5000); }, 0);
+      return;
+    }
+    if (b.dataset.act === "fb-kind") { state.fb.kind = b.dataset.v === "feature" ? "feature" : "bug"; store.set(FB_KEY, JSON.stringify(state.fb)); renderSettings(false); }
+    else if (b.dataset.act === "fb-copy") { if (state.fbResult) fbCopy(state.fbResult.markdown); }
+    else if (b.dataset.act === "fb-clear") { state.fb = null; store.set(FB_KEY, ""); renderSettings(false); }
+  });
+  // Settings → Battery brands: a price per battery type for Upkeep → Costs. Types in use, plus any priced before.
+  const batteryPricesHtml = () => {
+    if (!state.data) return "";
+    const prices = state.data.battery_prices || {};
+    const types = [...new Set([...(state.data.running_costs?.types || []), ...Object.keys(prices)])].sort((a, b) => collator.compare(a, b));
+    const rows = types.map((ty) => `<div class="set-row compact"><div class="text"><div class="t1">${esc(ty)}</div></div><div class="ctl"><input class="field num" type="number" min="0" max="1000" step="0.01" inputmode="decimal" data-bprice="${esc(ty)}" value="${prices[ty] ?? ""}" placeholder="—" aria-label="${esc(t("costs.price_of", { type: ty }))}"></div></div>`).join("");
+    return `<div class="set-row" id="batteryPrices"><div class="text"><div class="t1">${th("costs.prices_title")}</div><div class="t2">${th("costs.prices_desc")}</div></div></div>
+      ${rows || `<div class="set-row"><div class="text"><div class="t2">${th("costs.prices_none")}</div></div></div>`}
+      ${rows ? `<div class="card-actions"><button class="btn" data-act="save-battery-prices">${th("common.save")}</button></div>` : ""}`;
+  };
+  // An out-of-range number goes back to the saved value, with a note under the field saying why.
+  // The note stays until the next save re-renders the view, so it can't be missed like a snackbar.
+  const rangeError = (el, old) => {
+    el.value = old;
+    const row = el.closest(".set-row"), id = `${el.dataset.num || el.id}-err`;
+    let msg = row.querySelector(".field-err");
+    if (!msg) { msg = document.createElement("div"); msg.className = "field-err"; msg.id = id; msg.setAttribute("role", "alert"); row.querySelector(".text").append(msg); }
+    msg.textContent = t("settings.number_reverted", { min: el.min, max: el.max, old });
+    el.setAttribute("aria-describedby", id); el.setAttribute("aria-invalid", "true");
+  };
+  const saveSettings = async (changes) => {
+    try {
+      const res = await api("api/settings", { changes });
+      state.settings = res;
+      if (state.view === "settings") renderSettings(false);
+      snack(res.persisted ? t("common.saved") : t("settings.not_persisted"), res.persisted ? 1600 : 5000);
+      load();
+    } catch (err) { snack(t("settings.save_failed", { error: err.message }), 4000); if (state.view === "settings") renderSettings(false); }
+  };
+

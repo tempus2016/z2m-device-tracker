@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import base64
 import gzip
-import hashlib
 import hmac
 import html
 import json
@@ -24,7 +22,6 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable
 from datetime import datetime, timezone
-from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, unquote_plus, urlsplit
@@ -1987,35 +1984,6 @@ def first_import() -> None:
 # --------------------------------------------------------------------- HTTP
 
 
-class _ScriptCollector(HTMLParser):
-    """Collects the text of each inline <script>, exactly as the browser hashes it."""
-
-    def __init__(self) -> None:
-        super().__init__(convert_charrefs=False)
-        self.scripts: list[str] = []
-        self._current: list[str] | None = None
-
-    def handle_starttag(self, tag: str, attrs: list) -> None:
-        if tag == "script" and not dict(attrs).get("src"):
-            self._current = []
-
-    def handle_data(self, data: str) -> None:
-        if self._current is not None:
-            self._current.append(data)
-
-    def handle_endtag(self, tag: str) -> None:
-        if tag == "script" and self._current is not None:
-            self.scripts.append("".join(self._current))
-            self._current = None
-
-
-def _inline_scripts(html: str) -> list[str]:
-    parser = _ScriptCollector()
-    parser.feed(html)
-    parser.close()
-    return parser.scripts
-
-
 def _frame_ancestors() -> str:
     """Who may show the page in a frame: Home Assistant's own origin. In plain Docker that is HA_URL,
     so the UI can sit in a Webpage dashboard; under Supervisor the ingress frame is this origin."""
@@ -2025,21 +1993,16 @@ def _frame_ancestors() -> str:
     return "'self'"
 
 
-def _page_csp() -> str:
-    """Content-Security-Policy for the sidebar: only its own inline script (by hash) and this origin.
+def page_csp(nonce: str) -> str:
+    """Content-Security-Policy for the sidebar: only its own scripts (by this response's nonce) and this origin.
 
     The page runs on Home Assistant's origin inside the ingress frame, so a script injected through
     device data could reach the HA login. The policy stops any script but the page's own from running.
     """
-    hashes = [
-        "'sha256-" + base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode() + "'"
-        for body in _inline_scripts((WWW / "index.html").read_text(encoding="utf-8"))
-    ]
-    scripts = " ".join(hashes) or "'none'"
     return "; ".join(
         (
             "default-src 'self'",
-            f"script-src {scripts}",
+            f"script-src 'nonce-{nonce}'",
             "style-src 'self' 'unsafe-inline'",
             "img-src 'self' data:",
             "font-src 'self'",
@@ -2051,8 +2014,6 @@ def _page_csp() -> str:
         )
     )
 
-
-PAGE_CSP = _page_csp()
 
 # Standalone mode: the web UI's own sign-in, since no Supervisor checks the HA login first.
 UI_PASSWORD = os.environ.get("UI_PASSWORD") or ""
@@ -2067,17 +2028,29 @@ LOGIN_CSP = (
 # The page a browser lands on: the UI itself, or the sign-in page.
 UI_PAGES = ("/", "/index.html")
 GZIP_HEADERS = {"Content-Encoding": "gzip", "Vary": "Accept-Encoding"}
-_page: list = [None, b"", b""]
+# The sidebar's stylesheet and scripts (index.html loads them), served from this fixed list so a
+# request path never becomes a file path.
+ASSETS = {
+    "/app.css": (WWW / "app.css", "text/css; charset=utf-8"),
+    **{f"/js/{f.name}": (f, "text/javascript; charset=utf-8") for f in sorted((WWW / "js").glob("*.js"))},
+}
+_files: dict[Path, tuple[int, bytes, bytes]] = {}
 
 
-def page_bytes() -> tuple[bytes, bytes]:
-    """index.html plain and gzipped, read again only when the file changed."""
-    path = WWW / "index.html"
+def www_bytes(path: Path) -> tuple[bytes, bytes]:
+    """A file from www/ plain and gzipped, read again only when the file changed."""
     stamp = path.stat().st_mtime_ns
-    if _page[0] != stamp:
+    cached = _files.get(path)
+    if cached is None or cached[0] != stamp:
         raw = path.read_bytes()
-        _page[:] = [stamp, raw, gzip.compress(raw, compresslevel=6)]
-    return _page[1], _page[2]
+        cached = _files[path] = (stamp, raw, gzip.compress(raw, compresslevel=6))
+    return cached[1], cached[2]
+
+
+def page_with_nonce(nonce: str) -> bytes:
+    """index.html with this response's CSP nonce on each of its <script> tags."""
+    raw, _ = www_bytes(WWW / "index.html")
+    return raw.replace(b"<script ", f'<script nonce="{nonce}" '.encode())
 
 
 class MetricsHandler(BaseHTTPRequestHandler):
@@ -2963,12 +2936,21 @@ class Handler(BaseHTTPRequestHandler):
             # "Used by" links point at HA's own editor pages, which live on Home Assistant, not here.
             self._send(302, b"", "text/plain", {"Location": HA_URL + re.sub(r"[\r\n]", "", path)})
         elif path in UI_PAGES:
-            raw, packed = page_bytes()
-            headers = {"Content-Security-Policy": PAGE_CSP, "Vary": "Accept-Encoding"}
+            nonce = secrets.token_urlsafe(18)
+            raw = page_with_nonce(nonce)
+            headers = {"Content-Security-Policy": page_csp(nonce), "Vary": "Accept-Encoding"}
             if self._gzip_ok():
+                packed = gzip.compress(raw, compresslevel=6)
                 self._send(200, packed, "text/html; charset=utf-8", {**headers, "Content-Encoding": "gzip"})
             else:
                 self._send(200, raw, "text/html; charset=utf-8", headers)
+        elif path in ASSETS:
+            file, content_type = ASSETS[path]
+            raw, packed = www_bytes(file)
+            if self._gzip_ok():
+                self._send(200, packed, content_type, GZIP_HEADERS)
+            else:
+                self._send(200, raw, content_type, {"Vary": "Accept-Encoding"})
         elif path.startswith("/fonts/"):
             font = FONTS.get(path.removeprefix("/fonts/"))
             if font is not None:

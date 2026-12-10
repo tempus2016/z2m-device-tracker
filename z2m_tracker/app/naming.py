@@ -3,7 +3,7 @@
 A pattern such as "{area} {type} {n}" builds names like "Kitchen Motion 1". Tokens:
 {area} (Home Assistant area), {type} (friendly kind, see kind_of), {model} (Zigbee2MQTT model)
 and {n} (the lowest number that makes the name unique). The sidebar has the same rules in JS
-(renderPattern in www/index.html); keep the two in step.
+(renderPattern in www/js/core.js); keep the two in step.
 """
 
 from __future__ import annotations
