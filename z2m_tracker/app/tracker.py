@@ -18,6 +18,7 @@ from datetime import date, datetime, timezone, tzinfo
 from time import sleep as _sleep
 from typing import Any
 
+import bluetooth as bt_source
 import expected_outage
 import firmware_notes
 import sources
@@ -280,6 +281,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         self.zwave_info: dict | None = None
         # The Wi-Fi source's integration tick list for Settings (set by wifi.WifiSource).
         self.wifi_choices: list[dict] | None = None
+        # Which Bluetooth subscriptions Home Assistant gives (set by bluetooth.BluetoothSource).
+        self.bluetooth_info: dict = {}
         self.scans: dict[str, list] = {}
         self.scans_path: str | None = None
         self.pairing_sessions: dict[str, dict] = {}
@@ -519,6 +522,43 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 record["zwave"] = detail
                 self._changed(structural=True)
 
+    def set_bluetooth(
+        self, ieee: str, address: str | None, source: str, receiver_name: str, rssi: Any, at: float
+    ) -> None:
+        """A Bluetooth device's best receiver now and one heard-by sample (record["bluetooth"]). Not a report."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is None:
+                return
+            detail = dict(record.get("bluetooth") or {})
+            structural = detail.get("receiver") != source or detail.get("receiver_name") != receiver_name
+            detail.update(address=address, receiver=source, receiver_name=receiver_name)
+            detail["heard"] = bt_source.add_heard(detail.get("heard"), at, source, rssi if _finite(rssi) else None)
+            record["bluetooth"] = detail
+            self._changed(structural=structural)
+
+    def set_bluetooth_receivers(
+        self,
+        scanners: dict | None,
+        allocations: dict | None,
+        heard: set[str],
+        owners: dict[str, dict],
+        now: float,
+        scanner_list: bool | None = None,
+        slots: bool | None = None,
+    ) -> None:
+        """The Bluetooth receivers after one read (see bluetooth.update_receivers), kept in data["bt_receivers"]."""
+        with self.lock:
+            before = self.data.get("bt_receivers") or {}
+            after = bt_source.update_receivers(before, scanners, allocations, heard, owners, now)
+            self.bluetooth_info = {"scanner_list": scanner_list, "slots": slots}
+            if after != before:
+                self.data["bt_receivers"] = after
+                structural = {k: (v.get("online"), v.get("name"), v.get("free")) for k, v in after.items()} != {
+                    k: (v.get("online"), v.get("name"), v.get("free")) for k, v in before.items()
+                }
+                self._changed(structural=structural)
+
     def record_reboot(self, ieee: str, at: str) -> None:
         """A device restarted at `at` (ISO): kept in record["reboots"] (the last MAX_REBOOTS) and as an event."""
         with self.lock:
@@ -557,8 +597,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         # ZHA sends no join and leave events: its device list changing is the only sign, so a device
         # appearing in it or going from it also counts (and alerts) as joined or left.
         zha = _stack_of(base_topic) != "z2m"
-        # Wi-Fi has no joining or leaving a network: a device coming or going is only added or removed.
-        joins = zha and sources.protocol_of(base_topic) != "wifi"
+        # Wi-Fi and Bluetooth have no joining or leaving a network: a device coming or going is only added or removed.
+        joins = zha and sources.protocol_of(base_topic) not in ("wifi", "bluetooth")
         tracking_already = any(record["instance"] == base_topic for record in records.values())
         listed: set[str] = set()
         names: dict[str, str] = {}
@@ -1522,7 +1562,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             record["lqi"] = lqi
             self.metrics.add_lqi(ieee, lqi)
 
-        if sources.protocol_of(base_topic) in ("wifi", "zwave"):
+        if sources.protocol_of(base_topic) in ("wifi", "zwave", "bluetooth"):
             rssi = parsed.get("rssi")
             if _finite(rssi):
                 record["rssi"] = rssi
@@ -2048,6 +2088,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             matter = _stack_of(bt) == "matter"
             wifi = _stack_of(bt) == "wifi"
             zwave = _stack_of(bt) == "zwave"
+            ble = _stack_of(bt) == "bluetooth"
             label = sources.label(bt)
             if bridge.get("state") == "offline" and "network_offline" not in disabled:
                 try:
@@ -2064,6 +2105,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                         "ieee": f"network:{bt}",
                         "title": "Wi-Fi devices unreadable"
                         if wifi
+                        else "Bluetooth devices unreadable"
+                        if ble
                         else "Z-Wave offline"
                         if zwave
                         else "Matter offline"
@@ -2073,9 +2116,13 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                         else "Zigbee2MQTT offline",
                         "detail": f"Not read for {mins} min. Shepherd can't reach Home Assistant to read the Wi-Fi devices."
                         if wifi
+                        else f"Not read for {mins} min. Shepherd can't reach Home Assistant to read the Bluetooth devices."
+                        if ble
                         else f"Not responding for {mins} min. Every device on this network is unreachable. Check the coordinator's power and network connection.",
                         "msg": "network_offline_wifi"
                         if wifi
+                        else "network_offline_bluetooth"
+                        if ble
                         else "network_offline_zwave"
                         if zwave
                         else "network_offline_matter"
@@ -2162,6 +2209,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                     )
             if matter and bridge.get("state") != "offline":
                 out.extend(thread_issues(self.thread_view, disabled, label))
+            if _stack_of(bt) == "bluetooth":
+                out.extend(bt_source.receiver_issues(self.data.get("bt_receivers"), self._bt_records(), now, disabled))
             if "upgrade_worse" not in disabled:
                 issue = self._upgrade_issue(bt, label, now)
                 if issue:
@@ -2442,6 +2491,10 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 out[owner].setdefault("retained_commands", []).append(
                     {"topic": topic, "payload": entry["payload"], "seen": entry["seen"]}
                 )
+        if "bluetooth" in self.base_topics:
+            for ieee, extra in bt_source.context(self._bt_records(), self.data.get("bt_receivers")).items():
+                if ieee in out:
+                    out[ieee].update(extra)
         return out
 
     # ---------------------------------------------------------------- storage
@@ -2562,10 +2615,14 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             for record in live.values():
                 summaries[record["ieee"]] = self.metrics.summary(record["ieee"], now)
                 protocol = sources.protocol_of(record.get("instance"))
-                if protocol in ("wifi", "zwave"):
+                if protocol in ("wifi", "zwave", "bluetooth"):
                     rssi = self.metrics.rssi_summary(record["ieee"], now)
                     summaries[record["ieee"]]["rssi"] = rssi
-                    if protocol == "wifi" and record["status"] == STATUS_ACTIVE and _finite(rssi.get("avg_24h")):
+                    if (
+                        protocol in ("wifi", "bluetooth")
+                        and record["status"] == STATUS_ACTIVE
+                        and _finite(rssi.get("avg_24h"))
+                    ):
                         signal_by_net.setdefault(record.get("instance") or "", []).append(rssi["avg_24h"])
                 summary = {**summaries[record["ieee"]], **context.get(record["ieee"], {})}
                 if (
@@ -2918,8 +2975,14 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         item["kind"] = kind_of(record)
         item["frozen"] = self.is_frozen(record)
         item["protocol"] = sources.protocol_of(record.get("instance"))
-        if item["protocol"] == "zwave":
+        if item["protocol"] in ("zwave", "bluetooth"):
             item["rssi_summary"] = self.metrics.rssi_summary(ieee, now)
+        if item["protocol"] == "bluetooth" and isinstance(record.get("bluetooth"), dict):
+            names = {k: v.get("name") for k, v in (self.data.get("bt_receivers") or {}).items()}
+            item["heard_by"] = [
+                {**row, "name": names.get(row["source"]) or row["source"]}
+                for row in bt_source.heard_summary(record["bluetooth"].get("heard"))
+            ]
         if item["protocol"] == "wifi":
             item["rssi_summary"] = self.metrics.rssi_summary(ieee, now)
             item["reboots_24h"], item["reboots_week"] = _recent_count(record.get("reboots"), now)
@@ -2947,7 +3010,27 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             "ha_instances": list(sources.HA_INSTANCES),
             **({"wifi": {"choices": self.wifi_choices or []}} if "wifi" in self.base_topics else {}),
             **({"zwave": self.zwave_info or {}} if "zwave" in self.base_topics else {}),
+            **(
+                {
+                    "bluetooth": bt_source.snapshot(
+                        self.data.get("bt_receivers"),
+                        self._bt_records(),
+                        self.bluetooth_info.get("scanner_list"),
+                        self.bluetooth_info.get("slots"),
+                    )
+                }
+                if "bluetooth" in self.base_topics
+                else {}
+            ),
         }
+
+    def _bt_records(self) -> list[dict]:
+        """The active Bluetooth devices."""
+        return [
+            r
+            for r in self.data["devices"].values()
+            if r.get("instance") == "bluetooth" and r["status"] == STATUS_ACTIVE and not self.is_frozen(r)
+        ]
 
     def _snapshot_lists(self, now: float) -> dict:
         # The Upkeep lists are about the networks in use, not frozen devices.
@@ -3509,6 +3592,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 if _stack_of(base_topic) == "matter"
                 else "Wi-Fi devices not read (Home Assistant unreachable)"
                 if _stack_of(base_topic) == "wifi"
+                else "Bluetooth devices not read (Home Assistant unreachable)"
+                if _stack_of(base_topic) == "bluetooth"
                 else "Z-Wave stopped (Z-Wave JS or Home Assistant's Z-Wave integration unavailable)"
                 if _stack_of(base_topic) == "zwave"
                 else "Zigbee2MQTT stopped (coordinator or service offline)",

@@ -528,6 +528,7 @@
         "reboots": "Rebooting a lot",
         "reconnects": "Reconnecting a lot",
         "zwave_dropped": "Dropping commands",
+        "single_receiver": "Heard by one receiver only",
         "warranty_ending": "Warranty ending",
         "slow_commands": "Slow to respond",
         "missed_commands": "Misses commands",

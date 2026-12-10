@@ -20,6 +20,9 @@ configuration:
   zwave_dropped_percent:
     name: Z-Wave dropped commands (%)
     description: Warn when a Z-Wave node drops this share of the commands sent to it, or more. Needs at least 20 commands.
+  bluetooth:
+    name: Bluetooth (beta)
+    description: Read the Bluetooth devices Home Assistant has (BTHome, Xiaomi BLE, SwitchBot and others) and the receivers that hear them. Read-only. Restart the app after changing it.
   zigbee_stack:
     name: Zigbee stack (old)
     description: Replaced by the Zigbee2MQTT and ZHA switches. An older install set to ZHA keeps reading ZHA only until you change a switch.
