@@ -14,11 +14,13 @@
     if (!table) return;
     const wrap = table.parentElement;
     const overflows = () => wrap.scrollWidth > wrap.clientWidth + 1;
-    // One step at a time, measuring again after each: hide Model, let the status wrap, then fold Last seen under the status.
-    table.classList.remove("fit-model", "fit-wrap", "fit-seen");
+    // One step at a time, measuring again after each: hide Model, let the status wrap, fold Last seen under the status,
+    // then drop the table's minimum width with narrower cells and names.
+    table.classList.remove("fit-model", "fit-wrap", "fit-seen", "fit-tight");
     if (overflows()) table.classList.add("fit-model");
     if (overflows()) table.classList.add("fit-wrap");
     if (overflows()) table.classList.add("fit-seen");
+    if (overflows()) table.classList.add("fit-tight");
   };
 
   const renderDevices = (listOnly = false) => {

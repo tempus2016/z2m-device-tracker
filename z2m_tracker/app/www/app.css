@@ -752,6 +752,10 @@
   table.dt.fit-seen th.col-seen, table.dt.fit-seen td.col-seen { display: none; }
   table.dt.fit-seen .st-seen { display: block; padding-left: 16px; font-size: 12px; }
   table.dt.fit-seen .st-seen::before { content: none; }
+  /* Last step, for windows just above the tablet layout: no minimum width, less padding, and long names cut with an ellipsis sooner. */
+  table.dt.fit-tight { min-width: 0; }
+  table.dt.fit-tight th, table.dt.fit-tight td { padding-left: 8px; padding-right: 8px; }
+  table.dt.fit-tight .name, table.dt.fit-tight .name-2 { max-width: 220px; }
   .tools-right { display: flex; gap: 8px; align-items: center; margin-left: auto; }
   .chip.toggle .mdi { display: block; }
   .dt tr.grp td { height: 40px; background: var(--sec-bg); color: var(--text-2); font-weight: 500; cursor: default; }
