@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 3.2.0
+
+Bluetooth devices join as a new network (beta, off until you switch it on), with the receivers that hear them. Batteries get a due date from your other devices of the same model before they have one of their own, a new check tells you when a Zigbee channel sits inside your Wi-Fi, and Health lists what changed in the day before a network's score fell. The floor plan replays the last 30 days, and settings can be exported and imported without the history. Fixes cover the Devices table in narrow windows and longer languages, wrong Zigbee wording on Matter, Wi-Fi, Z-Wave and Bluetooth, and a noisy app log. Update the app and the integration together.
 
 ### Added
 - **Bluetooth devices (beta).** Turn on `bluetooth` to track every device Home Assistant has a Bluetooth address for, such as BTHome, Xiaomi BLE, SwitchBot and Govee sensors, as their own network named Bluetooth. Each device gets its history, last heard time, online and offline, battery, firmware updates and the signal in dBm from the adverts Home Assistant hears. Its page has a **Heard by** card: which receiver heard it best this week, the share of time and the average signal. **Network → Bluetooth** lists the receivers (built-in adapters and ESPHome or Shelly proxies) with their online state, the devices each hears best and free connection slots. Three new checks: **Bluetooth receiver offline** names the devices that went quiet with it, **Receiver out of connections** and **Heard by one receiver only**. The weak signal limit for Bluetooth is -90 dBm. Phones and beacons are never tracked, and a Bluetooth proxy stays a Wi-Fi device. The network card shows Bluetooth's receivers. Off by default.
