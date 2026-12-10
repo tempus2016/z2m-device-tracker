@@ -238,6 +238,62 @@ def test_receivers_go_offline_and_full():
     assert bt.update_receivers(gone, {}, {}, set(), owners, NOW + 3600 + bt.FORGET_AFTER + 1) == {}
 
 
+def _proxy(device_id, wifi, *bt_addresses):
+    return {
+        "id": device_id,
+        "name": f"Sim Proxy {device_id}",
+        "connections": [["mac", wifi]] + [["bluetooth", a] for a in bt_addresses],
+    }
+
+
+WIFI = "F0:0D:CA:FE:00:01"
+OLD_BT = "F0:0D:CA:FE:00:02"
+NEW_BT = "F0:0D:CA:FE:00:03"
+
+
+def test_proxy_owners_index_every_address():
+    proxy = _proxy("dev1", WIFI.lower(), OLD_BT, NEW_BT.replace(":", "").lower())
+    owners = bt.proxy_owners([proxy])
+    assert set(owners) == {WIFI, OLD_BT, NEW_BT}
+    assert all(o is proxy for o in owners.values())
+    # Bluetooth-only devices are not proxies.
+    plain = {"id": "b1", "connections": [["bluetooth", "F0:0D:CA:FE:00:10"]]}
+    same = {"id": "b2", "connections": [["mac", "F0:0D:CA:FE:00:11"], ["bluetooth", "f0:0d:ca:fe:00:11"]]}
+    assert bt.proxy_owners([plain, same]) == {}
+    # Junk values are skipped.
+    assert set(bt.proxy_owners([_proxy("dev2", "not-a-mac", OLD_BT)])) == {OLD_BT}
+
+
+def test_proxy_with_new_address_shows_once():
+    stored = {OLD_BT: {"name": "Old", "type": "proxy", "online": True, "since": "x", "ha_device_id": "dev1"}}
+    owners = bt.proxy_owners([_proxy("dev1", WIFI, NEW_BT)])
+    out = bt.update_receivers(stored, {NEW_BT: {"source": NEW_BT, "name": "esp"}}, {}, set(), owners, NOW)
+    assert list(out) == [NEW_BT]
+    assert out[NEW_BT]["online"] is True and out[NEW_BT]["ha_device_id"] == "dev1"
+    assert out[NEW_BT]["name"] == "Sim Proxy dev1"
+    assert bt.receiver_issues(out, [], NOW + 3600, set()) == []
+
+
+def test_proxy_moving_off_wifi_mac_shows_once():
+    # The old row never got an owner: its source was the proxy's Wi-Fi MAC.
+    stored = {WIFI: {"name": "esp", "type": "proxy", "online": True, "since": "x"}}
+    owners = bt.proxy_owners([_proxy("dev1", WIFI, OLD_BT, NEW_BT)])
+    out = bt.update_receivers(stored, {NEW_BT: {"source": NEW_BT, "name": "esp"}}, {}, set(), owners, NOW)
+    assert list(out) == [NEW_BT]
+
+
+def test_real_outage_still_reported():
+    owners = bt.proxy_owners([_proxy("dev1", WIFI, OLD_BT), _proxy("dev2", "F0:0D:CA:FE:00:21", NEW_BT)])
+    both = {OLD_BT: {"source": OLD_BT}, NEW_BT: {"source": NEW_BT}}
+    first = bt.update_receivers({}, both, {}, set(), owners, NOW)
+    first["rx9"] = {"name": "rx9", "type": "proxy", "online": True, "since": "x"}
+    gone = bt.update_receivers(first, {NEW_BT: {"source": NEW_BT}}, {}, set(), owners, NOW + 60)
+    assert gone[OLD_BT]["online"] is False and gone[NEW_BT]["online"] is True
+    assert gone["rx9"]["online"] is False
+    issues = bt.receiver_issues(gone, [], NOW + 60 + bt.OFFLINE_AFTER, set())
+    assert sorted(i["key"] for i in issues) == [f"receiver_offline:{OLD_BT}", "receiver_offline:rx9"]
+
+
 def test_device_checks_use_bluetooth_limits():
     found = []
 

@@ -71,15 +71,19 @@ _MAC_RE = re.compile(r"^[0-9A-F]{2}(:[0-9A-F]{2}){5}$")
 _ADAPTER_RE = re.compile(r"^hci\d+$")
 
 
-def address_of(device: dict) -> str | None:
-    """The device's Bluetooth address, upper case with colons, or None."""
-    value = has_connection(device, CONNECTION)
+def _address(value: Any) -> str | None:
+    """A 12-hex address, upper case with colons, or None."""
     if not value:
         return None
-    digits = "".join(c for c in value.upper() if c in "0123456789ABCDEF")
+    digits = "".join(c for c in str(value).upper() if c in "0123456789ABCDEF")
     if len(digits) != 12:
         return None
     return ":".join(digits[i : i + 2] for i in range(0, 12, 2))
+
+
+def address_of(device: dict) -> str | None:
+    """The device's Bluetooth address, upper case with colons, or None."""
+    return _address(has_connection(device, CONNECTION))
 
 
 def is_bluetooth(device: dict) -> bool:
@@ -270,6 +274,10 @@ def update_receivers(
                 row["wifi_key"] = key
             # The proxy's own name in Home Assistant ("Kitchen proxy") reads better than the scanner's.
             row["name"] = owner.get("name_by_user") or owner.get("name") or row.get("name") or source
+    # A proxy that now reports a new address (after an update) is the same HA device: drop its old row.
+    live = {r.get("ha_device_id") for s, r in out.items() if s in current and r.get("ha_device_id")}
+    for source in [s for s, r in out.items() if s not in current and r.get("ha_device_id") in live]:
+        del out[source]
     # Forget a receiver gone for FORGET_AFTER.
     for source in [s for s, r in out.items() if r.get("online") is False]:
         since = _ts(out[source].get("since"))
@@ -279,15 +287,21 @@ def update_receivers(
 
 
 def proxy_owners(registry: list[dict]) -> dict[str, dict]:
-    """Proxies' own HA devices by their Bluetooth address: devices with both a Wi-Fi MAC and a
-    different Bluetooth address (an ESPHome or Shelly Bluetooth proxy)."""
+    """Proxies' own HA devices by address: devices with both a Wi-Fi MAC and a different Bluetooth
+    address (an ESPHome or Shelly Bluetooth proxy). Each is indexed under every Bluetooth address
+    Home Assistant keeps for it and under its Wi-Fi MAC, since a proxy's scanner source can change
+    between them after an update."""
     out: dict[str, dict] = {}
     for device in registry if isinstance(registry, list) else []:
         if not isinstance(device, dict) or is_bluetooth(device):
             continue
-        address = address_of(device)
-        if address and has_connection(device, "mac"):
-            out[address] = device
+        if not (address_of(device) and has_connection(device, "mac")):
+            continue
+        for conn in device.get("connections") or []:
+            if isinstance(conn, (list, tuple)) and len(conn) == 2 and conn[0] in (CONNECTION, "mac"):
+                address = _address(conn[1])
+                if address:
+                    out[address] = device
     return out
 
 
