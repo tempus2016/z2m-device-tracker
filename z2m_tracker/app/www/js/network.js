@@ -590,6 +590,16 @@
     const nets = (state.data.thread?.networks || []).filter((n) => n.devices.length);
     return nets.length ? `<p class="tnote">${esc(t("thread.map_caption", { n: nets.length, names: listOf(nets.map((n) => `${n.name} (${n.devices.length})`)) }))}</p>` : "";
   };
+  // The Matter map's empty text: it fills only from the Matter server's Thread links, never from a routing scan.
+  const matterMapEmptyText = () => {
+    const v = state.data.thread;
+    if (!v) return th("map.no_data_text_matter");
+    if (!v.topology) return th("map.no_data_text_matter_no_topology");
+    const offThread = v.no_link_data || [];
+    const wifiOnly = offThread.length && offThread.every((x) => x.reason === "wifi" || x.reason === "ethernet");
+    if (wifiOnly && !(v.networks || []).some((n) => n.devices.length)) return th("map.no_data_text_matter_wifi");
+    return th("map.no_data_text_matter");
+  };
   const threadCard = () => {
     const v = state.data.thread;
     if (!v) return subEmpty("sitemap", "thread");
