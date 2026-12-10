@@ -13,11 +13,13 @@ from typing import Any
 
 import firmware_notes
 import floorplan
+from costs import MAX_BATTERY_TYPES
 from group_history import clean as clean_group_history
 from group_history import clean_state as clean_group_state
 from mesh_score import clean as clean_mesh_scores
 from storage import clean_groups
 from tracker_base import (
+    ASSET_FIELDS,
     MAX_EVENTS,
     RESTORE_KEEPS,
     RESTORE_KEYS,
@@ -261,3 +263,88 @@ class PersistenceMixin:
         self.save(force=True)
         self.metrics.save(force=True)
         return {"ok": True, "devices": len(self.data["devices"]), "events": len(self.data["events"])}
+
+    # ------------------------------------------------------------ settings only (settings_file.py)
+
+    def settings_export(self) -> dict:
+        """Each device's limits, battery details, note, asset fields and critical mark (only what is
+        set), and the spare stock, brand list and prices. No history."""
+        devices: dict[str, dict] = {}
+        with self.lock:
+            for ieee, record in self.data["devices"].items():
+                entry: dict[str, Any] = {}
+                if record.get("limits"):
+                    entry["limits"] = dict(record["limits"])
+                info = record.get("battery_info") or {}
+                if info.get("type") or info.get("quantity") or info.get("installed"):
+                    entry["battery"] = {
+                        "type": info.get("type") or "",
+                        "quantity": info.get("quantity"),
+                        "installed": info.get("installed") or "",
+                    }
+                if record.get("note"):
+                    entry["note"] = record["note"]
+                asset = {k: v for k, v in (record.get("asset") or {}).items() if k in ASSET_FIELDS and v}
+                if asset:
+                    entry["asset"] = asset
+                if record.get("critical"):
+                    entry["critical"] = True
+                if entry:
+                    devices[ieee] = {"name": record.get("friendly_name") or "", **entry}
+            battery = {
+                "stock": dict(self.data.get("battery_stock") or {}),
+                "brands": list(self.data.get("battery_brand_list") or []),
+                "prices": dict(self.data.get("battery_prices") or {}),
+            }
+        return {"devices": devices, "battery": battery}
+
+    def apply_settings_file(self, planned: dict, groups: set[str]) -> dict:
+        """Write the device groups of a checked settings file (settings_file.plan) for the ticked
+        groups only. A device in the file gets the file's values for those groups (a value it
+        doesn't list is cleared); devices that aren't in the file are left alone."""
+        counts = {"limits": 0, "battery": 0, "details": 0}
+        with self.lock:
+            for ieee, entry in planned["devices"].items():
+                record = self.data["devices"].get(ieee)
+                if record is None:
+                    continue
+                if "limits" in groups:
+                    if entry.get("limits"):
+                        record["limits"] = dict(entry["limits"])
+                    else:
+                        record.pop("limits", None)
+                    counts["limits"] += 1
+                if "battery" in groups:
+                    info = record.setdefault("battery_info", {})
+                    given = entry.get("battery") or {"type": "", "quantity": None, "installed": ""}
+                    info.update(given)
+                    counts["battery"] += 1
+                if "details" in groups:
+                    details = entry.get("details") or {}
+                    record["note"] = details.get("note") or ""
+                    record["asset"] = dict(details.get("asset") or {})
+                    if details.get("critical"):
+                        record["critical"] = True
+                    else:
+                        record.pop("critical", None)
+                    counts["details"] += 1
+            if "battery" in groups:
+                battery = planned.get("battery") or {}
+                if "stock" in battery:
+                    stock = self.data.setdefault("battery_stock", {})
+                    for name, count in battery["stock"].items():
+                        stock[self._stock_key(name) or name] = count
+                if "brands" in battery:
+                    self.data["battery_brand_list"] = _brand_list(
+                        [*(self.data.get("battery_brand_list") or []), *battery["brands"]]
+                    )
+                if "prices" in battery:
+                    prices = dict(self.data.get("battery_prices") or {})
+                    for name, price in battery["prices"].items():
+                        old = next((k for k in prices if k.casefold() == name.casefold()), None)
+                        prices.pop(old, None)
+                        prices[name] = price
+                    self.data["battery_prices"] = dict(list(prices.items())[-MAX_BATTERY_TYPES:])
+            self._changed(structural=True)
+        self._health_changed()
+        return counts

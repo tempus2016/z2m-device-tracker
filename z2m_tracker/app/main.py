@@ -9,6 +9,7 @@ import hmac
 import html
 import json
 import logging
+import math
 import os
 import queue
 import re
@@ -39,6 +40,7 @@ import outbound
 import paho.mqtt.client as mqtt
 import prometheus
 import review
+import settings_file
 import sources as source_registry
 import standalone
 import wifi
@@ -2350,6 +2352,63 @@ def _post_settings(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if result["ok"] else 400, result
 
 
+def plan_settings_file(payload) -> dict:
+    """Check an uploaded settings file against this network and the /api/settings validators."""
+    with tracker.lock:
+        known = set(tracker.data["devices"])
+    return settings_file.plan(payload, SETTINGS, known, options)
+
+
+@post("/api/settings_file/preview")
+def _post_settings_file_preview(body: dict, ieee: str) -> tuple[int, dict]:
+    result = settings_file.preview(plan_settings_file(body.get("file")))
+    return 200 if result["ok"] else 400, result
+
+
+@post("/api/settings_file/import")
+def _post_settings_file_import(body: dict, ieee: str) -> tuple[int, dict]:
+    groups = settings_file.chosen_groups(body.get("groups"))
+    if not groups:
+        return 400, {"ok": False, "error": "Tick at least one group to import"}
+    planned = plan_settings_file(body.get("file"))
+    if not planned["ok"]:
+        return 400, planned
+    # A bad value in a ticked group stops the whole import, so a broken file stores nothing.
+    bad = {group: errors for group, errors in planned["errors"].items() if group in groups}
+    if bad:
+        first = next(iter(bad.values()))[0]
+        return 400, {"ok": False, "error": f"The file has invalid values ({first})", "errors": bad}
+    changes = {
+        **(planned["settings"] if "settings" in groups else {}),
+        **(planned["routes"] if "routes" in groups else {}),
+    }
+    persisted = None
+    if changes:
+        # The same path as /api/settings: its checks run again and the options are saved.
+        applied = apply_settings(changes)
+        if not applied["ok"]:
+            errors = [f"{key}: {error}" for key, error in applied["errors"].items()]
+            return 400, {"ok": False, "error": f"The file has invalid values ({errors[0]})", "errors": errors}
+        persisted = applied["persisted"]
+    counts = tracker.apply_settings_file(planned, groups)
+    if groups & {"battery", "details"}:
+        threading.Thread(target=discovery.sync, daemon=True).start()
+    _LOGGER.info(
+        "Imported settings file: %s (%d settings, %d unknown devices skipped)",
+        ", ".join(sorted(groups)),
+        len(changes),
+        planned["unknown"],
+    )
+    return 200, {
+        "ok": True,
+        "groups": sorted(groups),
+        "settings": len(changes),
+        "devices": counts,
+        "unknown": planned["unknown"],
+        "persisted": persisted,
+    }
+
+
 @post("/api/alerts/pause")
 def _post_alerts_pause(body: dict, ieee: str) -> tuple[int, dict]:
     try:
@@ -2523,7 +2582,13 @@ def _post_z2m_last_seen(body: dict, ieee: str) -> tuple[int, dict]:
 
 @post("/api/advice/dismiss")
 def _post_advice_dismiss(body: dict, ieee: str) -> tuple[int, dict]:
-    ok = tracker.dismiss_advice(str(body.get("key") or ""))
+    try:
+        days = float(body.get("days") or 0)
+    except (TypeError, ValueError):
+        days = -1.0
+    if not 0 <= days <= 365:
+        return 400, {"ok": False, "error": "days must be a number from 0 to 365"}
+    ok = tracker.dismiss_advice(str(body.get("key") or ""), days or None)
     return 200 if ok else 404, {"ok": ok}
 
 
@@ -2667,6 +2732,9 @@ def version_payload() -> dict:
 
 # The largest backup file a restore reads.
 RESTORE_LIMIT = 50_000_000
+# A settings file is sent inside {"file": ..., "groups": [...]}: room for the wrapper too.
+SETTINGS_FILE_PATHS = ("/api/settings_file/preview", "/api/settings_file/import")
+SETTINGS_FILE_BODY = settings_file.MAX_BYTES + 10_000
 
 
 class BoundedServer(ThreadingHTTPServer):
@@ -2703,6 +2771,16 @@ class BoundedServer(ThreadingHTTPServer):
         finally:
             self._closed(client_address[0])
 
+    def handle_error(self, request, client_address) -> None:
+        """A caller that hangs up before the answer is sent is normal: Home Assistant restarting or
+        the integration reloading drops its held-open /api/wait. Log that as one debug line, not as
+        a traceback on stderr; anything else still gets the full traceback."""
+        error = sys.exc_info()[1]
+        if isinstance(error, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)):
+            _LOGGER.debug("Client %s went away before its answer was sent", client_address[0])
+            return
+        super().handle_error(request, client_address)
+
     def _closed(self, peer: str) -> None:
         with self._open_lock:
             left = self._open.get(peer, 0) - 1
@@ -2710,6 +2788,19 @@ class BoundedServer(ThreadingHTTPServer):
                 self._open[peer] = left
             else:
                 self._open.pop(peer, None)
+
+
+def changes_span(since: str | None, until: str | None) -> tuple[float, float] | None | bool:
+    """The /api/changes window from its query values: None when neither is given, False when invalid."""
+    if since is None and until is None:
+        return None
+    try:
+        start, end = float(since or ""), float(until or "")
+    except ValueError:
+        return False
+    if not (math.isfinite(start) and math.isfinite(end)) or not 0 < end - start <= 7 * 86400:
+        return False
+    return start, end
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -2919,6 +3010,18 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"error": "Unknown network"})
             else:
                 self._json(200, {"scans": tracker.scan_history(net)})
+        elif path == "/api/changes":
+            # What changed on one network before its score fell. since/until (epoch seconds) are optional:
+            # without them the window is picked from the score history (changes.drop_window).
+            query = self._query()
+            net = unquote_plus(query.get("net", ""))
+            span = changes_span(query.get("since"), query.get("until"))
+            if net not in base_topics:
+                self._json(400, {"error": "Unknown network"})
+            elif span is False:
+                self._json(400, {"error": "since and until must be epoch seconds, at most 7 days apart"})
+            else:
+                self._json(200, tracker.changes(net, *(span or (None, None))))
         elif path == "/api/whatif":
             query = self._query()
             net = unquote_plus(query.get("net", ""))
@@ -2964,6 +3067,21 @@ class Handler(BaseHTTPRequestHandler):
                 "application/json",
                 {"Content-Disposition": f'attachment; filename="zigbee-tracker-backup-{stamp}.json"'},
             )
+        elif path == "/api/settings_file":
+            stamp = datetime.now().strftime("%Y-%m-%d")
+            content = settings_file.build(
+                options,
+                SETTINGS,
+                tracker.settings_export(),
+                datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                VERSION,
+            )
+            self._send(
+                200,
+                json.dumps(content, ensure_ascii=False, indent=1).encode("utf-8"),
+                "application/json",
+                {"Content-Disposition": f'attachment; filename="shepherd-settings-{stamp}.json"'},
+            )
         elif path == "/api/coordinator_backup":
             query = self._query()
             # HA ingress re-encodes a space as "+"; a base topic can't hold a real "+" (an MQTT wildcard).
@@ -2988,6 +3106,12 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "No such floor image"})
             else:
                 self._send(200, found[0], found[1], {"Content-Security-Policy": "default-src 'none'; sandbox"})
+        elif path == "/api/floorplan/timeline":
+            result = tracker.floorplan_timeline(unquote(self._query().get("floor", "")), time.time())
+            if result is None:
+                self._json(404, {"error": "Unknown floor"})
+            else:
+                self._json(200, result)
         elif path == "/api/areas":
             try:
                 self._json(200, {"areas": home_assistant.list_areas(), "floors": home_assistant.list_floors()})
@@ -3048,7 +3172,17 @@ class Handler(BaseHTTPRequestHandler):
                 threading.Thread(target=discovery.sync, kwargs={"force": True}, daemon=True).start()
             self._json(200 if result["ok"] else 400, result)
             return
-        body = self._body(floorplan.BODY_LIMITS.get(path, 100_000))
+        limit = SETTINGS_FILE_BODY if path in SETTINGS_FILE_PATHS else floorplan.BODY_LIMITS.get(path, 100_000)
+        if path in SETTINGS_FILE_PATHS:
+            try:
+                too_large = int(self.headers.get("Content-Length") or 0) > limit
+            except ValueError:
+                too_large = False
+            if too_large:
+                error = f"The settings file is too large ({settings_file.MAX_BYTES // 1_000_000} MB at most)"
+                self._json(413, {"ok": False, "error": error})
+                return
+        body = self._body(limit)
         ieee = str(body.get("ieee") or "")
         # Actions that go through Zigbee2MQTT: not without it, nor for a device on the ZHA network.
         if path in ZHA_BLOCKED_PATHS and (stack == "zha" or source_registry.via_ha(tracker.instance_of(ieee))):

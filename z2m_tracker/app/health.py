@@ -225,6 +225,13 @@ CHECKS = [
         False,
     ),
     (
+        "channel_overlap",
+        "Zigbee channel overlaps Wi-Fi",
+        "A Zigbee network's channel sits inside one of your 2.4 GHz Wi-Fi channels. "
+        "Needs the Wi-Fi channels entered in Settings. One per network.",
+        False,
+    ),
+    (
         "upgrade_worse",
         "Worse since the upgrade",
         "After a Zigbee2MQTT or coordinator firmware update, at least 2 days of the week after look clearly worse than the week before: more devices going offline or leaving, lower link quality, fewer messages or more parent router changes.",
@@ -387,6 +394,7 @@ KIND_LABELS = {
     "thread_split": "Thread network split",
     "thread_single_border_router": "One border router",
     "signal_dip": "Daily signal dip",
+    "channel_overlap": "Zigbee channel overlaps Wi-Fi",
     "group_member_offline": "Group members offline",
     "maintenance_due": "Maintenance overdue",
     "warranty_ending": "Warranty ending",

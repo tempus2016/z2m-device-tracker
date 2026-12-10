@@ -19,10 +19,13 @@ from time import sleep as _sleep
 from typing import Any
 
 import bluetooth as bt_source
+import channels
 import expected_outage
 import firmware_notes
 import sources
 from backup_history import BackupHistory
+from changes import changes as find_changes
+from changes import drop_windows, recent_window
 from community import build_report, community_issues, issue_url, model_key, record_model, report_text
 from costs import clean_battery_prices
 from floorplan import FloorplanMixin
@@ -84,6 +87,7 @@ from tracker_base import (
     ASSET_FIELDS,
     BACKUP_MAX_AGE,
     BACKUP_REFRESH,
+    CHANNEL_CHANGE_TEXT,
     COMMAND_BURST,
     COMMAND_TIMEOUT,
     EVENT_TYPES,
@@ -132,6 +136,7 @@ from tracker_base import (
     _finite,
     _ieee,
     _iso_date,
+    _iso_ts,
     _list_label,
     _loads,
     _max_time,
@@ -2249,6 +2254,59 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                         "instance": bt,
                     }
                 )
+        if "channel_overlap" not in disabled:
+            out.extend(self._channel_issues(now))
+        return out
+
+    def _channel_issues(self, now: float) -> list[dict]:
+        """channel_overlap: a Zigbee network whose channel sits inside one of the Wi-Fi channels in use."""
+        wifi = channels.parse_wifi(self.options.get("wifi_channels"))
+        if not wifi:
+            return []
+        snoozed = self.data.get("snoozed_advice") or {}
+        clear = channels.clear_channels(wifi)
+        out = []
+        for net in self._zigbee_channels():
+            key = f"channel_overlap:{net['topic']}"
+            hit = channels.overlapping(net["channel"], wifi)
+            if not hit or _iso_ts(snoozed.get(key)) > now or key in (self.data.get("dismissed_advice") or []):
+                continue
+            low, high = channels.wifi_span(hit[0])
+            label = sources.label(net["topic"])
+            params = {
+                "net": label,
+                "channel": net["channel"],
+                "mhz": channels.zigbee_mhz(net["channel"]),
+                "wifi": hit[0],
+                "low": low,
+                "high": high,
+                "clear": channels.join(clear),
+                "wifi_all": channels.join(wifi),
+                "n": len(clear),
+            }
+            cause = (
+                f"{label} network is on Zigbee {params['channel']} ({params['mhz']} MHz), "
+                f"inside Wi-Fi channel {hit[0]} ({low} to {high} MHz)."
+            )
+            if clear:
+                advice = f"Zigbee {params['clear']} {'is' if len(clear) == 1 else 'are'} clear of Wi-Fi {params['wifi_all']}."
+            else:
+                advice = f"No Zigbee channel is clear of Wi-Fi {params['wifi_all']}."
+            out.append(
+                {
+                    "key": key,
+                    "kind": "channel_overlap",
+                    "label": "Zigbee channel overlaps Wi-Fi",
+                    "severity": "info",
+                    "ieee": f"network:{net['topic']}",
+                    "title": "Zigbee channel overlaps Wi-Fi",
+                    "detail": f"{cause} {advice} {CHANNEL_CHANGE_TEXT}",
+                    "msg": "channel_overlap" if clear else "channel_overlap_none",
+                    "params": params,
+                    "name": f"{label} network",
+                    "instance": net["topic"],
+                }
+            )
         return out
 
     def stale_retained(self) -> list[dict] | None:
@@ -2310,14 +2368,23 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         except ValueError:
             return False
 
-    def dismiss_advice(self, key: str) -> bool:
-        """Hide one piece of settings advice (such as last_seen_off:<base topic>) for good."""
+    def dismiss_advice(self, key: str, days: float | None = None) -> bool:
+        """Hide one piece of settings advice (such as last_seen_off:<base topic>) for good, or for `days`."""
         with self.lock:
             if not any(i["key"] == key and i["kind"] in ADVICE_KINDS for i in self.issues):
                 return False
-            dismissed = self.data.setdefault("dismissed_advice", [])
-            if key not in dismissed:
-                dismissed.append(key)
+            if days:
+                snoozed = self.data.setdefault("snoozed_advice", {})
+                now = time.time()
+                for old in [k for k, until in snoozed.items() if _iso_ts(until) <= now]:
+                    del snoozed[old]
+                snoozed[key] = datetime.fromtimestamp(now + float(days) * 86400, tz=timezone.utc).isoformat(
+                    timespec="seconds"
+                )
+            else:
+                dismissed = self.data.setdefault("dismissed_advice", [])
+                if key not in dismissed:
+                    dismissed.append(key)
             self.issues = [i for i in self.issues if i["key"] != key]
             self._changed(structural=True)
             return True
@@ -2337,27 +2404,30 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         _LOGGER.info("Turned on last_seen in Zigbee2MQTT (%s)", base_topic)
         return {"ok": True, "restart_required": bool((reply.get("data") or {}).get("restart_required"))}
 
-    def radio(self) -> dict:
-        """Zigbee/Wi-Fi channel overlap analysis."""
-        zfreq = lambda c: 2405 + 5 * (int(c) - 11)
-        wfreq = lambda n: 2484 if int(n) == 14 else 2407 + 5 * int(n)
+    def _zigbee_channels(self) -> list[dict]:
+        """Each Zigbee network's channel, from Zigbee2MQTT's bridge/info or ZHA's network settings."""
         nets = []
         for bt in self.base_topics:
+            if sources.protocol_of(bt) != "zigbee":
+                continue
             info = ((self.data.get("bridges") or {}).get(bt) or {}).get("info") or {}
-            if info.get("channel"):
-                nets.append(
-                    {
-                        "topic": bt,
-                        "channel": int(info["channel"]),
-                        "pan_id": info.get("pan_id"),
-                        "mhz": zfreq(info["channel"]),
-                    }
-                )
-        wifi = []
-        for part in str(self.options.get("wifi_channels") or "").replace(";", ",").split(","):
-            part = part.strip()
-            if part.isdigit() and 1 <= int(part) <= 14 and int(part) not in wifi:
-                wifi.append(int(part))
+            try:
+                channel = int(info.get("channel"))
+            except (TypeError, ValueError):
+                continue
+            if channel in channels.ZIGBEE_CHANNELS:
+                nets.append({"topic": bt, "channel": channel, "pan_id": info.get("pan_id")})
+        return nets
+
+    def radio(self) -> dict:
+        """Zigbee/Wi-Fi channel overlap analysis."""
+        zfreq = channels.zigbee_mhz
+        wifi = channels.parse_wifi(self.options.get("wifi_channels"))
+        nets = []
+        for net in self._zigbee_channels():
+            nets.append({**net, "mhz": zfreq(net["channel"]), "overlaps": channels.overlapping(net["channel"], wifi)})
+        clear = channels.clear_channels(wifi) if wifi else []
+        edge = {c: channels.edge_of(c, wifi) for c in clear if channels.edge_of(c, wifi)}
         findings = []
         label = lambda bt: (
             "Main" if bt == "zigbee2mqtt" else bt.replace("zigbee2mqtt_", "").replace("_", " ").capitalize()
@@ -2365,15 +2435,14 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
 
         def score(channel: int, avoid: list[int]) -> float:
             f = zfreq(channel)
-            wifi_gap = min([abs(f - wfreq(w)) for w in wifi] or [50])
+            wifi_gap = min([abs(f - channels.wifi_mhz(w)) for w in wifi] or [50])
             zig_gap = min([abs(channel - a) for a in avoid] or [16])
             return min(wifi_gap, 40) + min(zig_gap, 4) * 6 - (10 if channel == 26 else 0)
 
         for net in nets:
             for w in wifi:
-                gap = abs(net["mhz"] - wfreq(w))
-                if gap <= 12:
-                    best_w = max((1, 6, 11), key=lambda c: abs(net["mhz"] - wfreq(c)))
+                if w in net["overlaps"]:
+                    best_w = max((1, 6, 11), key=lambda c: channels.gap(net["channel"], c))
                     findings.append(
                         {
                             "sev": 2,
@@ -2388,7 +2457,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                             },
                         }
                     )
-                elif gap <= 16:
+                elif w in channels.edge_of(net["channel"], wifi):
                     findings.append(
                         {
                             "sev": 1,
@@ -2425,7 +2494,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                     "params": {},
                 }
             )
-        return {"networks": nets, "wifi": wifi, "findings": findings}
+        return {"networks": nets, "wifi": wifi, "clear": clear, "edge": edge, "findings": findings}
 
     def _leaves_since(self, since: str) -> dict[str, int]:
         """How many times each device left the network since `since` (an ISO time)."""
@@ -2895,6 +2964,36 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         self._incidents_cache = (key, result)
         return result
 
+    def changes(self, base_topic: str, since: float | None = None, until: float | None = None) -> dict:
+        """What changed on one network before its score fell (see changes.py).
+
+        Without since/until the window is picked from the daily score history."""
+        now = time.time()
+        with self.lock:
+            if since is None or until is None:
+                falls = drop_windows((self.data.get("mesh_scores") or {}).get(base_topic) or [], now, self.local_tz)
+                # The newest fall with something recorded behind it; else the newest fall, else the last day.
+                for window in falls:
+                    rows = self._changes_in(base_topic, window)
+                    if rows["likely"] or rows["also"]:
+                        return {"net": base_topic, **window, **rows}
+                window = falls[0] if falls else recent_window(now)
+            else:
+                stamp = [
+                    datetime.fromtimestamp(t, tz=timezone.utc).isoformat(timespec="seconds") for t in (since, until)
+                ]
+                window = {"since": stamp[0], "until": stamp[1], "day": None, "from": None, "to": None}
+            rows = self._changes_in(base_topic, window)
+        return {"net": base_topic, **window, **rows}
+
+    def _changes_in(self, base_topic: str, window: dict) -> dict:
+        """find_changes for one window. Call with the lock held."""
+        start = datetime.fromisoformat(window["since"]).timestamp()
+        end = datetime.fromisoformat(window["until"]).timestamp()
+        return find_changes(
+            self.data["events"], self.data["devices"], self.scans.get(base_topic) or [], base_topic, start, end
+        )
+
     def snapshot_json(self, gzipped: bool = False) -> bytes:
         """The page's data. gzipped=True gives it compressed (about a tenth of the size)."""
         now = time.time()
@@ -2923,12 +3022,14 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 issues_by_device.setdefault(issue["ieee"], []).append(issue)
             ieees = list(self.data["devices"])
             version = self.version
+            battery_models = self.battery_models()
+        today = self._today()
         devices: list[str] = []
         for ieee in ieees:
             with self.lock:
                 record = self.data["devices"].get(ieee)
                 if record is not None:
-                    item = self._snapshot_device(record, now, issues_by_device, suggestions)
+                    item = self._snapshot_device(record, now, issues_by_device, suggestions, battery_models, today)
                     devices.append(_dumps(item, ensure_ascii=False))
             _give_way()
         sections: list[str] = []
@@ -2940,7 +3041,15 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         body = '{"devices":[' + ",".join(devices) + "]," + ",".join(part for part in sections if part) + "}"
         return body.encode("utf-8")
 
-    def _snapshot_device(self, record: dict, now: float, issues_by_device: dict, suggestions: dict) -> dict:
+    def _snapshot_device(
+        self,
+        record: dict,
+        now: float,
+        issues_by_device: dict,
+        suggestions: dict,
+        battery_models: dict | None = None,
+        today: date | None = None,
+    ) -> dict:
         ieee = record["ieee"]
         item = dict(record)
         # Only the health check reads it; the issue carries what the page shows.
@@ -2949,7 +3058,9 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         item.pop("payload_keys", None)
         item.pop("reporting_sent", None)
         item.pop("stuck_watch", None)
-        item["metrics"] = self.metrics.summary(ieee, now)
+        item["metrics"] = self.battery_estimate(
+            record, self.metrics.summary(ieee, now), battery_models or {}, today or self._today()
+        )
         item["uptime_30d"] = uptime(record, now)
         item["oui_vendor"] = self._oui_vendor(ieee)
         item["ha_device_id"] = self.ha_device_ids.get(ieee)
