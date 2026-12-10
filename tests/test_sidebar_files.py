@@ -21,9 +21,10 @@ def test_page_loads_every_script_once_and_nothing_else():
     assert SCRIPTS, "index.html loads no scripts"
     assert sorted(SCRIPTS) == on_disk
     assert len(set(SCRIPTS)) == len(SCRIPTS)
-    # Every <script> tag is one of those, so the server's nonce reaches each of them.
-    assert len(re.findall(r"<script\b", PAGE)) == len(SCRIPTS)
-    assert all(tag.startswith("<script ") for tag in re.findall(r"<script\b[^>]*>", PAGE))
+    # Every <script> tag is one of those, so the server's nonce reaches each of them. Tags are matched in
+    # any case: the server only adds the nonce to a lower-case "<script ", so an upper-case tag must fail here.
+    assert len(re.findall(r"<script\b", PAGE, re.IGNORECASE)) == len(SCRIPTS)
+    assert all(tag.startswith("<script ") for tag in re.findall(r"<script\b[^>]*>", PAGE, re.IGNORECASE))
 
 
 def test_page_links_the_stylesheet_relatively():
