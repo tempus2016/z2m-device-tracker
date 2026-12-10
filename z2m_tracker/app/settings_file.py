@@ -67,6 +67,8 @@ REFERENCE_OPTIONS = (
     "matter",
     "wifi",
     "zwave",
+    "bluetooth",
+    "wifi_integrations",
     "base_topics",
     "z2m_panels",
     "mqtt_host",
