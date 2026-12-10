@@ -219,7 +219,7 @@
         let head = `<div class="card-header">${ic("sitemap")}<div><h2 class="ch">${th("net.network", { name: esc(netLabel(bt)) })}</h2><small>${info.running_since ? th("map.scanning_now") : info.scanned_at ? th("map.scanned", { when: esc(relTime(info.scanned_at, true)), n: esc(info.nodes ?? g.devs.length), links: esc(info.links ?? "?") }) : th("map.not_scanned")}</small></div></div>`;
         // Matter: which Thread networks the devices on this map are on.
         if (bt === "matter") head += threadCaption();
-        if (g.devs.filter((d) => d.routing).length === 0) return `<div class="card map-card">${head}${emptyState("sitemap", th("map.no_data"), th(isZha() ? "map.no_data_text_zha" : "map.no_data_text"))}</div>`;
+        if (g.devs.filter((d) => d.routing).length === 0) return `<div class="card map-card">${head}${emptyState("sitemap", th("map.no_data"), bt === "matter" ? matterMapEmptyText() : th(isZha() ? "map.no_data_text_zha" : "map.no_data_text"))}</div>`;
         const advice = mapAdvice(bt);
         const times = (state.data.scan_times?.[bt] || []).slice().reverse();
         const diff = mapDiff(bt);

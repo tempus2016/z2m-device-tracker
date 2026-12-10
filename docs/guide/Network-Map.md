@@ -16,7 +16,7 @@ A routing scan is what the map is drawn from. Where it comes from depends on the
 
 **ZHA.** The map comes from ZHA's own neighbour scans, which ZHA runs by itself every few hours. The app has no scan button for ZHA. Until ZHA has scanned, the map says it's waiting for one.
 
-**Matter.** With a recent Matter server (Home Assistant's Matter Server app 9 or newer), the app reads each device's role and, for Thread, the links between devices. Devices whose role is router, leader, routing end device or bridge are drawn as routers; the others as end devices. Matter devices on Wi-Fi have no mesh links, so they don't show lines. With an older Matter server there's no Thread map.
+**Matter.** With a recent Matter server (Home Assistant's Matter Server app 9 or newer), the app reads each device's role and, for Thread, the links between devices. Devices whose role is router, leader, routing end device or bridge are drawn as routers; the others as end devices. Matter devices on Wi-Fi have no mesh links, so they don't show lines. With an older Matter server there's no Thread map. The routing scan doesn't apply to Matter: the Matter map comes from the Matter server by itself.
 
 ZHA and Matter are read every minute, but a new scan is only stored when the links have changed and settled (two reads in a row show the same links), or once a day so link quality stays current.
 
