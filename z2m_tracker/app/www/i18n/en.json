@@ -304,6 +304,45 @@
   "mesh.chart_value": "Score {score}",
   "mesh.trend_soon": "The 30-day trend appears after the second day.",
   "mesh.note": "Last 30 days. In brackets: the change since a week ago. Also a sensor: {sensor}",
+  "changes.loading": "Looking for what changed…",
+  "changes.title_today": "{name}: down {n} since yesterday",
+  "changes.title_day": "{name}: down {n} on {day}",
+  "changes.title_recent": "{name}: what changed in the last 24 hours",
+  "changes.between": "Changes between {since} and {until}",
+  "changes.likely": "Likely causes",
+  "changes.also": "Also changed",
+  "changes.none": "Nothing was recorded on this network in that window.",
+  "changes.routes": {
+    "one": "1 device changed route",
+    "other": "{n} devices changed route"
+  },
+  "changes.routes_via": "{names} now go through {via}",
+  "changes.routes_other": "{names} now go through other routers",
+  "changes.names_more": "{names} and {n} more",
+  "changes.offline": {
+    "one": "1 device went offline",
+    "other": "{n} devices went offline"
+  },
+  "changes.power": "Power cut in {area}?",
+  "changes.power_detail": "{n} mains devices offline within {seconds} s",
+  "changes.power_back": "{n} mains devices offline within {seconds} s, back after {minutes} min",
+  "changes.firmware": "{name} firmware {from} → {to}",
+  "changes.firmware_to": "{name} firmware updated to {to}",
+  "changes.why_router": {
+    "one": "A router. 1 device routes through it; {dropped} of them dropped out after this",
+    "other": "A router. {n} devices route through it; {dropped} of them dropped out after this"
+  },
+  "changes.why_router_noscan": "A router. No routing scan before this shows what went through it",
+  "changes.why_network": {
+    "one": "Changed on the network; 1 device dropped out after this",
+    "other": "Changed on the network; {n} devices dropped out after this"
+  },
+  "changes.why_network_none": "Changed on the network",
+  "changes.copy": "Copy as text",
+  "changes.copied": "Copied",
+  "changes.open_activity": "Open Activity for this window",
+  "activity.window": "{name} only, {since} to {until}",
+  "activity.window_clear": "Show all",
   "health.worth_a_look": "Worth a look",
   "health.all_clear": "All clear",
   "health.all_clear_text": "No devices need attention right now.",
