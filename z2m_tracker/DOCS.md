@@ -29,12 +29,12 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `disabled_checks` | empty | Health checks to turn off completely. |
 | `notify_checks` | most checks | Health checks that send alerts. |
 | `offline_alert_minutes` | `60` | Extra wait after Zigbee2MQTT marks a device offline, before an alert. Zigbee2MQTT marks a device offline only after its own availability timeout (10 min for mains devices, 25 h for battery devices by default, or per device in its `configuration.yaml`). With the defaults, a mains device alerts about 70 min after its last message and a battery device about 26 h after. |
-| `critical_offline_minutes` | `5` | The same for devices marked **Critical device** on their Info tab. |
+| `critical_offline_minutes` | `5` | The same for devices marked **Critical device** in the **About** card of their page. |
 | `alert_repeat_hours` | `24` | After a low battery, weak signal or signal drop alert has cleared, how long before the same alert may be sent again for that device. `0` sends it every time. See [When a device alerts](#when-a-device-alerts). |
-| `frozen_alert_hours` | `24` | How long a sensor reading must stay the same before it counts as frozen. A device can have its own value (Health tab, **Limits for this device**). |
+| `frozen_alert_hours` | `24` | How long a sensor reading must stay the same before it counts as frozen. A device can have its own value (**Limits for this device**, in the **Readings and reporting** card of its page). |
 | `stuck_measurement_enabled` | `true` | Run the **Measurement stuck** check. See [Stuck measurements](#stuck-measurements). |
 | `stuck_measurement_days` | `5` | How many days (1 to 60) a power, energy, current, voltage or temperature reading that used to change must hold one value before it counts as stuck. |
-| `battery_alert_percent` | `15` | Battery level for a low battery alert. A device can have its own value (Health tab, **Limits for this device**). |
+| `battery_alert_percent` | `15` | Battery level for a low battery alert. A device can have its own value (**Limits for this device**, in the **Readings and reporting** card of its page). |
 | `networkmap_hour` | `3` | Hour of the nightly routing scan, or `-1` to turn it off. |
 | `networkmap_timeout_minutes` | `60` | How long to wait for Zigbee2MQTT to finish a routing scan (5 to 240). A scan of a network with 100 devices can take over 20 minutes. The scan counts as running until it answers or this limit passes, so no second scan starts and the nightly router ping waits for it. An answer that comes after the limit is still saved. |
 | `ha_entities` | `true` | Add tracker sensors to each Zigbee2MQTT device via MQTT discovery. |
@@ -43,7 +43,7 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `daily_summary` | `false` | Send a short summary every day. See [Daily summary](#daily-summary). |
 | `wifi_channels` | empty | Your 2.4 GHz Wi-Fi channels, e.g. `1, 6`. Used by **Network → Radio** and the Zigbee channel overlaps Wi-Fi check. Also editable on **Network → Radio**. |
 | `chatty_per_hour` | `1200` | Messages an hour (averaged over 6 hours) above which a device is flagged as chatty. |
-| `weak_signal_lqi` | `30` | Average link quality over 24 hours (1 to 255) below which a Zigbee device is flagged as having a weak signal. A dense mesh that reads 30 to 40 everywhere can set this lower. A device that answered at least 10 commands in those 24 hours, missed none and replied in 300 ms or less (typical) is not flagged. A device can have its own value (Health tab, **Limits for this device**). |
+| `weak_signal_lqi` | `30` | Average link quality over 24 hours (1 to 255) below which a Zigbee device is flagged as having a weak signal. A dense mesh that reads 30 to 40 everywhere can set this lower. A device that answered at least 10 commands in those 24 hours, missed none and replied in 300 ms or less (typical) is not flagged. A device can have its own value (**Limits for this device**, in the **Readings and reporting** card of its page). |
 | `ota_window` | empty | Time window for automatic firmware updates, e.g. `02:00-05:00` (local time, may cross midnight). Empty turns automatic updates off. A failed update is retried once, the next night. |
 | `ota_min_battery` | `30` | Battery devices below this level are skipped by automatic and bulk updates. **Update anyway** overrides it for one device. |
 | `battery_auto_detect` | `true` | Record a battery change when a device's battery level jumps up by 25 points or more in a day. Off records changes only when you mark them. Set it in **Settings → Batteries**. See [Detected battery changes](#detected-battery-changes). |
@@ -163,23 +163,22 @@ Not in this version: a coverage map and proxy placement hints. Zigbee2MQTT's too
 
 ## Where things are
 
-The sidebar has seven tabs. On a phone the last three sit behind **More** in the bottom bar.
+The sidebar has four tabs. On a phone they sit in a bar at the bottom of the screen.
 
 | Tab | What it holds |
 | --- | --- |
-| **Health** | Problems, worst first, then one line for each part of the app on another tab, so a glance says whether anything there needs a look. |
-| **Devices** | Every device, with its own page: info, health, trends, history, battery, messages, community and notes. |
-| **Network** | **Map** (routing map as a graph or by room, what-if), **Floor plan** (devices on your own floor images), **Coordinator** (each Zigbee2MQTT and its coordinator, and copies of its backup), **Broker** (MQTT broker statistics, stale retained messages and devices left behind in Home Assistant), **Radio** (channels and Wi-Fi overlap) and **Groups**. |
-| **Upkeep** | **Batteries** (what to buy, and how long each brand lasts), **Maintenance** (recurring tasks and warranties), **Models** (reliability by model and device age), **Costs** (running costs), **Community** (community ratings, and your models nobody has rated yet) and **Review** (a month, three months or the year summed up). |
-| **Updates** | Firmware updates. |
-| **Activity** | The logbook and incidents. |
-| **Settings** | Alerts, checks, limits, naming and the rest. |
+| **Health** | Problems, worst first, grouped into **New**, **Ongoing** and **Network**, with a score ring per network, **This week** and **Recent** beside them. **Activity** (the logbook and incidents) opens from **All activity**. |
+| **Devices** | Every device, with its own page: **Overview** (when it alerts, link quality or connection, battery, readings and reporting, about, trends), **Timeline**, **Messages**, **Community** and **Notes**. |
+| **Network** | **Map** (routing map as a graph or by room, what-if), **Floor plan** (devices on your own floor images, with a 30-day day slider), **Coordinator** (each Zigbee2MQTT and its coordinator, and copies of its backup), **Broker** (MQTT broker statistics, stale retained messages and devices left behind in Home Assistant), **Radio** (channels and Wi-Fi overlap), **Groups**, and **Thread** for the Matter network. Wi-Fi, Z-Wave and Bluetooth networks have **Signal** and **Floor plan** instead. |
+| **Upkeep** | **Batteries** (what to buy, and how long each brand lasts), **Updates** (firmware updates), **Maintenance** (recurring tasks and warranties), **Models** (reliability by model and device age), **Costs** (running costs), **Community** (community ratings, and your models nobody has rated yet) and **Review** (a month, three months or the year summed up). |
+
+**Settings** (alerts, checks, limits, sources, naming and the rest) is behind the gear at the top. The **⋮** menu next to it has **Export CSV**, **Run routing scan**, **Import history**, **Pause alerts** and the theme.
 
 With more than one Zigbee2MQTT, **Network** starts with a network picker. **All networks** shows a card for each network (devices, how many are online, open problems, channel and Zigbee2MQTT version) and warns when the same device name is used on two networks, because Home Assistant then gives the second device's entities IDs ending in `_2`. Picking one network shows its map, coordinator, broker leftovers, radio channel and groups on their own. The app remembers the choice in this browser.
 
 ## Devices on a floor image
 
-**Network → Floor plan** puts your devices on an image of your home. Add a floor (a name and one PNG, JPEG or WebP image, 5 MB at most; up to 10 floors), then choose **Move devices** and drag each device from the **Not placed** list to where it sits, or tap it and then tap its spot. With the keyboard, **Enter** on a device in the list puts it in the middle of the image, the arrow keys move it and **Delete** takes it off the plan. Devices from Zigbee2MQTT, ZHA, Matter and Wi-Fi can all be placed.
+**Network → Floor plan** puts your devices on an image of your home. Add a floor (a name and one PNG, JPEG or WebP image, 5 MB at most; up to 10 floors), then choose **Move devices** and drag each device from the **Not placed** list to where it sits, or tap it and then tap its spot. With the keyboard, **Enter** on a device in the list puts it in the middle of the image, the arrow keys move it and **Delete** takes it off the plan. Devices from every source can be placed: Zigbee2MQTT, ZHA, Matter, Wi-Fi, Z-Wave and Bluetooth.
 
 A dot's shape is its role (star: coordinator, diamond: router, circle: end device). Its colour is the signal, the health or the battery, whichever you pick under **Colour by**; an offline device is grey. Signal uses link quality for Zigbee (weak below 50) and dBm for Wi-Fi (weak below -75). The value is also in each dot's tooltip and next to the name of any dot that isn't fine. Tap a dot to open the device.
 
@@ -349,10 +348,10 @@ These checks show in Health but don't notify until you set them to **Show and no
 | Battery draining fast | Battery fell at least 3 times faster over the last 14 days than its rate since the last battery change (needs about 5 weeks of history). |
 | Binding lost | A binding (to a device, a group, or the coordinator for reporting) that disappeared and didn't come back within 10 minutes. Bindings removed with Zigbee2MQTT's Unbind are logged but not flagged. |
 | Single point of failure | A router that, in the latest routing scan, is the only path to the coordinator for other routers. Also listed in the Map tab's advice. |
-| Changes router often | An end device whose parent router changed 3+ times across the routing scans of the last 7 days (scans it's missing from don't count). The device's History tab lists its parent per scan and the one with the best link. Routers aren't checked: their parent in the scan is only the router they joined through. |
+| Changes router often | An end device whose parent router changed 3+ times across the routing scans of the last 7 days (scans it's missing from don't count). The device's **Timeline** tab lists its parent per scan and the one with the best link. Routers aren't checked: their parent in the scan is only the router they joined through. |
 | Router getting slower | A router whose nightly reply time (see Ping below) over the last 3 days is more than 3 times its median over the 14 days before, and above 150 ms. Often a failing plug or too many devices on one router. |
 | Slow to respond | Commands to a device (any `<name>/set` message: Home Assistant, automations, scripts) whose typical (median) reply over the last 24 hours is above 1 s, or at least 3 times its usual over the 7 days before and above 300 ms. Needs 10 commands in the 24 hours. A reply is the device's next state message. |
-| Misses commands | At least 20% of the commands sent to a device over the last 24 hours got no state message back within 10 s (at least 10 commands). Commands to a device Zigbee2MQTT already marks offline aren't counted. The device panel's Health tab shows commands, typical reply and missed ones for the last 7 days. |
+| Misses commands | At least 20% of the commands sent to a device over the last 24 hours got no state message back within 10 s (at least 10 commands). Commands to a device Zigbee2MQTT already marks offline aren't counted. The device page (**Readings and reporting** card) shows commands, typical reply and missed ones for the last 7 days. |
 | Coordinator backup | `coordinator_backup.json` missing, without a network key, not matching the running channel/PAN ID, or more than 3 days old. Only checked when the Zigbee2MQTT data folder is inside the HA config folder. |
 | Zigbee2MQTT memory climbing | Zigbee2MQTT's own memory use grew more than 50% over the last 7 days (at least 5 days of readings). Usually a leak that ends in a crash; a restart clears it. Uses the `bridge/health` messages Zigbee2MQTT 2.5+ sends every 10 minutes by default (its `health.interval` setting). Health → Coordinators also shows its memory over the last 14 days, MQTT traffic and leaves this week. |
 | Thread network split | Matter devices are on more than one Thread network, so they can't route for each other. One issue for the Matter network, naming each Thread network and its device count. Needs a Matter server that reports its network topology. |
@@ -378,7 +377,7 @@ Each group also has a **History**: members added and removed (marked when the re
 
 ## Payload changes
 
-After a firmware update or a change in Zigbee2MQTT's converter for it, a device can start sending different data: a value is renamed, or one disappears. The app learns which values (keys) each device sends from its first 30 messages, then logs a change in the device's History tab, with the keys that are new and the keys that are gone, and the firmware version when the device was updated in the week before.
+After a firmware update or a change in Zigbee2MQTT's converter for it, a device can start sending different data: a value is renamed, or one disappears. The app learns which values (keys) each device sends from its first 30 messages, then logs a change in the device's **Timeline** tab, with the keys that are new and the keys that are gone, and the firmware version when the device was updated in the week before.
 
 - A key counts as gone when it was in at least 80% of the learning messages and then misses 20 messages in a row.
 - A key counts as new when it turns up in 5 messages within 50. Keys that only appear now and then are remembered and never reported, and `action`, `update`, `last_seen`, `linkquality` and the like are ignored.
@@ -430,7 +429,7 @@ When a router goes offline, the devices that route through it often follow. The 
 
 A power cut looks different: several mains devices in one room drop at the same moment, while the battery devices there carry on. When 3 or more mains-powered devices in the same Home Assistant area go offline within 11 minutes of each other, and at least one battery device in that area is still online, the Offline check folds them into one issue and one notification, e.g. "Power loss in Garage? - 4 mains devices in Garage went offline within 6 s of each other". Router grouping comes first: devices already shown under an offline router aren't counted again. Devices without an area, and devices whose Offline check is ignored, aren't grouped. The 11 minutes cover Zigbee2MQTT's default availability timeout for mains devices (10 minutes): after a power cut it only notices each device is gone when that device next misses a ping, so the drops spread out. With a longer `availability.active.timeout` in Zigbee2MQTT, a power cut may show as separate Offline issues.
 
-The device panel's Info tab also shows message rates, Zigbee2MQTT's own counters (messages, leaves, address changes) and the device's bindings.
+A device's **About** card, under **Traffic and bindings**, also shows message rates, Zigbee2MQTT's own counters (messages, leaves, address changes) and the device's bindings.
 
 ## Expected outages
 
@@ -456,7 +455,7 @@ With `storage_auto_resume` on (the default), a stored device comes back by itsel
 
 ## Incidents
 
-The Activity tab can show **Incidents** instead of **All events** (the choice is remembered in the browser). An incident groups related problems on one network into one row, e.g. "Likely cause: router Garage plug offline · 23:10–23:40 · 14 devices affected, all back". Open a row to see its events and jump to the devices.
+**Activity** (from **All activity** on Health) can show **Incidents** instead of **All events** (the choice is remembered in the browser). An incident groups related problems on one network into one row, e.g. "Likely cause: router Garage plug offline · 23:10–23:40 · 14 devices affected, all back". Open a row to see its events and jump to the devices.
 
 - Problem events are: a device going offline, a device leaving, an interview failing, Zigbee2MQTT going offline and Zigbee2MQTT restarting. Route changes aren't logged as events, so they don't count.
 - A problem event starts an incident, or joins the open one on the same network if it comes within 10 minutes of that incident's last problem event. After 10 quiet minutes the incident takes no new problems, but its devices coming back are still added to it.
@@ -468,9 +467,9 @@ The last 50 incidents are kept, worked out from the activity log. No notificatio
 
 ## Ping
 
-Mains devices have a **Ping** button on the device panel's Info tab. It reads one attribute (the Basic cluster's ZCL version, the same read Zigbee2MQTT's availability check uses) and shows how long the reply took, or "No reply in 10 s". Nothing is written to the device. Battery devices sleep, so they have no Ping button.
+Mains devices have a **Ping** button in the **About** card of the device's page. It reads one attribute (the Basic cluster's ZCL version, the same read Zigbee2MQTT's availability check uses) and shows how long the reply took, or "No reply in 10 s". Nothing is written to the device. Battery devices sleep, so they have no Ping button.
 
-Every night, the hour after the routing scan (04:00 when `networkmap_hour` is `-1`), the app pings each online router once, one at a time, 2 seconds apart. The Trends tab shows the last 14 nights as a bar chart, and the **Router getting slower** check uses them. 30 nights are kept.
+Every night, the hour after the routing scan (04:00 when `networkmap_hour` is `-1`), the app pings each online router once, one at a time, 2 seconds apart. The **Trends** card on the device's page shows the last 14 nights as a bar chart, and the **Router getting slower** check uses them. 30 nights are kept.
 
 Ping uses Zigbee2MQTT's `bridge/request/action` API, so it needs Zigbee2MQTT 2.7 or newer. The time includes the trip through MQTT and Zigbee2MQTT, a few milliseconds.
 
@@ -488,7 +487,7 @@ Turn Repairs off with **Show problems in HA Repairs** in the app's **Settings �
 
 ## Maintenance tasks
 
-Recurring physical jobs for a device, such as "Test smoke alarm" every month or "Check door sensor magnet" every year. Add them on the device panel's **Notes** tab: a title, how often (1 day to 10 years), when it was last done and an optional note. Smoke, leak, door/window, motion and radiator devices offer a few suggestions; any text works. A device can have up to 20 tasks.
+Recurring physical jobs for a device, such as "Test smoke alarm" every month or "Check door sensor magnet" every year. Add them on the device page's **Notes** tab: a title, how often (1 day to 10 years), when it was last done and an optional note. Smoke, leak, door/window, motion and radiator devices offer a few suggestions; any text works. A device can have up to 20 tasks.
 
 The next due date is the last done date plus the interval, or the day the task was added plus the interval if it was never done. **Mark done** sets today and adds a "maintenance done" entry to the device's logbook. **Upkeep → Maintenance** lists overdue tasks and those due in the next 14 days. An overdue task is the **Maintenance overdue** check; it shows in Health but doesn't notify unless you turn that on in Settings → Checks.
 
@@ -552,10 +551,10 @@ There is no message count in the review: message counts are kept for 14 days, wh
 
 ## Critical devices
 
-Turn on **Critical device** on a device's Info tab for devices that must never fail quietly: smoke and leak sensors, the freezer plug, the heating. A critical device:
+Turn on **Critical device** in a device's **About** card for devices that must never fail quietly: smoke and leak sensors, the freezer plug, the heating. A critical device:
 
 - gets an Offline alert after `critical_offline_minutes` (default 5) instead of `offline_alert_minutes`;
-- shows a **Critical** tag in its panel and on the Health tab, and has its own filter in the device list;
+- shows a **Critical** tag on its page and on the Health tab, and has its own filter in the device list;
 - sends its alerts with the title starting **Critical:**, and with `critical: true` in the `z2m_tracker_alert` event;
 - alerts straight away during quiet hours.
 
@@ -671,7 +670,7 @@ Retained discovery topics: Zigbee2MQTT clears a device's discovery messages when
 
 ## Firmware updates
 
-The **Updates** tab lists every device with a firmware update from Zigbee2MQTT, with the installed and available versions, power and progress. Versions are the numbers Zigbee2MQTT reports; the build name is shown when the device has one.
+**Upkeep → Updates** lists every device with a firmware update from Zigbee2MQTT, with the installed and available versions, power and progress. Versions are the numbers Zigbee2MQTT reports; the build name is shown when the device has one.
 
 - **Check now** asks Zigbee2MQTT to check every device that supports updates, one at a time. Sleeping battery devices often don't answer.
 - **Update now** and **Update all** add devices to a queue. The queue installs one device at a time.
@@ -680,7 +679,7 @@ The **Updates** tab lists every device with a firmware update from Zigbee2MQTT, 
 
 ### Firmware notes
 
-**Firmware notes** on the Updates tab are your own notes against a device model and firmware version, e.g. "Drops off the mesh every few days. Stay on 2.1.3." Add, edit and delete them there; the app keeps them in its data (up to 200).
+**Firmware notes** under **Upkeep → Updates** are your own notes against a device model and firmware version, e.g. "Drops off the mesh every few days. Stay on 2.1.3." Add, edit and delete them there; the app keeps them in its data (up to 200).
 
 - A device of that model whose firmware build (Zigbee2MQTT's `software_build_id`) or installed OTA file version is the noted version shows the note on its page, and gets a **Runs firmware you noted** row in Health under **Worth a look**.
 - An update on offer to the noted version is marked "You noted problems with ..." and left out of **Update all** and the overnight `ota_window` run. **Update anyway** on that row installs it. Zigbee2MQTT only knows the OTA file version of an update before it's installed, so a note on a build such as `2.1.4` matches an offered update once a device of the same model runs `2.1.4` and reports its file version; a note on the file version itself matches straight away.

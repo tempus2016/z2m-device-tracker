@@ -4,7 +4,7 @@ The app runs its checks every minute. Everything it finds is listed on the **Hea
 
 ## The Health tab
 
-![The Health tab: Needs attention and Worth a look lists, each with its fix](../images/health-issues.png)
+![The Health tab: the problem count, a score ring per network, Ongoing problems with their fix, This week and Recent](../images/health-issues.png)
 
 The card at the top says how many problems need attention, how many are new since you last looked, and how many other devices are fine. The count matches the Health tab's badge. It also shows each network's score as a small ring with the change since last week. Press a ring for the four parts of the score and its 30-day trend.
 
@@ -96,6 +96,12 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `retained_command` | Retained command | Warning | A command (`<name>/set`) is retained on the broker, so the device repeats it every time the broker or Zigbee2MQTT restarts. |
 | `availability_mismatch` | Availability and messages disagree | Info | Zigbee2MQTT says it's offline while it keeps sending messages (3 in 10 minutes), or online while it has sent nothing for far longer than usual. |
 | `community_avoid` | Rated poorly by others | Info | Other Shepherd users rate its model **Avoid** in the community ratings, from at least 5 reports. See [Community ratings](Community-Ratings.md). |
+| `reboots` | Rebooting a lot | Warning | A Wi-Fi device restarted 3 or more times in 24 hours. ESPHome, Shelly and WLED only, from their uptime or last-restart sensor. See [Wi-Fi and Bluetooth devices](Wi-Fi-and-Bluetooth.md#restarts). |
+| `reconnects` | Reconnecting a lot | Warning | A Wi-Fi device rejoined the router 5 or more times in 24 hours without restarting. Needs a router integration that reports connection time. |
+| `zwave_dropped` | Dropping commands | Warning | A Z-Wave node dropped `zwave_dropped_percent` (default 5 %) or more of the commands sent to it since Z-Wave JS started, out of at least 20. See [Z-Wave](Z-Wave.md). |
+| `receiver_offline` | Bluetooth receiver offline | Warning | A Bluetooth adapter or proxy has stopped for 5 minutes. The alert names the devices only it was hearing. One per receiver. |
+| `receiver_full` | Receiver out of connections | Info | A Bluetooth receiver has had no free connection slots for an hour. Devices that need a connection may fail. One per receiver. |
+| `single_receiver` | Heard by one receiver only | Info | Over 7 days a Bluetooth device was heard by one receiver only, and that receiver also carries 3 or more others. Not used with a single receiver. |
 
 Three more are events rather than ongoing problems. They never show on the Health tab, only as alerts:
 
@@ -190,7 +196,7 @@ Choose **Link** if the new device really does replace the removed one. Otherwise
 
 ### Network offline
 
-![Coordinator health for each network: version, firmware, channel, uptime and last outage](../images/coordinators.png)
+![Network → Coordinator: Zigbee2MQTT and coordinator versions, outages, and the coordinator backup copies](../images/coordinators.png)
 
 Every device on that network is unreachable. Check the Zigbee2MQTT app is running and the coordinator has power and, for a network coordinator, a network connection. The alert clears itself when the network comes back.
 
@@ -248,7 +254,7 @@ The check uses the `bridge/health` messages Zigbee2MQTT 2.5 and newer sends, eve
 
 ### Thread network split
 
-Your Matter devices are on more than one Thread network. Each border router maker tends to start its own network, and devices on different Thread networks can't route for each other. Move the border routers onto one network: in Home Assistant, **Settings → Devices & services → Thread** shows the networks and which one is preferred. **Network → Thread** lists which device is on which network. See [ZHA and Matter](ZHA-and-Matter.md#thread-networks-and-border-routers).
+Your Matter devices are on more than one Thread network. Each border router maker tends to start its own network, and devices on different Thread networks can't route for each other. Move the border routers onto one network: in Home Assistant, **Settings → Devices & services → Thread** shows the networks and which one is preferred. **Network → Thread** lists which device is on which network. See [Thread](Thread.md).
 
 ### One border router
 
@@ -317,6 +323,30 @@ Other users rate this model **Avoid**. Nothing is wrong with your device yet, bu
 ### Worse since the upgrade
 
 The week since a Zigbee2MQTT or coordinator firmware upgrade looks clearly worse than the week before. The detail lists what changed. **Network → Coordinator → More details** shows the before and after numbers. If devices keep dropping, check the release notes for the version and consider going back to the one before. See [Effect of an upgrade](#effect-of-an-upgrade).
+
+### Rebooting a lot
+
+The device keeps restarting. The usual causes are a weak power supply (a cheap USB adapter, a long thin cable) or a weak Wi-Fi signal that makes the firmware reset itself. Check the device's **Connection** card for its signal, and try another power supply. See [Wi-Fi and Bluetooth devices](Wi-Fi-and-Bluetooth.md#restarts).
+
+### Reconnecting a lot
+
+The device keeps dropping off Wi-Fi and joining again, without restarting. A weak signal, a mesh extender or roaming between access points is usually why. Move the device or the access point, or lock the device to one access point in your router.
+
+### Dropping commands
+
+The Z-Wave controller sent commands to the node and got no acknowledgement for too many of them. Look at the node's route and signal on **Network → Signal**. A repeater (any mains Z-Wave device) between the node and the controller usually helps. The figure counts since Z-Wave JS last started. See [Z-Wave](Z-Wave.md).
+
+### Bluetooth receiver offline
+
+A Bluetooth adapter or an ESPHome or Shelly Bluetooth proxy has stopped. The devices only it was hearing go quiet with it. Check the proxy's power and Wi-Fi. See [Wi-Fi and Bluetooth devices](Wi-Fi-and-Bluetooth.md#bluetooth-beta).
+
+### Receiver out of connections
+
+A receiver has used every connection slot it has for an hour. Devices that need a connection, rather than only sending adverts, may fail to update. Add another proxy near them, or move some devices to another receiver.
+
+### Heard by one receiver only
+
+The device depends on one receiver that is already busy. If that receiver stops, the device goes quiet. Add a proxy that can hear it, or move the device closer to another receiver.
 
 ## Ignoring a problem
 

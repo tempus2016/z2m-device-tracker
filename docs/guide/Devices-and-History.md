@@ -44,7 +44,7 @@ Snooze, Set area, Store and Ignore problems each confirm with a message that has
 
 ## A device's page
 
-![A device's History tab: its names and logbook](../images/device-history.png)
+![A device's page: name, network and model, the facts line, its main problem with Battery replaced, and the Overview cards](../images/device-page.png)
 
 Open a device and it gets its own full-width page. The top shows its name, area, network, model and IEEE address (with a copy button), then one line of facts: **Status**, **Last message**, **Battery** (with days left, when there's an estimate) and **Link quality** with its unit, for example "110 of 255 · good".
 
@@ -73,6 +73,8 @@ The other tabs:
 | **Messages** | The last 50 messages to and from the device. Zigbee2MQTT devices only. |
 | **Community** | What other users think of this model. See [Community ratings](Community-Ratings.md). |
 | **Notes** | Free-text notes, asset details and [maintenance tasks](#maintenance-tasks). **Forget device** is at the bottom. |
+
+![The Timeline tab: battery changes, storage and other logbook entries](../images/device-history.png)
 
 A link elsewhere in the app that points at a device's health, trends, info or battery opens **Overview** at that card.
 
@@ -105,7 +107,7 @@ The same section shows the device's traffic: messages an hour over the last 6 ho
 
 ## Critical devices
 
-![A critical device's Info tab, with the Critical tag, the Ping button and the Critical device switch](../images/device-info.png)
+![The About card on a device's page: model, firmware, addresses, and the Critical device and Stored switches](../images/device-info.png)
 
 Turn on **Critical device** in a device's **About** card for devices that must never fail quietly, such as smoke and leak sensors or the freezer plug. A critical device alerts sooner when it goes offline (after `critical_offline_minutes`, default 5), sends high-priority phone alerts, and alerts straight away during quiet hours. It has a red **Critical** tag and its own filter in the device list. See [Alerts and notifications](Alerts-and-Notifications.md).
 
@@ -125,7 +127,7 @@ With **Come back by themselves** on (`storage_auto_resume`, the default), a stor
 
 ## Expected reporting
 
-![A device's Health tab: when it alerts, Expected reporting and Limits for this device](../images/device-health.png)
+![The When it alerts card: each step to an alert, and the expected reporting learned from the device's rhythm](../images/device-health.png)
 
 Zigbee2MQTT decides when a device is offline: by default after 10 minutes for mains devices and 25 hours for battery devices. The [Stopped reporting](Health-Checks.md#stopped-reporting) check is quicker: it flags a device that has sent nothing for longer than its **reporting profile** allows, even while Zigbee2MQTT still shows it online. You'll find it in the **When it alerts** card, under **Expected reporting**.
 
@@ -183,7 +185,7 @@ Ping uses Zigbee2MQTT's `bridge/request/action` API, so it needs Zigbee2MQTT 2.7
 
 ## Commands
 
-![The Commands section of a device's Health tab: commands, typical reply and missed ones over 7 days](../images/commands.png)
+![The Readings and reporting card of a plug: commands and typical reply over 7 days, its reporting and its own limits](../images/commands.png)
 
 Every command sent to a device is timed: any `<name>/set` message, from Home Assistant, an automation, a script or anything else. The time runs until the device sends a state message showing what was asked (on, off, a brightness and so on). Commands within 2 seconds of each other count as one. No reply within 10 seconds, or none before the next command, counts as missed.
 
@@ -193,7 +195,7 @@ The [Slow to respond](Health-Checks.md#slow-to-respond) and [Misses commands](He
 
 ## Reporting
 
-![The Reporting section of a device's Health tab, with a setting that drains the battery and the recommended values](../images/reporting.png)
+![The Readings and reporting card, with a setting that drains the battery, Use recommended, and Limits for this device](../images/reporting.png)
 
 Zigbee2MQTT tells each device when to report its values: no more often than a minimum interval, at least once per maximum interval, and whenever the value changes by a set amount. The **Reporting** section of the **Readings and reporting** card lists these in plain words, for example "Temperature: at least every 10 s, at most every 1 h, on a 0.1 °C change".
 
@@ -211,7 +213,7 @@ The [Reporting settings](Health-Checks.md#reporting-settings) check lists every 
 
 ## Trends
 
-![A device's Trends tab: link quality over 30 days with a daily min–max band, and battery with a replacement and a projection to 10 %](../images/trends.png)
+![The Trends card: link quality over 30 days with a daily min–max band, and battery with a replacement marked](../images/trends.png)
 
 The **Trends** card shows how a device's signal and battery have changed. Pick **24 h**, **7 d**, **30 d** or **90 d**.
 
@@ -296,22 +298,7 @@ The worst models come first. **Sort models** also sorts by most devices or short
 
 ## Review of a month, three months or the year
 
-**Upkeep → Review** sums up what Shepherd has on record for **Last month**, **Last 3 months** or **This year**:
-
-- **Time online, all devices**: the share of the period your devices were online, with the number of drop-outs.
-- **Devices tracked**, with how many were added, removed or replaced.
-- **Batteries changed**, by battery type, with the cost when every type changed has a price in **Settings → Battery brands → Battery prices**.
-- **Network score by month**: the average of the daily network score. Daily scores are kept for 90 days, so a longer period starts later and says so.
-- **Most and least reliable**: devices by time online. A device is ranked only if it was tracked for 80 % of the period (never less than 7 days), so a new device with one bad day doesn't top the list.
-- **What happened**: power cuts and the longest one, firmware updates, Zigbee2MQTT and coordinator updates and whether any made the network less reliable, the longest-lasting battery and the device that gets through batteries fastest. A row with nothing on record is left out.
-
-Every network counts: Zigbee2MQTT, ZHA, Matter and Wi-Fi. A removed device counts until it was removed and a stored device until it was put in storage. The coordinator and forgotten devices are not counted.
-
-If Shepherd's history starts inside the period, the review counts from the first day it has and says "Counted from" that date. It needs 7 days of history in the period. Power cuts and firmware updates come from the event log, which keeps the newest 3,000 events; when it starts later than the period, the review says so.
-
-**Copy as text** puts the review on the clipboard. **Save as image** draws a picture of the tiles and the ranked devices to download, or to press and hold on a phone. Tick **Hide device names** first to write "Device 1", "Device 2" and so on in both, which makes them safe to post on a forum.
-
-There is no message count in the review: message counts are kept for 14 days, which is less than any of the periods.
+**Upkeep → Review** sums up a month, three months or the year: time online, devices added and removed, batteries changed, the network score and the most and least reliable devices. See [Monthly review](Monthly-Review.md).
 
 ## Notes and asset details
 
@@ -349,7 +336,7 @@ You can unlink them again from the new device.
 
 ## Removed devices
 
-![The Activity tab, a day-by-day log of joins, renames, removals and outages](../images/activity.png)
+![Activity, opened from Health: a day-by-day log of joins, renames, network outages and devices coming back](../images/activity.png)
 
 A device that leaves stays in the tracker with status **Removed**, along with its names, notes and history. That's how a device that rejoins later as `0x…` can still be recognised: its IEEE address doesn't change, so it picks up its old record. A removed device's page says **Removed from Zigbee2MQTT** with the date, and has a **Forget** button right there.
 

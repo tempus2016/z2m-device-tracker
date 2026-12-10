@@ -4,7 +4,7 @@
 
 Firmware updates need Zigbee2MQTT. ZHA and Matter devices don't show here, and with ZHA only the section is hidden. See [ZHA and Matter](ZHA-and-Matter.md).
 
-![The Updates section: three devices with updates, a queued one, one skipped for a low battery, recent updates and the overnight schedule](../images/updates.png)
+![Upkeep → Updates: two devices with updates and their status, firmware notes and recent updates](../images/updates.png)
 
 ## The list
 
@@ -96,4 +96,4 @@ Each result is also written to Home Assistant's logbook for the device, so it sh
 
 ## From automations
 
-With the [integration](Integration-and-Card.md), the `z2m_tracker.ota_update` action installs one device's update, or every available update when you leave the device out. It goes through the same queue. Like the **Update** button on a device, it doesn't skip low batteries. It lists only Zigbee2MQTT devices.
+With the integration, the `z2m_tracker.ota_update` [action](Assist-and-Actions.md#actions) installs one device's update, or every available update when you leave the device out. It goes through the same queue. Like the **Update** button on a device, it doesn't skip low batteries. It lists only Zigbee2MQTT devices.

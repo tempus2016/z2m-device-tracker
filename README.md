@@ -1,7 +1,7 @@
 <h1 align="center">Shepherd</h1>
 
 <p align="center">
-  <strong>History, health and alerts for every Zigbee2MQTT, ZHA and Matter device.</strong>
+  <strong>History, health and alerts for every Zigbee2MQTT, ZHA, Matter, Z-Wave, Wi-Fi and Bluetooth device.</strong>
 </p>
 
 <p align="center"><em>Formerly Z2M Device Tracker.</em></p>
@@ -27,7 +27,7 @@
   <a href="https://github.com/tempus2016/z2m-device-tracker/commits/main"><img src="https://img.shields.io/github/commit-activity/y/tempus2016/z2m-device-tracker" alt="Commit activity"></a>
 </p>
 
-A Home Assistant app and integration that keeps a full history of every device on your Zigbee2MQTT networks, watches their health, and tells you when something needs attention.
+A Home Assistant app and integration that keeps a full history of every device on your Zigbee2MQTT networks (and ZHA, Matter, Z-Wave, Wi-Fi and Bluetooth), watches their health, and tells you when something needs attention.
 
 Ever had a device show up as `0x30eb5affff5cf5ca` and had no idea what it used to be? This records every name, model, area and change, and keeps it after the device is gone.
 
@@ -51,6 +51,10 @@ Shepherd comes in two parts, and they install from different places in Home Assi
 
 ## Features
 
+- **More than Zigbee** (beta): ZHA, Matter with a Thread view of networks and border routers, Z-Wave with route, signal and dropped commands, Wi-Fi devices from ESPHome, Shelly, WLED and any integration you tick (signal, restarts, IP address), and Bluetooth devices with the receivers that hear them. Each is its own network with its own checks.
+- **Floor plans**: your devices on an image of each floor, coloured by signal, health or battery, with weak spots and a day slider that replays the last 30 days.
+- **Review**: a month, three months or the year summed up: time online, devices added and removed, batteries changed, the network score and the most and least reliable devices, to copy or save as an image.
+- **Assist**: ask "which devices have problems?", "which batteries are due?" or "how is the hall door doing?" by voice or text (integration).
 - **Device history**: names, renames, model, firmware, area, joins, leaves and removals, with notes and asset details.
 - **Health checks and alerts**: offline, silent, frozen readings, weak or dropping signal, low battery, failed interviews, unidentified devices. Alerts go to HA notifications, events or a notify service. Set how often each device should report, mark smoke and leak sensors as critical so they alert within minutes, hold alerts overnight for one morning summary, and pause them all during planned work. Devices behind a router that goes offline arrive as one alert, not dozens. Phone alerts get buttons to mute for 24 hours, ping or record a battery change, and each problem shows which Home Assistant automations, scripts and scenes use the device.
 - **More checks**: flapping devices, chatty devices, fast battery drain, lost bindings, single points of failure (routers), end devices that keep changing router, routers getting slower, Zigbee group members offline, a daily network-wide signal dip, pairing left open, Zigbee2MQTT memory growth, and a missing, stale or mismatched coordinator backup, commands a device answers slowly or misses, reporting settings that drain a battery or flood the mesh, names that don't follow your naming pattern, overdue maintenance, and a network that got worse after an upgrade. They show in Health and only notify once you turn them on.
@@ -77,7 +81,7 @@ Shepherd comes in two parts, and they install from different places in Home Assi
 - **Prometheus metrics**: an optional token-protected `/metrics` endpoint for Grafana and similar tools.
 - **Actions for automations** (integration): record a battery change, mute a device, run a network scan, reconfigure, start a firmware update, add to a device's note, pause and resume alerts. Pick devices by name.
 - **Your language**: the sidebar, the dashboard cards and the setup screens follow the language in your Home Assistant profile, or one you pick in Settings. Available in English, German, Dutch, French, Spanish, Italian, Polish, Brazilian Portuguese, Swedish, Czech, Hungarian, Russian and Simplified Chinese. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to add or fix a translation.
-- **Works on a phone**: a bottom tab bar with Health, Devices, Network and Upkeep, and the rest under More, problems first, pinch zoom on the map, and keyboard and screen reader support on every screen.
+- **Works on a phone**: a bottom tab bar with Health, Devices, Network and Upkeep, problems first, pinch zoom on the map, and keyboard and screen reader support on every screen.
 - Weekly summary, temporary ignore, backup and restore, CSV export.
 
 ## Screenshots
@@ -92,7 +96,7 @@ Shepherd comes in two parts, and they install from different places in Home Assi
     <td width="50%" valign="top"><img src="https://raw.githubusercontent.com/tempus2016/z2m-device-tracker/main/docs/images/radio.png" alt="Zigbee channels against your Wi-Fi channels"><br><b>Radio channels</b>: Zigbee channels against your Wi-Fi channels</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><img src="https://raw.githubusercontent.com/tempus2016/z2m-device-tracker/main/docs/images/floor-plan.png" alt="Devices grouped by floor and area, with weak areas flagged"><br><b>Floor plan</b>: devices by floor and area, with weak areas flagged</td>
+    <td width="50%" valign="top"><img src="https://raw.githubusercontent.com/tempus2016/z2m-device-tracker/main/docs/images/floor-plan.png" alt="Devices on a drawing of the floor, coloured by signal, with weak spots listed"><br><b>Floor plan</b>: devices on your own floor image, with weak spots and a 30-day replay</td>
     <td width="50%" valign="top"><img src="https://raw.githubusercontent.com/tempus2016/z2m-device-tracker/main/docs/images/updates.png" alt="Firmware updates for every device, installed one at a time"><br><b>Firmware updates</b>: every update in one list, with an overnight window</td>
   </tr>
   <tr>
@@ -100,7 +104,7 @@ Shepherd comes in two parts, and they install from different places in Home Assi
     <td width="50%" valign="top"><img src="https://raw.githubusercontent.com/tempus2016/z2m-device-tracker/main/docs/images/replace-wizard.png" alt="Choosing what a new device takes over from the one it replaces"><br><b>Replace a device</b>: the new one takes over name, area and setup</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><img src="https://raw.githubusercontent.com/tempus2016/z2m-device-tracker/main/docs/images/device-health.png" alt="A device's Health tab: when it alerts, expected reporting and its own limits"><br><b>When a device alerts</b>: expected reporting and per-device limits</td>
+    <td width="50%" valign="top"><img src="https://raw.githubusercontent.com/tempus2016/z2m-device-tracker/main/docs/images/device-health.png" alt="A device's When it alerts card: each step to an alert and its expected reporting"><br><b>When a device alerts</b>: each step to an alert, and its learned reporting</td>
     <td width="50%" valign="top"><img src="https://raw.githubusercontent.com/tempus2016/z2m-device-tracker/main/docs/images/alert-settings.png" alt="Quiet hours, critical devices and a pause banner in Settings"><br><b>Quiet hours and pause</b>: hold alerts overnight, pause during planned work</td>
   </tr>
   <tr>

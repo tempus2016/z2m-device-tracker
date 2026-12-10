@@ -92,7 +92,7 @@ Use **⋮ → Pause alerts** before planned work, such as a Zigbee2MQTT upgrade,
 
 The pause survives an app restart. **⋮ → Resume alerts** ends it early. Changing an alert setting during a pause marks the problems already found as sent, the same as it does outside a pause.
 
-With the integration, the actions `z2m_tracker.pause_alerts` and `z2m_tracker.resume_alerts` do the same from automations. See [Integration and card](Integration-and-Card.md).
+With the integration, the actions `z2m_tracker.pause_alerts` and `z2m_tracker.resume_alerts` do the same from automations. See [Assist and actions](Assist-and-Actions.md#actions).
 
 ## Critical devices
 
