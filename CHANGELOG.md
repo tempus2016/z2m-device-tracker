@@ -15,6 +15,8 @@
 - The guide covers Wi-Fi, Bluetooth, Z-Wave, Thread, floor plans, the review and Assist on pages of their own, with new screenshots of the current sidebar.
 
 ### Fixed
+- The Devices table's **Last seen** column was still cut off in languages with long status labels, such as Russian in a 1500 px window. After hiding Model, the table now lets the status and the headings wrap, then moves Last seen under the status.
+- The Matter card on **Network → Map** asked for a routing scan when it had nothing to draw. A scan only asks Zigbee2MQTT, so the card now says why it is empty: no Thread links yet, a Matter server older than app 9, or devices that are all on Wi-Fi or Ethernet.
 - Alerts for Matter, Wi-Fi, Z-Wave and Bluetooth devices started with "Zigbee:". The title now names the device's radio, such as "Bluetooth: Shed temp - Weak signal".
 - The app log no longer fills with a `BrokenPipeError` traceback each time Home Assistant restarts or the integration reloads. The integration's held-open live-update request is simply dropped then; it is now logged as one line at `debug` level.
 - The **All networks** card said "Waiting for Zigbee2MQTT" under Matter, Wi-Fi, Z-Wave and Bluetooth, and counted them as Zigbee2MQTT networks. Networks read from Home Assistant now say so, and the heading counts networks of any kind.
