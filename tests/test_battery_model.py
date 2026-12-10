@@ -150,3 +150,9 @@ def test_shopping_list_uses_the_model_estimate(net):
     send(net, DEVICES[E], {"battery": 80})
     listed = {d["ieee"]: d for g in net.battery_shopping(60) for d in g["devices"]}
     assert listed[E]["days"] == 30
+
+
+def test_a_battery_under_half_gets_no_model_estimate(net):
+    """A due date a year away next to a 9 % battery would contradict the low battery warning."""
+    send(net, DEVICES[D], {"battery": 9})
+    assert snap(net)[D]["metrics"].get("battery_estimate_days") is None

@@ -35,6 +35,9 @@ from tracker_base import (
     _text,
 )
 
+# Below this battery level (%) a device gets no estimate from its model.
+MODEL_MIN_LEVEL = 50
+
 _LOGGER = logging.getLogger("z2m_tracker")
 
 
@@ -481,6 +484,12 @@ class BatteryMixin:
         info = self.battery_summary(record)
         typical = models.get(self._battery_model_key(record)) if not info["unreliable"] else None
         if typical is None:
+            return None
+        # The model's life assumes a fresh battery. A level already under half says otherwise (the
+        # change was never recorded, or the battery was half used): a due date a year away would
+        # contradict the low battery warning, so leave it to the device's own readings.
+        level = record.get("battery")
+        if isinstance(level, (int, float)) and level < MODEL_MIN_LEVEL:
             return None
 
         def day(value: Any) -> date_cls | None:

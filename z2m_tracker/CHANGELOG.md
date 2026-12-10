@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Added
-- **Battery due date from the model.** A new battery no longer shows only "Learning" for weeks. When a device has no estimate of its own yet, Shepherd uses the typical battery life of your other devices of the same model and battery type, once it has recorded at least 3 full battery lives for them. The device's Battery card shows the date and what it's based on ("7 of your SNZB-04P with CR2032 · typical life 10 to 12 months"), and **Upkeep → Batteries** has a new **Next battery per device** list showing where each date comes from. Batteries due, the Next battery due sensor, `get_batteries_due` and the shopping list use it too. The device's own estimate takes over once its readings show a trend.
+- **Battery due date from the model.** A new battery no longer shows only "Learning" for weeks. When a device has no estimate of its own yet, Shepherd uses the typical battery life of your other devices of the same model and battery type, once it has recorded at least 3 full battery lives for them. A device whose level is already under half is left to its own readings. The device's Battery card shows the date and what it's based on ("7 of your SNZB-04P with CR2032 · typical life 10 to 12 months"), and **Upkeep → Batteries** has a new **Next battery per device** list showing where each date comes from. Batteries due, the Next battery due sensor, `get_batteries_due` and the shopping list use it too. The device's own estimate takes over once its readings show a trend.
 
 ## 3.1.0
 

@@ -69,7 +69,7 @@ A new battery, or a device with too little history, has no estimate of its own y
 - The device's Battery card shows **Next battery: About Oct 2027** and a **Based on** row with how many of your devices it came from and the typical life, for example "10 to 12 months".
 - **Upkeep → Batteries → Next battery per device** lists every battery device with its due month and where it comes from: **This device**, **Model (N)** or **No match yet**.
 - **Batteries due**, the **Next battery due** sensor, the `get_batteries_due` action and the shopping list use it too. **Battery running down** and the **Battery days left** entity only use the device's own estimate.
-- The device's own estimate takes over as soon as it has one (the rule above, usually within a month). A battery level marked unreliable gets neither.
+- The device's own estimate takes over as soon as it has one (the rule above, usually within a month). A battery level marked unreliable gets neither. A device whose level is already under 50 % gets no estimate from its model either, since the model's life assumes a fresh battery.
 
 The **Trends** card on the device's page draws the battery level over up to 90 days, with each replacement and the projection to 10%. See [Devices and history](Devices-and-History.md).
 
