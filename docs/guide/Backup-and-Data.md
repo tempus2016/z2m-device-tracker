@@ -92,7 +92,7 @@ It looks in `<config>/<base topic>/` for each network, which is where the Zigbee
 
 Importing only adds: it fills in fields that are empty and adds names and events that aren't there yet. Devices found only in the files are added as **removed**. Devices you have forgotten are skipped. It's safe to run again.
 
-The integration's `z2m_tracker.import_history` action does the same thing. See [Integration and card](Integration-and-Card.md).
+The integration's `z2m_tracker.import_history` action does the same thing. See [Assist and actions](Assist-and-Actions.md#actions).
 
 ## Forgetting a device
 

@@ -11,6 +11,9 @@
 - **Network → Radio** lists each network's channel against your Wi-Fi, the Wi-Fi channels in use and the clear Zigbee channels, and colours the band drawing to match. A Zigbee channel counts as overlapping when its centre falls inside the Wi-Fi channel's 22 MHz, so the "just beside Wi-Fi" note now only shows for a channel whose edge touches a Wi-Fi channel.
 - **Battery due date from the model.** A new battery no longer shows only "Learning" for weeks. When a device has no estimate of its own yet, Shepherd uses the typical battery life of your other devices of the same model and battery type, once it has recorded at least 3 full battery lives for them. A device whose level is already under half is left to its own readings. The device's Battery card shows the date and what it's based on ("7 of your SNZB-04P with CR2032 · typical life 10 to 12 months"), and **Upkeep → Batteries** has a new **Next battery per device** list showing where each date comes from. Batteries due, the Next battery due sensor, `get_batteries_due` and the shopping list use it too. The device's own estimate takes over once its readings show a trend.
 
+### Changed
+- The guide covers Wi-Fi, Bluetooth, Z-Wave, Thread, floor plans, the review and Assist on pages of their own, with new screenshots of the current sidebar.
+
 ### Fixed
 - Alerts for Matter, Wi-Fi, Z-Wave and Bluetooth devices started with "Zigbee:". The title now names the device's radio, such as "Bluetooth: Shed temp - Weak signal".
 - The app log no longer fills with a `BrokenPipeError` traceback each time Home Assistant restarts or the integration reloads. The integration's held-open live-update request is simply dropped then; it is now logged as one line at `debug` level.

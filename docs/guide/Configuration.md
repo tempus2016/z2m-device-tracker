@@ -15,11 +15,11 @@ With the Docker image, the options live in `/data/options.json` instead. Edit th
 | `zigbee2mqtt` | `true` | Read your Zigbee2MQTT networks (the `base_topics`) over MQTT. |
 | `zha` | `false` | Read Home Assistant's ZHA integration (beta). Can be on together with `zigbee2mqtt`. |
 | `matter` | `false` | Read Home Assistant's Matter integration (beta). |
-| `wifi` | `false` | Read the devices of chosen Home Assistant integrations, such as ESPHome and Shelly (beta). |
+| `wifi` | `false` | Read the devices of chosen Home Assistant integrations, such as ESPHome and Shelly (beta). See [Wi-Fi and Bluetooth devices](Wi-Fi-and-Bluetooth.md). |
 | `wifi_integrations` | `esphome`, `shelly` | The integrations read when `wifi` is on. Also in Settings → Sources, where a change needs no restart. |
-| `zwave` | `false` | Read Home Assistant's Z-Wave JS integration (beta). See [Z-Wave](ZHA-and-Matter.md#z-wave-beta). |
+| `zwave` | `false` | Read Home Assistant's Z-Wave JS integration (beta). See [Z-Wave](Z-Wave.md). |
 | `zwave_dropped_percent` | `5` | Warn when a Z-Wave node drops this share of its commands or more (1 to 100). Needs at least 20 commands. |
-| `bluetooth` | `false` | Read the Bluetooth devices Home Assistant has and the receivers that hear them (beta). See [Bluetooth](ZHA-and-Matter.md#bluetooth-beta). |
+| `bluetooth` | `false` | Read the Bluetooth devices Home Assistant has and the receivers that hear them (beta). See [Wi-Fi and Bluetooth devices](Wi-Fi-and-Bluetooth.md#bluetooth-beta). |
 
 Any mix can be on. See [ZHA and Matter](ZHA-and-Matter.md).
 

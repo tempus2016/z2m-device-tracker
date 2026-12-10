@@ -1,0 +1,85 @@
+# Wi-Fi and Bluetooth devices
+
+Shepherd can track more than Zigbee. Two sources read devices that Home Assistant already knows about: **Wi-Fi** for ESPHome, Shelly, WLED and any other integration you tick, and **Bluetooth** for BLE sensors and the receivers that hear them. Both are in beta, so please [report anything that looks wrong](https://github.com/tempus2016/z2m-device-tracker/issues).
+
+Both are read-only. Shepherd reads Home Assistant's devices and sensors and never sends anything to your devices. Zigbee2MQTT's tools (firmware updates from the app, reporting settings, pairing, bindings, replacing and reconfiguring) aren't available for them.
+
+## Wi-Fi (beta)
+
+![Network → Signal for the Wi-Fi network: each device's integration, signal, IP address and reboots, weakest first](../images/wifi-signal.png)
+
+Turn on `wifi` on the app's **Configuration** tab and restart the app. The devices show as their own network, named **Wi-Fi**.
+
+### Choosing the integrations
+
+**Settings → Sources** lists every Home Assistant integration that has devices, with a tick box each. ESPHome and Shelly are ticked to start with. Tick the ones whose devices are on your network. A change counts from the next minute, without a restart. The same list is the `wifi_integrations` option.
+
+- ESPHome, Shelly and WLED give the most: signal, restarts and the IP address.
+- Any other integration gives online and offline, last report, battery when it has a battery sensor, firmware updates and history.
+- **Other integrations**, folded at the bottom, are the ones whose devices have no MAC or local address: cars, accounts and cloud services, but also cloud Wi-Fi devices such as Tuya plugs or Echo speakers. Tick one if its devices are on your network.
+- A router integration (UniFi, FRITZ!Box, TP-Link, Omada, ASUSWRT and similar) adds the devices only your router sees. A phone or watch using a private Wi-Fi address is left out unless you have named it in Home Assistant. A device that both your router and its own integration know is listed once, as the integration's device.
+
+Zigbee2MQTT, ZHA, Matter, Z-Wave and Bluetooth devices are never listed here; their own sources cover them.
+
+Unticking an integration freezes its devices: their history is kept and they get no checks until you tick it again. See [Networks the app no longer listens to](ZHA-and-Matter.md#networks-the-app-no-longer-listens-to).
+
+### What you get
+
+For each device: its history, when it last reported, online and offline with alerts, battery level when it has a battery sensor, firmware updates, the [learned rhythm](Devices-and-History.md#learned-rhythm) and its own page.
+
+A device's last report is the newest time any of its sensors reported to Home Assistant. It counts as offline when every one of its entities is unavailable. A device only your router sees is online while the router lists it as home.
+
+The device's page has a **Connection** card instead of **Link quality**: signal and its change this week, IP address (a link to the device's own web page), MAC, the band and link speed when the router reports them, rejoins this week, last reboot, reboots this week and firmware.
+
+### Signal
+
+**Signal** comes from a signal strength sensor in dBm that is on in Home Assistant, from any ticked integration:
+
+- ESPHome: add the `wifi_signal` sensor to the device.
+- Shelly: enable its RSSI entity in Home Assistant.
+- WLED: enable its Wi-Fi RSSI entity in Home Assistant.
+- Tasmota: its "Signal" sensor is in dBm and is used. Its "RSSI" sensor is a 0 to 100 percentage and is not.
+- A device only your router sees uses a signal sensor the router integration gives it.
+
+A device with more than one dBm signal sensor uses the one named for Wi-Fi or RSSI, otherwise the first.
+
+**Network → Signal**, with the Wi-Fi network picked, lists every device weakest first, with its integration, signal, IP address, reboots in the last 7 days and when it was last seen. A device without signal data says how to turn it on.
+
+### Restarts
+
+ESPHome, Shelly and WLED devices also report restarts, from the device's uptime or last-restart sensor. For ESPHome add the `uptime` sensor; for Shelly enable the last restart entity; for WLED enable the Uptime entity (all off by default).
+
+### Wi-Fi checks
+
+| Check | When |
+| --- | --- |
+| **Weak signal** | The 24-hour average signal is below -75 dBm. |
+| **Signal dropping** | Today's signal is 10 dB or more below the previous week's. |
+| **Rebooting a lot** | 3 or more restarts in 24 hours. Usually a power supply or a weak signal. |
+| **Reconnecting a lot** | The device rejoined the router 5 or more times in 24 hours without restarting: a weak signal, a mesh extender or roaming between access points. Needs a router integration that reports connection time. Not raised for devices only the router sees. |
+
+See [Health checks](Health-Checks.md) for the full list.
+
+## Bluetooth (beta)
+
+![Network → Signal for the Bluetooth network: the Receivers card, and each device weakest first with the receiver that hears it best and its signal](../images/bluetooth-receivers.png)
+
+Turn on `bluetooth` and restart the app to track your Bluetooth devices too: BTHome, Xiaomi BLE, SwitchBot, Govee, Inkbird and any other device Home Assistant has a Bluetooth address for. They show as their own network, named Bluetooth. The app reads Home Assistant and never sends anything to your devices.
+
+Phones, watches and beacons (Private BLE Device, iBeacon Tracker) are never tracked, and nor is Bluetooth traffic Home Assistant has no device for. An ESPHome or Shelly Bluetooth proxy is a Wi-Fi device: turn on Wi-Fi to track it as one.
+
+What you get for each device: its history, when it was last heard, online and offline with alerts, battery level, firmware updates where Home Assistant has an update entity, and its own page. The app also shows:
+
+- **Signal** in dBm, from the adverts Home Assistant hears. A 24-hour average below -90 dBm is a weak signal, and a day 10 dB below the previous week is a drop.
+- **Heard by**: which receiver heard the device best over the last 7 days, the share of time and the average signal.
+- **Receivers** (**Network → Signal** with the Bluetooth network picked): each built-in adapter and Bluetooth proxy, whether it is online, how many devices it hears best and its free connection slots.
+
+Three checks are Bluetooth's own: **Bluetooth receiver offline** (a proxy or adapter stopped for 5 minutes; the alert names the devices only it was hearing), **Receiver out of connections** (no free connection slots for an hour) and **Heard by one receiver only** (over 7 days only one receiver heard the device, and that receiver carries 3 or more others; not used with a single receiver).
+
+Signal, receivers and connection slots come from Home Assistant's Bluetooth websocket commands, which need an administrator account. The app has one. With the Docker image the token must belong to an administrator. Without them the app still tracks the devices, and takes the signal from the device's own signal strength sensor in dBm when it has one that is on.
+
+Not in this version: a coverage map and proxy placement hints. Zigbee2MQTT's tools aren't available for Bluetooth devices.
+
+A device's page has a **Heard by** card instead of **Link quality**. When the receiver that usually hears it is offline, the card says the other receivers hear it now.
+
+The **Network** tab for the Bluetooth network has **Signal** (the receivers, then every device weakest first with the receiver that hears it best) and **Floor plan**.
