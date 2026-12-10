@@ -15,7 +15,12 @@ EN = json.loads((WWW / "i18n" / "en.json").read_text(encoding="utf-8"))
 MAP_JS = (WWW / "js" / "map.js").read_text(encoding="utf-8")
 NETWORK_JS = (WWW / "js" / "network.js").read_text(encoding="utf-8")
 
-KEYS = ("map.no_data_text_matter", "map.no_data_text_matter_no_topology", "map.no_data_text_matter_wifi")
+KEYS = (
+    "map.no_data_text_matter",
+    "map.no_data_text_matter_no_topology",
+    "map.no_data_text_matter_wifi",
+    "map.no_data_text_matter_border_router_only",
+)
 
 
 def test_matter_empty_keys_exist_in_english():
@@ -25,6 +30,8 @@ def test_matter_empty_keys_exist_in_english():
         assert "run a routing scan" not in text and "nightly" not in text and "zigbee2mqtt" not in text, key
     assert "9" in EN["map.no_data_text_matter_no_topology"]
     assert "Wi-Fi" in EN["map.no_data_text_matter_wifi"]
+    border = EN["map.no_data_text_matter_border_router_only"].lower()
+    assert "border router" in border and "thread tab" in border
 
 
 def test_helper_uses_every_key():
@@ -32,6 +39,18 @@ def test_helper_uses_every_key():
     assert helper, "matterMapEmptyText missing from network.js"
     for key in KEYS:
         assert f'"{key}"' in helper.group(0), key
+
+
+def test_border_router_case_sits_between_wifi_and_generic():
+    # Thread devices that only talk to their border router leave the map empty: that case is
+    # checked after the Wi-Fi-only one and before the generic text.
+    helper = re.search(r"const matterMapEmptyText = \(\) => \{.*?\n  \};", NETWORK_JS, re.S).group(0)
+    lines = helper.split("\n")
+    wifi = next(i for i, x in enumerate(lines) if '"map.no_data_text_matter_wifi"' in x)
+    border = next(i for i, x in enumerate(lines) if '"map.no_data_text_matter_border_router_only"' in x)
+    generic = max(i for i, x in enumerate(lines) if 'return th("map.no_data_text_matter")' in x)
+    assert wifi < border < generic
+    assert "n.devices.length" in lines[border]
 
 
 def test_matter_card_never_shows_the_scan_text():

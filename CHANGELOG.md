@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- The Matter map on **Network → Map** no longer stays empty with text that suggests waiting when every Thread device talks straight to its border router. Links to a border router aren't drawn, so it now says so and points to the Thread tab, which shows those networks.
+
 ## 3.2.0
 
 Bluetooth devices join as a new network (beta, off until you switch it on), with the receivers that hear them. Batteries get a due date from your other devices of the same model before they have one of their own, a new check tells you when a Zigbee channel sits inside your Wi-Fi, and Health lists what changed in the day before a network's score fell. The floor plan replays the last 30 days, and settings can be exported and imported without the history. Fixes cover the Devices table in narrow windows and longer languages, wrong Zigbee wording on Matter, Wi-Fi, Z-Wave and Bluetooth, and a noisy app log. Update the app and the integration together.

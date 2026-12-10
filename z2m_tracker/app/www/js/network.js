@@ -600,6 +600,7 @@
     const offThread = v.no_link_data || [];
     const wifiOnly = offThread.length && offThread.every((x) => x.reason === "wifi" || x.reason === "ethernet");
     if (wifiOnly && !(v.networks || []).some((n) => n.devices.length)) return th("map.no_data_text_matter_wifi");
+    if ((v.networks || []).some((n) => n.devices.length)) return th("map.no_data_text_matter_border_router_only");
     return th("map.no_data_text_matter");
   };
   const threadCard = () => {
