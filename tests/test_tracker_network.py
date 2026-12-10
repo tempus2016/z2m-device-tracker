@@ -407,5 +407,7 @@ def test_radio_overlap(make_tracker, wifi, sev):
     t = make_tracker(options={"wifi_channels": wifi})
     send(t, "bridge/info", {"network": {"channel": 11, "pan_id": 1}})
     result = t.radio()
-    assert result["networks"] == [{"topic": "zigbee2mqtt", "channel": 11, "pan_id": 1, "mhz": 2405}]
+    assert result["networks"] == [
+        {"topic": "zigbee2mqtt", "channel": 11, "pan_id": 1, "mhz": 2405, "overlaps": [1] if wifi == "1" else []}
+    ]
     assert max(f["sev"] for f in result["findings"]) == sev

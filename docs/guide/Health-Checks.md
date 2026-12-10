@@ -8,6 +8,17 @@ The app runs its checks every minute. Everything it finds is listed on the **Hea
 
 The card at the top says how many problems need attention, how many are new since you last looked, and how many other devices are fine. The count matches the Health tab's badge. It also shows each network's score as a small ring with the change since last week. Press a ring for the four parts of the score and its 30-day trend.
 
+### What changed before a bad day
+
+When a score went down, its ring also lists **What changed**: everything Shepherd recorded on that network in the 24 hours before the drop. Shepherd picks the most recent day in the last 7 days when the score fell and something was recorded, and the header gives the exact window. Without a fall it shows the last 24 hours.
+
+The list has two parts:
+
+- **Likely causes**: Zigbee2MQTT or coordinator firmware updates, Zigbee2MQTT setting changes, Zigbee2MQTT restarts, a firmware update on a router, and a router that went offline, left or was removed. Each says how many devices dropped out after it: for a router, the devices that routed through it in the last routing scan before it. The one with the most devices dropped comes first, then the newest.
+- **Also changed**: everything else, newest first, such as joins, renames and firmware on end devices. Route changes between two routing scans are one row ("5 devices changed route"), devices that went offline are one row, and a power cut in a room is one row.
+
+**Copy as text** copies the list, for a forum post or an issue. **Open Activity for this window** opens Activity with only that network's events in that window. **Show all** there clears the filter.
+
 Below it, warnings are grouped:
 
 - **New**: problems that turned up since you last looked at Health. Your browser remembers what you've seen.
@@ -72,6 +83,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `thread_split` | Thread network split | Warning | Matter devices are on more than one Thread network, so they can't route for each other. One per Matter network. Needs a Matter server that reports its network topology. |
 | `thread_single_border_router` | One border router | Info | A Thread network with Matter devices on it has a single border router. One per Matter network. Needs Home Assistant's Thread integration. |
 | `signal_dip` | Daily signal dip | Info | Average link quality across a network drops at least 25 % below that day's median in the same 1 to 4 hours on at least 4 of the last 7 days, and at least 30 % of its devices dip then too. One per network. |
+| `channel_overlap` | Zigbee channel overlaps Wi-Fi | Info | A Zigbee network's channel sits inside one of the 2.4 GHz Wi-Fi channels you entered (`wifi_channels`). One per network. Zigbee2MQTT and ZHA only. |
 | `upgrade_worse` | Worse since the upgrade | Info | After a Zigbee2MQTT or coordinator firmware upgrade, the week after looks clearly worse than the week before, once at least 2 days of it have passed. Shown for 30 days. One per network. See [Effect of an upgrade](#effect-of-an-upgrade). |
 | `group_member_offline` | Group members offline | Info | A Zigbee2MQTT group has members that have been offline for longer than `offline_alert_minutes`. One per group, listing the offline members. |
 | `maintenance_due` | Maintenance overdue | Info | One of its [maintenance tasks](Devices-and-History.md#maintenance-tasks) is past its due date. |
@@ -103,7 +115,7 @@ A device with a problem also shows **Used by**: the Home Assistant automations, 
 
 ### With ZHA or Matter
 
-Many checks need what only Zigbee2MQTT provides: readings, firmware, bindings, commands, its own settings and health, and the broker. When Zigbee2MQTT is not one of your sources, **Settings → Checks** lists only the checks that can fire: Offline, Stopped reporting, Low battery, Battery running down, Weak signal, Signal dropping, Link quality stuck, Possible replacement, Network offline, Keeps dropping out, Battery draining fast, Single point of failure, Changes router often, Daily signal dip, Maintenance overdue, Warranty ending, Naming, Rated poorly by others, Device joined and Device left. See [ZHA and Matter](ZHA-and-Matter.md).
+Many checks need what only Zigbee2MQTT provides: readings, firmware, bindings, commands, its own settings and health, and the broker. When Zigbee2MQTT is not one of your sources, **Settings → Checks** lists only the checks that can fire: Offline, Stopped reporting, Low battery, Battery running down, Weak signal, Signal dropping, Link quality stuck, Possible replacement, Network offline, Keeps dropping out, Battery draining fast, Single point of failure, Changes router often, Daily signal dip, Zigbee channel overlaps Wi-Fi, Maintenance overdue, Warranty ending, Naming, Rated poorly by others, Device joined and Device left. See [ZHA and Matter](ZHA-and-Matter.md).
 
 ## What to do about each
 
@@ -249,6 +261,10 @@ A light or plug in a group is offline, so the group won't switch it. Check the m
 ### Daily signal dip
 
 Something switches on at the same time most days and drowns out the Zigbee signal: busy Wi-Fi on an overlapping channel, a microwave, or a USB 3 device near the coordinator. The detail says when it happens. **Network → Radio** shows the hourly chart once a network has a week of link quality from at least 3 devices. See [Radio channels](Network-Map.md#radio-channels).
+
+### Zigbee channel overlaps Wi-Fi
+
+Your Zigbee network shares its part of the 2.4 GHz band with one of your Wi-Fi channels. That is common and often fine. If devices drop out, busy Wi-Fi may be why. The detail lists the Zigbee channels that are clear of all your Wi-Fi channels. Moving your Wi-Fi is usually easier than moving Zigbee. **How to change** explains both. **Snooze** hides the problem for 7 days. See [Zigbee channel and Wi-Fi](Network-Map.md#zigbee-channel-and-wi-fi).
 
 ### Slow to respond
 

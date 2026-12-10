@@ -193,12 +193,12 @@ Use it to check a change worked. For example: add a smart plug, wait for the nex
 
 ![Zigbee channels drawn against Wi-Fi channels 1 and 6, with a warning for the channel beside Wi-Fi](../images/radio.png)
 
-**Network → Radio** shows each network's Zigbee channel against the 2.4 GHz Wi-Fi channels you've entered in **Settings → Routing scan → Wi-Fi channels (2.4 GHz)**. Your router's Wi-Fi settings show which channel it uses.
+**Network → Radio** shows each network's Zigbee channel against the 2.4 GHz Wi-Fi channels you've entered under **Your 2.4 GHz Wi-Fi channels**, on the same card or in **Settings → Routing scan**. Your router's Wi-Fi settings show which channel it uses. Below the drawing it lists each network's channel, the Wi-Fi channels in use and the Zigbee channels that are clear of them.
 
 It warns when:
 
-- a Zigbee channel overlaps a Wi-Fi channel. The easiest fix is usually moving the Wi-Fi to the channel it suggests (1, 6 or 11), because changing the Zigbee channel means re-pairing every device;
-- a Zigbee channel sits just beside a Wi-Fi channel. Usually fine, but busy Wi-Fi can cause the odd drop;
+- a Zigbee channel overlaps a Wi-Fi channel. The easiest fix is usually moving the Wi-Fi to the channel it suggests (1, 6 or 11), because changing the Zigbee channel means re-pairing every device. This also shows on the Health tab as [Zigbee channel overlaps Wi-Fi](Health-Checks.md#zigbee-channel-overlaps-wi-fi);
+- a Zigbee channel's edge touches a Wi-Fi channel. Usually fine, but busy Wi-Fi can cause the odd drop;
 - two of your Zigbee networks share a channel. That only matters if they're in range of each other and one has dropouts. It suggests a clearer channel.
 
 Without Wi-Fi channels entered, only the last check runs.
@@ -206,3 +206,37 @@ Without Wi-Fi channels entered, only the last check runs.
 Once a network has a week of link quality from at least 3 devices, the page also shows its average link quality by hour over the last 7 days. That's where a [daily signal dip](Health-Checks.md#daily-signal-dip) shows up.
 
 The radio view works for ZHA networks too. See [ZHA and Matter](ZHA-and-Matter.md).
+
+## Zigbee channel and Wi-Fi
+
+Zigbee channels 11 to 26 and Wi-Fi channels 1 to 13 share the 2.4 GHz band.
+
+- A Zigbee channel is about 2 MHz wide. Channel 11 sits at 2405 MHz and each channel after it is 5 MHz higher, up to 2480 MHz for channel 26.
+- A Wi-Fi channel is 22 MHz wide. Channel 1 is centred on 2412 MHz, so it covers 2401 to 2423 MHz. Each channel after it is 5 MHz higher.
+
+Shepherd counts a Zigbee channel as overlapping when its centre falls inside a Wi-Fi channel's 22 MHz. With Wi-Fi on 1, 6 and 11, Zigbee 15, 20, 25 and 26 are clear. 15 and 20 sit right at the edge of Wi-Fi 6 and 11, so 25 and 26 are the safest. Some older Zigbee devices don't support channel 26.
+
+Shepherd doesn't read your Wi-Fi channels from your router. Enter them under **Your 2.4 GHz Wi-Fi channels** on **Network → Radio** or in **Settings → Routing scan**. Your router's wireless settings show them. With mesh Wi-Fi, enter the channel of every access point.
+
+### Before you change anything
+
+An overlap is common and often harmless. Only change a channel if devices drop out or the [daily signal dip](Health-Checks.md#daily-signal-dip) check fires.
+
+Moving your Wi-Fi is usually easier: pick 1, 6 or 11 in the router's settings, away from your Zigbee channel. Nothing on Zigbee needs to change.
+
+Moving Zigbee affects every device on the network, and some or all of them may need re-pairing. Do it when you have time to walk round the house.
+
+### Changing the channel in Zigbee2MQTT
+
+1. Take a backup of the Zigbee2MQTT data folder.
+2. Check the Zigbee2MQTT documentation for your version and adapter. Often a new channel means re-pairing every device.
+3. In Zigbee2MQTT, open **Settings → Advanced** and set **ZigBee channel** to the new channel, or set `advanced.channel` in `configuration.yaml`.
+4. Restart Zigbee2MQTT, then re-pair or wake the devices that don't come back. **Devices** shows which are offline.
+
+### Changing the channel in ZHA
+
+1. In Home Assistant, go to **Settings → Devices & services → Zigbee Home Automation → Configure**.
+2. Under **Network settings**, pick **Change channel** and choose the new channel. ZHA tells the devices to move.
+3. Wait an hour, then check for devices that stopped reporting. Re-pair any that didn't follow.
+
+After the change, **Network → Radio** shows the new channel once Zigbee2MQTT or ZHA reports it, and the check clears by itself.
