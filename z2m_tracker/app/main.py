@@ -2519,7 +2519,13 @@ def _post_z2m_last_seen(body: dict, ieee: str) -> tuple[int, dict]:
 
 @post("/api/advice/dismiss")
 def _post_advice_dismiss(body: dict, ieee: str) -> tuple[int, dict]:
-    ok = tracker.dismiss_advice(str(body.get("key") or ""))
+    try:
+        days = float(body.get("days") or 0)
+    except (TypeError, ValueError):
+        days = -1.0
+    if not 0 <= days <= 365:
+        return 400, {"ok": False, "error": "days must be a number from 0 to 365"}
+    ok = tracker.dismiss_advice(str(body.get("key") or ""), days or None)
     return 200 if ok else 404, {"ok": ok}
 
 
@@ -2698,6 +2704,16 @@ class BoundedServer(ThreadingHTTPServer):
             super().process_request_thread(request, client_address)
         finally:
             self._closed(client_address[0])
+
+    def handle_error(self, request, client_address) -> None:
+        """A caller that hangs up before the answer is sent is normal: Home Assistant restarting or
+        the integration reloading drops its held-open /api/wait. Log that as one debug line, not as
+        a traceback on stderr; anything else still gets the full traceback."""
+        error = sys.exc_info()[1]
+        if isinstance(error, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)):
+            _LOGGER.debug("Client %s went away before its answer was sent", client_address[0])
+            return
+        super().handle_error(request, client_address)
 
     def _closed(self, peer: str) -> None:
         with self._open_lock:
