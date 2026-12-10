@@ -12,6 +12,7 @@ Three switches on the app's **Configuration** tab choose the sources. Any mix ca
 | `zha` | `false` | Home Assistant's ZHA integration. |
 | `matter` | `false` | Home Assistant's Matter integration, over Thread or Wi-Fi. |
 | `zwave` | `false` | Home Assistant's Z-Wave JS integration (beta). |
+| `bluetooth` | `false` | Home Assistant's Bluetooth devices and receivers (beta). |
 
 Each source shows as its own network: ZHA as **ZHA**, Matter as **Matter**, next to your Zigbee2MQTT networks. The tools that need Zigbee2MQTT stay available for the Zigbee2MQTT devices.
 
@@ -129,3 +130,21 @@ The integration finds ZHA and Matter devices in Home Assistant's device list, so
 | `z2m_tracker.ota_update` | No: Zigbee2MQTT devices only |
 
 Given a ZHA or Matter device, the last two say they only work with Zigbee2MQTT devices. See [Integration and card](Integration-and-Card.md).
+
+## Bluetooth (beta)
+
+Turn on `bluetooth` and restart the app to track your Bluetooth devices too: BTHome, Xiaomi BLE, SwitchBot, Govee, Inkbird and any other device Home Assistant has a Bluetooth address for. They show as their own network, named Bluetooth. The app reads Home Assistant and never sends anything to your devices.
+
+Phones, watches and beacons (Private BLE Device, iBeacon Tracker) are never tracked, and nor is Bluetooth traffic Home Assistant has no device for. An ESPHome or Shelly Bluetooth proxy is a Wi-Fi device: turn on Wi-Fi to track it as one.
+
+What you get for each device: its history, when it was last heard, online and offline with alerts, battery level, firmware updates where Home Assistant has an update entity, and its own page. The app also shows:
+
+- **Signal** in dBm, from the adverts Home Assistant hears. A 24-hour average below -90 dBm is a weak signal, and a day 10 dB below the previous week is a drop.
+- **Heard by**: which receiver heard the device best over the last 7 days, the share of time and the average signal.
+- **Receivers** (Network → Bluetooth): each built-in adapter and Bluetooth proxy, whether it is online, how many devices it hears best and its free connection slots.
+
+Three checks are Bluetooth's own: **Bluetooth receiver offline** (a proxy or adapter stopped for 5 minutes; the alert names the devices only it was hearing), **Receiver out of connections** (no free connection slots for an hour) and **Heard by one receiver only** (over 7 days only one receiver heard the device, and that receiver carries 3 or more others; not used with a single receiver).
+
+Signal, receivers and connection slots come from Home Assistant's Bluetooth websocket commands, which need an administrator account. The app has one. With the Docker image the token must belong to an administrator. Without them the app still tracks the devices, and takes the signal from the device's own signal strength sensor in dBm when it has one that is on.
+
+Not in this version: a coverage map and proxy placement hints. Zigbee2MQTT's tools aren't available for Bluetooth devices.

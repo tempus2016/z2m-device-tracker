@@ -8,6 +8,7 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Any
 
+import bluetooth as bt_source
 import sources
 import zwave
 from incidents import POWER_MIN_DEVICES, POWER_WINDOW, is_battery, is_mains
@@ -321,6 +322,25 @@ CHECKS = [
         "A Z-Wave node dropped 5% or more of the commands sent to it since Z-Wave JS started. Needs at least 20 commands.",
         False,
     ),
+    (
+        "receiver_offline",
+        "Bluetooth receiver offline",
+        "A Bluetooth adapter or proxy stops for 5 minutes. Names the devices only it was hearing.",
+        False,
+    ),
+    (
+        "receiver_full",
+        "Receiver out of connections",
+        "A Bluetooth receiver has had no free connection slots for an hour. Devices that need a connection may fail.",
+        False,
+    ),
+    (
+        "single_receiver",
+        "Heard by one receiver only",
+        "Over 7 days a Bluetooth device was only heard by one receiver, which also carries 3 or more others. "
+        "Not used with a single receiver.",
+        False,
+    ),
     ("joined", "Device joined", "A device joins one of your networks.", True),
     ("left", "Device left", "A device leaves one of your networks.", True),
     ("interview_failed", "Interview failed", "A newly joined device couldn't be identified.", True),
@@ -351,6 +371,9 @@ KIND_LABELS = {
     "reboots": "Rebooting a lot",
     "reconnects": "Reconnecting a lot",
     "zwave_dropped": "Dropping commands",
+    "receiver_offline": "Bluetooth receiver offline",
+    "receiver_full": "Receiver out of connections",
+    "single_receiver": "Heard by one receiver only",
     "lqi_stuck": "Link quality stuck",
     "battery_low": "Low battery",
     "battery_soon": "Battery running down",
@@ -1113,6 +1136,8 @@ def device_issues(
         wifi_issues(record, summary, now, add)
     elif sources.protocol_of(record.get("instance")) == "zwave":
         zwave.issues(record, summary, options, add, WARNING, INFO)
+    elif sources.protocol_of(record.get("instance")) == "bluetooth":
+        bt_source.issues(record, summary, add, WARNING, INFO)
     stuck = summary.get("lqi_stuck")
     if isinstance(stuck, dict) and _finite(stuck.get("value")) and _finite(stuck.get("seconds")):
         add(
@@ -1602,8 +1627,13 @@ def nested(issue: dict, keys: set[str]) -> bool:
     return bool(issue.get("behind")) and f"offline:{issue['behind']}" in keys
 
 
+_RADIO_NAMES = {"zigbee": "Zigbee", "matter": "Matter", "wifi": "Wi-Fi", "zwave": "Z-Wave", "bluetooth": "Bluetooth"}
+
+
 def alert_title(issue: dict) -> str:
-    prefix = "Critical" if issue.get("critical") else "Zigbee"
+    # The radio leads the title ("Bluetooth: Shed temp - Weak signal"); Zigbee for Zigbee2MQTT and ZHA.
+    radio = _RADIO_NAMES.get(sources.protocol_of(issue.get("instance")), "Zigbee")
+    prefix = "Critical" if issue.get("critical") else radio
     if issue.get("power_area"):
         return f"{'Critical: ' if issue.get('critical') else ''}Power loss in {issue['power_area']}?"
     if issue.get("devices"):

@@ -152,9 +152,26 @@ def _network_summary(payload: dict[str, Any]) -> list[dict[str, Any]]:
                 }
                 if backup.get("found")
                 else None,
+                **({"receivers": _receivers(payload)} if topic == "bluetooth" else {}),
             }
         )
     return out
+
+
+def _receivers(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    """The Bluetooth receivers for the network card: name, online, devices heard best, slots."""
+    rows = (payload.get("bluetooth") or {}).get("receivers") or []
+    return [
+        {
+            "name": r.get("name") or r.get("source"),
+            "online": r.get("online"),
+            "devices": r.get("devices") or 0,
+            "slots": r.get("slots"),
+            "free": r.get("free"),
+        }
+        for r in rows
+        if isinstance(r, dict)
+    ]
 
 
 class TrackerAppError(Exception):

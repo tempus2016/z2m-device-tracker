@@ -32,6 +32,7 @@ options:
     - shelly
   zwave: false
   zwave_dropped_percent: 5
+  bluetooth: false
   base_topics:
     - zigbee2mqtt
   z2m_panels: []
@@ -122,6 +123,7 @@ schema:
     - match(^[a-z0-9_]+$)?
   zwave: bool?
   zwave_dropped_percent: int(1,100)?
+  bluetooth: bool?
   zigbee_stack: list(z2m|zha)?
   base_topics:
     - str

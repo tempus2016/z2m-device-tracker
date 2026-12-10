@@ -15,6 +15,7 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `wifi_integrations` | `esphome`, `shelly` | The integrations read when `wifi` is on. Also in Settings → Sources, where a change needs no restart. |
 | `zwave` | `false` | Read Home Assistant's Z-Wave JS integration (beta). See [Z-Wave](#z-wave-beta). |
 | `zwave_dropped_percent` | `5` | Warn when a Z-Wave node drops this share of its commands or more (1 to 100). Needs at least 20 commands. |
+| `bluetooth` | `false` | Read the Bluetooth devices Home Assistant has and the receivers that hear them (beta). See [Bluetooth](#bluetooth-beta). |
 | `zigbee_stack` | | Replaced by `zigbee2mqtt` and `zha`. An older install set to `zha` keeps reading ZHA only until you change one of the switches. |
 | `base_topics` | `zigbee2mqtt` | MQTT base topic of each Zigbee2MQTT instance to track. Spaces are kept, so a base topic that ends in a space works; in the YAML editor, quote it: `- "Z2MQTT "`. |
 | `z2m_panels` | empty | Links to each Zigbee2MQTT app, as `base_topic=app_slug`, e.g. `zigbee2mqtt=45df7312_zigbee2mqtt`. The slug is in the app's URL. |
@@ -141,6 +142,24 @@ What you get for each node: its history, when it was last seen, online and offli
 Network → Z-Wave lists every node with these. The statistics are read every 5 minutes and need an administrator account, which the app has. With the Docker image and a token of a user who is not an administrator, enable these Z-Wave JS sensors on each node in Home Assistant instead (they are off to start with): Signal strength, Round trip time, Successful commands (TX), Commands dropped (TX) and Last seen. The route is not available that way.
 
 Not in this version: a mesh map for Z-Wave, the controller's background noise, and anything that changes the network (rebuilding routes, including, excluding). Zigbee2MQTT's tools aren't available for Z-Wave nodes.
+
+## Bluetooth (beta)
+
+Turn on `bluetooth` and restart the app to track your Bluetooth devices too: BTHome, Xiaomi BLE, SwitchBot, Govee, Inkbird and any other device Home Assistant has a Bluetooth address for. They show as their own network, named Bluetooth. The app reads Home Assistant and never sends anything to your devices.
+
+Phones, watches and beacons (Private BLE Device, iBeacon Tracker) are never tracked, and nor is Bluetooth traffic Home Assistant has no device for. An ESPHome or Shelly Bluetooth proxy is a Wi-Fi device: turn on Wi-Fi to track it as one.
+
+What you get for each device: its history, when it was last heard, online and offline with alerts, battery level, firmware updates where Home Assistant has an update entity, and its own page. The app also shows:
+
+- **Signal** in dBm, from the adverts Home Assistant hears. A 24-hour average below -90 dBm is a weak signal, and a day 10 dB below the previous week is a drop.
+- **Heard by**: which receiver heard the device best over the last 7 days, the share of time and the average signal.
+- **Receivers** (Network → Bluetooth): each built-in adapter and Bluetooth proxy, whether it is online, how many devices it hears best and its free connection slots.
+
+Three checks are Bluetooth's own: **Bluetooth receiver offline** (a proxy or adapter stopped for 5 minutes; the alert names the devices only it was hearing), **Receiver out of connections** (no free connection slots for an hour) and **Heard by one receiver only** (over 7 days only one receiver heard the device, and that receiver carries 3 or more others; not used with a single receiver).
+
+Signal, receivers and connection slots come from Home Assistant's Bluetooth websocket commands, which need an administrator account. The app has one. With the Docker image the token must belong to an administrator. Without them the app still tracks the devices, and takes the signal from the device's own signal strength sensor in dBm when it has one that is on.
+
+Not in this version: a coverage map and proxy placement hints. Zigbee2MQTT's tools aren't available for Bluetooth devices.
 
 ## Where things are
 

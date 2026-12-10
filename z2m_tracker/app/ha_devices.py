@@ -99,9 +99,10 @@ def has_connection(device: dict, kind: str) -> str | None:
     return None
 
 
-def device_key(prefix: str, device: dict) -> str | None:
-    """The tracker's key: prefix plus the MAC (12 hex), else 12 hex of sha1 of the HA device id."""
-    mac = has_connection(device, "mac")
+def device_key(prefix: str, device: dict, kind: str = "mac") -> str | None:
+    """The tracker's key: prefix plus the MAC (12 hex) of the device's `kind` connection ("mac", or
+    "bluetooth" for the Bluetooth source), else 12 hex of sha1 of the HA device id."""
+    mac = has_connection(device, kind)
     if mac:
         digits = "".join(c for c in mac.lower() if c in "0123456789abcdef")
         if len(digits) == 12:
@@ -362,10 +363,10 @@ def parent_or_own(device: dict, key: str) -> Any:
     return device.get(key) or (parent.get(key) if isinstance(parent, dict) else None)
 
 
-def device_entries(devices: list[dict], prefix: str) -> list[dict]:
+def device_entries(devices: list[dict], prefix: str, kind: str = "mac") -> list[dict]:
     """The devices as Zigbee2MQTT's bridge/devices entries. Devices without a key are left out; a
     name two devices share gets the last 4 characters of the key."""
-    keyed = [(device_key(prefix, d), d) for d in devices]
+    keyed = [(device_key(prefix, d, kind), d) for d in devices]
     keyed = [(k, d) for k, d in keyed if k]
     names: dict[str, int] = {}
     for _, device in keyed:
@@ -439,6 +440,10 @@ class HaDeviceSource:
         """One read. None (a failed read) only marks the network offline."""
         raise NotImplementedError
 
+    def other(self, message: dict) -> None:
+        """A message that isn't the answer being waited for: a subscription's event. Ignored here; a
+        source that holds subscriptions (Bluetooth) reads its events."""
+
     def _mark(self, online: bool) -> bool:
         """Tell the tracker the network's state when it changed. True when it did."""
         if self._online is online:
@@ -484,6 +489,7 @@ class HaDeviceSource:
                     continue
                 raise
             if reply.get("id") != wanted:
+                self.other(reply)
                 continue
             if not reply.get("success"):
                 raise RuntimeError((reply.get("error") or {}).get("message") or "error")
@@ -551,6 +557,7 @@ class HaDeviceSource:
                         continue
                     raise
                 if message.get("id") != sub:
+                    self.other(message)
                     continue
                 if message.get("type") == "event":
                     result = (message.get("event") or {}).get("result")
@@ -596,9 +603,15 @@ class HaDeviceSource:
             if time.monotonic() >= deadline:
                 return False
             try:
-                ws.recv()
+                message = ws.recv()
             except Exception as err:
                 if _is_timeout(err):
                     continue
                 raise
+            try:
+                parsed = json.loads(message)
+            except (TypeError, ValueError):
+                continue
+            if isinstance(parsed, dict):
+                self.other(parsed)
         return True

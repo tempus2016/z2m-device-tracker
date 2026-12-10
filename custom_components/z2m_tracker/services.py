@@ -54,6 +54,7 @@ DEVICE_CHECKS = [
     "reboots",
     "reconnects",
     "zwave_dropped",
+    "single_receiver",
     "warranty_ending",
     "slow_commands",
     "missed_commands",

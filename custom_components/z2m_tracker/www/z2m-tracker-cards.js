@@ -345,8 +345,8 @@
         return T("card.network.only_route", { what });
       };
       const kv = (label, [value, color]) => `<div><span>${esc(label)}</span><b style="${color ? `--c:${color}` : ""}">${esc(value)}</b></div>`;
-      // Networks Shepherd reads through Home Assistant (Matter, Wi-Fi, Z-Wave) have no channel, coordinator backup or routing scan.
-      const viaHa = (n) => n.topic === "matter" || n.topic === "wifi" || n.topic === "zwave";
+      // Networks Shepherd reads through Home Assistant (Matter, Wi-Fi, Z-Wave, Bluetooth) have no channel, coordinator backup or routing scan.
+      const viaHa = (n) => n.topic === "matter" || n.topic === "wifi" || n.topic === "zwave" || n.topic === "bluetooth";
       const counted = (n) => (n ? [T("card.network.devices_count", { n }), C_WARN] : [T("card.network.none_yet"), ""]);
       const haRows = (n) => {
         const mine = devs.filter((d) => d.instance === n.topic);
@@ -356,6 +356,15 @@
           // Same line as the app's weak_signal check: a 24 h average (or the last reading) below -75 dBm.
           const weakSignal = mine.filter((d) => { const r = d.rssi_summary?.avg_24h ?? d.rssi; return isNum(r) && r < -75; }).length;
           rows.push(kv(T("card.network.weak_signal"), counted(weakSignal)), kv(T("card.network.restarted"), counted(mine.filter((d) => d.reboots_week > 0).length)));
+        }
+        if (n.topic === "bluetooth") {
+          // Same line as the app's Bluetooth weak_signal check: below -90 dBm.
+          const weakSignal = mine.filter((d) => { const r = d.rssi_summary?.avg_24h ?? d.rssi; return isNum(r) && r < -90; }).length;
+          const rx = n.receivers || [];
+          const up = rx.filter((r) => r.online !== false).length;
+          const full = rx.filter((r) => r.online !== false && isNum(r.slots) && r.slots > 0 && r.free === 0).length;
+          const line = rx.length ? [T("card.network.receivers_online", { n: up, total: rx.length }), full ? T("card.network.receivers_full", { n: full }) : null].filter(Boolean).join(" · ") : T("card.network.none_yet");
+          rows.push(kv(T("card.network.weak_signal"), counted(weakSignal)), kv(T("card.network.receivers"), [line, up < rx.length ? C_BAD : full ? C_WARN : ""]));
         }
         return rows.join("");
       };
