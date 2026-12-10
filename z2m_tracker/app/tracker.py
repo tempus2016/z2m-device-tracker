@@ -2933,12 +2933,14 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 issues_by_device.setdefault(issue["ieee"], []).append(issue)
             ieees = list(self.data["devices"])
             version = self.version
+            battery_models = self.battery_models()
+        today = self._today()
         devices: list[str] = []
         for ieee in ieees:
             with self.lock:
                 record = self.data["devices"].get(ieee)
                 if record is not None:
-                    item = self._snapshot_device(record, now, issues_by_device, suggestions)
+                    item = self._snapshot_device(record, now, issues_by_device, suggestions, battery_models, today)
                     devices.append(_dumps(item, ensure_ascii=False))
             _give_way()
         sections: list[str] = []
@@ -2950,7 +2952,15 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         body = '{"devices":[' + ",".join(devices) + "]," + ",".join(part for part in sections if part) + "}"
         return body.encode("utf-8")
 
-    def _snapshot_device(self, record: dict, now: float, issues_by_device: dict, suggestions: dict) -> dict:
+    def _snapshot_device(
+        self,
+        record: dict,
+        now: float,
+        issues_by_device: dict,
+        suggestions: dict,
+        battery_models: dict | None = None,
+        today: date | None = None,
+    ) -> dict:
         ieee = record["ieee"]
         item = dict(record)
         # Only the health check reads it; the issue carries what the page shows.
@@ -2959,7 +2969,9 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         item.pop("payload_keys", None)
         item.pop("reporting_sent", None)
         item.pop("stuck_watch", None)
-        item["metrics"] = self.metrics.summary(ieee, now)
+        item["metrics"] = self.battery_estimate(
+            record, self.metrics.summary(ieee, now), battery_models or {}, today or self._today()
+        )
         item["uptime_30d"] = uptime(record, now)
         item["oui_vendor"] = self._oui_vendor(ieee)
         item["ha_device_id"] = self.ha_device_ids.get(ieee)

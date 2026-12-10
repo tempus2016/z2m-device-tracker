@@ -13,6 +13,8 @@ from datetime import date as date_cls
 from datetime import datetime
 from typing import Any
 
+from battery_model import model_estimate, model_key, model_table, with_model_estimate
+from community import record_model
 from costs import clean_battery_prices, running_costs
 from health import (
     limit_of,
@@ -32,6 +34,9 @@ from tracker_base import (
     _now,
     _text,
 )
+
+# Below this battery level (%) a device gets no estimate from its model.
+MODEL_MIN_LEVEL = 50
 
 _LOGGER = logging.getLogger("z2m_tracker")
 
@@ -452,6 +457,67 @@ class BatteryMixin:
             self._changed(structural=True)
             return True
 
+    def _battery_model_key(self, record: dict) -> tuple[str, str, str] | None:
+        found = record_model(record)
+        if not found:
+            return None
+        return model_key(found[0], found[1], self.battery_summary(record)["type"])
+
+    def battery_models(self) -> dict[tuple, dict]:
+        """Typical battery life per model and battery type, from completed lives on every device.
+
+        Call with the lock held.
+        """
+        entries = []
+        for record in self.data["devices"].values():
+            replacements = (record.get("battery_info") or {}).get("replacements") or []
+            if len(replacements) < 2:
+                continue
+            changes = [day for day, _ in self._battery_changes(replacements)]
+            entries.append((self._battery_model_key(record), record["ieee"], changes))
+        return model_table(entries)
+
+    def model_battery_estimate(self, record: dict, models: dict, today: date_cls) -> dict | None:
+        """A due date for an active battery device from its model's typical life, or None."""
+        if record.get("status") != STATUS_ACTIVE or not self.is_battery_device(record):
+            return None
+        info = self.battery_summary(record)
+        typical = models.get(self._battery_model_key(record)) if not info["unreliable"] else None
+        if typical is None:
+            return None
+        # The model's life assumes a fresh battery. A level already under half says otherwise (the
+        # change was never recorded, or the battery was half used): a due date a year away would
+        # contradict the low battery warning, so leave it to the device's own readings.
+        level = record.get("battery")
+        if isinstance(level, (int, float)) and level < MODEL_MIN_LEVEL:
+            return None
+
+        def day(value: Any) -> date_cls | None:
+            try:
+                return date_cls.fromisoformat(str(value or "")[:10])
+            except ValueError:
+                return None
+
+        start = day(info["last_replaced"]) or day(info["installed"])
+        known = start is not None
+        if start is None:
+            start = day(record.get("first_seen"))
+        estimate = model_estimate(typical, start, today, known)
+        if estimate is None:
+            return None
+        found = record_model(record) or ("", "")
+        return {**typical, **estimate, "model": found[1], "type": info["type"]}
+
+    def battery_estimate(self, record: dict, summary: dict, models: dict, today: date_cls) -> dict:
+        """The metrics summary with `battery_est_source`, and the model's estimate filled in when the
+        device has none of its own yet. Call with the lock held."""
+        if not self.is_battery_device(record):
+            return summary
+        model = None
+        if summary.get("battery_estimate_days") is None:
+            model = self.model_battery_estimate(record, models, today)
+        return with_model_estimate(summary, model)
+
     def battery_summary(self, record: dict) -> dict:
         """Merge the tracker's battery record with Battery Notes for display/export."""
         info = record.get("battery_info") or {}
@@ -525,14 +591,18 @@ class BatteryMixin:
         """
         now = time.time()
         groups: dict[str, dict] = {}
+        today = self._today()
         with self.lock:
+            models = self.battery_models()
             for record in self.data["devices"].values():
                 if record["status"] != STATUS_ACTIVE or not self.is_battery_device(record) or self.is_frozen(record):
                     continue
                 if self._replaced_since_reading(record):
                     continue
                 level = record.get("battery")
-                est = self.metrics.summary(record["ieee"], now).get("battery_estimate_days")
+                est = self.battery_estimate(record, self.metrics.summary(record["ieee"], now), models, today).get(
+                    "battery_estimate_days"
+                )
                 due = (
                     (est is not None and est <= days)
                     or record.get("battery_low") is True

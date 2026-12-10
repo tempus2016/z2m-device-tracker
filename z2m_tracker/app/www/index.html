@@ -2781,7 +2781,7 @@
   const renderUpkeep = () => {
     if (state.sub.upkeep === "updates") { state.sub.upkeep = "batteries"; go("updates"); return; }
     const k = state.sub.upkeep;
-    const body = k === "batteries" ? (shoppingCard() + brandCard()) || subEmpty("battery", "batteries")
+    const body = k === "batteries" ? (shoppingCard() + nextBatteryCard() + brandCard()) || subEmpty("battery", "batteries")
       : k === "maintenance" ? maintenanceCard() || subEmpty("calendar-clock", "maintenance")
       : k === "costs" ? costsCard() || subEmpty("cash", "costs")
       : k === "community" ? communityCard() || subEmpty("account-group-outline", "community")
@@ -3567,6 +3567,24 @@
       <div class="stock-add"><input class="field" id="stockType" list="stockTypes" placeholder="${esc(t("shop.add_placeholder"))}" aria-label="${esc(t("battery.type"))}" maxlength="40" autocomplete="off"><input class="field num" id="stockN" type="number" inputmode="numeric" min="1" max="999" value="1" aria-label="${esc(t("shop.add_count"))}"><button class="btn" data-act="stock-add">${ic("plus", "s18")}${th("shop.add")}</button>
         <datalist id="stockTypes">${types.map((x) => `<option value="${esc(x)}"></option>`).join("")}</datalist></div>
     </div>`;
+  };
+
+  // Next battery: the device's own estimate, or its model's typical life (battery_est_source "model").
+  const batMonth = (iso) => intl((l) => new Date(`${iso.slice(0, 7)}-15T12:00:00`).toLocaleDateString(l, { month: "short", year: "numeric" }));
+  const batDue = (m) => (m.battery_est_source === "model" && m.battery_model?.due ? m.battery_model.due : new Date(Date.now() + m.battery_estimate_days * 86400000).toISOString().slice(0, 10));
+  const batLife = (bm) => { const lo = Math.max(1, Math.round(bm.low_days / 30.44)), hi = Math.max(1, Math.round(bm.high_days / 30.44)); return lo === hi ? t("battery.life_about", { n: lo }) : t("battery.life_range", { low: lo, high: hi }); };
+  const batFrom = (d) => { const m = d.metrics || {}; return d.battery_record?.unreliable ? `<span class="pill">${th("battery.unreliable_short")}</span>` : m.battery_est_source === "model" ? `<span class="pill" title="${esc(t("battery.based_on_value", { model: m.battery_model.model, type: m.battery_model.type, n: m.battery_model.devices, life: batLife(m.battery_model) }))}">${th("batlist.from_model", { n: m.battery_model.devices })}</span>` : m.battery_est_source === "device" ? `<span class="pill ok">${th("batlist.from_device")}</span>` : `<span class="pill">${th("batlist.no_match")}</span>`; };
+  // Upkeep > Batteries: every battery device's next battery and where the date comes from.
+  const nextBatteryCard = () => {
+    const devs = state.data.devices.filter((d) => d.battery_record && d.status === "active" && !d.frozen);
+    if (!devs.length) return "";
+    const est = (d) => d.metrics?.battery_estimate_days;
+    devs.sort((a, b) => (est(a) ?? Infinity) - (est(b) ?? Infinity) || collator.compare(nameOf(a) || a.ieee, nameOf(b) || b.ieee));
+    const due = (d) => { const m = d.metrics || {}; return m.battery_estimate_days == null ? `<span class="muted">${th("batlist.learning")}</span>` : m.battery_estimate_days <= 0 ? th("trends.now") : esc(batMonth(batDue(m))); };
+    return `<div class="card"><div class="card-header">${ic("battery")}<div><h2 class="ch">${th("batlist.title")}</h2><small>${th("batlist.subtitle")}</small></div></div>
+      <div class="table-wrap"><table class="dt stock"><thead><tr><th>${th("batlist.col_device")}</th><th class="num">${th("devices.col.battery")}</th><th>${th("batlist.col_due")}</th><th>${th("batlist.col_from")}</th></tr></thead><tbody>
+        ${devs.map((d) => `<tr><td class="type"><a href="#${esc(d.ieee)}" data-open="${esc(d.ieee)}">${esc(nameOf(d) || d.ieee)}</a></td><td class="num tnum">${typeof d.battery === "number" ? `${Math.round(d.battery)} %` : "—"}</td><td>${due(d)}</td><td>${batFrom(d)}</td></tr>`).join("")}
+      </tbody></table></div></div>`;
   };
 
   // Battery brands: the saved list (Settings > Battery brands) and the last one used per battery type (to prefill).
@@ -5283,12 +5301,14 @@
 
   const tabBattery = (d, compact = false) => {
     const m = d.metrics || {}, rec = d.battery_record || { type: "", quantity: null, installed: "", replacements: [] };
-    const est = m.battery_estimate_days;
+    const est = m.battery_estimate_days, bm = m.battery_est_source === "model" ? m.battery_model : null;
     const reps = (rec.replacements || []).map((r, i) => [r, i]).reverse();
     return `
       ${compact ? "" : `<div class="more-hero"><span class="state-ic" style="color:${batColor(d.battery, batLow(d))}">${ic("battery")}</span><div class="big">${typeof d.battery === "number" ? `${Math.round(d.battery)} %` : "—"}</div>
         <div class="sub">${rec.unreliable ? th("battery.unreliable_no_estimate") : est === null || est === undefined ? th("battery.no_estimate") : est <= 0 ? th("battery.due_now") : th("battery.days_left", { n: Math.round(est) })}</div></div>
       <div class="more-actions"><button class="btn outlined" data-act="battery-replaced">${ic("battery-sync", "s18")}${th("battery.replaced")}</button></div>`}
+      ${compact && !rec.unreliable && d.status === "active" ? `<div class="kv"><div><span>${th("battery.next")}</span><b${est == null ? ' class="muted"' : ""}>${est == null ? th("battery.no_estimate") : est <= 0 ? th("battery.due_now") : th("battery.next_about", { date: esc(batMonth(batDue(m))) })}</b></div>${bm ? `<div><span>${th("battery.based_on")}</span><b>${th("battery.based_on_value", { model: esc(bm.model), type: esc(bm.type), n: bm.devices, life: esc(batLife(bm)) })}</b></div>` : ""}</div>${bm ? `<div class="card-content muted">${th("battery.model_note")}</div>` : ""}` : ""}
+      ${!compact && bm ? `<div class="card-content muted">${th("battery.based_on")}: ${th("battery.based_on_value", { model: esc(bm.model), type: esc(bm.type), n: bm.devices, life: esc(batLife(bm)) })}. ${th("battery.model_note")}</div>` : ""}
       ${rec.pending ? `<div class="alerts"><div class="alert" style="--a:var(--info)">${ic("battery-sync")}<div class="body"><b>${th("battery.pending_title")}</b> ${th("battery.pending_text", { date: esc(fmtDate(rec.pending.date, false)), note: esc(rec.pending.note || "") })}</div><div class="alert-acts"><button class="btn" data-act="bat-pending" data-action="dismiss">${th("battery.pending_dismiss")}</button><button class="btn" data-act="bat-pending" data-action="confirm">${th("battery.pending_confirm")}</button></div></div></div>` : ""}
       ${sparkline(m.battery_spark, { min: 0, max: 100, color: batColor(d.battery, batLow(d)), hover: { key: "spark-bat", value: (v) => t("chart.battery", { value: Math.round(v) }) } })}
       <div class="sub-h">${th("battery.details")}${rec.source === "battery_notes" ? ` · ${th("battery.from_bn")}` : rec.source === "library" ? ` · ${th("battery.from_library")}` : ""}</div>
