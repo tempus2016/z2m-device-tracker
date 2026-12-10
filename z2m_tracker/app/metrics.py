@@ -894,6 +894,18 @@ class Metrics:
 
     # ---------------------------------------------------------------- history
 
+    def daily_rows(self, ieee: str) -> dict[str, list]:
+        """Copies of the device's daily series: "lqid" and "rssi_d" [[day, min, sum, count, max], ...]
+        and "bat" [[day, %], ...] (for the floor plan's day slider)."""
+        with self.lock:
+            data = self.series.get(ieee) or {}
+            lqid = data.get("lqid") if "lqid" in data else self._daily_from_hourly(data.get("lqi", []))
+            return {
+                "lqid": [list(p) for p in lqid or []],
+                "rssi_d": [list(p) for p in data.get("rssi_d", [])],
+                "bat": [list(p) for p in data.get("bat", [])],
+            }
+
     def history(self, ieee: str, range_key: str, now: float | None = None) -> dict[str, Any] | None:
         """LQI and battery series for the device pane's long-range charts. None for an unknown range."""
         days = HISTORY_RANGES.get(range_key)

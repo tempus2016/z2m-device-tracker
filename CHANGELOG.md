@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Floor plan over time.** A day slider under **Network → Floor plan** replays the last 30 days: drag it or press **Play**, and the dots take each day's signal, battery level or online state. **Weak spots** shows that day next to today for each area, and names a router added in between. **Today** goes back to the live view. Moving devices is off while a past day is shown.
+
 ## 3.1.0
 
 A release mostly about Wi-Fi devices and the Weak signal warning. WLED joins ESPHome and Shelly with signal, restarts and IP address, and any integration with a dBm signal sensor now gets the signal checks. Devices the router sees are merged with their real integration and show band, link speed and a new **Reconnecting a lot** check. The Weak signal limit can be set for the network and for one device, and a device that answers its commands is no longer flagged. Fixes cover stale cached readings, lost coordinator bindings after a coordinator change, names with spaces and the Devices table on wide windows. Update the app and the integration together.
