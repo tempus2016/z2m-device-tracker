@@ -80,6 +80,7 @@ On a phone, the four tabs move to a bar at the bottom of the screen, and the map
 
 ## Recent releases
 
+- **3.2.0:** Bluetooth devices and their receivers (beta), a battery due date from the model, the **Zigbee channel overlaps Wi-Fi** check, what changed before a bad day, the floor plan over 30 days, and settings-only export and import.
 - **3.1.0:** Wi-Fi detail for WLED and any integration with a signal sensor, band and link speed from your router, **Reconnecting a lot**, and a weak signal limit for the network and for one device.
 - **3.0.0:** the new name, Shepherd; Wi-Fi, Z-Wave and Thread (beta); floor plans; the review of a month or a year; Assist sentences; and many new checks.
 - **2.7.0:** forget removed devices in one go, and forgotten devices stay gone after a history import.
