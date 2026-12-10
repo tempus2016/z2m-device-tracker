@@ -2518,7 +2518,13 @@ def _post_z2m_last_seen(body: dict, ieee: str) -> tuple[int, dict]:
 
 @post("/api/advice/dismiss")
 def _post_advice_dismiss(body: dict, ieee: str) -> tuple[int, dict]:
-    ok = tracker.dismiss_advice(str(body.get("key") or ""))
+    try:
+        days = float(body.get("days") or 0)
+    except (TypeError, ValueError):
+        days = -1.0
+    if not 0 <= days <= 365:
+        return 400, {"ok": False, "error": "days must be a number from 0 to 365"}
+    ok = tracker.dismiss_advice(str(body.get("key") or ""), days or None)
     return 200 if ok else 404, {"ok": ok}
 
 

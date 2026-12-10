@@ -124,6 +124,7 @@ RESTORE_KEYS = {
     "daily_summary": dict,
     "z2m_config": dict,
     "dismissed_advice": list,
+    "snoozed_advice": dict,
     "upgrades": dict,
     "firmware_notes": list,
     "report_profile_defaults": dict,
@@ -135,8 +136,10 @@ RESTORE_KEYS = {
 # Alert state that is about now, not about when a backup was made: a restore keeps what is loaded.
 RESTORE_KEEPS = ("alerts_paused", "quiet", "discovery_topics", "escalation", "alert_actions", "alert_cleared")
 
-# Settings advice on the Health tab: one-off notices, each dismissible for good (data["dismissed_advice"]).
-ADVICE_KINDS = frozenset({"last_seen_off"})
+# Settings advice on the Health tab: one-off notices, each dismissible for good (data["dismissed_advice"])
+# or snoozed for some days (data["snoozed_advice"], key to the ISO time it comes back).
+ADVICE_KINDS = frozenset({"last_seen_off", "channel_overlap"})
+CHANNEL_CHANGE_TEXT = "Changing channel means re-pairing or a router-wide re-join, so only do it if devices drop out."
 LAST_SEEN_TEXT = (
     "Silent checks for battery devices are weaker without it: messages Zigbee2MQTT repeats from its "
     "cache look new, so a device that has gone quiet can still look alive."
@@ -288,6 +291,14 @@ def _dumps(value: Any, **kwargs: Any) -> str:
         return json.dumps(value, allow_nan=False, **kwargs)
     except ValueError:
         return json.dumps(_json_safe(value), allow_nan=False, **kwargs)
+
+
+def _iso_ts(value: Any) -> float:
+    """An ISO time as a Unix timestamp, 0 when it isn't one."""
+    try:
+        return datetime.fromisoformat(str(value)).timestamp()
+    except ValueError:
+        return 0.0
 
 
 def _iso_date(value: Any) -> date | None:
