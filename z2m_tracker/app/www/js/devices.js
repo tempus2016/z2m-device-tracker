@@ -1,0 +1,176 @@
+// Shepherd sidebar script, part 2 of 12 (devices): the Devices list, issue actions, used-by.
+// Plain scripts with no build step: they share one global scope and index.html loads them in order.
+"use strict";
+  // ------------------------------------------------------------ views
+  // title and text are HTML: pass th(...) or escaped text.
+  const emptyState = (icon, title, text) => `<div class="empty">${ic(icon)}<b>${title}</b>${text}</div>`;
+
+  const DEV_LIMIT = 200;
+  // listOnly: the search text changed. Only the chips and the list are replaced, so the search box
+  // (and a keyboard's composition in it) and the device panel beside the list stay as they are.
+  // Hide the Devices table's Model column when the whole table doesn't fit its box; measured, so it works for every language.
+  const fitDevTable = () => {
+    const table = document.querySelector("#view .split-list .table-wrap > table.dt");
+    if (!table) return;
+    const wrap = table.parentElement;
+    const overflows = () => wrap.scrollWidth > wrap.clientWidth + 1;
+    // One step at a time, measuring again after each: hide Model, let the status wrap, then fold Last seen under the status.
+    table.classList.remove("fit-model", "fit-wrap", "fit-seen");
+    if (overflows()) table.classList.add("fit-model");
+    if (overflows()) table.classList.add("fit-wrap");
+    if (overflows()) table.classList.add("fit-seen");
+  };
+
+  const renderDevices = (listOnly = false) => {
+    const all = visible();
+    const list = filtered();
+    const gone = list.filter((d) => d.status === "removed");
+    const warnCount = all.filter(CHIPS[1][2]).length;
+    // Chip counts follow the search, so a search that finds nothing under one chip shows where its matches are.
+    const matched = all.filter(matchesQuery(queryTerms()));
+    const col = (k, key, cls = "") => {
+      const label = th(key);
+      const on = state.sort === k, up = on ? sortDir() > 0 : (DEFAULT_DIR[k] || 1) > 0;
+      return `<th class="sortable ${on ? "on" : ""} ${cls}" data-sort="${k}" aria-sort="${on ? (sortDir() > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="sort-btn"><span class="h">${label}${ic(up ? "arrow-up" : "arrow-down")}</span></button></th>`;
+    };
+    const pane = usePane();
+    if (state.group) list.sort((a, b) => (a.area ? 0 : 1) - (b.area ? 0 : 1) || collator.compare(a.area || "", b.area || ""));
+    let lastArea;
+    const shown = state.devAll || list.length <= DEV_LIMIT ? list : list.slice(0, DEV_LIMIT);
+    const rows = shown.map((d) => {
+      const noArea = t("devices.no_area");
+      const head = state.group && (d.area || noArea) !== lastArea ? `<tr class="grp"><td colspan="9">${esc(d.area || noArea)} <span>${list.filter((x) => (x.area || noArea) === (d.area || noArea)).length}</span></td></tr>` : "";
+      lastArea = d.area || noArea;
+      return head + rowHtml(d);
+    }).join("");
+    function rowHtml(d) {
+      const st = statusOf(d);
+      const w = topWarning(d);
+      const statusTxt = st !== "active" ? STATUS[st].label : w ? issueLabel(w) : STATUS.active.label;
+      const statusC = st !== "active" ? STATUS[st].c : w ? (severe(w, d) || w.kind === "battery_low" ? "var(--error)" : "var(--warning)") : STATUS.active.c;
+      const former = formerOf(d);
+      const lqi = lqiOf(d);
+      const power = powerOf(d);
+      const bat = d.status !== "removed" && typeof d.battery === "number"
+        ? `<span class="bat" style="--c:${batColor(d.battery, batLow(d))}">${Math.round(d.battery)} %</span>`
+        : d.status !== "removed" && power ? `<span class="muted">${esc(power)}</span>` : `<span class="muted">—</span>`;
+      const prev = former.length ? t("devices.previously", { names: former.join(", ") }) : null;
+      const second = pane ? [d.area, prev || deviceLine(d)].filter(Boolean).join(" · ") : prev || d.ieee;
+      const seen = esc(relTime(d.last_seen)), seenTitle = esc(fmtDate(d.last_seen));
+      // Phones hide the battery, signal and last seen columns, so they move into the second line instead of the IEEE address.
+      // A Wi-Fi device's name is whatever its integration gave it, so the model leads its line.
+      const phoneLine = d.status === "removed" ? esc(second) : [d.protocol === "wifi" && deviceLine(d) ? esc(deviceLine(d)) : null, typeof d.battery === "number" ? bat : power ? esc(power) : null, sigCell(d), `<span title="${seenTitle}">${seen}</span>`].filter(Boolean).join('<span class="sep"></span>');
+      return `<tr class="${st === "removed" || st === "frozen" ? "removed" : ""}" data-open="${esc(d.ieee)}" tabindex="0" aria-selected="${state.open === d.ieee}">
+        <td class="pick-cell"><label class="tick"><input type="checkbox" data-pick="${esc(d.ieee)}" ${state.picked.has(d.ieee) ? "checked" : ""} aria-label="${esc(t("select.one", { name: nameOf(d) || d.ieee }))}"></label></td>
+        <td class="ic-cell">${stateIc(d)}</td>
+        <td><div class="name">${esc(nameOf(d) || t("devices.unnamed"))}${protoChip(d)}${d.critical && d.status !== "removed" ? ` ${critTag()}` : ""}${d.stored && d.status !== "removed" ? ` ${storeTag()}` : ""}</div><div class="name-2 lg-only">${esc(second)}</div>${st === "active" && !w ? "" : `<div class="sm-only phone-st"><span class="st" style="--c:${statusC}">${esc(statusTxt)}</span></div>`}${phoneLine ? `<div class="name-2 sm-only phone-line">${phoneLine}</div>` : ""}</td>
+        <td class="cell-sub hide-sm col-area">${esc(d.area || "—")}</td>
+        <td class="cell-sub hide-md col-model">${esc(deviceLine(d) || (d.oui_vendor ? t("devices.radio_of", { vendor: d.oui_vendor }) : t("common.unknown")))}</td>
+        <td class="hide-sm col-status"><span class="st" style="--c:${statusC}">${esc(statusTxt)}</span><span class="st-seen muted" title="${seenTitle}">${seen}</span></td>
+        <td class="num hide-sm">${bat}</td>
+        <td class="num hide-md">${sigCell(d) ?? '<span class="muted">—</span>'}</td>
+        <td class="cell-sub hide-md col-seen" title="${seenTitle}">${seen}</td>
+      </tr>`;
+    }
+    const proto = protoNow();
+    const chipBtn = ([k, l, p]) => `<button class="chip" data-chip="${k}" aria-pressed="${state.chip === k}">${ic("check", "s18")}${th(l)} <span class="n">${matched.filter(p).length}</span></button>`;
+    // Critical and Stored only appear once a device is marked that way.
+    const moreFilters = CHIPS.filter(([k, , p]) => !MAIN_CHIPS.includes(k) && (!["critical", "stored"].includes(k) || state.chip === k || all.some(p)));
+    const html = `
+
+      <div class="tools">
+        <label class="search">${ic("magnify")}<input id="q" type="search" placeholder="${esc(t("devices.search"))}" value="${esc(state.query)}" autocomplete="off" spellcheck="false" aria-label="${esc(t("devices.search"))}"></label>
+        <div class="chips">${[...CHIPS.filter(([k]) => state.chip === k && !MAIN_CHIPS.includes(k)), ...CHIPS.filter(([k]) => MAIN_CHIPS.includes(k))].map(chipBtn).join("")}</div>
+        <div class="tools-right">${moreFilters.length || multiProto() ? `<details class="ib-more flt"><summary class="chip${proto === "all" ? "" : " on"}" aria-label="${esc(proto === "all" ? t("devices.more_filters") : `${t("devices.more_filters")}: ${protoLabel(proto)}`)}">${ic("filter-variant", "s18")}<span>${proto === "all" ? th("devices.more_filters") : esc(protoLabel(proto))}</span>${ic("chevron-down", "s18")}</summary>
+          <div class="ib-menu" role="menu">${moreFilters.length ? `<div class="flt-h">${th("devices.filter_show")}</div>${moreFilters.map(([k, l, p]) => `<button class="btn" role="menuitemradio" aria-checked="${state.chip === k}" data-chip="${state.chip === k ? "all" : k}">${ic("check", "s18")}<span>${th(l)}</span><span class="n">${matched.filter(p).length}</span></button>`).join("")}` : ""}
+            ${multiProto() ? `<div class="flt-h">${th("devices.protocol.filter")}</div>${["all", ...state.data.protocols].map((p) => `<button class="btn" role="menuitemradio" aria-checked="${proto === p}" data-proto="${esc(p)}">${ic("check", "s18")}<span>${esc(p === "all" ? t("devices.protocol.all") : protoLabel(p))}</span>${p === "all" ? "" : `<span class="n">${all.filter((x) => x.protocol === p).length}</span>`}</button>`).join("")}` : ""}</div></details>` : ""}
+          <button class="chip toggle sel-toggle" data-act="select-mode" aria-pressed="${selOn()}" aria-label="${esc(t("select.mode"))}" title="${esc(t("select.mode"))}">${ic("checkbox-marked-outline", "s18")}<span class="tg-text">${th("select.mode")}</span></button><button class="chip toggle" data-act="group" aria-pressed="${state.group}" aria-label="${esc(t("devices.group_by_area"))}" title="${esc(t("devices.group_by_area"))}">${ic("map-marker-outline", "s18")}<span class="tg-text">${th("devices.group_by_area")}</span></button><button class="btn outlined" data-act="pair">${ic("plus", "s18")}${th("devices.pair")}</button></div>
+      </div>
+      <div class="${pane ? "split" : ""}"><div class="split-list">
+      ${state.chip === "removed" && gone.length ? `<div class="card forget-bar"><span class="muted">${th("forget.all_hint")}</span><button class="btn danger" data-act="forget-removed">${ic("delete-sweep", "s18")}${th("forget.all", { n: gone.length })}</button></div>` : ""}
+      <div class="card">
+        <div class="table-wrap">${list.length ? `<table class="dt ${pane ? "compact" : ""}${selOn() ? " sel-on" : ""}"><thead><tr><th class="pick-cell"><label class="tick"><input type="checkbox" id="pickAll" aria-label="${esc(t("select.all"))}"></label></th><th class="ic-cell"><span class="sr">${th("devices.col.type")}</span></th>${col("name", "devices.col.name")}${col("area", "devices.col.area", "hide-sm col-area")}${col("model", "devices.col.model", "hide-md col-model")}${col("status", "devices.col.status", "col-status")}${col("battery", "devices.col.battery", "num hide-sm")}${col("signal", "devices.col.signal", "num hide-md")}${col("last_seen", "devices.col.last_seen", "hide-md col-seen")}</tr></thead><tbody>${rows}</tbody></table>`
+          : emptyState("magnify", th("devices.none_found"), (state.query ? th("devices.no_match", { query: esc(state.query) }) : th("devices.empty_filter")) + (state.query && state.chip !== "all" && matched.filter(CHIPS[0][2]).length ? `<button class="btn outlined" data-chip="all" style="margin-top:12px">${th("devices.match_elsewhere", { n: matched.filter(CHIPS[0][2]).length })}</button>` : ""))}</div>
+      </div>
+      ${shown.length < list.length ? `<div class="row-actions" style="justify-content:center;padding-top:12px"><button class="btn outlined" data-act="dev-all">${th("devices.show_all", { n: list.length })}</button></div>` : ""}
+      <div class="count-line" style="margin:8px 4px 0;text-align:right">${th("devices.count", { shown: list.length, n: all.length })}</div>
+      <div class="sel-dock" id="selBar">${selBarHtml()}</div>
+      </div>${pane ? `<aside class="card pane" id="pane" aria-label="${esc(t("more.details"))}"></aside>` : ""}</div>`;
+    const view = $("#view");
+    if (listOnly && view.querySelector("#q") && view.querySelector(".split-list")) {
+      const fresh = document.createElement("template");
+      fresh.innerHTML = html;
+      for (const part of [".chips", ".split-list"]) view.querySelector(part).replaceWith(fresh.content.querySelector(part));
+      syncPicks(); markSelected(); fitDevTable();
+      return;
+    }
+    view.innerHTML = html;
+    $("#page").classList.toggle("wide", pane);
+    syncPicks();
+    fitDevTable();
+    if (pane) renderMore(true, true);
+    const q = $("#q");
+    q.addEventListener("input", () => { state.query = q.value; clearTimeout(q._t); q._t = setTimeout(() => { renderDevices(true); if (!state.open) syncHash(); }, 120); });
+  };
+
+  const restoreBindingsBtn = (ieee, lost) => `<button class="btn" data-act="restore-bindings" data-ieee="${esc(ieee)}">${ic("refresh", "s18")}${th(lost.length > 1 ? "bindings.restore_all" : "common.restore")}</button>`;
+
+  const issueActions = (i) => issueActionList(i).join("");
+  const issueActionList = (i) => {
+    const d = state.byIeee.get(i.ieee);
+    const out = [];
+    // Never identified: pairing it again is the fix, so that leads; Snooze stays in the menu.
+    if (i.kind === "unidentified") out.push(`<button class="btn" data-act="pair">${th("health.pair_again")}</button>`);
+    if (i.kind === "battery_low" && d && isBattery(d)) out.push(`<button class="btn" data-act="battery-replaced" data-ieee="${esc(i.ieee)}">${th("battery.replaced")}</button>`);
+    if (i.kind === "frozen" || i.kind === "stuck_measurement" || i.kind === "silent" || i.kind === "late") out.push(`<button class="btn" data-act="reconfigure" data-ieee="${esc(i.ieee)}">${th("common.reconfigure")}</button>`);
+    if (i.kind === "late" && i.msg === "late_learned") out.push(`<button class="btn" data-act="rhythm-normal" data-ieee="${esc(i.ieee)}">${th("rhythm.normal")}</button>`);
+    if (i.kind === "binding_lost") {
+      out.push(restoreBindingsBtn(i.ieee, d?.lost_bindings || []));
+      out.push(`<button class="btn" data-act="bindings-ack" data-ieee="${esc(i.ieee)}">${th("health.intended")}</button>`);
+      return out;
+    }
+    if (i.kind === "single_point") out.push(`<button class="btn" data-view="network/map" data-net="${esc(i.instance)}">${th("common.map")}</button>`);
+    // Problems with somewhere to look get that as the lead, so the row points at a fix, not at Snooze:
+    // a chatty device at its reporting settings, a weak or dropping link at the map or its history,
+    // an update at the Updates list.
+    if (i.kind === "chatty" && d) out.push(`<button class="btn" data-act="open-reporting" data-ieee="${esc(i.ieee)}">${th("page.review_settings")}</button>`);
+    if ((i.kind === "weak_signal" || i.kind === "signal_drop") && d && !isWifi(d) && !viaHa(d)) out.push(`<button class="btn" data-view="network/map" data-net="${esc(d.instance)}">${th("health.show_map")}</button>`);
+    if (["receiver_offline", "receiver_full", "single_receiver"].includes(i.kind)) out.push(`<button class="btn" data-view="network/signal" data-net="bluetooth">${th("health.show_receivers")}</button>`);
+    if (i.kind === "zwave_dropped") out.push(`<button class="btn" data-view="network/signal" data-net="zwave">${th("health.show_nodes")}</button>`);
+    if ((i.kind === "flapping" || i.kind === "reboots") && !(state.open === i.ieee && state.moreTab === "history")) out.push(`<button class="btn" data-act="open-history" data-ieee="${esc(i.ieee)}">${th("more.tab.history")}</button>`);
+    if ((i.kind === "update" && !isZwave(d)) || i.kind === "firmware_note") out.push(`<button class="btn" data-view="updates">${th("tabs.updates")}</button>`);
+    // A name is fixed by renaming: the dialog opens with the suggested name filled in.
+    if (i.kind === "naming" && d && d.status === "active" && !isZha() && !d.frozen && !viaHa(d)) out.push(`<button class="btn" data-act="rename" data-ieee="${esc(i.ieee)}" data-name="${esc(i.params?.suggested || "")}">${th("health.rename")}</button>`);
+    // No map for a Wi-Fi device or one read from Home Assistant, and none helps with a dip or a stuck value: the signal chart does.
+    const chart = ((i.kind === "weak_signal" || i.kind === "signal_drop") && d && (isWifi(d) || viaHa(d))) || i.kind === "signal_dip" || i.kind === "lqi_stuck";
+    if (chart && d && !(state.open === i.ieee && state.moreTab === "trends")) out.push(`<button class="btn" data-act="open-tab" data-tab="trends" data-ieee="${esc(i.ieee)}">${th("more.tab.trends")}</button>`);
+    if ((i.kind === "battery_soon" || i.kind === "battery_drain") && d && isBattery(d) && !(state.open === i.ieee && state.moreTab === "battery")) out.push(`<button class="btn" data-act="open-tab" data-tab="battery" data-ieee="${esc(i.ieee)}">${th("more.tab.battery")}</button>`);
+    if (i.kind === "reporting_config") out.push(`<button class="btn" data-act="open-reporting" data-ieee="${esc(i.ieee)}">${th("page.review_settings")}</button>`);
+    if (i.kind === "community_avoid" && !(state.open === i.ieee && state.moreTab === "community")) out.push(`<button class="btn" data-act="cm-open" data-ieee="${esc(i.ieee)}">${th("more.tab.community")}</button>`);
+    if (i.kind === "retained_command") out.push(`<button class="btn danger" data-act="retcmd-clear" data-ieee="${esc(i.ieee)}">${th("retcmd.clear")}</button>`);
+    if ((i.kind === "router_hopping" || i.kind === "payload_changed") && !(state.open === i.ieee && state.moreTab === "history")) out.push(`<button class="btn" data-act="open-history" data-ieee="${esc(i.ieee)}">${th("more.tab.history")}</button>`);
+    if (i.kind === "replacement" && d?.suggestions?.[0]) out.push(`<button class="btn" data-act="link" data-old="${esc(d.suggestions[0].ieee)}" data-new="${esc(i.ieee)}">${th("common.link")}</button>`);
+    out.push(`<button class="btn" data-act="snooze" data-ieee="${esc(i.ieee)}" data-kind="${esc(i.kind)}">${th("health.snooze")}</button>`);
+    out.push(`<button class="btn" data-act="mute" data-ieee="${esc(i.ieee)}" data-kind="${esc(i.kind)}">${th("common.ignore")}</button>`);
+    return out;
+  };
+
+  // What uses the device in HA (snapshot used_by): "Used by 2 automations and 1 script", opening to links.
+  // Automations and scenes link by their "id" (none for YAML ones without one), scripts by object id.
+  const USED_KINDS = [["automations", "automation"], ["scripts", "script"], ["scenes", "scene"]];
+  const usedBy = (d) => {
+    const u = d?.used_by;
+    const counts = u ? USED_KINDS.filter(([k]) => u[k]?.length).map(([k, s]) => t(`used_by.${s}`, { n: u[k].length })) : [];
+    if (!counts.length) return "";
+    const item = (s, x) => `<li>${x.id ? `<a href="/config/${s}/edit/${esc(encodeURIComponent(x.id))}" target="_top">${esc(x.name)}</a>` : `<span class="name" title="${esc(t("used_by.no_editor"))}">${esc(x.name)}</span>`}<span class="kind">${th(`used_by.type_${s}`)}</span></li>`;
+    return `<details class="used-by" data-used="${esc(d.ieee)}"${state.usedOpen.has(d.ieee) ? " open" : ""}><summary>${ic("robot-outline", "s18")}<span>${th("used_by.summary", { what: esc(listOf(counts)) })}</span>${ic("chevron-down", "s18 chev")}</summary><ul>${USED_KINDS.flatMap(([k, s]) => (u[k] || []).map((x) => item(s, x))).join("")}</ul></details>`;
+  };
+
+  document.addEventListener("click", (e) => { document.querySelectorAll("details.ib-more[open]").forEach((m) => { if (!m.contains(e.target)) { m.open = false; return; } if (!e.target.closest(".ib-menu button, .ib-menu a")) return; const had = m.contains(document.activeElement); m.open = false; if (had) m.querySelector("summary")?.focus({ preventScroll: true }); }); });
+  // Keep a "Used by" list open across re-renders. toggle doesn't bubble, so listen while capturing.
+  document.addEventListener("toggle", (e) => {
+    const el = e.target;
+    if (!(el instanceof HTMLDetailsElement) || !el.dataset.used) return;
+    if (el.open) state.usedOpen.add(el.dataset.used); else state.usedOpen.delete(el.dataset.used);
+  }, true);
+

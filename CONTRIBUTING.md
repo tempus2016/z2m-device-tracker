@@ -8,7 +8,8 @@ There are two things in here, and they install separately:
 
 - **The app** in `z2m_tracker/`. Python with no framework: `app/main.py` runs the MQTT client
   and the web server, `app/tracker.py` keeps the history, `app/health.py` decides what needs
-  attention, and `app/www/index.html` is the whole sidebar page. Its Python packages are
+  attention, and `app/www/` is the sidebar page: `index.html`, `app.css`, and plain scripts in
+  `js/` that the page loads in order, with no build step. Its Python packages are
   pinned in `z2m_tracker/Dockerfile`, and its base image in `z2m_tracker/build.yaml`.
 - **The integration** in `custom_components/z2m_tracker/`, which reads the app and turns it
   into sensors, plus the dashboard cards in `www/`. Plain JavaScript, no
@@ -109,7 +110,7 @@ the names of the sensors the app adds to each device through MQTT discovery.
 
 ### Adding new UI text
 
-Don't write English straight into `index.html` or the cards. Add a key to `en.json` and use one of these:
+Don't write English straight into the sidebar (`index.html`, `js/`) or the cards. Add a key to `en.json` and use one of these:
 
 - `t("key", { name })` returns plain text. Use it for `textContent`, snackbars and confirm
   titles. Wrap it in `esc()` for attributes: `aria-label="${esc(t("common.close"))}"`.

@@ -1,7 +1,7 @@
 """The Devices table hides its Model column when the table doesn't fit its box (issue #224).
 
-There is no JS test harness, so these read the sidebar's index.html and check the pieces are
-still wired up: the CSS rule, the fit function, and the calls from renderDevices and resize.
+There is no JS test harness, so these read the sidebar's source (index.html, app.css and the
+js/ files it loads) and check the pieces are still wired up: the CSS rule, the fit function, and the calls from renderDevices and resize.
 """
 
 from __future__ import annotations
@@ -9,8 +9,13 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-INDEX = Path(__file__).parent.parent / "z2m_tracker" / "app" / "www" / "index.html"
-HTML = INDEX.read_text(encoding="utf-8")
+WWW = Path(__file__).parent.parent / "z2m_tracker" / "app" / "www"
+_PAGE = (WWW / "index.html").read_text(encoding="utf-8")
+_SCRIPTS = re.findall(r'<script src="(js/[a-z]+\.js)"></script>', _PAGE)
+HTML = "\n".join(
+    [_PAGE, (WWW / "app.css").read_text(encoding="utf-8")]
+    + [(WWW / src).read_text(encoding="utf-8") for src in _SCRIPTS]
+)
 
 
 def _block(start: str, end: str) -> str:
