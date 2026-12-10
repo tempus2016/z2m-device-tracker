@@ -18,6 +18,7 @@
 - Alerts for Matter, Wi-Fi, Z-Wave and Bluetooth devices started with "Zigbee:". The title now names the device's radio, such as "Bluetooth: Shed temp - Weak signal".
 - The app log no longer fills with a `BrokenPipeError` traceback each time Home Assistant restarts or the integration reloads. The integration's held-open live-update request is simply dropped then; it is now logged as one line at `debug` level.
 - The **All networks** card said "Waiting for Zigbee2MQTT" under Matter, Wi-Fi, Z-Wave and Bluetooth, and counted them as Zigbee2MQTT networks. Networks read from Home Assistant now say so, and the heading counts networks of any kind.
+- The Devices table could still scroll sideways in windows about 870 to 980 px wide, and wider in languages with long status labels such as Russian. As a last step it now drops its minimum width, puts the columns closer together and cuts long names short, so every column stays in view.
 
 ## 3.1.0
 
