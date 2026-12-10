@@ -1619,8 +1619,13 @@ def nested(issue: dict, keys: set[str]) -> bool:
     return bool(issue.get("behind")) and f"offline:{issue['behind']}" in keys
 
 
+_RADIO_NAMES = {"zigbee": "Zigbee", "matter": "Matter", "wifi": "Wi-Fi", "zwave": "Z-Wave", "bluetooth": "Bluetooth"}
+
+
 def alert_title(issue: dict) -> str:
-    prefix = "Critical" if issue.get("critical") else "Zigbee"
+    # The radio leads the title ("Bluetooth: Shed temp - Weak signal"); Zigbee for Zigbee2MQTT and ZHA.
+    radio = _RADIO_NAMES.get(sources.protocol_of(issue.get("instance")), "Zigbee")
+    prefix = "Critical" if issue.get("critical") else radio
     if issue.get("power_area"):
         return f"{'Critical: ' if issue.get('critical') else ''}Power loss in {issue['power_area']}?"
     if issue.get("devices"):

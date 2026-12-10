@@ -270,3 +270,13 @@ def test_parsers_ignore_junk():
     assert bt.parse_allocations([{"source": "rx", "slots": "3", "free": 1}, {"source": "rx2"}]) == {
         "rx": {"slots": 3, "free": 1}
     }
+
+
+def test_alert_title_names_the_radio():
+    import health
+
+    issue = {"name": "Sim Shed Temp", "label": "Weak signal", "instance": "bluetooth"}
+    assert health.alert_title(issue) == "Bluetooth: Sim Shed Temp - Weak signal"
+    assert health.alert_title({**issue, "instance": "wifi"}).startswith("Wi-Fi: ")
+    assert health.alert_title({**issue, "instance": "zigbee2mqtt"}).startswith("Zigbee: ")
+    assert health.alert_title({**issue, "instance": None}).startswith("Zigbee: ")
