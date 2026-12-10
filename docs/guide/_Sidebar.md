@@ -4,6 +4,9 @@
 - [Installation](Installation.md)
 - [Configuration](Configuration.md)
 - [ZHA and Matter](ZHA-and-Matter.md)
+- [Thread](Thread.md)
+- [Z-Wave](Z-Wave.md)
+- [Wi-Fi and Bluetooth devices](Wi-Fi-and-Bluetooth.md)
 
 **Using it**
 
@@ -11,16 +14,19 @@
 - [Health checks](Health-Checks.md)
 - [Alerts and notifications](Alerts-and-Notifications.md)
 - [Network map](Network-Map.md)
+- [Floor plans](Floor-Plans.md)
 - [Firmware updates](Firmware-Updates.md)
 - [Pairing and moving devices](Pairing-and-Moving-Devices.md)
 - [Replacing a device](Replacing-a-Device.md)
 - [Batteries](Batteries.md)
 - [Community ratings](Community-Ratings.md)
+- [Monthly review](Monthly-Review.md)
 
 **Home Assistant**
 
 - [Home Assistant entities](Home-Assistant-Entities.md)
 - [Integration and card](Integration-and-Card.md)
+- [Assist and actions](Assist-and-Actions.md)
 - [Blueprints](Blueprints.md)
 - [Backup and data](Backup-and-Data.md)
 - [Prometheus metrics](Prometheus-Metrics.md)

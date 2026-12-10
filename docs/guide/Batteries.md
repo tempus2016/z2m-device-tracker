@@ -22,7 +22,7 @@ Each battery device keeps a **Replacement history**, with the date, where the re
 
 - you press **Battery replaced** on the device's page and pick the date (any date). A device with a low battery shows it in its **What to do** block too;
 - you press the device's **Battery replaced** button entity in Home Assistant, or **Battery replaced** on a phone alert (today's date);
-- you tick its battery type on the [battery to-do list](Integration-and-Card.md), or call the `z2m_tracker.battery_replaced` [action](Integration-and-Card.md) (needs the integration);
+- you tick its battery type on the [battery to-do list](Integration-and-Card.md), or call the `z2m_tracker.battery_replaced` [action](Assist-and-Actions.md#actions) (needs the integration);
 - the tracker sees the battery level jump up by 25 points or more in a day, recorded as "Detected". See [Detected battery changes](#detected-battery-changes).
 
 If the device is also set up in Battery Notes, recording a replacement in the tracker also sets **Battery last replaced** in Battery Notes, so the two stay in step. The newer of the two dates is shown as last replaced.
@@ -46,7 +46,7 @@ A battery change can record the brand of the new batteries, so you can see which
 - Keep your list of brands under **Settings → Battery brands**, or with **Manage brands** next to the brand dropdown. Removing a brand from the list doesn't change changes already recorded. The list holds up to 50 brands.
 - When you record a replacement with **Battery replaced**, pick the brand from the **Brand (optional)** dropdown. It starts on the brand you used last for that battery type.
 - **Change brand** on a replacement record sets or clears the brand afterwards.
-- The `z2m_tracker.battery_replaced` [action](Integration-and-Card.md) takes an optional `brand`. A brand that isn't on your list yet is added to it.
+- The `z2m_tracker.battery_replaced` [action](Assist-and-Actions.md#actions) takes an optional `brand`. A brand that isn't on your list yet is added to it.
 - The [CSV export](Backup-and-Data.md) has a `battery_brand` column.
 
 The **Battery life by brand** card on **Upkeep → Batteries** compares brands for each battery type: the average time from one battery change to the next on the same device, the shortest and longest, and how many batteries were used up. Only batteries that have run out count. The battery in a device now hasn't run out yet, so it's shown as "in use now" but not in the average. Changes within 3 days of each other count as one.
@@ -91,7 +91,7 @@ Devices without a battery type are grouped as **Unknown type**, so add types to 
 
 ## Battery stock
 
-![Batteries to buy, with spares in stock and how many to buy](../images/battery-stock.png)
+![Batteries to buy: each type with the devices that need it, spares in stock and how many to buy](../images/battery-stock.png)
 
 The **Batteries to buy** card also keeps count of the spare batteries you have. Each battery type has a row with **In stock**, **Needed** and what to buy: **Buy 3**, or **Enough** when your spares cover it. The card's subtitle sums it up, for example "Buy 2× CR2032, 4× AAA for the next 60 days", or "Your spares cover the next 60 days".
 
