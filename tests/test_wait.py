@@ -39,3 +39,44 @@ def test_wait_is_bounded_below_the_request_timeouts():
     client = (INTEGRATION / "tracker.py").read_text()
     wait_seconds = float(client.split("WAIT_SECONDS = ", 1)[1].split("\n", 1)[0])
     assert wait_seconds <= wait_max < 60
+
+
+def _bounded_server_class():
+    """BoundedServer from main.py, without importing main.py (it starts the app)."""
+    import logging
+    import sys
+    import threading
+    from http.server import ThreadingHTTPServer
+
+    tree = ast.parse((APP / "main.py").read_text())
+    node = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "BoundedServer")
+    scope = {
+        "ThreadingHTTPServer": ThreadingHTTPServer,
+        "threading": threading,
+        "sys": sys,
+        "_LOGGER": logging.getLogger("z2m_tracker"),
+    }
+    exec(compile(ast.Module(body=[node], type_ignores=[]), "main.py", "exec"), scope)
+    return scope["BoundedServer"]
+
+
+def test_a_caller_that_hangs_up_leaves_no_traceback(capsys, caplog):
+    """Home Assistant restarting drops its held-open /api/wait: one debug line, no traceback."""
+    server_class = _bounded_server_class()
+    for error in (BrokenPipeError(32, "Broken pipe"), ConnectionResetError(104, "reset")):
+        try:
+            raise error
+        except OSError:
+            with caplog.at_level("DEBUG", logger="z2m_tracker"):
+                server_class.handle_error(object.__new__(server_class), None, ("172.30.32.2", 5000))
+    assert "Traceback" not in capsys.readouterr().err
+    assert "went away" in caplog.text
+
+
+def test_other_errors_still_print_their_traceback(capsys):
+    server_class = _bounded_server_class()
+    try:
+        raise ValueError("a real bug")
+    except ValueError:
+        server_class.handle_error(object.__new__(server_class), None, ("172.30.32.2", 5000))
+    assert "ValueError: a real bug" in capsys.readouterr().err

@@ -9,6 +9,7 @@ import hmac
 import html
 import json
 import logging
+import math
 import os
 import queue
 import re
@@ -2576,7 +2577,13 @@ def _post_z2m_last_seen(body: dict, ieee: str) -> tuple[int, dict]:
 
 @post("/api/advice/dismiss")
 def _post_advice_dismiss(body: dict, ieee: str) -> tuple[int, dict]:
-    ok = tracker.dismiss_advice(str(body.get("key") or ""))
+    try:
+        days = float(body.get("days") or 0)
+    except (TypeError, ValueError):
+        days = -1.0
+    if not 0 <= days <= 365:
+        return 400, {"ok": False, "error": "days must be a number from 0 to 365"}
+    ok = tracker.dismiss_advice(str(body.get("key") or ""), days or None)
     return 200 if ok else 404, {"ok": ok}
 
 
@@ -2759,6 +2766,16 @@ class BoundedServer(ThreadingHTTPServer):
         finally:
             self._closed(client_address[0])
 
+    def handle_error(self, request, client_address) -> None:
+        """A caller that hangs up before the answer is sent is normal: Home Assistant restarting or
+        the integration reloading drops its held-open /api/wait. Log that as one debug line, not as
+        a traceback on stderr; anything else still gets the full traceback."""
+        error = sys.exc_info()[1]
+        if isinstance(error, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)):
+            _LOGGER.debug("Client %s went away before its answer was sent", client_address[0])
+            return
+        super().handle_error(request, client_address)
+
     def _closed(self, peer: str) -> None:
         with self._open_lock:
             left = self._open.get(peer, 0) - 1
@@ -2766,6 +2783,19 @@ class BoundedServer(ThreadingHTTPServer):
                 self._open[peer] = left
             else:
                 self._open.pop(peer, None)
+
+
+def changes_span(since: str | None, until: str | None) -> tuple[float, float] | None | bool:
+    """The /api/changes window from its query values: None when neither is given, False when invalid."""
+    if since is None and until is None:
+        return None
+    try:
+        start, end = float(since or ""), float(until or "")
+    except ValueError:
+        return False
+    if not (math.isfinite(start) and math.isfinite(end)) or not 0 < end - start <= 7 * 86400:
+        return False
+    return start, end
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -2975,6 +3005,18 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"error": "Unknown network"})
             else:
                 self._json(200, {"scans": tracker.scan_history(net)})
+        elif path == "/api/changes":
+            # What changed on one network before its score fell. since/until (epoch seconds) are optional:
+            # without them the window is picked from the score history (changes.drop_window).
+            query = self._query()
+            net = unquote_plus(query.get("net", ""))
+            span = changes_span(query.get("since"), query.get("until"))
+            if net not in base_topics:
+                self._json(400, {"error": "Unknown network"})
+            elif span is False:
+                self._json(400, {"error": "since and until must be epoch seconds, at most 7 days apart"})
+            else:
+                self._json(200, tracker.changes(net, *(span or (None, None))))
         elif path == "/api/whatif":
             query = self._query()
             net = unquote_plus(query.get("net", ""))
@@ -3059,6 +3101,12 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "No such floor image"})
             else:
                 self._send(200, found[0], found[1], {"Content-Security-Policy": "default-src 'none'; sandbox"})
+        elif path == "/api/floorplan/timeline":
+            result = tracker.floorplan_timeline(unquote(self._query().get("floor", "")), time.time())
+            if result is None:
+                self._json(404, {"error": "Unknown floor"})
+            else:
+                self._json(200, result)
         elif path == "/api/areas":
             try:
                 self._json(200, {"areas": home_assistant.list_areas(), "floors": home_assistant.list_floors()})

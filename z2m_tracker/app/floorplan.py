@@ -24,6 +24,7 @@ import os
 import re
 import threading
 import uuid
+from datetime import datetime, timezone
 from typing import Any
 
 import sources
@@ -55,6 +56,11 @@ FOLDER = "floorplans"
 FAIR_LQI = 100
 WIFI_FAIR_DBM = -67
 MAX_WEAK_SPOTS = 5
+# The day slider under the plan: this many days before today, plus today so far.
+TIMELINE_DAYS = 30
+DAY = 86400
+# A battery reading stands for the days after it until the next one, for this many days at most.
+BATTERY_CARRY_DAYS = 7
 
 
 # ------------------------------------------------------------------ pure functions
@@ -188,6 +194,95 @@ def weak_spots(positions: dict, rows: dict[str, dict], limit: int = MAX_WEAK_SPO
         )
     )
     return out[:limit]
+
+
+# ------------------------------------------------------------------ the day slider
+def timeline_days(now: float) -> list[int]:
+    """Start of each day on the slider (UTC, like the metrics' daily rows): TIMELINE_DAYS days, then today."""
+    today = int(now // DAY * DAY)
+    return [today - (TIMELINE_DAYS - i) * DAY for i in range(TIMELINE_DAYS + 1)]
+
+
+def _ts(value: Any) -> float | None:
+    """An ISO time as a Unix time, or None."""
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        stamp = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    return stamp.timestamp()
+
+
+def daily_signal(rows: Any, days: list[int]) -> list[int | None]:
+    """Each day's average from daily rows [[day, min, sum, count, max], ...]; None for a day without readings."""
+    by_day = {}
+    for row in rows if isinstance(rows, list) else []:
+        if isinstance(row, list) and len(row) == 5 and all(_number(v) for v in row) and row[3] > 0:
+            by_day[int(row[0])] = round(row[2] / row[3])
+    return [by_day.get(day) for day in days]
+
+
+def daily_battery(points: Any, days: list[int]) -> list[int | None]:
+    """The battery level at the end of each day: the last reading on or before it, from [[day, %], ...].
+
+    A reading counts for BATTERY_CARRY_DAYS days at most: a battery device that went quiet has no level."""
+    known = sorted(
+        (int(p[0]), p[1])
+        for p in (points if isinstance(points, list) else [])
+        if isinstance(p, list) and len(p) == 2 and _number(p[0]) and _number(p[1]) and 0 <= p[1] <= 100
+    )
+    out: list[int | None] = []
+    at = 0
+    last = None
+    for day in days:
+        while at < len(known) and known[at][0] <= day:
+            last = known[at]
+            at += 1
+        out.append(round(last[1]) if last and day - last[0] < BATTERY_CARRY_DAYS * DAY else None)
+    return out
+
+
+def daily_health(outages: Any, days: list[int], now: float) -> list[int]:
+    """For each day: 2 offline at its end (or now, for today), 1 offline for a while, 0 online all day.
+
+    outages: [{"start": ISO, "end": ISO or None}, ...], as each device record keeps them."""
+    spans = []
+    for outage in outages if isinstance(outages, list) else []:
+        start = _ts(outage.get("start")) if isinstance(outage, dict) else None
+        if start is None:
+            continue
+        end = _ts(outage.get("end"))
+        spans.append((start, end if end is not None else math.inf))
+    out = []
+    for day in days:
+        close = min(day + DAY, now)
+        if any(start < close <= end for start, end in spans):
+            out.append(2)
+        elif any(start < close and end > day for start, end in spans):
+            out.append(1)
+        else:
+            out.append(0)
+    return out
+
+
+def joined_after(first_seen: dict[str, Any], start: float) -> dict[str, int]:
+    """ieee -> when it first showed up, for devices that joined after the first day on the slider.
+
+    Devices found when Shepherd itself started (within a day of the first one seen) were already
+    there, not new: their first_seen is the install day."""
+    seen = {ieee: _ts(v) for ieee, v in first_seen.items()}
+    known = [v for v in seen.values() if v is not None]
+    if not known:
+        return {}
+    installed = min(known) + DAY
+    return {ieee: int(v) for ieee, v in seen.items() if v is not None and v > installed and v >= start}
+
+
+def _number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
 # ------------------------------------------------------------------ files
@@ -402,6 +497,45 @@ class FloorplanMixin:
                 }
             )
         return {"floors": floors, "max_floors": MAX_FLOORS, "max_image_bytes": MAX_IMAGE_BYTES}
+
+    def floorplan_timeline(self, floor_id: Any, now: float) -> dict | None:
+        """Daily values for the devices on one floor, for the day slider, or None for an unknown floor.
+
+        {"days": [day start, ...], "devices": {ieee: {"s": signal, "b": battery %, "h": health}},
+        "joined": {ieee: unix time}}. Each list runs along "days"; None where nothing is known.
+        Signal is the daily average link quality, or dBm for Wi-Fi and Z-Wave. Health is
+        online/offline only (see daily_health): the other checks keep no day-by-day history.
+        A day before a device joined is None in every list."""
+        days = timeline_days(now)
+        with self.lock:
+            floor = self._floor(floor_id)
+            if floor is None:
+                return None
+            devices = self.data["devices"]
+            placed = {i: devices[i] for i in floor["positions"] if i in devices}
+            records = {
+                i: (sources.protocol_of(r.get("instance")), r.get("instance"), list(r.get("outages") or []))
+                for i, r in placed.items()
+            }
+            joined = joined_after({i: r.get("first_seen") for i, r in devices.items()}, days[0])
+        out: dict[str, dict] = {}
+        for ieee, (protocol, instance, outages) in records.items():
+            series = self.metrics.daily_rows(ieee)
+            dbm = protocol == "wifi" or instance == "zwave"
+            row = {
+                "s": daily_signal(series.get("rssi_d" if dbm else "lqid"), days),
+                "b": daily_battery(series.get("bat"), days),
+                "h": daily_health(outages, days, now),
+            }
+            since = joined.get(ieee)
+            if since is not None:
+                for values in row.values():
+                    for i, day in enumerate(days):
+                        if day + DAY <= since:
+                            values[i] = None
+            # Lists with nothing in them stay out: most devices have no battery.
+            out[ieee] = {k: v for k, v in row.items() if any(x is not None for x in v)}
+        return {"days": days, "devices": out, "joined": {i: v for i, v in joined.items() if i in placed}}
 
     # -------------------------------------------------------------- backup and restore
     def _floorplan_backup_images(self) -> dict[str, str]:

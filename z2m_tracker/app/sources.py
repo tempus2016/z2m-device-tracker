@@ -11,6 +11,8 @@ from typing import Any
 
 # Checks on Matter's Thread networks (thread.py): only the Matter source can fire them.
 THREAD_CHECKS = frozenset({"thread_split", "thread_single_border_router"})
+# Checks on a Zigbee network's radio channel: only Zigbee2MQTT and ZHA networks have one.
+ZIGBEE_CHANNEL_CHECKS = frozenset({"channel_overlap"})
 
 # Checks that need what only Zigbee2MQTT provides (readings, firmware, bindings, commands, its own
 # settings and health, the broker). With ZHA they can never fire, so Settings doesn't list them.
@@ -78,6 +80,7 @@ WIFI_UNUSED_CHECKS = (
         "frozen",
         "impossible_reading",
     }
+    | ZIGBEE_CHANNEL_CHECKS
 ) - {"update", "reboots", "reconnects"}
 
 # Z-Wave nodes are read from Home Assistant's Z-Wave JS integration: no Zigbee links, bindings, reporting
@@ -101,7 +104,7 @@ REGISTRY: dict[str, Source] = {
     ),
     "zha": Source("zha", "ZHA", "zigbee", True, ZHA_UNUSED_CHECKS),
     # Matter is read through Home Assistant like ZHA, so the Zigbee2MQTT-only checks can't fire either.
-    "matter": Source("matter", "Matter", "matter", True, ZHA_UNUSED_CHECKS - THREAD_CHECKS),
+    "matter": Source("matter", "Matter", "matter", True, (ZHA_UNUSED_CHECKS - THREAD_CHECKS) | ZIGBEE_CHANNEL_CHECKS),
     "wifi": Source("wifi", "Wi-Fi", "wifi", True, WIFI_UNUSED_CHECKS),
     "zwave": Source("zwave", "Z-Wave", "zwave", True, ZWAVE_UNUSED_CHECKS),
 }
