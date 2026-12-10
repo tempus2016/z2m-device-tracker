@@ -2514,6 +2514,8 @@
   "nets.network": "Network",
   "nets.all": "All networks",
   "nets.subtitle": "{n} Zigbee2MQTT networks. Pick one to see its map, coordinator, broker, radio and groups.",
+  "nets.subtitle_mixed": "{n} networks. Pick one to see its own pages.",
+  "nets.from_ha": "Read from Home Assistant",
   "nets.channel": "Channel {n}",
   "nets.offline": "Offline",
   "nets.waiting": "Waiting for Zigbee2MQTT",

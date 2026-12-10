@@ -6,7 +6,7 @@ The **Network** tab also has **Coordinator**, **Broker**, **Radio** and **Groups
 
 ## One map per network
 
-Each network gets its own map: every Zigbee2MQTT base topic, a ZHA network and, with Matter on, the Matter network. With more than one network, the **Network** tab starts with a picker. **All networks** shows a card for each network and every map one under the other. Pick one network to see only its map. Your browser remembers the choice.
+Each network gets its own map: every Zigbee2MQTT base topic, a ZHA network and, with Matter on, the Matter network. With more than one network, the **Network** tab starts with a picker. **All networks** shows a card for each network with its devices, how many are online, its score and its problems. Pick one network to see its map. Your browser remembers the choice.
 
 ## Routing scans
 

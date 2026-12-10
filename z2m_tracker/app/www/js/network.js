@@ -139,6 +139,8 @@
     const B = state.data.bridges || {}, scores = state.data.mesh_scores || {};
     const devs = state.data.devices.filter((d) => d.status === "active" && d.type !== "Coordinator");
     const own = healthRows(ownIssues(state.data.issues || [])).filter((g) => g[0].severity === "warning");
+    // ZHA, Matter, Wi-Fi, Z-Wave and Bluetooth are read from Home Assistant: they never wait for Zigbee2MQTT.
+    const fromHa = (bt) => (state.data.ha_instances || ["zha", "matter"]).includes(bt);
     const cards = state.data.instances.map((bt) => {
       const mine = devs.filter((d) => d.instance === bt), info = B[bt]?.info || {};
       const online = mine.filter((d) => d.availability !== "offline").length;
@@ -146,7 +148,7 @@
       const score = scores[bt]?.score;
       const sub = [info.channel ? t("nets.channel", { n: info.channel }) : null, info.version ? `Zigbee2MQTT ${info.version}` : null, B[bt]?.state === "offline" ? t("nets.offline") : null].filter(Boolean).join(" · ");
       const tiles = [[th("nets.devices"), mine.length], [th("nets.online"), online], ...(score != null ? [[th("nets.score"), score]] : []), [th("nets.problems"), problems]];
-      return `<button class="net" data-act="pick-net" data-net="${esc(bt)}"><b>${esc(netLabel(bt))}</b><span class="muted">${esc(sub || t("nets.waiting"))}</span>
+      return `<button class="net" data-act="pick-net" data-net="${esc(bt)}"><b>${esc(netLabel(bt))}</b><span class="muted">${esc(sub || t(fromHa(bt) ? "nets.from_ha" : "nets.waiting"))}</span>
         <span class="kv tight">${tiles.map(([k, v]) => `<span class="kvr"><span>${k}</span><b>${esc(v)}</b></span>`).join("")}</span></button>`;
     }).join("");
     // The same friendly name on two networks: Home Assistant gives the second one's entities a _2 suffix.
@@ -155,7 +157,7 @@
     const dupes = [...byName.values()].filter((ds) => new Set(ds.map((d) => d.instance)).size > 1);
     const warn = dupes.map((ds) => `<div class="alert" style="--a:var(--warning)">${ic("alert")}<div class="body"><b>${th("nets.same_name_title")}</b> ${th("nets.same_name", { name: `“${esc(nameOf(ds[0]))}”`, nets: esc(listOf([...new Set(ds.map((d) => netLabel(d.instance)))])), suffix: '<span translate="no" class="mono">_2</span>' })}</div>
       <button class="btn" data-open="${esc(ds[ds.length - 1].ieee)}">${th("nets.rename_one")}</button></div>`).join("");
-    return `<div class="card"><div class="card-header">${ic("sitemap")}<div><h2 class="ch">${th("nets.all")}</h2><small>${th("nets.subtitle", { n: state.data.instances.length })}</small></div></div>
+    return `<div class="card"><div class="card-header">${ic("sitemap")}<div><h2 class="ch">${th("nets.all")}</h2><small>${th(state.data.instances.some(fromHa) ? "nets.subtitle_mixed" : "nets.subtitle", { n: state.data.instances.length })}</small></div></div>
       <div class="nets">${cards}</div>${warn ? `<div class="nets-warn">${warn}</div>` : ""}</div>`;
   };
   // ------------------------------------------------------------ floor plan (Network > Floor plan)
