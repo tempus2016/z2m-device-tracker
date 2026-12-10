@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **What changed before a bad day.** When a network's score went down, pressing its ring on **Health** now also lists everything Shepherd recorded on that network in the 24 hours before the drop. It picks the day the score fell most in the last week. **Likely causes** come first: Zigbee2MQTT and coordinator updates, setting changes, restarts, router firmware updates and routers that went offline, each with how many devices dropped out after it. Everything else is under **Also changed**, with route changes, offline devices and power cuts each folded into one row. **Copy as text** copies the list, and **Open Activity for this window** shows only those events on the Activity page.
+
 ## 3.1.0
 
 A release mostly about Wi-Fi devices and the Weak signal warning. WLED joins ESPHome and Shelly with signal, restarts and IP address, and any integration with a dBm signal sensor now gets the signal checks. Devices the router sees are merged with their real integration and show band, link speed and a new **Reconnecting a lot** check. The Weak signal limit can be set for the network and for one device, and a device that answers its commands is no longer flagged. Fixes cover stale cached readings, lost coordinator bindings after a coordinator change, names with spaces and the Devices table on wide windows. Update the app and the integration together.

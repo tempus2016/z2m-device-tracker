@@ -9,6 +9,7 @@ import hmac
 import html
 import json
 import logging
+import math
 import os
 import queue
 import re
@@ -2707,6 +2708,19 @@ class BoundedServer(ThreadingHTTPServer):
                 self._open.pop(peer, None)
 
 
+def changes_span(since: str | None, until: str | None) -> tuple[float, float] | None | bool:
+    """The /api/changes window from its query values: None when neither is given, False when invalid."""
+    if since is None and until is None:
+        return None
+    try:
+        start, end = float(since or ""), float(until or "")
+    except ValueError:
+        return False
+    if not (math.isfinite(start) and math.isfinite(end)) or not 0 < end - start <= 7 * 86400:
+        return False
+    return start, end
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = f"Z2MTracker/{VERSION}"
     # A client that connects and then sends nothing (or half a request) must not hold a thread forever.
@@ -2914,6 +2928,18 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"error": "Unknown network"})
             else:
                 self._json(200, {"scans": tracker.scan_history(net)})
+        elif path == "/api/changes":
+            # What changed on one network before its score fell. since/until (epoch seconds) are optional:
+            # without them the window is picked from the score history (changes.drop_window).
+            query = self._query()
+            net = unquote_plus(query.get("net", ""))
+            span = changes_span(query.get("since"), query.get("until"))
+            if net not in base_topics:
+                self._json(400, {"error": "Unknown network"})
+            elif span is False:
+                self._json(400, {"error": "since and until must be epoch seconds, at most 7 days apart"})
+            else:
+                self._json(200, tracker.changes(net, *(span or (None, None))))
         elif path == "/api/whatif":
             query = self._query()
             net = unquote_plus(query.get("net", ""))

@@ -22,6 +22,8 @@ import expected_outage
 import firmware_notes
 import sources
 from backup_history import BackupHistory
+from changes import changes as find_changes
+from changes import drop_window
 from community import build_report, community_issues, issue_url, model_key, record_model, report_text
 from costs import clean_battery_prices
 from floorplan import FloorplanMixin
@@ -2837,6 +2839,26 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         result = build_incidents(events, self.data["devices"], self.data.get("bridges") or {})
         self._incidents_cache = (key, result)
         return result
+
+    def changes(self, base_topic: str, since: float | None = None, until: float | None = None) -> dict:
+        """What changed on one network before its score fell (see changes.py).
+
+        Without since/until the window is picked from the daily score history."""
+        now = time.time()
+        with self.lock:
+            if since is None or until is None:
+                window = drop_window((self.data.get("mesh_scores") or {}).get(base_topic) or [], now, self.local_tz)
+            else:
+                stamp = [
+                    datetime.fromtimestamp(t, tz=timezone.utc).isoformat(timespec="seconds") for t in (since, until)
+                ]
+                window = {"since": stamp[0], "until": stamp[1], "day": None, "from": None, "to": None}
+            start = datetime.fromisoformat(window["since"]).timestamp()
+            end = datetime.fromisoformat(window["until"]).timestamp()
+            rows = find_changes(
+                self.data["events"], self.data["devices"], self.scans.get(base_topic) or [], base_topic, start, end
+            )
+        return {"net": base_topic, **window, **rows}
 
     def snapshot_json(self, gzipped: bool = False) -> bytes:
         """The page's data. gzipped=True gives it compressed (about a tenth of the size)."""

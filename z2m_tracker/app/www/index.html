@@ -1106,6 +1106,10 @@
   .status-card > .score-more { flex: 1 1 100%; border-top: 1px solid var(--divider); margin: 4px -16px -16px; padding: 12px 12px 12px; }
   .score-more-h { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; padding: 0 16px 4px; }
   .score-more-h .t1 { font-size: 16px; } .score-more-h .t2 { color: var(--text-2); }
+  .chg { border-top: 1px solid var(--divider); margin-top: 12px; padding-top: 12px; }
+  .chg .log { margin: 0 -12px; } .chg .logday { padding-top: 8px; } .chg > .tnote { padding: 0 16px; }
+  .chg .row-actions { padding: 8px 4px 0; flex-wrap: wrap; }
+  .log-window { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; padding: 4px 16px 0; font-size: 14px; color: var(--text-2); }
   .health-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
   .health-main, .health-side { display: grid; gap: 16px; align-content: start; min-width: 0; }
   @media (min-width: 1000px) { .health-grid { grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); align-items: start; } }
@@ -1705,7 +1709,7 @@
     layout: ["dialog", "pane"].includes(store.get("z2mt.layout")) ? store.get("z2mt.layout") : "page",
     // Network picked on the Network tab when more than one Zigbee2MQTT is tracked: "all" or a base topic.
     net: store.get("z2mt.net") || null,
-    group: store.get("z2mt.group") === "1", areas: null, pairNet: null, pairForm: {}, openGroups: new Set(), ibAll: new Set(), setQuery: "", setSec: null, openCoords: new Set(), openGroupHist: new Set(), usedOpen: new Set(), openScores: new Set(),
+    group: store.get("z2mt.group") === "1", areas: null, pairNet: null, pairForm: {}, openGroups: new Set(), ibAll: new Set(), setQuery: "", setSec: null, openCoords: new Set(), openGroupHist: new Set(), usedOpen: new Set(), openScores: new Set(), logWindow: null,
     // Maintenance task being edited on the device panel: { ieee, id } or null.
     mtEdit: null,
     // Network > Broker: which stale retained messages show ("all" or a reason), and whether past the first page.
@@ -2272,7 +2276,64 @@
     return `<div class="score-more"><div class="score-more-h"><span class="t1">${esc(t("mesh.heading", { name: scoreName(bt, many), score: m.score }))}</span><span class="t2">${esc(line)}</span></div>
       ${kv(rows).replace('class="kv"', 'class="kv tight"')}
       ${pts.length >= 2 ? sparkline(pts, { min: 0, max: 100, color: meshTone(m.score), hover: { key: `mesh-${bt}`, value: (v) => t("mesh.chart_value", { score: Math.round(v) }) } }) : `<p class="tnote">${th("mesh.trend_soon")}</p>`}
-      <p class="tnote">${th("mesh.note", { sensor: `<span translate="no" class="mono">sensor.${esc(bt.replace(/[^A-Za-z0-9_]/g, "_").toLowerCase())}_mesh_score</span>` })}</p></div>`;
+      <p class="tnote">${th("mesh.note", { sensor: `<span translate="no" class="mono">sensor.${esc(bt.replace(/[^A-Za-z0-9_]/g, "_").toLowerCase())}_mesh_score</span>` })}</p>${scoreParts(bt).diff < 0 ? changesBlock(bt, many) : ""}</div>`;
+  };
+
+  // What changed before a bad day: when a score went down, its panel lists everything recorded on that network
+  // in the 24 hours before the drop (api/changes, see changes.py), likely causes first.
+  // CHG[bt] = { busy, res, err }; loaded when the list is first drawn, again each time the panel opens.
+  const CHG = {};
+  const loadChanges = async (bt) => {
+    CHG[bt] = { busy: true };
+    try { CHG[bt] = { res: await api(`api/changes?net=${encodeURIComponent(bt)}`) }; } catch (e) { CHG[bt] = { err: e.message }; }
+    if (state.view === "health" && state.openScores.has(bt)) render();
+  };
+  const chgWhen = (iso, day = true) => intl((l) => new Date(iso).toLocaleString(l, day ? { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" } : { weekday: "short", hour: "2-digit", minute: "2-digit" }));
+  const chgNames = (r) => (r.n > r.names.length ? t("changes.names_more", { names: r.names.join(", "), n: r.n - r.names.length }) : listOf(r.names));
+  // One row: icon, colour, first line (HTML), second line (text) and the device to open, if any.
+  const changeRow = (r, bt, likely) => {
+    if (r.kind === "routes") return { icon: "sitemap", t1: th("changes.routes", { n: r.n }), t2: r.via ? t("changes.routes_via", { names: chgNames(r), via: r.via }) : t("changes.routes_other", { names: chgNames(r) }) };
+    if (r.kind === "offline_group") return { icon: "wifi-off", t1: th("changes.offline", { n: r.n }), t2: chgNames(r) };
+    if (r.kind === "power_cut") return { icon: "power-plug-outline", t1: th("changes.power", { area: esc(r.area) }), t2: t(r.minutes ? "changes.power_back" : "changes.power_detail", { n: r.n, seconds: r.seconds, minutes: r.minutes }) };
+    const d = state.byIeee.get(r.ieee), net = r.ieee === "network";
+    const who = net ? t("net.network", { name: netLabel(bt) }) : r.name && !IEEE_RE.test(r.name) ? r.name : nameOf(d) || r.ieee;
+    const to = r.kind === "firmware updated" ? (String(r.detail || "").match(/^Now on (.+)$/) || [])[1] : null;
+    const t1 = to ? th(r.from ? "changes.firmware" : "changes.firmware_to", { name: `<b>${esc(who)}</b>`, from: esc(r.from), to: esc(to) })
+      : `<b>${esc(who)}</b> ${esc(eventKind(netKind(r)))}`;
+    const why = !likely ? "" : net ? (r.dropped ? t("changes.why_network", { n: r.dropped }) : t("changes.why_network_none"))
+      : r.children == null ? t("changes.why_router_noscan") : t("changes.why_router", { n: r.children, dropped: r.dropped || 0 });
+    const detail = to ? "" : eventDetail(r);
+    const icon = /firmware updated|zigbee2mqtt updated/.test(r.kind) ? "update" : r.kind === "zigbee2mqtt restarted" ? "refresh" : EVENT_ICON(netKind(r))[0];
+    return { icon, t1, t2: [detail, why].filter(Boolean).join(". "), open: d ? r.ieee : null };
+  };
+  const changesBlock = (bt, many) => {
+    if (!CHG[bt]) { CHG[bt] = { busy: true }; queueMicrotask(() => loadChanges(bt)); }
+    const c = CHG[bt];
+    if (c.busy) return `<div class="chg"><p class="tnote">${th("changes.loading")}</p></div>`;
+    if (c.err) return `<div class="chg"><p class="tnote">${esc(c.err)}</p></div>`;
+    const r = c.res, name = scoreName(bt, many);
+    const title = r.day ? t(r.day === todayIso() ? "changes.title_today" : "changes.title_day", { name, n: r.from - r.to, day: intl((l) => new Date(`${r.day}T12:00:00`).toLocaleDateString(l, { weekday: "short", day: "numeric", month: "short" })) }) : t("changes.title_recent", { name });
+    const between = t("changes.between", { since: chgWhen(r.since), until: chgWhen(r.until) });
+    const rows = (list, likely) => list.map((x) => {
+      const p = changeRow(x, bt, likely), tag = p.open ? "button" : "div";
+      return `<${tag} class="log${p.open ? " open-btn" : ""}" ${p.open ? `type="button" data-open="${esc(p.open)}"` : ""}><span class="state-ic${likely ? " warn" : ""}">${ic(p.icon)}</span>
+        <span class="text"><span class="t1">${p.t1}</span>${p.t2 ? `<span class="t2">${esc(p.t2)}</span>` : ""}</span><time datetime="${esc(x.time)}">${esc(chgWhen(x.time, false))}</time></${tag}>`;
+    }).join("");
+    const body = r.likely.length || r.also.length
+      ? `${r.likely.length ? `<div class="logday">${th("changes.likely")}</div>${rows(r.likely, true)}` : ""}${r.also.length ? `<div class="logday">${th("changes.also")}</div>${rows(r.also, false)}` : ""}`
+      : `<p class="tnote">${th("changes.none")}</p>`;
+    return `<div class="chg"><div class="score-more-h"><span class="t1">${esc(title)}</span><span class="t2">${esc(between)}</span></div>${body}
+      <div class="row-actions"><button class="btn" data-act="changes-copy" data-bt="${esc(bt)}">${ic("content-copy", "s18")}${th("changes.copy")}</button><button class="btn" data-act="changes-activity" data-bt="${esc(bt)}">${ic("history", "s18")}${th("changes.open_activity")}</button></div></div>`;
+  };
+  // Plain text of the list, for pasting into a forum post or an issue.
+  const changesText = (bt) => {
+    const r = CHG[bt]?.res;
+    if (!r) return "";
+    const plain = (html) => { const el = document.createElement("div"); el.innerHTML = html; return el.textContent; };
+    const block = $(`.chg [data-bt="${CSS.escape(bt)}"]`)?.closest(".chg");
+    const head = block ? [...block.querySelectorAll(".score-more-h span")].map((e) => e.textContent) : [];
+    const part = (label, list, likely) => (list.length ? [label, ...list.map((x) => { const p = changeRow(x, bt, likely); return `- ${chgWhen(x.time)}  ${plain(p.t1)}${p.t2 ? ` (${p.t2})` : ""}`; }), ""] : []);
+    return [...head, "", ...part(t("changes.likely"), r.likely, true), ...part(t("changes.also"), r.also, false)].join("\n").trim();
   };
 
   // Health's last card: one line for each part of the app that lives on another tab, so a glance here
@@ -4402,12 +4463,15 @@
   const backToHealth = () => `<div class="crumb"><button class="btn" data-view="health">${ic("arrow-left", "s18")}${th("tabs.health")}</button></div>`;
   const renderActivity = () => {
     if (state.logMode === "incidents") { $("#view").innerHTML = backToHealth() + renderIncidents(); return; }
-    const all = [...(state.data.events || [])].reverse().slice(0, 500);
+    // Opened from a score's "What changed": only that network's events in that window, until cleared.
+    const w = state.logWindow, inWindow = (e) => { const at = Date.parse(e.time); return e.instance === w.net && at >= w.since && at <= w.until; };
+    const windowBar = w ? `<div class="log-window"><span>${th("activity.window", { name: esc(netLabel(w.net)), since: esc(chgWhen(w.since)), until: esc(chgWhen(w.until)) })}</span><button class="btn" data-act="log-window-clear">${ic("close", "s18")}${th("activity.window_clear")}</button></div>` : "";
+    const all = [...(state.data.events || [])].filter((e) => !w || inWindow(e)).reverse().slice(0, 500);
     const events = all.slice(0, state.logLimit || LOG_PAGE);
-    if (!events.length) { $("#view").innerHTML = `${backToHealth()}<div class="card">${logModeChips()}${emptyState("history", th("activity.empty"), th("activity.empty_text"))}</div>`; return; }
+    if (!events.length) { $("#view").innerHTML = `${backToHealth()}<div class="card">${logModeChips()}${windowBar}${emptyState("history", th("activity.empty"), th("activity.empty_text"))}</div>`; return; }
     const groups = [];
     events.forEach((e) => { const day = fmtDate(e.time, false); if (!groups.length || groups[groups.length - 1].day !== day) groups.push({ day, items: [] }); groups[groups.length - 1].items.push(e); });
-    $("#view").innerHTML = `${backToHealth()}<div class="card">${logModeChips()}${groups.map((g) => `<div class="logday">${esc(g.day)}</div>` + g.items.map((e) => {
+    $("#view").innerHTML = `${backToHealth()}<div class="card">${logModeChips()}${windowBar}${groups.map((g) => `<div class="logday">${esc(g.day)}</div>` + g.items.map((e) => {
       const d = state.byIeee.get(e.ieee);
       const who = e.ieee === "network" ? t("net.network", { name: netLabel(e.instance) }) : e.name && !IEEE_RE.test(e.name) ? e.name : nameOf(d) || e.ieee;
       const [icon, color] = EVENT_ICON(e.kind);
@@ -6107,7 +6171,15 @@
     close: () => closeDevice(true),
     "toggle-coord": (b) => { const o = state.openCoords; if (!o.delete(b.dataset.bt)) o.add(b.dataset.bt); render(); },
     "toggle-group": (b) => { const g = state.openGroups; if (!g.delete(b.dataset.ieee)) g.add(b.dataset.ieee); render(); },
-    "toggle-score": (b) => { const o = state.openScores; if (!o.delete(b.dataset.bt)) o.add(b.dataset.bt); render(); },
+    "toggle-score": (b) => { const o = state.openScores, bt = b.dataset.bt; if (!o.delete(bt)) { o.add(bt); delete CHG[bt]; } render(); },
+    "changes-copy": (b) => fbCopy(changesText(b.dataset.bt), "changes.copied"),
+    "changes-activity"(b) {
+      const r = CHG[b.dataset.bt]?.res;
+      if (!r) return;
+      state.logWindow = { net: r.net, since: Date.parse(r.since), until: Date.parse(r.until) };
+      state.logMode = "all"; state.logLimit = LOG_PAGE; go("activity");
+    },
+    "log-window-clear"() { state.logWindow = null; state.logLimit = LOG_PAGE; renderActivity(); },
     "pick-net": (b) => { state.net = b.dataset.net; store.set("z2mt.net", state.net); render(); },
     "wifi-int": (b) => { state.wifiInt = b.dataset.int; render(); },
     "group-history": (b) => { const o = state.openGroupHist; if (!o.delete(b.dataset.key)) o.add(b.dataset.key); render(); },

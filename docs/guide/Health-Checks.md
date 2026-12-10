@@ -8,6 +8,17 @@ The app runs its checks every minute. Everything it finds is listed on the **Hea
 
 The card at the top says how many problems need attention, how many are new since you last looked, and how many other devices are fine. The count matches the Health tab's badge. It also shows each network's score as a small ring with the change since last week. Press a ring for the four parts of the score and its 30-day trend.
 
+### What changed before a bad day
+
+When a score went down, its ring also lists **What changed**: everything Shepherd recorded on that network in the 24 hours before the drop. Shepherd picks the day the score fell most in the last 7 days, and the header gives the exact window. Without a fall it shows the last 24 hours.
+
+The list has two parts:
+
+- **Likely causes**: Zigbee2MQTT or coordinator firmware updates, Zigbee2MQTT setting changes, Zigbee2MQTT restarts, a firmware update on a router, and a router that went offline, left or was removed. Each says how many devices dropped out after it: for a router, the devices that routed through it in the last routing scan before it. The one with the most devices dropped comes first, then the newest.
+- **Also changed**: everything else, newest first, such as joins, renames and firmware on end devices. Route changes between two routing scans are one row ("5 devices changed route"), devices that went offline are one row, and a power cut in a room is one row.
+
+**Copy as text** copies the list, for a forum post or an issue. **Open Activity for this window** opens Activity with only that network's events in that window. **Show all** there clears the filter.
+
 Below it, warnings are grouped:
 
 - **New**: problems that turned up since you last looked at Health. Your browser remembers what you've seen.
