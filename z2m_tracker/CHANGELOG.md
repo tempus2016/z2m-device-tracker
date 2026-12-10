@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Export and import settings only.** **Settings → Appearance & data → Settings only** downloads a small file with your thresholds and check switches, per-device limits, battery types and stock, device notes and details, and where alerts go, with no history. Import shows what the file holds and lets you tick which groups to bring in; devices are matched by IEEE address and ones not on this network are skipped. Passwords, tokens and webhook addresses are never in the file, and app options such as the MQTT login are only listed, never changed.
+
 ## 3.1.0
 
 A release mostly about Wi-Fi devices and the Weak signal warning. WLED joins ESPHome and Shelly with signal, restarts and IP address, and any integration with a dBm signal sensor now gets the signal checks. Devices the router sees are merged with their real integration and show band, link speed and a new **Reconnecting a lot** check. The Weak signal limit can be set for the network and for one device, and a device that answers its commands is no longer flagged. Fixes cover stale cached readings, lost coordinator bindings after a coordinator change, names with spaces and the Devices table on wide windows. Update the app and the integration together.

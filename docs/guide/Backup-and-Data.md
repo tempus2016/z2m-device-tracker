@@ -46,6 +46,29 @@ Devices of a network the app doesn't listen to at the moment are restored as fro
 
 This is separate from Home Assistant's own backups, so you can move the history to a new install, or between the app and the Docker image, or keep a copy before trying something risky.
 
+## Settings only
+
+**Settings → Appearance & data → Settings only** moves your settings without the history: to new hardware, or to set up a second Shepherd.
+
+- **Export** downloads a small JSON file named `shepherd-settings-<date>.json`.
+- **Import** reads such a file, shows what is in it, and lets you pick what to bring in.
+
+The file holds five groups:
+
+- **Thresholds and check switches**: every setting on the Settings page that isn't about where alerts go.
+- **Per-device limits**: each device's own low battery, frozen reading and weak signal limits.
+- **Battery types and stock**: each device's battery type, count and fit date, your spare stock, brand list and prices.
+- **Notes, warranty, price and purchase date**: each device's note, the other device details (shop, location, serial) and the critical mark.
+- **Where alerts go**: the notify service, Home Assistant notifications, events and repairs, and the webhook, ntfy and Telegram switches, ntfy server and topic and Telegram chat.
+
+There is no history, no readings and no floor plan images. Secrets are never written: no MQTT password, no metrics token, no webhook address or secret, no ntfy or Telegram token. After an import, enter them again in **Settings → Where alerts go**.
+
+The import dialog ticks every group except **Where alerts go**. Untick a group to leave it as it is. For a ticked group, each device in the file gets the file's values, and a value the file doesn't have is cleared. Devices are matched by IEEE address. Devices in the file that aren't on this network are skipped, and the dialog says how many. Devices on this network that aren't in the file are left alone. Battery stock counts and prices in the file replace the ones for the same battery types; brands are added to your list.
+
+Every value is checked the same way as when you change it on the Settings page or a device's limits. A group with a bad value can't be ticked, and the dialog says what is wrong. Files over 1 MB, other kinds of file and files from a newer Shepherd are refused with a message.
+
+App options (MQTT login, sources, base topics) are listed in the file for reference but never changed by an import. Set them in the app's **Configuration** tab.
+
 ## CSV export
 
 **Export CSV**, in the **⋮** menu or in **Settings → Appearance & data → Export**, downloads every device (except the coordinator) as a spreadsheet, one row per device:

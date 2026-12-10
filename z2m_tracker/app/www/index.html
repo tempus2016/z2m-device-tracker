@@ -4660,6 +4660,7 @@
         <div class="set-row"><div class="text"><div class="t1">${th("settings.theme")}</div><div class="t2">${th("settings.theme_desc")}</div></div><div class="ctl"><select class="field" id="themeSel" aria-label="${esc(t("settings.theme"))}">${THEMES.map((x) => `<option value="${x}" ${theme === x ? "selected" : ""}>${th(`theme.${x}`)}</option>`).join("")}</select></div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("menu.import_history")}</div><div class="t2">${th("settings.import_desc")}</div></div><div class="ctl"><button class="btn" data-act="import">${th("common.import")}</button></div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("settings.backup")}</div><div class="t2">${th("settings.backup_desc")}</div></div><div class="ctl"><a class="btn" href="api/backup" download>${th("common.download")}</a><button class="btn" data-act="restore">${th("common.restore")}</button><input type="file" id="restoreFile" accept=".json,application/json" hidden></div></div>
+        <div class="set-row"><div class="text"><div class="t1">${th("settings_file.title")}</div><div class="t2">${th("settings_file.desc")}</div></div><div class="ctl"><a class="btn" href="api/settings_file" download>${th("settings_file.export")}</a><button class="btn" data-act="settings-import">${th("common.import")}</button><input type="file" id="settingsFile" accept=".json,application/json" hidden></div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("settings.export")}</div><div class="t2">${th("settings.export_desc")}</div></div><div class="ctl"><a class="btn" href="api/export.csv" download>${th("menu.export_csv")}</a></div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("settings.networks")}</div><div class="t2">${th("settings.networks_desc", { topics: S.networks.map((n) => esc(n.topic)).join(", ") })}</div></div><div class="ctl">${S.networks.filter((n) => n.panel).map((n) => `<a class="btn" href="${esc(n.panel)}" target="_top">${esc(netLabel(n.topic))}${ic("open-in-new", "s18")}</a>`).join("")}</div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("settings.details")}</div><div class="t2">${th("settings.details_desc")}</div></div><div class="ctl"><select class="field" id="layoutSel" aria-label="${esc(t("settings.details"))}"><option value="page" ${state.layout === "page" ? "selected" : ""}>${th("settings.full_page")}</option><option value="pane" ${state.layout === "pane" ? "selected" : ""}>${th("settings.side_panel")}</option><option value="dialog" ${state.layout === "dialog" ? "selected" : ""}>${th("settings.popup")}</option></select></div></div>
@@ -5958,6 +5959,42 @@
   });
   $("#confirmDlg").addEventListener("click", (e) => { if (e.target.id === "confirmDlg") e.target.close("cancel"); });
 
+  // Settings only (Settings → Backup): the server checks the file and says what is in it, the dialog
+  // ticks a group each, and only the ticked groups are imported. A group with bad values can't be ticked.
+  const SETTINGS_FILE_MAX = 1000000;
+  const importSettingsFile = async (file) => {
+    if (file.size > SETTINGS_FILE_MAX) { snack(t("settings_file.too_large"), ERR_MS); return; }
+    let content, p;
+    try { content = JSON.parse(await file.text()); }
+    catch (err) { snack(t("restore.bad_json"), ERR_MS); return; }
+    try { p = await api("api/settings_file/preview", { file: content }); }
+    catch (err) { snack(err.message, ERR_MS); return; }
+    const c = p.counts;
+    const notes = {
+      settings: t("settings_file.n_settings", { n: c.settings_changed }),
+      limits: t("settings_file.n_limits", { n: c.limits }),
+      battery: t("settings_file.n_battery", { n: c.battery_devices, stock: c.stock }),
+      details: t("settings_file.n_details", { n: c.details }),
+      routes: t("settings_file.n_routes", { places: p.places.join(", ") || t("settings_file.no_places") }),
+    };
+    const row = (g) => {
+      const bad = (p.errors[g] || []).length;
+      return `<label class="set-row src-tick"><input type="checkbox" data-sfgroup="${g}" ${!bad && p.default_groups.includes(g) ? "checked" : ""} ${bad ? "disabled" : ""}><div class="text"><div class="t1">${th(`settings_file.g_${g}`)}</div><div class="t2">${esc(notes[g])}</div>${bad ? `<div class="t2 ob-bad">${th("settings_file.bad", { error: esc(p.errors[g][0]) })}</div>` : ""}</div></label>`;
+    };
+    const ref = Object.entries(p.reference || {}).map(([k, v]) => `${esc(k)}: ${esc(Array.isArray(v) ? v.join(", ") : String(v))}`).join("<br>");
+    const html = `<p class="muted">${esc(file.name)}</p>${p.groups.map(row).join("")}
+      ${p.unknown ? `<p>${th("settings_file.unknown", { n: p.unknown })}</p>` : ""}
+      <p class="muted">${th("settings_file.reference")}</p>${ref ? `<details class="src-other"><summary>${th("settings_file.reference_show")}</summary><p class="muted">${ref}</p></details>` : ""}`;
+    if (!(await confirmDialog({ title: t("settings_file.import_title"), ok: t("common.import"), filled: true, html }))) return;
+    const groups = [...$("#cText").querySelectorAll("[data-sfgroup]")].filter((x) => x.checked).map((x) => x.dataset.sfgroup);
+    if (!groups.length) { snack(t("settings_file.none_ticked"), ERR_MS); return; }
+    try {
+      const r = await api("api/settings_file/import", { file: content, groups });
+      snack(t(r.unknown ? "settings_file.done_skipped" : "settings_file.done", { n: r.unknown }), 5000);
+      await load(); renderSettings();
+    } catch (err) { snack(err.message, ERR_MS); }
+  };
+
   // Keyboard focus in dialogs. The sidebar runs in a frame inside Home Assistant, and a modal dialog only
   // blocks its own page: Tab past the last control would land on Home Assistant behind it. So Tab wraps
   // inside the top dialog. A dialog that is redrawn while open (the next wizard step, a background
@@ -6377,6 +6414,7 @@
     async "send-summary"() { try { const r = await api("api/summary", {}); snack(r.title, 4000); } catch (err) { snack(err.message, ERR_MS); } },
     async "send-daily"() { try { const r = await api("api/summary", { daily: true }); snack(r.title || t("settings.daily_nothing"), 4000); } catch (err) { snack(err.message, ERR_MS); } },
     restore() { $("#restoreFile").click(); },
+    "settings-import"() { $("#settingsFile").click(); },
     // Phone: show or hide the tick boxes. Leaving the mode unticks everything.
     "select-mode"() { const on = !selOn(); state.selMode = on; if (!on) state.picked.clear(); syncPicks(); },
     // Back to the list of sections. Use the history entry the section added when there is one.
@@ -7623,6 +7661,7 @@
         catch (err) { snack(err instanceof SyntaxError ? t("restore.bad_json") : err.message, 5000); }
       });
     }
+    else if (el.id === "settingsFile" && el.files?.[0]) { const file = el.files[0]; el.value = ""; importSettingsFile(file); }
     else if (el.id === "layoutSel") { if (state.open) closeDevice(); state.layout = el.value; store.set("z2mt.layout", el.value); snack(t(`settings.layout_${el.value}`)); }
     else if (el.dataset.checksel) {
       const s = state.settings.settings;
