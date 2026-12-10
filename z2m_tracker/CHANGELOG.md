@@ -4,6 +4,7 @@
 
 ### Fixed
 - The Matter map on **Network → Map** no longer stays empty with text that suggests waiting when every Thread device talks straight to its border router. Links to a border router aren't drawn, so it now says so and points to the Thread tab, which shows those networks.
+- A Bluetooth proxy that reports a new address after an update no longer shows up twice under **Network → Bluetooth**, with its old address raising a false **Bluetooth receiver offline** alert for two weeks. Shepherd now knows both addresses belong to the same proxy and drops the old one.
 
 ## 3.2.0
 
