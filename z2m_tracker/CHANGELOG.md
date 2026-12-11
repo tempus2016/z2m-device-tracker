@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Fixed
-- The Matter map on **Network → Map** no longer stays empty with text that suggests waiting when every Thread device talks straight to its border router. Links to a border router aren't drawn, so it now says so and points to the Thread tab, which shows those networks.
+- The Matter map on **Network → Map** no longer stays empty when every Thread device talks straight to its border router. It now draws each border router with a line to every device that talks to it, coloured by link quality. Click a border router for its model, Thread network and how many devices use it. Border routers show on the live map only, not in older scans, comparisons or the floor plan. A Matter map with no Thread links at all now says why instead of suggesting a routing scan.
 - A Bluetooth proxy that reports a new address after an update no longer shows up twice under **Network → Bluetooth**, with its old address raising a false **Bluetooth receiver offline** alert for two weeks. Shepherd now knows both addresses belong to the same proxy and drops the old one.
 - Repairs, join and leave alerts and the summaries no longer say Zigbee for Wi-Fi, Bluetooth, Matter and Z-Wave devices. A Repairs entry now names the device's radio ("Bluetooth: Shed proxy - Bluetooth receiver offline"), an offline network is titled **Network offline: Wi-Fi network** instead of "Zigbee2MQTT offline", and a Z-Wave or Matter device that joins sends **Z-Wave device joined** or **Matter device joined**. Zigbee2MQTT and ZHA wording is unchanged. The daily, weekly and overnight summaries now start with "Shepherd" instead of "Zigbee" (for example **Shepherd daily summary: all clear**), so an automation that matched the old summary title needs updating.
 

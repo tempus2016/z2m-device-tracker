@@ -17,6 +17,6 @@ Two checks use this, both one per Matter network:
 
 The networks come from the Matter server's topology, so they need the same recent Matter server as the map. The border router list and the channels come from Home Assistant's Thread integration, asked every 5 minutes. Without that integration the Thread view says so in one line, the networks still show, and the One border router check stays quiet. A border router that stops answering can take a while, up to an hour or so, to show as **Not seen**: Home Assistant remembers what it found on the network for some time.
 
-The Thread links between devices also draw the Matter [network map](Network-Map.md), with a recent Matter server. Only links between two Matter devices are drawn, not links to a border router, so a network where every device connects straight to its border router has an empty map; the Thread tab shows those networks.
+The Thread links also draw the Matter [network map](Network-Map.md), with a recent Matter server: the links between two Matter devices, and each border router with a line to every device that talks to it. Click a border router on the map for its model, Thread network and how many devices use it.
 
 Both checks can be set to **Off**, **Show in Health** or **Show and notify** on **Settings → Checks**, like any other. See [Thread network split](Health-Checks.md#thread-network-split) and [One border router](Health-Checks.md#one-border-router).

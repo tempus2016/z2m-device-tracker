@@ -141,6 +141,42 @@ def border_routers(topology: Any, routers: dict[str, dict] | None, keys: dict[in
     return sorted(rows.values(), key=lambda r: (r["network_name"] or "", r["name"] or "", r["id"]))
 
 
+def router_links(topology: Any, keys: dict[int, str], brs: list[dict]) -> list[dict]:
+    """The Thread links between a tracked Matter device and a border router, for the Matter map.
+
+    The network map from matter.py only keeps links between two tracked devices, so a Thread
+    device that talks straight to its border router has no line there. "router" is the id of the
+    border router's row in `brs`; "lqi" is the better of the two directions, None when neither."""
+    device_of: dict[str, str] = {}
+    router_of: dict[str, str] = {}
+    row_ids = {r["id"] for r in brs}
+    for node in _nodes(topology):
+        nid = str(node.get("id"))
+        if node.get("kind") == "matter" and node.get("node_id") in keys:
+            device_of[nid] = keys[node["node_id"]]
+        elif node.get("kind") == "border_router":
+            key = norm_hex(node.get("ext_address")) or f"node:{node.get('id')}"
+            if key in row_ids:
+                router_of[nid] = key
+    best: dict[tuple[str, str], int | None] = {}
+    connections = topology.get("connections") if isinstance(topology, dict) else None
+    for c in connections if isinstance(connections, list) else []:
+        if not isinstance(c, dict) or c.get("network") != "thread":
+            continue
+        a, b = str(c.get("source")), str(c.get("target"))
+        if a in router_of:
+            a, b = b, a
+        if a not in device_of or b not in router_of:
+            continue
+        q = [x.get("lqi") for x in (c.get("source_to_target"), c.get("target_to_source")) if isinstance(x, dict)]
+        q = [x for x in q if isinstance(x, int) and not isinstance(x, bool)]
+        pair = (device_of[a], router_of[b])
+        lqi = max(q) if q else None
+        if pair not in best or (lqi is not None and (best[pair] is None or lqi > best[pair])):
+            best[pair] = lqi
+    return [{"ieee": ieee, "router": router, "lqi": lqi} for (ieee, router), lqi in sorted(best.items())]
+
+
 def build_view(
     topology: Any,
     keys: dict[int, str],
@@ -198,6 +234,7 @@ def build_view(
         "networks": networks,
         "border_routers": brs,
         "no_link_data": sorted(no_link, key=lambda r: r["ieee"]),
+        "links": router_links(topology, keys, brs),
     }
 
 

@@ -409,3 +409,58 @@ def test_checks_are_listed_for_matter_only_and_do_not_notify():
     listed = lambda enabled: {c[0] for c in sources.usable_checks(health.CHECKS, enabled)}  # noqa: E731
     assert "thread_split" in listed({"z2m", "matter"})
     assert "thread_split" not in listed({"z2m", "zha", "wifi"})
+
+
+# ------------------------------------------------------------ links to a border router (the Matter map's hubs)
+def thread_link(a: str, b: str, ab: int | None = None, ba: int | None = None, network: str = "thread") -> dict:
+    return {
+        "source": a,
+        "target": b,
+        "network": network,
+        "source_to_target": {"lqi": ab} if ab is not None else None,
+        "target_to_source": {"lqi": ba} if ba is not None else None,
+    }
+
+
+def test_links_from_devices_to_their_border_router():
+    # Every device talks straight to the border router: the network map has no links, these do.
+    topo = topology(node(1), node(2), node(3), border_node(HUB), WIFI_NODE)
+    topo["connections"] = [
+        thread_link("matter_1", f"br_{HUB}", 120, 200),
+        thread_link(f"br_{HUB}", "matter_2", 90),
+        thread_link("matter_3", f"br_{HUB}"),
+        thread_link("matter_1", "matter_2", 150),  # device to device: the network map's job
+        thread_link("matter_5", f"br_{HUB}", 80, network="wifi"),
+        thread_link("matter_9", f"br_{HUB}", 80),  # not a tracked device
+    ]
+    view = thread.build_view(topo, KEYS, None, routers(discovered(HUB)), thread.OK)
+    assert view["links"] == sorted(
+        [
+            {"ieee": KEYS[1], "router": HUB, "lqi": 200},
+            {"ieee": KEYS[2], "router": HUB, "lqi": 90},
+            {"ieee": KEYS[3], "router": HUB, "lqi": None},
+        ],
+        key=lambda x: x["ieee"],
+    )
+    assert {r["id"] for r in view["border_routers"]} >= {x["router"] for x in view["links"]}
+
+
+def test_a_link_reported_twice_keeps_the_better_lqi():
+    topo = topology(node(1), border_node(HUB))
+    topo["connections"] = [thread_link("matter_1", f"br_{HUB}", 60), thread_link(f"br_{HUB}", "matter_1", 140)]
+    assert thread.build_view(topo, KEYS)["links"] == [{"ieee": KEYS[1], "router": HUB, "lqi": 140}]
+
+
+def test_a_border_router_without_extended_address_still_links():
+    hub = {**border_node(HUB), "ext_address": None, "id": "br_x"}
+    topo = topology(node(1), hub)
+    topo["connections"] = [thread_link("matter_1", "br_x", 100)]
+    view = thread.build_view(topo, KEYS)
+    assert view["links"] == [{"ieee": KEYS[1], "router": "node:br_x", "lqi": 100}]
+    assert [r["id"] for r in view["border_routers"]] == ["node:br_x"]
+
+
+def test_no_topology_or_no_connections_gives_no_links():
+    assert thread.build_view(None, KEYS)["links"] == []
+    assert thread.build_view(ONE_NET, KEYS)["links"] == []
+    assert thread.build_view({"nodes": [], "connections": "bad"}, KEYS)["links"] == []
