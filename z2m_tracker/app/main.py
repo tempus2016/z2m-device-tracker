@@ -1315,6 +1315,34 @@ def free_entity_id(entity_id: str) -> None:
     raise RuntimeError(f"No free ID to move the old entity to: {error}")
 
 
+def replace_check(old_ieee: str, new_ieee: str) -> dict:
+    """tracker.replace_check, plus for each key the new device doesn't send: the automations and
+    scripts that use the old device's entity for it (asked from Home Assistant, when it answers)."""
+    result = tracker.replace_check(old_ieee, new_ieee)
+    if not result["missing"] or not home_assistant.available:
+        return result
+    with tracker.lock:
+        instance = (tracker.data["devices"].get(old_ieee) or {}).get("instance")
+    try:
+        entities = home_assistant.device_entity_ids(old_ieee, instance) if instance else {}
+        wanted = {item["key"]: entities[item["key"]] for item in result["missing"] if item["key"] in entities}
+        usage = home_assistant.entity_usage(list(wanted.values())) if wanted else {}
+    except Exception as err:  # noqa: BLE001 - the check still shows the keys without their use
+        _LOGGER.warning("Looking up what uses the old device's entities failed: %s", err)
+        return result
+    for item in result["missing"]:
+        entity_id = wanted.get(item["key"])
+        if entity_id:
+            found = usage.get(entity_id) or {}
+            item["entity_id"] = entity_id
+            item["used_by"] = [
+                {"kind": kind[:-1], "name": x["name"], "id": x.get("id")}
+                for kind in ("automations", "scripts")
+                for x in found.get(kind) or []
+            ][:10]
+    return result
+
+
 def replace_device(old_ieee: str, new_ieee: str, carry: dict) -> dict:
     """Swap a device (dead, or working and swapped on purpose) for a new one: carry over what was chosen, then link both histories.
 
@@ -3061,6 +3089,13 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(404, {"error": "Not a router in the last routing scan"})
                 else:
                     self._json(200, result)
+        elif path == "/api/replace/check":
+            query = self._query()
+            old_ieee, new_ieee = (unquote(query.get(k, "")).lower() for k in ("old", "new"))
+            if not (IEEE_RE.match(old_ieee) and IEEE_RE.match(new_ieee)):
+                self._json(400, {"error": "Not a device address"})
+            else:
+                self._json(200, replace_check(old_ieee, new_ieee))
         elif path == "/api/parents":
             query = self._query()
             result = tracker.parent_history(unquote(query.get("ieee", "")))
