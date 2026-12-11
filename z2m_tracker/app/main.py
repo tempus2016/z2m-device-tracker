@@ -1316,10 +1316,19 @@ def free_entity_id(entity_id: str) -> None:
 
 
 def replace_check(old_ieee: str, new_ieee: str) -> dict:
-    """tracker.replace_check, plus for each key the new device doesn't send: the automations and
-    scripts that use the old device's entity for it (asked from Home Assistant, when it answers)."""
+    """tracker.replace_check, plus from Home Assistant (when it answers): for each key the new device
+    doesn't send, the automations and scripts that use the old device's entity for it; and in
+    device_refs, the automations and scripts that name the old device itself by its device id."""
     result = tracker.replace_check(old_ieee, new_ieee)
-    if not result["missing"] or not home_assistant.available:
+    if not home_assistant.available:
+        return result
+    device_id = tracker.ha_device_ids.get(old_ieee)
+    if device_id:
+        try:
+            result["device_refs"] = home_assistant.device_references(device_id)
+        except Exception as err:  # noqa: BLE001 - the check still shows the rest
+            _LOGGER.warning("Looking up automations that use the old device failed: %s", err)
+    if not result["missing"]:
         return result
     with tracker.lock:
         instance = (tracker.data["devices"].get(old_ieee) or {}).get("instance")
