@@ -36,14 +36,14 @@ def test_nothing_to_say_sends_nothing():
 
 def test_first_summary_has_no_new_or_cleared_lines():
     title, message = daily_summary.build(daily_summary.snapshot([OFFLINE]), None)
-    assert title == "Zigbee daily summary: 1 need attention"
+    assert title == "Shepherd daily summary: 1 need attention"
     assert message == "Needs attention (1): Hall plug (offline)"
 
 
 def test_new_and_cleared_since_yesterday():
     before = daily_summary.snapshot([OFFLINE])
     title, message = daily_summary.build(daily_summary.snapshot([BATTERY]), before, batteries="Batteries: 1 × CR2032.")
-    assert title == "Zigbee daily summary: 1 need attention"
+    assert title == "Shepherd daily summary: 1 need attention"
     assert message.splitlines() == [
         "Needs attention (1): Kitchen button (battery low)",
         "New since yesterday (1): Kitchen button (battery low)",
@@ -54,7 +54,7 @@ def test_new_and_cleared_since_yesterday():
 
 def test_everything_cleared_is_worth_one_message():
     title, message = daily_summary.build({}, daily_summary.snapshot([OFFLINE]))
-    assert title == "Zigbee daily summary: all clear"
+    assert title == "Shepherd daily summary: all clear"
     assert message.splitlines() == ["Nothing needs attention.", "Cleared since yesterday (1): Hall plug (offline)"]
 
 

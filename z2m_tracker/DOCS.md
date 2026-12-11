@@ -480,7 +480,7 @@ The integration can mirror warnings and notify-enabled checks into **Settings â†
 | Problem | Repairs title | Severity |
 |---|---|---|
 | A device marked **Critical device** is offline | "Back door is offline (critical device)", with buttons to mute the check | Error |
-| A Zigbee2MQTT network is offline | "Zigbee2MQTT offline: Main network" | Error |
+| A network is offline | "Network offline: Main network" | Error |
 | A coordinator backup is missing, old, unreadable or doesn't match the network | "Coordinator backup problem: Main network" | Warning |
 
 Turn Repairs off with **Show problems in HA Repairs** in the app's **Settings â†’ Notifications** (`ha_repairs`), or in the integration's options; either one off keeps Repairs empty. Repairs also stay empty while `alerts_enabled` is off.
@@ -588,7 +588,7 @@ If your notify service isn't the Companion app and rejects the extra data, turn 
 
 With `quiet_hours` on, new issue alerts and Device joined, Device left and Interview failed alerts are held between `quiet_start` and `quiet_end` instead of being sent. Alerts for critical devices still go out straight away.
 
-When quiet hours end, one notification sums up the night, titled "Zigbee overnight: N issues, M resolved". It lists the issues that are still open, the ones that appeared and cleared during the night (with their times), and the held join, leave and interview alerts. Issues listed as still open count as alerted, so they aren't sent again one by one. If nothing happened, no summary is sent. Held alerts are kept in the app's data, so they survive a restart.
+When quiet hours end, one notification sums up the night, titled "Shepherd overnight: N issues, M resolved". It lists the issues that are still open, the ones that appeared and cleared during the night (with their times), and the held join, leave and interview alerts. Issues listed as still open count as alerted, so they aren't sent again one by one. If nothing happened, no summary is sent. Held alerts are kept in the app's data, so they survive a restart.
 
 ## Daily summary
 

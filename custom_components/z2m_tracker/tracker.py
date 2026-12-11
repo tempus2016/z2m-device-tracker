@@ -26,6 +26,7 @@ from .const import (
     STATUS_REMOVED,
     VERSION,
     VERSION_ISSUE,
+    radio_name,
     repairs_on,
     repairs_wanted,
     serious_repair,
@@ -428,6 +429,7 @@ class Z2MTracker:
                     "title": markdown_safe(issue.get("label") or issue.get("title") or ""),
                     "detail": markdown_safe(issue.get("detail") or ""),
                     "panel": self.panel,
+                    "radio": radio_name(issue.get("instance")),
                 },
             )
 

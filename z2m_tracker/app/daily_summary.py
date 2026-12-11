@@ -74,7 +74,9 @@ def build(now_open: dict[str, str], before: dict[str, str] | None, batteries: st
         lines.append(f"Cleared since yesterday ({len(cleared)}): {_listed(cleared)}")
     if batteries:
         lines.append(batteries)
-    title = f"Zigbee daily summary: {len(now_open)} need attention" if now_open else "Zigbee daily summary: all clear"
+    title = (
+        f"Shepherd daily summary: {len(now_open)} need attention" if now_open else "Shepherd daily summary: all clear"
+    )
     return title, "\n".join(lines)
 
 

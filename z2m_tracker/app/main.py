@@ -50,7 +50,7 @@ from discovery import AVAILABILITY, Discovery
 from discovery import BASE as DISCOVERY_BASE
 from discovery import PREFIX as DISCOVERY_PREFIX
 from ha import HomeAssistant, plan_entity_ids
-from health import CHECKS, DEFAULT_NOTIFY, alert_title, mutes_of, nested, notify_kinds, offer_new_kinds
+from health import CHECKS, DEFAULT_NOTIFY, alert_title, event_title, mutes_of, nested, notify_kinds, offer_new_kinds
 from matter import MATTER_INSTANCE, MatterSource
 from metrics import Metrics
 from mqtt_status import NOTIFICATION_ID, NOTIFICATION_TITLE, MqttStatus, explain_error, explain_refusal, probe
@@ -654,11 +654,7 @@ class Alerts:
             "left": f"{name} left the {network} network.",
             "interview failed": f"{name} joined but its interview failed, so Zigbee2MQTT can't identify it.",
         }
-        title = {
-            "joined": "Zigbee device joined",
-            "left": "Zigbee device left",
-            "interview failed": "Zigbee interview failed",
-        }.get(kind, f"Zigbee: {kind}")
+        title = event_title(kind, event.get("instance"))
         if tracker.alerts_paused():
             # Events happen once, so there is nothing to send when the pause ends: drop it.
             _LOGGER.info("Alerts paused, not sent: %s - %s", title, messages.get(kind, ""))
@@ -1913,7 +1909,7 @@ def weekly_summary_text() -> tuple[str, str]:
                 lines.append(
                     f"{net} network went offline {len(outages)} time{'s' if len(outages) != 1 else ''} this week."
                 )
-    title = f"Zigbee weekly summary: {len(issues)} need attention" if issues else "Zigbee weekly summary: all good"
+    title = f"Shepherd weekly summary: {len(issues)} need attention" if issues else "Shepherd weekly summary: all good"
     return title, "\n".join(lines)
 
 

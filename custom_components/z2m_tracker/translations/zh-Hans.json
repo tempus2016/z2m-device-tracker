@@ -135,7 +135,7 @@
   },
   "issues": {
     "device_issue": {
-      "title": "Zigbee：{name} - {title}",
+      "title": "{radio}：{name} - {title}",
       "fix_flow": {
         "step": {
           "init": {
@@ -163,7 +163,7 @@
       }
     },
     "network_issue": {
-      "title": "Zigbee：{name} - {title}",
+      "title": "{radio}：{name} - {title}",
       "description": "{detail}\n\n[打开 Zigbee 追踪器]({panel})"
     }
   },

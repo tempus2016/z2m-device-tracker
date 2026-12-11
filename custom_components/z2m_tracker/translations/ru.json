@@ -183,7 +183,7 @@
   },
   "issues": {
     "device_issue": {
-      "title": "Zigbee: {name} — {title}",
+      "title": "{radio}: {name} — {title}",
       "fix_flow": {
         "step": {
           "init": {
@@ -211,7 +211,7 @@
       }
     },
     "network_issue": {
-      "title": "Zigbee: {name} — {title}",
+      "title": "{radio}: {name} — {title}",
       "description": "{detail}\n\n[Открыть Shepherd]({panel})"
     },
     "critical_offline": {
@@ -232,10 +232,6 @@
           "app_error": "Не удалось применить исправление: {error}"
         }
       }
-    },
-    "network_offline": {
-      "title": "Zigbee2MQTT не в сети: {name}",
-      "description": "{detail}\n\nЭто исправление закрывается автоматически, когда Zigbee2MQTT снова становится доступен.\n\n[Открыть Shepherd]({panel})"
     },
     "coordinator_backup": {
       "title": "Проблема с резервной копией координатора: {name}",

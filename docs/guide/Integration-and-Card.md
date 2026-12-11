@@ -290,7 +290,7 @@ Signal and last seen refresh once a minute; everything else on the card follows 
 
 ## Repairs
 
-The integration copies the app's warnings, and every check you've set to **Show and notify**, into **Settings → Repairs**, next to the rest of your system's issues. Each one is titled `Zigbee: <device> - <problem>` and links to Shepherd. It clears itself when the problem is fixed.
+The integration copies the app's warnings, and every check you've set to **Show and notify**, into **Settings → Repairs**, next to the rest of your system's issues. Each one is titled `<radio>: <device> - <problem>`, for example `Zigbee: Back door - Offline` or `Wi-Fi: Hall plug - Weak signal`, and links to Shepherd. It clears itself when the problem is fixed.
 
 Repairs stays empty while **Send alerts** or **Show problems in HA Repairs** is off in the app's settings. When a router goes offline, the devices behind it are grouped under the router's issue, the same as in the app. See [Alerts and notifications](Alerts-and-Notifications.md).
 
@@ -314,7 +314,7 @@ After a battery change or a binding restore, the problem stays out of Repairs fo
 
 A critical device's offline issue offers only the two mute fixes.
 
-Network-wide problems, such as **Zigbee2MQTT offline** or **Coordinator backup problem**, have no Fix button. They close themselves when the problem is fixed.
+Network-wide problems, such as **Network offline** or **Coordinator backup problem**, have no Fix button. They close themselves when the problem is fixed.
 
 ### When the app and the integration are on different versions
 
