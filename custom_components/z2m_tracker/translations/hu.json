@@ -167,7 +167,7 @@
   },
   "issues": {
     "device_issue": {
-      "title": "Zigbee: {name} - {title}",
+      "title": "{radio}: {name} - {title}",
       "fix_flow": {
         "step": {
           "init": {
@@ -195,7 +195,7 @@
       }
     },
     "network_issue": {
-      "title": "Zigbee: {name} - {title}",
+      "title": "{radio}: {name} - {title}",
       "description": "{detail}\n\n[A Shepherd megnyitása]({panel})"
     },
     "critical_offline": {
@@ -216,10 +216,6 @@
           "app_error": "A javítás nem sikerült: {error}"
         }
       }
-    },
-    "network_offline": {
-      "title": "Zigbee2MQTT offline: {name}",
-      "description": "{detail}\n\nEz a javítás magától lezárul, amikor a Zigbee2MQTT visszatér.\n\n[A Shepherd megnyitása]({panel})"
     },
     "coordinator_backup": {
       "title": "Koordinátor-mentési probléma: {name}",

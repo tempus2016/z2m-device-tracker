@@ -336,3 +336,14 @@ def test_alert_title_names_the_radio():
     assert health.alert_title({**issue, "instance": "wifi"}).startswith("Wi-Fi: ")
     assert health.alert_title({**issue, "instance": "zigbee2mqtt"}).startswith("Zigbee: ")
     assert health.alert_title({**issue, "instance": None}).startswith("Zigbee: ")
+
+
+def test_event_title_names_the_radio():
+    import health
+
+    assert health.event_title("joined", "zwave") == "Z-Wave device joined"
+    assert health.event_title("joined", "matter") == "Matter device joined"
+    assert health.event_title("joined", "zigbee2mqtt") == "Zigbee device joined"
+    assert health.event_title("left", "zha") == "Zigbee device left"
+    assert health.event_title("interview failed", "zigbee2mqtt") == "Zigbee interview failed"
+    assert health.event_title("other", "wifi") == "Wi-Fi: other"

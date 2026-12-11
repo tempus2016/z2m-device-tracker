@@ -298,7 +298,7 @@ class AlertsMixin:
         ]
         event_lines = [f"{clock(e.get('time'))} {e.get('title')}: {_first_sentence(e.get('message'))}" for e in events]
         n, m = len(still_open), len(resolved)
-        title = f"Zigbee overnight: {n} issue{'s' if n != 1 else ''}, {m} resolved"
+        title = f"Shepherd overnight: {n} issue{'s' if n != 1 else ''}, {m} resolved"
         body = [
             *section("Still open:", open_lines),
             *section("Resolved:", resolved_lines),

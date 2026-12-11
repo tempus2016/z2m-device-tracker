@@ -325,7 +325,7 @@
   },
   "issues": {
     "device_issue": {
-      "title": "Zigbee: {name} - {title}",
+      "title": "{radio}: {name} - {title}",
       "fix_flow": {
         "step": {
           "init": {
@@ -353,7 +353,7 @@
       }
     },
     "network_issue": {
-      "title": "Zigbee: {name} - {title}",
+      "title": "{radio}: {name} - {title}",
       "description": "{detail}\n\n[Open Shepherd]({panel})"
     },
     "critical_offline": {
@@ -376,8 +376,8 @@
       }
     },
     "network_offline": {
-      "title": "Zigbee2MQTT offline: {name}",
-      "description": "{detail}\n\nThis repair closes itself when Zigbee2MQTT is back.\n\n[Open Shepherd]({panel})"
+      "title": "Network offline: {name}",
+      "description": "{detail}\n\nThis repair closes itself when the network is back.\n\n[Open Shepherd]({panel})"
     },
     "coordinator_backup": {
       "title": "Coordinator backup problem: {name}",

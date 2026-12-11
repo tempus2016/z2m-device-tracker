@@ -132,7 +132,7 @@ The buttons are on by default. If your notify action isn't the Companion app and
 
 Turn on **Quiet hours** in **Settings → Notifications** and set **From** and **to**. Between those times, new problem alerts and Device joined, Device left and Interview failed alerts are held instead of being sent. The times are in the app's time zone and can cross midnight. Alerts for [critical devices](#critical-devices) still go out straight away.
 
-When quiet hours end, one notification sums up the night, titled "Zigbee overnight: N issues, M resolved". It lists:
+When quiet hours end, one notification sums up the night, titled "Shepherd overnight: N issues, M resolved". It lists:
 
 - the problems that are still open;
 - the ones that appeared and cleared during the night, with their times;

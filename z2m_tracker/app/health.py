@@ -1630,9 +1630,24 @@ def nested(issue: dict, keys: set[str]) -> bool:
 _RADIO_NAMES = {"zigbee": "Zigbee", "matter": "Matter", "wifi": "Wi-Fi", "zwave": "Z-Wave", "bluetooth": "Bluetooth"}
 
 
+def radio_name(instance: Any) -> str:
+    """The radio a network uses, for people: Zigbee for Zigbee2MQTT and ZHA."""
+    return _RADIO_NAMES.get(sources.protocol_of(instance), "Zigbee")
+
+
+def event_title(kind: str, instance: Any) -> str:
+    """The alert title for a joined/left/interview event, naming the event's radio."""
+    radio = radio_name(instance)
+    return {
+        "joined": f"{radio} device joined",
+        "left": f"{radio} device left",
+        "interview failed": f"{radio} interview failed",
+    }.get(kind, f"{radio}: {kind}")
+
+
 def alert_title(issue: dict) -> str:
     # The radio leads the title ("Bluetooth: Shed temp - Weak signal"); Zigbee for Zigbee2MQTT and ZHA.
-    radio = _RADIO_NAMES.get(sources.protocol_of(issue.get("instance")), "Zigbee")
+    radio = radio_name(issue.get("instance"))
     prefix = "Critical" if issue.get("critical") else radio
     if issue.get("power_area"):
         return f"{'Critical: ' if issue.get('critical') else ''}Power loss in {issue['power_area']}?"

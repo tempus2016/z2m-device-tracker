@@ -52,6 +52,15 @@ STATUS_ACTIVE = "active"
 STATUS_REMOVED = "removed"
 
 
+_RADIO_NAMES = {"bluetooth": "Bluetooth", "wifi": "Wi-Fi", "matter": "Matter", "zwave": "Z-Wave"}
+
+
+def radio_name(instance: object) -> str:
+    """The radio a Repairs title names for an issue's network: Zigbee for Zigbee2MQTT base topics and ZHA.
+    Mirrors the app's alert titles (health.py); the integration can't import the app."""
+    return _RADIO_NAMES.get(str(instance or ""), "Zigbee")
+
+
 def serious_repair(issue: dict) -> str | None:
     """The Repairs translation key for a serious problem (a critical device offline, a Zigbee2MQTT
     network offline, a coordinator backup problem), or None for any other issue."""

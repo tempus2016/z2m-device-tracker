@@ -80,7 +80,7 @@ def test_night_is_held_then_one_digest(night, clock):
     plan = check(night)
     assert plan["send"] == []
     title, body = plan["digest"]
-    assert title == "Zigbee overnight: 1 issue, 1 resolved"
+    assert title == "Shepherd overnight: 1 issue, 1 resolved"
     assert "Still open:\n- Kitchen button - Low battery (since 23:30): Battery at 9%." in body
     assert "Resolved:\n- Hall plug - Offline (00:10-00:31)" in body
     assert "Held alerts" not in body
@@ -103,7 +103,7 @@ def test_issue_that_clears_and_returns_is_open(night, clock):
     check(night)
     at(clock, "07:05", day=2)
     title, body = check(night)["digest"]
-    assert title == "Zigbee overnight: 1 issue, 0 resolved"
+    assert title == "Shepherd overnight: 1 issue, 0 resolved"
     assert "Hall plug - Offline (since 23:10)" in body
 
 
@@ -123,7 +123,7 @@ def test_critical_device_alerts_straight_away(night, clock):
     assert check(night)["send"] == []
     at(clock, "07:00", day=2)
     title, body = check(night)["digest"]
-    assert title == "Zigbee overnight: 1 issue, 0 resolved"
+    assert title == "Shepherd overnight: 1 issue, 0 resolved"
     assert "Hall plug" not in body
 
 
@@ -134,7 +134,7 @@ def test_held_events_are_in_the_digest(night, clock):
     assert night.hold_event("Zigbee device left", "Back door left the Main network.")
     at(clock, "07:00", day=2)
     title, body = check(night)["digest"]
-    assert title == "Zigbee overnight: 0 issues, 0 resolved"
+    assert title == "Shepherd overnight: 0 issues, 0 resolved"
     assert body == "Held alerts:\n- 03:12 Zigbee device left: Back door left the Main network."
 
 
@@ -158,7 +158,7 @@ def test_held_alerts_survive_a_restart(night, make_tracker, clock):
     restarted.load()
     at(clock, "07:02", day=2)
     title, body = check(restarted)["digest"]
-    assert title == "Zigbee overnight: 1 issue, 0 resolved"
+    assert title == "Shepherd overnight: 1 issue, 0 resolved"
     assert "Kitchen button - Low battery (since 23:30)" in body
     assert "Zigbee device joined" in body
 

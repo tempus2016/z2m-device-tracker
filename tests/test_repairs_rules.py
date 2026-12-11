@@ -76,3 +76,30 @@ def test_app_option_is_declared():
     config = yaml.safe_load((Path(__file__).parent.parent / "z2m_tracker" / "config.yaml").read_text())
     assert config["options"]["ha_repairs"] is True
     assert config["schema"]["ha_repairs"] == "bool?"
+
+
+def test_radio_name(rules):
+    assert rules.radio_name("bluetooth") == "Bluetooth"
+    assert rules.radio_name("wifi") == "Wi-Fi"
+    assert rules.radio_name("matter") == "Matter"
+    assert rules.radio_name("zwave") == "Z-Wave"
+    assert rules.radio_name("zha") == "Zigbee"
+    assert rules.radio_name("zigbee2mqtt") == "Zigbee"
+    assert rules.radio_name(None) == "Zigbee"
+    assert rules.radio_name("") == "Zigbee"
+
+
+def test_repair_titles_name_the_radio():
+    import json
+
+    root = Path(__file__).parent.parent / "custom_components" / "z2m_tracker" / "translations"
+    issues = json.loads((root / "en.json").read_text(encoding="utf-8"))["issues"]
+    for key in ("device_issue", "network_issue"):
+        title = issues[key]["title"]
+        assert "Zigbee" not in title
+        assert title.format(radio="Bluetooth", name="Sim Shed", title="Bluetooth receiver offline") == (
+            "Bluetooth: Sim Shed - Bluetooth receiver offline"
+        )
+    offline = issues["network_offline"]
+    assert offline["title"].format(name="Wi-Fi network") == "Network offline: Wi-Fi network"
+    assert "Zigbee2MQTT" not in offline["title"] + offline["description"]
