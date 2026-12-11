@@ -15,7 +15,7 @@
   const mapLegend = (bt, devs) => {
     const n = {}; devs.forEach((d) => { const g = mapGroup(d); n[g] = (n[g] || 0) + 1; });
     const on = MAP.filter.size > 0;
-    return `<div class="map-legend" role="group" aria-label="${esc(t("map.filter_aria"))}">${MAP_GROUPS.map(([k, label, col]) => `<button class="lg" data-mapfilter="${k}" aria-pressed="${MAP.filter.has(k)}" title="${esc(t(MAP.filter.has(k) ? "map.filter_stop" : on ? "map.filter_also" : "map.filter_only"))}"><i style="background:${col}"></i>${th(label)}<span class="n">${n[k] || 0}</span></button>`).join("")}${on ? `<button class="btn" data-mapfilter="">${ic("close", "s18")}${th("map.show_all")}</button>` : ""}</div>`;
+    return `<div class="map-legend" role="group" aria-label="${esc(t("map.filter_aria"))}">${MAP_GROUPS.map(([k, label, col]) => `<button class="lg" data-mapfilter="${k}" aria-pressed="${MAP.filter.has(k)}" title="${esc(t(MAP.filter.has(k) ? "map.filter_stop" : on ? "map.filter_also" : "map.filter_only"))}"><i style="background:${col}"></i>${th(k === "coord" && bt === "matter" ? "thread.border_router" : label)}<span class="n">${n[k] || 0}</span></button>`).join("")}${on ? `<button class="btn" data-mapfilter="">${ic("close", "s18")}${th("map.show_all")}</button>` : ""}</div>`;
   };
   const loadScanHistory = async (bt) => { if (MAP.hist[bt]) return; try { MAP.hist[bt] = (await api(`api/scans?net=${encodeURIComponent(bt)}`)).scans || []; } catch (e) { MAP.hist[bt] = []; } };
   const mapDiff = (bt) => {
@@ -39,10 +39,41 @@
     return { moved, better, worse, status, oldAt: old.at, nowAt: now.at };
   };
   const lqiCol = (q) => (q === null || q === undefined ? "var(--disabled)" : q >= 100 ? "var(--success)" : q >= 50 ? "var(--warning)" : "var(--error)");
-  const mapNodeCol = (d) => { if (d.type === "Coordinator") return "var(--text)"; const st = statusOf(d); return st !== "active" ? "var(--error)" : warnings(d).length ? "var(--warning)" : d.type === "Router" ? "var(--primary)" : "var(--state-icon)"; };
+  const mapNodeCol = (d) => { if (d.hub) return d.hub.online === false ? "var(--error)" : "var(--text)"; if (d.type === "Coordinator") return "var(--text)"; const st = statusOf(d); return st !== "active" ? "var(--error)" : warnings(d).length ? "var(--warning)" : d.type === "Router" ? "var(--primary)" : "var(--state-icon)"; };
 
   const scanRecord = (bt, at) => (MAP.hist[bt] || []).find((x) => x.at === at) || null;
-  const mapGraph = (bt) => {
+  // Matter: each border router as a hub, joined to the devices the Matter server says talk to it
+  // (state.data.thread.links, from thread.py). Only on the live map: a scan stores links between two
+  // tracked devices only, so older scans, comparisons, what-if and the floor plan never see a hub.
+  const BR_PREFIX = "br:";
+  const hubNode = (r) => ({ ieee: BR_PREFIX + r.id, type: "Coordinator", hub: r, friendly_name: r.name || t("thread.border_router"), status: "active", availability: r.online === false ? "offline" : "online" });
+  const hubFor = (bt, ieee) => {
+    if (bt !== "matter" || !ieee?.startsWith(BR_PREFIX)) return null;
+    const r = (state.data.thread?.border_routers || []).find((x) => BR_PREFIX + x.id === ieee);
+    return r ? hubNode(r) : null;
+  };
+  const nodeType = (d) => (d.hub ? t("thread.border_router") : typeLabel(d.type));
+  const matterHubs = (devs, ids, links) => {
+    const v = state.data.thread;
+    if (!v?.links?.length) return;
+    const rows = new Map((v.border_routers || []).map((r) => [r.id, r]));
+    const add = (d) => { if (!ids.has(d.ieee)) { ids.add(d.ieee); devs.push(d); } };
+    v.links.forEach((l) => {
+      const d = state.byIeee.get(l.ieee), r = rows.get(l.router);
+      if (!d || d.instance !== "matter" || d.status === "removed" || !r) return;
+      // A border router that is also a tracked Matter device is drawn as that device.
+      const own = r.ieee ? state.byIeee.get(r.ieee) : null;
+      const hub = own && own.status !== "removed" ? own : hubNode(r);
+      if (hub.ieee === d.ieee) return;
+      add(d);
+      add(hub);
+      const key = [d.ieee, hub.ieee].sort().join("|");
+      const prev = links.get(key);
+      if (!prev) links.set(key, { a: d.ieee, b: hub.ieee, lqi: l.lqi, parent: true });
+      else if ((l.lqi || 0) > (prev.lqi || 0)) prev.lqi = l.lqi;
+    });
+  };
+  const mapGraph = (bt, hubs = false) => {
     const rec = MAP.scanSel[bt] ? scanRecord(bt, MAP.scanSel[bt]) : null;
     if (rec) {
       const ids = new Set([...Object.keys(rec.parents), ...Object.values(rec.parents).map((p) => p[0]), ...rec.links.flatMap((l) => [l[0], l[1]])]);
@@ -70,6 +101,7 @@
         });
       }
     });
+    if (hubs && bt === "matter") matterHubs(devs, ids, links);
     return { devs, links: [...links.values()] };
   };
 
@@ -198,7 +230,7 @@
 
   const renderMap = (force = false) => {
     const nm = state.data.networkmap || {};
-    const sig = JSON.stringify(netsShown().map((bt) => [bt, nm[bt]?.scanned_at, nm[bt]?.running_since, MAP.scanSel[bt], MAP.cmpSel[bt], (MAP.hist[bt] || []).length, MAP.opts[bt]])) + MAP.allLinks + MAP.layout + !!FP.floors + PHONE();
+    const sig = JSON.stringify(netsShown().map((bt) => [bt, nm[bt]?.scanned_at, nm[bt]?.running_since, MAP.scanSel[bt], MAP.cmpSel[bt], (MAP.hist[bt] || []).length, MAP.opts[bt]])) + (state.data.thread?.links || []).map((l) => l.ieee + l.router).join() + MAP.allLinks + MAP.layout + !!FP.floors + PHONE();
     if (!force && MAP.rendered === sig && $("#view .map-card")) { refreshMapInfo(); return; }
     MAP.rendered = sig;
     // A what-if belongs to one scan; a newer scan makes it stale.
@@ -215,11 +247,11 @@
         <button class="btn ${running ? "busy" : ""}" data-act="scan" ${running ? "disabled" : ""}>${ic(running ? "refresh" : "sitemap", "s18")}${running ? th("common.scanning") : th("menu.run_scan")}</button></div>
       ${netsShown().map((bt) => {
         const info = nm[bt] || {};
-        const g = mapGraph(bt);
-        let head = `<div class="card-header">${ic("sitemap")}<div><h2 class="ch">${th("net.network", { name: esc(netLabel(bt)) })}</h2><small>${info.running_since ? th("map.scanning_now") : info.scanned_at ? th("map.scanned", { when: esc(relTime(info.scanned_at, true)), n: esc(info.nodes ?? g.devs.length), links: esc(info.links ?? "?") }) : th("map.not_scanned")}</small></div></div>`;
+        const g = mapGraph(bt, true);
+        let head = `<div class="card-header">${ic("sitemap")}<div><h2 class="ch">${th("net.network", { name: esc(netLabel(bt)) })}</h2><small>${info.running_since ? th("map.scanning_now") : info.scanned_at ? th("map.scanned", { when: esc(relTime(info.scanned_at, true)), n: esc(info.nodes ?? g.devs.length), links: esc(info.links ?? "?") }) : bt === "matter" && g.links.length ? th("map.matter_hubs_only") : th("map.not_scanned")}</small></div></div>`;
         // Matter: which Thread networks the devices on this map are on.
         if (bt === "matter") head += threadCaption();
-        if (g.devs.filter((d) => d.routing).length === 0) return `<div class="card map-card">${head}${emptyState("sitemap", th("map.no_data"), bt === "matter" ? matterMapEmptyText() : th(isZha() ? "map.no_data_text_zha" : "map.no_data_text"))}</div>`;
+        if (!g.devs.some((d) => d.routing) && !g.links.length) return `<div class="card map-card">${head}${emptyState("sitemap", th("map.no_data"), bt === "matter" ? matterMapEmptyText() : th(isZha() ? "map.no_data_text_zha" : "map.no_data_text"))}</div>`;
         const advice = mapAdvice(bt);
         const times = (state.data.scan_times?.[bt] || []).slice().reverse();
         const diff = mapDiff(bt);
@@ -254,7 +286,7 @@
           <div class="whatif" id="whatif-${esc(bt)}" aria-live="polite" ${MAP.whatif[bt] ? "" : "hidden"}>${whatifHtml(bt)}</div>
           ${diff ? `<div class="map-legend" style="padding:8px 16px 0"><span><b style="background:var(--info);height:4px"></b>${th("map.changed_router")}</span><span><b style="background:var(--success);height:4px"></b>${th("map.stronger")}</span><span><b style="background:var(--error);height:4px"></b>${th("map.weaker")}</span><span><b style="background:var(--disabled)"></b>${th("map.unchanged")}</span></div>` : ""}
           ${changes}
-          <div class="sub-h">${th("map.advice")}</div>
+          ${advice.length ? `<div class="sub-h">${th("map.advice")}</div>` : ""}
           <div class="advice">${advice.map((a) => `<div class="adv"><span class="state-ic" style="color:${a.sev >= 2 ? "var(--warning)" : a.sev === 1 ? "var(--info)" : "var(--success)"}">${ic(a.icon)}</span><div class="text">${a.text}</div>${a.action || ""}</div>`).join("")}</div>
           ${placementHtml(bt)}
         </div>`;
@@ -268,9 +300,17 @@
   const showMapInfo = (bt) => {
     const box = document.getElementById(`mapinfo-${bt}`);
     const ieee = MAP.sel[bt];
-    const d = ieee && state.byIeee.get(ieee);
+    const d = ieee && (state.byIeee.get(ieee) || hubFor(bt, ieee));
     if (!box) return;
     if (!d) { box.hidden = true; return; }
+    if (d.hub) {
+      const r = d.hub, n = (state.data.thread?.links || []).filter((l) => l.router === r.id).length;
+      box.hidden = false;
+      box.innerHTML = `<div class="mi-head"><span class="state-ic ${r.online === false ? "bad" : ""}">${ic("router-wireless")}</span><div class="text"><b>${esc(nameOf(d))}</b><small>${esc(t("thread.border_router"))}</small></div><button class="icon-btn" data-mapclose="${esc(bt)}" aria-label="${esc(t("common.close"))}">${ic("close", "s20")}</button></div>
+        ${kv([[th("map.hub_model"), [r.vendor, r.model].filter(Boolean).join(" ") || null], [th("map.hub_network"), r.network_name], [th("map.hub_devices"), n], [th("devices.col.status"), r.online === false ? STATUS.offline.label : null]])}
+        <div class="mi-note">${th("map.hub_note")}</div>`;
+      return;
+    }
     const r = d.routing || {};
     const parent = r.parent ? state.byIeee.get(r.parent.ieee) : null;
     const kids = state.data.devices.filter((x) => x.routing?.parent?.ieee === d.ieee).length;
@@ -282,7 +322,9 @@
   };
 
   const startSim = (bt, svg) => {
-    const { devs, links } = mapGraph(bt);
+    const { devs, links } = mapGraph(bt, true);
+    // Two or more Matter border routers: none is pinned to the middle, so they don't sit on top of each other.
+    const hubCount = devs.filter((d) => d.hub).length;
     const visibleLinks = MAP.allLinks ? links : links.filter((l) => l.parent || (l.lqi || 0) >= 0 && linksTop(l, links));
     function linksTop(l, all) {
       // keep each router's two strongest router links, so the default view stays readable
@@ -294,17 +336,17 @@
     const nodes = devs.map((d, i) => {
       const p = saved[d.ieee];
       const a = (i / devs.length) * Math.PI * 2;
-      const r0 = d.type === "Coordinator" ? 0 : d.type === "Router" ? 0.3 : 0.55;
-      return { id: d.ieee, d, x: p ? p.x : W / 2 + Math.cos(a) * r0 * W * 0.5 + (Math.random() - 0.5) * 20, y: p ? p.y : H / 2 + Math.sin(a) * r0 * H * 0.5 + (Math.random() - 0.5) * 20, vx: 0, vy: 0, fixed: d.type === "Coordinator" && !p, r: d.type === "Coordinator" ? 14 : d.type === "Router" ? 8 : 5.5 };
+      const r0 = d.hub && hubCount > 1 ? 0.15 : d.type === "Coordinator" ? 0 : d.type === "Router" ? 0.3 : 0.55;
+      return { id: d.ieee, d, x: p ? p.x : W / 2 + Math.cos(a) * r0 * W * 0.5 + (Math.random() - 0.5) * 20, y: p ? p.y : H / 2 + Math.sin(a) * r0 * H * 0.5 + (Math.random() - 0.5) * 20, vx: 0, vy: 0, fixed: d.type === "Coordinator" && !p && !(d.hub && hubCount > 1), r: d.hub ? 11 : d.type === "Coordinator" ? 14 : d.type === "Router" ? 8 : 5.5 };
     });
     const byId = new Map(nodes.map((n) => [n.id, n]));
-    if (!saved[devs.find((d) => d.type === "Coordinator")?.ieee]) { const c = nodes.find((n) => n.d.type === "Coordinator"); if (c) { c.x = W / 2; c.y = H / 2; } }
+    if (hubCount < 2 && !saved[devs.find((d) => d.type === "Coordinator")?.ieee]) { const c = nodes.find((n) => n.d.type === "Coordinator"); if (c) { c.x = W / 2; c.y = H / 2; } }
     const L = visibleLinks.map((l) => ({ ...l, s: byId.get(l.a), t: byId.get(l.b) })).filter((l) => l.s && l.t);
     const vp = svg.querySelector(".vp"), gl = svg.querySelector(".links"), gn = svg.querySelector(".nodes"), gw = svg.querySelector(".wil");
     const diff = mapDiff(bt);
     const diffCol = (l) => { const st = diff.status[[l.a, l.b].sort().join("|")]; return st === "moved" ? "var(--info)" : st === "better" ? "var(--success)" : st === "worse" ? "var(--error)" : "var(--disabled)"; };
     gl.innerHTML = L.map((l, i) => { const changed = diff && diff.status[[l.a, l.b].sort().join("|")]; return `<line data-i="${i}" stroke="${diff ? diffCol(l) : lqiCol(l.lqi)}" stroke-width="${changed ? 3 : l.parent ? 1.6 : 1.1}" ${l.parent ? "" : 'stroke-dasharray="5 4"'} opacity="${diff && !changed ? 0.35 : l.parent ? 0.85 : 0.6}"><title>LQI ${esc(l.lqi ?? "?")}</title></line>`; }).join("");
-    gn.innerHTML = nodes.map((n, i) => `<g class="mnode ${n.d.type === "Router" ? "rt" : ""}" data-n="${i}" tabindex="0" role="button" aria-label="${esc([...new Set([nameOf(n.d) || (n.d.type === "Coordinator" ? t("map.coordinator") : n.id), typeLabel(n.d.type), n.d.area].filter(Boolean))].join(", "))}"><rect class="hit" x="-28" y="-28" width="56" height="56"/><circle r="${n.r}" fill="${mapNodeCol(n.d)}" stroke="var(--card)" stroke-width="2"/>${n.d.type === "Coordinator" ? `<text class="c" text-anchor="middle" dy="4">C</text>` : `<text class="lbl" text-anchor="middle" dy="${-n.r - 5}">${esc((nameOf(n.d) || t("devices.unnamed")).slice(0, 28))}</text>`}<title>${esc(nameOf(n.d) || (n.d.type === "Coordinator" ? t("map.coordinator") : n.id))}${n.d.area ? " · " + esc(n.d.area) : ""}</title></g>`).join("");
+    gn.innerHTML = nodes.map((n, i) => `<g class="mnode ${n.d.type === "Router" || n.d.hub ? "rt" : ""}" data-n="${i}" tabindex="0" role="button" aria-label="${esc([...new Set([nameOf(n.d) || (n.d.type === "Coordinator" ? t("map.coordinator") : n.id), nodeType(n.d), n.d.area].filter(Boolean))].join(", "))}"><rect class="hit" x="-28" y="-28" width="56" height="56"/><circle r="${n.r}" fill="${mapNodeCol(n.d)}" stroke="var(--card)" stroke-width="2"/>${n.d.type === "Coordinator" && !n.d.hub ? `<text class="c" text-anchor="middle" dy="4">C</text>` : `<text class="lbl" text-anchor="middle" dy="${-n.r - 5}">${esc((nameOf(n.d) || t("devices.unnamed")).slice(0, 28))}</text>`}<title>${esc(nameOf(n.d) || (n.d.type === "Coordinator" ? t("map.coordinator") : n.id))}${n.d.area ? " · " + esc(n.d.area) : ""}</title></g>`).join("");
     const lineEls = [...gl.children], nodeEls = [...gn.children];
     const hadView = !!MAP.view?.[bt];
     let view = MAP.view?.[bt] || { k: 1, x: 0, y: 0 };

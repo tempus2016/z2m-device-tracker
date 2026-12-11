@@ -193,7 +193,7 @@
       if (!k) MAP.filter.clear(); else if (MAP.filter.has(k)) MAP.filter.delete(k); else MAP.filter.add(k);
       store.set("z2mt.mapFilter", [...MAP.filter].join(","));
       const card0 = mf.closest(".map-card");
-      document.querySelectorAll(".map-card[data-net]").forEach((card) => { const lg = card.querySelector(".map-legend[role=group]"); const bt = card.dataset.net; if (lg) lg.outerHTML = mapLegend(bt, mapGraph(bt).devs); });
+      document.querySelectorAll(".map-card[data-net]").forEach((card) => { const lg = card.querySelector(".map-legend[role=group]"); const bt = card.dataset.net; if (lg) lg.outerHTML = mapLegend(bt, mapGraph(bt, true).devs); });
       Object.values(MAP.sims).forEach((s) => s.filter?.());
       (card0?.querySelector(`[data-mapfilter="${k}"]`) || card0?.querySelector("[data-mapfilter]"))?.focus();
       return;
