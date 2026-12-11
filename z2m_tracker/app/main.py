@@ -2299,6 +2299,15 @@ def _post_forget(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if ok else 404, {"ok": ok}
 
 
+@post("/api/bluetooth/forget_receiver")
+def _post_bluetooth_forget_receiver(body: dict, ieee: str) -> tuple[int, dict]:
+    source = body.get("source")
+    if not isinstance(source, str) or not source.strip():
+        return 400, {"ok": False, "error": "source must be a non-empty string"}
+    ok = tracker.forget_bluetooth_receiver(source.strip())
+    return 200 if ok else 404, {"ok": ok, **({} if ok else {"error": "No offline receiver with that source"})}
+
+
 @post("/api/forget_removed")
 def _post_forget_removed(body: dict, ieee: str) -> tuple[int, dict]:
     ieees = body.get("ieees")

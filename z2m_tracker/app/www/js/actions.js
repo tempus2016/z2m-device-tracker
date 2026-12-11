@@ -219,6 +219,10 @@
       try { await api("api/retained/scan", {}); snack(t("ret.scan_started")); } catch (err) { snack(err.message, 5000); }
       setTimeout(load, 4000);
     },
+    async "bt-forget"(b) {
+      b.disabled = true;
+      try { await api("api/bluetooth/forget_receiver", { source: b.dataset.source }); load(); } catch (err) { b.disabled = false; snack(err.message, 5000); }
+    },
     async "retcmd-clear"(b) {
       const d = state.byIeee.get(b.dataset.ieee);
       const i = (d?.issues || []).find((x) => x.kind === "retained_command");

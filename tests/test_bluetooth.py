@@ -294,6 +294,69 @@ def test_real_outage_still_reported():
     assert sorted(i["key"] for i in issues) == [f"receiver_offline:{OLD_BT}", "receiver_offline:rx9"]
 
 
+def test_proxy_from_3_2_0_matched_by_wifi_key():
+    # A row stored by 3.2.0: wifi_key but no ha_device_id, and HA no longer lists its old address.
+    proxy = _proxy("dev1", WIFI, NEW_BT)
+    stored = {
+        OLD_BT: {
+            "name": "Kitchen proxy",
+            "type": "proxy",
+            "online": True,
+            "since": "x",
+            "wifi_key": bt.device_key("0xff57", proxy),
+        }
+    }
+    owners = bt.proxy_owners([proxy])
+    out = bt.update_receivers(stored, {NEW_BT: {"source": NEW_BT, "name": "esp"}}, {}, set(), owners, NOW)
+    assert list(out) == [NEW_BT]
+    assert [i for i in bt.receiver_issues(out, [], NOW + 3600, set()) if OLD_BT in i["key"]] == []
+
+
+def test_unlinked_new_address_keeps_old_until_forgotten(tracker):
+    # HA lists only the old address, so the new row gets no owner and nothing proves they are one proxy.
+    proxy = _proxy("dev1", WIFI, OLD_BT)
+    owners = bt.proxy_owners([proxy])
+    first = bt.update_receivers({}, {OLD_BT: {"source": OLD_BT}}, {}, set(), owners, NOW)
+    assert first[OLD_BT]["ha_device_id"] == "dev1" and first[OLD_BT]["wifi_key"]
+    out = bt.update_receivers(first, {NEW_BT: {"source": NEW_BT, "name": "esp"}}, {}, set(), owners, NOW + 60)
+    assert set(out) == {OLD_BT, NEW_BT}
+    assert out[OLD_BT]["online"] is False and "ha_device_id" not in out[NEW_BT]
+    later = NOW + 60 + bt.OFFLINE_AFTER
+    assert [i["key"] for i in bt.receiver_issues(out, [], later, set())] == [f"receiver_offline:{OLD_BT}"]
+    tracker.data["bt_receivers"] = out
+    before = tracker.revision
+    assert tracker.forget_bluetooth_receiver(OLD_BT) is True
+    assert tracker.revision > before
+    assert set(tracker.data["bt_receivers"]) == {NEW_BT}
+    assert bt.receiver_issues(tracker.data["bt_receivers"], [], later, set()) == []
+
+
+def test_forget_receiver_only_offline(tracker):
+    tracker.data["bt_receivers"] = {
+        "rx1": {"name": "Sim Hall Proxy", "type": "proxy", "online": True, "since": "x"},
+        "rx2": {"name": "Sim Shed Proxy", "type": "proxy", "online": None, "since": "x"},
+        "rx3": {"name": "Sim Loft Proxy", "type": "proxy", "online": False, "since": "x"},
+    }
+    snapshot = json.loads(json.dumps(tracker.data["bt_receivers"]))
+    for source in ("rx1", "rx2", "nope", "", None):
+        assert tracker.forget_bluetooth_receiver(source) is False
+    assert tracker.data["bt_receivers"] == snapshot
+    assert tracker.forget_bluetooth_receiver("rx3") is True
+    assert set(tracker.data["bt_receivers"]) == {"rx1", "rx2"}
+
+
+def test_forget_receiver_route():
+    """main.py starts the app on import, so the route is checked in the source."""
+    import ast
+
+    tree = ast.parse((Path(__file__).resolve().parent.parent / "z2m_tracker/app/main.py").read_text(encoding="utf-8"))
+    route = next(
+        n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "_post_bluetooth_forget_receiver"
+    )
+    assert [ast.unparse(d) for d in route.decorator_list] == ["post('/api/bluetooth/forget_receiver')"]
+    assert "tracker.forget_bluetooth_receiver" in ast.unparse(route)
+
+
 def test_device_checks_use_bluetooth_limits():
     found = []
 

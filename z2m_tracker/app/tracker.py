@@ -564,6 +564,18 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 }
                 self._changed(structural=structural)
 
+    def forget_bluetooth_receiver(self, source: str) -> bool:
+        """Forget an offline Bluetooth receiver by hand. Online and unknown ones stay; a receiver Home
+        Assistant still lists comes back on the next read."""
+        with self.lock:
+            receivers = self.data.get("bt_receivers")
+            row = receivers.get(source) if isinstance(receivers, dict) and isinstance(source, str) else None
+            if not isinstance(row, dict) or row.get("online") is not False:
+                return False
+            del receivers[source]
+            self._changed(structural=True)
+            return True
+
     def record_reboot(self, ieee: str, at: str) -> None:
         """A device restarted at `at` (ISO): kept in record["reboots"] (the last MAX_REBOOTS) and as an event."""
         with self.lock:
