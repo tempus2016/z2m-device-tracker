@@ -1254,7 +1254,7 @@ def record_battery_replaced(ieee: str, date: str, source: str, note: str, brand:
     return entry
 
 
-REPLACE_CARRY = ("name", "area", "bindings", "notes", "battery", "remove", "rename_old")
+REPLACE_CARRY = ("name", "area", "bindings", "settings", "notes", "battery", "remove", "rename_old")
 
 
 def settled_entity_ids(ieee: str, base_topic: str, before: dict[str, str], timeout: float = 20.0) -> dict[str, str]:
@@ -1444,6 +1444,22 @@ def replace_device(old_ieee: str, new_ieee: str, carry: dict) -> dict:
             step(
                 "bindings", "Bindings", result["ok"], ". ".join(p.rstrip(".") for p in parts) or "Nothing to re-create"
             )
+    if want["settings"]:
+        result = tracker.copy_settings(old_ieee, new_ieee)
+        parts = []
+        done = result.get("sent", []) + result.get("options", [])
+        if done:
+            parts.append(f"{len(done)} copied: {', '.join(k.replace('_', ' ') for k in done)}")
+        if result.get("left_out"):
+            parts.append(
+                f"{len(result['left_out'])} left out, because the new device doesn't have them or takes other values: "
+                + ", ".join(k.replace("_", " ") for k in result["left_out"])
+            )
+        if result.get("error"):
+            parts.append(result["error"])
+        if done:
+            carried.append("device settings")
+        step("settings", "Device settings", result["ok"], ". ".join(parts) or "Nothing to copy")
     keep_old = old["status"] == "active" and not want["remove"]
     copied = tracker.carry_over(old_ieee, new_ieee, want["notes"], want["battery"], keep_old=keep_old)
     if want["notes"]:
