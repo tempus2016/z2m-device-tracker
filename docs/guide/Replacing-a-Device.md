@@ -1,6 +1,6 @@
 # Replacing a device
 
-The **Replace…** wizard moves a device's setup to another one: name, area, bindings, Home Assistant entity IDs, notes and, if you want, its battery record. It then removes or renames the old device and links the two histories.
+The **Replace…** wizard moves a device's setup to another one: name, area, bindings, groups, device settings, Home Assistant entity IDs, notes and, if you want, its battery record. It then removes or renames the old device and links the two histories.
 
 Use it when a device dies, or to swap a working device for another one, including a different brand or model.
 
@@ -29,6 +29,7 @@ Tick what the new device takes over. Anything the old device doesn't have is gre
 | **Name** | The new device is renamed to the old name in Zigbee2MQTT. Each of its Home Assistant entities then gets the entity ID the old device's matching entity had, so automations and dashboards keep working. |
 | **Area** | The new device gets the old device's area in Home Assistant. |
 | **Bindings** | The old device's bindings to other devices and groups are re-created on the new one. Bindings to the coordinator are left out, because Zigbee2MQTT sets those up itself. For another model, each binding is fitted to the new device's endpoints. Only possible when both devices are on the same network. |
+| **Groups** | The new device joins the Zigbee2MQTT groups the old device was in, on the same endpoint. For another model with one endpoint, that endpoint is used; with several and none matching, the group is left out and the result says so. A removed device counts the groups it was in when it was removed. Only possible when both devices are on the same network. |
 | **Device settings** | The old device's own settings, such as motion sensitivity, occupancy timeout, LED indicator or power-on behaviour, and its Zigbee2MQTT options, such as `temperature_calibration`. The tracker records each setting as the device reports it, so it works for a dead device too. A setting the new device doesn't have, or a value it doesn't take, is left out, and the result says which. Reset, identify and firmware settings are never copied. |
 | **Notes, asset details and maintenance tasks** | The note and asset fields are copied. The serial number isn't. If the new device already has a note, the old one is added below it. Asset fields the new device already has are kept. [Maintenance tasks](Devices-and-History.md) move to the new device, or are copied when you keep the old one. |
 | **Battery record** | The battery type, count and replacement dates. Off by default, because a new device comes with a fresh battery. |

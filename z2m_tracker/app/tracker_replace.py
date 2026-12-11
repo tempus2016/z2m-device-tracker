@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import logging
 import uuid
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from tracker_base import (
@@ -21,6 +22,19 @@ from tracker_base import (
 
 _LOGGER = logging.getLogger("z2m_tracker")
 
+
+def _iso_minus(text: str, seconds: int) -> str:
+    try:
+        when = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return text
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return (when.astimezone(timezone.utc) - timedelta(seconds=seconds)).isoformat(timespec="seconds")
+
+
+# Seconds before a device's removal that a group it left still counts as one of its groups.
+REMOVAL_SLACK = 300
 # Zigbee2MQTT options every device has (not in its definition's options), worth keeping on a replacement.
 GENERIC_OPTIONS = frozenset({"retain", "qos", "optimistic", "debounce"})
 
@@ -215,6 +229,85 @@ class ReplaceMixin:
             "options": sent_options,
             "left_out": left_out,
         }
+
+    def replacement_groups(self, ieee: str) -> list[dict]:
+        """The groups the old device was in: {"id", "name", "eps"}. A device still in Zigbee2MQTT counts
+        the groups it is in now; a removed one the groups it left when it was removed (or later)."""
+        with self.lock:
+            record = self.data["devices"].get(ieee) or {}
+            names = self.groups.get(record.get("instance")) or {}
+            removed = record.get("status") != STATUS_ACTIVE
+            since = record.get("removed_at") or ""
+            if since:
+                # Zigbee2MQTT may send the group list a moment before the device list.
+                since = _iso_minus(since, REMOVAL_SLACK)
+            out = []
+            for gid, entry in (record.get("groups") or {}).items():
+                if gid not in names or not isinstance(entry, dict):
+                    continue
+                left = entry.get("left")
+                if left and not (removed and since and left >= since):
+                    continue
+                out.append({"id": gid, "name": names[gid], "eps": list(entry.get("eps") or [])})
+            return sorted(out, key=lambda g: g["name"].lower())
+
+    def rejoin_groups(self, old_ieee: str, new_ieee: str, wanted: list[dict] | None = None) -> dict:
+        """Add the new device to the old one's groups through bridge/request/group/members/add.
+
+        wanted: the groups, read before the old device was removed (see replacement_groups)."""
+        if wanted is None:
+            wanted = self.replacement_groups(old_ieee)
+        with self.lock:
+            new = self.data["devices"].get(new_ieee)
+            if new is None or new["status"] != STATUS_ACTIVE:
+                return {
+                    "ok": False,
+                    "error": "The new device isn't in Zigbee2MQTT",
+                    "joined": [],
+                    "failed": [],
+                    "unfit": [],
+                }
+            base_topic = new["instance"]
+            have = sorted(int(e) for e in (self.endpoint_clusters.get(new_ieee) or {}) if str(e).isdigit())
+            already = {gid for gid, ieees in (self.group_members.get(base_topic) or {}).items() if new_ieee in ieees}
+            version = str(((self.data.get("bridges") or {}).get(base_topic) or {}).get("info", {}).get("version") or "")
+        legacy = version[:1].isdigit() and int(version.split(".", 1)[0]) < 2
+        joined, failed, unfit = [], [], []
+        for group in wanted:
+            if group["id"] in already:
+                joined.append(group["name"])
+                continue
+            eps = []
+            for ep in group["eps"] or [None]:
+                if ep is None or not have or ep in have:
+                    fit = ep
+                elif len(have) == 1:
+                    fit = have[0]
+                else:
+                    # Several endpoints (a multi-gang switch) and none with the old number: don't guess.
+                    fit = -1
+                if fit != -1 and fit not in eps:
+                    eps.append(fit)
+            if not eps:
+                unfit.append(group["name"])
+                continue
+            ok, error = True, None
+            for ep in eps:
+                if legacy:
+                    payload: dict[str, Any] = {"group": group["name"], "device": f"{new_ieee}/{ep}" if ep else new_ieee}
+                else:
+                    payload = {"group": group["name"], "device": new_ieee}
+                    if ep:
+                        payload["endpoint"] = ep
+                result = self.request(base_topic, "group/members/add", payload, timeout=20)
+                if not (result and result.get("status") == "ok"):
+                    ok, error = False, friendly_z2m_error((result or {}).get("error") or "No response")
+                    break
+            if ok:
+                joined.append(group["name"])
+            else:
+                failed.append({"name": group["name"], "error": error})
+        return {"ok": not failed, "joined": joined, "failed": failed, "unfit": unfit}
 
     def carry_over(self, old_ieee: str, new_ieee: str, notes: bool, battery: bool, keep_old: bool = False) -> list[str]:
         """Copy notes, asset details, the battery record and the critical mark. Returns what was copied.

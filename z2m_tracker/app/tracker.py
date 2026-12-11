@@ -93,6 +93,7 @@ from tracker_base import (
     EVENT_TYPES,
     FORGET_UNDO_SECONDS,
     GROUP_LEFT_DAYS,
+    GROUPS_KEEP_DAYS,
     LAST_SEEN_TEXT,
     MAX_DETAIL,
     MAX_DEVICES,
@@ -854,6 +855,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         """bridge/groups: [{id, friendly_name, members: [{ieee_address, endpoint}], scenes}]."""
         names: dict[str, str] = {}
         members: dict[str, list[str]] = {}
+        endpoints: dict[str, dict[str, list[int]]] = {}
         for group in groups:
             if not isinstance(group, dict) or not isinstance(group.get("id"), (int, str)) or len(names) >= MAX_GROUPS:
                 continue
@@ -866,6 +868,11 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 ieee = _ieee(member.get("ieee_address")) if isinstance(member, dict) else None
                 if ieee and ieee not in ieees:
                     ieees.append(ieee)
+                ep = member.get("endpoint") if isinstance(member, dict) else None
+                if ieee and isinstance(ep, int) and not isinstance(ep, bool):
+                    eps = endpoints.setdefault(ieee, {}).setdefault(gid, [])
+                    if ep not in eps:
+                        eps.append(ep)
             members[gid] = ieees
         previous = self.group_members.get(base_topic)
         facts = list(self.data.get("group_left") or [])
@@ -896,7 +903,47 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             self.revision += 1
         self.groups[base_topic] = names
         self.group_members[base_topic] = members
+        self._remember_groups(base_topic, members, endpoints)
         self._record_group_history(base_topic, names, members)
+
+    def _remember_groups(
+        self, base_topic: str, members: dict[str, list[str]], endpoints: dict[str, dict[str, list[int]]]
+    ) -> None:
+        """Each device's groups (with endpoints) in its record, so a replacement can join the same ones.
+
+        A group the device drops out of is kept with the time it left: removing a device from
+        Zigbee2MQTT takes it out of its groups too, and the replacement still wants to know them."""
+        now = _now()
+        cutoff = datetime.fromtimestamp(time.time() - GROUPS_KEEP_DAYS * 86400, tz=timezone.utc).isoformat(
+            timespec="seconds"
+        )
+        current: dict[str, set[str]] = {}
+        for gid, ieees in members.items():
+            for ieee in ieees:
+                current.setdefault(ieee, set()).add(gid)
+        for ieee, record in self.data["devices"].items():
+            if record.get("instance") != base_topic:
+                continue
+            known = record.get("groups") if isinstance(record.get("groups"), dict) else {}
+            mine = current.get(ieee, set())
+            if not known and not mine:
+                continue
+            updated: dict[str, dict] = {}
+            for gid in mine:
+                eps = (endpoints.get(ieee) or {}).get(gid) or (known.get(gid) or {}).get("eps") or []
+                updated[gid] = {"eps": eps, "left": None}
+            for gid, entry in known.items():
+                if gid in updated or not isinstance(entry, dict):
+                    continue
+                left = entry.get("left") or now
+                if left >= cutoff:
+                    updated[gid] = {"eps": entry.get("eps") or [], "left": left}
+            if updated != known:
+                if updated:
+                    record["groups"] = updated
+                else:
+                    record.pop("groups", None)
+                self._changed(structural=True)
 
     def _record_group_history(self, base_topic: str, names: dict[str, str], members: dict[str, list[str]]) -> None:
         """Membership, name and created/removed changes per group, kept in history.json (see group_history)."""

@@ -921,6 +921,11 @@
     return all.filter((b) => state.byIeee.get((b.target || "").split("/")[0])?.type !== "Coordinator");
   };
   const repBindLabel = (d, b) => { const tgt = b.target || ""; if (tgt.startsWith("group:")) { const g = tgt.slice(6), gn = state.data.groups?.[d.instance]?.[g]; return gn ? t("replace.group_named", { name: gn }) : t("bindings.group", { name: g }); } return nameOf(state.byIeee.get(tgt.split("/")[0])) || tgt.split("/")[0]; };
+  // The groups the old device was in. A removed device counts those it left when it was removed (Zigbee2MQTT takes it out of them).
+  const repGroups = (d) => {
+    const names = state.data.groups?.[d.instance] || {}, since = d.removed_at ? Date.parse(d.removed_at) - 300000 : NaN;
+    return Object.entries(d.groups || {}).filter(([g, e]) => names[g] && (!e?.left || (d.status !== "active" && Date.parse(e.left) >= since))).map(([g]) => names[g]).sort((a, b) => a.localeCompare(b));
+  };
   const repRecent = (d) => IEEE_RE.test(d.friendly_name || "") && (ago(d.first_seen) ?? Infinity) < 7 * 86400;
   const repCandidates = (old, all) => state.data.devices
     .filter((d) => d.ieee !== old.ieee && d.status !== "removed" && d.type !== "Coordinator" && (all || repRecent(d)))
@@ -933,11 +938,13 @@
     const sameNet = !neu || neu.instance === old.instance;
     const assetBits = [a.purchase_date ? t("replace.bought", { date: a.purchase_date.slice(0, 7) }) : "", a.shop, a.location, old.note ? t("replace.a_note") : ""].filter(Boolean);
     const bindNames = [...new Set(binds.map((b) => repBindLabel(old, b)))];
+    const groups = repGroups(old);
     const setNames = [...new Set([...Object.keys(old.device_settings || {}), ...Object.keys(old.z2m_options || {})])].map((k) => k.replace(/_/g, " "));
     return [
       ["name", t("replace.step.name"), nameOf(old), t("replace.hint.name_ids"), !nameOf(old)],
       ["area", t("replace.step.area"), old.area, old.area ? "" : t("replace.hint.no_area"), !old.area],
       ["bindings", t("replace.step.bindings"), binds.length ? t("replace.bindings_value", { n: binds.length, names: `${bindNames.slice(0, 2).join(", ")}${bindNames.length > 2 ? "…" : ""}` }) : "", t(!sameNet ? "replace.hint.other_network" : binds.length ? "replace.hint.bindings" : "replace.hint.no_bindings"), !binds.length || !sameNet],
+      ["groups", t("replace.step.groups"), groups.join(", "), t(!sameNet ? "replace.hint.groups_other_network" : groups.length ? "replace.hint.groups" : "replace.hint.no_groups"), !groups.length || !sameNet],
       ["settings", t("replace.step.settings"), setNames.length ? t("replace.settings_value", { n: setNames.length, names: `${setNames.slice(0, 3).join(", ")}${setNames.length > 3 ? "…" : ""}` }) : "", t(setNames.length ? "replace.hint.settings" : "replace.hint.no_settings"), !setNames.length],
       ["notes", t("replace.step.notes"), assetBits.join(", "), t(assetBits.length ? "replace.hint.notes" : "replace.hint.nothing"), !assetBits.length],
       ["battery", t("replace.step.battery"), rec?.type ? [rec.label || rec.type, rec.last_replaced ? t("replace.battery_replaced", { date: rec.last_replaced }) : ""].filter(Boolean).join(", ") : "", t("replace.hint.battery"), !old.battery_info || !Object.keys(old.battery_info).length],
