@@ -274,9 +274,14 @@ def update_receivers(
                 row["wifi_key"] = key
             # The proxy's own name in Home Assistant ("Kitchen proxy") reads better than the scanner's.
             row["name"] = owner.get("name_by_user") or owner.get("name") or row.get("name") or source
-    # A proxy that now reports a new address (after an update) is the same HA device: drop its old row.
-    live = {r.get("ha_device_id") for s, r in out.items() if s in current and r.get("ha_device_id")}
-    for source in [s for s, r in out.items() if s not in current and r.get("ha_device_id") in live]:
+
+    # A proxy that now reports a new address (after an update) is the same proxy: drop its old row.
+    # Rows match on the HA device or the Wi-Fi key, as 3.2.0 rows carry only the Wi-Fi key.
+    def identity(row: dict) -> set[tuple[str, str]]:
+        return {(k, row[k]) for k in ("ha_device_id", "wifi_key") if row.get(k)}
+
+    live = set().union(*(identity(r) for s, r in out.items() if s in current))
+    for source in [s for s, r in out.items() if s not in current and identity(r) & live]:
         del out[source]
     # Forget a receiver gone for FORGET_AFTER.
     for source in [s for s, r in out.items() if r.get("online") is False]:

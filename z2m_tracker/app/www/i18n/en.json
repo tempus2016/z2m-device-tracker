@@ -3472,6 +3472,8 @@
   "bt.offline": "Offline",
   "bt.full": "Full",
   "bt.unknown": "Unknown",
+  "bt.forget_receiver": "Forget",
+  "bt.forget_receiver_title": "Remove this receiver from the list. It comes back if Home Assistant hears it again.",
   "bt.no_receivers": "No receivers yet. They show after Home Assistant hears the first advert.",
   "bt.no_scanner_list": "Home Assistant doesn't give Shepherd its receiver list (it needs an administrator account), so receivers show once an advert names them and their online state is unknown.",
   "bt.no_slots": "Home Assistant doesn't give connection slots, so free connections are unknown.",

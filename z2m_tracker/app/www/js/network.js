@@ -76,7 +76,7 @@
       const pill = r.online === false ? "bt.offline" : full ? "bt.full" : r.online ? "bt.online" : "bt.unknown";
       const sub = [t(r.type === "adapter" ? "bt.type_adapter" : "bt.type_proxy"), t("bt.devices_best", { n: r.devices || 0 }), r.online === false ? t("bt.offline_since", { when: relTime(r.since) }) : btSlots(r)].filter(Boolean).join(" · ");
       const open = r.wifi_key && state.byIeee.get(r.wifi_key) ? ` data-open="${esc(r.wifi_key)}" tabindex="0"` : "";
-      return `<div class="set-row${open ? " click" : ""}"${open}><span class="src-ic">${ic("bluetooth")}</span><div class="text"><div class="t1">${esc(r.name || r.source)}</div><div class="t2">${esc(sub)}</div></div><span class="pill"${tone ? ` style="color:var(--${tone})"` : ""}>${th(pill)}</span></div>`;
+      return `<div class="set-row${open ? " click" : ""}"${open}><span class="src-ic">${ic("bluetooth")}</span><div class="text"><div class="t1">${esc(r.name || r.source)}</div><div class="t2">${esc(sub)}</div></div><span class="pill"${tone ? ` style="color:var(--${tone})"` : ""}>${th(pill)}</span>${r.online === false ? `<button class="btn" data-act="bt-forget" data-source="${esc(r.source)}" title="${esc(t("bt.forget_receiver_title"))}">${th("bt.forget_receiver")}</button>` : ""}</div>`;
     }).join("");
     const notes = [info.scanner_list === false ? th("bt.no_scanner_list") : null, info.slots === false ? th("bt.no_slots") : null].filter(Boolean).map((x) => `<p class="tnote">${x}</p>`).join("");
     return `<div class="card"><div class="card-header">${ic("bluetooth")}<div><h2 class="ch">${th("bt.receivers_title")}</h2><small>${th("bt.receivers_sub")}</small></div></div>

@@ -72,7 +72,7 @@ What you get for each device: its history, when it was last heard, online and of
 
 - **Signal** in dBm, from the adverts Home Assistant hears. A 24-hour average below -90 dBm is a weak signal, and a day 10 dB below the previous week is a drop.
 - **Heard by**: which receiver heard the device best over the last 7 days, the share of time and the average signal.
-- **Receivers** (**Network → Signal** with the Bluetooth network picked): each built-in adapter and Bluetooth proxy, whether it is online, how many devices it hears best and its free connection slots.
+- **Receivers** (**Network → Signal** with the Bluetooth network picked): each built-in adapter and Bluetooth proxy, whether it is online, how many devices it hears best and its free connection slots. An offline receiver has a **Forget** button that removes it from the list, for example a proxy's old address after a firmware update. It comes back if Home Assistant hears it again.
 
 Three checks are Bluetooth's own: **Bluetooth receiver offline** (a proxy or adapter stopped for 5 minutes; the alert names the devices only it was hearing), **Receiver out of connections** (no free connection slots for an hour) and **Heard by one receiver only** (over 7 days only one receiver heard the device, and that receiver carries 3 or more others; not used with a single receiver).
 
