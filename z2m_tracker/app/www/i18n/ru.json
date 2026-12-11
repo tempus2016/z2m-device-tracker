@@ -135,6 +135,8 @@
   "devices.attention_text": "Не в сети, не опознаны, слабый сигнал, низкий заряд или застывшие показания.",
   "devices.show": "Показать",
   "devices.search": "Поиск устройств",
+  "devices.more_filters": "Другие фильтры",
+  "devices.filter_show": "Показать",
   "devices.group_by_area": "Группировать по пространствам",
   "devices.pair": "Подключить устройство",
   "select.all": "Выбрать все показанные устройства",
