@@ -6,7 +6,7 @@
   const subNav = (view) => `<nav class="sub-tabs" role="tablist" aria-label="${esc(t(`tabs.${view}`))}">${subsOf(view).map((k) => {
     const isView = view === "upkeep" && k === "updates";
     const on = isView ? state.view === "updates" : state.view === view && state.sub[view] === k;
-    const n = isView ? otaList().filter((d) => d.update?.state === "available" || d.update?.state === "updating").length : 0;
+    const n = isView ? otaBadgeCount() : 0;
     return `<button class="tab" role="tab" id="sub-${k}" ${isView ? 'data-view="updates"' : `data-sub="${view}/${k}"`} aria-selected="${on}" tabindex="${on ? 0 : -1}">${th(isView ? "tabs.updates" : `sub.${k}`)}${n ? ` <span class="badge info">${n}</span>` : ""}</button>`;
   }).join("")}</nav>`;
   const onMap = () => state.view === "network" && state.sub.network === "map" && pickedNet() !== "all";
