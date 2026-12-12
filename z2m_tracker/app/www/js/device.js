@@ -510,7 +510,18 @@
     let lineage = "";
     if (d.successor) lineage += `<div><span>${th("more.replaced_by", { device: devLink(d.successor) })}</span><button class="btn" data-act="unlink" data-old="${esc(d.ieee)}" data-new="${esc(d.successor)}">${th("common.unlink")}</button></div>`;
     (d.predecessors || []).forEach((p) => { lineage += `<div><span>${th("history.replaces", { device: devLink(p) })}</span><button class="btn" data-act="unlink" data-old="${esc(p)}" data-new="${esc(d.ieee)}">${th("common.unlink")}</button></div>`; });
-    const sugg = (d.suggestions || []).map((s) => `<div class="alert" style="--a:var(--info)">${ic("link-variant")}<div class="body">${th("history.possibly_replaces", { name: `<b>${esc(s.name || s.ieee)}</b>`, date: esc(fmtDate(s.removed_at, false) || t("history.earlier")) })}</div><button class="btn" data-act="link" data-old="${esc(s.ieee)}" data-new="${esc(d.ieee)}">${th("common.link")}</button></div>`).join("");
+    const suggText = (s) => {
+      const name = `<b>${esc(s.name || s.ieee)}</b>`;
+      if (s.reason === "model_new") return th("history.possibly_replaced_by", { name, when: esc(relTime(s.joined, true)) });
+      if (s.reason === "model_old") return th(s.offline_since ? "history.possibly_replaces_offline" : "history.possibly_replaces_model", { name, date: esc(fmtDate(s.offline_since || s.removed_at, false) || t("history.earlier")) });
+      return th("history.possibly_replaces", { name, date: esc(fmtDate(s.removed_at, false) || t("history.earlier")) });
+    };
+    const suggActs = (s) => {
+      if (!s.reason) return `<button class="btn" data-act="link" data-old="${esc(s.ieee)}" data-new="${esc(d.ieee)}">${th("common.link")}</button>`;
+      const [o, n] = s.reason === "model_new" ? [d.ieee, s.ieee] : [s.ieee, d.ieee];
+      return `<div class="alert-acts"><button class="btn" data-act="rep-dismiss" data-old="${esc(o)}" data-new="${esc(n)}">${th("replace.not_this")}</button><button class="btn filled" data-act="replace" data-ieee="${esc(o)}" data-new="${esc(n)}">${th("replace.button")}</button></div>`;
+    };
+    const sugg = (d.suggestions || []).map((s) => `<div class="alert" style="--a:var(--info)">${ic(s.reason ? "swap-horizontal" : "link-variant")}<div class="body">${suggText(s)}</div>${suggActs(s)}</div>`).join("");
     return `
       <div class="sub-h">${th("history.logbook")}</div>
       ${runs.length ? runs.map((r) => { const e = r[0]; const [icon, color] = EVENT_ICON(e.kind); return `<div class="log" style="cursor:default"><span class="state-ic" style="color:${color}">${ic(icon)}</span><div class="text">${logLine(e)}${r.length > 1 ? `<span class="t2">${th("history.repeats", { n: r.length, from: esc(fmtDate(r[r.length - 1].time, false)), to: esc(fmtDate(e.time, false)) })}</span>` : payloadDiff(d, e)}</div></div>`; }).join("") : `<div class="card-content muted">${th("history.nothing_logged")}</div>`}

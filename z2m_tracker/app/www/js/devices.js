@@ -151,7 +151,14 @@
     if (i.kind === "community_avoid" && !(state.open === i.ieee && state.moreTab === "community")) out.push(`<button class="btn" data-act="cm-open" data-ieee="${esc(i.ieee)}">${th("more.tab.community")}</button>`);
     if (i.kind === "retained_command") out.push(`<button class="btn danger" data-act="retcmd-clear" data-ieee="${esc(i.ieee)}">${th("retcmd.clear")}</button>`);
     if ((i.kind === "router_hopping" || i.kind === "payload_changed") && !(state.open === i.ieee && state.moreTab === "history")) out.push(`<button class="btn" data-act="open-history" data-ieee="${esc(i.ieee)}">${th("more.tab.history")}</button>`);
-    if (i.kind === "replacement" && d?.suggestions?.[0]) out.push(`<button class="btn" data-act="link" data-old="${esc(d.suggestions[0].ieee)}" data-new="${esc(i.ieee)}">${th("common.link")}</button>`);
+    if (i.kind === "replacement" && d?.suggestions?.[0]) {
+      const s = d.suggestions[0];
+      // model_new: this device went offline and s joined; model_old: this device joined and s went.
+      if (s.reason) {
+        const [o, n] = s.reason === "model_new" ? [i.ieee, s.ieee] : [s.ieee, i.ieee];
+        out.push(`<button class="btn" data-act="replace" data-ieee="${esc(o)}" data-new="${esc(n)}">${th("replace.button")}</button>`, `<button class="btn" data-act="rep-dismiss" data-old="${esc(o)}" data-new="${esc(n)}">${th("replace.not_this")}</button>`);
+      } else out.push(`<button class="btn" data-act="link" data-old="${esc(s.ieee)}" data-new="${esc(i.ieee)}">${th("common.link")}</button>`);
+    }
     out.push(`<button class="btn" data-act="snooze" data-ieee="${esc(i.ieee)}" data-kind="${esc(i.kind)}">${th("health.snooze")}</button>`);
     out.push(`<button class="btn" data-act="mute" data-ieee="${esc(i.ieee)}" data-kind="${esc(i.kind)}">${th("common.ignore")}</button>`);
     return out;

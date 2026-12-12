@@ -118,6 +118,9 @@ from tracker_base import (
     SHRINK_MIN_DEVICES,
     STATUS_ACTIVE,
     STATUS_REMOVED,
+    SUGGEST_NEW_DAYS,
+    SUGGEST_OFFLINE_SECONDS,
+    SUGGEST_REMOVED_DAYS,
     USAGE_KEYS,
     USAGE_LIMIT,
     USAGE_LINE_NAMES,
@@ -128,6 +131,7 @@ from tracker_base import (
     WARRANTY_SOON_DAYS,
     Z2M_ONLY_FIELDS,
     _add_historic_name,
+    _age_seconds,
     _bindings_of,
     _clean_event,
     _clean_record,
@@ -1967,7 +1971,86 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                     out.setdefault(record["ieee"], []).append(
                         {"ieee": old["ieee"], "name": _display_name(old), "removed_at": old.get("removed_at")}
                     )
+        self._model_suggestions(out)
         return out
+
+    def _model_suggestions(self, out: dict[str, list[dict]]) -> None:
+        """A new, still unnamed device of the same model as one that went offline or was removed is
+        probably its replacement: suggest it on both devices (reason "model_new" on the old device,
+        "model_old" on the new one), so either page offers Replace.... Zigbee2MQTT devices only."""
+        now = time.time()
+        devices = self.data["devices"]
+        olds: dict[str, list[dict]] = {}
+        for record in devices.values():
+            if (
+                record.get("successor")
+                # Put away on purpose: offline isn't a fault, so nothing is replacing it.
+                or is_stored(record)
+                or record.get("type") == "Coordinator"
+                or _stack_of(record.get("instance")) != "z2m"
+                or not record.get("model")
+            ):
+                continue
+            if record["status"] == STATUS_REMOVED:
+                gone = _age_seconds(record.get("removed_at"), now)
+                if gone is None or gone > SUGGEST_REMOVED_DAYS * 86400:
+                    continue
+            elif record["status"] == STATUS_ACTIVE and record.get("availability") == "offline":
+                gone = _age_seconds(record.get("availability_since"), now)
+                if gone is None or gone < SUGGEST_OFFLINE_SECONDS:
+                    continue
+            else:
+                continue
+            olds.setdefault(_model_key(record.get("vendor"), record["model"]), []).append(record)
+        if not olds:
+            return
+        for new in devices.values():
+            if (
+                new["status"] != STATUS_ACTIVE
+                or new.get("predecessors")
+                or _stack_of(new.get("instance")) != "z2m"
+                or not IEEE_RE.match(str(new.get("friendly_name") or "").lower())
+            ):
+                continue
+            joined = _age_seconds(new.get("first_seen"), now)
+            if joined is None or joined > SUGGEST_NEW_DAYS * 86400:
+                continue
+            for old in olds.get(_model_key(new.get("vendor"), new.get("model")) or "", []):
+                if old["ieee"] == new["ieee"] or new["ieee"] in (old.get("not_replacements") or []):
+                    continue
+                if any(s["ieee"] == old["ieee"] for s in out.get(new["ieee"], [])):
+                    continue
+                out.setdefault(old["ieee"], []).append(
+                    {
+                        "ieee": new["ieee"],
+                        "name": _display_name(new) or new["ieee"],
+                        "reason": "model_new",
+                        "model": new.get("model"),
+                        "joined": new.get("first_seen"),
+                    }
+                )
+                out.setdefault(new["ieee"], []).append(
+                    {
+                        "ieee": old["ieee"],
+                        "name": _display_name(old) or old["ieee"],
+                        "reason": "model_old",
+                        "model": old.get("model"),
+                        "removed_at": old.get("removed_at"),
+                        "offline_since": old.get("availability_since") if old["status"] == STATUS_ACTIVE else None,
+                    }
+                )
+
+    def dismiss_replacement(self, old_ieee: str, new_ieee: str) -> bool:
+        """ "Not this one": stop suggesting new_ieee as the replacement of old_ieee."""
+        with self.lock:
+            old = self.data["devices"].get(old_ieee)
+            if old is None or new_ieee not in self.data["devices"]:
+                return False
+            mine = [x for x in old.get("not_replacements") or [] if x != new_ieee]
+            old["not_replacements"] = (mine + [new_ieee])[-20:]
+            self._changed(structural=True)
+        self._health_changed()
+        return True
 
     # ------------------------------------------------- single points of failure
 

@@ -65,7 +65,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `lqi_stuck` | Link quality stuck | Info | Its link quality has read the same value on 50 reports in a row across two days or more, when it showed at least three different values in the two weeks before. |
 | `unidentified` | Never identified | Warning | It joined but its interview never completed, so the model is unknown. |
 | `update` | Firmware update available | Info | Zigbee2MQTT reports a firmware update is available. Listed under **Upkeep → Updates**, not on Health. |
-| `replacement` | Possible replacement | Info | It has the same name as a removed device it isn't linked to. See [Replacements](Devices-and-History.md#replacements). |
+| `replacement` | Possible replacement | Info | It has the same name as a removed device it isn't linked to (see [Replacements](Devices-and-History.md#replacements)), or it is the same model as a device that went offline or was removed while it joined (see [Suggested replacements](Replacing-a-Device.md#suggested-replacements)). |
 | `network_offline` | Network offline | Warning | The network or its coordinator has stopped responding for 2 minutes. An outage at the usual time of a daily one shows as **Expected outage** instead. See [Expected outage](#expected-outage). |
 | `restart_required` | Restart needed | Info | Zigbee2MQTT says it needs a restart to apply a settings change. |
 | `pairing_open` | Pairing left open | Warning | Pairing (permit join) has been open for 10 minutes, or something other than Shepherd opened it. One per network. |

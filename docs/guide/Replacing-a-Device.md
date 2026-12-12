@@ -12,6 +12,15 @@ Replacing needs Zigbee2MQTT: both devices must be Zigbee2MQTT devices. It isn't 
 
 Pair the new device first. See [Pairing a new device](Pairing-and-Moving-Devices.md#pairing-a-new-device). You don't need to name it: the wizard does that.
 
+### Suggested replacements
+
+When a new device joins that is the same model as one that has been offline for more than an hour, or was removed in the last 30 days, the tracker suggests it as the replacement. The new device must have joined in the last 7 days and still have its `0x…` address as its name. The suggestion shows on both devices' pages and on the Health tab as **Possible replacement** (an info check, see [Health checks](Health-Checks.md)):
+
+- **Replace…** opens the wizard with both devices chosen, at step 2.
+- **Not this one** stops suggesting that pair.
+
+This works for Zigbee2MQTT devices only.
+
 ## Step 1: Pick new device
 
 The wizard lists devices that joined in the last 7 days and still have their `0x…` address as their name. Devices of the same model as the old one come first, marked **Same model**, then devices on the same network.
