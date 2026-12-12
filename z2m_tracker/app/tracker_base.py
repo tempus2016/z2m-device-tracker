@@ -906,6 +906,89 @@ def _exposed_properties(exposes: Any) -> set[str]:
     return found
 
 
+# Device settings that are never copied to a replacement: actions, and settings tied to the hardware itself.
+NEVER_COPY = re.compile(
+    r"(identify|reset|factory|ota|firmware|pairing|learn|self_?test|restart|reboot|clear|calibrate$)"
+)
+# Zigbee2MQTT device entries hold these beside the device's own options: not settings of the device.
+NOT_OPTIONS = frozenset({"friendly_name", "description", "homeassistant", "icon", "disabled", "ieee_address"})
+MAX_SETTINGS = 40
+SETTING_VALUE_MAX = 200
+
+
+def _setting_specs(exposes: Any) -> dict[str, dict]:
+    """The settings a Zigbee2MQTT device can be given and reports back: config exposes that are
+    published (access bit 1) and settable (bit 2). Plain values only (binary, numeric, enum);
+    composite and list settings, write-only actions and the NEVER_COPY ones are left out."""
+    found: dict[str, dict] = {}
+    stack = list(exposes) if isinstance(exposes, list) else []
+    while stack and len(found) < MAX_SETTINGS:
+        item = stack.pop(0)
+        if not isinstance(item, dict):
+            continue
+        if isinstance(item.get("features"), list):
+            stack.extend(item["features"])
+            continue
+        prop, kind, access = item.get("property"), item.get("type"), item.get("access")
+        if (
+            not isinstance(prop, str)
+            or item.get("category") != "config"
+            or not isinstance(access, int)
+            or access & 3 != 3
+            or kind not in ("binary", "numeric", "enum")
+            or NEVER_COPY.search(prop)
+        ):
+            continue
+        spec: dict[str, Any] = {"type": kind}
+        if kind == "binary":
+            spec["values"] = [item.get("value_on"), item.get("value_off")]
+        elif kind == "enum":
+            values = [v for v in item.get("values") or [] if isinstance(v, (str, int, float))]
+            if len(values) < 2:
+                # A one-value enum is a button ("calibrate"), not a setting.
+                continue
+            spec["values"] = values
+        else:
+            for key in ("value_min", "value_max"):
+                if _finite(item.get(key)):
+                    spec[key] = item[key]
+        found[prop] = spec
+    return found
+
+
+def _option_names(options: Any) -> set[str]:
+    """Names of the options a Zigbee2MQTT device definition offers (temperature_calibration, ...)."""
+    names: set[str] = set()
+    stack = list(options) if isinstance(options, list) else []
+    while stack and len(names) < MAX_SETTINGS:
+        item = stack.pop()
+        if not isinstance(item, dict):
+            continue
+        name = item.get("property") or item.get("name")
+        if isinstance(name, str) and name not in NOT_OPTIONS:
+            names.add(name)
+        elif isinstance(item.get("features"), list):
+            stack.extend(item["features"])
+    return names
+
+
+def setting_fits(spec: dict, value: Any) -> bool:
+    """Whether a remembered setting value is one the (new) device accepts."""
+    if spec.get("type") in ("binary", "enum"):
+        return value in (spec.get("values") or [])
+    if not _finite(value) or isinstance(value, bool):
+        return False
+    low, high = spec.get("value_min"), spec.get("value_max")
+    return (low is None or value >= low) and (high is None or value <= high)
+
+
+def setting_value(value: Any) -> bool:
+    """A value small and plain enough to remember as a device setting."""
+    if isinstance(value, (bool, int, float)):
+        return not isinstance(value, float) or math.isfinite(value)
+    return isinstance(value, str) and len(value) <= SETTING_VALUE_MAX
+
+
 def _z2m_version(text: Any) -> tuple[int, int] | None:
     match = re.match(r"\s*(\d+)\.(\d+)", str(text or ""))
     return (int(match.group(1)), int(match.group(2))) if match else None

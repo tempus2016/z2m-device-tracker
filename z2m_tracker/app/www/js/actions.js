@@ -933,10 +933,12 @@
     const sameNet = !neu || neu.instance === old.instance;
     const assetBits = [a.purchase_date ? t("replace.bought", { date: a.purchase_date.slice(0, 7) }) : "", a.shop, a.location, old.note ? t("replace.a_note") : ""].filter(Boolean);
     const bindNames = [...new Set(binds.map((b) => repBindLabel(old, b)))];
+    const setNames = [...new Set([...Object.keys(old.device_settings || {}), ...Object.keys(old.z2m_options || {})])].map((k) => k.replace(/_/g, " "));
     return [
       ["name", t("replace.step.name"), nameOf(old), t("replace.hint.name_ids"), !nameOf(old)],
       ["area", t("replace.step.area"), old.area, old.area ? "" : t("replace.hint.no_area"), !old.area],
       ["bindings", t("replace.step.bindings"), binds.length ? t("replace.bindings_value", { n: binds.length, names: `${bindNames.slice(0, 2).join(", ")}${bindNames.length > 2 ? "…" : ""}` }) : "", t(!sameNet ? "replace.hint.other_network" : binds.length ? "replace.hint.bindings" : "replace.hint.no_bindings"), !binds.length || !sameNet],
+      ["settings", t("replace.step.settings"), setNames.length ? t("replace.settings_value", { n: setNames.length, names: `${setNames.slice(0, 3).join(", ")}${setNames.length > 3 ? "…" : ""}` }) : "", t(setNames.length ? "replace.hint.settings" : "replace.hint.no_settings"), !setNames.length],
       ["notes", t("replace.step.notes"), assetBits.join(", "), t(assetBits.length ? "replace.hint.notes" : "replace.hint.nothing"), !assetBits.length],
       ["battery", t("replace.step.battery"), rec?.type ? [rec.label || rec.type, rec.last_replaced ? t("replace.battery_replaced", { date: rec.last_replaced }) : ""].filter(Boolean).join(", ") : "", t("replace.hint.battery"), !old.battery_info || !Object.keys(old.battery_info).length],
       ["remove", t("replace.step.remove"), "", t(old.status === "removed" ? "replace.hint.already_gone" : canReplace(old) ? "replace.hint.remove" : "replace.hint.remove_working"), old.status === "removed"],
@@ -1184,7 +1186,7 @@
         body = `<p class="rep-intro">${th("replace.ready", { old: esc(oldName), new: esc(nameOf(neu) || neu.ieee) })}</p>${repStepper(3)}
           <div class="carry rep-steps">${items.length ? items.map(([k, title, value, hint]) => k === "remove" ? `<div class="ln danger"><span>${ic("delete", "s20")}</span><div class="text"><b>${esc(title)}</b><div class="t2">${esc(hint)}</div></div></div>` : `<div class="ln"><span class="muted">${ic("check", "s20")}</span><div class="text"><b>${esc(title)}</b>${value ? ` <span class="muted">${esc(value)}</span>` : ""}</div></div>`).join("") : ""}<div class="ln"><span class="muted">${ic("link-variant", "s20")}</span><div class="text"><b>${th("replace.step.link")}</b></div></div></div>
           ${items.some(([k]) => k === "name") && !items.some(([k]) => k === "remove" || k === "rename_old") && old.status !== "removed" ? `<div class="alerts"><div class="alert" style="--a:var(--warning)">${ic("alert")}<div class="body">${th("replace.clash", { name: esc(oldName) })}</div></div></div>` : ""}
-          ${r.carry.bindings && bat && items.some(([k]) => k === "bindings") ? `<div class="alerts"><div class="alert" style="--a:var(--warning)">${ic("alert")}<div class="body">${th("replace.battery_warn", { name: esc(nameOf(neu) || t("replace.the_new_device")) })}</div></div></div>` : ""}`;
+          ${bat && items.some(([k]) => k === "bindings" || k === "settings") ? `<div class="alerts"><div class="alert" style="--a:var(--warning)">${ic("alert")}<div class="body">${th("replace.battery_warn", { name: esc(nameOf(neu) || t("replace.the_new_device")) })}</div></div></div>` : ""}`;
         const removing = items.some(([k]) => k === "remove");
         foot = `<button class="btn" data-act="rep-back">${th("replace.back")}</button><button class="btn filled ${removing ? "danger" : ""}" data-act="rep-apply">${ic(removing ? "delete" : "swap-horizontal", "s18")}${th(removing ? "replace.apply_remove" : "replace.apply")}</button>`;
       }

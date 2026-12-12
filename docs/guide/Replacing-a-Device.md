@@ -29,6 +29,7 @@ Tick what the new device takes over. Anything the old device doesn't have is gre
 | **Name** | The new device is renamed to the old name in Zigbee2MQTT. Each of its Home Assistant entities then gets the entity ID the old device's matching entity had, so automations and dashboards keep working. |
 | **Area** | The new device gets the old device's area in Home Assistant. |
 | **Bindings** | The old device's bindings to other devices and groups are re-created on the new one. Bindings to the coordinator are left out, because Zigbee2MQTT sets those up itself. For another model, each binding is fitted to the new device's endpoints. Only possible when both devices are on the same network. |
+| **Device settings** | The old device's own settings, such as motion sensitivity, occupancy timeout, LED indicator or power-on behaviour, and its Zigbee2MQTT options, such as `temperature_calibration`. The tracker records each setting as the device reports it, so it works for a dead device too. A setting the new device doesn't have, or a value it doesn't take, is left out, and the result says which. Reset, identify and firmware settings are never copied. |
 | **Notes, asset details and maintenance tasks** | The note and asset fields are copied. The serial number isn't. If the new device already has a note, the old one is added below it. Asset fields the new device already has are kept. [Maintenance tasks](Devices-and-History.md) move to the new device, or are copied when you keep the old one. |
 | **Battery record** | The battery type, count and replacement dates. Off by default, because a new device comes with a fresh battery. |
 | **Remove the old device** | Removes the old device from Zigbee2MQTT. Its history in the tracker is kept. See below. |
@@ -51,7 +52,7 @@ If you keep **Name** ticked but untick both while the old one is still in Zigbee
 
 ## Step 3: Apply
 
-The last step lists what will happen. If the new device runs on battery, press its button just before you choose **Apply**, or the bindings may fail.
+The last step lists what will happen. If the new device runs on battery, press its button just before you choose **Apply**, or the bindings and settings may not reach it.
 
 Applying can take up to a minute. The wizard then shows a result for each item: **Replaced** when everything worked, or **Partly done** with the reason for each item that didn't. The rest is applied either way. **Open new device** takes you to it.
 

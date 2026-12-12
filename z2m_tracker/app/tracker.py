@@ -105,9 +105,12 @@ from tracker_base import (
     MAX_PAYLOAD,
     MAX_REBOOTS,
     MAX_RETAINED_COMMANDS,
+    MAX_SETTINGS,
     MAX_TASKS,
     MAX_UNLISTED_AVAILABILITY,
     MEASURE_KEYS,
+    NEVER_COPY,
+    NOT_OPTIONS,
     RETAINED_COMMAND_PREVIEW,
     SECRET_OPTIONS,
     SHRINK_HOLD_SECONDS,
@@ -143,11 +146,13 @@ from tracker_base import (
     _min_time,
     _new_record,
     _now,
+    _option_names,
     _pairing_step,
     _permit_opening,
     _ping_address,
     _reply_matches,
     _set_current_name,
+    _setting_specs,
     _slug,
     _stack_of,
     _stamp_offline_since,
@@ -158,6 +163,7 @@ from tracker_base import (
     hop_summary,
     memory_growth,
     record_memory,
+    setting_value,
     task_due,
     trim_events,
     warranty_end,
@@ -325,6 +331,12 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         self.endpoint_clusters: dict[str, dict[str, set[str]]] = {}
         # IEEE -> every payload key its Zigbee2MQTT definition exposes. Not saved: bridge/devices is retained.
         self.exposed: dict[str, set[str]] = {}
+        # IEEE -> the settings its definition lets us copy to a replacement (see _setting_specs), and the
+        # names of its Zigbee2MQTT options. Not saved: bridge/devices is retained.
+        self.setting_specs: dict[str, dict[str, dict]] = {}
+        self.option_names: dict[str, set[str]] = {}
+        # The "devices" part of each network's last bridge/info config (memory only).
+        self._config_devices: dict[str, dict] = {}
         self._save_lock = threading.Lock()
         # Per base topic: (IEEEs, first seen) of a device list that would remove most devices, held until it repeats.
         self._held_list: dict[str, tuple[frozenset, float]] = {}
@@ -738,6 +750,16 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 self.exposed[ieee] = exposed
             else:
                 self.exposed.pop(ieee, None)
+            specs = _setting_specs(exposes) if not zha else {}
+            if specs:
+                self.setting_specs[ieee] = specs
+            else:
+                self.setting_specs.pop(ieee, None)
+            option_names = _option_names(definition.get("options")) if not zha else set()
+            if option_names:
+                self.option_names[ieee] = option_names
+            else:
+                self.option_names.pop(ieee, None)
             if self._update_bindings(base_topic, record, device, name, now, tracking_already):
                 changed = True
             if self._update_reportings(record, device):
@@ -747,6 +769,9 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             if source not in record["sources"]:
                 record["sources"].append(source)
 
+        # bridge/info may have come before this list made the record: take the options it held now.
+        if not zha and self._config_devices.get(base_topic):
+            self._remember_options({"devices": self._config_devices[base_topic]})
         for ieee, record in records.items():
             if (
                 record["instance"] == base_topic
@@ -1632,6 +1657,15 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             if added or removed:
                 self._payload_changed(base_topic, record, name, added, removed, now)
                 structural = True
+            # The device's own settings, remembered so a replacement can be given the same ones.
+            specs = self.setting_specs.get(ieee)
+            if specs:
+                settings = record.get("device_settings")
+                if not isinstance(settings, dict):
+                    settings = record["device_settings"] = {}
+                for key in specs:
+                    if key in parsed and setting_value(parsed[key]) and settings.get(key) != parsed[key]:
+                        settings[key] = parsed[key]
 
         # ZHA readings carry the time ZHA heard them; a value replayed after a restart isn't new.
         reported = seen if _stack_of(base_topic) != "z2m" else now
@@ -3858,11 +3892,36 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 self.pairing_sessions[base_topic]["active"] = False
             self.revision += 1
 
+    def _remember_options(self, config: dict) -> None:
+        """Keep each device's Zigbee2MQTT options (temperature_calibration, ...) in its record, so a
+        replacement can be given them even after the old device is gone from Zigbee2MQTT."""
+        devices = config.get("devices")
+        if not isinstance(devices, dict):
+            return
+        for key, entry in devices.items():
+            ieee = _ieee(key)
+            record = self.data["devices"].get(ieee) if ieee else None
+            if record is None or not isinstance(entry, dict):
+                continue
+            options = {
+                k: v for k, v in entry.items() if k not in NOT_OPTIONS and setting_value(v) and not NEVER_COPY.search(k)
+            }
+            options = dict(list(options.items())[:MAX_SETTINGS])
+            if (record.get("z2m_options") or {}) != options:
+                if options:
+                    record["z2m_options"] = options
+                else:
+                    record.pop("z2m_options", None)
+                self._changed(structural=False)
+
     def _track_config(self, base_topic: str, config: dict) -> None:
         """Compare Zigbee2MQTT's settings with the last copy and log what changed.
 
         The first copy is the baseline, like the first device list. Network-wide changes go on the
         Coordinators card and one network event; a device's own options go on that device's logbook."""
+        if isinstance(config.get("devices"), dict):
+            self._config_devices[base_topic] = config["devices"]
+        self._remember_options(config)
         flat = config_flatten(config)
         store = self.data.setdefault("z2m_config", {})
         previous = store.get(base_topic)

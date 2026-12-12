@@ -16,9 +16,13 @@ from tracker_base import (
     _display_name,
     _now,
     friendly_z2m_error,
+    setting_fits,
 )
 
 _LOGGER = logging.getLogger("z2m_tracker")
+
+# Zigbee2MQTT options every device has (not in its definition's options), worth keeping on a replacement.
+GENERIC_OPTIONS = frozenset({"retain", "qos", "optimistic", "debounce"})
 
 
 class ReplaceMixin:
@@ -155,6 +159,62 @@ class ReplaceMixin:
                     }
                 )
         return {"ok": not failed, "done": done, "failed": failed, "skipped": skipped, "unfit": unfit}
+
+    def replacement_settings(self, ieee: str) -> dict:
+        """What the old device's settings tab would hand over: remembered setting values and options."""
+        with self.lock:
+            record = self.data["devices"].get(ieee) or {}
+            return {
+                "settings": dict(record.get("device_settings") or {}),
+                "options": dict(record.get("z2m_options") or {}),
+            }
+
+    def copy_settings(self, old_ieee: str, new_ieee: str) -> dict:
+        """Give the new device the old one's settings (sent to <ieee>/set) and Zigbee2MQTT options
+        (bridge/request/device/options). Only what the new device has, with a value it accepts."""
+        old = self.replacement_settings(old_ieee)
+        with self.lock:
+            new = self.data["devices"].get(new_ieee)
+            if new is None or new["status"] != STATUS_ACTIVE:
+                return {
+                    "ok": False,
+                    "error": "The new device isn't in Zigbee2MQTT",
+                    "sent": [],
+                    "options": [],
+                    "left_out": [],
+                }
+            base_topic = new["instance"]
+            specs = dict(self.setting_specs.get(new_ieee) or {})
+            names = set(self.option_names.get(new_ieee) or set()) | GENERIC_OPTIONS
+        payload, left_out = {}, []
+        for key, value in old["settings"].items():
+            spec = specs.get(key)
+            if spec is not None and setting_fits(spec, value):
+                payload[key] = value
+            else:
+                left_out.append(key)
+        options = {k: v for k, v in old["options"].items() if k in names}
+        left_out += [k for k in old["options"] if k not in names]
+        error = None
+        if payload:
+            if not self.publish:
+                return {"ok": False, "error": "MQTT is not connected", "sent": [], "options": [], "left_out": left_out}
+            # By IEEE address: the new name may not have reached Zigbee2MQTT's device list yet.
+            self.publish(f"{base_topic}/{new_ieee}/set", payload)
+        sent_options: list[str] = []
+        if options:
+            result = self.request(base_topic, "device/options", {"id": new_ieee, "options": options}, timeout=20)
+            if result and result.get("status") == "ok":
+                sent_options = list(options)
+            else:
+                error = friendly_z2m_error((result or {}).get("error") or "No response")
+        return {
+            "ok": error is None,
+            "error": error,
+            "sent": list(payload),
+            "options": sent_options,
+            "left_out": left_out,
+        }
 
     def carry_over(self, old_ieee: str, new_ieee: str, notes: bool, battery: bool, keep_old: bool = False) -> list[str]:
         """Copy notes, asset details, the battery record and the critical mark. Returns what was copied.
