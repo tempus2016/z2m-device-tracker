@@ -1284,10 +1284,19 @@
       const carry = Object.fromEntries(items.map(([k, , , , dis]) => [k, !dis && k !== "battery" && (k === "remove" ? removeIt : k === "rename_old" ? !removeIt : true)]));
       state.replace = { old: old.ieee, step: 1, new: null, showAll: false, carry, result: null, busy: false };
       if (!repCandidates(old, false).length) state.replace.showAll = repCandidates(old, true).some((d) => d.model && d.model === old.model);
+      // From a suggestion: the new device is already known, so start at what carries over.
+      const picked = b.dataset.new && state.byIeee.get(b.dataset.new);
+      if (picked && repCandidates(old, true).some((d) => d.ieee === picked.ieee)) {
+        Object.assign(state.replace, { new: picked.ieee, step: 2, showAll: !repCandidates(old, false).some((d) => d.ieee === picked.ieee) });
+        repLoadCheck(state.replace);
+      }
       renderReplace();
       const dlg = $("#replaceDlg"); if (!dlg.open) dlg.showModal();
     },
     "rep-close"() { $("#replaceDlg").close(); },
+    async "rep-dismiss"(b) {
+      try { await api("api/replace/dismiss", { old: b.dataset.old, new: b.dataset.new }); snack(t("replace.dismissed")); load(); } catch (err) { snack(err.message, 4000); }
+    },
     "rep-back"() { const r = state.replace; if (r && r.step > 1 && !r.busy) { r.step -= 1; renderReplace(); } },
     "rep-next"() { const r = state.replace; if (!r || (r.step === 1 && !r.new)) return; r.step = Math.min(3, r.step + 1); renderReplace(); if (r.step === 2) repLoadCheck(r); },
     "open-notes"(b) { state.moreTab = "asset"; openDevice(b.dataset.ieee, "asset"); },

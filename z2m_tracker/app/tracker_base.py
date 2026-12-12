@@ -976,6 +976,24 @@ def _option_names(options: Any) -> set[str]:
 
 
 MAX_SPEC_KEYS = 80
+# A same-model device that joined within SUGGEST_NEW_DAYS, still unnamed, is suggested as the replacement
+# of one offline for SUGGEST_OFFLINE_SECONDS or removed within SUGGEST_REMOVED_DAYS.
+SUGGEST_NEW_DAYS = 7
+SUGGEST_OFFLINE_SECONDS = 3600
+SUGGEST_REMOVED_DAYS = 30
+
+
+def _age_seconds(iso: Any, now: float) -> float | None:
+    """Seconds since an ISO time, or None when it isn't one."""
+    if not isinstance(iso, str) or not iso:
+        return None
+    try:
+        when = datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return now - when.timestamp()
 
 
 def _model_key(vendor: Any, model: Any) -> str | None:

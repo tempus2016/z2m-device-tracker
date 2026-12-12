@@ -130,7 +130,12 @@ CHECKS = [
     ),
     ("unidentified", "Never identified", "A device joined but its interview never completed.", False),
     ("update", "Firmware update available", "Zigbee2MQTT reports a firmware update is available.", False),
-    ("replacement", "Possible replacement", "An active device has the same name as a removed one.", False),
+    (
+        "replacement",
+        "Possible replacement",
+        "An active device has the same name as a removed one, or a new device is the same model as one that went offline or was removed.",
+        False,
+    ),
     (
         "network_offline",
         "Network offline",
@@ -1454,14 +1459,31 @@ def device_issues(
         )
 
     for suggestion in suggestions:
+        reason = suggestion.get("reason")
+        if reason == "model_new":
+            detail = (
+                f"A new {suggestion.get('model') or 'device'} of the same model joined while this one was offline: "
+                f"{suggestion['name']} ({suggestion['ieee']}). If it's the replacement, replace this device with it."
+            )
+        elif reason == "model_old":
+            detail = (
+                f"Same model as {suggestion['name']} ({suggestion['ieee']}), which is offline or removed. "
+                "If this is its replacement, replace it with this device."
+            )
+        else:
+            detail = (
+                f"Has the same name as removed device {suggestion['name']} ({suggestion['ieee']}). "
+                "Link them to carry over history."
+            )
         add(
             "replacement",
             INFO,
             "Possible replacement",
-            f"Has the same name as removed device {suggestion['name']} ({suggestion['ieee']}). Link them to carry over history.",
-            "replacement",
+            detail,
+            f"replacement_{reason}" if reason else "replacement",
             name=suggestion["name"],
             ieee=suggestion["ieee"],
+            model=suggestion.get("model") or "",
         )
         break
 

@@ -2334,6 +2334,12 @@ def _post_replace(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if result["ok"] or result["steps"] else 400, result
 
 
+@post("/api/replace/dismiss")
+def _post_replace_dismiss(body: dict, ieee: str) -> tuple[int, dict]:
+    ok = tracker.dismiss_replacement(str(body.get("old") or ""), str(body.get("new") or ""))
+    return (200, {"ok": True}) if ok else (400, {"ok": False, "error": "Both devices must be known"})
+
+
 @post("/api/unlink")
 def _post_unlink(body: dict, ieee: str) -> tuple[int, dict]:
     return 200, tracker.unlink(str(body.get("old") or ""), str(body.get("new") or ""))
