@@ -335,6 +335,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         # names of its Zigbee2MQTT options. Not saved: bridge/devices is retained.
         self.setting_specs: dict[str, dict[str, dict]] = {}
         self.option_names: dict[str, set[str]] = {}
+        # The "devices" part of each network's last bridge/info config (memory only).
+        self._config_devices: dict[str, dict] = {}
         self._save_lock = threading.Lock()
         # Per base topic: (IEEEs, first seen) of a device list that would remove most devices, held until it repeats.
         self._held_list: dict[str, tuple[frozenset, float]] = {}
@@ -767,6 +769,9 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             if source not in record["sources"]:
                 record["sources"].append(source)
 
+        # bridge/info may have come before this list made the record: take the options it held now.
+        if not zha and self._config_devices.get(base_topic):
+            self._remember_options({"devices": self._config_devices[base_topic]})
         for ieee, record in records.items():
             if (
                 record["instance"] == base_topic
@@ -3914,6 +3919,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
 
         The first copy is the baseline, like the first device list. Network-wide changes go on the
         Coordinators card and one network event; a device's own options go on that device's logbook."""
+        if isinstance(config.get("devices"), dict):
+            self._config_devices[base_topic] = config["devices"]
         self._remember_options(config)
         flat = config_flatten(config)
         store = self.data.setdefault("z2m_config", {})

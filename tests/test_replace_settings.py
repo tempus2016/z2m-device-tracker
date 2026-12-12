@@ -116,3 +116,14 @@ def test_failed_options_request_is_reported(tracker, monkeypatch):
 
     assert not result["ok"] and result["error"]
     assert result["options"] == []
+
+
+def test_options_from_bridge_info_before_the_device_list_are_kept(tracker):
+    send(
+        tracker,
+        "bridge/info",
+        {"config": {"devices": {SENSOR: {"friendly_name": "Hall", "temperature_calibration": 2}}}},
+    )
+    send(tracker, "bridge/devices", [device(SENSOR, "Hall", SETTINGS)])
+
+    assert tracker.data["devices"][SENSOR]["z2m_options"] == {"temperature_calibration": 2}
