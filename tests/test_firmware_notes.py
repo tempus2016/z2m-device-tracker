@@ -78,6 +78,24 @@ def test_ota_block_only_for_the_offered_update():
     assert fn.ota_block([], devs[HALL], devs) is None
 
 
+def test_badge_offered_list_agrees_with_ota_block():
+    # The sidebar badges leave out a device whose "offered" list is non-empty, and Update all
+    # leaves out a device ota_block names: the two must always pick the same devices.
+    porch = "0x00124b0000e00004"
+    devs = devices()
+    devs[porch] = rec(porch, build="2.1.3", installed=32, latest=34, state="available")
+    for notes in (note()[0], note(version="33")[0], note(version="34")[0], note(model="Sim Bulb", version="10")[0]):
+        found = fn.matches(notes, devs)
+        for ieee, record in devs.items():
+            blocked = fn.ota_block(notes, record, devs)
+            assert bool(found.get(ieee, {}).get("offered")) == (blocked is not None), (notes[0]["version"], ieee)
+    # Spot checks: the alias (HALL offered 33 = build 2.1.4 seen on KITCHEN), an un-noted offer (PORCH 34),
+    # the device already running the noted build (KITCHEN) and a different model (LOUNGE).
+    found = fn.matches(note()[0], devs)
+    assert found[HALL]["offered"] and porch not in found and not found[KITCHEN]["offered"] and LOUNGE not in found
+    assert fn.matches(note(version="34")[0], devs)[porch]["offered"]
+
+
 def test_note_issue_for_devices_on_the_noted_version():
     notes, saved = note()
     devs = devices()

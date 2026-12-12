@@ -530,13 +530,14 @@
     if (s?.state === "updating") return [`<span class="st" style="--c:var(--primary)">${th("ota.starting")}</span>`, ""];
     if (u.state !== "available") return [`<span class="st" style="--c:var(--success)">${th("ota.up_to_date")}</span>`, ""];
     const fails = O.failures?.[d.ieee] || 0;
-    if (s?.state === "failed" || (fails && !s)) {
+    const noted = O.note_blocked?.[d.ieee];
+    // A note on the offered version wins over a stored failure from an earlier run; one that failed just now still shows.
+    if (s?.state === "failed" || (fails && !s && !noted)) {
       const reason = s?.reason || (O.history || []).find((h) => h.ieee === d.ieee && h.result !== "ok")?.error;
       const auto = O.window && O.window_valid;
       const label = th(fails > (O.auto_retries ?? 1) ? "ota.failed_twice" : auto ? "ota.failed_tonight" : "ota.failed");
       return [`<span class="st" style="--c:var(--error)">${label}</span>${reason ? `<div class="muted" style="font-size:12px">${esc(otaReason(reason))}</div>` : ""}`, `<button class="btn" data-act="ota-now" data-ieee="${esc(d.ieee)}" data-force="1">${th("ota.retry")}</button>`];
     }
-    const noted = O.note_blocked?.[d.ieee];
     if (noted && s?.state !== "skipped") return [`<span class="st" style="--c:var(--warning)">${esc(otaReason(noted))}.</span><div class="muted" style="font-size:12px">${th("fwnote.left_out")}</div>`, `<button class="btn" data-act="ota-now" data-ieee="${esc(d.ieee)}" data-force="1">${th("ota.update_anyway")}</button>`];
     const block = s?.state === "skipped" ? s.reason : O.battery_blocked?.[d.ieee];
     if (block) {
@@ -549,6 +550,14 @@
   // Firmware notes (firmware_notes.py): your notes against a model + firmware version.
   const fwNotes = () => (Array.isArray(state.data?.firmware_notes) ? state.data.firmware_notes : []);
   const fwMatches = () => state.data?.firmware_note_devices || {};
+  // Updates the Upkeep and Updates badges count: one on offer to a version you noted problems with is left out,
+  // unless it is updating or you queued it (Update anyway). firmware_note_devices is in the main data, so this
+  // is right before the Updates view has loaded state.ota.
+  const otaBadgeCount = () => otaList().filter((d) => {
+    const u = d.update?.state, s = state.ota?.status?.[d.ieee]?.state;
+    if (u === "updating" || (u === "available" && (s === "queued" || s === "updating"))) return true;
+    return u === "available" && !fwMatches()[d.ieee]?.offered?.length;
+  }).length;
   const notesFor = (d) => { const m = fwMatches()[d.ieee] || {}, byId = new Map(fwNotes().map((n) => [n.id, n])); return { runs: (m.runs || []).map((id) => byId.get(id)).filter(Boolean), offered: (m.offered || []).map((id) => byId.get(id)).filter(Boolean) }; };
   const firmwareNotesCard = () => {
     const notes = [...fwNotes()].sort((a, b) => collator.compare(a.model, b.model) || collator.compare(a.version, b.version));

@@ -155,7 +155,7 @@
     // The badge is the "Needs attention" count Health opens on, so the two always match.
     const warn = healthRows(issues).filter((g) => g[0].severity === "warning").length;
     const badge = $("#issueBadge"); badge.textContent = warn; badge.classList.toggle("warn", warn > 0);
-    const otaCount = otaList().filter((d) => d.update?.state === "available" || d.update?.state === "updating").length;
+    const otaCount = otaBadgeCount();
     // Upkeep's count covers what needs buying or doing there, firmware updates included.
     const upkeep = upkeepCount() + (isZha() ? 0 : otaCount);
     $("#upkeepBadge").textContent = upkeep; $("#upkeepBadge").hidden = !upkeep;
