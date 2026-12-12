@@ -15,6 +15,7 @@ from tracker_base import (
     MAX_TASKS,
     STATUS_ACTIVE,
     _display_name,
+    _model_key,
     _now,
     friendly_z2m_error,
     setting_fits,
@@ -33,6 +34,8 @@ def _iso_minus(text: str, seconds: int) -> str:
     return (when.astimezone(timezone.utc) - timedelta(seconds=seconds)).isoformat(timespec="seconds")
 
 
+# Payload keys that say nothing about what a device does, left out of the replacement check.
+CHECK_IGNORED = frozenset({"update", "update_available", "last_seen", "elapsed", "identify", "action_group"})
 # Seconds before a device's removal that a group it left still counts as one of its groups.
 REMOVAL_SLACK = 300
 # Zigbee2MQTT options every device has (not in its definition's options), worth keeping on a replacement.
@@ -308,6 +311,32 @@ class ReplaceMixin:
             else:
                 failed.append({"name": group["name"], "error": error})
         return {"ok": not failed, "joined": joined, "failed": failed, "unfit": unfit}
+
+    def replace_check(self, old_ieee: str, new_ieee: str) -> dict:
+        """What the new device does differently from the old one, by their models' payload keys:
+        keys it doesn't send (missing), keys with another unit (units), and enum or on/off values
+        the old one had and the new one doesn't (values). known is False when a model was never seen."""
+        with self.lock:
+            old = self.data["devices"].get(old_ieee) or {}
+            new = self.data["devices"].get(new_ieee) or {}
+            specs = self.data.get("model_specs") or {}
+            old_spec = specs.get(_model_key(old.get("vendor"), old.get("model")) or "")
+            new_spec = specs.get(_model_key(new.get("vendor"), new.get("model")) or "")
+        out: dict[str, Any] = {"known": bool(old_spec and new_spec), "missing": [], "units": [], "values": []}
+        if not out["known"] or old_spec == new_spec:
+            return out
+        for key, spec in old_spec.items():
+            if key in CHECK_IGNORED:
+                continue
+            other = new_spec.get(key)
+            if other is None:
+                out["missing"].append({"key": key})
+                continue
+            if spec.get("u") != other.get("u"):
+                out["units"].append({"key": key, "old": spec.get("u") or "", "new": other.get("u") or ""})
+            if "v" in spec and "v" in other and any(v not in other["v"] for v in spec["v"]):
+                out["values"].append({"key": key, "old": spec["v"], "new": other["v"]})
+        return out
 
     def carry_over(self, old_ieee: str, new_ieee: str, notes: bool, battery: bool, keep_old: bool = False) -> list[str]:
         """Copy notes, asset details, the battery record and the critical mark. Returns what was copied.

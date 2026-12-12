@@ -926,6 +926,30 @@
     const names = state.data.groups?.[d.instance] || {}, since = d.removed_at ? Date.parse(d.removed_at) - 300000 : NaN;
     return Object.entries(d.groups || {}).filter(([g, e]) => names[g] && (!e?.left || (d.status !== "active" && Date.parse(e.left) >= since))).map(([g]) => names[g]).sort((a, b) => a.localeCompare(b));
   };
+  // Step 2's check: what the new device does differently (see /api/replace/check). Loaded once per new device.
+  const repLoadCheck = async (r) => {
+    const key = r.new;
+    if (!key || r.check?.new === key) return;
+    r.check = { new: key, res: null };
+    try {
+      const res = await api(`api/replace/check?old=${encodeURIComponent(r.old)}&new=${encodeURIComponent(key)}`);
+      if (state.replace === r && r.check?.new === key) { r.check.res = res; if (r.step === 2) renderReplace(); }
+    } catch (err) { /* the check is extra: without it step 2 shows what it showed before */ }
+  };
+  const repCheckCard = (r) => {
+    const c = r.check?.new === r.new ? r.check.res : null;
+    if (!c?.known) return "";
+    const row = (key, right) => `<div class="ch-row"><span class="mono">${esc(key)}</span><span class="muted">${right}</span></div>`;
+    const used = (m) => m.used_by?.length ? th("replace.check.used_by", { n: m.used_by.length, names: esc(listOf(m.used_by.map((u) => u.name))) }) : m.entity_id ? th("replace.check.not_used") : "";
+    const noUnit = t("replace.check.no_unit");
+    const secs = [
+      ["replace.check.missing", c.missing.map((m) => row(m.key, used(m)))],
+      ["replace.check.values", c.values.map((v) => row(v.key, th("replace.check.values_row", { old: esc(v.old.join(", ")), new: esc(v.new.join(", ")) })))],
+      ["replace.check.units", c.units.map((u) => row(u.key, `${esc(u.old || noUnit)} → ${esc(u.new || noUnit)}`))],
+    ].filter(([, rows]) => rows.length);
+    if (!secs.length) return "";
+    return `<div class="check-card"><div class="ch-title">${ic("alert")}<b>${th("replace.check.title")}</b></div>${secs.map(([title, rows]) => `<div class="ch-sec"><div class="ch-h">${th(title)}</div>${rows.join("")}</div>`).join("")}</div>`;
+  };
   const repRecent = (d) => IEEE_RE.test(d.friendly_name || "") && (ago(d.first_seen) ?? Infinity) < 7 * 86400;
   const repCandidates = (old, all) => state.data.devices
     .filter((d) => d.ieee !== old.ieee && d.status !== "removed" && d.type !== "Coordinator" && (all || repRecent(d)))
@@ -1176,6 +1200,7 @@
         <div class="carry">${items.map(([k, title, value, hint, dis]) => `<label class="ln ${dis ? "dis" : ""} ${k === "remove" && !dis ? "danger" : ""}"><input type="checkbox" data-carry="${k}" ${r.carry[k] && !dis ? "checked" : ""} ${dis ? "disabled" : ""}><div class="text"><b>${esc(title)}</b>${value ? ` <span class="muted">${esc(value)}</span>` : ""}${hint ? `<div class="t2">${esc(hint)}</div>` : ""}</div></label>`).join("")}</div>
         ${clash ? `<div class="alerts"><div class="alert" style="--a:var(--warning)">${ic("alert")}<div class="body">${th("replace.clash", { name: esc(oldName) })}</div></div></div>` : ""}
         ${neu && (old.model || "") !== (neu.model || "") ? `<div class="alerts"><div class="alert" style="--a:var(--info)">${ic("information-outline")}<div class="body">${th("replace.other_model", { old: esc(old.model || t("replace.unknown_model")), new: esc(neu.model || t("replace.unknown_model")) })}</div></div></div>` : ""}
+        ${repCheckCard(r)}
         <div class="card-content muted" style="font-size:13px">${th("replace.linked_note")}</div>`;
       foot = `<button class="btn" data-act="rep-back">${th("replace.back")}</button><button class="btn filled" data-act="rep-next">${th("replace.next")}</button>`;
     } else {
@@ -1244,7 +1269,7 @@
     },
     "rep-close"() { $("#replaceDlg").close(); },
     "rep-back"() { const r = state.replace; if (r && r.step > 1 && !r.busy) { r.step -= 1; renderReplace(); } },
-    "rep-next"() { const r = state.replace; if (!r || (r.step === 1 && !r.new)) return; r.step = Math.min(3, r.step + 1); renderReplace(); },
+    "rep-next"() { const r = state.replace; if (!r || (r.step === 1 && !r.new)) return; r.step = Math.min(3, r.step + 1); renderReplace(); if (r.step === 2) repLoadCheck(r); },
     "open-notes"(b) { state.moreTab = "asset"; openDevice(b.dataset.ieee, "asset"); },
     // Open a device at one tab. On the full page the Overview holds some tabs as cards: scroll to that card.
     "open-tab"(b) { const tab = b.dataset.tab; if (state.open === b.dataset.ieee && usePage() && OVERVIEW_TABS.includes(tab)) { state.moreTab = "overview"; state.pageJump = tab; renderMore(true); return; } state.moreTab = tab; openDevice(b.dataset.ieee, tab); },

@@ -38,6 +38,16 @@ Tick what the new device takes over. Anything the old device doesn't have is gre
 
 When the new device is a different model, the wizard warns you that bindings may not fit it and some Home Assistant entity names can change, so check the automations that use the old device.
 
+### Check before you replace
+
+For a new device of another model, step 2 also shows **Check before you replace**, with what the new device does differently:
+
+- **The new device doesn't send**: readings and settings the old model had and the new one hasn't, such as `device_temperature`. When Home Assistant answers, each line says which automations and scripts use the old device's entity for it, or that none do.
+- **Different values**: a setting or state with values the new model doesn't take, such as a motion sensitivity of `medium`, or `ON`/`OFF` where the old one sent `true`/`false`. Automations that test for the old value stop matching.
+- **Different units**: a reading in another unit, such as illuminance in lx before and without a unit now.
+
+The tracker keeps what each model sends, so the check also works when the old device is already gone. It isn't shown for two devices of the same model, or a model the tracker has never seen.
+
 The two histories are linked whatever you choose. If the old device was a [critical device](Alerts-and-Notifications.md#critical-devices), the new one is marked critical too.
 
 ### Remove or rename the old device

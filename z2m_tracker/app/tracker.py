@@ -136,6 +136,7 @@ from tracker_base import (
     _dumps,
     _endpoint_clusters,
     _expected_reply,
+    _expose_spec,
     _exposed_properties,
     _finite,
     _ieee,
@@ -145,6 +146,7 @@ from tracker_base import (
     _loads,
     _max_time,
     _min_time,
+    _model_key,
     _new_record,
     _now,
     _option_names,
@@ -751,6 +753,13 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 self.exposed[ieee] = exposed
             else:
                 self.exposed.pop(ieee, None)
+            model_key = _model_key(updates["vendor"] or record.get("vendor"), updates["model"] or record.get("model"))
+            spec = _expose_spec(exposes) if not zha and model_key else {}
+            if spec:
+                model_specs = self.data.setdefault("model_specs", {})
+                if model_specs.get(model_key) != spec:
+                    model_specs[model_key] = spec
+                    changed = True
             specs = _setting_specs(exposes) if not zha else {}
             if specs:
                 self.setting_specs[ieee] = specs

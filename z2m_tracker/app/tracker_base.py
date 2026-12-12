@@ -134,6 +134,7 @@ RESTORE_KEYS = {
     "group_history": dict,
     "group_state": dict,
     "floorplan": dict,
+    "model_specs": dict,
 }
 # Alert state that is about now, not about when a backup was made: a restore keeps what is loaded.
 RESTORE_KEEPS = ("alerts_paused", "quiet", "discovery_topics", "escalation", "alert_actions", "alert_cleared")
@@ -972,6 +973,40 @@ def _option_names(options: Any) -> set[str]:
         elif isinstance(item.get("features"), list):
             stack.extend(item["features"])
     return names
+
+
+MAX_SPEC_KEYS = 80
+
+
+def _model_key(vendor: Any, model: Any) -> str | None:
+    """The key of a model in data["model_specs"]: "<vendor>|<model>"."""
+    return f"{vendor or ''}|{model}" if model else None
+
+
+def _expose_spec(exposes: Any) -> dict[str, dict]:
+    """What each payload key of a Zigbee2MQTT definition is: its unit, and the values an enum or
+    binary takes. Kept per model so a replacement can be checked against a device that's gone."""
+    found: dict[str, dict] = {}
+    stack = list(exposes) if isinstance(exposes, list) else []
+    while stack and len(found) < MAX_SPEC_KEYS:
+        item = stack.pop(0)
+        if not isinstance(item, dict):
+            continue
+        if isinstance(item.get("features"), list) and item.get("type") not in ("list",):
+            stack.extend(item["features"])
+            continue
+        prop = item.get("property")
+        if not isinstance(prop, str) or prop == "linkquality" or prop in found:
+            continue
+        spec: dict[str, Any] = {}
+        if isinstance(item.get("unit"), str) and item["unit"]:
+            spec["u"] = item["unit"]
+        if item.get("type") == "enum":
+            spec["v"] = [v for v in item.get("values") or [] if isinstance(v, (str, int, float))][:40]
+        elif item.get("type") == "binary":
+            spec["v"] = [v for v in (item.get("value_on"), item.get("value_off")) if v is not None]
+        found[prop] = spec
+    return found
 
 
 def setting_fits(spec: dict, value: Any) -> bool:

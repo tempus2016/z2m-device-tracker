@@ -673,6 +673,11 @@
   .carry input, .pick input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); flex: none; cursor: inherit; }
   .carry .ln .text, .pick .text { flex: 1; min-width: 0; } .carry .ln .t2 { font-size: 12px; color: var(--text-2); }
   .carry .ln b { font-weight: 500; }
+  .check-card { margin: 8px 24px 16px; border: 1px solid var(--divider); border-radius: 12px; padding: 10px 0 6px; }
+  .check-card .ch-title { display: flex; gap: 8px; align-items: center; padding: 0 12px 4px; } .check-card .ch-title .mdi { color: var(--warning); }
+  .check-card .ch-sec { padding: 6px 12px; } .check-card .ch-h { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+  .check-card .ch-row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; padding: 2px 0; } .check-card .ch-row > .muted { text-align: right; min-width: 0; overflow-wrap: anywhere; }
+  .check-card .t2 { font-size: 12px; color: var(--text-2); margin-bottom: 4px; }
   .carry .ln.danger b, .carry .ln.danger > span { color: var(--error-text); }
   .carry .ln.danger input { accent-color: var(--error); }
   .pick:has(input:checked) { background: var(--chip-on); }
