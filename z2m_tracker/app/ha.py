@@ -240,6 +240,40 @@ def build_usage(related: dict | None, states: dict[str, dict]) -> dict[str, list
     return out
 
 
+def device_id_places(config: Any, device_id: str) -> list[str]:
+    """Where an automation or script config names a device by its id: "trigger", "condition" and/or
+    "action". Empty when it doesn't (it may use the device's entities instead, which keep working)."""
+    places = []
+    if not isinstance(config, dict):
+        return places
+    sections = (
+        ("trigger", ("triggers", "trigger")),
+        ("condition", ("conditions", "condition")),
+        ("action", ("actions", "action", "sequence")),
+    )
+    for place, keys in sections:
+        if any(_names_device(config.get(k), device_id) for k in keys):
+            places.append(place)
+    return places
+
+
+def _names_device(node: Any, device_id: str, depth: int = 0) -> bool:
+    if depth > 30:
+        return False
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "device_id" and (value == device_id or (isinstance(value, list) and device_id in value)):
+                return True
+            if _names_device(value, device_id, depth + 1):
+                return True
+    elif isinstance(node, list):
+        return any(_names_device(item, device_id, depth + 1) for item in node)
+    return False
+
+
+DEVICE_REFERENCES_MAX = 20
+
+
 class HomeAssistant:
     def __init__(
         self, config_dir: str, api: str = API, websocket_url: str = WEBSOCKET, token: str | None = None
@@ -429,6 +463,24 @@ class HomeAssistant:
             if isinstance(listed, list):
                 states = {s.get("entity_id"): s for s in listed if isinstance(s, dict)}
         return {d: build_usage(hits, states) for d, hits in zip(device_ids, related, strict=True)}
+
+    def device_references(self, device_id: str) -> list[dict]:
+        """Automations and scripts that name this HA device by its id (device triggers, conditions
+        and actions), as {"kind", "name", "id", "places"}. A new device has another id, so these keep
+        pointing at the old one. Raises when HA can't be asked."""
+        usage = self.device_usage([device_id]).get(device_id) or {}
+        items = [("automation", x) for x in usage.get("automations") or []]
+        items += [("script", x) for x in usage.get("scripts") or []]
+        items = items[:DEVICE_REFERENCES_MAX]
+        if not items:
+            return []
+        configs = self._ws_call([{"type": f"{kind}/config", "entity_id": x["entity_id"]} for kind, x in items])
+        out = []
+        for (kind, item), answer in zip(items, configs, strict=True):
+            places = device_id_places((answer or {}).get("config"), device_id)
+            if places:
+                out.append({"kind": kind, "name": item["name"], "id": item.get("id"), "places": places})
+        return out
 
     def entity_usage(self, entity_ids: list[str]) -> dict[str, dict[str, list[dict]]]:
         """The automations, scripts and scenes that use each entity, like device_usage."""

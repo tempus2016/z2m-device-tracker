@@ -40,11 +40,13 @@ When the new device is a different model, the wizard warns you that bindings may
 
 ### Check before you replace
 
-For a new device of another model, step 2 also shows **Check before you replace**, with what the new device does differently:
+Step 2 also shows **Check before you replace** when there's something to check:
 
 - **The new device doesn't send**: readings and settings the old model had and the new one hasn't, such as `device_temperature`. When Home Assistant answers, each line says which automations and scripts use the old device's entity for it, or that none do.
 - **Different values**: a setting or state with values the new model doesn't take, such as a motion sensitivity of `medium`, or `ON`/`OFF` where the old one sent `true`/`false`. Automations that test for the old value stop matching.
 - **Different units**: a reading in another unit, such as illuminance in lx before and without a unit now.
+
+- **Automations that use the old device itself**: automations and scripts with a device trigger, condition or action that picks the old device. Keeping entity IDs doesn't help these, because they name the device, and the new device has another device ID in Home Assistant. Each one links to its editor: after replacing, open it and choose the new device. This part is shown for any new device, same model or not, and again on the result screen. It needs the old device to still be in Home Assistant.
 
 The tracker keeps what each model sends, so the check also works when the old device is already gone. It isn't shown for two devices of the same model, or a model the tracker has never seen.
 

@@ -936,9 +936,11 @@
       if (state.replace === r && r.check?.new === key) { r.check.res = res; if (r.step === 2) renderReplace(); }
     } catch (err) { /* the check is extra: without it step 2 shows what it showed before */ }
   };
+  // Automations and scripts that pick the old device itself (not its entities): they keep pointing at it.
+  const repRefs = (c) => (c?.device_refs || []).map((x) => `<div class="ch-row">${x.id ? `<a href="/config/${x.kind}/edit/${esc(encodeURIComponent(x.id))}" target="_top">${esc(x.name)} ${ic("open-in-new", "s18")}</a>` : `<span>${esc(x.name)}</span>`}<span class="muted">${esc(listOf((x.places || []).map((p) => t(`replace.check.place_${p}`))))}</span></div>`).join("");
   const repCheckCard = (r) => {
     const c = r.check?.new === r.new ? r.check.res : null;
-    if (!c?.known) return "";
+    if (!c) return "";
     const row = (key, right) => `<div class="ch-row"><span class="mono">${esc(key)}</span><span class="muted">${right}</span></div>`;
     const used = (m) => m.used_by?.length ? th("replace.check.used_by", { n: m.used_by.length, names: esc(listOf(m.used_by.map((u) => u.name))) }) : m.entity_id ? th("replace.check.not_used") : "";
     const noUnit = t("replace.check.no_unit");
@@ -946,9 +948,10 @@
       ["replace.check.missing", c.missing.map((m) => row(m.key, used(m)))],
       ["replace.check.values", c.values.map((v) => row(v.key, th("replace.check.values_row", { old: esc(v.old.join(", ")), new: esc(v.new.join(", ")) })))],
       ["replace.check.units", c.units.map((u) => row(u.key, `${esc(u.old || noUnit)} → ${esc(u.new || noUnit)}`))],
-    ].filter(([, rows]) => rows.length);
-    if (!secs.length) return "";
-    return `<div class="check-card"><div class="ch-title">${ic("alert")}<b>${th("replace.check.title")}</b></div>${secs.map(([title, rows]) => `<div class="ch-sec"><div class="ch-h">${th(title)}</div>${rows.join("")}</div>`).join("")}</div>`;
+    ].filter(([, rows]) => c.known && rows.length);
+    const refs = repRefs(c);
+    if (!secs.length && !refs) return "";
+    return `<div class="check-card"><div class="ch-title">${ic("alert")}<b>${th("replace.check.title")}</b></div>${secs.map(([title, rows]) => `<div class="ch-sec"><div class="ch-h">${th(title)}</div>${rows.join("")}</div>`).join("")}${refs ? `<div class="ch-sec"><div class="ch-h">${th("replace.check.refs")}</div><div class="t2">${th("replace.check.refs_text")}</div>${refs}</div>` : ""}</div>`;
   };
   const repRecent = (d) => IEEE_RE.test(d.friendly_name || "") && (ago(d.first_seen) ?? Infinity) < 7 * 86400;
   const repCandidates = (old, all) => state.data.devices
@@ -1212,6 +1215,7 @@
         const steps = r.result.steps || [];
         const ok = r.result.ok;
         body = `${repStepper(4)}<div class="more-hero"><span class="state-ic" style="color:${ok ? "var(--success)" : "var(--warning)"}">${ic(ok ? "check" : "alert")}</span><div class="big">${th(ok ? "replace.done" : "replace.partly")}</div><div class="sub">${ok ? th("replace.done_text", { new: esc(nameOf(neu) || neu.ieee), old: esc(oldName) }) : th("replace.partly_text")}</div></div>
+          ${repRefs(r.check?.res) ? `<div class="check-card"><div class="ch-title">${ic("alert")}<b>${th("replace.check.refs")}</b></div><div class="ch-sec"><div class="t2">${th("replace.check.refs_after")}</div>${repRefs(r.check.res)}</div></div>` : ""}
           <div class="carry rep-steps">${steps.map((s) => `<div class="ln"><span style="color:${s.ok ? "var(--success)" : "var(--error)"}">${ic(s.ok ? "check" : "alert-circle", "s20")}</span><div class="text"><b>${esc(tx(`replace.step.${s.key}`, null, s.label))}</b>${s.detail ? `<div class="t2">${esc(s.detail)}</div>` : ""}</div></div>`).join("")}</div>`;
         foot = `<button class="btn" data-act="rep-close">${th("common.done")}</button><button class="btn filled" data-act="rep-open" data-ieee="${esc(r.new)}">${th("replace.open_new")}</button>`;
       } else {

@@ -290,3 +290,17 @@ def test_plan_entity_ids_gives_the_new_device_the_old_ids():
 
 def test_plan_entity_ids_never_changes_the_domain():
     assert ha.plan_entity_ids({"state": "switch.plug"}, {"state": "light.plug_new"}) == []
+
+
+def test_device_id_places_finds_device_triggers_conditions_and_actions():
+    from ha import device_id_places
+
+    config = {
+        "triggers": [{"trigger": "device", "device_id": "abc", "type": "occupied"}],
+        "conditions": [{"condition": "state", "entity_id": "binary_sensor.hall"}],
+        "actions": [{"choose": [{"sequence": [{"device_id": ["xyz", "abc"], "domain": "light"}]}]}],
+    }
+    assert device_id_places(config, "abc") == ["trigger", "action"]
+    assert device_id_places(config, "nope") == []
+    assert device_id_places({"sequence": [{"device_id": "abc"}]}, "abc") == ["action"]
+    assert device_id_places(None, "abc") == []
