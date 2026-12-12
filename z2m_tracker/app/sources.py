@@ -38,6 +38,7 @@ ZHA_UNUSED_CHECKS = frozenset(
         "z2m_memory",
         "upgrade_worse",
         "group_member_offline",
+        "replacement_silent",
         "reporting_config",
         "payload_changed",
         "firmware_note",

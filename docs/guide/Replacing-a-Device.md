@@ -73,6 +73,12 @@ Applying can take up to a minute. The wizard then shows a result for each item: 
 - **Bindings** lists any that don't fit the new model's endpoints. Set those up in Zigbee2MQTT.
 - Setting the area needs the new device to be in Home Assistant already. If it isn't yet, set the area later with **Rename or set area**.
 
+### Is it working?
+
+Under the results, **Is it working?** lists the new device's readings, such as occupancy, temperature or battery, and ticks each one as it comes in, with its value. Walk past a sensor, press a button or switch a plug to see them arrive. The list keeps updating for 10 minutes while the wizard is open. Settings and housekeeping values, such as link quality, aren't listed.
+
+If the new device sends nothing at all after replacing, the Health tab shows **Not heard from since replacing**: after 10 minutes for a mains device, or 4 hours for a battery one, which may sleep until its next check-in. It clears with the device's first message, and isn't raised more than 2 days after replacing. It doesn't send a notification unless you set it to **Show and notify** in **Settings → Checks**.
+
 ## Afterwards
 
 - The new device's **Timeline** has a "replaced" entry that links to the old device. The old device's has a "replaced by" entry that links back.

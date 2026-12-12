@@ -68,6 +68,12 @@ MISMATCH_SETTLE = 300
 MISMATCH_QUIET = 6 * 3600
 MISMATCH_GAPS = 10
 
+# A device that replaced another (Replace wizard) and has sent nothing since alerts after this long:
+# mains devices report at once, battery ones may sleep until their next check-in. Watched for 2 days.
+REPLACED_WAIT = 600
+REPLACED_WAIT_BATTERY = 4 * 3600
+REPLACED_WATCH = 2 * 86400
+
 # Everything the Settings page can switch: (key, label, description, is_event)
 CHECKS = [
     (
@@ -250,6 +256,13 @@ CHECKS = [
         False,
     ),
     (
+        "replacement_silent",
+        "Not heard from since replacing",
+        "A device that replaced another with the Replace wizard has sent nothing since: 10 minutes for a mains "
+        "device, 4 hours for a battery one.",
+        False,
+    ),
+    (
         "warranty_ending",
         "Warranty ending",
         "The warranty date in the device's asset details (Notes tab) is 30 days away or less.",
@@ -398,6 +411,7 @@ KIND_LABELS = {
     "group_member_offline": "Group members offline",
     "maintenance_due": "Maintenance overdue",
     "warranty_ending": "Warranty ending",
+    "replacement_silent": "Not heard from since replacing",
     "upgrade_worse": "Worse since the upgrade",
     "reporting_config": "Reporting settings",
     "naming": "Naming",
@@ -1321,6 +1335,20 @@ def device_issues(
             titles=shown,
             n=days,
         )
+    replaced = _age(record.get("replaced_at"), now)
+    if replaced is not None:
+        heard = _age(record.get("last_seen"), now)
+        wait = REPLACED_WAIT_BATTERY if record.get("power_source") == "Battery" else REPLACED_WAIT
+        if (heard is None or heard >= replaced) and wait <= replaced <= REPLACED_WATCH:
+            add(
+                "replacement_silent",
+                WARNING,
+                "Not heard from since replacing",
+                f"Nothing heard in the {_span(replaced)} since it replaced another device. "
+                "Check it's paired, and press its button to wake it.",
+                "replacement_silent",
+                seconds=int(replaced),
+            )
     warranty = summary.get("warranty")
     if warranty:
         days = warranty["days"]

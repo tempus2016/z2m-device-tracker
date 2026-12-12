@@ -1360,6 +1360,7 @@ def replace_device(old_ieee: str, new_ieee: str, carry: dict) -> dict:
     problem = tracker.replace_problem(old_ieee, new_ieee)
     if problem:
         return {"ok": False, "error": problem, "steps": []}
+    started = time.time()
     want = {key: bool(carry.get(key)) for key in REPLACE_CARRY}
     with tracker.lock:
         old = dict(tracker.data["devices"][old_ieee])
@@ -1529,11 +1530,12 @@ def replace_device(old_ieee: str, new_ieee: str, carry: dict) -> dict:
         carried += ["battery record"] if "battery" in copied else []
         step("battery", "Battery record", True, "Copied" if "battery" in copied else "Nothing to copy")
     linked = tracker.link_replacement(old_ieee, new_ieee, carried, new_name)
+    tracker.mark_replaced(new_ieee)
     step("link", "Link both histories", linked, "Each logbook points to the other" if linked else "Couldn't link")
     if want["battery"]:
         threading.Thread(target=discovery.sync, daemon=True).start()
     _LOGGER.info("Replaced %s with %s: %s", old_ieee, new_ieee, ", ".join(carried) or "history only")
-    return {"ok": all(s["ok"] for s in steps), "steps": steps}
+    return {"ok": all(s["ok"] for s in steps), "steps": steps, "started": started}
 
 
 def i18n_file(name: str) -> bytes | None:
@@ -3098,6 +3100,18 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(404, {"error": "Not a router in the last routing scan"})
                 else:
                     self._json(200, result)
+        elif path == "/api/replace/proof":
+            query = self._query()
+            ieee = unquote(query.get("ieee", "")).lower()
+            try:
+                since = float(query.get("since", ""))
+            except ValueError:
+                since = None
+            proof = tracker.replacement_proof(ieee, since) if IEEE_RE.match(ieee) and since is not None else None
+            if proof is None:
+                self._json(400, {"error": "Unknown device, or since isn't epoch seconds"})
+            else:
+                self._json(200, proof)
         elif path == "/api/replace/check":
             query = self._query()
             old_ieee, new_ieee = (unquote(query.get(k, "")).lower() for k in ("old", "new"))
