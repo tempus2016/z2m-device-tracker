@@ -56,6 +56,7 @@ DEVICE_CHECKS = [
     "zwave_dropped",
     "single_receiver",
     "warranty_ending",
+    "replacement_silent",
     "slow_commands",
     "missed_commands",
     "reporting_config",

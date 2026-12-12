@@ -953,6 +953,22 @@
     if (!secs.length && !refs) return "";
     return `<div class="check-card"><div class="ch-title">${ic("alert")}<b>${th("replace.check.title")}</b></div>${secs.map(([title, rows]) => `<div class="ch-sec"><div class="ch-h">${th(title)}</div>${rows.join("")}</div>`).join("")}${refs ? `<div class="ch-sec"><div class="ch-h">${th("replace.check.refs")}</div><div class="t2">${th("replace.check.refs_text")}</div>${refs}</div>` : ""}</div>`;
   };
+  // After Apply: which of the new device's readings came in since (see /api/replace/proof), polled for 10 minutes.
+  const repPollProof = async (r) => {
+    const p = r.proof;
+    if (!p || state.replace !== r || !$("#replaceDlg").open) return;
+    try { p.data = await api(`api/replace/proof?ieee=${encodeURIComponent(r.new)}&since=${encodeURIComponent(p.since)}`); } catch (err) { /* tried again below */ }
+    if (state.replace !== r) return;
+    renderReplace();
+    const all = p.data && p.data.keys.length && p.data.heard === p.data.keys.length;
+    if (!all && Date.now() - p.started < 600000) p.timer = setTimeout(() => repPollProof(r), 3000);
+  };
+  const repProofCard = (r) => {
+    const d = r.proof?.data;
+    if (!d?.keys?.length) return "";
+    const rows = d.keys.map((k) => `<div class="ln"><span style="color:${k.at ? "var(--success)" : "var(--text-2)"}">${ic(k.at ? "check" : "refresh", k.at ? "s20" : "s20 spin")}</span><div class="text"><b class="mono">${esc(k.key)}</b><div class="t2">${k.at ? esc(`${k.value} · ${relTime(new Date(k.at * 1000).toISOString(), true)}`) : th("replace.proof.waiting")}</div></div></div>`).join("");
+    return `<div class="proof-card"><div class="ch-title">${ic("heart-pulse")}<b>${th("replace.proof.title")}</b><span class="muted">${th("replace.proof.count", { n: d.heard, total: d.keys.length })}</span></div><div class="t2">${th("replace.proof.text")}</div><div class="carry">${rows}</div></div>`;
+  };
   const repRecent = (d) => IEEE_RE.test(d.friendly_name || "") && (ago(d.first_seen) ?? Infinity) < 7 * 86400;
   const repCandidates = (old, all) => state.data.devices
     .filter((d) => d.ieee !== old.ieee && d.status !== "removed" && d.type !== "Coordinator" && (all || repRecent(d)))
@@ -1216,7 +1232,7 @@
         const ok = r.result.ok;
         body = `${repStepper(4)}<div class="more-hero"><span class="state-ic" style="color:${ok ? "var(--success)" : "var(--warning)"}">${ic(ok ? "check" : "alert")}</span><div class="big">${th(ok ? "replace.done" : "replace.partly")}</div><div class="sub">${ok ? th("replace.done_text", { new: esc(nameOf(neu) || neu.ieee), old: esc(oldName) }) : th("replace.partly_text")}</div></div>
           ${repRefs(r.check?.res) ? `<div class="check-card"><div class="ch-title">${ic("alert")}<b>${th("replace.check.refs")}</b></div><div class="ch-sec"><div class="t2">${th("replace.check.refs_after")}</div>${repRefs(r.check.res)}</div></div>` : ""}
-          <div class="carry rep-steps">${steps.map((s) => `<div class="ln"><span style="color:${s.ok ? "var(--success)" : "var(--error)"}">${ic(s.ok ? "check" : "alert-circle", "s20")}</span><div class="text"><b>${esc(tx(`replace.step.${s.key}`, null, s.label))}</b>${s.detail ? `<div class="t2">${esc(s.detail)}</div>` : ""}</div></div>`).join("")}</div>`;
+          <div class="carry rep-steps">${steps.map((s) => `<div class="ln"><span style="color:${s.ok ? "var(--success)" : "var(--error)"}">${ic(s.ok ? "check" : "alert-circle", "s20")}</span><div class="text"><b>${esc(tx(`replace.step.${s.key}`, null, s.label))}</b>${s.detail ? `<div class="t2">${esc(s.detail)}</div>` : ""}</div></div>`).join("")}</div>${repProofCard(r)}`;
         foot = `<button class="btn" data-act="rep-close">${th("common.done")}</button><button class="btn filled" data-act="rep-open" data-ieee="${esc(r.new)}">${th("replace.open_new")}</button>`;
       } else {
         body = `<p class="rep-intro">${th("replace.ready", { old: esc(oldName), new: esc(nameOf(neu) || neu.ieee) })}</p>${repStepper(3)}
@@ -1285,12 +1301,12 @@
       const r = state.replace; if (!r || r.busy) return;
       r.busy = true; renderReplace();
       const carry = Object.fromEntries(repItems(state.byIeee.get(r.old), state.byIeee.get(r.new)).map(([k, , , , dis]) => [k, !!r.carry[k] && !dis]));
-      try { r.result = await api("api/replace", { old: r.old, new: r.new, carry }); }
+      try { r.result = await api("api/replace", { old: r.old, new: r.new, carry }); if (r.result?.started) r.proof = { since: r.result.started, started: Date.now(), data: null }; }
       catch (err) { r.result = { ok: false, steps: [{ key: "replace", label: t("replace.step.replace"), ok: false, detail: err.message }] }; }
       r.busy = false;
       await load();
-      if (state.replace === r) renderReplace();
+      if (state.replace === r) { renderReplace(); repPollProof(r); }
     },
   });
-  $("#replaceDlg").addEventListener("close", () => { state.replace = null; });
+  $("#replaceDlg").addEventListener("close", () => { clearTimeout(state.replace?.proof?.timer); state.replace = null; });
 

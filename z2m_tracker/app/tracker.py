@@ -4162,6 +4162,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             new = self.data["devices"].get(new_ieee)
             if new and old_ieee in (new.get("predecessors") or []):
                 new["predecessors"].remove(old_ieee)
+                # Not a replacement after all: stop watching that it reports (replacement_silent).
+                new.pop("replaced_at", None)
             if old and old.get("successor") == new_ieee:
                 old["successor"] = None
             self._changed(structural=True)

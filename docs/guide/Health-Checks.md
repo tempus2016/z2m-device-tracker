@@ -88,6 +88,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `group_member_offline` | Group members offline | Info | A Zigbee2MQTT group has members that have been offline for longer than `offline_alert_minutes`. One per group, listing the offline members. |
 | `maintenance_due` | Maintenance overdue | Info | One of its [maintenance tasks](Devices-and-History.md#maintenance-tasks) is past its due date. |
 | `warranty_ending` | Warranty ending | Info | The warranty date in its asset details (**Notes** tab) is 30 days away or less. |
+| `replacement_silent` | Not heard from since replacing | Warning | It replaced another device with the [Replace wizard](Replacing-a-Device.md) and has sent nothing since: 10 minutes for a mains device, 4 hours for a battery one. Watched for 2 days after replacing. |
 | `reporting_config` | Reporting settings | Info | Its attribute reporting drains its battery, floods the mesh, or may never report a measurement. See [Reporting](Devices-and-History.md#reporting). |
 | `payload_changed` | Sends different data | Info | It stopped sending a value it always sent (often after a firmware update), and an automation or script uses that value's entity. Shown for 30 days. |
 | `naming` | Naming | Info | It's still named by its IEEE address (`0x…`), or, when a [naming pattern](Pairing-and-Moving-Devices.md) is set, its name doesn't follow it. |

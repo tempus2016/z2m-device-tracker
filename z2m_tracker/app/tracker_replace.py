@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -34,6 +35,9 @@ def _iso_minus(text: str, seconds: int) -> str:
     return (when.astimezone(timezone.utc) - timedelta(seconds=seconds)).isoformat(timespec="seconds")
 
 
+# Keys left out of the "Is it working?" list after a replacement, and the most it shows.
+PROOF_IGNORED = frozenset({"linkquality", "update", "update_available", "last_seen", "elapsed", "identify", "action"})
+PROOF_MAX = 12
 # Payload keys that say nothing about what a device does, left out of the replacement check.
 CHECK_IGNORED = frozenset({"update", "update_available", "last_seen", "elapsed", "identify", "action_group"})
 # Seconds before a device's removal that a group it left still counts as one of its groups.
@@ -337,6 +341,48 @@ class ReplaceMixin:
             if "v" in spec and "v" in other and any(v not in other["v"] for v in spec["v"]):
                 out["values"].append({"key": key, "old": spec["v"], "new": other["v"]})
         return out
+
+    def mark_replaced(self, ieee: str) -> None:
+        """The device just took over from another (Replace wizard): watch that it reports (replacement_silent)."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is not None:
+                record["replaced_at"] = _now()
+                self._changed(structural=True)
+        self._health_changed()
+
+    def replacement_proof(self, ieee: str, since: float) -> dict | None:
+        """Which of the device's readings came in since `since` (epoch seconds), newest value each.
+
+        Readings are the keys its definition exposes, without its settings and housekeeping keys.
+        Zigbee2MQTT resends every cached key with each message, so a key counts from the first
+        message after `since` that holds it."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is None:
+                return None
+            settings = set(self.setting_specs.get(ieee) or {})
+            keys = sorted(k for k in self.exposed.get(ieee) or set() if k not in settings and k not in PROOF_IGNORED)
+            messages = [m for m in self.messages.recent(ieee) if m.get("kind") == "state" and m.get("at", 0) >= since]
+        heard: dict[str, dict] = {}
+        for message in sorted(messages, key=lambda m: m["at"]):
+            try:
+                payload = json.loads(message.get("payload") or "")
+            except ValueError:
+                continue
+            if not isinstance(payload, dict):
+                continue
+            for key in keys:
+                value = payload.get(key)
+                if value is not None and not isinstance(value, (dict, list)):
+                    heard[key] = {"value": str(value)[:40], "at": message["at"]}
+        listed = keys[:PROOF_MAX]
+        return {
+            "keys": [{"key": k, **heard[k]} if k in heard else {"key": k} for k in listed],
+            "heard": sum(1 for k in listed if k in heard),
+            "messages": len(messages),
+            "now": time.time(),
+        }
 
     def carry_over(self, old_ieee: str, new_ieee: str, notes: bool, battery: bool, keep_old: bool = False) -> list[str]:
         """Copy notes, asset details, the battery record and the critical mark. Returns what was copied.

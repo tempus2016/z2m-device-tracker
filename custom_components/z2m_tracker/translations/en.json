@@ -530,6 +530,7 @@
         "zwave_dropped": "Dropping commands",
         "single_receiver": "Heard by one receiver only",
         "warranty_ending": "Warranty ending",
+        "replacement_silent": "Not heard from since replacing",
         "slow_commands": "Slow to respond",
         "missed_commands": "Misses commands",
         "reporting_config": "Reporting settings",

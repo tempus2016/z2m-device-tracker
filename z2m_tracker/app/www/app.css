@@ -678,6 +678,12 @@
   .check-card .ch-sec { padding: 6px 12px; } .check-card .ch-h { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
   .check-card .ch-row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; padding: 2px 0; } .check-card .ch-row > .muted { text-align: right; min-width: 0; overflow-wrap: anywhere; }
   .check-card .t2 { font-size: 12px; color: var(--text-2); margin-bottom: 4px; }
+  .proof-card { margin: 8px 24px 12px; border: 1px solid var(--divider); border-radius: 12px; padding: 10px 0 4px; }
+  .proof-card .ch-title { display: flex; gap: 8px; align-items: center; padding: 0 12px 2px; } .proof-card .ch-title .mdi { color: var(--primary); } .proof-card .ch-title .muted { margin-left: auto; font-size: 13px; }
+  .proof-card > .t2 { font-size: 12px; color: var(--text-2); padding: 0 12px 4px; } .proof-card .carry { padding: 0 0 2px; } .proof-card .carry .ln { cursor: default; padding: 4px 12px; }
+  .proof-card b.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 400; }
+  .proof-card .spin { animation: spin 1.2s linear infinite; }
+  @media (prefers-reduced-motion: reduce) { .proof-card .spin { animation: none; } }
   .check-card .ch-row a { color: var(--primary); display: inline-flex; gap: 4px; align-items: center; min-width: 0; }
   .carry .ln.danger b, .carry .ln.danger > span { color: var(--error-text); }
   .carry .ln.danger input { accent-color: var(--error); }
