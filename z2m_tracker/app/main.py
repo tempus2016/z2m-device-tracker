@@ -1254,7 +1254,7 @@ def record_battery_replaced(ieee: str, date: str, source: str, note: str, brand:
     return entry
 
 
-REPLACE_CARRY = ("name", "area", "bindings", "settings", "notes", "battery", "remove", "rename_old")
+REPLACE_CARRY = ("name", "area", "bindings", "groups", "settings", "notes", "battery", "remove", "rename_old")
 
 
 def settled_entity_ids(ieee: str, base_topic: str, before: dict[str, str], timeout: float = 20.0) -> dict[str, str]:
@@ -1344,6 +1344,9 @@ def replace_device(old_ieee: str, new_ieee: str, carry: dict) -> dict:
         except Exception as err:  # noqa: BLE001 - reported as its own step
             _LOGGER.warning("Reading the entity IDs to keep failed: %s", err)
             step("entity_ids", "Entity IDs", False, f"Couldn't read them from Home Assistant: {err}")
+
+    # Removing the old device takes it out of its groups: read them first.
+    groups = tracker.replacement_groups(old_ieee) if want["groups"] else []
 
     if want["remove"]:
         if old["status"] != "active":
@@ -1444,6 +1447,25 @@ def replace_device(old_ieee: str, new_ieee: str, carry: dict) -> dict:
             step(
                 "bindings", "Bindings", result["ok"], ". ".join(p.rstrip(".") for p in parts) or "Nothing to re-create"
             )
+    if want["groups"]:
+        if old.get("instance") != new_instance:
+            step("groups", "Groups", False, "The new device is on a different network")
+        elif not groups:
+            step("groups", "Groups", True, "Nothing to join")
+        else:
+            result = tracker.rejoin_groups(old_ieee, new_ieee, groups)
+            parts = [f"Joined {', '.join(result['joined'])}"] if result.get("joined") else []
+            parts += [f"{f['name']}: {f['error']}" for f in result.get("failed") or []]
+            if result.get("unfit"):
+                parts.append(
+                    f"Not joined, because the new device's endpoints don't match: {', '.join(result['unfit'])}. "
+                    "Add it in Zigbee2MQTT"
+                )
+            if result.get("error"):
+                parts.append(result["error"])
+            if result.get("joined"):
+                carried.append("groups")
+            step("groups", "Groups", result["ok"], ". ".join(parts))
     if want["settings"]:
         result = tracker.copy_settings(old_ieee, new_ieee)
         parts = []

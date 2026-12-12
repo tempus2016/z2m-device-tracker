@@ -48,6 +48,8 @@ MAX_GROUP_LEFT = 100
 MAX_RETAINED_COMMANDS = 500
 RETAINED_COMMAND_PREVIEW = 120
 GROUP_LEFT_DAYS = 30
+# Days a device's record remembers a group it left (so a replacement can join it).
+GROUPS_KEEP_DAYS = 30
 STATUS_ACTIVE = "active"
 STATUS_REMOVED = "removed"
 # Availability messages kept per network for names not in its device list yet.
