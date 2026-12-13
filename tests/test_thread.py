@@ -464,3 +464,18 @@ def test_no_topology_or_no_connections_gives_no_links():
     assert thread.build_view(None, KEYS)["links"] == []
     assert thread.build_view(ONE_NET, KEYS)["links"] == []
     assert thread.build_view({"nodes": [], "connections": "bad"}, KEYS)["links"] == []
+
+
+# ------------------------------------------------------------ Thread link quality (0-3) on the Zigbee LQI scale
+def test_thread_link_quality_maps_onto_the_lqi_scale():
+    assert [thread.thread_lqi(q) for q in (0, 1, 2, 3)] == [0, 40, 120, 255]
+    assert thread.thread_lqi(200) == 200
+    assert thread.thread_lqi(None) is None
+    assert thread.thread_lqi(True) is None
+
+
+def test_thread_links_of_quality_3_are_stored_as_255():
+    topo = topology(node(1), node(2), border_node(HUB))
+    topo["connections"] = [thread_link("matter_1", f"br_{HUB}", 3, 3), thread_link(f"br_{HUB}", "matter_2", 1)]
+    links = thread.build_view(topo, KEYS)["links"]
+    assert {x["ieee"]: x["lqi"] for x in links} == {KEYS[1]: 255, KEYS[2]: 40}

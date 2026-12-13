@@ -903,6 +903,7 @@
   "advice.the_coordinator": "The coordinator",
   "advice.overloaded": "{router} is carrying {n} battery devices directly. Adding a router or two nearby spreads the load and makes the network more resilient.",
   "advice.room_no_router": "{area} has {n} battery devices but no router. A mains-powered Zigbee smart plug in {area} would give them a closer, stronger connection.",
+  "advice.room_no_router_thread": "{area} has {n} battery devices but no Thread router. A mains-powered Matter-over-Thread device in {area}, such as a plug or bulb, would give them a closer, stronger connection.",
   "advice.room_no_router_weak": {
     "one": "{area} has {n} battery devices but no router, and {weak} of them has below-average links. A mains-powered Zigbee smart plug in {area} would give them a closer, stronger connection.",
     "other": "{area} has {n} battery devices but no router, and {weak} of them have below-average links. A mains-powered Zigbee smart plug in {area} would give them a closer, stronger connection."

@@ -168,3 +168,9 @@ def test_rank_areas_counts_and_limits():
     assert (loft["weak"], loft["hopping"], loft["unstable"], loft["routers"]) == (1, 1, 1, 1)
     assert [d["name"] for d in loft["devices"]] == ["A", "B"]
     assert len(router_placement.rank_areas(rows, top=10)["areas"]) == 4
+
+
+def test_a_router_with_a_best_thread_link_is_not_weak():
+    # Thread quality 3 arrives as 255 (thread.thread_lqi), quality 1 as 40.
+    assert router_placement.device_reasons({"type": "Router", "link_lqi": 255}) == []
+    assert router_placement.device_reasons({"type": "Router", "link_lqi": 40}) == ["weak"]
