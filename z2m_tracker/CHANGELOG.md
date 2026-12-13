@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.2.2
+
+The Replace wizard now carries far more across to a new Zigbee2MQTT device: its settings and options, its groups, a check of what a different model does differently, the automations that pick the old device itself, and a live "Is it working?" card after Apply. Shepherd also suggests a new device as the replacement for an offline one of the same model. Fixes cover a Bluetooth proxy that still showed twice after an update, and firmware notes that left the Upkeep badges stuck. Update the app and the integration together.
+
+### Added
+- **Replace copies device settings.** The new device gets the old one's config settings from Zigbee2MQTT (such as occupancy timeout or motion sensitivity) and its device options (such as `temperature_calibration`). Only settings the new model accepts are sent; the rest are listed as left out on the result screen. Identity, network and firmware settings are never copied. New **Device settings** row in the wizard.
+- **Replace rejoins Zigbee2MQTT groups.** Shepherd remembers each device's groups, with endpoints, and the new device joins the same groups on Apply. A membership lost in the last 30 days still counts, so a device you already removed can pass its groups on. Groups the new device can't join on a matching endpoint are reported. New **Groups** row in the wizard.
+- **Check before you replace.** When the new device is a different model, step 2 lists the readings it doesn't send (with the entity that goes unavailable and the automations or scripts that use it), readings whose unit changes, and values it doesn't take. It still works after the old device is removed.
+- **Automations that use the old device itself.** Automations and scripts that pick a device, not its entities, keep pointing at the old one after a replace. The wizard lists them, with a link to each editor and whether the device is a trigger, condition or action.
+- **Is it working?** After Apply, a card ticks off the new device's readings as they arrive, for up to 10 minutes. A new check, **Not heard from since replacing**, raises an issue if the new device then stays quiet: after 10 minutes for a mains device, 4 hours for a battery one, watched for 2 days. It doesn't notify unless you set it to **Show and notify** in **Settings → Checks**.
+- **Suggested replacements.** When a new, unnamed device joins and it is the same model as one that has been offline for more than an hour, or was removed in the last 30 days, Shepherd suggests it as the replacement on the Health tab and the device's page. **Replace…** opens the wizard at step 2; **Not this one** dismisses the pair for good.
+
+### Fixed
+- A Bluetooth proxy updated while Shepherd 3.2.0 was running could still show twice under **Network → Bluetooth** after 3.2.1, with a false **Bluetooth receiver offline** alert and Repairs entry. Shepherd now also matches the old and new address on the proxy's Wi-Fi MAC. An offline receiver also gets a **Forget** button in the Receivers card.
+- The **Upkeep** tab and **Updates** badges no longer count an update you held back with a firmware note, so they clear once every offered update is noted. The note also shows ahead of an old failure on the Updates row.
+
 ## 3.2.1
 
 ### Fixed
