@@ -2563,6 +2563,13 @@ def _post_battery_unreliable(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if ok else 400, {"ok": ok}
 
 
+@post("/api/battery/rechargeable")
+def _post_battery_rechargeable(body: dict, ieee: str) -> tuple[int, dict]:
+    ok = tracker.set_battery_rechargeable(ieee, body.get("rechargeable"))
+    threading.Thread(target=discovery.sync, daemon=True).start()
+    return 200 if ok else 400, {"ok": ok}
+
+
 @post("/api/battery/remove")
 def _post_battery_remove(body: dict, ieee: str) -> tuple[int, dict]:
     ok = tracker.remove_battery_replacement(ieee, int(body.get("index", -1)))

@@ -3333,6 +3333,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         live = [r for r in self.data["devices"].values() if not self.is_frozen(r)]
         return {
             "battery_shopping": self.battery_shopping(60),
+            "battery_charging": self.battery_charging(60),
             "model_reliability": model_reliability(live, self.data["events"], now),
             "device_ages": device_ages(live, self.data["events"], self._today()),
             "community": self.community.snapshot(live, bool(self.options.get("community_ratings_fetch", True)))

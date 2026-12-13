@@ -4,7 +4,7 @@
   const renderUpkeep = () => {
     if (state.sub.upkeep === "updates") { state.sub.upkeep = "batteries"; go("updates"); return; }
     const k = state.sub.upkeep;
-    const body = k === "batteries" ? (shoppingCard() + nextBatteryCard() + brandCard()) || subEmpty("battery", "batteries")
+    const body = k === "batteries" ? (shoppingCard() + chargingCard() + nextBatteryCard() + brandCard()) || subEmpty("battery", "batteries")
       : k === "maintenance" ? maintenanceCard() || subEmpty("calendar-clock", "maintenance")
       : k === "costs" ? costsCard() || subEmpty("cash", "costs")
       : k === "community" ? communityCard() || subEmpty("account-group-outline", "community")
@@ -765,6 +765,92 @@
   // Spares in the drawer per battery type (state.data.battery_stock), matched without regard to case.
   const stockKey = (type) => Object.keys(state.data.battery_stock || {}).find((k) => k.toLowerCase() === String(type).toLowerCase());
   const stockOf = (type) => { const k = stockKey(type); return k === undefined ? 0 : state.data.battery_stock[k]; };
+  // The stock stepper: each tap shows at once, and the taps on a type go to the app as one change
+  // after a short pause, one request per type at a time. dirty holds the count shown for a type
+  // with a change not yet written (or written but not yet reloaded): load() keeps it over an older snapshot.
+  const MAX_STOCK = 9999, STOCK_WAIT_MS = 400;
+  const STOCK = { pending: new Map(), busy: new Set(), timers: new Map(), dirty: new Map() };
+  const stockId = (type) => String(type).toLowerCase();
+  const setStockShown = (type, n) => {
+    const s = { ...(state.data.battery_stock || {}) }, k = stockKey(type);
+    if (k !== undefined) delete s[k];
+    s[k === undefined ? type : k] = n;
+    state.data.battery_stock = s;
+  };
+  // Put the counts still being written over a freshly loaded payload.
+  const keepDirtyStock = (data) => {
+    if (!STOCK.dirty.size) return;
+    const s = { ...(data.battery_stock || {}) };
+    for (const [id, x] of STOCK.dirty) { Object.keys(s).filter((k) => stockId(k) === id).forEach((k) => delete s[k]); s[x.type] = x.count; }
+    data.battery_stock = s;
+  };
+  const stockRedraw = () => { if (state.view === "upkeep") render(); };
+  const stockSettled = (id) => !STOCK.pending.has(id) && !STOCK.busy.has(id) && !STOCK.timers.has(id);
+  const stockFlush = async (id) => {
+    STOCK.timers.delete(id);
+    const p = STOCK.pending.get(id);
+    if (!p || STOCK.busy.has(id)) return;
+    STOCK.pending.delete(id);
+    STOCK.busy.add(id);
+    try {
+      const r = await api("api/battery_stock", p.count !== undefined ? { type: p.type, count: p.count } : { type: p.type, delta: p.delta });
+      STOCK.busy.delete(id);
+      if (STOCK.pending.has(id)) { if (!STOCK.timers.has(id)) stockFlush(id); return; }
+      setStockShown(r.type, r.count);
+      STOCK.dirty.set(id, { type: r.type, count: r.count });
+      stockRedraw();
+      await load();
+    } catch (err) {
+      STOCK.busy.delete(id);
+      snack(err.message, ERR_MS);
+      if (STOCK.pending.has(id)) { if (!STOCK.timers.has(id)) stockFlush(id); return; }
+      STOCK.dirty.delete(id);
+      await load();
+      return;
+    }
+    if (stockSettled(id)) STOCK.dirty.delete(id);
+  };
+  // A change to the shown count: `delta` from a tap, or `count` typed in. Typed counts go at once.
+  const stockChange = (type, { delta, count }) => {
+    const id = stockId(type), shown = stockOf(type);
+    const next = Math.max(0, Math.min(MAX_STOCK, count !== undefined ? count : shown + delta));
+    if (next === shown && count === undefined) return;
+    const p = STOCK.pending.get(id) || { type, delta: 0 };
+    if (count !== undefined || p.count !== undefined) p.count = next;
+    else p.delta += next - shown;
+    STOCK.pending.set(id, p);
+    setStockShown(type, next);
+    STOCK.dirty.set(id, { type: stockKey(type) ?? type, count: next });
+    stockRedraw();
+    clearTimeout(STOCK.timers.get(id));
+    if (count !== undefined) { STOCK.timers.delete(id); stockFlush(id); }
+    else STOCK.timers.set(id, setTimeout(() => stockFlush(id), STOCK_WAIT_MS));
+  };
+  // Tap the count to type it: the number becomes a field. Enter or leaving the field saves, Escape cancels.
+  const stockEdit = (btn) => {
+    const type = btn.dataset.type, old = stockOf(type);
+    const input = document.createElement("input");
+    Object.assign(input, { type: "number", inputMode: "numeric", min: "0", max: String(MAX_STOCK), step: "1", value: String(old), className: "field num qty-input" });
+    input.setAttribute("aria-label", t("shop.set_count_of", { type }));
+    let done = false;
+    const finish = (save) => {
+      if (done) return;
+      done = true;
+      const raw = input.value.trim(), n = Number(raw);
+      if (!save || (raw !== "" && n === old)) { stockRedraw(); return; }
+      if (raw === "" || !Number.isInteger(n) || n < 0 || n > MAX_STOCK) { snack(t("shop.set_count_bad", { max: MAX_STOCK }), ERR_MS); stockRedraw(); return; }
+      stockChange(type, { count: n });
+      document.querySelector(`[data-act="stock-edit"][data-type="${CSS.escape(type)}"]`)?.focus({ preventScroll: true });
+    };
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); finish(true); }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); finish(false); document.querySelector(`[data-act="stock-edit"][data-type="${CSS.escape(type)}"]`)?.focus({ preventScroll: true }); }
+    });
+    input.addEventListener("blur", () => finish(true));
+    btn.replaceWith(input);
+    input.focus();
+    input.select();
+  };
   const shoppingCard = () => {
     const groups = state.data.battery_shopping || [];
     const stock = state.data.battery_stock || {};
@@ -780,7 +866,7 @@
     ];
     const toBuy = rows.filter((r) => r.buy > 0).map((r) => `${r.buy}× ${r.g ? btype(r.g) : r.type}`).join(", ");
     const sub = toBuy ? th("shop.subtitle_buy", { total: esc(toBuy) }) : groups.length ? th("shop.subtitle_enough") : th("shop.subtitle_none");
-    const stepper = (r) => (r.g && unknown(r.g) ? `<span class="t2">–</span>` : `<span class="qty-step" role="group" aria-label="${esc(t("shop.in_stock_of", { type: r.type }))}"><button data-act="stock" data-type="${esc(r.type)}" data-delta="-1" aria-label="${esc(t("shop.one_less"))}" ${r.have ? "" : "disabled"}>${ic("minus", "s18")}</button><b>${r.have}</b><button data-act="stock" data-type="${esc(r.type)}" data-delta="1" aria-label="${esc(t("shop.one_more"))}">${ic("plus", "s18")}</button></span>`);
+    const stepper = (r) => (r.g && unknown(r.g) ? `<span class="t2">–</span>` : `<span class="qty-step" role="group" aria-label="${esc(t("shop.in_stock_of", { type: r.type }))}"><button data-act="stock" data-type="${esc(r.type)}" data-delta="-1" aria-label="${esc(t("shop.one_less"))}" ${r.have ? "" : "disabled"}>${ic("minus", "s18")}</button><button class="qty-n" data-act="stock-edit" data-type="${esc(r.type)}" aria-label="${esc(t("shop.set_count_of", { type: r.type }))}" title="${esc(t("shop.set_count"))}">${r.have}</button><button data-act="stock" data-type="${esc(r.type)}" data-delta="1" aria-label="${esc(t("shop.one_more"))}">${ic("plus", "s18")}</button></span>`);
     const devs = (g) => (g ? `<div class="name-2">${g.devices.map((x) => `<a href="#${esc(x.ieee)}" data-open="${esc(x.ieee)}">${esc(x.name)}</a> (${esc(facts(x))})`).join(" · ")}</div>` : "");
     const types = [...new Set(["CR2032", "CR2450", "CR2477", "CR1632", "CR123A", "AAA", "AA", ...state.data.devices.map((d) => d.battery_record?.type).filter(Boolean)])].filter((x) => !rows.some((r) => r.type.toLowerCase() === x.toLowerCase()));
     return `<div class="card"><div class="card-header">${ic("battery-alert-variant-outline")}<div><h2 class="ch">${th("shop.title")}</h2><small>${sub}</small></div></div>
@@ -790,6 +876,17 @@
       <div class="stock-add"><input class="field" id="stockType" list="stockTypes" placeholder="${esc(t("shop.add_placeholder"))}" aria-label="${esc(t("battery.type"))}" maxlength="40" autocomplete="off"><input class="field num" id="stockN" type="number" inputmode="numeric" min="1" max="999" value="1" aria-label="${esc(t("shop.add_count"))}"><button class="btn" data-act="stock-add">${ic("plus", "s18")}${th("shop.add")}</button>
         <datalist id="stockTypes">${types.map((x) => `<option value="${esc(x)}"></option>`).join("")}</datalist></div>
     </div>`;
+  };
+
+  // Rechargeable devices due soon: charged, not bought, so kept out of the shopping list.
+  const chargingCard = () => {
+    const rows = state.data.battery_charging || [];
+    if (!rows.length) return "";
+    const facts = (x) => [x.battery !== null && x.battery !== undefined ? `${Math.round(x.battery)} %` : t("shop.low"), x.days !== null && x.days !== undefined ? t("shop.about_days", { n: Math.max(0, Math.round(x.days)) }) : null].filter(Boolean).join(", ");
+    return `<div class="card"><div class="card-header">${ic("battery-sync")}<div><h2 class="ch">${th("charge.title")}</h2><small>${th("charge.subtitle", { n: rows.length })}</small></div></div>
+      <div class="table-wrap"><table class="dt stock"><thead><tr><th>${th("batlist.col_device")}</th><th>${th("charge.col_state")}</th></tr></thead><tbody>
+        ${rows.map((x) => { const d = state.byIeee.get(x.ieee); return `<tr><td class="type"><a href="#${esc(x.ieee)}" data-open="${esc(x.ieee)}">${esc((d && nameOf(d)) || x.name)}</a></td><td>${esc(facts(x))}</td></tr>`; }).join("")}
+      </tbody></table></div></div>`;
   };
 
   // Next battery: the device's own estimate, or its model's typical life (battery_est_source "model").

@@ -89,10 +89,14 @@ def device_rows(data: dict, state: str = "all", area: str = "", network: str = "
 
 
 def battery_answer(data: dict, days: int, low_percent: int) -> dict[str, Any]:
-    """Devices that need a battery within `days` days, and what to buy after the spares in stock."""
+    """Devices that need a battery within `days` days, and what to buy after the spares in stock.
+
+    Rechargeable devices are listed in `devices` (flagged `rechargeable`) but need nothing bought."""
     due = due_within(data, days, low_percent)
     needed: dict[str, int] = {}
     for item in due:
+        if item["rechargeable"]:
+            continue
         needed[item["type"]] = needed.get(item["type"], 0) + item["quantity"]
     stock = {
         str(btype): count
@@ -107,6 +111,7 @@ def battery_answer(data: dict, days: int, low_percent: int) -> dict[str, Any]:
                 "days": i["days"],
                 "battery_type": i["type"],
                 "quantity": i["quantity"],
+                "rechargeable": i["rechargeable"],
             }
             for i in due[:MAX_ROWS]
         ],

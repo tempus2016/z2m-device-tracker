@@ -309,10 +309,18 @@ def batteries_speech(data: dict, low_percent: int, days: int = BATTERY_DAYS, lim
             stock, buy = answer["stock"][btype], answer["to_buy"][btype]
             text += f", {stock} in stock, {f'{buy} to buy' if buy else 'nothing to buy'}"
         types.append(text)
+    need = f" You need {'; '.join(types)}." if types else ""
+    charge = sum(1 for item in devices if item.get("rechargeable"))
+    if charge:
+        need += (
+            " It only needs charging."
+            if len(devices) == 1
+            else f" {charge} only {'needs' if charge == 1 else 'need'} charging."
+        )
     soonest = [
         f"{item['device']}, {'now' if item['days'] <= 0 else 'in ' + _span(item['days'])}" for item in devices[:limit]
     ]
-    return f"{start} You need {'; '.join(types)}. Soonest: {'; '.join(soonest)}.{_more(len(devices), len(soonest))}"
+    return f"{start}{need} Soonest: {'; '.join(soonest)}.{_more(len(devices), len(soonest))}"
 
 
 def _number(value: Any) -> float | None:

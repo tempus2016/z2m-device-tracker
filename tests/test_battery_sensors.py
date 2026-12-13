@@ -79,7 +79,15 @@ def test_quantity_and_type_come_from_the_battery_record(batteries):
         "days": 0,
         "type": "AAA",
         "quantity": 2,
+        "rechargeable": False,
     }
+
+
+def test_rechargeable_flag_comes_from_the_battery_record(batteries):
+    data = _data(
+        _device("a", "Sim Remote", battery=5, battery_record={"type": "Rechargeable", "rechargeable": True}),
+    )
+    assert batteries.due_within(data, 30, 15)[0]["rechargeable"] is True
 
 
 @pytest.mark.parametrize(

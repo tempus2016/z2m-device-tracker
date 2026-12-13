@@ -5,12 +5,15 @@ Part of Tracker (tracker.py): these methods use its lock, data and metrics.
 
 from __future__ import annotations
 
+import json
 import logging
 import math
 import re
 import time
 from datetime import date as date_cls
 from datetime import datetime
+from functools import cache
+from pathlib import Path
 from typing import Any
 
 from battery_model import model_estimate, model_key, model_table, with_model_estimate
@@ -39,6 +42,38 @@ from tracker_base import (
 MODEL_MIN_LEVEL = 50
 
 _LOGGER = logging.getLogger("z2m_tracker")
+
+I18N_DIR = Path(__file__).parent / "www" / "i18n"
+
+
+@cache
+def rechargeable_names() -> frozenset[str]:
+    """The device page's "Rechargeable (built-in)" type in every sidebar language, casefolded.
+
+    Read once, best effort: a missing or broken language file is skipped.
+    """
+    names = set()
+    for file in sorted(I18N_DIR.glob("*.json")):
+        try:
+            value = json.loads(file.read_text(encoding="utf-8")).get("battery.rechargeable")
+        except (OSError, ValueError, AttributeError):
+            continue
+        if isinstance(value, str) and value.strip():
+            names.add(value.strip().casefold())
+    return frozenset(names)
+
+
+def battery_is_rechargeable(record: dict, info: dict) -> bool:
+    """True when the device's battery is recharged rather than replaced.
+
+    The device's own switch (battery_info["rechargeable"]) wins; otherwise the battery type says so.
+    `info` is the device's battery summary, or anything with its effective `type`.
+    """
+    stored = (record.get("battery_info") or {}).get("rechargeable")
+    if isinstance(stored, bool):
+        return stored
+    btype = str(info.get("type") or "").strip().casefold()
+    return bool(btype) and (btype.startswith("rechargeable") or btype in rechargeable_names())
 
 
 class BatteryMixin:
@@ -99,6 +134,22 @@ class BatteryMixin:
                 info.pop("pending", None)
             else:
                 info.pop("unreliable", None)
+            self._changed(structural=True)
+            return True
+
+    def set_battery_rechargeable(self, ieee: str, value: Any) -> bool:
+        """Mark a device's battery as rechargeable (True) or not (False); None goes back to automatic."""
+        if value is not None and not isinstance(value, bool):
+            return False
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is None:
+                return False
+            info = record.setdefault("battery_info", {})
+            if value is None:
+                info.pop("rechargeable", None)
+            else:
+                info["rechargeable"] = value
             self._changed(structural=True)
             return True
 
@@ -538,6 +589,7 @@ class BatteryMixin:
         notes_date = (notes.get("last_replaced") or "")[:10] or None
         if notes_date and (not last or notes_date > last):
             last = notes_date
+        stored = info.get("rechargeable")
         return {
             "type": btype,
             "quantity": quantity,
@@ -549,6 +601,8 @@ class BatteryMixin:
             "from_battery_notes": source == "battery_notes",
             "unreliable": bool(info.get("unreliable")),
             "pending": info.get("pending") if isinstance(info.get("pending"), dict) else None,
+            "rechargeable": battery_is_rechargeable(record, {"type": btype}),
+            "rechargeable_set": stored if isinstance(stored, bool) else None,
         }
 
     def is_battery_device(self, record: dict) -> bool:
@@ -583,11 +637,42 @@ class BatteryMixin:
                 reading = self._to_utc_iso(points[-1][0]) if points else None
         return reading is None or last_marked >= reading
 
+    def _battery_due(self, record: dict, days: int, now: float, models: dict, today: date_cls) -> tuple[bool, Any]:
+        """Whether a device needs a battery (or a charge) within `days` days, and its estimate.
+
+        Active, not frozen, not marked replaced since its last reading, and: the estimate is within
+        `days`, the device reports its battery low, the level is at or under 25 % with no estimate,
+        or at or under the device's battery limit. Call with the lock held.
+        """
+        if record["status"] != STATUS_ACTIVE or not self.is_battery_device(record) or self.is_frozen(record):
+            return False, None
+        if self._replaced_since_reading(record):
+            return False, None
+        level = record.get("battery")
+        est = self.battery_estimate(record, self.metrics.summary(record["ieee"], now), models, today).get(
+            "battery_estimate_days"
+        )
+        due = (
+            (est is not None and est <= days)
+            or record.get("battery_low") is True
+            or (isinstance(level, (int, float)) and level <= 25 and est is None)
+            or (isinstance(level, (int, float)) and level <= limit_of(record, self.options, "battery_percent"))
+        )
+        return due, est
+
+    @staticmethod
+    def _due_order(item: dict) -> tuple:
+        return (
+            item["days"] if item["days"] is not None else 999,
+            item["battery"] if item["battery"] is not None else 101,
+        )
+
     def battery_shopping(self, days: int = 60) -> list[dict]:
         """Batteries needed soon, grouped by type, against the spares in stock.
 
         Each group has `count` (needed), `stock` and `to_buy`. `stock` and `to_buy` are None
-        for a type whose stock was never entered.
+        for a type whose stock was never entered. Rechargeable devices are left out: they are
+        listed by battery_charging instead.
         """
         now = time.time()
         groups: dict[str, dict] = {}
@@ -595,23 +680,13 @@ class BatteryMixin:
         with self.lock:
             models = self.battery_models()
             for record in self.data["devices"].values():
-                if record["status"] != STATUS_ACTIVE or not self.is_battery_device(record) or self.is_frozen(record):
-                    continue
-                if self._replaced_since_reading(record):
-                    continue
-                level = record.get("battery")
-                est = self.battery_estimate(record, self.metrics.summary(record["ieee"], now), models, today).get(
-                    "battery_estimate_days"
-                )
-                due = (
-                    (est is not None and est <= days)
-                    or record.get("battery_low") is True
-                    or (isinstance(level, (int, float)) and level <= 25 and est is None)
-                    or (isinstance(level, (int, float)) and level <= limit_of(record, self.options, "battery_percent"))
-                )
+                due, est = self._battery_due(record, days, now, models, today)
                 if not due:
                     continue
+                level = record.get("battery")
                 info = self.battery_summary(record)
+                if info["rechargeable"]:
+                    continue
                 key = info["type"] or UNKNOWN_BATTERY_TYPE
                 group = groups.setdefault(key, {"type": key, "count": 0, "devices": []})
                 group["count"] += int(info["quantity"] or 1)
@@ -630,10 +705,26 @@ class BatteryMixin:
                 group["stock"] = int(stock[stock_key]) if stock_key else None
                 group["to_buy"] = max(0, group["count"] - group["stock"]) if stock_key else None
         for group in groups.values():
-            group["devices"].sort(
-                key=lambda d: (
-                    d["days"] if d["days"] is not None else 999,
-                    d["battery"] if d["battery"] is not None else 101,
-                )
-            )
+            group["devices"].sort(key=self._due_order)
         return sorted(groups.values(), key=lambda g: (g["type"] == UNKNOWN_BATTERY_TYPE, -g["count"]))
+
+    def battery_charging(self, days: int = 60) -> list[dict]:
+        """Rechargeable devices that need a charge soon, under the same test as battery_shopping."""
+        now = time.time()
+        today = self._today()
+        out = []
+        with self.lock:
+            models = self.battery_models()
+            for record in self.data["devices"].values():
+                due, est = self._battery_due(record, days, now, models, today)
+                if not due or not self.battery_summary(record)["rechargeable"]:
+                    continue
+                out.append(
+                    {
+                        "ieee": record["ieee"],
+                        "name": _display_name(record) or record["ieee"],
+                        "battery": record.get("battery"),
+                        "days": est,
+                    }
+                )
+        return sorted(out, key=self._due_order)

@@ -222,6 +222,32 @@ def test_batteries_count_the_rest(speech):
     assert text.endswith(" And 2 more.")
 
 
+def test_rechargeable_devices_are_charged_not_bought(speech):
+    data = _data(
+        _device("a", "Sim Door Back", battery=9, battery_record={"type": "CR2032"}),
+        _device("b", "Sim Remote Lounge", battery=7, battery_record={"type": "Rechargeable", "rechargeable": True}),
+        stock={"CR2032": 0},
+    )
+    text = speech.batteries_speech(data, 15)
+    assert text == (
+        "2 devices need a battery in the next 30 days. "
+        "You need 1 CR2032, 0 in stock, 1 to buy. 1 only needs charging. "
+        "Soonest: Sim Door Back, now; Sim Remote Lounge, now."
+    )
+    _speakable(text)
+
+
+def test_only_rechargeables_due(speech):
+    data = _data(
+        _device("b", "Sim Remote Lounge", battery=7, battery_record={"type": "Rechargeable", "rechargeable": True}),
+    )
+    text = speech.batteries_speech(data, 15)
+    assert text == (
+        "1 device needs a battery in the next 30 days. It only needs charging. Soonest: Sim Remote Lounge, now."
+    )
+    assert "buy" not in text and "You need" not in text
+
+
 # ---------------------------------------------------------------- one device
 
 
