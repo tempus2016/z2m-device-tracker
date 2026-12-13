@@ -314,3 +314,19 @@ def test_topology_error_is_tried_again_but_an_unknown_command_is_not(make_tracke
     clock[0] += matter_module.REGISTRY_REFRESH_SECONDS + 1
     source.read(ws)
     assert len(calls) == 2
+
+
+def test_thread_link_quality_is_put_on_the_lqi_scale():
+    topo = {
+        "nodes": [{"id": "4", "node_id": 4}, {"id": "7", "node_id": 7}],
+        "connections": [
+            {
+                "source": "4",
+                "target": "7",
+                "network": "thread",
+                "source_to_target": {"lqi": 3},
+                "target_to_source": {"lqi": 2},
+            }
+        ],
+    }
+    assert [x["lqi"] for x in networkmap_value([SENSOR, PLUG], topo)["links"]] == [255]

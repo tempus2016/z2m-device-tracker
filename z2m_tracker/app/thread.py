@@ -48,6 +48,19 @@ def norm_hex(value: Any) -> str | None:
     return text if text and all(c in "0123456789abcdef" for c in text) else None
 
 
+# Thread reports link quality as 0-3 (3 best); the map and its advice use Zigbee's 0-255 LQI. Fixed
+# points: quality 1 (2-10 dB margin) stays under the weak limit of 50, 2 counts as good (100 and
+# up), 3 is the best. A value above 3 is already on the 0-255 scale and passes through.
+THREAD_LQI = {0: 0, 1: 40, 2: 120, 3: 255}
+
+
+def thread_lqi(value: Any) -> int | None:
+    """A link quality from the Matter topology on the 0-255 LQI scale; None when there is none."""
+    if not isinstance(value, int) or isinstance(value, bool):
+        return None
+    return THREAD_LQI.get(value, value)
+
+
 def _text(value: Any) -> str | None:
     return value.strip() if isinstance(value, str) and value.strip() else None
 
@@ -168,8 +181,12 @@ def router_links(topology: Any, keys: dict[int, str], brs: list[dict]) -> list[d
             a, b = b, a
         if a not in device_of or b not in router_of:
             continue
-        q = [x.get("lqi") for x in (c.get("source_to_target"), c.get("target_to_source")) if isinstance(x, dict)]
-        q = [x for x in q if isinstance(x, int) and not isinstance(x, bool)]
+        q = [
+            thread_lqi(x.get("lqi"))
+            for x in (c.get("source_to_target"), c.get("target_to_source"))
+            if isinstance(x, dict)
+        ]
+        q = [x for x in q if x is not None]
         pair = (device_of[a], router_of[b])
         lqi = max(q) if q else None
         if pair not in best or (lqi is not None and (best[pair] is None or lqi > best[pair])):

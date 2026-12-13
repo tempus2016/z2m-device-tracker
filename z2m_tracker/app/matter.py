@@ -184,7 +184,10 @@ def networkmap_value(devices: list[dict], topology: Any) -> dict:
         a, b = id_to_key.get(str(c.get("source"))), id_to_key.get(str(c.get("target")))
         if not a or not b:
             continue
-        lqi = max([(c.get(k) or {}).get("lqi") or 0 for k in ("source_to_target", "target_to_source")] or [0])
+        lqi = max(
+            [thread.thread_lqi((c.get(k) or {}).get("lqi")) or 0 for k in ("source_to_target", "target_to_source")]
+            or [0]
+        )
         links.append({"sourceIeeeAddr": a, "targetIeeeAddr": b, "lqi": lqi, "relationship": 2, "depth": 1})
     return {"nodes": [{"ieeeAddr": k} for k in sorted(set(id_to_key.values()))], "links": links}
 

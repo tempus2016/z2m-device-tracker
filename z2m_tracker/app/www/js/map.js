@@ -15,7 +15,7 @@
   const mapLegend = (bt, devs) => {
     const n = {}; devs.forEach((d) => { const g = mapGroup(d); n[g] = (n[g] || 0) + 1; });
     const on = MAP.filter.size > 0;
-    return `<div class="map-legend" role="group" aria-label="${esc(t("map.filter_aria"))}">${MAP_GROUPS.map(([k, label, col]) => `<button class="lg" data-mapfilter="${k}" aria-pressed="${MAP.filter.has(k)}" title="${esc(t(MAP.filter.has(k) ? "map.filter_stop" : on ? "map.filter_also" : "map.filter_only"))}"><i style="background:${col}"></i>${th(k === "coord" && bt === "matter" ? "thread.border_router" : label)}<span class="n">${n[k] || 0}</span></button>`).join("")}${on ? `<button class="btn" data-mapfilter="">${ic("close", "s18")}${th("map.show_all")}</button>` : ""}</div>`;
+    return `<div class="map-legend" role="group" aria-label="${esc(t("map.filter_aria"))}">${MAP_GROUPS.map(([k, label, col]) => `<button class="lg" data-mapfilter="${k}" aria-pressed="${MAP.filter.has(k)}" title="${esc(t(MAP.filter.has(k) ? "map.filter_stop" : on ? "map.filter_also" : "map.filter_only"))}"><i style="background:${col}"></i>${th(bt === "matter" && k === "coord" ? "thread.border_router" : bt === "matter" && k === "end" ? "plan.end_device" : label)}<span class="n">${n[k] || 0}</span></button>`).join("")}${on ? `<button class="btn" data-mapfilter="">${ic("close", "s18")}${th("map.show_all")}</button>` : ""}</div>`;
   };
   const loadScanHistory = async (bt) => { if (MAP.hist[bt]) return; try { MAP.hist[bt] = (await api(`api/scans?net=${encodeURIComponent(bt)}`)).scans || []; } catch (e) { MAP.hist[bt] = []; } };
   const mapDiff = (bt) => {
@@ -149,11 +149,13 @@
       if ((isCoord && n > 12) || (!isCoord && n > 10)) out.push({ sev: 1, icon: "sitemap", text: th("advice.overloaded", { router: isCoord ? th("advice.the_coordinator") : link(p), n }) });
     });
 
-    // 4. rooms with battery devices but no router
+    // 4. rooms with battery devices but no router. Matter calls every Thread device that isn't a
+    // router an end device, mains bulbs included, so there only a battery reading counts.
+    const matter = bt === "matter";
     const areas = Object.create(null);
-    devs.forEach((d) => { if (!d.area) return; const a = (areas[d.area] ||= { routers: 0, ends: [], weak: 0 }); if (d.type === "Router" && statusOf(d) === "active") a.routers++; if (d.type === "EndDevice") { a.ends.push(d); if ((d.routing?.parent?.lqi ?? 255) < 80) a.weak++; } });
+    devs.forEach((d) => { if (!d.area) return; const a = (areas[d.area] ||= { routers: 0, ends: [], weak: 0 }); if (d.type === "Router" && statusOf(d) === "active") a.routers++; if (d.type === "EndDevice" && (!matter || d.power_source === "Battery")) { a.ends.push(d); if ((d.routing?.parent?.lqi ?? 255) < 80) a.weak++; } });
     Object.entries(areas).forEach(([area, a]) => {
-      if (!a.routers && a.ends.length >= 2) out.push({ sev: a.weak ? 2 : 1, icon: "power-plug", text: th(a.weak ? "advice.room_no_router_weak" : "advice.room_no_router", { area: esc(area), n: a.ends.length, weak: a.weak }) });
+      if (!a.routers && a.ends.length >= 2) out.push({ sev: a.weak ? 2 : 1, icon: "power-plug", text: th(matter ? "advice.room_no_router_thread" : a.weak ? "advice.room_no_router_weak" : "advice.room_no_router", { area: esc(area), n: a.ends.length, weak: a.weak }) });
     });
 
     // 5. single points of failure (computed by the app from the latest scan)
@@ -163,8 +165,11 @@
         text: [th("advice.spof", { router: link(p.ieee), n: p.routers.length, names }) + (p.devices ? th("advice.spof_devices", { n: p.devices }) : "") + ".", p.children ? th("advice.spof_children", { n: p.children }) : "", th("advice.spof_fix")].filter(Boolean).join(" ") });
     });
 
-    // 6. devices missing from the scan
-    const missing = devs.filter((d) => !d.routing && d.type !== "Coordinator" && statusOf(d) === "active");
+    // 6. devices missing from the scan. Matter: only devices on a Thread network (Wi-Fi, Ethernet and
+    // bridged devices never have routing data).
+    const nets = matter ? state.data.thread?.networks : null;
+    const onThread = nets ? new Set(nets.flatMap((n) => n.devices || [])) : null;
+    const missing = devs.filter((d) => !d.routing && d.type !== "Coordinator" && statusOf(d) === "active" && (!onThread || onThread.has(d.ieee)));
     if (missing.length) out.push({ sev: 1, icon: "help-circle-outline", text: th("advice.missing", { n: missing.length, names: missing.slice(0, 6).map((d) => link(d.ieee)).join(", ") + (missing.length > 6 ? "…" : "") }) });
 
     if (!out.length) out.push({ sev: 0, icon: "check", text: th("advice.none") });

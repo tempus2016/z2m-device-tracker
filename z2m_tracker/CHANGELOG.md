@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **Matter map on Thread.** Thread reports link quality on a 0-3 scale, and Shepherd read it as Zigbee LQI (0-255), so every Thread link showed red, every Thread router got "only has weak links" advice and **Where to add a router** picked rooms for it. Thread quality is now put on the 0-255 scale (3 shows as 255, 1 as 40, which still counts as weak). On the Matter map, room advice counts only end devices with a battery reading and suggests a Matter-over-Thread device, not a Zigbee plug; Wi-Fi, Ethernet and bridged Matter devices are no longer listed as missing from the analysis; and the legend says **End device**. Scans already stored keep their old values.
+
 ## 3.2.2
 
 The Replace wizard now carries far more across to a new Zigbee2MQTT device: its settings and options, its groups, a check of what a different model does differently, the automations that pick the old device itself, and a live "Is it working?" card after Apply. Shepherd also suggests a new device as the replacement for an offline one of the same model. Fixes cover a Bluetooth proxy that still showed twice after an update, and firmware notes that left the Upkeep badges stuck. Update the app and the integration together.
