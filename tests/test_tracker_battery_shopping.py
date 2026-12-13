@@ -75,3 +75,76 @@ def test_old_records_without_battery_reported(shop, clock):
     assert C in listed(shop)
     shop.add_battery_replacement(C, day(clock), "Zigbee Tracker")
     assert C not in listed(shop)
+
+
+# ------------------------------------------------------------------ rechargeable devices
+
+
+def charging(tracker) -> set[str]:
+    return {d["ieee"] for d in tracker.battery_charging(60)}
+
+
+def typed(tracker, ieee: str, btype: str) -> None:
+    tracker.set_battery_info(ieee, {"type": btype, "quantity": 1})
+
+
+def test_rechargeable_type_moves_to_charging(shop):
+    typed(shop, A, "Rechargeable")
+    typed(shop, B, "AA")
+    assert A not in listed(shop) and B in listed(shop)
+    assert charging(shop) == {A}
+    item = shop.battery_charging(60)[0]
+    assert set(item) == {"ieee", "name", "battery", "days"}
+    assert item["name"] == DEVICES[A] and item["battery"] == 15
+
+
+@pytest.mark.parametrize(
+    "btype", ["Rechargeable (built-in)", "  rechargeable li-ion ", "Wiederaufladbar (fest eingebaut)"]
+)
+def test_rechargeable_names_are_detected(shop, btype):
+    typed(shop, A, btype)
+    assert A not in listed(shop)
+    assert A in charging(shop)
+    assert shop.battery_summary(shop.data["devices"][A])["rechargeable"] is True
+
+
+def test_switch_on_moves_an_aa_device_out_of_its_group(shop):
+    for ieee in DEVICES:
+        typed(shop, ieee, "AA")
+    assert shop.set_battery_rechargeable(A, True)
+    groups = shop.battery_shopping(60)
+    assert [(g["type"], g["count"]) for g in groups] == [("AA", 2)]
+    assert charging(shop) == {A}
+
+
+def test_switch_off_puts_a_rechargeable_type_back(shop):
+    typed(shop, A, "Rechargeable")
+    assert shop.set_battery_rechargeable(A, False)
+    assert A in listed(shop) and A not in charging(shop)
+    summary = shop.battery_summary(shop.data["devices"][A])
+    assert summary["rechargeable"] is False and summary["rechargeable_set"] is False
+    assert shop.set_battery_rechargeable(A, None)
+    assert "rechargeable" not in shop.data["devices"][A]["battery_info"]
+    assert A not in listed(shop) and A in charging(shop)
+
+
+def test_set_rechargeable_rejects_bad_values(shop):
+    for bad in ("yes", 1, 0, [], {}):
+        assert shop.set_battery_rechargeable(A, bad) is False
+    assert shop.set_battery_rechargeable("0xnotthere", True) is False
+    assert "rechargeable" not in (shop.data["devices"][A].get("battery_info") or {})
+
+
+def test_summary_is_automatic_by_default(shop):
+    typed(shop, A, "CR2032")
+    summary = shop.battery_summary(shop.data["devices"][A])
+    assert summary["rechargeable"] is False and summary["rechargeable_set"] is None
+    shop.set_battery_rechargeable(A, True)
+    summary = shop.battery_summary(shop.data["devices"][A])
+    assert summary["rechargeable"] is True and summary["rechargeable_set"] is True
+
+
+def test_charging_skips_devices_not_due(shop):
+    typed(shop, A, "Rechargeable")
+    report(shop, A, 90)
+    assert A not in charging(shop)

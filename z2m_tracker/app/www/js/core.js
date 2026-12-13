@@ -384,12 +384,18 @@
     if (!ok) $("#connText").innerHTML = `<b>${th("app.unreachable")}</b> ${th("app.retrying", { error: esc(err || "") })}`;
   };
   // background: a timer asked, not the user. Such a redraw leaves a field being typed in alone.
+  // Only the newest call's reply is used: an older one that arrives late would put back older data.
+  let loadSeq = 0;
   const load = async (background = false) => {
+    const seq = ++loadSeq;
     let data;
     try {
       data = await api("api/devices");
+      if (seq !== loadSeq) return;
       if (state.view === "updates") { state.otaAt = Date.now(); state.ota = await api("api/ota").catch(() => state.ota); }
-    } catch (err) { setLive(false, err.message); return; }
+    } catch (err) { if (seq === loadSeq) setLive(false, err.message); return; }
+    if (seq !== loadSeq) return;
+    keepDirtyStock(data);
     state.data = data;
     document.body.dataset.stack = data.stack || "z2m";
     state.byIeee = new Map((data.devices || []).map((d) => [d.ieee, d]));

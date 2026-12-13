@@ -455,6 +455,8 @@
       <div class="row-actions"><button class="btn" data-act="save-battery">${th("common.save")}</button><span class="saved" id="savedBat">${th("common.saved")}</span></div>
       <div class="set-row"><div class="text"><div class="t1">${th("battery.unreliable")}</div><div class="t2">${th("battery.unreliable_desc")}</div></div>
         <label class="switch"><input type="checkbox" id="batUnrelSw" data-ieee="${esc(d.ieee)}" ${rec.unreliable ? "checked" : ""} aria-label="${esc(t("battery.unreliable"))}"><span class="track"></span><span class="thumb"></span></label></div>
+      <div class="set-row"><div class="text"><div class="t1">${th("battery.rechargeable_switch")}</div><div class="t2">${th("battery.rechargeable_desc")}</div>${rec.rechargeable_set === true || rec.rechargeable_set === false ? `<button class="link-btn" type="button" data-act="bat-recharge-auto" data-ieee="${esc(d.ieee)}">${th("battery.rechargeable_auto")}</button>` : ""}</div>
+        <label class="switch"><input type="checkbox" id="batRechargeSw" data-ieee="${esc(d.ieee)}" ${rec.rechargeable ? "checked" : ""} aria-label="${esc(t("battery.rechargeable_switch"))}"><span class="track"></span><span class="thumb"></span></label></div>
       <div class="sub-h">${th("battery.history")}</div>
       ${reps.length ? `<div class="rep-list">${reps.map(([r, i]) => `<div><span>${esc(fmtDate(r.date, false))}${r.brand ? ` · ${esc(r.brand)}` : ""} <span class="muted">· ${esc(r.source)}${r.note ? ` · ${esc(r.note)}` : ""}</span></span><span class="rep-acts"><button class="icon-btn" data-act="bat-brand" data-index="${i}" aria-label="${esc(t(r.brand ? "battery.brand_edit" : "battery.brand_add"))}">${ic("pencil", "s20")}</button><button class="icon-btn" data-act="bat-remove" data-index="${i}" aria-label="${esc(t("battery.remove_entry"))}">${ic("delete", "s20")}</button></span></div>`).join("")}</div>`
         : `<div class="card-content muted">${rec.last_replaced ? th("battery.last_replaced_bn", { date: esc(fmtDate(rec.last_replaced, false)) }) : th("battery.no_replacements")}</div>`}`;
@@ -1090,6 +1092,11 @@
     if (e.target.id === "batUnrelSw") {
       const ieee = e.target.dataset.ieee, unreliable = e.target.checked;
       try { await api("api/battery/unreliable", { ieee, unreliable }); snack(t(unreliable ? "battery.unreliable_on" : "battery.unreliable_off")); load(); } catch (err) { e.target.checked = !unreliable; snack(err.message, ERR_MS); }
+      return;
+    }
+    if (e.target.id === "batRechargeSw") {
+      const ieee = e.target.dataset.ieee, rechargeable = e.target.checked;
+      try { await api("api/battery/rechargeable", { ieee, rechargeable }); snack(t(rechargeable ? "battery.rechargeable_on" : "battery.rechargeable_off")); await load(); renderMore(true); $("#batRechargeSw")?.focus({ preventScroll: true }); } catch (err) { e.target.checked = !rechargeable; snack(err.message, ERR_MS); }
       return;
     }
     if (e.target.id === "storeSw") {

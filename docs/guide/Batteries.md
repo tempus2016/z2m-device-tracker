@@ -89,13 +89,24 @@ The [weekly summary](Alerts-and-Notifications.md#weekly-summary) and the summary
 
 Devices without a battery type are grouped as **Unknown type**, so add types to make the list useful.
 
+Rechargeable devices are kept out of this list: you charge them, you don't buy batteries for them. See [Rechargeable devices](#rechargeable-devices).
+
+## Rechargeable devices
+
+A device counts as rechargeable when its battery type starts with "Rechargeable" (for example **Rechargeable (built-in)**, one of the type suggestions, in any of the app's languages), from what you entered, Battery Notes or the built-in library.
+
+The **Rechargeable** switch in the device's Battery card overrides that. Turn it on for a device that runs on rechargeable AA or AAA cells, or off for one typed rechargeable that you want back on the shopping list. Once you've set it by hand, **Automatic** under the switch goes back to deciding from the battery type.
+
+Rechargeable devices that are due under the same rules as the shopping list appear in a **Needs charging** card on **Upkeep → Batteries**, with their level and how long they have left. The card is hidden when nothing needs charging. They're also left out of the weekly summary's battery line, the battery to-do list and what to buy in `get_batteries_due`. Their battery estimates work as before.
+
 ## Battery stock
 
 ![Batteries to buy: each type with the devices that need it, spares in stock and how many to buy](../images/battery-stock.png)
 
 The **Batteries to buy** card also keeps count of the spare batteries you have. Each battery type has a row with **In stock**, **Needed** and what to buy: **Buy 3**, or **Enough** when your spares cover it. The card's subtitle sums it up, for example "Buy 2× CR2032, 4× AAA for the next 60 days", or "Your spares cover the next 60 days".
 
-- Use the − and + buttons in **In stock** to change the count by one.
+- Use the − and + buttons in **In stock** to change the count by one. The number changes as you tap; quick taps are saved together a moment after the last one.
+- Tap the number itself to type the count, then press Enter (or tap away) to save it. Escape cancels.
 - To add a type that isn't listed, type it under the table (for example `CR2450`), enter how many, and choose **Add**. Types are matched without regard to case, so `aaa` counts as `AAA`.
 - Types you have in stock but don't need yet stay on the list, with nothing needed.
 - **Unknown type** has no stock count.

@@ -197,6 +197,7 @@ def due_within(data: dict, days: int, low_percent: int) -> list[dict]:
                 "days": 0 if low and est is None else max(0, round(est)) if est is not None else 0,
                 "type": btype,
                 "quantity": quantity,
+                "rechargeable": bool((record.get("battery_record") or {}).get("rechargeable")),
             }
         )
     return sorted(out, key=lambda e: (e["days"], e["name"].lower()))

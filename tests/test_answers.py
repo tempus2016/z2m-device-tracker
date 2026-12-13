@@ -129,6 +129,21 @@ def test_batteries_due_compares_need_with_stock(answers):
     assert answer["to_buy"] == {"CR2032": 1, "CR2450": 1}
 
 
+def test_batteries_due_leaves_rechargeables_out_of_shopping(answers):
+    data = _data(
+        _device("a", "Sim Door Back", battery=9, battery_record={"type": "CR2032"}),
+        _device("b", "Sim Remote Lounge", battery=7, battery_record={"type": "Rechargeable", "rechargeable": True}),
+        stock={"CR2032": 2},
+    )
+    answer = answers.battery_answer(data, 30, 15)
+    rows = {d["device"]: d for d in answer["devices"]}
+    assert rows["Sim Remote Lounge"]["rechargeable"] is True
+    assert rows["Sim Door Back"]["rechargeable"] is False
+    assert answer["needed"] == {"CR2032": 1}
+    assert answer["stock"] == {"CR2032": 2}
+    assert answer["to_buy"] == {"CR2032": 0}
+
+
 def _report_data() -> dict:
     record = _device(
         "0xf00dcafe00000001",

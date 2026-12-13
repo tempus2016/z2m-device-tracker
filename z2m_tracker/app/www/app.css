@@ -234,7 +234,8 @@
   .qty-step button { appearance: none; border: 0; background: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--primary-text); cursor: pointer; }
   @media (hover: hover) and (pointer: fine) { .qty-step button:hover { background: var(--hover); } }
   .qty-step button:disabled { color: var(--disabled); cursor: default; background: none; }
-  .qty-step b { min-width: 28px; text-align: center; font-weight: 500; }
+  .qty-step button.qty-n { width: auto; min-width: 36px; padding: 0 4px; border-radius: 8px; font: inherit; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .qty-step input.field.qty-input { width: 64px; height: 30px; padding: 0 6px; text-align: center; font-variant-numeric: tabular-nums; }
   .pill.ok { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success-text); }
   /* Compare two devices: one row per measure, the worse value in red. */
   table.dt.cmp { min-width: 0; table-layout: fixed; }

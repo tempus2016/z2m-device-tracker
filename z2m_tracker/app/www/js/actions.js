@@ -348,14 +348,8 @@
       if (!ok) return;
       try { const res = await api("api/battery/replaced", { ieee, date: $("#cDate").value || todayIso(), note: $("#cNote").value, brand: $("#cBrand").value.trim() }); snack(res.entry?.battery_notes_synced ? t("battery.saved_bn") : t("common.saved")); load(); } catch (err) { snack(err.message, 4000); }
     },
-    async stock(b) {
-      try {
-        const r = await api("api/battery_stock", { type: b.dataset.type, delta: Number(b.dataset.delta) });
-        state.data.battery_stock = { ...(state.data.battery_stock || {}), [r.type]: r.count };
-        if (state.view === "upkeep") render();
-        load();
-      } catch (err) { snack(err.message, ERR_MS); }
-    },
+    stock(b) { stockChange(b.dataset.type, { delta: Number(b.dataset.delta) }); },
+    "stock-edit"(b) { stockEdit(b); },
     async "stock-add"() {
       const type = $("#stockType")?.value.trim(), n = Math.round(Number($("#stockN")?.value || 1));
       if (!type) { $("#stockType")?.focus(); return; }
@@ -434,6 +428,9 @@
     async "bat-pending"(b) {
       const yes = b.dataset.action === "confirm";
       try { await api("api/battery/pending", { ieee: state.open, action: b.dataset.action }); snack(t(yes ? "battery.pending_confirmed" : "battery.pending_dismissed")); load(); } catch (err) { snack(err.message, ERR_MS); }
+    },
+    async "bat-recharge-auto"(b) {
+      try { await api("api/battery/rechargeable", { ieee: b.dataset.ieee, rechargeable: null }); snack(t("battery.rechargeable_auto_done")); await load(); renderMore(true); $("#batRechargeSw")?.focus({ preventScroll: true }); } catch (err) { snack(err.message, ERR_MS); }
     },
     async "bat-remove"(b) {
       if (!(await confirmDialog({ title: t("battery.remove_title"), ok: t("common.remove"), danger: true, html: `<p>${th("battery.remove_text")}</p>` }))) return;
