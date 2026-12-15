@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 3.3.0
+
+Rechargeable devices now have their own place: they stay off **Batteries to buy** and show under **Needs charging** when they run low. The battery stock count can be typed, and its − and + buttons no longer jump backward on a slow connection. The Matter map reads Thread link quality on the right scale, so a healthy Thread mesh no longer looks weak. Update the app and the integration together.
 
 ### Added
 - **Rechargeable devices stay off Batteries to buy.** A device whose battery type starts with "Rechargeable" (such as **Rechargeable (built-in)**) is no longer on the shopping list. When it is due it shows in a new **Needs charging** card on **Upkeep → Batteries**, with its level and how long it has left. A **Rechargeable** switch in the device's Battery card overrides the type, for a device that runs on rechargeable AA or AAA cells; **Automatic** goes back to deciding from the type. Rechargeable devices are also left out of the weekly summary's battery line, the battery to-do list, and `needed` and `to_buy` in `z2m_tracker.get_batteries_due`, which lists them with `rechargeable: true`.
