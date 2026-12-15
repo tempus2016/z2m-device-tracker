@@ -2,8 +2,13 @@
 
 ## Unreleased
 
+### Added
+- **Rechargeable devices stay off Batteries to buy.** A device whose battery type starts with "Rechargeable" (such as **Rechargeable (built-in)**) is no longer on the shopping list. When it is due it shows in a new **Needs charging** card on **Upkeep → Batteries**, with its level and how long it has left. A **Rechargeable** switch in the device's Battery card overrides the type, for a device that runs on rechargeable AA or AAA cells; **Automatic** goes back to deciding from the type. Rechargeable devices are also left out of the weekly summary's battery line, the battery to-do list, and `needed` and `to_buy` in `z2m_tracker.get_batteries_due`, which lists them with `rechargeable: true`.
+- **Type the stock count.** Tap the number in **In stock** to type it, then press Enter or tap away to save. Escape cancels.
+
 ### Fixed
 - **Matter map on Thread.** Thread reports link quality on a 0-3 scale, and Shepherd read it as Zigbee LQI (0-255), so every Thread link showed red, every Thread router got "only has weak links" advice and **Where to add a router** picked rooms for it. Thread quality is now put on the 0-255 scale (3 shows as 255, 1 as 40, which still counts as weak). On the Matter map, room advice counts only end devices with a battery reading and suggests a Matter-over-Thread device, not a Zigbee plug; Wi-Fi, Ethernet and bridged Matter devices are no longer listed as missing from the analysis; and the legend says **End device**. Scans already stored keep their old values.
+- **Battery stock buttons no longer jump backward.** Quick taps on − and + each saved and reloaded everything, and on a slow connection the replies could arrive out of order, so the count jumped back and forth. The number now changes as you tap and quick taps are saved together a moment after the last one.
 
 ## 3.2.2
 
