@@ -203,6 +203,11 @@ def due_within(data: dict, days: int, low_percent: int) -> list[dict]:
     return sorted(out, key=lambda e: (e["days"], e["name"].lower()))
 
 
+def to_replace_within(data: dict, days: int, low_percent: int) -> list[dict]:
+    """`due_within` without the rechargeable devices: those need charging, not a new battery."""
+    return [item for item in due_within(data, days, low_percent) if not item["rechargeable"]]
+
+
 def network_label(topic: str) -> str:
     """A network's name as the cards show it: "Main" for the default Zigbee2MQTT base topic."""
     known = {

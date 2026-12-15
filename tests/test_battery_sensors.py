@@ -90,6 +90,15 @@ def test_rechargeable_flag_comes_from_the_battery_record(batteries):
     assert batteries.due_within(data, 30, 15)[0]["rechargeable"] is True
 
 
+def test_batteries_to_replace_leaves_rechargeable_devices_out(batteries):
+    data = _data(
+        _device("a", "Sim Toothbrush", battery=5, battery_record={"type": "Rechargeable", "rechargeable": True}),
+        _device("b", "Sim Door Hall", battery=40, metrics={"battery_estimate_days": 12}),
+    )
+    assert [d["name"] for d in batteries.due_within(data, 30, 15)] == ["Sim Toothbrush", "Sim Door Hall"]
+    assert [d["name"] for d in batteries.to_replace_within(data, 30, 15)] == ["Sim Door Hall"]
+
+
 @pytest.mark.parametrize(
     ("topic", "label"),
     [

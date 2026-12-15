@@ -153,7 +153,8 @@ class Z2MTrackerCard extends HTMLElement {
     const due = devices.filter((d) => {
       const est = d.metrics?.battery_estimate_days;
       const low = d.limits?.battery_percent ?? this._data.battery_alert_percent ?? 15;
-      return d.battery_record && ((est !== null && est !== undefined && est <= 60) || d.battery_low === true || (typeof d.battery === "number" && (d.battery <= low || (d.battery <= 25 && (est === null || est === undefined)))));
+      // Rechargeable devices need charging, not a battery: the app lists them under Needs charging.
+      return d.battery_record && !d.battery_record.rechargeable && ((est !== null && est !== undefined && est <= 60) || d.battery_low === true || (typeof d.battery === "number" && (d.battery <= low || (d.battery <= 25 && (est === null || est === undefined)))));
     });
     const shopping = {};
     due.forEach((d) => { const r = d.battery_record || {}; const k = r.type || T("card.summary.unknown_type"); shopping[k] = (shopping[k] || 0) + (r.quantity || 1); });

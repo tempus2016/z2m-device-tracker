@@ -9,6 +9,7 @@
 ### Fixed
 - **Matter map on Thread.** Thread reports link quality on a 0-3 scale, and Shepherd read it as Zigbee LQI (0-255), so every Thread link showed red, every Thread router got "only has weak links" advice and **Where to add a router** picked rooms for it. Thread quality is now put on the 0-255 scale (3 shows as 255, 1 as 40, which still counts as weak). On the Matter map, room advice counts only end devices with a battery reading and suggests a Matter-over-Thread device, not a Zigbee plug; Wi-Fi, Ethernet and bridged Matter devices are no longer listed as missing from the analysis; and the legend says **End device**. Scans already stored keep their old values.
 - **Battery stock buttons no longer jump backward.** Quick taps on − and + each saved and reloaded everything, and on a slow connection the replies could arrive out of order, so the count jumped back and forth. The number now changes as you tap and quick taps are saved together a moment after the last one.
+- **Batteries due no longer counts rechargeable devices.** `sensor.z2m_device_tracker_batteries_due`, with its `devices` and `needed` attributes, and the **Batteries due** count and to-buy line on the summary card now leave out rechargeable devices, in line with the shopping list and the battery to-do list. **Next battery due** still names a rechargeable device when it is the next one to run low.
 
 ## 3.2.2
 
