@@ -13,7 +13,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 from homeassistant.util import slugify
 
-from .batteries import due_within
+from .batteries import due_within, to_replace_within
 from .const import DOMAIN, SIGNAL_UPDATED, VERSION
 from .tracker import Z2MTracker
 
@@ -190,7 +190,7 @@ class NextBatterySensor(_TrackerEntity):
 
 
 class BatteriesDueSensor(_TrackerEntity):
-    """How many devices need a battery within DUE_DAYS days."""
+    """How many devices need a new battery within DUE_DAYS days. Rechargeable devices don't count."""
 
     _attr_translation_key = "batteries_due"
     _attr_icon = "mdi:battery-alert-variant-outline"
@@ -201,7 +201,7 @@ class BatteriesDueSensor(_TrackerEntity):
         super().__init__(entry, tracker, "batteries_due")
 
     def _due(self) -> list[dict]:
-        return due_within(self._tracker.data, DUE_DAYS, self._tracker.battery_alert_percent())
+        return to_replace_within(self._tracker.data, DUE_DAYS, self._tracker.battery_alert_percent())
 
     @property
     def native_value(self) -> int:

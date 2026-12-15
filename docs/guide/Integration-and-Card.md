@@ -54,7 +54,7 @@ All of them belong to a **Shepherd** service device. They count Zigbee2MQTT, ZHA
 | **Issues** | Number of [warnings](Health-Checks.md) | `warnings`: up to 25, each with `device`, `issue` and `detail`; `info_count`: number of info items |
 | **Last event** | The latest event, for example `joined: Hall motion` | The full event: `time`, `kind`, `ieee`, `name`, `instance`, `detail` |
 | **Next battery due** | The date the next battery is due (today when one is already low) | `device`, `battery_type`, `quantity`, `days` |
-| **Batteries due** | Devices that need a battery within 30 days | `devices`: up to 25, each with `device`, `days` and `battery_type`; `needed`: how many of each type |
+| **Batteries due** | Devices that need a new battery within 30 days. Rechargeable devices are not counted | `devices`: up to 25, each with `device`, `days` and `battery_type`; `needed`: how many of each type |
 | **Battery stock (type)** | Spares of one battery type, as counted in the app. One sensor per type you keep a count for | |
 
 Two kinds of on/off sensor sit beside them:

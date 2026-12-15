@@ -97,7 +97,7 @@ A device counts as rechargeable when its battery type starts with "Rechargeable"
 
 The **Rechargeable** switch in the device's Battery card overrides that. Turn it on for a device that runs on rechargeable AA or AAA cells, or off for one typed rechargeable that you want back on the shopping list. Once you've set it by hand, **Automatic** under the switch goes back to deciding from the battery type.
 
-Rechargeable devices that are due under the same rules as the shopping list appear in a **Needs charging** card on **Upkeep → Batteries**, with their level and how long they have left. The card is hidden when nothing needs charging. They're also left out of the weekly summary's battery line, the battery to-do list and what to buy in `get_batteries_due`. Their battery estimates work as before.
+Rechargeable devices that are due under the same rules as the shopping list appear in a **Needs charging** card on **Upkeep → Batteries**, with their level and how long they have left. The card is hidden when nothing needs charging. They're also left out of the weekly summary's battery line, the battery to-do list, the **Batteries due** sensor and what to buy in `get_batteries_due`. Their battery estimates work as before.
 
 ## Battery stock
 
