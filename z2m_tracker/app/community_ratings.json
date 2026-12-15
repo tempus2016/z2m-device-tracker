@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated": "2026-12-07T20:09:44Z",
+ "updated": "2026-12-15T02:36:23Z",
  "source": "https://github.com/tempus2016/z2m-device-tracker/issues?q=label%3Arating",
  "licence": "CC0-1.0",
  "min_reports": 5,
@@ -223,6 +223,95 @@
    "comments": [],
    "latest": "2026-11-26"
   },
+  "aqara|wsdcgq11lm": {
+   "vendor": "Aqara",
+   "model": "WSDCGQ11LM",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "stable": 1,
+    "long_battery": 1,
+    "accurate": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 0.0,
+    "lqi": 119.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ZStack3x0"
+   ],
+   "comments": [],
+   "latest": "2026-12-13"
+  },
+  "aqara|wxkg06lm": {
+   "vendor": "Aqara",
+   "model": "WXKG06LM",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "stable": 1,
+    "long_battery": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 0.0,
+    "lqi": 98.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ZStack3x0"
+   ],
+   "comments": [],
+   "latest": "2026-12-13"
+  },
+  "aqara|wxkg07lm": {
+   "vendor": "Aqara",
+   "model": "WXKG07LM",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "stable": 1,
+    "long_battery": 1,
+    "fast_response": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 0.0,
+    "lqi": 95.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ZStack3x0"
+   ],
+   "comments": [],
+   "latest": "2026-12-13"
+  },
   "aqara|wxkg13lm": {
    "vendor": "Aqara",
    "model": "WXKG13LM",
@@ -252,6 +341,35 @@
    ],
    "comments": [],
    "latest": "2026-11-23"
+  },
+  "aqara|wxkg20lm": {
+   "vendor": "Aqara",
+   "model": "WXKG20LM",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "stable": 1,
+    "long_battery": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 0.0,
+    "lqi": 117.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ZStack3x0"
+   ],
+   "comments": [],
+   "latest": "2026-12-08"
   },
   "aqara|znjlbl01lm": {
    "vendor": "Aqara",
@@ -292,6 +410,35 @@
    ],
    "latest": "2026-11-25"
   },
+  "aqara|znldp12lm": {
+   "vendor": "Aqara",
+   "model": "ZNLDP12LM",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "stable": 1,
+    "poor_router": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 3.0,
+    "lqi": 111.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ZStack3x0"
+   ],
+   "comments": [],
+   "latest": "2026-12-08"
+  },
   "aqara|znldp13lm": {
    "vendor": "Aqara",
    "model": "ZNLDP13LM",
@@ -321,6 +468,95 @@
    ],
    "comments": [],
    "latest": "2026-11-23"
+  },
+  "bseed|ecgl86zpcs11": {
+   "vendor": "BSEED",
+   "model": "EC-GL86ZPCS11",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "stable": 1,
+    "fast_response": 1,
+    "accurate": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 99.61,
+    "dropouts_per_month": 1.0,
+    "lqi": 85.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ZStack3x0"
+   ],
+   "comments": [],
+   "latest": "2026-12-10"
+  },
+  "domraem|domz105prgbcct": {
+   "vendor": "DOMRAEM",
+   "model": "DOM-Z-105P_RGBCCT",
+   "reports": 1,
+   "counts": {
+    "recommend": 0,
+    "ok": 1,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "fast_response": 1,
+    "hard_to_pair": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 1.0,
+    "lqi": 120.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ZStack3x0"
+   ],
+   "comments": [],
+   "latest": "2026-12-08"
+  },
+  "efekta|efektaeflora": {
+   "vendor": "EFEKTA",
+   "model": "EFEKTA_eFlora",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "stable": 1,
+    "long_battery": 1,
+    "fast_response": 1,
+    "accurate": 1,
+    "hard_to_pair": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 0.0,
+    "lqi": 100.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ZStack3x0"
+   ],
+   "comments": [],
+   "latest": "2026-12-13"
   },
   "girier|jrzpm03": {
    "vendor": "Girier",
@@ -456,6 +692,35 @@
    ],
    "latest": "2026-11-18"
   },
+  "hobeian|zg222za": {
+   "vendor": "HOBEIAN",
+   "model": "ZG-222ZA",
+   "reports": 1,
+   "counts": {
+    "recommend": 0,
+    "ok": 1,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "fast_response": 1,
+    "eats_batteries": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 0.0,
+    "lqi": 105.0,
+    "battery_months": 0.2
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ZStack3x0"
+   ],
+   "comments": [],
+   "latest": "2026-12-13"
+  },
   "hobeian|zg227z": {
    "vendor": "HOBEIAN",
    "model": "ZG-227Z",
@@ -484,6 +749,34 @@
    ],
    "comments": [],
    "latest": "2026-11-26"
+  },
+  "hommyn|rlzbnn01": {
+   "vendor": "HOMMYN",
+   "model": "RLZBNN01",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "fast_response": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 6.0,
+    "lqi": 84.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ZStack3x0"
+   ],
+   "comments": [],
+   "latest": "2026-12-13"
   },
   "ikeaofsweden|bilresadualbutton": {
    "vendor": "IKEA of Sweden",
@@ -523,23 +816,23 @@
   "ikea|e160xe170xe190x": {
    "vendor": "IKEA",
    "model": "E160x/E170x/E190x",
-   "reports": 1,
+   "reports": 2,
    "counts": {
-    "recommend": 1,
+    "recommend": 2,
     "ok": 0,
     "avoid": 0
    },
    "verdict": null,
    "tags": {
-    "pairs_easily": 1,
-    "stable": 1,
+    "pairs_easily": 2,
+    "stable": 2,
     "fast_response": 1
    },
    "stats": {
-    "samples": 1,
+    "samples": 2,
     "uptime": 100.0,
     "dropouts_per_month": 0.0,
-    "lqi": 73.0,
+    "lqi": 126.0,
     "battery_months": null
    },
    "best_firmware": null,
@@ -547,7 +840,7 @@
     "EmberZNet"
    ],
    "comments": [],
-   "latest": "2026-11-29"
+   "latest": "2026-12-12"
   },
   "ikea|e2201": {
    "vendor": "IKEA",
@@ -835,6 +1128,34 @@
    "comments": [],
    "latest": "2026-11-21"
   },
+  "meian|sw02": {
+   "vendor": "Meian",
+   "model": "SW02",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "long_battery": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 0.0,
+    "lqi": 99.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ZStack3x0"
+   ],
+   "comments": [],
+   "latest": "2026-12-08"
+  },
   "mercatoriku|spp02g": {
    "vendor": "Mercator Ikuü",
    "model": "SPP02G",
@@ -1108,6 +1429,80 @@
    ],
    "comments": [],
    "latest": "2026-11-25"
+  },
+  "shelly|s4sw001p8eu": {
+   "vendor": "Shelly",
+   "model": "S4SW-001P8EU",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "stable": 1,
+    "fast_response": 1,
+    "good_router": 1,
+    "accurate": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 0.0,
+    "lqi": 240.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ZStack3x0"
+   ],
+   "comments": [
+    {
+     "verdict": "recommend",
+     "text": "THis Shelly 1pm mini gen 4 is a great switch. Ok it needs a neutral to work but the no neutral equivalents are not routers. They are reliable and easy to retro fit to an existing system. I have 6 of these now with no issues.",
+     "firmware": "2.0.1",
+     "adapter": "ZStack3x0",
+     "date": "2026-12-12"
+    }
+   ],
+   "latest": "2026-12-12"
+  },
+  "shelly|shellyoutdoorplugsgen3": {
+   "vendor": "Shelly",
+   "model": "Shelly Outdoor Plug S Gen3",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "stable": 1,
+    "accurate": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 99.9,
+    "dropouts_per_month": 23.2,
+    "lqi": null,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [],
+   "comments": [
+    {
+     "verdict": "recommend",
+     "text": "Great outdoor plug. Note that it uses WiFi, not Zigbee.",
+     "firmware": "20261109-150307/2.2.0-g7968dca",
+     "adapter": null,
+     "date": "2026-12-11"
+    }
+   ],
+   "latest": "2026-12-11"
   },
   "shenzhenhoma|homa1001rgbw": {
    "vendor": "Shenzhen Homa",
@@ -1655,6 +2050,73 @@
    "comments": [],
    "latest": "2026-12-06"
   },
+  "thirdreality|3rspu01080z": {
+   "vendor": "Third Reality",
+   "model": "3RSPU01080Z",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "stable": 1,
+    "fast_response": 1,
+    "good_router": 1,
+    "accurate": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 0.0,
+    "lqi": 197.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ZStack3x0"
+   ],
+   "comments": [
+    {
+     "verdict": "recommend",
+     "text": "Great plug with power monitoring",
+     "firmware": "1.00.47",
+     "adapter": "ZStack3x0",
+     "date": "2026-12-12"
+    }
+   ],
+   "latest": "2026-12-12"
+  },
+  "thirdreality|3rths0224z": {
+   "vendor": "Third Reality",
+   "model": "3RTHS0224Z",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "stable": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 0.0,
+    "lqi": 47.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ZStack3x0"
+   ],
+   "comments": [],
+   "latest": "2026-12-12"
+  },
   "tuya|bleyl01": {
    "vendor": "Tuya",
    "model": "BLE-YL01",
@@ -1752,6 +2214,35 @@
    "comments": [],
    "latest": "2026-11-25"
   },
+  "tuya|ts0503b": {
+   "vendor": "Tuya",
+   "model": "TS0503B",
+   "reports": 1,
+   "counts": {
+    "recommend": 0,
+    "ok": 1,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "stable": 1,
+    "fast_response": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 6.0,
+    "lqi": 120.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ZStack3x0"
+   ],
+   "comments": [],
+   "latest": "2026-12-13"
+  },
   "tuya|wsd500a": {
    "vendor": "Tuya",
    "model": "WSD500A",
@@ -1781,6 +2272,33 @@
    ],
    "comments": [],
    "latest": "2026-11-21"
+  },
+  "wled|foss": {
+   "vendor": "WLED",
+   "model": "FOSS",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "stable": 1,
+    "fast_response": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 99.09,
+    "dropouts_per_month": 18.8,
+    "lqi": null,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [],
+   "comments": [],
+   "latest": "2026-12-08"
   },
   "xiaomi|gzcgq01lm": {
    "vendor": "Xiaomi",
@@ -1841,6 +2359,36 @@
    "comments": [],
    "latest": "2026-11-23"
   },
+  "xiaomi|mjwsd06mmc": {
+   "vendor": "Xiaomi",
+   "model": "MJWSD06MMC",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "stable": 1,
+    "long_battery": 1,
+    "fast_response": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 0.0,
+    "lqi": 139.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ZStack3x0"
+   ],
+   "comments": [],
+   "latest": "2026-12-08"
+  },
   "xiaomi|wsdcgq01lm": {
    "vendor": "Xiaomi",
    "model": "WSDCGQ01LM",
@@ -1869,6 +2417,36 @@
    ],
    "comments": [],
    "latest": "2026-11-26"
+  },
+  "zemismart|zm16b": {
+   "vendor": "Zemismart",
+   "model": "ZM16B",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "stable": 1,
+    "long_battery": 1,
+    "fast_response": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 0.0,
+    "lqi": 108.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ZStack3x0"
+   ],
+   "comments": [],
+   "latest": "2026-12-13"
   }
  }
 }
