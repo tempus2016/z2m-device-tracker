@@ -183,6 +183,8 @@ Every night, the hour after the [routing scan](Network-Map.md#routing-scans) (04
 
 Ping uses Zigbee2MQTT's `bridge/request/action` API, so it needs Zigbee2MQTT 2.7 or newer. The time includes the trip through MQTT and Zigbee2MQTT, a few milliseconds.
 
+Matter devices have a **Ping** button too, once Home Assistant has linked the device. It asks Home Assistant's Matter integration to ping each of the device's addresses and shows which replied and how long the whole check took. Matter devices are not in the nightly router pings.
+
 ## Commands
 
 ![The Readings and reporting card of a plug: commands and typical reply over 7 days, its reporting and its own limits](../images/commands.png)

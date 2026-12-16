@@ -16,6 +16,7 @@ from time import monotonic as _monotonic
 from typing import Any
 
 import binding as binding_engine
+from matter import MATTER_INSTANCE
 from tracker_base import (
     PAIRING_OPEN_ALERT,
     PERMIT_HINT_SECONDS,
@@ -307,6 +308,9 @@ class ActionsMixin:
             return "Device is not active in Zigbee2MQTT"
         if record.get("type") == "Coordinator":
             return "The coordinator can't be pinged"
+        if record["instance"] == MATTER_INSTANCE:
+            # Asked through Home Assistant (matter/ping_node, main.py), which pings the node's IP addresses.
+            return None if record["ieee"] in self.ha_device_ids else "Home Assistant hasn't linked this device yet"
         if self.is_battery_device(record):
             return "Battery devices sleep, so they can't be pinged"
         if record["ieee"] not in self.addresses:
@@ -329,6 +333,8 @@ class ActionsMixin:
             record = self.data["devices"].get(ieee)
             if record is None:
                 return {"ok": False, "error": "Unknown device"}
+            if record.get("instance") == MATTER_INSTANCE:
+                return {"ok": False, "error": "Matter devices are pinged through Home Assistant"}
             problem = self.can_ping(record)
             if problem:
                 return {"ok": False, "error": problem}
@@ -366,7 +372,10 @@ class ActionsMixin:
             targets = [
                 r["ieee"]
                 for r in self.data["devices"].values()
-                if r.get("type") == "Router" and r.get("availability") != "offline" and self.can_ping(r) is None
+                if r.get("type") == "Router"
+                and r.get("availability") != "offline"
+                and r.get("instance") in self.mqtt_topics
+                and self.can_ping(r) is None
             ]
         counts = {"replied": 0, "no_reply": 0, "skipped": 0}
         for index, ieee in enumerate(targets):

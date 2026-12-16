@@ -350,3 +350,50 @@ def test_thread_link_quality_is_put_on_the_lqi_scale():
         ],
     }
     assert [x["lqi"] for x in networkmap_value([SENSOR, PLUG], topo)["links"]] == [255]
+
+
+# ------------------------------------------------------------ ping through Home Assistant
+def matter_tracker(make_tracker):
+    import threading
+
+    tracker = make_tracker(["zigbee2mqtt", "matter"])
+    source = MatterSource(tracker, connect=lambda: None, stop_event=threading.Event())
+    nodes = topology_nodes({"nodes": [{"id": "7", "node_id": 7, "available": True, "role": "router"}]})
+    source.apply([SENSOR, PLUG], device_readings([SENSOR, PLUG], ENTITIES, states()), nodes)
+    return tracker
+
+
+def test_matter_device_can_be_pinged_once_home_assistant_links_it(make_tracker):
+    tracker = matter_tracker(make_tracker)
+    plug = tracker.data["devices"][device_key(PLUG)]
+    with tracker.lock:
+        assert tracker.can_ping(plug) == "Home Assistant hasn't linked this device yet"
+        tracker.ha_device_ids[device_key(PLUG)] = "dev-plug"
+        assert tracker.can_ping(plug) is None
+    # The tracker's own ping is Zigbee2MQTT's; Matter goes through Home Assistant in main.py.
+    assert tracker.ping(device_key(PLUG)) == {"ok": False, "error": "Matter devices are pinged through Home Assistant"}
+
+
+def test_nightly_pings_leave_matter_routers_out(make_tracker):
+    tracker = matter_tracker(make_tracker)
+    tracker.ha_device_ids[device_key(PLUG)] = "dev-plug"
+    asked = []
+    tracker.ping = lambda ieee: asked.append(ieee) or {"ok": False, "timeout": True}
+    tracker.ping_routers(lambda seconds: False)
+    assert device_key(PLUG) not in asked
+
+
+def test_home_assistant_ping_matter(tmp_path):
+    from ha import HomeAssistant
+
+    home = HomeAssistant(str(tmp_path))
+    home.token = "token"
+    sent = []
+
+    def ws(messages, timeout=15):
+        sent.append((messages, timeout))
+        return [{"fd00::1": True, "192.0.2.7": 0}]
+
+    home._ws_call = ws
+    assert home.ping_matter("dev-plug") == {"fd00::1": True, "192.0.2.7": False}
+    assert sent == [([{"type": "matter/ping_node", "device_id": "dev-plug"}], 40)]
