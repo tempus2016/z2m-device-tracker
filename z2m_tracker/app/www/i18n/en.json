@@ -902,6 +902,7 @@
   "advice.weak_router": "Router {router} only has weak links to the rest of the mesh (best LQI {lqi}). Devices that route through it suffer too. Move it closer, or add another router between it and the rest of the network.",
   "advice.the_coordinator": "The coordinator",
   "advice.overloaded": "{router} is carrying {n} battery devices directly. Adding a router or two nearby spreads the load and makes the network more resilient.",
+  "advice.thread_full": "{router} has {n} end devices connected to it, the most many Thread routers take. A new or moving device nearby may find no room. Another Thread router nearby, such as a mains-powered Matter plug, gives them somewhere else to connect.",
   "advice.room_no_router": "{area} has {n} battery devices but no router. A mains-powered Zigbee smart plug in {area} would give them a closer, stronger connection.",
   "advice.room_no_router_thread": "{area} has {n} battery devices but no Thread router. A mains-powered Matter-over-Thread device in {area}, such as a plug or bulb, would give them a closer, stronger connection.",
   "advice.room_no_router_weak": {
