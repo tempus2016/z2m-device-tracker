@@ -139,6 +139,26 @@ def test_thread_links_become_a_network_map():
     assert networkmap_value([SENSOR], None)["links"] == []
 
 
+def test_thread_child_link_is_its_parent_link():
+    """An end device's link to a router comes out as Zigbee2MQTT's parent link (relationship 1, child first),
+    whichever way round the topology lists it, so the map counts each router's children."""
+    topo = {
+        "nodes": [
+            {"id": "4", "node_id": 4, "role": "sleepy_end_device"},
+            {"id": "7", "node_id": 7, "role": "router"},
+        ],
+        "connections": [{"source": "7", "target": "4", "network": "thread", "source_to_target": {"lqi": 3}}],
+    }
+    [link] = networkmap_value([SENSOR, PLUG], topo)["links"]
+    assert (link["sourceIeeeAddr"], link["targetIeeeAddr"], link["relationship"]) == (
+        device_key(SENSOR),
+        device_key(PLUG),
+        1,
+    )
+    topo["nodes"][0]["role"] = "router"
+    assert networkmap_value([SENSOR, PLUG], topo)["links"][0]["relationship"] == 2
+
+
 def test_source_feeds_the_tracker_as_its_own_network(make_tracker, clock):
     import threading
 

@@ -7,6 +7,7 @@
 
 ### Fixed
 - **Removing a device no longer raises Binding lost on the switches bound to it.** Zigbee2MQTT stops listing a binding once its target is removed, though the binding stays on the switch, so Shepherd flagged it as lost and **Restore** then failed. Those bindings now show on the device's **Bindings** card and on **Network → Bindings** as bound to a removed device, with **Clear**, which removes them from the switch itself (a raw ZDO unbind through Zigbee2MQTT 2.7 or newer). They raise a new **Bound to a removed device** check, which can be muted. If the removed device is paired again with the same address, its bindings count as restored.
+- **Thread routers that are full.** On the Matter map, end devices now show which Thread router they connect through (Thread's topology names each device's role, so its link to a router is its parent link), and **Advice** flags a Thread router with 10 or more end devices, the most many Thread routers take. Before, Thread end devices had no parent on the map, so a crowded Thread router was never flagged.
 
 ## 3.3.0
 

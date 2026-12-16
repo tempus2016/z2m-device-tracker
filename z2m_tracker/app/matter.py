@@ -43,6 +43,11 @@ REGISTRY_REFRESH_SECONDS = 600
 ROLE_TYPES = {"router": "Router", "leader": "Router", "routing_end_device": "Router", "bridge": "Router"}
 
 
+def _is_end_role(role: Any) -> bool:
+    """A Thread child (end_device, sleepy_end_device, minimal_end_device, ...): it has one parent router."""
+    return isinstance(role, str) and role not in ROLE_TYPES and "end_device" in role
+
+
 def matter_id(device: dict) -> str | None:
     """The Matter identifier of a device registry entry ("deviceid_<fabric>-<node>-..."), or None."""
     for ident in device.get("identifiers") or []:
@@ -174,9 +179,11 @@ def networkmap_value(devices: list[dict], topology: Any) -> dict:
     key_of = {node_id(d): device_key(d) for d in devices}
     nodes = topology.get("nodes") if isinstance(topology, dict) else []
     id_to_key = {}
+    roles = {}
     for n in nodes or []:
         if isinstance(n, dict) and n.get("node_id") in key_of:
             id_to_key[str(n.get("id"))] = key_of[n["node_id"]]
+            roles[str(n.get("id"))] = n.get("role")
     links = []
     for c in (topology or {}).get("connections") or [] if isinstance(topology, dict) else []:
         if not isinstance(c, dict) or c.get("network") != "thread":
@@ -188,7 +195,15 @@ def networkmap_value(devices: list[dict], topology: Any) -> dict:
             [thread.thread_lqi((c.get(k) or {}).get("lqi")) or 0 for k in ("source_to_target", "target_to_source")]
             or [0]
         )
-        links.append({"sourceIeeeAddr": a, "targetIeeeAddr": b, "lqi": lqi, "relationship": 2, "depth": 1})
+        # A child's link to a router is its parent link (relationship 1, child as the source, as Zigbee2MQTT
+        # sends it), so the map knows each router's children. Anything else stays a neighbour link.
+        src, dst = str(c.get("source")), str(c.get("target"))
+        if _is_end_role(roles.get(dst)) and roles.get(src) in ROLE_TYPES:
+            a, b, src, dst = b, a, dst, src
+        parent = _is_end_role(roles.get(src)) and roles.get(dst) in ROLE_TYPES
+        links.append(
+            {"sourceIeeeAddr": a, "targetIeeeAddr": b, "lqi": lqi, "relationship": 1 if parent else 2, "depth": 1}
+        )
     return {"nodes": [{"ieeeAddr": k} for k in sorted(set(id_to_key.values()))], "links": links}
 
 
