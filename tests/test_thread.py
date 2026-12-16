@@ -401,7 +401,7 @@ def test_tracker_raises_and_drops_the_thread_issues(make_tracker):
 
 def test_checks_are_listed_for_matter_only_and_do_not_notify():
     keys = [c[0] for c in health.CHECKS]
-    for kind in ("thread_split", "thread_single_border_router"):
+    for kind in ("thread_split", "thread_mesh_pieces", "thread_single_border_router"):
         assert kind in keys and kind in health.KIND_LABELS
         assert kind not in health.ALERT_KINDS and kind not in health.DEFAULT_NOTIFY
         for source in sources.REGISTRY.values():
@@ -479,3 +479,93 @@ def test_thread_links_of_quality_3_are_stored_as_255():
     topo["connections"] = [thread_link("matter_1", f"br_{HUB}", 3, 3), thread_link(f"br_{HUB}", "matter_2", 1)]
     links = thread.build_view(topo, KEYS)["links"]
     assert {x["ieee"]: x["lqi"] for x in links} == {KEYS[1]: 255, KEYS[2]: 40}
+
+
+# ------------------------------------------------------------ mesh in pieces
+def linked(*nodes: dict, links: list[tuple[str, str]]) -> dict:
+    topo = topology(*nodes)
+    topo["connections"] = [thread_link(a, b, 2, 2) for a, b in links]
+    return topo
+
+
+def test_a_connected_mesh_is_one_piece():
+    topo = linked(
+        node(1),
+        node(2),
+        node(3),
+        border_node(HUB),
+        links=[("matter_1", "br_" + HUB), ("matter_2", "matter_1"), ("matter_3", "matter_2")],
+    )
+    view = thread.build_view(topo, KEYS, DATASETS)
+    assert view["networks"][0]["parts"] == []
+    assert "thread_mesh_pieces" not in kinds(view)
+
+
+def test_routers_cut_off_from_the_border_router_are_a_warning():
+    # Lounge plug reaches the hub; hall bulb and the sleepy window sensor under it have no link to either.
+    topo = linked(
+        node(1),
+        node(2),
+        node(3, role="sleepy_end_device"),
+        border_node(HUB),
+        links=[("matter_1", "br_" + HUB), ("matter_3", "matter_2")],
+    )
+    view = thread.build_view(topo, KEYS, DATASETS)
+    parts = view["networks"][0]["parts"]
+    assert [(p["devices"], p["border_routers"], p["routers"]) for p in parts] == [
+        ([KEYS[1]], ["Sim Hub"], 2),
+        (sorted([KEYS[2], KEYS[3]]), [], 1),
+    ]
+    [issue] = [i for i in thread.issues(view) if i["kind"] == "thread_mesh_pieces"]
+    assert issue["severity"] == "warning"
+    assert issue["msg"] == "thread_mesh_pieces_cut"
+    assert issue["params"] == {"name": "Sim-Home", "n": 2, "devices": 2}
+    assert issue["devices"] == sorted([KEYS[2], KEYS[3]])
+    assert "2 devices in a group without a border router can't reach Home Assistant" in issue["detail"]
+
+
+def test_pieces_that_each_have_a_border_router_are_info():
+    topo = linked(
+        node(1),
+        node(2),
+        border_node(HUB),
+        border_node(HUB2, host="Sim Hub B"),
+        links=[("matter_1", "br_" + HUB), ("matter_2", "br_" + HUB2)],
+    )
+    [issue] = [i for i in thread.issues(thread.build_view(topo, KEYS, DATASETS)) if i["kind"] == "thread_mesh_pieces"]
+    assert (issue["severity"], issue["msg"], issue["devices"]) == ("info", "thread_mesh_pieces", [])
+
+
+def test_silent_nodes_and_end_device_pairs_are_not_pieces():
+    # Node 2 reports no links at all, and nodes 3-4 are two end devices with only each other: neither counts.
+    topo = linked(
+        node(1),
+        node(2),
+        node(3, role="end_device"),
+        node(4, role="sleepy_end_device"),
+        border_node(HUB),
+        links=[("matter_1", "br_" + HUB), ("matter_3", "matter_4")],
+    )
+    assert thread.build_view(topo, KEYS, DATASETS)["networks"][0]["parts"] == []
+
+
+def test_a_router_from_another_fabric_joins_the_pieces():
+    other = {**node(9), "id": "unknown_9", "kind": "thread_unknown", "node_id": None, "ext_pan_id": None}
+    topo = linked(
+        node(1),
+        node(2),
+        border_node(HUB),
+        other,
+        links=[("matter_1", "br_" + HUB), ("matter_1", "unknown_9"), ("unknown_9", "matter_2")],
+    )
+    assert thread.build_view(topo, KEYS, DATASETS)["networks"][0]["parts"] == []
+
+
+def test_the_pieces_check_can_be_turned_off():
+    topo = linked(node(1), node(2), border_node(HUB), links=[("matter_1", "br_" + HUB)])
+    topo["connections"].append(thread_link("matter_2", "matter_2"))
+    topo["nodes"].append(node(3))
+    topo["connections"].append(thread_link("matter_3", "matter_2", 1, 1))
+    view = thread.build_view(topo, KEYS, DATASETS)
+    assert "thread_mesh_pieces" in kinds(view)
+    assert all(i["kind"] != "thread_mesh_pieces" for i in thread.issues(view, {"thread_mesh_pieces"}))

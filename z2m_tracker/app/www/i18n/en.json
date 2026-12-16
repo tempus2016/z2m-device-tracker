@@ -3576,6 +3576,14 @@
   "issue.label.thread_split": "Thread network split",
   "issue.thread_split.title": "Thread network split",
   "issue.thread_split.detail": "Matter devices are on {n} Thread networks, devices on each in brackets: {names}. Devices on different Thread networks can't route for each other. Move the border routers onto one network (Home Assistant: Settings → Devices & services → Thread) so every device can use all of them.",
+  "issue.label.thread_mesh_pieces": "Thread mesh in pieces",
+  "issue.thread_mesh_pieces.title": "Thread mesh in pieces",
+  "issue.thread_mesh_pieces.detail": "The Thread links on {name} fall into {n} groups with no link between them. This comes from the Matter server's last reports, which can be out of date. A Thread router (such as a mains-powered Matter plug) between the groups joins them up.",
+  "issue.thread_mesh_pieces_cut.title": "Thread mesh in pieces",
+  "issue.thread_mesh_pieces_cut.detail": {
+    "one": "The Thread links on {name} fall into {n} groups with no link between them, and {devices} device in a group without a border router can't reach Home Assistant. This comes from the Matter server's last reports, which can be out of date. A Thread router (such as a mains-powered Matter plug) between the groups joins them up.",
+    "other": "The Thread links on {name} fall into {n} groups with no link between them, and {devices} devices in a group without a border router can't reach Home Assistant. This comes from the Matter server's last reports, which can be out of date. A Thread router (such as a mains-powered Matter plug) between the groups joins them up."
+  },
   "issue.label.thread_single_border_router": "One border router",
   "issue.thread_single_border_router.title": "One border router",
   "issue.thread_single_border_router.detail": {
@@ -3584,6 +3592,8 @@
   },
   "check.thread_split.label": "Thread network split",
   "check.thread_split.description": "Matter devices are spread over more than one Thread network, so they can't route for each other. One per Matter network. Needs a Matter server that reports its network topology.",
+  "check.thread_mesh_pieces.label": "Thread mesh in pieces",
+  "check.thread_mesh_pieces.description": "The Thread links on one network fall into groups with no link between them, so devices in a group without a border router can't reach Home Assistant. From the Matter server's last reports. Needs a Matter server that reports its network topology.",
   "check.thread_single_border_router.label": "One border router",
   "check.thread_single_border_router.description": "A Thread network with Matter devices on it has a single border router: one way out. Needs Home Assistant's Thread integration, which lists the border routers.",
   "sources.bt_receivers": {
