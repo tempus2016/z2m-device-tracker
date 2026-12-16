@@ -116,7 +116,7 @@
           : i.kind === "last_seen_off" ? [`<button class="btn" data-act="last-seen-on" data-net="${esc(i.instance)}">${th("advice.turn_on")}</button>`, `<button class="btn" data-act="advice-dismiss" data-key="${esc(i.key)}">${th("advice.dismiss")}</button>`]
           : i.kind === "stale_retained" ? [`<button class="btn" data-view="network/broker">${th("ret.review")}</button>`]
           : i.kind === "coordinator_backup" ? [`<button class="btn" data-view="network/coordinator">${th("health.backup_how")}</button>`]
-          : i.kind === "thread_split" || i.kind === "thread_single_border_router" ? [`<button class="btn" data-view="network/thread" data-net="matter">${th("sub.thread")}</button>`]
+          : i.kind === "thread_split" || i.kind === "thread_mesh_pieces" || i.kind === "thread_single_border_router" ? [`<button class="btn" data-view="network/thread" data-net="matter">${th("sub.thread")}</button>`]
           : i.kind === "channel_overlap" ? [`<a class="btn" href="${CHANNEL_GUIDE}" target="_blank" rel="noopener">${th("issue.channel_overlap.how")}</a>`, `<button class="btn" data-act="advice-snooze" data-key="${esc(i.key)}">${th("health.snooze")}</button>`, `<button class="btn" data-view="network/radio" data-net="${esc(i.instance)}">${th("radio.title")}</button>`] : [];
         if (panel) acts.push(`<a class="btn" href="${esc(panel)}" target="_top">${th("health.open_z2m")}</a>`);
         return row({ tone: toneOf(i), icon, name: esc(issueName(i)), title: esc(issueTitle(i)), detail: esc(issueDetail(i)), acts, label: issueName(i) });

@@ -194,6 +194,69 @@ def router_links(topology: Any, keys: dict[int, str], brs: list[dict]) -> list[d
     return [{"ieee": ieee, "router": router, "lqi": lqi} for (ieee, router), lqi in sorted(best.items())]
 
 
+# Topology roles that route (a router-eligible end device only once promoted, so it isn't counted).
+ROUTER_ROLES = frozenset({"router", "leader"})
+
+
+def mesh_parts(topology: Any, keys: dict[int, str], xpan: str) -> list[dict]:
+    """The pieces one Thread network's mesh is in, from the topology's Thread links.
+
+    Nodes on the network (tracked Matter devices, border routers, and Thread nodes from another
+    fabric, which still route) are grouped by the links between them. A node with no Thread link at
+    all reports nothing, so it is left out rather than taken as cut off. Only pieces holding a router
+    or a border router count. Two or more such pieces mean the mesh may be split: the Matter server's
+    reports can be stale, so the check says "may". Each piece: "devices" (tracker keys), "border_routers"
+    (names), "routers" (how many routers or border routers). Empty when it is in one piece."""
+    members: dict[str, dict] = {}
+    for node in _nodes(topology):
+        nid, kind = str(node.get("id")), node.get("kind")
+        on_net = norm_hex(node.get("ext_pan_id")) == xpan
+        if kind == "matter" and node.get("node_id") in keys and on_net and node.get("network_type") == "thread":
+            members[nid] = {"key": keys[node["node_id"]], "router": node.get("role") in ROUTER_ROLES, "br": None}
+        elif kind == "border_router" and on_net:
+            members[nid] = {
+                "key": None,
+                "router": True,
+                "br": _text(node.get("host_name")) or _text(node.get("model_name")) or "",
+            }
+        elif kind == "thread_unknown" and (on_net or not node.get("ext_pan_id")):
+            members[nid] = {"key": None, "router": node.get("role") in ROUTER_ROLES, "br": None}
+    links: dict[str, set[str]] = {}
+    connections = topology.get("connections") if isinstance(topology, dict) else None
+    for c in connections if isinstance(connections, list) else []:
+        if not isinstance(c, dict) or c.get("network") != "thread":
+            continue
+        a, b = str(c.get("source")), str(c.get("target"))
+        if a in members and b in members and a != b:
+            links.setdefault(a, set()).add(b)
+            links.setdefault(b, set()).add(a)
+    seen: set[str] = set()
+    parts = []
+    for start in sorted(links):
+        if start in seen:
+            continue
+        group, todo = set(), [start]
+        while todo:
+            nid = todo.pop()
+            if nid in group:
+                continue
+            group.add(nid)
+            todo.extend(links.get(nid, ()) - group)
+        seen |= group
+        routers = sum(1 for nid in group if members[nid]["router"])
+        if routers:
+            parts.append(
+                {
+                    "devices": sorted(members[n]["key"] for n in group if members[n]["key"]),
+                    "border_routers": sorted(members[n]["br"] for n in group if members[n]["br"] is not None),
+                    "routers": routers,
+                }
+            )
+    if len(parts) < 2:
+        return []
+    return sorted(parts, key=lambda p: (not p["border_routers"], -len(p["devices"]), p["devices"]))
+
+
 def build_view(
     topology: Any,
     keys: dict[int, str],
@@ -241,6 +304,7 @@ def build_view(
                 "devices": sorted(placed.get(xpan, [])),
                 "border_routers": len([r for r in mine if r["online"] is not False]),
                 "border_router_names": [r["name"] for r in mine if r["online"] is not False and r["name"]],
+                "parts": mesh_parts(topology, keys, xpan),
             }
         )
     networks.sort(key=lambda n: (-len(n["devices"]), n["name"]))
@@ -281,6 +345,33 @@ def issues(view: Any, disabled: set[str] | frozenset[str] = frozenset(), label: 
                 "can use all of them.",
                 "msg": "thread_split",
                 "params": {"n": len(used), "names": names},
+                **base,
+            }
+        )
+    for n in used:
+        parts = n.get("parts") or []
+        if len(parts) < 2 or "thread_mesh_pieces" in disabled:
+            continue
+        cut = [p for p in parts if not p["border_routers"]]
+        stranded = sorted({ieee for p in cut for ieee in p["devices"]})
+        out.append(
+            {
+                "key": f"thread_mesh_pieces:{MATTER_INSTANCE}:{n['id']}",
+                "kind": "thread_mesh_pieces",
+                "label": "Thread mesh in pieces",
+                "severity": "warning" if cut else "info",
+                "title": "Thread mesh in pieces",
+                "detail": f"The Thread links on {n['name']} fall into {len(parts)} groups with no link between them"
+                + (
+                    f", and {len(stranded)} device{_plural(len(stranded))} in a group without a border router can't reach Home Assistant"
+                    if cut
+                    else ""
+                )
+                + ". This comes from the Matter server's last reports, which can be out of date. A Thread router "
+                "(such as a mains-powered Matter plug) between the groups joins them up.",
+                "msg": "thread_mesh_pieces_cut" if cut else "thread_mesh_pieces",
+                "params": {"name": n["name"], "n": len(parts), "devices": len(stranded)},
+                "devices": stranded,
                 **base,
             }
         )
