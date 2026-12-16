@@ -303,14 +303,19 @@
     const rows = bindRows(d);
     return `${head}${b.group_only ? note("bindings.group_only") : ""}${rows ? `<div class="card-content muted small">${th("bindings.can_control_hint")}</div><div class="rep-list">${rows}</div>` : note("bindings.nothing_to_offer")}`;
   };
+  // Bindings still on the device that point at a device removed from Zigbee2MQTT (it no longer lists them).
+  const clearRemovedBtn = (ieee, list, key) => `<button class="btn" data-act="clear-removed-bindings" data-ieee="${esc(ieee)}"${key ? ` data-key="${esc(key)}"` : ""}>${ic("link-variant-off", "s18")}${th(!key && list.length > 1 ? "bindings.clear_all" : "bindings.clear")}</button>`;
+  const removedTargetRows = (d) => (d.removed_target_bindings || []).map((b) => `<div><span style="color:var(--warning)">${esc(b.label || `${b.cluster} → ${b.target}`)}</span><span class="lost-act"><span class="muted">${th("bindings.target_removed", { when: esc(relTime(b.removed_at, true)) })}</span>${d.status === "active" && !d.frozen ? clearRemovedBtn(d.ieee, [b], b.key) : ""}</span></div>`).join("");
   const bindingsBody = (d) => {
     const lost = d.lost_bindings || [];
+    const orphaned = d.removed_target_bindings || [];
     const bindings = d.bindings;
     const list = bindings === null || bindings === undefined ? `<div class="card-content muted">${th("bindings.not_reported")}</div>`
-      : !bindings.length && !lost.length ? `<div class="card-content muted">${th("bindings.none")}</div>`
-      : `<div class="rep-list">${boundRows(d)}${lost.map((b) => `<div><span style="color:var(--error)">${esc(b.cluster)} → ${bindLabel(d, b.target || "")}</span><span class="lost-act"><span class="muted">${th("bindings.lost", { when: esc(relTime(b.lost_at, true)) })}</span>${d.status === "active" ? `<button class="btn" data-act="restore-bindings" data-ieee="${esc(d.ieee)}" data-key="${esc(b.key)}">${ic("refresh", "s18")}${th("common.restore")}</button>` : ""}</span></div>`).join("")}</div>`;
+      : !bindings.length && !lost.length && !orphaned.length ? `<div class="card-content muted">${th("bindings.none")}</div>`
+      : `<div class="rep-list">${boundRows(d)}${removedTargetRows(d)}${lost.map((b) => `<div><span style="color:var(--error)">${esc(b.cluster)} → ${bindLabel(d, b.target || "")}</span><span class="lost-act"><span class="muted">${th("bindings.lost", { when: esc(relTime(b.lost_at, true)) })}</span>${d.status === "active" ? `<button class="btn" data-act="restore-bindings" data-ieee="${esc(d.ieee)}" data-key="${esc(b.key)}">${ic("refresh", "s18")}${th("common.restore")}</button>` : ""}</span></div>`).join("")}</div>`;
     const restoreAll = lost.length > 1 && d.status === "active" ? `<div class="lost-all">${restoreBindingsBtn(d.ieee, lost)}</div>` : "";
-    return `${list}${restoreAll}${canControlHtml(d)}`;
+    const clearAll = orphaned.length > 1 && d.status === "active" && !d.frozen ? `<div class="lost-all">${clearRemovedBtn(d.ieee, orphaned)}</div>` : "";
+    return `${list}${restoreAll}${clearAll}${canControlHtml(d)}`;
   };
   // The bind dialog: the confirm dialog holding button/endpoint pickers and control chips.
   let bindCtx = null;

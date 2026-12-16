@@ -26,6 +26,7 @@ STACKS = ("z2m", "zha")
 ZHA_BLOCKED_PATHS = frozenset(
     {
         "/api/bindings/restore",
+        "/api/bindings/clear_removed",
         "/api/bind",
         "/api/unbind",
         "/api/replace",

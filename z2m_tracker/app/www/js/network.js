@@ -137,7 +137,7 @@
   const bindingsCard = () => {
     const shown = new Set(netsShown());
     const devs = (state.data.devices || []).filter((d) => d.binding && shown.has(d.instance) && d.status === "active" && !viaHa(d));
-    const bound = (d) => (d.bindings || []).some((b) => !isCoordTarget(b.target));
+    const bound = (d) => (d.bindings || []).some((b) => !isCoordTarget(b.target)) || (d.removed_target_bindings || []).length > 0;
     const groups = { can: devs.filter((d) => d.binding.can), bound: devs.filter(bound), reports: devs.filter((d) => d.binding.sends === false) };
     if (!groups.can.length && !groups.bound.length) return subEmpty("link-variant", "bindings");
     const pick = Object.hasOwn(groups, state.bindChip || "") ? state.bindChip : "can";
@@ -149,7 +149,7 @@
       return `${chips}<div class="card"><div class="card-header">${ic("motion-sensor")}<div class="ch">${th("bindings.reports_title")}<small>${th("bindings.reports_text", { n: groups.reports.length })}</small></div></div><div class="card-content">${list || th("bindings.none")}</div></div>`;
     }
     const card = (d) => {
-      const mine = boundRows({ ...d, bindings: (d.bindings || []).filter((b) => !isCoordTarget(b.target)) });
+      const mine = boundRows({ ...d, bindings: (d.bindings || []).filter((b) => !isCoordTarget(b.target)) }) + removedTargetRows(d);
       const more = d.binding.can ? `<div class="card-actions"><button class="btn" data-act="open-tab" data-tab="bindings" data-ieee="${esc(d.ieee)}">${ic("link-variant", "s18")}${th("bindings.can_more", { n: d.binding.can })}</button></div>` : "";
       return `<div class="card"><div class="card-header">${ic(kindIcon(d))}<div class="ch">${devLink(d.ieee)}<small>${esc(deviceLine(d) || typeLabel(d.type))}</small></div></div>
         ${mine ? `<div class="sub-h">${th("bindings.bound_to")}</div><div class="rep-list">${mine}</div>` : ""}${more}</div>`;

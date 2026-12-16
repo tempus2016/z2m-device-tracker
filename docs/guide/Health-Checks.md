@@ -73,6 +73,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `chatty` | Chatty device | Warning or Info | Warning when it averages more than `chatty_per_hour` messages an hour (default 1200) over 6 hours. Info when it sends 5 times its usual rate, and at least 360 an hour. |
 | `battery_drain` | Battery draining fast | Warning | Its battery fell at least 3 times faster over the last 14 days than its rate since the last battery change. Needs about 5 weeks of history. |
 | `binding_lost` | Binding lost | Warning | A binding (to another device, a group, or the coordinator for reporting) disappeared and didn't come back within 10 minutes. After the coordinator's address changes, Reconfigure (or **Restore** on the warning) re-creates the reporting bindings to the new coordinator, and the warning then clears by itself. |
+| `binding_removed_target` | Bound to a removed device | Info | A binding still points at a device that was removed from Zigbee2MQTT. Zigbee2MQTT stops listing it, but it stays on the device, takes a slot in its binding table and sends commands to nobody. |
 | `single_point` | Single point of failure | Info | In the latest routing scan, it's a router that is the only path to the coordinator for other routers. |
 | `router_hopping` | Changes router often | Info | It's an end device whose parent router changed 3 or more times across the routing scans of the last 7 days. Scans it's missing from don't count. Routers aren't checked. |
 | `slow_router` | Router getting slower | Info | It's a router whose nightly reply time over the last 3 days is more than 3 times its median over the 14 days before, and above 150 ms. See [Ping](Devices-and-History.md#ping). |
@@ -230,6 +231,10 @@ The problem names the router the device connects through and its link quality. A
 ### Binding lost
 
 A switch or remote that stopped controlling its light has usually lost its binding. Choose **Restore** to re-create it. That works for bindings to another device, to a group, or to the coordinator (re-created with a reconfigure). If the device runs on battery, press a button on it just before you confirm. You can also restore one binding at a time from the device's bindings list; see [Restoring lost bindings](Devices-and-History.md#restoring-lost-bindings). If you removed it on purpose, choose **It was intended** to dismiss it. Bindings you remove with Zigbee2MQTT's Unbind are logged but never flagged.
+
+### Bound to a removed device
+
+When you remove a device from Zigbee2MQTT, the switches and remotes bound to it keep those bindings. Zigbee2MQTT stops listing them, so they don't show as lost, but they take slots in the device's binding table (often only 8 to 16) and send commands to nobody. **Clear** removes them from the device. For a battery device, press a button on it just before you confirm. Pairing the removed device again? Leave them: they work again once it's back, and the problem clears by itself. Clearing needs Zigbee2MQTT 2.7 or newer.
 
 ### Single point of failure
 

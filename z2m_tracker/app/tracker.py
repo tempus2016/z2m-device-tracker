@@ -647,7 +647,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
 
         entries = [(d, _ieee(d.get("ieee_address"))) for d in devices if isinstance(d, dict)]
         entries = [(d, ieee) for d, ieee in entries if ieee]
-        if self._hold_shrinking_list(base_topic, {ieee for _, ieee in entries}, now):
+        present = {ieee for _, ieee in entries}
+        if self._hold_shrinking_list(base_topic, present, now):
             return
 
         for device, ieee in entries:
@@ -784,7 +785,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 self.option_names[ieee] = option_names
             else:
                 self.option_names.pop(ieee, None)
-            if self._update_bindings(base_topic, record, device, name, now, tracking_already):
+            if self._update_bindings(base_topic, record, device, name, now, tracking_already, present):
                 changed = True
             if self._update_reportings(record, device):
                 changed = True
@@ -1095,6 +1096,15 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                     dest += f" (endpoint {ep})"
         return f"{binding.get('cluster')} → {dest}"
 
+    def _target_removed(self, binding: dict, present: set[str]) -> bool:
+        """A device binding whose target is no longer in the device list. Groups aren't judged here, and a
+        coordinator that changed address stays a lost binding: Reconfigure re-creates it."""
+        target = binding.get("target") or ""
+        if target.startswith("group:") or self._is_coordinator_target(binding):
+            return False
+        ieee = target.partition("/")[0]
+        return bool(ieee) and ieee not in present
+
     def _is_coordinator_target(self, binding: dict) -> bool:
         ieee = (binding.get("target") or "").partition("/")[0]
         return (self.data["devices"].get(ieee) or {}).get("type") == "Coordinator"
@@ -1115,8 +1125,20 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         return dropped
 
     def _update_bindings(
-        self, base_topic: str, record: dict, device: dict, name: str | None, now: str, tracking_already: bool
+        self,
+        base_topic: str,
+        record: dict,
+        device: dict,
+        name: str | None,
+        now: str,
+        tracking_already: bool,
+        present: set[str] | None = None,
     ) -> bool:
+        """Store a device's bindings and tell what changed.
+
+        present is every IEEE in the same device list. Zigbee2MQTT leaves a binding out of the list once its
+        target device is removed, though the binding stays on the device: those are kept apart as
+        removed_target_bindings (cleared with clear_removed_target_bindings), not counted as lost."""
         current = _bindings_of(device)
         if current is None or record.get("type") == "Coordinator":
             return False
@@ -1133,9 +1155,28 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         removed = [old[k] for k in sorted(old.keys() - new.keys())]
         added = [new[k] for k in sorted(new.keys() - old.keys())]
         lost = record.setdefault("lost_bindings", [])
+        gone = record.setdefault("removed_target_bindings", [])
+        gone_before = list(gone)
+        if added and gone:
+            # The target was paired again with the same address: those bindings work again.
+            back = {b["key"] for b in added}
+            record["removed_target_bindings"] = gone = [b for b in gone if b["key"] not in back]
+        if removed and present is not None:
+            orphaned = [b for b in removed if self._target_removed(b, present)]
+            if orphaned:
+                removed = [b for b in removed if b not in orphaned]
+                known = {b["key"] for b in gone}
+                for b in orphaned:
+                    if b["key"] not in known:
+                        gone.append({**b, "label": self.binding_label(base_topic, b), "removed_at": now})
+                del gone[: max(0, len(gone) - 50)]
+                text = "; ".join(self.binding_label(base_topic, b) for b in orphaned[:6]) + (
+                    "…" if len(orphaned) > 6 else ""
+                )
+                self._add_event(now, base_topic, record["ieee"], name, "bound to removed device", text)
         if added:
             back = {b["key"] for b in added}
-            restored = {b["key"] for b in lost if b["key"] in back}
+            restored = {b["key"] for b in lost + gone_before if b["key"] in back}
             record["lost_bindings"] = lost = [b for b in lost if b["key"] not in back]
             swapped = {(b["ep"], b["cluster"]) for b in replaced}
             all_back = all(
@@ -1151,7 +1192,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             text = "; ".join(b.get("label") or b["key"] for b in replaced[:6]) + ("…" if len(replaced) > 6 else "")
             self._add_event(now, base_topic, record["ieee"], name, "binding restored", text)
         if not added and not removed:
-            return bool(replaced)
+            return bool(replaced) or record["removed_target_bindings"] != gone_before
         if removed:
             unbound_at = self._unbinds.pop(record["ieee"], 0)
             intended = time.time() - unbound_at < 180

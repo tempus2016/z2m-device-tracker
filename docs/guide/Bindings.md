@@ -30,6 +30,8 @@ Under **Can control** are the lights, plugs and groups the device can control, w
 
 An unbind done in Shepherd is logged as **unbound** on **Activity** and doesn't raise the **Binding lost** check. See [Health checks](Health-Checks.md).
 
+When a device is removed from Zigbee2MQTT, the bindings to it stay on the devices that controlled it. They are listed in orange with **device removed** and a **Clear** button, which removes them from the device, and raise **Bound to a removed device**. If you pair that device again, they work again by themselves.
+
 ## Network → Bindings
 
 **Network → Bindings** shows the same for the whole network:
