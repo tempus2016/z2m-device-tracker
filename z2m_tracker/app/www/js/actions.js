@@ -113,6 +113,7 @@
       b.disabled = false; b.classList.remove("busy"); load();
     },
     bind(b) { openBind(b.dataset.ieee, b.dataset.target); },
+    "bind-chip"(b) { state.bindChip = b.dataset.k; render(); },
     async unbind(b) {
       const ieee = b.dataset.ieee, target = b.dataset.target, d = state.byIeee.get(ieee);
       const source = nameOf(d) || ieee, name = bindName(d, target);

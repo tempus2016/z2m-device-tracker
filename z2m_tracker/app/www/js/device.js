@@ -1060,9 +1060,9 @@
   };
   // The hash holds the open device (#0x…) or, with none open, the tab (#devices, #network/broker). Health is the bare URL.
   const VIEWS = ["health", "devices", "network", "upkeep", "updates", "activity", "settings"];
-  const SUBS = { network: ["map", "plan", "coordinator", "broker", "radio", "groups", "thread"], upkeep: ["batteries", "updates", "maintenance", "models", "costs", "community", "review"] };
+  const SUBS = { network: ["map", "plan", "coordinator", "broker", "radio", "groups", "bindings", "thread"], upkeep: ["batteries", "updates", "maintenance", "models", "costs", "community", "review"] };
   // Sections that only exist with Zigbee2MQTT: its coordinator info, the MQTT broker and Zigbee2MQTT groups.
-  const Z2M_ONLY_SUBS = new Set(["coordinator", "broker", "groups", "updates"]);
+  const Z2M_ONLY_SUBS = new Set(["coordinator", "broker", "groups", "bindings", "updates"]);
   const isZha = () => state.data?.stack === "zha";
   // A device read from Home Assistant (ZHA or Matter) rather than Zigbee2MQTT: none of Zigbee2MQTT's tools.
   const viaHa = (d) => (state.data?.ha_instances || ["zha", "matter"]).includes(d?.instance);
