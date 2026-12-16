@@ -439,6 +439,10 @@ An expected outage still shows in Health, as **Expected outage** with the usual 
 
 Nothing is set by hand, and it stops applying within a week of the schedule stopping. Set `expected_outages` to `false` to be alerted every time.
 
+## Bindings
+
+For Zigbee2MQTT devices, Shepherd shows which remotes, dimmers and switches can control which lights, plugs and groups directly through a Zigbee binding, so they keep working when Home Assistant or Zigbee2MQTT is down. **Bind** and **Unbind** are on the device's page, under **Bindings**, and the whole network is on **Network → Bindings**. Only pairings that can work are offered. See [Bindings](https://tempus2016.github.io/z2m-device-tracker/bindings.html).
+
 ## Stored devices
 
 Some devices are only used for part of the year: Christmas lights, summer garden lights, a fan. While they're unplugged they would show as offline in Health all season. Put them in storage instead.

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Bindings.** Shepherd now shows which Zigbee2MQTT devices can control which lights, plugs and groups directly, so a switch keeps working when Home Assistant or Zigbee2MQTT is down. A device's page has a **Bindings** card with **Can control** (each light, plug or group it can control, with **Bind**) and **Unbind** on what it is bound to now. **Network → Bindings** shows the whole network: what can control what, what is bound, and which devices only report. Only pairings that can work are offered: a motion sensor that only reports says so, battery devices are never offered as targets, a group is offered only the controls all its members accept, and older IKEA remotes are offered groups only. **Bind** asks what the binding carries and, for a switch with several buttons, which button. The coordinator binding can't be unbound, and an unbind done in Shepherd never raises **Binding lost**.
+
 ## 3.3.0
 
 Rechargeable devices now have their own place: they stay off **Batteries to buy** and show under **Needs charging** when they run low. The battery stock count can be typed, and its − and + buttons no longer jump backward on a slow connection. The Matter map reads Thread link quality on the right scale, so a healthy Thread mesh no longer looks weak. Update the app and the integration together.

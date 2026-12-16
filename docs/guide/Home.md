@@ -37,6 +37,7 @@ It comes in two parts, both in the [same repository](https://github.com/tempus20
 | Update device firmware, or let it happen overnight | [Firmware updates](Firmware-Updates.md) |
 | Pair a device, or move it to a closer router | [Pairing and moving devices](Pairing-and-Moving-Devices.md) |
 | Swap a device for a new one, or for another model | [Replacing a device](Replacing-a-Device.md) |
+| Make a switch control a light even when Home Assistant is down | [Bindings](Bindings.md) |
 | Know which batteries to buy, or stop false battery changes | [Batteries](Batteries.md) |
 | Rate my devices, or see which models others recommend | [Community ratings](Community-Ratings.md) |
 | See how last month went | [Monthly review](Monthly-Review.md) |
