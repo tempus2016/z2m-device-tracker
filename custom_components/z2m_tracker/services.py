@@ -47,6 +47,7 @@ DEVICE_CHECKS = [
     "flapping",
     "chatty",
     "binding_lost",
+    "binding_removed_target",
     "single_point",
     "router_hopping",
     "slow_router",

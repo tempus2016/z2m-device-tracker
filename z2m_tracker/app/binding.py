@@ -15,6 +15,66 @@ CONTROL_CLUSTERS: dict[str, str] = {
     "closuresWindowCovering": "Cover",
 }
 
+# Zigbee cluster IDs by Zigbee2MQTT's cluster name, for a raw ZDO unbind (which takes the number). The
+# clusters found in bindings: control, reporting to the coordinator and the usual sensors.
+CLUSTER_IDS: dict[str, int] = {
+    "genBasic": 0x0000,
+    "genPowerCfg": 0x0001,
+    "genDeviceTempCfg": 0x0002,
+    "genIdentify": 0x0003,
+    "genGroups": 0x0004,
+    "genScenes": 0x0005,
+    "genOnOff": 0x0006,
+    "genOnOffSwitchCfg": 0x0007,
+    "genLevelCtrl": 0x0008,
+    "genAlarms": 0x0009,
+    "genTime": 0x000A,
+    "genAnalogInput": 0x000C,
+    "genAnalogOutput": 0x000D,
+    "genAnalogValue": 0x000E,
+    "genBinaryInput": 0x000F,
+    "genMultistateInput": 0x0012,
+    "genMultistateOutput": 0x0013,
+    "genMultistateValue": 0x0014,
+    "genOta": 0x0019,
+    "genPollCtrl": 0x0020,
+    "closuresDoorLock": 0x0101,
+    "closuresWindowCovering": 0x0102,
+    "hvacThermostat": 0x0201,
+    "hvacFanCtrl": 0x0202,
+    "hvacUserInterfaceCfg": 0x0204,
+    "lightingColorCtrl": 0x0300,
+    "lightingBallastCfg": 0x0301,
+    "msIlluminanceMeasurement": 0x0400,
+    "msTemperatureMeasurement": 0x0402,
+    "msPressureMeasurement": 0x0403,
+    "msFlowMeasurement": 0x0404,
+    "msRelativeHumidity": 0x0405,
+    "msOccupancySensing": 0x0406,
+    "msSoilMoisture": 0x0408,
+    "msCO2": 0x040D,
+    "pm25Measurement": 0x042A,
+    "ssIasZone": 0x0500,
+    "ssIasWd": 0x0502,
+    "seMetering": 0x0702,
+    "haElectricalMeasurement": 0x0B04,
+    "haDiagnostic": 0x0B05,
+    "touchlink": 0x1000,
+}
+
+
+def cluster_id(name: str) -> int | None:
+    """A cluster's number from its Zigbee2MQTT name or a number Zigbee2MQTT printed for an unknown one."""
+    if name in CLUSTER_IDS:
+        return CLUSTER_IDS[name]
+    text = str(name).strip().lower()
+    try:
+        value = int(text, 16) if text.startswith("0x") else int(text)
+    except ValueError:
+        return None
+    return value if 0 <= value <= 0xFFFF else None
+
+
 # Remotes that only work when bound to a group (Zigbee2MQTT definition.model).
 GROUP_ONLY_SOURCES: frozenset[str] = frozenset({"E1524/E1810", "E1743", "E1766", "E1812"})
 

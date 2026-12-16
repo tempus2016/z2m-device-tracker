@@ -2341,6 +2341,13 @@ def _post_unbind(body: dict, ieee: str) -> tuple[int, dict]:
     return (200 if result["ok"] else 400 if result.get("refused") else 502), result
 
 
+@post("/api/bindings/clear_removed")
+def _post_bindings_clear_removed(body: dict, ieee: str) -> tuple[int, dict]:
+    keys = body.get("keys")
+    result = tracker.clear_removed_target_bindings(ieee, [str(k) for k in keys] if isinstance(keys, list) else None)
+    return (200 if result["ok"] else 400 if result.get("refused") else 502), result
+
+
 @post("/api/link")
 def _post_link(body: dict, ieee: str) -> tuple[int, dict]:
     result = tracker.link(str(body.get("old") or ""), str(body.get("new") or ""))

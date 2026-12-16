@@ -126,6 +126,10 @@
     if (i.kind === "battery_low" && d && isBattery(d)) out.push(`<button class="btn" data-act="battery-replaced" data-ieee="${esc(i.ieee)}">${th("battery.replaced")}</button>`);
     if (i.kind === "frozen" || i.kind === "stuck_measurement" || i.kind === "silent" || i.kind === "late") out.push(`<button class="btn" data-act="reconfigure" data-ieee="${esc(i.ieee)}">${th("common.reconfigure")}</button>`);
     if (i.kind === "late" && i.msg === "late_learned") out.push(`<button class="btn" data-act="rhythm-normal" data-ieee="${esc(i.ieee)}">${th("rhythm.normal")}</button>`);
+    if (i.kind === "binding_removed_target" && d?.status === "active") {
+      out.push(clearRemovedBtn(i.ieee, d.removed_target_bindings || []));
+      return out;
+    }
     if (i.kind === "binding_lost") {
       out.push(restoreBindingsBtn(i.ieee, d?.lost_bindings || []));
       out.push(`<button class="btn" data-act="bindings-ack" data-ieee="${esc(i.ieee)}">${th("health.intended")}</button>`);

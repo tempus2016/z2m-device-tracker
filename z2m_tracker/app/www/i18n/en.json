@@ -393,6 +393,7 @@
   "issue.label.chatty": "Chatty device",
   "issue.label.battery_drain": "Battery draining fast",
   "issue.label.binding_lost": "Binding lost",
+  "issue.label.binding_removed_target": "Bound to a removed device",
   "issue.label.single_point": "Single point of failure",
   "issue.label.router_hopping": "Changes router often",
   "issue.label.coordinator_backup": "Coordinator backup",
@@ -498,6 +499,11 @@
   "issue.binding_lost_coordinator.detail": {
     "one": "{n} binding gone since {since}: {names}. Reconfigure re-creates the reporting bindings to the coordinator.",
     "other": "{n} bindings gone since {since}: {names}. Reconfigure re-creates the reporting bindings to the coordinator."
+  },
+  "issue.binding_removed_target.title": "Bound to a removed device",
+  "issue.binding_removed_target.detail": {
+    "one": "{n} binding still points at a device that was removed: {names}. It takes a binding-table slot and sends commands to nobody. Clear it, or ignore this if you're pairing that device again: the binding then works again by itself.",
+    "other": "{n} bindings still point at a device that was removed: {names}. They take binding-table slots and send commands to nobody. Clear them, or ignore this if you're pairing that device again: its bindings then work again by themselves."
   },
   "issue.single_point.title": "Single point of failure",
   "issue.single_point.detail": {
@@ -618,6 +624,8 @@
   "check.battery_drain.description": "Battery fell at least 3 times faster over the last 14 days than its usual rate. Often a weak link to its router.",
   "check.binding_lost.label": "Binding lost",
   "check.binding_lost.description": "A binding (device to device, group or coordinator reporting) disappeared and hasn't come back after 10 minutes.",
+  "check.binding_removed_target.label": "Bound to a removed device",
+  "check.binding_removed_target.description": "A binding still points at a device that was removed from Zigbee2MQTT. It takes a slot in the device's binding table and sends commands to nobody.",
   "check.single_point.label": "Single point of failure",
   "check.single_point.description": "A router that is the only path to the coordinator for other routers in the last routing scan.",
   "check.router_hopping.label": "Changes router often",
@@ -1038,6 +1046,9 @@
   "event.kind.binding_restored": "binding restored",
   "event.kind.binding_removed": "binding removed",
   "event.kind.unbound": "unbound",
+  "event.kind.bound to removed device": "bound to removed device",
+  "event.kind.bindings cleared": "bindings cleared",
+  "event.kind.clearing bindings failed": "clearing bindings failed",
   "event.kind.binding_change_accepted": "binding change accepted",
   "event.kind.interview_started": "interview started",
   "event.kind.interview_successful": "interview successful",
@@ -1222,6 +1233,28 @@
   "bindings.lost": "lost {when}",
   "bindings.title": "Bindings",
   "bindings.restore_all": "Restore all",
+  "bindings.target_removed": "device removed {when}",
+  "bindings.clear": "Clear",
+  "bindings.clear_all": "Clear all",
+  "bindings.clear_nothing": "Nothing to clear",
+  "bindings.clear_title": {
+    "one": "Clear {n} binding?",
+    "other": "Clear {n} bindings?"
+  },
+  "bindings.clear_text": {
+    "one": "{name} still has this binding to a device that was removed from Zigbee2MQTT. Shepherd removes it from {name} directly:",
+    "other": "{name} still has these bindings to a device that was removed from Zigbee2MQTT. Shepherd removes them from {name} directly:"
+  },
+  "bindings.clear_repair": "Pairing the removed device again? Then keep them: they start working again once it's back.",
+  "bindings.clearing": {
+    "one": "Clearing {n} binding from {name}…",
+    "other": "Clearing {n} bindings from {name}…"
+  },
+  "bindings.cleared": {
+    "one": "{n} binding cleared.",
+    "other": "{n} bindings cleared."
+  },
+  "bindings.clear_failed": "Clearing failed: {error}",
   "bindings.restore_nothing": "Nothing to restore",
   "bindings.restore_title": {
     "one": "Restore this binding?",
