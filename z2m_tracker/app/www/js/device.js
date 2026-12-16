@@ -268,7 +268,24 @@
         : canUnbind ? `<button class="btn" data-act="unbind" data-ieee="${esc(d.ieee)}" data-target="${esc(g.target)}" data-ep="${esc(g.ep)}">${ic("link-variant-off", "s18")}${th("bindings.unbind")}</button>` : ""}</div>`;
     }).join("");
   };
-  const offerTargets = (d) => (d.binding?.targets || []).filter((x) => x.pairs.some((p) => p.offer.length));
+  // The snapshot only carries a summary (d.binding); what a device can control is fetched when it is shown,
+  // and fetched again after each data refresh while it stays on screen.
+  const BINDV = { cache: new Map(), pending: new Set() };
+  const loadBindView = async (ieee) => {
+    if (BINDV.pending.has(ieee)) return;
+    BINDV.pending.add(ieee);
+    const data = state.data;
+    try { BINDV.cache.set(ieee, { data, view: await api(`api/binding?ieee=${encodeURIComponent(ieee)}`) }); }
+    catch (err) { BINDV.cache.set(ieee, { data, view: null, error: err.message }); }
+    BINDV.pending.delete(ieee);
+    if (state.open === ieee) renderMore();
+  };
+  const bindView = (d) => {
+    const c = BINDV.cache.get(d.ieee);
+    if (!c || c.data !== state.data) loadBindView(d.ieee);
+    return c?.view || null;
+  };
+  const offerTargets = (d) => (bindView(d)?.targets || []).filter((x) => x.pairs.some((p) => p.offer.length));
   const bindRows = (d) => offerTargets(d).map((x) => {
     const caps = BIND_CAPS.filter((c) => x.pairs.some((p) => p.offer.includes(c)));
     return `<div><span class="bind-line">${ic(bindIcon(x.target), "s18")}<span>${x.kind === "group" ? th("bindings.group", { name: esc(bindName(d, `group:${x.target.slice(6)}`)) }) : devLink(x.target)}</span><span class="bind-caps">${capPills(caps)}</span></span><button class="btn outlined" data-act="bind" data-ieee="${esc(d.ieee)}" data-target="${esc(x.target)}">${ic("link-variant", "s18")}${th("bindings.bind")}</button></div>`;
@@ -280,6 +297,9 @@
     const head = `<div class="sub-h">${th("bindings.can_control")}</div>`;
     if (b.sends === null) return head + note("bindings.no_endpoints");
     if (b.sends === false) return head + note("bindings.reports_only");
+    if (!b.can) return `${head}${b.group_only ? note("bindings.group_only") : ""}${note("bindings.nothing_to_offer")}`;
+    const c = BINDV.cache.get(d.ieee);
+    if (!bindView(d)) return head + note(c?.error ? "bindings.load_failed" : "bindings.loading");
     const rows = bindRows(d);
     return `${head}${b.group_only ? note("bindings.group_only") : ""}${rows ? `<div class="card-content muted small">${th("bindings.can_control_hint")}</div><div class="rep-list">${rows}</div>` : note("bindings.nothing_to_offer")}`;
   };
@@ -310,7 +330,11 @@
       ${d.power_source === "Battery" ? `<div class="alert" style="--a:var(--info)">${ic("information-outline")}<div class="body">${th("bindings.wake", { source: src })}</div></div>` : ""}`;
   };
   const openBind = async (ieee, target) => {
-    const d = state.byIeee.get(ieee), x = d?.binding?.targets?.find((y) => y.target === target);
+    const d = state.byIeee.get(ieee);
+    let view = null;
+    try { view = await api(`api/binding?ieee=${encodeURIComponent(ieee)}`); } catch (err) { snack(err.message, 6000); return; }
+    BINDV.cache.set(ieee, { data: state.data, view });
+    const x = view?.targets?.find((y) => y.target === target);
     const first = x?.pairs.find((p) => p.offer.length);
     if (!first) { snack(t("bindings.gone")); return; }
     bindCtx = { d, x, from: first.from_ep, to: first.to_ep };

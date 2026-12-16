@@ -1204,6 +1204,11 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         self._binding_cache = (revision, views)
         return views
 
+    def binding_view(self, ieee: str) -> dict | None:
+        """One device's full binding view (what it can control and what it is bound to), or None."""
+        with self.lock:
+            return self.binding_views().get(ieee)
+
     # ------------------------------------------------------------- reporting
 
     def _update_reportings(self, record: dict, device: dict) -> bool:
@@ -3284,7 +3289,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         ieee = record["ieee"]
         item = dict(record)
         if binding_views and ieee in binding_views:
-            item["binding"] = binding_views[ieee]
+            item["binding"] = binding_engine.summary(binding_views[ieee])
         # Only the health check reads it; the issue carries what the page shows.
         item.pop("odd_readings", None)
         # The learning counts only matter to the tracker.

@@ -145,3 +145,13 @@ def can_bind(view: dict, target: str, from_ep: str, to_ep: str | None, clusters:
             if pair["from_ep"] == str(from_ep) and pair["to_ep"] == (None if to_ep is None else str(to_ep)):
                 return set(clusters) <= set(pair["offer"])
     return False
+
+
+def summary(view: dict) -> dict:
+    """The small part of a device's view sent with every snapshot: the page fetches the targets when it needs them."""
+    return {
+        "sends": view["sends"],
+        "group_only": view["group_only"],
+        "sources": view["sources"],
+        "can": sum(1 for t in view["targets"] if any(p["offer"] for p in t["pairs"])),
+    }

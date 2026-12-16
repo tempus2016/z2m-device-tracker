@@ -340,7 +340,7 @@
   const usePane = () => state.layout === "pane" && window.innerWidth >= 1100;
   const usePage = () => state.layout === "page";
   // The page's Overview shows these tabs side by side, so each counts as shown while Overview is open.
-  const OVERVIEW_TABS = ["info", "health", "trends", "battery", "reporting"];
+  const OVERVIEW_TABS = ["info", "health", "trends", "battery", "reporting", "bindings"];
   const tabShown = (k) => state.moreTab === k || (usePage() && state.moreTab === "overview" && OVERVIEW_TABS.includes(k));
   let paneMode = usePane();
   window.addEventListener("resize", () => {

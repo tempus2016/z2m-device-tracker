@@ -29,12 +29,29 @@ def devices_of(tracker):
     return {d["ieee"]: d for d in json.loads(tracker.snapshot_json())["devices"]}
 
 
-def test_snapshot_carries_binding_view(tracker):
+def test_snapshot_carries_binding_summary_only(tracker):
     send(tracker, "bridge/devices", [coordinator(), remote(), lamp()])
-    view = devices_of(tracker)[SENSOR]["binding"]
-    assert view["sends"] is True
+    summary = devices_of(tracker)[SENSOR]["binding"]
+    assert summary == {"sends": True, "group_only": False, "sources": [{"ep": "1", "name": None}], "can": 1}
+
+
+def test_binding_view_gives_full_targets(tracker):
+    send(tracker, "bridge/devices", [coordinator(), remote(), lamp()])
+    view = tracker.binding_view(SENSOR)
     assert [t["target"] for t in view["targets"]] == [PLUG]
     assert view["targets"][0]["pairs"][0]["offer"] == [ON, LEVEL]
+    assert tracker.binding_view("0xnot-a-device") is None
+
+
+def test_snapshot_stays_small_on_a_big_network(tracker):
+    remotes = [
+        z2m_device(f"0x00000000000a{n:04x}", f"Remote {n}", endpoints=endpoints(e1=((), (ON, LEVEL)), e2=((), (ON,))))
+        for n in range(40)
+    ]
+    lights = [lamp(f"0x00000000000b{n:04x}", f"Light {n}") for n in range(160)]
+    send(tracker, "bridge/devices", [coordinator(), *remotes, *lights])
+    sizes = [len(json.dumps(d["binding"])) for d in devices_of(tracker).values() if "binding" in d]
+    assert max(sizes) < 300
 
 
 def test_binding_view_cache_follows_revision(tracker):

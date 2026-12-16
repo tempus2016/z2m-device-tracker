@@ -3152,6 +3152,12 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"error": "Not a device address"})
             else:
                 self._json(200, replace_check(old_ieee, new_ieee))
+        elif path == "/api/binding":
+            result = tracker.binding_view(unquote(self._query().get("ieee", "")))
+            if result is None:
+                self._json(404, {"error": "Unknown device"})
+            else:
+                self._json(200, result)
         elif path == "/api/parents":
             query = self._query()
             result = tracker.parent_history(unquote(query.get("ieee", "")))

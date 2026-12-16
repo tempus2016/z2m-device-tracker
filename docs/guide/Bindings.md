@@ -35,9 +35,11 @@ An unbind done in Shepherd is logged as **unbound** on **Activity** and doesn't 
 **Network → Bindings** shows the same for the whole network:
 
 - **Can control**: every device that can control something it isn't bound to yet.
-- **Bound**: every device with a binding to a light, plug or group, and what else it could control.
+- **Bound**: every device with a binding to a light, plug or group, with **Unbind**.
 - **Reports only**: the devices that can't control others directly.
+
+Each device's card shows what it is bound to. **Can control N more** opens the device's page at its **Bindings** card, to pick what to bind.
 
 With more than one Zigbee2MQTT network, pick the network above the tabs.
 
-![Network → Bindings with a bound two-gang switch](../images/bindings-network.png)
+![Network → Bindings, with a bound two-gang switch](../images/bindings-network.png)
