@@ -46,6 +46,8 @@
   // (state.data.thread.links, from thread.py). Only on the live map: a scan stores links between two
   // tracked devices only, so older scans, comparisons, what-if and the floor plan never see a hub.
   const BR_PREFIX = "br:";
+  // End devices a Thread router takes before it turns new ones away (OpenThread's default).
+  const THREAD_CHILDREN = 10;
   const hubNode = (r) => ({ ieee: BR_PREFIX + r.id, type: "Coordinator", hub: r, friendly_name: r.name || t("thread.border_router"), status: "active", availability: r.online === false ? "offline" : "online" });
   const hubFor = (bt, ieee) => {
     if (bt !== "matter" || !ieee?.startsWith(BR_PREFIX)) return null;
@@ -141,12 +143,14 @@
       if (d.routing && best < 50) out.push({ sev: 2, icon: "lan-disconnect", text: th("advice.weak_router", { router: d.area ? th("advice.in_area", { name: link(d.ieee), area: esc(d.area) }) : link(d.ieee), lqi: best }) });
     });
 
-    // 3. overloaded parents
+    // 3. overloaded parents. A Thread router takes about 10 children (OpenThread's default), and one that is
+    // full turns new or moving end devices away, so Thread counts from 10; Zigbee above 10 (12 for the coordinator).
     const kids = {};
     ends.forEach((d) => { const p = d.routing?.parent?.ieee; if (p) kids[p] = (kids[p] || 0) + 1; });
     Object.entries(kids).forEach(([p, n]) => {
       const isCoord = coord && p === coord.ieee;
-      if ((isCoord && n > 12) || (!isCoord && n > 10)) out.push({ sev: 1, icon: "sitemap", text: th("advice.overloaded", { router: isCoord ? th("advice.the_coordinator") : link(p), n }) });
+      if (bt === "matter") { if (n >= THREAD_CHILDREN) out.push({ sev: 2, icon: "sitemap", text: th("advice.thread_full", { router: link(p), n }) }); }
+      else if ((isCoord && n > 12) || (!isCoord && n > 10)) out.push({ sev: 1, icon: "sitemap", text: th("advice.overloaded", { router: isCoord ? th("advice.the_coordinator") : link(p), n }) });
     });
 
     // 4. rooms with battery devices but no router. Matter calls every Thread device that isn't a
