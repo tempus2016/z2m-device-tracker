@@ -174,6 +174,12 @@ CHECKS = [
         False,
     ),
     (
+        "binding_removed_target",
+        "Bound to a removed device",
+        "A binding still points at a device that was removed from Zigbee2MQTT. It takes a slot in the device's binding table and sends commands to nobody.",
+        False,
+    ),
+    (
         "single_point",
         "Single point of failure",
         "A router that is the only path to the coordinator for other routers in the last routing scan.",
@@ -402,6 +408,7 @@ KIND_LABELS = {
     "chatty": "Chatty device",
     "battery_drain": "Battery draining fast",
     "binding_lost": "Binding lost",
+    "binding_removed_target": "Bound to a removed device",
     "single_point": "Single point of failure",
     "router_hopping": "Changes router often",
     "slow_router": "Router getting slower",
@@ -1280,6 +1287,19 @@ def device_issues(
             "binding_lost_coordinator" if to_coord else "binding_lost",
             n=len(lost),
             since=lost[0].get("lost_at", ""),
+            names=names,
+        )
+
+    orphaned = record.get("removed_target_bindings") or []
+    if orphaned:
+        names = "; ".join(b.get("label") or b.get("key", "") for b in orphaned[:4]) + ("…" if len(orphaned) > 4 else "")
+        add(
+            "binding_removed_target",
+            INFO,
+            "Bound to a removed device",
+            f"{len(orphaned)} binding{'s' if len(orphaned) != 1 else ''} still point{'s' if len(orphaned) == 1 else ''} at a device that was removed: {names}. They take binding-table slots and send commands to nobody. Clear them, or ignore this if you're pairing that device again: its bindings then work again by themselves.",
+            "binding_removed_target",
+            n=len(orphaned),
             names=names,
         )
 

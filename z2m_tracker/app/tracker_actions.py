@@ -143,6 +143,91 @@ class ActionsMixin:
                 self._unbinds.pop(ieee, None)
         return result
 
+    def clear_removed_target_bindings(self, ieee: str, keys: list[str] | None = None) -> dict:
+        """Remove bindings that still point at a removed device, straight from the device's binding table.
+
+        Zigbee2MQTT's device/unbind needs a target it knows, so each one goes out as a raw ZDO
+        Unbind_req (0x0022) through bridge/request/action. A device that answers NO_ENTRY had already
+        dropped it, which counts as done. keys limits it to those bindings; None clears all of them."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is None or record.get("status") != STATUS_ACTIVE or not record.get("instance"):
+                return {"ok": False, "refused": True, "error": "Device is not active in Zigbee2MQTT"}
+            wanted = [
+                dict(b) for b in record.get("removed_target_bindings") or [] if keys is None or b.get("key") in keys
+            ]
+            if not wanted:
+                return {"ok": False, "refused": True, "error": "Those bindings are already gone"}
+            address = self.addresses.get(ieee)
+            if not address:
+                return {"ok": False, "error": "Zigbee2MQTT hasn't listed this device's network address yet"}
+            version = _z2m_version(
+                ((self.data.get("bridges") or {}).get(record["instance"]) or {}).get("info", {}).get("version")
+            )
+            if version is not None and version < PING_MIN_Z2M:
+                return {"ok": False, "refused": True, "error": "Clearing these needs Zigbee2MQTT 2.7 or newer"}
+            base_topic = record["instance"]
+            name = record.get("friendly_name") or ieee
+            nwk = address["nwk"]
+        cleared: list[str] = []
+        errors: list[str] = []
+        for binding in wanted:
+            target_ieee, _, target_ep = (binding.get("target") or "").partition("/")
+            cluster = binding_engine.cluster_id(str(binding.get("cluster") or ""))
+            ep = str(binding.get("ep") or "")
+            if cluster is None or not ep.isdigit() or not target_ep.isdigit():
+                errors.append(f"{binding.get('label') or binding['key']}: unknown cluster or endpoint")
+                continue
+            params = {
+                "ieee_address": ieee,
+                "network_address": nwk,
+                "profile_id": 0,
+                "cluster_key": 0x0022,
+                "zdo_params": [ieee, int(ep), cluster, 0x03, target_ieee, 0, int(target_ep)],
+                "timeout": PING_TIMEOUT * 1000,
+            }
+            try:
+                result = self.request(
+                    base_topic, "action", {"action": "raw", "params": params}, timeout=PING_TIMEOUT + PING_GRACE
+                )
+            except RuntimeError as err:
+                errors.append(str(err))
+                break
+            raw = str((result or {}).get("error") or "")
+            if result is None:
+                errors.append("No answer: a sleeping device has to be woken first (press a button on it)")
+            elif result.get("status") != "ok":
+                if "NO_ENTRY" in raw.upper():
+                    cleared.append(binding["key"])
+                else:
+                    errors.append(friendly_z2m_error(raw or "No response from Zigbee2MQTT"))
+            else:
+                # Zigbee2MQTT passes the ZDO answer on as [status, payload]: 0 SUCCESS, 0x88 NO_ENTRY.
+                data = result.get("data")
+                status = data[0] if isinstance(data, list) and data and isinstance(data[0], int) else 0
+                if status in (0x00, 0x88):
+                    cleared.append(binding["key"])
+                else:
+                    errors.append(f"The device refused (ZDO status 0x{status:02x})")
+        with self.lock:
+            rec = self.data["devices"].get(ieee)
+            if rec is not None:
+                done = set(cleared)
+                rec["removed_target_bindings"] = [
+                    b for b in rec.get("removed_target_bindings") or [] if b.get("key") not in done
+                ]
+                self._add_event(
+                    _now(),
+                    base_topic,
+                    ieee,
+                    name,
+                    "bindings cleared" if not errors else "clearing bindings failed",
+                    f"{len(cleared)} of {len(wanted)} removed" + (f": {errors[0]}" if errors else ""),
+                )
+                self._changed(structural=True)
+        ok = not errors
+        return {"ok": ok, "cleared": len(cleared), "error": None if ok else errors[0]}
+
     # --------------------------------------------------------- MQTT requests
 
     def request(

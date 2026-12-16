@@ -112,6 +112,22 @@
       } catch (err) { snack(t("bindings.restore_failed", { error: err.message }), 6000); }
       b.disabled = false; b.classList.remove("busy"); load();
     },
+    async "clear-removed-bindings"(b) {
+      const ieee = b.dataset.ieee, key = b.dataset.key || null, d = state.byIeee.get(ieee);
+      const list = (d?.removed_target_bindings || []).filter((x) => !key || x.key === key);
+      if (!list.length) { snack(t("bindings.clear_nothing")); return; }
+      const battery = d?.power_source === "Battery" || typeof d?.battery === "number";
+      const ok = await confirmDialog({ title: t("bindings.clear_title", { n: list.length }), ok: t("bindings.clear"),
+        html: `<p>${th("bindings.clear_text", { n: list.length, name: esc(nameOf(d) || ieee) })}</p><div class="facts">${list.map((x) => esc(x.label || `${x.cluster} → ${x.target}`)).join("<br>")}</div><p>${th("bindings.clear_repair")}</p>${battery ? `<div class="alert" style="--a:var(--warning)">${ic("alert")}<div class="body">${th("bindings.restore_battery")}</div></div>` : ""}` });
+      if (!ok) return;
+      b.disabled = true; b.classList.add("busy");
+      snack(t("bindings.clearing", { n: list.length, name: nameOf(d) || ieee }), 60000);
+      try {
+        const r = await api("api/bindings/clear_removed", key ? { ieee, keys: [key] } : { ieee });
+        snack(t("bindings.cleared", { n: r.cleared }), 4000);
+      } catch (err) { snack(t("bindings.clear_failed", { error: err.message }), 6000); }
+      b.disabled = false; b.classList.remove("busy"); load();
+    },
     bind(b) { openBind(b.dataset.ieee, b.dataset.target); },
     "bind-chip"(b) { state.bindChip = b.dataset.k; render(); },
     async unbind(b) {

@@ -424,7 +424,7 @@ def _clean_record(record: dict) -> dict:
                 else:
                     del entry["brand"]
         record["battery_info"]["replacements"] = replacements
-    for key in ("sources", "outages", "predecessors", "lost_bindings", "features"):
+    for key in ("sources", "outages", "predecessors", "lost_bindings", "removed_target_bindings", "features"):
         if not isinstance(record.get(key), list):
             record[key] = []
     # Mutes are {kind: until_iso or None}; older files stored a plain list of kinds.
@@ -652,6 +652,7 @@ def _new_record(ieee: str, instance: str | None) -> dict[str, Any]:
         "battery_info": {},
         "bindings": None,
         "lost_bindings": [],
+        "removed_target_bindings": [],
         "reportings": None,
         "reporting_inputs": {},
         "z2m_stats": None,
@@ -673,6 +674,7 @@ Z2M_ONLY_FIELDS = (
     "routing",
     "bindings",
     "lost_bindings",
+    "removed_target_bindings",
     "reportings",
     "reporting_inputs",
     "z2m_stats",
