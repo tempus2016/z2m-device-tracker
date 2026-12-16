@@ -287,6 +287,7 @@ class HomeAssistant:
         # of the other stack with the same IEEE address is still in HA's registry.
         self.stack = "z2m"
         self.device_ids: dict[str, str] = {}
+        self.identify: dict[str, str] = {}
         self.areas: dict[str, str | None] = {}
         self.names: dict[str, str | None] = {}
         self.battery: dict[str, dict[str, Any]] = {}
@@ -393,6 +394,12 @@ class HomeAssistant:
             return results
         finally:
             ws.close()
+
+    def press_button(self, entity_id: str) -> None:
+        """Press a button entity (button.press)."""
+        self._ws_call(
+            [{"type": "call_service", "domain": "button", "service": "press", "target": {"entity_id": entity_id}}]
+        )
 
     def list_areas(self) -> list[dict]:
         areas = self._ws_call([{"type": "config/area_registry/list"}])[0] or []
@@ -673,6 +680,18 @@ class HomeAssistant:
             ):
                 z2m_entities.setdefault(ieee, {})[unique_id[len(ieee) + 1 :]] = entity["entity_id"]
         self.entities = z2m_entities
+
+        # Each device's Identify button (ZHA, Matter and others give one), pressed for Identify in the app.
+        identify: dict[str, str] = {}
+        for entity in entities:
+            ieee = device_to_ieee.get(entity.get("device_id") or "")
+            entity_id = str(entity.get("entity_id") or "")
+            if not ieee or not entity_id.startswith("button.") or entity.get("disabled_by"):
+                continue
+            kind = entity.get("device_class") or entity.get("original_device_class")
+            if kind == "identify" or (kind is None and entity_id.endswith("_identify")):
+                identify.setdefault(ieee, entity_id)
+        self.identify = identify
 
         wanted: dict[str, tuple[str, str]] = {}
         for entity in entities:
