@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from time import monotonic as _monotonic
 from typing import Any
 
+import binding as binding_engine
 from tracker_base import (
     PAIRING_OPEN_ALERT,
     PERMIT_HINT_SECONDS,
@@ -35,7 +36,113 @@ from tracker_base import (
 _LOGGER = logging.getLogger("z2m_tracker")
 
 
+def _ep(ep: str) -> int | str:
+    """An endpoint as Zigbee2MQTT wants it: a number, or its name when it has no number."""
+    return int(ep) if ep.isdigit() else ep
+
+
 class ActionsMixin:
+    # --------------------------------------------------------- binding helper
+
+    def _binding_request(self, base_topic: str, path: str, payload: dict) -> dict:
+        """Send a bind/unbind request; ok only when Zigbee2MQTT bound every cluster."""
+        try:
+            result = self.request(base_topic, path, payload, timeout=30)
+        except RuntimeError as err:
+            return {"ok": False, "error": str(err)}
+        if result is None:
+            return {
+                "ok": False,
+                "error": "No answer from Zigbee2MQTT yet. A sleeping device may still finish: check again in a minute.",
+            }
+        if result.get("status") != "ok":
+            return {
+                "ok": False,
+                "error": friendly_z2m_error((result or {}).get("error") or "No response from Zigbee2MQTT"),
+            }
+        failed = [str(c) for c in (result.get("data") or {}).get("failed") or []]
+        if failed:
+            names = ", ".join(binding_engine.CONTROL_CLUSTERS.get(c, c) for c in failed)
+            return {"ok": False, "error": f"Zigbee2MQTT couldn't set up: {names}"}
+        return {"ok": True, "error": None}
+
+    def bind(self, ieee: str, target: str, from_ep: str, to_ep: str | None, clusters: list[str]) -> dict:
+        """Bind ieee's from_ep to a device (bare ieee + to_ep) or a group ("group:<id>"), after checking the
+        binding engine still offers exactly that. Nothing is sent when it doesn't."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            view = self.binding_views().get(ieee)
+            if record is None or view is None:
+                return {"ok": False, "refused": True, "error": "This device can't control other devices"}
+            name = record.get("friendly_name") or ieee
+            base_topic = record["instance"]
+            clusters = [str(c) for c in clusters]
+            if not binding_engine.can_bind(view, target, str(from_ep), to_ep, clusters):
+                known = any(t["target"] == target for t in view.get("targets") or [])
+                error = (
+                    "Those controls can't be bound between these two devices"
+                    if known
+                    else f"That device or group can no longer be controlled by {name}"
+                )
+                return {"ok": False, "refused": True, "error": error}
+            payload: dict[str, Any] = {"from": ieee, "from_endpoint": _ep(from_ep)}
+            if target.startswith("group:"):
+                # Zigbee2MQTT only accepts a group's friendly name as a bind target, not its ID.
+                group_name = self.groups.get(base_topic, {}).get(target.split(":", 1)[1])
+                if not group_name:
+                    return {
+                        "ok": False,
+                        "refused": True,
+                        "error": f"That device or group can no longer be controlled by {name}",
+                    }
+                payload["to"] = group_name
+            else:
+                payload["to"] = target
+                payload["to_endpoint"] = _ep(str(to_ep))
+            payload["clusters"] = clusters
+        return self._binding_request(base_topic, "device/bind", payload)
+
+    def unbind(self, ieee: str, target: str, from_ep: str) -> dict:
+        """Remove every binding from ieee's from_ep to target ("<ieee>/<ep>" or "group:<id>") in one request.
+        The coordinator's bindings are refused: they are how Home Assistant hears the device."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is None or record.get("status") != STATUS_ACTIVE:
+                return {"ok": False, "refused": True, "error": "Device is not active in Zigbee2MQTT"}
+            if self._is_coordinator_target({"target": target}):
+                return {
+                    "ok": False,
+                    "refused": True,
+                    "error": "The coordinator binding is how Home Assistant hears this device, so it stays",
+                }
+            clusters = [
+                b["cluster"]
+                for b in record.get("bindings") or []
+                if b.get("ep") == str(from_ep) and b.get("target") == target
+            ]
+            if not clusters:
+                return {"ok": False, "refused": True, "error": "That binding is already gone"}
+            order = list(binding_engine.CONTROL_CLUSTERS)
+            clusters.sort(key=lambda c: order.index(c) if c in order else len(order))
+            base_topic = record["instance"]
+            payload: dict[str, Any] = {"from": ieee, "from_endpoint": _ep(str(from_ep))}
+            if target.startswith("group:"):
+                gid = target.split(":", 1)[1]
+                payload["to"] = self.groups.get(base_topic, {}).get(gid) or int(gid)
+            else:
+                to_ieee, _, to_ep = target.partition("/")
+                payload["to"] = to_ieee
+                if to_ep.isdigit():
+                    payload["to_endpoint"] = int(to_ep)
+            payload["clusters"] = clusters
+            # Marked first: Zigbee2MQTT may publish bridge/devices before it answers.
+            self._unbinds[ieee] = time.time()
+        result = self._binding_request(base_topic, "device/unbind", payload)
+        if not result["ok"]:
+            with self.lock:
+                self._unbinds.pop(ieee, None)
+        return result
+
     # --------------------------------------------------------- MQTT requests
 
     def request(

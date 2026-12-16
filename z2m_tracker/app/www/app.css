@@ -633,6 +633,11 @@
   .mt-picks .chip { height: auto; min-height: 32px; padding: 4px 12px; text-align: start; white-space: normal; }
   .mt-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .lost-all { display: flex; justify-content: flex-end; padding: 0 16px 8px; }
+  .bind-line { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .bind-line > .mdi { color: var(--text-2); flex: none; }
+  .bind-caps { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .bind-pick { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+  .bind-chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 12px; }
   .rpt { display: grid; gap: 4px; padding: 0 4px 8px; }
   .rpt > div { padding: 8px 12px; border-radius: 12px; min-width: 0; }
   .rpt .t1 { overflow-wrap: anywhere; }

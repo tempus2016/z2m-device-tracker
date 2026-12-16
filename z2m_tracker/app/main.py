@@ -2321,6 +2321,26 @@ def _post_bindings_restore(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if result["ok"] else 502, result
 
 
+@post("/api/bind")
+def _post_bind(body: dict, ieee: str) -> tuple[int, dict]:
+    clusters = body.get("clusters")
+    to_ep = body.get("to_endpoint")
+    result = tracker.bind(
+        ieee,
+        str(body.get("target") or ""),
+        str(body.get("from_endpoint") or ""),
+        None if to_ep in (None, "") else str(to_ep),
+        [str(c) for c in clusters] if isinstance(clusters, list) else [],
+    )
+    return (200 if result["ok"] else 400 if result.get("refused") else 502), result
+
+
+@post("/api/unbind")
+def _post_unbind(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.unbind(ieee, str(body.get("target") or ""), str(body.get("from_endpoint") or ""))
+    return (200 if result["ok"] else 400 if result.get("refused") else 502), result
+
+
 @post("/api/link")
 def _post_link(body: dict, ieee: str) -> tuple[int, dict]:
     result = tracker.link(str(body.get("old") or ""), str(body.get("new") or ""))
@@ -3132,6 +3152,12 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"error": "Not a device address"})
             else:
                 self._json(200, replace_check(old_ieee, new_ieee))
+        elif path == "/api/binding":
+            result = tracker.binding_view(unquote(self._query().get("ieee", "")))
+            if result is None:
+                self._json(404, {"error": "Unknown device"})
+            else:
+                self._json(200, result)
         elif path == "/api/parents":
             query = self._query()
             result = tracker.parent_history(unquote(query.get("ieee", "")))

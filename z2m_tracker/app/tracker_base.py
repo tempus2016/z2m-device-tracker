@@ -894,6 +894,25 @@ def _endpoint_clusters(device: dict) -> dict[str, set[str]]:
     return out
 
 
+def _endpoint_io(device: dict) -> dict[str, dict]:
+    """Each endpoint's input and output clusters (and name, when Zigbee2MQTT gives one) from a bridge/devices
+    entry, kept apart so the binding helper can tell what a device sends from what it accepts."""
+    endpoints = device.get("endpoints")
+    if not isinstance(endpoints, dict):
+        return {}
+    out = {}
+    for key, info in endpoints.items():
+        info = info if isinstance(info, dict) else {}
+        clusters = info.get("clusters") if isinstance(info.get("clusters"), dict) else {}
+        name = info.get("name")
+        out[str(key)] = {
+            "in": {str(c) for c in clusters.get("input") or []},
+            "out": {str(c) for c in clusters.get("output") or []},
+            "name": name if isinstance(name, str) and name else None,
+        }
+    return out
+
+
 def _exposed_properties(exposes: Any) -> set[str]:
     """Every payload key a Zigbee2MQTT device exposes, nested ones (a thermostat's local_temperature) included."""
     found: set[str] = set()

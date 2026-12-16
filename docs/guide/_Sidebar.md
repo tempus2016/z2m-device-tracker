@@ -18,6 +18,7 @@
 - [Firmware updates](Firmware-Updates.md)
 - [Pairing and moving devices](Pairing-and-Moving-Devices.md)
 - [Replacing a device](Replacing-a-Device.md)
+- [Bindings](Bindings.md)
 - [Batteries](Batteries.md)
 - [Community ratings](Community-Ratings.md)
 - [Monthly review](Monthly-Review.md)

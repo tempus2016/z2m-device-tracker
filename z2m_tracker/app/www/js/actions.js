@@ -112,6 +112,19 @@
       } catch (err) { snack(t("bindings.restore_failed", { error: err.message }), 6000); }
       b.disabled = false; b.classList.remove("busy"); load();
     },
+    bind(b) { openBind(b.dataset.ieee, b.dataset.target); },
+    "bind-chip"(b) { state.bindChip = b.dataset.k; render(); },
+    async unbind(b) {
+      const ieee = b.dataset.ieee, target = b.dataset.target, d = state.byIeee.get(ieee);
+      const source = nameOf(d) || ieee, name = bindName(d, target);
+      const ok = await confirmDialog({ title: t("bindings.unbind_title", { source }), ok: t("bindings.unbind"), danger: true, filled: true,
+        html: `<p>${th("bindings.unbind_text", { source: esc(source), target: esc(name) })}</p>` });
+      if (!ok) return;
+      b.disabled = true; b.classList.add("busy");
+      try { await api("api/unbind", { ieee, target, from_endpoint: b.dataset.ep }); snack(t("bindings.unbound", { source, target: name }), 4000); }
+      catch (err) { snack(t("bindings.unbind_failed", { error: err.message }), 8000); }
+      b.disabled = false; b.classList.remove("busy"); load();
+    },
     "rhythm-own"(b) { state.rhythmOwn = b.dataset.ieee; renderMore(true); $("#repProf")?.focus(); },
     async "rhythm-forget"(b) {
       const ok = await confirmDialog({ title: t("rhythm.forget_title"), ok: t("rhythm.forget"), danger: true, filled: true, html: `<p>${th("rhythm.forget_text")}</p>` });
