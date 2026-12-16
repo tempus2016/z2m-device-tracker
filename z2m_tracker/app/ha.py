@@ -377,9 +377,9 @@ class HomeAssistant:
             raise
         return ws
 
-    def _ws_call(self, messages: list[dict]) -> list:
+    def _ws_call(self, messages: list[dict], timeout: float = 15) -> list:
         """Run HA WebSocket commands (area registry etc. have no REST API)."""
-        ws = self._ws_connect()
+        ws = self._ws_connect(timeout)
         try:
             results = []
             for index, message in enumerate(messages, 1):
@@ -394,6 +394,11 @@ class HomeAssistant:
             return results
         finally:
             ws.close()
+
+    def ping_matter(self, device_id: str) -> dict[str, bool]:
+        """matter/ping_node: the Matter server pings the node's known IP addresses. {address: answered}."""
+        result = self._ws_call([{"type": "matter/ping_node", "device_id": device_id}], timeout=40)[0]
+        return {str(k): bool(v) for k, v in result.items()} if isinstance(result, dict) else {}
 
     def press_button(self, entity_id: str) -> None:
         """Press a button entity (button.press)."""
