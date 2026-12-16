@@ -633,7 +633,7 @@
     const chip = (ieee) => { const d = state.byIeee.get(ieee); return `<a href="#${esc(ieee)}" data-open="${esc(ieee)}" style="--c:var(--${d && d.availability === "offline" ? "error" : "disabled"})">${esc((d && nameOf(d)) || ieee)}</a>`; };
     const used = v.networks.filter((n) => n.devices.length);
     // The two checks' own text, so the card and Health say the same thing.
-    const notes = (state.data.issues || []).filter((i) => i.instance === "matter" && (i.kind === "thread_split" || i.kind === "thread_single_border_router"))
+    const notes = (state.data.issues || []).filter((i) => i.instance === "matter" && (i.kind === "thread_split" || i.kind === "thread_mesh_pieces" || i.kind === "thread_single_border_router"))
       .map((i) => `<div class="alert" style="--a:var(--${i.severity === "warning" ? "warning" : "info"})">${ic(i.severity === "warning" ? "alert" : "information-outline")}<div class="body"><b>${esc(issueTitle(i))}</b> ${esc(issueDetail(i))}</div></div>`).join("");
     // One line when Home Assistant's Thread integration gave no border router list, or the Matter server no topology.
     const soft = !v.topology ? th("thread.no_topology") : v.integration === "missing" ? th("thread.no_integration") : v.integration === "error" ? th("thread.integration_error") : "";

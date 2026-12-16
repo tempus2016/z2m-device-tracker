@@ -229,6 +229,13 @@ CHECKS = [
         False,
     ),
     (
+        "thread_mesh_pieces",
+        "Thread mesh in pieces",
+        "The Thread links on one network fall into groups with no link between them, so devices in a group "
+        "without a border router can't reach Home Assistant. From the Matter server's last reports.",
+        False,
+    ),
+    (
         "thread_single_border_router",
         "One border router",
         "A Thread network with Matter devices on it has a single border router: one way out. "
@@ -417,6 +424,7 @@ KIND_LABELS = {
     "coordinator_backup": "Coordinator backup",
     "z2m_memory": "Zigbee2MQTT memory climbing",
     "thread_split": "Thread network split",
+    "thread_mesh_pieces": "Thread mesh in pieces",
     "thread_single_border_router": "One border router",
     "signal_dip": "Daily signal dip",
     "channel_overlap": "Zigbee channel overlaps Wi-Fi",

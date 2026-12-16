@@ -82,6 +82,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `coordinator_backup` | Coordinator backup | Warning | Zigbee2MQTT's `coordinator_backup.json` is missing, has no network key, doesn't match the running channel or PAN ID, or is more than 3 days old while Zigbee2MQTT has been running for over a day. Only checked when the Zigbee2MQTT data folder is inside the Home Assistant config folder. |
 | `z2m_memory` | Zigbee2MQTT memory climbing | Info | Zigbee2MQTT's own memory use grew more than 50 % over the last 7 days, with at least 5 days of readings. One per network. Needs Zigbee2MQTT 2.5 or newer. |
 | `thread_split` | Thread network split | Warning | Matter devices are on more than one Thread network, so they can't route for each other. One per Matter network. Needs a Matter server that reports its network topology. |
+| `thread_mesh_pieces` | Thread mesh in pieces | Warning or Info | The Thread links on one network fall into groups with no link between them. Warning when a group has no border router, so its devices can't reach Home Assistant; Info when every group has one. From the Matter server's last reports, which can be out of date. One per Thread network. |
 | `thread_single_border_router` | One border router | Info | A Thread network with Matter devices on it has a single border router. One per Matter network. Needs Home Assistant's Thread integration. |
 | `signal_dip` | Daily signal dip | Info | Average link quality across a network drops at least 25 % below that day's median in the same 1 to 4 hours on at least 4 of the last 7 days, and at least 30 % of its devices dip then too. One per network. |
 | `channel_overlap` | Zigbee channel overlaps Wi-Fi | Info | A Zigbee network's channel sits inside one of the 2.4 GHz Wi-Fi channels you entered (`wifi_channels`). One per network. Zigbee2MQTT and ZHA only. |
@@ -261,6 +262,10 @@ The check uses the `bridge/health` messages Zigbee2MQTT 2.5 and newer sends, eve
 ### Thread network split
 
 Your Matter devices are on more than one Thread network. Each border router maker tends to start its own network, and devices on different Thread networks can't route for each other. Move the border routers onto one network: in Home Assistant, **Settings → Devices & services → Thread** shows the networks and which one is preferred. **Network → Thread** lists which device is on which network. See [Thread](Thread.md).
+
+### Thread mesh in pieces
+
+The links the Matter server reports for one Thread network fall into groups that don't reach each other. Devices in a group with no border router can't get to Home Assistant until something joins the groups up, usually a Thread router (a mains-powered Matter plug or bulb) placed between them. Thread rejoins the pieces by itself once a link exists. The Matter server's reports can be out of date, so if the devices work, wait for the next report before moving anything. **Network → Thread** shows the same note.
 
 ### One border router
 
