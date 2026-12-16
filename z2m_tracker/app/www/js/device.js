@@ -233,7 +233,114 @@
       ${d.features?.length ? `<div class="sub-h">${th("more.capabilities")}</div><div class="caps">${d.features.map((f) => `<span>${esc(f)}</span>`).join("")}</div>` : ""}`;
   };
 
-  const tabTraffic = (d) => {
+  // ------------------------------------------------------------ bindings
+  // What a device is bound to (one row per pairing, with Unbind), lost bindings, and the binding helper's
+  // "Can control" list (binding.py decides what can work; the server checks it again before binding).
+  const BIND_CAPS = ["genOnOff", "genLevelCtrl", "lightingColorCtrl", "closuresWindowCovering"];
+  const capName = (c) => tx(`bindings.cap.${c}`, null, c);
+  const capPills = (cs) => cs.map((c) => `<span class="pill">${esc(capName(c))}</span>`).join("");
+  const bindName = (d, tgt) => {
+    if (tgt.startsWith("group:")) { const g = tgt.slice(6); return state.data.groups?.[d.instance]?.[g] || g; }
+    const o = state.byIeee.get(tgt.split("/")[0]);
+    return o?.type === "Coordinator" ? t("map.coordinator") : nameOf(o) || tgt.split("/")[0];
+  };
+  const bindLabel = (d, tgt) => {
+    if (tgt.startsWith("group:")) return th("bindings.group", { name: esc(bindName(d, tgt)) });
+    const [ieee, ep] = tgt.split("/"); const o = state.byIeee.get(ieee);
+    return o?.type === "Coordinator" ? th("map.coordinator") : `${devLink(ieee)}${ep && ep !== "1" && ep !== "None" ? ` (${th("bindings.endpoint", { ep: esc(ep) })})` : ""}`;
+  };
+  const bindIcon = (tgt) => (tgt.startsWith("group:") ? "account-group-outline" : (() => { const o = state.byIeee.get(tgt.split("/")[0]); return o ? kindIcon(o) : "zigbee"; })());
+  const sourceName = (d, ep) => { const s = (d.binding?.sources || []).find((x) => x.ep === String(ep)); return s?.name ? cap(s.name) : t("bindings.button", { ep }); };
+  const isCoordTarget = (tgt) => state.byIeee.get(String(tgt).split("/")[0])?.type === "Coordinator";
+  const boundRows = (d) => {
+    const groups = new Map();
+    for (const b of d.bindings || []) {
+      const k = `${b.ep}|${b.target}`;
+      if (!groups.has(k)) groups.set(k, { ep: b.ep, target: b.target, clusters: [] });
+      groups.get(k).clusters.push(b.cluster);
+    }
+    const many = (d.binding?.sources || []).length > 1;
+    const canUnbind = d.status === "active" && !viaHa(d);
+    return [...groups.values()].map((g) => {
+      const coord = isCoordTarget(g.target);
+      const cs = [...g.clusters].sort((a, b) => (BIND_CAPS.indexOf(a) + 1 || 99) - (BIND_CAPS.indexOf(b) + 1 || 99));
+      return `<div><span class="bind-line">${ic(bindIcon(g.target), "s18")}<span>${bindLabel(d, g.target)}${many ? ` <span class="muted">· ${esc(sourceName(d, g.ep))}</span>` : ""}</span><span class="bind-caps">${coord ? cs.map((c) => `<span class="pill">${esc(c)}</span>`).join("") : capPills(cs)}</span></span>${coord ? `<span class="muted">${th("bindings.endpoint", { ep: esc(g.ep) })}</span>`
+        : canUnbind ? `<button class="btn" data-act="unbind" data-ieee="${esc(d.ieee)}" data-target="${esc(g.target)}" data-ep="${esc(g.ep)}">${ic("link-variant-off", "s18")}${th("bindings.unbind")}</button>` : ""}</div>`;
+    }).join("");
+  };
+  const offerTargets = (d) => (d.binding?.targets || []).filter((x) => x.pairs.some((p) => p.offer.length));
+  const bindRows = (d) => offerTargets(d).map((x) => {
+    const caps = BIND_CAPS.filter((c) => x.pairs.some((p) => p.offer.includes(c)));
+    return `<div><span class="bind-line">${ic(bindIcon(x.target), "s18")}<span>${x.kind === "group" ? th("bindings.group", { name: esc(bindName(d, `group:${x.target.slice(6)}`)) }) : devLink(x.target)}</span><span class="bind-caps">${capPills(caps)}</span></span><button class="btn outlined" data-act="bind" data-ieee="${esc(d.ieee)}" data-target="${esc(x.target)}">${ic("link-variant", "s18")}${th("bindings.bind")}</button></div>`;
+  }).join("");
+  const canControlHtml = (d) => {
+    const b = d.binding;
+    if (!b || viaHa(d) || d.status !== "active") return "";
+    const note = (k) => `<div class="card-content muted">${th(k)}</div>`;
+    const head = `<div class="sub-h">${th("bindings.can_control")}</div>`;
+    if (b.sends === null) return head + note("bindings.no_endpoints");
+    if (b.sends === false) return head + note("bindings.reports_only");
+    const rows = bindRows(d);
+    return `${head}${b.group_only ? note("bindings.group_only") : ""}${rows ? `<div class="card-content muted small">${th("bindings.can_control_hint")}</div><div class="rep-list">${rows}</div>` : note("bindings.nothing_to_offer")}`;
+  };
+  const bindingsBody = (d) => {
+    const lost = d.lost_bindings || [];
+    const bindings = d.bindings;
+    const list = bindings === null || bindings === undefined ? `<div class="card-content muted">${th("bindings.not_reported")}</div>`
+      : !bindings.length && !lost.length ? `<div class="card-content muted">${th("bindings.none")}</div>`
+      : `<div class="rep-list">${boundRows(d)}${lost.map((b) => `<div><span style="color:var(--error)">${esc(b.cluster)} → ${bindLabel(d, b.target || "")}</span><span class="lost-act"><span class="muted">${th("bindings.lost", { when: esc(relTime(b.lost_at, true)) })}</span>${d.status === "active" ? `<button class="btn" data-act="restore-bindings" data-ieee="${esc(d.ieee)}" data-key="${esc(b.key)}">${ic("refresh", "s18")}${th("common.restore")}</button>` : ""}</span></div>`).join("")}</div>`;
+    const restoreAll = lost.length > 1 && d.status === "active" ? `<div class="lost-all">${restoreBindingsBtn(d.ieee, lost)}</div>` : "";
+    return `${list}${restoreAll}${canControlHtml(d)}`;
+  };
+  // The bind dialog: the confirm dialog holding button/endpoint pickers and control chips.
+  let bindCtx = null;
+  const bindForm = () => {
+    const { d, x } = bindCtx;
+    const usable = x.pairs.filter((p) => p.offer.length);
+    const froms = [...new Set(usable.map((p) => p.from_ep))];
+    const tos = usable.filter((p) => p.from_ep === bindCtx.from).map((p) => p.to_ep);
+    const pair = usable.find((p) => p.from_ep === bindCtx.from && p.to_ep === bindCtx.to) || usable[0];
+    const src = esc(nameOf(d) || d.ieee), tgt = esc(bindName(d, x.kind === "group" ? x.target : x.target));
+    const pick = (id, label, opts, cur, name) => `<label class="bind-pick"><span class="muted">${th(label)}</span><select class="field" id="${id}">${opts.map((o) => `<option value="${esc(o ?? "")}"${o === cur ? " selected" : ""}>${esc(name(o))}</option>`).join("")}</select></label>`;
+    return `<p>${th("bindings.bind_intro", { source: src, target: tgt })}</p>
+      ${froms.length > 1 ? pick("bindFrom", "bindings.from", froms, bindCtx.from, (e) => sourceName(d, e)) : ""}
+      ${tos.length > 1 ? pick("bindTo", "bindings.to", tos, bindCtx.to, (e) => t("bindings.endpoint", { ep: e })) : ""}
+      <div class="muted small">${th("bindings.what")}</div>
+      <div class="chips bind-chips">${pair.offer.map((c) => `<button type="button" class="chip" data-bc="${esc(c)}" aria-pressed="true">${ic("check")}${esc(capName(c))}</button>`).join("")}</div>
+      ${d.power_source === "Battery" ? `<div class="alert" style="--a:var(--info)">${ic("information-outline")}<div class="body">${th("bindings.wake", { source: src })}</div></div>` : ""}`;
+  };
+  const openBind = async (ieee, target) => {
+    const d = state.byIeee.get(ieee), x = d?.binding?.targets?.find((y) => y.target === target);
+    const first = x?.pairs.find((p) => p.offer.length);
+    if (!first) { snack(t("bindings.gone")); return; }
+    bindCtx = { d, x, from: first.from_ep, to: first.to_ep };
+    const name = bindName(d, target);
+    const ok = await confirmDialog({ title: t("bindings.bind_title", { source: nameOf(d) || ieee, target: name }), ok: t("bindings.bind"), filled: true, html: bindForm() });
+    const clusters = [...document.querySelectorAll("#cText .chip[data-bc][aria-pressed=true]")].map((c) => c.dataset.bc);
+    const { from, to } = bindCtx;
+    bindCtx = null;
+    if (!ok || !clusters.length) return;
+    snack(t("bindings.binding", { source: nameOf(d) || ieee, target: name }), 60000);
+    try {
+      await api("api/bind", { ieee, target, from_endpoint: from, to_endpoint: to, clusters });
+      snack(t("bindings.bound", { source: nameOf(d) || ieee, target: name }), 4000);
+    } catch (err) { snack(t("bindings.bind_failed", { error: err.message }), 8000); }
+    load();
+  };
+  $("#confirmDlg").addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip[data-bc]");
+    if (!chip || !bindCtx) return;
+    chip.setAttribute("aria-pressed", chip.getAttribute("aria-pressed") === "true" ? "false" : "true");
+    $("#cOk").disabled = !document.querySelector("#cText .chip[data-bc][aria-pressed=true]");
+  });
+  $("#confirmDlg").addEventListener("change", (e) => {
+    if (!bindCtx || !["bindFrom", "bindTo"].includes(e.target.id)) return;
+    if (e.target.id === "bindFrom") { bindCtx.from = e.target.value; bindCtx.to = bindCtx.x.pairs.find((p) => p.from_ep === bindCtx.from && p.offer.length)?.to_ep ?? null; }
+    else bindCtx.to = e.target.value || null;
+    $("#cText").innerHTML = bindForm();
+    $("#cOk").disabled = false;
+  });
+  const tabTraffic = (d, withBindings = true) => {
     if (d.status === "removed" || d.type === "Coordinator") return "";
     const m = d.metrics || {}, z = d.z2m_stats || {};
     const rate = m.msg_rate_6h;
@@ -241,14 +348,7 @@
     const traffic = counting + kv([[th("traffic.last_6h"), rate !== undefined ? t("traffic.per_hour", { n: Math.round(rate) }) + (rate ? ` ${t("traffic.one_every", { s: rate >= 3600 ? "<1" : Math.round(3600 / rate) })}` : "") : null],
       [th("traffic.usual"), m.msg_rate_prev !== undefined ? t("traffic.per_hour", { n: Math.round(m.msg_rate_prev) }) : null], [th("traffic.last_24h"), m.msg_24h],
       [th("traffic.since_start"), z.messages !== undefined && z.messages !== null ? t("traffic.since_start_value", { n: z.messages, left: z.leave_count ?? 0, changed: z.nwk_changes ?? 0 }) : null]]);
-    const lost = d.lost_bindings || [];
-    const bindings = d.bindings;
-    const label = (b) => { const tgt = b.target || ""; if (tgt.startsWith("group:")) { const g = tgt.slice(6); return th("bindings.group", { name: esc(state.data.groups?.[d.instance]?.[g] || g) }); } const [ieee, ep] = tgt.split("/"); const o = state.byIeee.get(ieee); return o?.type === "Coordinator" ? th("map.coordinator") : `${devLink(ieee)}${ep && ep !== "1" && ep !== "None" ? ` (${th("bindings.endpoint", { ep: esc(ep) })})` : ""}`; };
-    const list = bindings === null || bindings === undefined ? `<div class="card-content muted">${th("bindings.not_reported")}</div>`
-      : !bindings.length && !lost.length ? `<div class="card-content muted">${th("bindings.none")}</div>`
-      : `<div class="rep-list">${bindings.map((b) => `<div><span>${esc(b.cluster)} → ${label(b)}</span><span class="muted">${th("bindings.endpoint", { ep: esc(b.ep) })}</span></div>`).join("")}${lost.map((b) => `<div><span style="color:var(--error)">${esc(b.cluster)} → ${label(b)}</span><span class="lost-act"><span class="muted">${th("bindings.lost", { when: esc(relTime(b.lost_at, true)) })}</span>${d.status === "active" ? `<button class="btn" data-act="restore-bindings" data-ieee="${esc(d.ieee)}" data-key="${esc(b.key)}">${ic("refresh", "s18")}${th("common.restore")}</button>` : ""}</span></div>`).join("")}</div>`;
-    const restoreAll = lost.length > 1 && d.status === "active" ? `<div class="lost-all">${restoreBindingsBtn(d.ieee, lost)}</div>` : "";
-    return `<div class="sub-h">${th("traffic.title")}</div>${traffic}<div class="sub-h">${th("bindings.title")}</div>${list}${restoreAll}`;
+    return `<div class="sub-h">${th("traffic.title")}</div>${traffic}${withBindings ? `<div class="sub-h">${th("bindings.title")}</div>${bindingsBody(d)}` : ""}`;
   };
 
   const limitsHtml = (d, hasReadings) => {
@@ -840,7 +940,7 @@
         <label class="switch"><input type="checkbox" id="critSw" data-ieee="${esc(d.ieee)}" ${d.critical ? "checked" : ""} aria-label="${esc(t("more.critical"))}"><span class="track"></span><span class="thumb"></span></label></div>` : ""}
       ${storeRow(d)}
       ${pingResult(d)}
-      ${d.type !== "Coordinator" && d.status !== "removed" && d.instance !== "matter" && !dbmNet(d) ? `<details class="sec-more"><summary>${th("page.traffic")}</summary>${tabTraffic(d)}</details>` : ""}
+      ${d.type !== "Coordinator" && d.status !== "removed" && d.instance !== "matter" && !dbmNet(d) ? `<details class="sec-more"><summary>${th("page.traffic")}</summary>${tabTraffic(d, !d.binding)}</details>` : ""}
       ${d.features?.length ? `<details class="sec-more"><summary>${th("more.capabilities")}</summary><div class="caps">${d.features.map((f) => `<span>${esc(f)}</span>`).join("")}</div></details>` : ""}
       ${infoActions(d).replace(/btn filled/g, "btn outlined")}`;
   };
@@ -889,6 +989,7 @@
           ${isWifi(d) ? pageCard("connection", th("page.connection.title"), connectionCard(d)) : isZwave(d) ? pageCard("connection", th("page.zwave.title"), zwaveCard(d)) : isBt(d) ? pageCard("connection", th("bt.heard_title"), heardByCard(d), esc(t("bt.heard_sub"))) : d.instance === "matter" && lqiOf(d) == null ? "" : pageCard("signal", th("page.link_quality"), linkCard(d), esc(t("page.higher_better")))}
           ${isBat ? pageCard("battery", th("more.tab.battery"), tabBattery(d, true)) : ""}
           ${pageCard("reporting", th("page.readings"), readingsCard(d))}
+          ${d.binding && !viaHa(d) ? pageCard("bindings", th("bindings.title"), bindingsBody(d)) : ""}
           ${pageCard("info", th("page.about"), aboutCard(d))}
           ${pageCard("trends", th("more.tab.trends"), tabTrends(d))}
         </div>`
