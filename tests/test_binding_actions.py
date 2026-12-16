@@ -169,3 +169,20 @@ def test_binding_get_route_wired():
     source = (ROOT / "z2m_tracker/app/main.py").read_text(encoding="utf-8")
     assert 'path == "/api/binding"' in source
     assert "tracker.binding_view(" in source
+
+
+def test_bind_refuses_group_without_a_name(tracker):
+    setup(tracker)
+    tracker.groups["zigbee2mqtt"]["5"] = ""
+    calls = recorder(tracker)
+    result = tracker.bind(SENSOR, "group:5", "1", None, [ON])
+    assert result["ok"] is False and result["refused"] is True
+    assert calls == []
+
+
+def test_bind_without_an_answer_says_to_check_again(tracker):
+    setup(tracker)
+    recorder(tracker, None)
+    result = tracker.bind(SENSOR, PLUG, "1", "11", [ON])
+    assert result["ok"] is False
+    assert "check again in a minute" in result["error"]

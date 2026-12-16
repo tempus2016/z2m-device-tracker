@@ -50,7 +50,12 @@ class ActionsMixin:
             result = self.request(base_topic, path, payload, timeout=30)
         except RuntimeError as err:
             return {"ok": False, "error": str(err)}
-        if not result or result.get("status") != "ok":
+        if result is None:
+            return {
+                "ok": False,
+                "error": "No answer from Zigbee2MQTT yet. A sleeping device may still finish: check again in a minute.",
+            }
+        if result.get("status") != "ok":
             return {
                 "ok": False,
                 "error": friendly_z2m_error((result or {}).get("error") or "No response from Zigbee2MQTT"),
@@ -83,7 +88,14 @@ class ActionsMixin:
             payload: dict[str, Any] = {"from": ieee, "from_endpoint": _ep(from_ep)}
             if target.startswith("group:"):
                 # Zigbee2MQTT only accepts a group's friendly name as a bind target, not its ID.
-                payload["to"] = self.groups.get(base_topic, {}).get(target.split(":", 1)[1])
+                group_name = self.groups.get(base_topic, {}).get(target.split(":", 1)[1])
+                if not group_name:
+                    return {
+                        "ok": False,
+                        "refused": True,
+                        "error": f"That device or group can no longer be controlled by {name}",
+                    }
+                payload["to"] = group_name
             else:
                 payload["to"] = target
                 payload["to_endpoint"] = _ep(str(to_ep))

@@ -260,7 +260,7 @@
       groups.get(k).clusters.push(b.cluster);
     }
     const many = (d.binding?.sources || []).length > 1;
-    const canUnbind = d.status === "active" && !viaHa(d);
+    const canUnbind = d.status === "active" && !viaHa(d) && !d.frozen;
     return [...groups.values()].map((g) => {
       const coord = isCoordTarget(g.target);
       const cs = [...g.clusters].sort((a, b) => (BIND_CAPS.indexOf(a) + 1 || 99) - (BIND_CAPS.indexOf(b) + 1 || 99));
@@ -292,7 +292,7 @@
   }).join("");
   const canControlHtml = (d) => {
     const b = d.binding;
-    if (!b || viaHa(d) || d.status !== "active") return "";
+    if (!b || viaHa(d) || d.status !== "active" || d.frozen) return "";
     const note = (k) => `<div class="card-content muted">${th(k)}</div>`;
     const head = `<div class="sub-h">${th("bindings.can_control")}</div>`;
     if (b.sends === null) return head + note("bindings.no_endpoints");
