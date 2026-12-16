@@ -2341,6 +2341,9 @@
     "other": "Renamed {n} devices"
   },
   "naming.partly": "Renamed {n}, {failed} failed. {error}",
+  "identify.button": "Identify",
+  "identify.sent": "Asked {name} to identify itself. It blinks or beeps for a few seconds, if it can.",
+  "identify.failed": "Identify failed: {error}",
   "ping.button": "Ping",
   "ping.running": "Pinging…",
   "ping.replied": "Replied in {ms} ms",

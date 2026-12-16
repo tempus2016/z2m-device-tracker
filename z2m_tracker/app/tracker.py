@@ -281,6 +281,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         self.on_event: Callable[[dict], None] | None = None
         self.issues: list[dict] = []
         self.ha_device_ids: dict[str, str] = {}
+        # IEEE -> the device's Identify button in Home Assistant (ZHA, Matter and others).
+        self.ha_identify: dict[str, str] = {}
         self.ha_battery: dict[str, dict] = {}
         self.ha_leftovers: list[dict] = []
         # IEEE -> {"automations", "scripts", "scenes", "at"} for devices with a problem (see usage_wanted).
@@ -3361,6 +3363,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             item["reporting_profile"]["every"] or 0,
         )
         item["can_ping"] = self.can_ping(record) is None
+        item["can_identify"] = self.identify_route(record) is not None
         item["reporting_audit"] = self.reporting_audit(record, item["metrics"].get("msg_rate_6h"))
         item["kind"] = kind_of(record)
         item["frozen"] = self.is_frozen(record)

@@ -175,6 +175,10 @@ The **When it alerts** card shows how long this device takes to alert, step by s
 
 A device can have its own **Low battery at** level (battery devices) and **Reading unchanged for** time (devices with monitored readings) and **Weak signal below** link quality (Zigbee devices), under **Limits for this device** in the **Readings and reporting** card. Each row shows the value from Settings for comparison. **Use Settings values** removes the device's own limits.
 
+## Identify
+
+**Identify**, under **More** on a device's page, makes the device blink, beep or flash for a few seconds so you can find it. A Zigbee2MQTT device gets it when its definition supports identify; Shepherd sends `{"identify": "identify"}` to its `set` topic. A ZHA or Matter device gets it when Home Assistant has an **Identify** button for it, which Shepherd presses. Devices without either have no **Identify**. A battery device may be asleep and only react the next time it wakes.
+
 ## Ping
 
 Mains devices have a **Ping** button. It reads one attribute (the Basic cluster's ZCL version, the same read Zigbee2MQTT's availability check uses) and shows how long the reply took, for example "Replied in 42 ms", or "No reply in 10 s". Nothing is written to the device. Battery devices sleep, so they have no Ping button.
@@ -183,7 +187,7 @@ Every night, the hour after the [routing scan](Network-Map.md#routing-scans) (04
 
 Ping uses Zigbee2MQTT's `bridge/request/action` API, so it needs Zigbee2MQTT 2.7 or newer. The time includes the trip through MQTT and Zigbee2MQTT, a few milliseconds.
 
-Matter devices have a **Ping** button too, once Home Assistant has linked the device. It asks Home Assistant's Matter integration to ping each of the device's addresses and shows which replied and how long the whole check took. Matter devices are not in the nightly router pings.
+Matter devices have a **Ping** button too, once Home Assistant has linked the device. It asks Home Assistant's Matter integration to ping each of the device's addresses and shows how long the whole check took. Hover the result to see which addresses replied. Matter devices are not in the nightly router pings.
 
 ## Commands
 

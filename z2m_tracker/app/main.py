@@ -1748,6 +1748,7 @@ def refresh_home_assistant() -> None:
         home_assistant.refresh()
         with tracker.lock:
             tracker.ha_device_ids = dict(home_assistant.device_ids)
+            tracker.ha_identify = dict(home_assistant.identify)
             tracker.ha_battery = dict(home_assistant.battery)
             for ieee, found in home_assistant.entities.items():
                 tracker.ha_entities.setdefault(ieee, {}).update(found)
@@ -2411,9 +2412,29 @@ def ping_matter(ieee: str) -> dict:
     except Exception as err:  # noqa: BLE001 - shown to the user
         return {"ok": False, "error": f"Home Assistant couldn't ping it: {err}"}
     ms = round((time.monotonic() - started) * 1000)
+    detail = " · ".join(f"{addr}: {'replied' if ok else 'no reply'}" for addr, ok in answers.items())
     if any(answers.values()):
-        return {"ok": True, "ms": ms, "addresses": answers}
-    return {"ok": False, "timeout": True, "seconds": max(1, round(ms / 1000)), "addresses": answers}
+        return {"ok": True, "ms": ms, "addresses": answers, "detail": detail}
+    return {"ok": False, "timeout": True, "seconds": max(1, round(ms / 1000)), "addresses": answers, "detail": detail}
+
+
+@post("/api/identify")
+def _post_identify(body: dict, ieee: str) -> tuple[int, dict]:
+    # Blink or beep: over MQTT for a Zigbee2MQTT device that exposes identify, else Home Assistant's Identify button.
+    with tracker.lock:
+        record = tracker.data["devices"].get(ieee)
+        route = tracker.identify_route(record) if record else None
+        entity_id = tracker.ha_identify.get(ieee)
+    if route == "z2m":
+        result = tracker.identify(ieee)
+        return (200 if result["ok"] else 400 if result.get("refused") else 502), result
+    if route == "ha" and entity_id:
+        try:
+            home_assistant.press_button(entity_id)
+        except Exception as err:  # noqa: BLE001 - shown to the user
+            return 502, {"ok": False, "error": f"Home Assistant couldn't press {entity_id}: {err}"}
+        return 200, {"ok": True, "error": None}
+    return 400, {"ok": False, "refused": True, "error": "This device can't identify itself"}
 
 
 @post("/api/ping")

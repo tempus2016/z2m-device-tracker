@@ -300,6 +300,31 @@ class ActionsMixin:
             results[topic] = (result or {}).get("status", "timeout")
         return results
 
+    # --------------------------------------------------------------- identify
+
+    def identify_route(self, record: dict) -> str | None:
+        """How to make this device blink or beep: "z2m" (it exposes identify), "ha" (Home Assistant has an
+        Identify button for it), or None. Caller holds the lock."""
+        if record.get("status") != STATUS_ACTIVE or record.get("frozen") or not record.get("instance"):
+            return None
+        ieee = record["ieee"]
+        if record["instance"] in self.mqtt_topics and "identify" in self.exposed.get(ieee, ()):
+            return "z2m"
+        return "ha" if ieee in self.ha_identify else None
+
+    def identify(self, ieee: str) -> dict:
+        """Ask a Zigbee2MQTT device to identify itself: {"identify": "identify"} on its set topic. Zigbee2MQTT
+        doesn't answer, so ok means sent. Devices identified through Home Assistant go through main.py."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is None or self.identify_route(record) != "z2m":
+                return {"ok": False, "refused": True, "error": "This device can't identify itself"}
+            if not self.publish:
+                return {"ok": False, "error": "MQTT is not connected"}
+            topic = f"{record['instance']}/{record['friendly_name']}/set"
+        self.publish(topic, {"identify": "identify"})
+        return {"ok": True, "error": None}
+
     # ------------------------------------------------------------------- ping
 
     def can_ping(self, record: dict) -> str | None:
