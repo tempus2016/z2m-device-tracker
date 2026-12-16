@@ -221,6 +221,12 @@
         snack(t("common.saved")); load();
       } catch (err) { snack(err.message, 5000); }
     },
+    async identify(b) {
+      const ieee = b.dataset.ieee || state.open, d = state.byIeee.get(ieee);
+      b.disabled = true;
+      try { await api("api/identify", { ieee }); snack(t("identify.sent", { name: nameOf(d) || ieee }), 5000); } catch (err) { snack(t("identify.failed", { error: err.message }), 6000); }
+      b.disabled = false;
+    },
     async ping(b) {
       const ieee = b.dataset.ieee || state.open;
       PING.set(ieee, { busy: true }); renderMore();
