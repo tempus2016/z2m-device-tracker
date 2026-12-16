@@ -103,6 +103,7 @@ Under each map, the tracker suggests fixes based on the latest scan. Problems co
 | **Weak link, no router in the room** | Add a mains-powered Zigbee plug or switch nearby, then move the device to it. |
 | **Router with only weak links** | A router's best link to the rest of the mesh is below 50. Everything that routes through it suffers too. Move it closer, or add a router in between. |
 | **Overloaded router** | A router carries more than 10 battery devices directly (12 for the coordinator). A router or two nearby spreads the load. |
+| **Thread router full** | On the Matter map, a Thread router has 10 or more end devices connected to it, the most many Thread routers take, so a new or moving device nearby may find no room. Another Thread router nearby gives them somewhere else to connect. |
 | **Room without a router** | An area has two or more battery devices and no router. A smart plug in that room gives them a closer connection. |
 | **Single point of failure** | A router is the only path to the coordinator for other routers. If it loses power, they have to find another way in. A router placed between them and the rest of the mesh gives a second path. Also a [health check](Health-Checks.md#single-point-of-failure). |
 | **Missing from the scan** | Active devices that weren't in the scan. |
