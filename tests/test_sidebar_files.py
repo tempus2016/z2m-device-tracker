@@ -61,3 +61,23 @@ def test_page_csp_allows_only_the_nonce():
     assert MAIN.count("script-src") == 1
     assert "f\"script-src 'nonce-{nonce}'\"" in MAIN
     assert 'raw.replace(b"<script ", f\'<script nonce="{nonce}" \'.encode())' in MAIN
+
+
+def test_every_icon_the_scripts_name_is_in_the_icon_set():
+    # An icon missing from MDI silently falls back to a question mark.
+    import json
+
+    core = (WWW / "js" / "core.js").read_text(encoding="utf-8")
+    icons = json.loads(re.search(r"const MDI = (\{.*?\});", core, re.S).group(1))
+    named = set(re.findall(r'data-i="([a-z0-9-]+)"', PAGE))
+    for script in (WWW / "js").glob("*.js"):
+        text = script.read_text(encoding="utf-8")
+        named |= set(re.findall(r'\bic\("([a-z0-9-]+)"', text))
+        named |= set(re.findall(r'\b(?:i|icon): "([a-z0-9-]+)"', text))
+        named |= set(re.findall(r'\bsubEmpty\("([a-z0-9-]+)"', text))
+        named |= set(re.findall(r'SEL_ACTIONS\.push\(\["[^"]+", "[^"]+", "([a-z0-9-]+)"', text))
+        for pair in re.findall(r'\bic\(\w+ \? "([a-z0-9-]+)" : "([a-z0-9-]+)"', text):
+            named |= set(pair)
+    kinds = re.search(r"const KIND_ICON = \{(.*?)\};", core, re.S).group(1)
+    named |= set(re.findall(r':\s*"([a-z0-9-]+)"', kinds))
+    assert sorted(named - icons.keys()) == []
