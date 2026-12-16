@@ -18,6 +18,7 @@ from datetime import date, datetime, timezone, tzinfo
 from time import sleep as _sleep
 from typing import Any
 
+import binding as binding_engine
 import bluetooth as bt_source
 import channels
 import expected_outage
@@ -139,6 +140,7 @@ from tracker_base import (
     _display_name,
     _dumps,
     _endpoint_clusters,
+    _endpoint_io,
     _expected_reply,
     _expose_spec,
     _exposed_properties,
@@ -336,6 +338,9 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         self._hours_at: int | None = None
         self.addresses: dict[str, dict] = {}
         self.endpoint_clusters: dict[str, dict[str, set[str]]] = {}
+        # Each Zigbee2MQTT device's endpoint input/output clusters, for the binding helper (binding.py).
+        self.endpoint_io: dict[str, dict[str, dict]] = {}
+        self._binding_cache: tuple[int, dict[str, dict]] | None = None
         # IEEE -> every payload key its Zigbee2MQTT definition exposes. Not saved: bridge/devices is retained.
         self.exposed: dict[str, set[str]] = {}
         # IEEE -> the settings its definition lets us copy to a replacement (see _setting_specs), and the
@@ -681,6 +686,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                             else:
                                 record.pop(key, None)
                         self.endpoint_clusters.pop(ieee, None)
+                        self.endpoint_io.pop(ieee, None)
                         self.addresses.pop(ieee, None)
                         self.exposed.pop(ieee, None)
                 record["instance"] = base_topic
@@ -752,6 +758,10 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             clusters = _endpoint_clusters(device)
             if clusters:
                 self.endpoint_clusters[ieee] = clusters
+            ep_io = _endpoint_io(device)
+            if ep_io and ep_io != self.endpoint_io.get(ieee):
+                self.endpoint_io[ieee] = ep_io
+                self.revision += 1
             exposed = _exposed_properties(exposes) if not zha else set()
             if exposed:
                 self.exposed[ieee] = exposed
@@ -1161,6 +1171,38 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                         )
                 del lost[: max(0, len(lost) - 50)]
         return True
+
+    # ------------------------------------------------------------- binding helper
+
+    def binding_views(self) -> dict[str, dict]:
+        """ieee -> what that Zigbee2MQTT device can control (binding.network_view), kept until the next change."""
+        cached = self._binding_cache
+        if cached is not None and cached[0] == self.revision:
+            return cached[1]
+        revision = self.revision
+        records = [r for r in self.data["devices"].values() if _stack_of(r.get("instance")) == "z2m"]
+        groups: dict[str, str] = {}
+        members: dict[str, list[tuple[str, str]]] = {}
+        for base_topic, names in self.groups.items():
+            if _stack_of(base_topic) != "z2m":
+                continue
+            for gid, name in names.items():
+                key = f"{base_topic}|{gid}"
+                groups[key] = name
+                pairs = []
+                for ieee in (self.group_members.get(base_topic) or {}).get(gid) or []:
+                    entry = ((self.data["devices"].get(ieee) or {}).get("groups") or {}).get(gid) or {}
+                    pairs += [(ieee, str(ep)) for ep in entry.get("eps") or [1]]
+                members[key] = pairs
+        views: dict[str, dict] = {}
+        for base_topic in {r.get("instance") for r in records}:
+            prefix = f"{base_topic}|"
+            net_groups = {k[len(prefix) :]: v for k, v in groups.items() if k.startswith(prefix)}
+            net_members = {k[len(prefix) :]: v for k, v in members.items() if k.startswith(prefix)}
+            net = [r for r in records if r.get("instance") == base_topic]
+            views.update(binding_engine.network_view(net, self.endpoint_io, net_groups, net_members))
+        self._binding_cache = (revision, views)
+        return views
 
     # ------------------------------------------------------------- reporting
 
@@ -3208,13 +3250,16 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             ieees = list(self.data["devices"])
             version = self.version
             battery_models = self.battery_models()
+            binding_views = self.binding_views()
         today = self._today()
         devices: list[str] = []
         for ieee in ieees:
             with self.lock:
                 record = self.data["devices"].get(ieee)
                 if record is not None:
-                    item = self._snapshot_device(record, now, issues_by_device, suggestions, battery_models, today)
+                    item = self._snapshot_device(
+                        record, now, issues_by_device, suggestions, battery_models, today, binding_views
+                    )
                     devices.append(_dumps(item, ensure_ascii=False))
             _give_way()
         sections: list[str] = []
@@ -3234,9 +3279,12 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         suggestions: dict,
         battery_models: dict | None = None,
         today: date | None = None,
+        binding_views: dict | None = None,
     ) -> dict:
         ieee = record["ieee"]
         item = dict(record)
+        if binding_views and ieee in binding_views:
+            item["binding"] = binding_views[ieee]
         # Only the health check reads it; the issue carries what the page shows.
         item.pop("odd_readings", None)
         # The learning counts only matter to the tracker.
