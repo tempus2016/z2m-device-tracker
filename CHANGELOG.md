@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 3.4.0
+
+Shepherd now handles Zigbee bindings: it shows which switches can control which lights, plugs and groups directly, binds them in one tap, and clears bindings left pointing at a device you removed. Devices can be told to identify themselves, Matter devices can be pinged, and the Matter map now catches full Thread routers and a Thread mesh that has fallen into pieces. Update the app and the integration together.
 
 ### Added
-
 - **Ping for Matter devices.** A Matter device's page has a Ping button that asks Home Assistant's Matter integration to ping the device and shows the reply time; hover it to see which of the device's addresses replied.
 - **Bindings.** Shepherd now shows which Zigbee2MQTT devices can control which lights, plugs and groups directly, so a switch keeps working when Home Assistant or Zigbee2MQTT is down. A device's page has a **Bindings** card with **Can control** (each light, plug or group it can control, with **Bind**) and **Unbind** on what it is bound to now. **Network → Bindings** shows the whole network: which devices can control others, what is bound (with **Unbind**), and which devices only report. Only pairings that can work are offered: a motion sensor that only reports says so, battery devices are never offered as targets, a group is offered only the controls all its members accept, and older IKEA remotes are offered groups only. **Bind** asks what the binding carries and, for a switch with several buttons, which button. The coordinator binding can't be unbound, and an unbind done in Shepherd never raises **Binding lost**.
 - **Thread mesh in pieces.** A new check, on **Health** and **Network → Thread**, warns when the Thread links on one network fall into groups with no link between them, and names the devices in a group without a border router, which can't reach Home Assistant. When every group has a border router it is only info. It reads the Matter server's network topology, whose reports can be out of date, so it says so. A Thread router between the groups joins them up.
