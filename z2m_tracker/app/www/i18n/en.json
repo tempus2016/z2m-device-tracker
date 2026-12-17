@@ -3442,6 +3442,8 @@
   },
   "plan.unplaced": "{n} not placed yet",
   "plan.not_placed": "Not placed: {n}",
+  "plan.search": "Search devices",
+  "plan.search_none": "No device matches that search.",
   "plan.all_placed": "Every device is on a floor.",
   "plan.place": "Place",
   "plan.edit_help": "Drag a device from the list onto the image, or tap it and then tap its spot. Drag a dot to move it. With the keyboard: Enter on a device in the list puts it in the middle, the arrow keys move it (Shift for bigger steps) and Delete takes it off the plan.",
