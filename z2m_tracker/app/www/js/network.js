@@ -190,7 +190,9 @@
   const PLAN = { floor: store.get("z2mt.planFloor"), by: ["health", "battery"].includes(store.get("z2mt.planBy")) ? store.get("z2mt.planBy") : "signal", edit: false, sel: null, html: "", imgs: new Map(), drag: null, dragged: false, nudge: null,
     // The day slider: day = index into the timeline's days (null: today, live), tl = {floor, at, data} from
     // api/floorplan/timeline (fetched once per floor, so dragging the slider makes no requests), play = its timer.
-    day: null, tl: null, tlBusy: false, play: null };
+    day: null, tl: null, tlBusy: false, play: null,
+    // q = the search text for the "Not placed" list.
+    q: "" };
   const PLAN_DAYS = 30;
   const planFloors = () => state.data.floorplan?.floors || [];
   const planFloor = () => planFloors().find((f) => f.id === PLAN.floor) || planFloors()[0] || null;
@@ -381,6 +383,14 @@
   };
   const planStop = () => { clearInterval(PLAN.play); PLAN.play = null; };
   const planItem = (d) => `<button type="button" class="pl-item ${planRole(d)}" data-planpick="${esc(d.ieee)}" aria-pressed="${PLAN.sel === d.ieee}"><i></i><span>${esc(planName(d))}<small>${esc([d.area, isWifi(d) ? "Wi-Fi" : netLabel(d.instance)].filter(Boolean).join(" · "))}</small></span></button>`;
+  const planSearch = () => `<div class="cm-search"><input class="field" id="plQ" type="search" autocomplete="off" spellcheck="false" value="${esc(PLAN.q)}" placeholder="${esc(t("plan.search"))}" aria-label="${esc(t("plan.search"))}"></div>`;
+  // Matches the name, area, source and IEEE address, every word in any order.
+  const planList = (unplaced) => {
+    const words = PLAN.q.toLowerCase().split(/\s+/).filter(Boolean);
+    const hits = words.length ? unplaced.filter((d) => { const hay = [planName(d), d.area, d.ieee, isWifi(d) ? "Wi-Fi" : netLabel(d.instance)].filter(Boolean).join(" ").toLowerCase(); return words.every((w) => hay.includes(w)); }) : unplaced;
+    if (!hits.length) return `<p class="pl-hint">${th("plan.search_none")}</p>`;
+    return `<div class="pl-list" role="group" aria-label="${esc(t("plan.not_placed", { n: unplaced.length }))}" aria-describedby="plHelp">${hits.map(planItem).join("")}</div>`;
+  };
   const planEmpty = () => `<div class="card">${emptyState("map-marker-outline", th("plan.empty_title"), `<p>${th("plan.empty_text")}</p><button class="btn filled" data-act="plan-add">${ic("plus", "s18")}${th("plan.add_floor")}</button>`)}</div>`;
   const planHtml = () => {
     const floors = planFloors(), floor = planFloor();
@@ -401,7 +411,7 @@
     const main = `<div class="card"><div class="card-header">${ic("map-marker-outline")}<div><h2 class="ch">${esc(floor.name)}</h2><small>${th("plan.placed", { n: placed.length })} · ${th("plan.unplaced", { n: unplaced.length })}</small></div></div>
       ${tools}${planLegend()}${stage}${planSlider(floor)}${PLAN.edit ? `<p class="pl-hint" id="plHelp">${th("plan.edit_help")}</p>` : ""}</div>`;
     const list = PLAN.edit
-      ? `<div class="sub-h">${th("plan.not_placed", { n: unplaced.length })}</div>${unplaced.length ? `<div class="pl-list" role="group" aria-label="${esc(t("plan.not_placed", { n: unplaced.length }))}" aria-describedby="plHelp">${unplaced.map(planItem).join("")}</div>` : `<p class="pl-hint">${th("plan.all_placed")}</p>`}`
+      ? `<div class="sub-h">${th("plan.not_placed", { n: unplaced.length })}</div>${unplaced.length ? `${planSearch()}${planList(unplaced)}` : `<p class="pl-hint">${th("plan.all_placed")}</p>`}`
       : unplaced.length && floor.image ? `<div class="adv"><span class="state-ic off">${ic("map-marker-outline")}</span><div class="text"><b>${th("plan.not_placed", { n: unplaced.length })}</b><div class="t2">${esc(unplaced.slice(0, 4).map(planName).join(", "))}${unplaced.length > 4 ? "…" : ""}</div></div><button class="btn" data-act="plan-edit">${th("plan.place")}</button></div>` : "";
     const side = `<div class="card pl-side"><div id="plSpots">${planSpotsHtml(floor)}</div>${list}<p class="pl-hint">${th("plan.hint")}</p></div>`;
     return `${bar}<div class="pl-grid" id="plCard">${main}${side}</div>`;
@@ -428,12 +438,14 @@
     if (PLAN.day !== null && !planTl()) { PLAN.day = null; planStop(); }
     const html = `${netPick()}${subNav("network")}${planHtml()}`;
     if (!force && html === PLAN.html && $("#view .pl-grid, #view .empty")) { planFetchTl(); return; }
-    const focus = document.activeElement?.id === "plDay" ? "#plDay" : document.activeElement?.dataset?.plandot ? `[data-plandot="${CSS.escape(document.activeElement.dataset.plandot)}"]` : document.activeElement?.dataset?.planpick ? `[data-planpick="${CSS.escape(document.activeElement.dataset.planpick)}"]` : null;
+    const caret = document.activeElement?.id === "plQ" ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
+    const focus = caret ? "#plQ" : document.activeElement?.id === "plDay" ? "#plDay" : document.activeElement?.dataset?.plandot ? `[data-plandot="${CSS.escape(document.activeElement.dataset.plandot)}"]` : document.activeElement?.dataset?.planpick ? `[data-planpick="${CSS.escape(document.activeElement.dataset.planpick)}"]` : null;
     PLAN.html = html;
     $("#view").innerHTML = html;
     const stage = $("#plStage");
     if (stage) planImage(stage);
     if (focus) $(focus)?.focus({ preventScroll: true });
+    if (caret) $("#plQ")?.setSelectionRange(...caret);
     planFetchTl();
   };
   const planFail = (err) => { snack(err.message, ERR_MS); load(true); };
@@ -520,6 +532,7 @@
     "plan-today": () => { planStop(); PLAN.day = null; planShowDay(); $("#plDay")?.focus({ preventScroll: true }); },
   };
   document.addEventListener("input", (e) => {
+    if (e.target.id === "plQ" && onPlan()) { PLAN.q = e.target.value; renderPlan(true); return; }
     if (e.target.id !== "plDay" || !onPlan() || !planTl()) return;
     planStop();
     const v = Number(e.target.value);
