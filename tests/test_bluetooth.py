@@ -410,3 +410,106 @@ def test_event_title_names_the_radio():
     assert health.event_title("left", "zha") == "Zigbee device left"
     assert health.event_title("interview failed", "zigbee2mqtt") == "Zigbee interview failed"
     assert health.event_title("other", "wifi") == "Wi-Fi: other"
+
+
+# One sensor read by two integrations: two registry devices, one Bluetooth address (in two cases).
+KEY_DUP = "0xff42f00dcafe0044"
+DUP_A = dev("dup_a", "e_bthome", "Sim Plant BLE", [["bluetooth", "f0:0d:ca:fe:00:44"]], model="Sim Plant BLE")
+DUP_B = dev("dup_b", "e_xiaomi", "Sim Plant Gateway", [["bluetooth", "F0:0D:CA:FE:00:44"]], model="Sim Gateway")
+DUP_ENTITIES = [
+    {"entity_id": "sensor.sim_plant_temp", "device_id": "dup_a"},
+    {"entity_id": "sensor.sim_plant_battery", "device_id": "dup_b"},
+]
+DUP_STATES = [
+    {
+        "entity_id": "sensor.sim_plant_temp",
+        "state": "18.5",
+        "last_reported": "2027-01-15T08:00:00+00:00",
+        "attributes": {"device_class": "temperature"},
+    },
+    {
+        "entity_id": "sensor.sim_plant_battery",
+        "state": "64",
+        "last_reported": "2027-01-15T08:05:00+00:00",
+        "attributes": {"device_class": "battery", "unit_of_measurement": "%"},
+    },
+]
+
+
+def poll_dup(source, registry, entries=ENTRIES, states=DUP_STATES):
+    picked, paused = source.select(entries, registry, DUP_ENTITIES)
+    every = picked + [a for d in picked for a in d.get("_also", [])]
+    source.apply(picked, hd.readings(every, DUP_ENTITIES, states), paused)
+    return picked
+
+
+def test_same_address_twice_tracked_once(make_source, monkeypatch):
+    from conftest import events_of
+
+    source, tracker = make_source()
+    sent = []
+    real = tracker.apply_device_list
+    monkeypatch.setattr(
+        tracker, "apply_device_list", lambda inst, entries: (sent.append(entries), real(inst, entries))[1]
+    )
+    for _ in range(3):
+        poll_dup(source, [DUP_A, DUP_B])
+    churn = [e for e in events_of(tracker) if e["ieee"] == KEY_DUP and e["kind"] in ("renamed", "model changed")]
+    assert churn == []
+    rows = [e for e in sent[-1] if e["ieee_address"] == KEY_DUP]
+    assert len(rows) == 1
+    assert rows[0]["friendly_name"] == "Sim Plant BLE" and rows[0]["definition"]["model"] == "Sim Plant BLE"
+    record = tracker.data["devices"][KEY_DUP]
+    assert record["friendly_name"] == "Sim Plant BLE" and record["model"] == "Sim Plant BLE"
+
+
+def test_same_address_main_copy_ignores_registry_order(make_source):
+    source, _ = make_source()
+    forward = source.select(ENTRIES, [DUP_A, DUP_B], DUP_ENTITIES)[0]
+    backward = source.select(ENTRIES, [DUP_B, DUP_A], DUP_ENTITIES)[0]
+    assert [d["id"] for d in forward] == [d["id"] for d in backward] == ["dup_a"]
+    assert [a["id"] for a in forward[0]["_also"]] == [a["id"] for a in backward[0]["_also"]] == ["dup_b"]
+
+
+def test_same_address_loaded_copy_wins(make_source):
+    source, tracker = make_source()
+    gone = {**DUP_A, "config_entries": ["e_gone"]}
+    picked = poll_dup(source, [gone, DUP_B])
+    assert [d["id"] for d in picked] == ["dup_b"] and picked[0]["_loaded"] is True
+    record = tracker.data["devices"][KEY_DUP]
+    assert record["friendly_name"] == "Sim Plant Gateway" and record["availability"] != "offline"
+
+
+def test_same_address_one_loaded_counts_as_loaded():
+    first = {**DUP_A, "_loaded": False}
+    second = {**DUP_B, "_loaded": True}
+    merged = bt.merge_same_address([first, second])
+    assert merged[0]["id"] == "dup_b" and merged[0]["_loaded"] is True
+    both_off = bt.merge_same_address([{**DUP_A, "_loaded": False}, {**DUP_B, "_loaded": False}])
+    assert both_off[0]["id"] == "dup_a" and both_off[0]["_loaded"] is False
+
+
+def test_same_address_readings_combined(make_source):
+    source, tracker = make_source()
+    poll_dup(source, [DUP_A, DUP_B])
+    record = tracker.data["devices"][KEY_DUP]
+    # The battery comes only from the other copy; the later of the two reports is used.
+    assert record["battery"] == 64 and record["power_source"] == "Battery"
+    assert source._last[KEY_DUP] == hd._ts("2027-01-15T08:05:00+00:00")
+    assert record["last_seen"].startswith("2027-01-15T08:05:00")
+
+
+def test_same_address_name_by_user_from_other_copy(make_source):
+    source, tracker = make_source()
+    named = {**DUP_B, "name_by_user": "Sim Basil Pot"}
+    picked = poll_dup(source, [DUP_A, named])
+    assert picked[0]["id"] == "dup_a" and picked[0]["name_by_user"] == "Sim Basil Pot"
+    assert tracker.data["devices"][KEY_DUP]["friendly_name"] == "Sim Basil Pot"
+
+
+def test_merge_keeps_unique_and_keyless_devices():
+    keyless = {"config_entries": ["e_bthome"], "name": "Sim No Id", "connections": []}
+    one = dev("u1", "e_bthome", "Sim One", [["bluetooth", "F0:0D:CA:FE:00:51"]])
+    two = dev("u2", "e_bthome", "Sim Two", [["bluetooth", "F0:0D:CA:FE:00:52"]])
+    out = bt.merge_same_address([two, keyless, one])
+    assert out == [two, keyless, one] and all("_also" not in d for d in out)
