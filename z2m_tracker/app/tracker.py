@@ -84,6 +84,7 @@ from thread import issues as thread_issues
 from tracker_actions import ActionsMixin
 from tracker_alerts import AlertsMixin
 from tracker_base import (
+    _REPORTED_TOLERANCE,
     ADVICE_KINDS,
     ASSET_FIELDS,
     BACKUP_MAX_AGE,
@@ -155,6 +156,7 @@ from tracker_base import (
     _model_key,
     _new_record,
     _now,
+    _only_reported_values,
     _option_names,
     _pairing_step,
     _permit_opening,
@@ -362,6 +364,9 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         # IEEE -> when its oldest unanswered command (<name>/set) arrived. Memory only.
         # ieee -> (when the first unanswered command was sent, the values a reply must show)
         self._commands: dict[str, tuple[float, dict]] = {}
+        # ieee -> the last live value of each reading a write-only input is answered by (local_temperature).
+        # A command for a value the device already shows can't be told from any other report. Memory only.
+        self._last_reported: dict[str, dict] = {}
         # The last scan of retained messages on the broker (retained.RetainedStore), set by main.py.
         self.retained = None
         # Full topic -> {"ieee", "payload", "seen"} for each retained <name>/set the broker replayed when
@@ -1651,8 +1656,12 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 self.metrics.add_command(record["ieee"], None, now=pending[0])
                 self.messages.settle(record["ieee"], pending[0], answered=False, now=now)
                 pending = None
-            # A burst is timed from its first command and answered by the state the last one asked for.
-            self._commands[record["ieee"]] = (pending[0] if pending else now, _expected_reply(rest, text))
+            expect = _expected_reply(rest, text)
+            # Only asks for a reading the device already shows: any report would look like the reply,
+            # so it can't be checked and isn't timed.
+            if not _only_reported_values(expect, self._last_reported.get(record["ieee"])):
+                # A burst is timed from its first command and answered by the state the last one asked for.
+                self._commands[record["ieee"]] = (pending[0] if pending else now, expect)
         # Logged after the timing above, so settling the previous burst can't touch this command.
         self.messages.add(record["ieee"], "command", text.strip(), rest[len(name) + 1 :])
 
@@ -1738,6 +1747,10 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             parsed = _loads(payload)
         if self._commands:
             self._command_answered(record["ieee"], parsed)
+        if not retained and isinstance(parsed, dict):
+            reported = {key: parsed[key] for key in _REPORTED_TOLERANCE if _finite(parsed.get(key))}
+            if reported:
+                self._last_reported.setdefault(record["ieee"], {}).update(reported)
         if not isinstance(parsed, dict):
             record["last_seen"] = _max_time(record["last_seen"], _now())
             self._changed(structural=False)
@@ -4368,6 +4381,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 successor_of.append(other_ieee)
                 other["successor"] = None
         self._commands.pop(ieee, None)
+        self._last_reported.pop(ieee, None)
         self._recent.pop(ieee, None)
         self.messages.forget(ieee)
         return {

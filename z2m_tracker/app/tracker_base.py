@@ -719,6 +719,11 @@ _NOT_ECHOED = frozenset(
         "off_wait_time",
     }
 )
+# Write-only inputs: Zigbee2MQTT never publishes the input key in the device state, and the device
+# shows it took the value by reporting it as its own reading. Input key -> (reported key, tolerance).
+# A thermostat fed an external room temperature reports it back as local_temperature.
+_REPORTED_AS = {"external_temperature_input": ("local_temperature", 0.05)}
+_REPORTED_TOLERANCE = dict(_REPORTED_AS.values())
 
 
 def _expected_reply(rest: str, text: str) -> dict:
@@ -731,6 +736,8 @@ def _expected_reply(rest: str, text: str) -> dict:
             value = text.strip()
         if key in _NOT_ECHOED:
             return {}
+        if key in _REPORTED_AS:
+            return {_REPORTED_AS[key][0]: value} if _finite(value) else {}
         return {key: value if key in _ECHOED else None}
     parsed = _loads(text) if text[:1] == "{" else None
     if not isinstance(parsed, dict):
@@ -739,12 +746,24 @@ def _expected_reply(rest: str, text: str) -> dict:
     for key, value in list(parsed.items())[:10]:
         if key in _NOT_ECHOED:
             continue
+        if key in _REPORTED_AS:
+            if _finite(value):
+                out[_REPORTED_AS[key][0]] = value
+            continue
         if key in _ECHOED and isinstance(value, (str, int, float)) and not isinstance(value, bool):
             # TOGGLE flips whatever the state was, so any state answers it.
             out[key] = None if isinstance(value, str) and value.upper() == "TOGGLE" else value
         elif isinstance(key, str):
             out[key] = None
     return out
+
+
+def _only_reported_values(expect: dict, last: dict | None) -> bool:
+    """True when a command only asks for readings the device already shows, so a reply can't be told
+    from any other report (Zigbee2MQTT repeats the whole state in every message)."""
+    return bool(expect) and all(
+        key in _REPORTED_TOLERANCE and _reply_matches({key: value}, last) for key, value in expect.items()
+    )
 
 
 def _reply_matches(expect: dict, state: Any) -> bool:
@@ -762,8 +781,12 @@ def _reply_matches(expect: dict, state: Any) -> bool:
             if value.upper() != got.upper():
                 return False
         elif isinstance(value, (int, float)) and isinstance(got, (int, float)):
+            if key in _REPORTED_TOLERANCE:
+                # A reading the device was given comes back as it was sent, so it has to match closely.
+                if abs(got - value) > _REPORTED_TOLERANCE[key]:
+                    return False
             # Brightness and colour land near, not always on, the asked value.
-            if abs(got - value) > max(2, abs(value) * 0.05):
+            elif abs(got - value) > max(2, abs(value) * 0.05):
                 return False
         elif got != value:
             return False
