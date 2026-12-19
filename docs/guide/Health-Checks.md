@@ -289,7 +289,7 @@ Commands to the device take longer than they should, or longer than they used to
 
 ### Misses commands
 
-A light or plug that ignores one command in five usually has a weak link, or a router on the way that drops messages. Check its signal on the [network map](Network-Map.md), [move it](Pairing-and-Moving-Devices.md) to a better router, or add a router closer by. The device's **Commands** section lists its missed commands for the last 7 days.
+A light or plug that ignores one command in five usually has a weak link, or a router on the way that drops messages. Check its signal on the [network map](Network-Map.md), [move it](Pairing-and-Moving-Devices.md) to a better router, or add a router closer by. The device's **Commands** section lists its missed commands for the last 7 days. For a thermostat fed an external temperature (`external_temperature_input`), the reply is the device reporting that temperature as its own `local_temperature`; a value it already shows can't be checked, so that command isn't counted.
 
 ### Reporting settings
 

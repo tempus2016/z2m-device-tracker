@@ -433,3 +433,103 @@ def test_other_keys_still_have_to_appear(tracker, clock):
     assert cmd(tracker) == []
     send(tracker, "Lamp", {"state": "ON", "color": {"x": 0.3, "y": 0.3}})
     assert cmd(tracker)[0][1:3] == [1, 0]
+
+
+# ------------------------------------------------------------------ write-only inputs answered by another key
+
+
+TRV = "0x54ef441000c00001"
+
+
+def setup_trv(tracker, temperature: float = 21.0) -> None:
+    send(
+        tracker,
+        "bridge/devices",
+        [coordinator(), z2m_device(PLUG, "Lamp", "Router"), z2m_device(TRV, "Radiator")],
+    )
+    send(tracker, "Radiator", {"sensor": "external", "local_temperature": temperature, "battery": 90})
+
+
+def trv_cmd(tracker) -> list:
+    return tracker.metrics.series.get(TRV, {}).get("cmd", [])
+
+
+def test_external_temperature_is_answered_by_local_temperature(tracker, clock):
+    setup_trv(tracker)
+    send(tracker, "Radiator/set", {"external_temperature_input": 22.7})
+    clock.advance(0.6)
+    # Close isn't enough: 22.6 is a different reading, not the device taking 22.7.
+    send(tracker, "Radiator", {"sensor": "external", "local_temperature": 22.6, "battery": 90})
+    assert trv_cmd(tracker) == []
+    clock.advance(0.35)
+    send(tracker, "Radiator", {"sensor": "external", "local_temperature": 22.7, "battery": 90})
+    assert trv_cmd(tracker) == [[HOUR_NOW, 1, 0, [950]]]
+
+
+@pytest.mark.parametrize(
+    "report",
+    [
+        {"sensor": "external", "local_temperature": 21.0, "battery": 90},
+        {"sensor": "external", "local_temperature": 21.0, "battery": 89},
+    ],
+)
+def test_external_temperature_without_matching_report_is_missed(tracker, clock, report):
+    setup_trv(tracker)
+    send(tracker, "Radiator/set", {"external_temperature_input": 22.7})
+    clock.advance(1)
+    send(tracker, "Radiator", report)
+    assert trv_cmd(tracker) == []
+    clock.advance(10)
+    tracker.expire_commands()
+    assert trv_cmd(tracker) == [[HOUR_NOW, 1, 1, []]]
+
+
+def test_external_temperature_on_the_attribute_topic(tracker, clock):
+    setup_trv(tracker)
+    send(tracker, "Radiator/set/external_temperature_input", "22.7")
+    clock.advance(0.6)
+    send(tracker, "Radiator", {"sensor": "external", "local_temperature": 22.6})
+    assert trv_cmd(tracker) == []
+    clock.advance(0.35)
+    send(tracker, "Radiator", {"sensor": "external", "local_temperature": 22.7})
+    assert trv_cmd(tracker) == [[HOUR_NOW, 1, 0, [950]]]
+
+
+def test_external_temperature_already_shown_is_not_timed(tracker, clock):
+    setup_trv(tracker, temperature=22.7)
+    send(tracker, "Radiator/set", {"external_temperature_input": 22.7})
+    clock.advance(0.3)
+    send(tracker, "Radiator", {"sensor": "external", "local_temperature": 22.7, "battery": 89})
+    clock.advance(11)
+    tracker.expire_commands()
+    assert trv_cmd(tracker) == []
+    assert TRV not in tracker._commands
+    commands = [m for m in tracker.recent_messages(TRV) if m["kind"] == "command"]
+    assert len(commands) == 1
+    assert "external_temperature_input" in commands[0]["payload"]
+    assert "missed" not in commands[0] and "reply_ms" not in commands[0]
+
+
+def test_external_temperature_with_other_keys_is_timed(tracker, clock):
+    setup_trv(tracker, temperature=22.7)
+    send(tracker, "Radiator/set", {"external_temperature_input": 22.7, "occupied_heating_setpoint": 20})
+    clock.advance(0.4)
+    send(tracker, "Radiator", {"sensor": "external", "local_temperature": 22.7})
+    assert trv_cmd(tracker) == []
+    send(tracker, "Radiator", {"local_temperature": 22.7, "occupied_heating_setpoint": 20})
+    assert trv_cmd(tracker) == [[HOUR_NOW, 1, 0, [400]]]
+
+
+@pytest.mark.parametrize("value", ["warm", True, None, {"v": 1}])
+def test_non_numeric_external_temperature_expects_nothing(value):
+    from tracker_base import _expected_reply
+
+    assert _expected_reply("Radiator/set", json.dumps({"external_temperature_input": value})) == {}
+    assert _expected_reply("Radiator/set/external_temperature_input", json.dumps(value)) == {}
+
+
+def test_external_temperature_expectation_uses_the_reported_key():
+    from tracker_base import _expected_reply
+
+    assert _expected_reply("Radiator/set", '{"external_temperature_input": 22.7}') == {"local_temperature": 22.7}
+    assert _expected_reply("Radiator/set/external_temperature_input", "22.7") == {"local_temperature": 22.7}
