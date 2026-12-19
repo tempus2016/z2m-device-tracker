@@ -105,6 +105,60 @@ def bt_key(device: dict) -> str | None:
     return device_key(KEY_PREFIX, device, CONNECTION)
 
 
+def merge_same_address(devices: list[dict]) -> list[dict]:
+    """One device per Bluetooth address. Home Assistant can hold one sensor twice (a gateway
+    integration and a direct BLE one), with different names and models but the same address. Both
+    would feed the same tracker key and rename it back and forth every poll. One copy wins, the same
+    every poll: a loaded one first, then the lowest Home Assistant device id. The others ride along
+    under "_also". A name the user gave only another copy still counts, and the device counts as
+    loaded if any copy is."""
+    groups: dict[str, list[dict]] = {}
+    order: list[list[dict]] = []
+    for device in devices:
+        key = bt_key(device)
+        if not key:
+            order.append([device])
+            continue
+        if key not in groups:
+            groups[key] = []
+            order.append(groups[key])
+        groups[key].append(device)
+    out = []
+    for group in order:
+        if len(group) == 1:
+            out.append(group[0])
+            continue
+        group = sorted(group, key=lambda d: (d.get("_loaded") is not True, str(d.get("id") or "")))
+        main = dict(group[0])
+        main["_also"] = group[1:]
+        if not main.get("name_by_user"):
+            renamed = next((d["name_by_user"] for d in group[1:] if d.get("name_by_user")), None)
+            if renamed:
+                main["name_by_user"] = renamed
+        if any(d.get("_loaded") is True for d in group):
+            main["_loaded"] = True
+        out.append(main)
+    return out
+
+
+def combined_reading(device: dict, readings: dict[str, dict]) -> dict:
+    """The main copy's reading with what its other copies ("_also") add: the latest report, online if
+    any copy says so, and battery, signal and update from the main copy else the first other one."""
+    main = readings.get(device.get("id")) or {}
+    also = device.get("_also") or []
+    if not also:
+        return main
+    copies = [main] + [readings.get(d.get("id")) or {} for d in also]
+    reading = dict(main)
+    reported = [r.get("last_reported") for r in copies if r.get("last_reported")]
+    reading["last_reported"] = max(reported) if reported else None
+    said = [r["available"] for r in copies if isinstance(r.get("available"), bool)]
+    reading["available"] = any(said) if said else None
+    for field in ("battery", "rssi", "update"):
+        reading[field] = next((r[field] for r in copies if r.get(field) is not None), None)
+    return reading
+
+
 def _day(ts: float) -> str:
     return datetime.fromtimestamp(ts, tz=timezone.utc).date().isoformat()
 
@@ -545,7 +599,7 @@ class BluetoothSource(HaDeviceSource):
         picked = pick_devices(registry, every, domains, _skipped, entities)
         for device in picked:
             device["_loaded"] = any(e in loaded for e in owner_entries(device) if every.get(e) in domains)
-        return picked, set()
+        return merge_same_address(picked), set()
 
     def apply(self, devices: list[dict] | None, readings: dict[str, dict], paused: set[str]) -> None:
         if devices is None:
@@ -557,15 +611,13 @@ class BluetoothSource(HaDeviceSource):
         self._wanted = {a for a in (address_of(d) for d in keyed) if a}
         self.adverts = {a: v for a, v in self.adverts.items() if a in self._wanted}
         entries = device_entries(keyed, KEY_PREFIX, CONNECTION)
-        for entry, device in zip(entries, keyed, strict=True):
-            entry["power_source"] = (
-                "Battery" if (readings.get(device.get("id")) or {}).get("battery") is not None else None
-            )
+        combined = [combined_reading(d, readings) for d in keyed]
+        for entry, reading in zip(entries, combined, strict=True):
+            entry["power_source"] = "Battery" if reading.get("battery") is not None else None
         self.tracker.apply_device_list(BLUETOOTH_INSTANCE, entries)
         heard_sources: set[str] = set()
-        for entry, device in zip(entries, keyed, strict=True):
+        for entry, device, reading in zip(entries, keyed, combined, strict=True):
             key, name = entry["ieee_address"], entry["friendly_name"]
-            reading = readings.get(device.get("id")) or {}
             address = address_of(device)
             advert = self.adverts.get(address or "")
             if advert and advert.get("source"):

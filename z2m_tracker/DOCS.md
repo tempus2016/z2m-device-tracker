@@ -149,6 +149,8 @@ Turn on `bluetooth` and restart the app to track your Bluetooth devices too: BTH
 
 Phones, watches and beacons (Private BLE Device, iBeacon Tracker) are never tracked, and nor is Bluetooth traffic Home Assistant has no device for. An ESPHome or Shelly Bluetooth proxy is a Wi-Fi device: turn on Wi-Fi to track it as one.
 
+A device two integrations both read (a gateway integration and a direct BLE one, say) is tracked once, under its Bluetooth address.
+
 What you get for each device: its history, when it was last heard, online and offline with alerts, battery level, firmware updates where Home Assistant has an update entity, and its own page. The app also shows:
 
 - **Signal** in dBm, from the adverts Home Assistant hears. A 24-hour average below -90 dBm is a weak signal, and a day 10 dB below the previous week is a drop.
