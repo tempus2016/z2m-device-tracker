@@ -3699,5 +3699,19 @@
   "issue.receiver_offline.only": {
     "one": " {n} device only it heard has gone quiet: {names}.",
     "other": " {n} devices only it heard have gone quiet: {names}."
-  }
+  },
+  "issue.label.sensor_disagree": "Sensors that disagree",
+  "issue.sensor_disagree.title": "Reads {gap} °C above {other}",
+  "issue.sensor_disagree.detail": "Steady for {days} days, so it is an offset, not a draught. Correct one of them so both agree.",
+  "issue.sensor_disagree_humidity.title": "Reads {gap} % above {other}",
+  "issue.sensor_disagree_humidity.detail": "Steady for {days} days, so it is an offset, not a draught. Correct one of them so both agree.",
+  "check.sensor_disagree.label": "Sensors that disagree",
+  "check.sensor_disagree.description": "Two devices in the same area whose temperature or humidity readings have sat a steady distance apart for at least 7 days: an offset in one of them, which a calibration value corrects.",
+  "disagree.set": "Set calibration to {value}",
+  "disagree.fine": "Not a problem",
+  "disagree.confirm_title": "Set calibration?",
+  "disagree.confirm_text": "This sets {option} to {value} on {name} in Zigbee2MQTT.",
+  "disagree.confirm_added": "That is {offset} added to the calibration it has now, so the two sensors agree. Shepherd then compares them again from fresh readings.",
+  "disagree.done": "Calibration set on {name}",
+  "disagree.failed": "Couldn't set the calibration: {error}"
 }

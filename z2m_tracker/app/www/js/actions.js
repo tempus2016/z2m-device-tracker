@@ -68,6 +68,17 @@
       try { const r = await api("api/z2m/last_seen", { instance: net }); snack(t(r.restart_required ? "advice.done_restart" : "advice.done"), 5000); setTimeout(load, 2500); }
       catch (err) { snack(t("advice.failed", { error: err.message }), 6000); b.disabled = false; b.classList.remove("busy"); }
     },
+    async "disagree-calibrate"(b) {
+      const i = (state.data?.issues || []).find((x) => x.key === b.dataset.key), p = i?.params;
+      if (!p?.calibrate) return;
+      const value = signedNum(p.total), unit = p.unit === "%" ? " %" : ` ${p.unit}`;
+      const ok = await confirmDialog({ title: t("disagree.confirm_title"), ok: t("disagree.set", { value }), filled: true,
+        html: `<p>${th("disagree.confirm_text", { name: esc(p.calibrate_name), value: esc(value + unit), option: `<span translate="no" class="mono">${esc(p.option)}</span>` })}</p><p>${th("disagree.confirm_added", { offset: esc(signedNum(p.offset) + unit) })}</p>` });
+      if (!ok) return;
+      b.disabled = true; b.classList.add("busy");
+      try { const r = await api("api/disagree/calibrate", { key: b.dataset.key }); snack(t("disagree.done", { name: r.name }), 5000); load(); }
+      catch (err) { snack(t("disagree.failed", { error: err.message }), 6000); b.disabled = false; b.classList.remove("busy"); }
+    },
     async "advice-snooze"(b) { try { await api("api/advice/dismiss", { key: b.dataset.key, days: 7 }); snack(t("health.snoozed")); load(); } catch (err) { snack(err.message, ERR_MS); } },
     async "advice-dismiss"(b) { try { await api("api/advice/dismiss", { key: b.dataset.key }); snack(t("advice.dismissed")); load(); } catch (err) { snack(err.message, ERR_MS); } },
     async copy(b) { try { await navigator.clipboard.writeText(b.dataset.ieee); snack(t("snack.ieee_copied")); } catch (e) { snack(b.dataset.ieee); } },

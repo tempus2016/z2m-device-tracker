@@ -21,7 +21,7 @@
     removed: { get label() { return t("status.removed"); }, c: "var(--disabled)" },
     frozen: { get label() { return t("status.frozen"); }, c: "var(--disabled)" },
   };
-  const KIND_ICON = { odd_behaviour: "heart-pulse", replacement_silent: "swap-horizontal", channel_overlap: "wifi", zwave_dropped: "signal", receiver_offline: "bluetooth", receiver_full: "bluetooth", single_receiver: "bluetooth", community_avoid: "thumb-down-outline", offline: "wifi-off", silent: "wifi-off", late: "history", frozen: "thermometer", stuck_measurement: "meter-electric", impossible_reading: "alert", weak_signal: "signal", signal_drop: "signal", lqi_stuck: "signal", battery_low: "battery-alert-variant-outline", battery_soon: "battery-alert-variant-outline", update: "chip", unidentified: "help-circle-outline", replacement: "link-variant",
+  const KIND_ICON = { odd_behaviour: "heart-pulse", replacement_silent: "swap-horizontal", channel_overlap: "wifi", sensor_disagree: "thermometer", zwave_dropped: "signal", receiver_offline: "bluetooth", receiver_full: "bluetooth", single_receiver: "bluetooth", community_avoid: "thumb-down-outline", offline: "wifi-off", silent: "wifi-off", late: "history", frozen: "thermometer", stuck_measurement: "meter-electric", impossible_reading: "alert", weak_signal: "signal", signal_drop: "signal", lqi_stuck: "signal", battery_low: "battery-alert-variant-outline", battery_soon: "battery-alert-variant-outline", update: "chip", unidentified: "help-circle-outline", replacement: "link-variant",
     flapping: "swap-horizontal", chatty: "signal", battery_drain: "battery-alert-variant-outline", binding_lost: "link-variant", binding_removed_target: "link-variant-off", single_point: "router-wireless", router_hopping: "swap-horizontal", coordinator_backup: "download", thread_split: "sitemap", thread_mesh_pieces: "lan-disconnect", thread_single_border_router: "router-wireless", z2m_memory: "chip", signal_dip: "signal", group_member_offline: "lightbulb", slow_router: "router-wireless", maintenance_due: "calendar-clock", upgrade_worse: "update", slow_commands: "history", missed_commands: "gesture-tap-button", reporting_config: "tune", naming: "pencil", stale_retained: "content-copy", retained_command: "alert", availability_mismatch: "swap-horizontal", payload_changed: "pencil", warranty_ending: "calendar-clock" };
   const EVENT_ICON = (k) => {
     if (k.startsWith("interview")) return k.endsWith("successful") ? ["check", "var(--success)"] : ["alert-circle", "var(--error)"];
@@ -199,6 +199,8 @@
     late: (p) => { p.every = span(p.every); },
     late_learned: (p) => { p.every = span(p.every); p.longest = span(p.longest); },
     lqi_stuck: (p) => { p.seconds = span(p.seconds); },
+    sensor_disagree: (p) => { p.gap = num1(p.gap); },
+    sensor_disagree_humidity: (p) => { p.gap = num1(p.gap); },
     stuck_measurement: (p) => { p.seconds = span(p.seconds); },
     stuck_measurement_on: (p) => { p.seconds = span(p.seconds); },
     impossible_reading: (p) => { p.value = num1(p.value); p.lo = num1(p.lo); p.hi = num1(p.hi); p.unit = p.unit === "%" ? "%" : ` ${p.unit}`; },
@@ -251,6 +253,8 @@
     ISSUE_VARS[i.msg]?.(p);
     return p;
   };
+  // −1.4 and +1.4: a calibration value with its sign, a real minus.
+  const signedNum = (n) => `${n < 0 ? "−" : "+"}${num1(Math.abs(n))}`;
   const issueLabel = (i) => tx(`issue.label.${i.kind}`, null, i.label);
 
   // ------------------------------------------------------------ naming pattern

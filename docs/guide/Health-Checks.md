@@ -86,6 +86,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `thread_single_border_router` | One border router | Info | A Thread network with Matter devices on it has a single border router. One per Matter network. Needs Home Assistant's Thread integration. |
 | `signal_dip` | Daily signal dip | Info | Average link quality across a network drops at least 25 % below that day's median in the same 1 to 4 hours on at least 4 of the last 7 days, and at least 30 % of its devices dip then too. One per network. |
 | `channel_overlap` | Zigbee channel overlaps Wi-Fi | Info | A Zigbee network's channel sits inside one of the 2.4 GHz Wi-Fi channels you entered (`wifi_channels`). One per network. Zigbee2MQTT and ZHA only. |
+| `sensor_disagree` | Sensors that disagree | Info | It reads a steady 1.0 °C or more above another device in the same Home Assistant area (5 % for humidity), over at least 7 of the last 14 days. One row per pair. See [Sensors that disagree](#sensors-that-disagree). |
 | `upgrade_worse` | Worse since the upgrade | Info | After a Zigbee2MQTT or coordinator firmware upgrade, the week after looks clearly worse than the week before, once at least 2 days of it have passed. Shown for 30 days. One per network. See [Effect of an upgrade](#effect-of-an-upgrade). |
 | `group_member_offline` | Group members offline | Info | A Zigbee2MQTT group has members that have been offline for longer than `offline_alert_minutes`. One per group, listing the offline members. |
 | `maintenance_due` | Maintenance overdue | Info | One of its [maintenance tasks](Devices-and-History.md#maintenance-tasks) is past its due date. |
@@ -175,6 +176,26 @@ After an upgrade, the app reads up to 30 days of Home Assistant's long-term stat
 ### Impossible reading
 
 The device reported a value that can't be real: a temperature far outside your limits, a humidity or battery level below 0 or above 100 %, or humidity stuck at exactly 0 or 100 %. The problem shows the value, how many times in 24 hours, and the range of its other readings. It's often a failing battery or a bad contact. Battery values outside 0 to 100 % are never stored and never count towards battery estimates.
+
+### Sensors that disagree
+
+Two devices in the same Home Assistant area that both report temperature are compared hour by hour over the last 14 days. A draught, sunlight or a radiator moves the gap between them around through the day. A gap that stays the same size is an offset in one of the sensors.
+
+The row appears on the device that reads higher, for example "Reads 1.4 °C above Sim TRV Lounge. Steady for 14 days, so it is an offset, not a draught." It needs:
+
+- a mean gap of at least 1.0 °C (5 % for humidity),
+- a gap that barely moves: a standard deviation under 0.4 °C (2 % for humidity),
+- at least 7 days of history, with 72 or more hours in which both devices reported, the latest within 2 days.
+
+Shepherd keeps one average an hour per device for 14 days for this, so the first rows can appear a week after you install the version that has the check. A thermostat's `local_temperature` counts as its temperature. Devices without an area are not compared.
+
+Two buttons:
+
+- **Set calibration to −1.4** sends the correction to Zigbee2MQTT as the device's `temperature_calibration` option (`humidity_calibration` for humidity). The number on the button is what the option ends up as: the correction is added to any calibration already set, so a device at +0.5 that reads 1.4 °C high gets −0.9. When the device that reads high has no such option but the other one has, the other one is raised instead. After the change both devices start a fresh history, so the pair is compared again from new readings. The button is hidden when neither device has the option, which includes every ZHA, Matter and Wi-Fi device: correct those in their own integration.
+- **Not a problem** hides that pair for good, for two sensors that are meant to differ (one by a window, one on an outside wall).
+
+With three or more sensors in an area, a device appears in one row at a time, the largest gap first. The check only shows on the Health tab unless you set it to **Show and notify** on **Settings → Checks**.
+
 
 ### Weak signal and signal dropping
 
