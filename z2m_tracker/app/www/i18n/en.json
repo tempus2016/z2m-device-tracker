@@ -463,6 +463,13 @@
   "issue.battery_low.detail": "Battery at {percent}%.",
   "issue.battery_low_reported.title": "Low battery",
   "issue.battery_low_reported.detail": "Device reports low battery.",
+  "issue.battery_low_time.title": "Low battery",
+  "issue.battery_low_time.detail": {
+    "one": "About {n} day left, going by how long the last battery lasted. This is based on time, not on the level, which can't be trusted on this device.",
+    "other": "About {n} days left, going by how long the last battery lasted. This is based on time, not on the level, which can't be trusted on this device."
+  },
+  "issue.battery_low_time_now.title": "Low battery",
+  "issue.battery_low_time_now.detail": "Due for a new battery now, going by how long the last battery lasted. This is based on time, not on the level, which can't be trusted on this device.",
   "issue.battery_soon.title": "Battery running down",
   "issue.battery_soon.detail": {
     "one": "Expected to reach 10% in about {n} day.",
@@ -589,7 +596,7 @@
   "check.payload_changed.label": "Sends different data",
   "check.payload_changed.description": "A device stopped sending a value it always sent (often after a firmware update), and an automation or script uses that value's entity.",
   "check.battery_low.label": "Low battery",
-  "check.battery_low.description": "Battery at or below the battery threshold, or the device reports low battery.",
+  "check.battery_low.description": "Battery at or below the battery threshold, or the device reports low battery. For a device whose level can't be trusted: under 14 days left, going by how long its last battery lasted.",
   "check.battery_soon.label": "Battery running down",
   "check.battery_soon.description": "Battery expected to reach 10% within 45 days.",
   "check.weak_signal.label": "Weak signal",
@@ -1335,6 +1342,28 @@
   "battery.remove_entry": "Remove entry",
   "battery.last_replaced_bn": "Last replaced {date} (Battery Notes).",
   "battery.no_replacements": "No replacements recorded yet.",
+  "battery.untrusted": "Level not trusted",
+  "battery.untrusted_why.cliff": "This device reports a high level for months, then drops straight to empty.",
+  "battery.untrusted_why.steps": "This device only ever reports a few fixed levels.",
+  "battery.untrusted_why.model": "Other devices of this model report a level that can't be trusted.",
+  "battery.untrusted_device": "Shepherd uses how long the last battery lasted instead: {left}.",
+  "battery.untrusted_model": "Shepherd uses how long batteries last in your devices of this model instead: {left}.",
+  "battery.untrusted_left": "about {span} left",
+  "battery.untrusted_due": "due now",
+  "battery.untrusted_none": "No estimate yet: Shepherd needs one full battery life first, so record each battery change.",
+  "battery.no_estimate_yet": "No estimate yet",
+  "battery.span_days": {
+    "one": "{n} day",
+    "other": "{n} days"
+  },
+  "battery.span_weeks": {
+    "one": "{n} week",
+    "other": "{n} weeks"
+  },
+  "battery.span_months": {
+    "one": "{n} month",
+    "other": "{n} months"
+  },
   "battery.unreliable": "Battery level unreliable",
   "battery.unreliable_desc": "For a device whose battery level jumps around. Its jumps aren't treated as battery changes, and it gets no battery estimate.",
   "battery.unreliable_short": "Level unreliable",
@@ -1385,6 +1414,8 @@
   "batlist.from_device": "This device",
   "batlist.from_model": "Model ({n})",
   "batlist.no_match": "No match yet",
+  "batlist.from_last": "Last battery",
+  "batlist.from_model_avg": "Model average",
   "batlist.learning": "Learning",
   "brands.title": "Battery life by brand",
   "brands.subtitle": "Average time from one battery change to the next on the same device. Batteries still in use aren't counted yet.",
