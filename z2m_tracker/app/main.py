@@ -2168,9 +2168,15 @@ def www_bytes(path: Path) -> tuple[bytes, bytes]:
 
 
 def page_with_nonce(nonce: str) -> bytes:
-    """index.html with this response's CSP nonce on each of its <script> tags."""
+    """index.html with this response's CSP nonce on each of its <script> tags.
+
+    The app version goes on <body>, so the page knows it before any request is answered (offline.js
+    only shows a stored snapshot made by the same version).
+    """
     raw, _ = www_bytes(WWW / "index.html")
-    return raw.replace(b"<script ", f'<script nonce="{nonce}" '.encode())
+    return raw.replace(b"<script ", f'<script nonce="{nonce}" '.encode()).replace(
+        b"<body>", f'<body data-app="{VERSION}">'.encode(), 1
+    )
 
 
 class MetricsHandler(BaseHTTPRequestHandler):
