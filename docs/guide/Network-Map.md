@@ -26,6 +26,28 @@ Sleepy battery devices often miss a scan. That's normal; the advice lists them s
 
 The last 40 scans of each network are kept.
 
+### Scan after a change
+
+Zigbee2MQTT only. The nightly scan can be most of a day behind the mesh. With **Scan after a change** on (**Settings → Routing scan**, on by default), the app also runs one scan by itself after:
+
+- a device joins and finishes its interview,
+- a device is moved to another router with the **Move** action,
+- a router goes offline or comes back,
+- a device is removed.
+
+The scan runs 30 minutes after the last of these, so the devices have time to settle and several changes close together cost one scan. It never waits longer than 60 minutes after the first change.
+
+A scan adds radio traffic and wakes nothing up for free, so the app skips it when:
+
+- a scan finished in the last 20 minutes, or one is running,
+- pairing is open,
+- 4 scans after a change already ran on that network in the last 24 hours,
+- the nightly scan is off (**Schedule** set to **Off (manual only)**).
+
+A skipped scan is not run later; the next change starts a new wait.
+
+When the scan is done, the network's card on the map starts with a row such as **Scanned after Sim Plug Hall went offline**: *4 devices moved to another router, 1 has no route: Sim Motion Porch.* **Before and after** opens the [comparison](#comparing-scans) between that scan and the one before it. The row stays for three days, and the same line is in **Activity**. "Has no route" means the device had a parent in the scan before and has none now.
+
 ## The map's controls
 
 Above each map:

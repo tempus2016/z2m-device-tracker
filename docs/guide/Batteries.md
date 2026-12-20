@@ -145,6 +145,8 @@ When you record a battery change, the batteries come out of stock: as many as th
 
 The stock is kept in the app's data, so it's in the backup. With the integration, each item on the battery to-do list starts with how many are needed and how many are in stock.
 
+Spare devices have their own list on **Upkeep → Models**. See [Spares](Replacing-a-Device.md#spares).
+
 ## Battery costs
 
 **Upkeep → Costs** counts what your batteries cost over the last 12 months and estimates the next 12, from the price per battery type you set in **Settings → Battery brands → Battery prices**. Battery changes logged within 3 days of each other, such as one detected and then ticked, count as one change, both for battery life and for the last-12-months count. Types without a price are counted but not costed.
