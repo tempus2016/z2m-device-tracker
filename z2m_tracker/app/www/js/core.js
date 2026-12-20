@@ -30,7 +30,7 @@
       linked: ["link-variant", "var(--state-icon)"], replaced: ["swap-horizontal", "var(--state-icon)"], "replaced by": ["swap-horizontal", "var(--text-2)"], reconfigured: ["refresh", "var(--success)"], "reconfigure failed": ["refresh", "var(--error)"], "battery replaced": ["battery-sync", "var(--success)"], "battery change suggested": ["battery-sync", "var(--info)"], "maintenance done": ["calendar-clock", "var(--success)"], stored: ["archive-outline", "var(--text-2)"], unstored: ["archive-arrow-up-outline", "var(--success)"],
       "update available": ["chip", "var(--info)"], "routing scanned": ["sitemap", "var(--state-icon)"],
       "binding added": ["link-variant", "var(--success)"], "binding restored": ["link-variant", "var(--success)"], "binding removed": ["link-variant", "var(--error)"], unbound: ["link-variant", "var(--text-2)"], "binding change accepted": ["check", "var(--text-2)"],
-      "payload changed": ["pencil", "var(--warning)"], "reporting changed": ["tune", "var(--success)"], "reporting change failed": ["tune", "var(--error)"], "settings changed": ["cog", "var(--state-icon)"], "install code added": ["link-variant", "var(--success)"] })[k] || ["information-outline", "var(--text-2)"];
+      "payload changed": ["pencil", "var(--warning)"], "reporting changed": ["tune", "var(--success)"], "reporting change failed": ["tune", "var(--error)"], "settings changed": ["cog", "var(--state-icon)"], "install code added": ["link-variant", "var(--success)"], "touchlink reset": ["lightbulb", "var(--warning)"] })[k] || ["information-outline", "var(--text-2)"];
   };
 
   const $ = (s) => document.querySelector(s);

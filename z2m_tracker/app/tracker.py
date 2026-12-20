@@ -332,6 +332,10 @@ class Tracker(
         self.auto_scans: dict[str, list[float]] = {}
         self._scan_cause: dict[str, dict] = {}
         self.pairing_sessions: dict[str, dict] = {}
+        # Touchlink, per base topic: what the latest search found ({"at", "found"}) and searches running.
+        # In memory only: a blink or a reset is only sent to a device a recent search found.
+        self.touchlink_scans: dict[str, dict] = {}
+        self._touchlink_busy: set[str] = set()
         # When bridge/event last added new devices, per network, and when the limit was last logged.
         self._event_devices: dict[str, list[float]] = {}
         self._device_limit_warned = 0.0

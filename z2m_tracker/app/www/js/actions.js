@@ -1021,6 +1021,70 @@
       <p class="muted">${th("pair.code.secret")}</p>
       <div class="more-actions"><button class="btn filled" data-act="pair-code">${ic("plus", "s18")}${th("pair.code.add")}</button></div></details>`;
   };
+  // Touchlink (Zigbee2MQTT networks only): search near the coordinator, blink or factory reset what was found.
+  // What was found lives in state.pairTouch while the dialog is open; the server keeps its own copy and
+  // only acts on a device its latest search found (api/pairing/touchlink/...).
+  const pairTouchName = (x) => (x.on_network ? x.name || x.ieee : t("pair.touch.unknown"));
+  const pairTouchSection = (net) => {
+    const pt = (state.pairTouch ||= {});
+    const found = pt.net === net ? pt.found : null;
+    const rows = (found || []).map((x) => `<div class="row"><span class="state-ic">${ic("lightbulb")}</span><div class="text"><div class="t1">${esc(pairTouchName(x))}</div><div class="t2">${x.on_network ? `${th("pair.touch.own")} · ` : ""}<span translate="no" class="mono">${esc(x.ieee)}</span> · ${th("pair.touch.channel", { channel: esc(x.channel) })}</div></div></div>
+      <div class="row-actions"><button class="btn outlined" data-act="touch-blink" data-ieee="${esc(x.ieee)}" data-channel="${esc(x.channel)}"${pt.busy ? " disabled" : ""}>${th("pair.touch.blink")}</button><button class="btn outlined danger" data-act="touch-reset" data-ieee="${esc(x.ieee)}" data-channel="${esc(x.channel)}"${pt.busy ? " disabled" : ""}>${th("pair.touch.reset")}</button></div>`).join("");
+    const done = pt.net === net && pt.done ? `<div class="alert" style="--a:var(--success)">${ic("check")}<div class="body">${th(pt.done.on_network ? "pair.touch.done_own" : "pair.touch.done", { name: esc(pt.done.name) })}</div><button class="btn filled" data-act="pair-start">${th("pair.start_pairing")}</button></div>` : "";
+    const status = pt.busy === "scan" ? `<p class="muted">${th("pair.touch.searching")}</p>`
+      : pt.error && pt.net === net ? `<div class="field-err">${esc(pt.error)}</div>`
+        : found && !found.length && !done ? `<p class="muted">${th("pair.touch.none")}</p>` : "";
+    return `<details class="used-by pair-code pair-touch" id="pairTouch"${pt.open ? " open" : ""}><summary>${ic("lightbulb", "s18")}<span>${th("pair.touch.summary")}</span>${ic("chevron-down", "s18 chev")}</summary>
+      <p>${th("pair.touch.explain")}</p>
+      <div id="pairTouchList" role="status">${done}${rows}${status}</div>
+      <div class="more-actions"><button class="btn outlined${pt.busy === "scan" ? " busy" : ""}" data-act="touch-scan"${pt.busy ? " disabled" : ""}>${ic(found ? "refresh" : "magnify", "s18")}${th(found ? "pair.touch.search_again" : "pair.touch.search")}</button></div></details>`;
+  };
+  // Redraws only this section, so a code being typed above it keeps its caret. Focus stays on the same button.
+  const pairTouchRedraw = (net) => {
+    const el = $("#pairTouch");
+    if (!el) return;
+    const a = document.activeElement;
+    const key = el.contains(a) && a.dataset.act ? `[data-act="${a.dataset.act}"]${a.dataset.ieee ? `[data-ieee="${a.dataset.ieee}"]` : ""}` : null;
+    el.outerHTML = pairTouchSection(net);
+    if (!key) return;
+    const again = $(`#pairTouch ${key}`);
+    (again && !again.disabled ? again : $("#pairTouch summary"))?.focus({ preventScroll: true });
+  };
+  // One request at a time. `pt` is checked after each wait: closing the dialog starts a new, empty state.
+  const pairTouchRun = async (kind, body, after) => {
+    const pt = (state.pairTouch ||= {});
+    if (pt.busy) return;
+    const net = $("#pairNet")?.value || state.pairNet;
+    state.pairNet = net;
+    if (pt.net !== net) { pt.found = null; pt.done = null; }
+    pt.net = net; pt.busy = kind; pt.error = null;
+    if (kind !== "identify") pt.done = null;
+    pairTouchRedraw(net);
+    let result = null, error = null;
+    try { result = await api(`api/pairing/touchlink/${kind}`, { instance: net, ...body }); } catch (err) { error = err.message; }
+    if (state.pairTouch !== pt) return;
+    pt.busy = null; pt.error = error;
+    if (result) after(pt, result);
+    pairTouchRedraw(net);
+  };
+  Object.assign(actions, {
+    "touch-scan"() { return pairTouchRun("scan", {}, (pt, r) => { pt.found = r.found || []; }); },
+    "touch-blink"(b) { return pairTouchRun("identify", { ieee: b.dataset.ieee, channel: Number(b.dataset.channel) }, () => snack(t("pair.touch.blinked"), 4000)); },
+    async "touch-reset"(b) {
+      const pt = state.pairTouch || {};
+      const x = (pt.found || []).find((f) => f.ieee === b.dataset.ieee && String(f.channel) === b.dataset.channel);
+      if (!x || pt.busy) return;
+      const name = pairTouchName(x);
+      const html = `<p>${x.on_network ? th("pair.touch.confirm_own", { name: `<b>${esc(name)}</b>` }) : th("pair.touch.confirm_unknown", { ieee: `<span translate="no" class="mono">${esc(x.ieee)}</span>`, channel: esc(x.channel) })}</p>`;
+      if (!(await confirmDialog({ title: t("pair.touch.confirm_title", { name }), html, ok: t("pair.touch.reset"), danger: true }))) return;
+      if (state.pairTouch !== pt) return;
+      await pairTouchRun("reset", { ieee: x.ieee, channel: x.channel }, (cur) => {
+        cur.found = (cur.found || []).filter((f) => f.ieee !== x.ieee);
+        cur.done = { name: x.on_network ? name : x.ieee, on_network: x.on_network };
+        load();
+      });
+    },
+  });
   let pairCodeTimer;
   const checkPairCode = () => {
     clearTimeout(pairCodeTimer);
@@ -1074,7 +1138,7 @@
               ${viaSelect(th("pair.through"), true)}</div>
              <div class="card-content muted">${th("pair.new_hint")}</div>
              <div class="more-actions"><button class="btn filled" data-act="pair-start">${ic("plus", "s18")}${th("pair.start_pairing")}</button></div>
-             ${isZ2mNet(net) ? pairCodeSection() : ""}`}
+             ${isZ2mNet(net) ? pairCodeSection() + pairTouchSection(net) : ""}`}
         <div class="sub-h">${th("pair.joined")}</div>
         ${joined.length ? joined.map((d) => {
           const step = pairStep(d, session);
@@ -1101,7 +1165,7 @@
     clearInterval(pairTick);
     if (permit.on) pairTick = setInterval(() => { const el = $("#pairLeft"); if (!el) return; const l = Math.max(0, Math.round((new Date(permit.end) - Date.now()) / 1000)); el.textContent = fmtLeft(l); if (!l) { clearInterval(pairTick); load(); } }, 1000);
   };
-  $("#pairDlg").addEventListener("close", () => { clearInterval(pairTick); clearTimeout(pairCodeTimer); state.move = null; state.pairForm = {}; state.pairCode = {}; });
+  $("#pairDlg").addEventListener("close", () => { clearInterval(pairTick); clearTimeout(pairCodeTimer); state.move = null; state.pairForm = {}; state.pairCode = {}; state.pairTouch = {}; });
   $("#pairDlg").addEventListener("input", (e) => {
     if (e.target.id !== "pairCodeIn") return;
     const pc = (state.pairCode ||= {});
@@ -1109,7 +1173,7 @@
     checkPairCode();
   });
   // toggle doesn't bubble: caught on the way down.
-  $("#pairDlg").addEventListener("toggle", (e) => { if (e.target.id === "pairCode") (state.pairCode ||= {}).open = e.target.open; }, true);
+  $("#pairDlg").addEventListener("toggle", (e) => { if (e.target.id === "pairCode") (state.pairCode ||= {}).open = e.target.open; else if (e.target.id === "pairTouch") (state.pairTouch ||= {}).open = e.target.open; }, true);
   // Typed values survive the live re-renders; the name follows the area until it's edited by hand.
   $("#pairDlg").addEventListener("input", (e) => {
     const box = e.target.closest(".pair-dev");
