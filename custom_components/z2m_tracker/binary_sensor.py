@@ -1,14 +1,18 @@
-"""On/off sensors for Shepherd: whether anything needs attention, and whether each network is up."""
+"""On/off sensors for Shepherd: whether anything needs attention, whether each network is up,
+and whether the app still answers."""
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import slugify
 
 from .batteries import network_label
@@ -16,11 +20,13 @@ from .const import DOMAIN, SIGNAL_UPDATED, VERSION
 from .tracker import Z2MTracker
 
 MAX_NETWORK_SENSORS = 20
+# How often "Shepherd connected" looks at the clock: nothing tells it that the app went quiet.
+CONNECTED_CHECK = timedelta(seconds=30)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddConfigEntryEntitiesCallback) -> None:
     tracker: Z2MTracker = entry.runtime_data
-    async_add_entities([ProblemSensor(entry, tracker)])
+    async_add_entities([ProblemSensor(entry, tracker), ConnectedSensor(entry, tracker)])
 
     # One per network whose state the app knows; a network added later gets its own.
     known: set[str] = set()
@@ -92,6 +98,35 @@ class ProblemSensor(_TrackerBinary):
             "critical": sum(1 for issue in warnings if issue.get("critical")),
             "devices": sorted({str(issue.get("name")) for issue in warnings if issue.get("name")})[:25],
         }
+
+
+class ConnectedSensor(_TrackerBinary):
+    """On while the app answers. Stays available and turns off when it has been silent for 5 minutes,
+    so an automation in Home Assistant can say that Shepherd stopped: the app can't report its own death."""
+
+    _attr_translation_key = "connected"
+    _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, entry, tracker: Z2MTracker) -> None:
+        super().__init__(entry, tracker, "connected")
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def is_on(self) -> bool:
+        return self._tracker.connected
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+
+        @callback
+        def _tick(_now: Any) -> None:
+            self.async_write_ha_state()
+
+        self.async_on_remove(async_track_time_interval(self.hass, _tick, CONNECTED_CHECK))
 
 
 class NetworkSensor(_TrackerBinary):
