@@ -12,6 +12,16 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from spares import (
+    MAX_SPARE_COUNT,
+    MAX_SPARE_MODEL,
+    MAX_SPARE_ROWS,
+    clean_model,
+    clean_spares,
+    model_name,
+    spare_key,
+    whole,
+)
 from tracker_base import (
     MAX_TASKS,
     STATUS_ACTIVE,
@@ -47,6 +57,61 @@ GENERIC_OPTIONS = frozenset({"retain", "qos", "optimistic", "debounce"})
 
 
 class ReplaceMixin:
+    # ------------------------------------------------------------ spare devices (spares.py)
+
+    def set_device_spare(self, model: Any, count: Any = None, delta: Any = None, remove: bool = False) -> dict:
+        """Set how many of a model are on the shelf (`count`), change it by `delta`, or take the row off the list."""
+        name = clean_model(model)
+        if name is None:
+            return {"ok": False, "error": f"Give a model of up to {MAX_SPARE_MODEL} characters"}
+        with self.lock:
+            spares = clean_spares(self.data.get("device_spares"))
+            key = spare_key(spares, name)
+            if remove:
+                if key is not None:
+                    del spares[key]
+                    self.data["device_spares"] = spares
+                    self._changed(structural=True)
+                return {"ok": True, "model": key or name, "removed": True}
+            current = spares.get(key, 0) if key is not None else 0
+            if count is not None:
+                new = whole(count)
+                if new is None or not 0 <= new <= MAX_SPARE_COUNT:
+                    return {"ok": False, "error": f"Count must be a whole number from 0 to {MAX_SPARE_COUNT}"}
+            elif delta is not None:
+                step = whole(delta)
+                if step is None:
+                    return {"ok": False, "error": "Change must be a whole number"}
+                new = max(0, min(MAX_SPARE_COUNT, current + step))
+            else:
+                return {"ok": False, "error": "Give a count or a change"}
+            if key is None:
+                if len(spares) >= MAX_SPARE_ROWS:
+                    return {"ok": False, "error": f"The list holds at most {MAX_SPARE_ROWS} models. Remove one first"}
+                # A model you own keeps the spelling its devices use.
+                owned = {model_name(r).casefold(): model_name(r) for r in self.data["devices"].values()}
+                key = owned.get(name.casefold()) or name
+            spares[key] = new
+            self.data["device_spares"] = spares
+            self._changed(structural=True)
+            return {"ok": True, "model": key, "count": new}
+
+    def take_spare(self, ieee: str) -> dict | None:
+        """A replacement used a new device: take one of its model off the shelf.
+
+        Returns the model and how many are left, or None when that model has no spare listed above zero.
+        """
+        with self.lock:
+            name = model_name(self.data["devices"].get(ieee))
+            spares = clean_spares(self.data.get("device_spares"))
+            key = spare_key(spares, name)
+            if key is None or spares[key] <= 0:
+                return None
+            spares[key] -= 1
+            self.data["device_spares"] = spares
+            self._changed(structural=True)
+            return {"model": key, "left": spares[key]}
+
     # ------------------------------------------------------------ replacement
 
     def replacement_bindings(self, ieee: str) -> list[dict]:

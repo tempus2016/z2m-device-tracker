@@ -94,6 +94,12 @@
   // ------------------------------------------------------------ pause alerts
   // Times are shown in the browser's zone; "tomorrow 08:00" is worked out by the app in its own zone.
   const pauseWhen = (iso) => (new Date(iso).toDateString() === new Date().toDateString() ? fmtTime(iso) : fmtDate(iso));
+  // ------------------------------------------------------------ demo mode
+  const renderDemo = () => {
+    const n = state.data?.demo, el = $("#demoBanner");
+    el.hidden = !n;
+    el.innerHTML = n ? `${ic("information-outline")}<div class="body"><b>${th("demo.banner_title")}</b> ${th("demo.banner_text", { n })}</div><button class="btn" data-act="demo-off">${th("demo.turn_off")}</button>` : "";
+  };
   const renderPause = () => {
     const p = state.data?.alerts_paused, el = $("#pauseBanner");
     $("#pauseLabel").textContent = t(p ? "pause.menu_resume" : "pause.menu");
@@ -108,11 +114,11 @@
   const PAUSES = [["30", "pause.30m"], ["60", "pause.1h"], ["240", "pause.4h"], ["at", "pause.morning"], ["forever", "pause.forever"]];
 
   // ------------------------------------------------------------ render
-  // Horizontal scrollers (filter chips, device tabs) fade at an edge that has more to scroll to.
+  // Horizontal scrollers (filter chips, section tabs) fade at an edge that has more to scroll to.
   const fadeEdge = (el) => { el.classList.toggle("fade-l", el.scrollLeft > 1); el.classList.toggle("fade-r", el.scrollLeft + el.clientWidth < el.scrollWidth - 1); };
-  const fadeEdges = () => document.querySelectorAll(".chips, .more-tabs, .sub-tabs").forEach(fadeEdge);
-  document.addEventListener("scroll", (e) => { if (e.target instanceof Element && e.target.matches(".chips, .more-tabs, .sub-tabs")) fadeEdge(e.target); }, true);
-  window.addEventListener("resize", () => requestAnimationFrame(fadeEdges));
+  const fadeEdges = () => document.querySelectorAll(".chips, .sub-tabs").forEach(fadeEdge);
+  document.addEventListener("scroll", (e) => { if (e.target instanceof Element && e.target.matches(".chips, .sub-tabs")) fadeEdge(e.target); }, true);
+  window.addEventListener("resize", () => requestAnimationFrame(() => { fadeEdges(); fitTabs(); }));
   // Settings: the side list marks the section at the top of the screen.
   const markSetNav = () => {
     if (state.view !== "settings") return;
@@ -159,7 +165,7 @@
     // Upkeep's count covers what needs buying or doing there, firmware updates included.
     const upkeep = upkeepCount() + (isZha() ? 0 : otaCount);
     $("#upkeepBadge").textContent = upkeep; $("#upkeepBadge").hidden = !upkeep;
-    renderPause();
+    renderPause(); renderDemo();
     syncTabs();
     if (state.view !== "devices" && !(usePage() && state.open)) $("#page").classList.remove("wide");
     $("#view").classList.toggle("set-grid", state.view === "settings");
@@ -178,6 +184,7 @@
     if ($("#pairDlg").open) renderPair();
     if ($("#replaceDlg").open && state.replace?.step === 1) renderReplace();
     if ($("#bulkDlg").open && !state.bulk?.busy) renderBulk();
+    if ($("#setupDlg").open) refreshSetup();
     if (fk && (document.activeElement === document.body || !document.activeElement)) document.querySelector(fk)?.focus({ preventScroll: true });
   };
   // go("upkeep"), go("network/broker") or an old name such as go("map").
