@@ -21,6 +21,7 @@ from typing import Any
 import binding as binding_engine
 import bluetooth as bt_source
 import channels
+import dip_cause
 import expected_outage
 import firmware_notes
 import sources
@@ -2390,6 +2391,33 @@ class Tracker(
         )
         return text, params
 
+    def _dip_causes(self, bt: str, dip: dict) -> dict:
+        """The devices that share a dip and what they have in common (dip_cause.causes)."""
+        records = self.data["devices"]
+        rows = []
+        for ieee in dip.get("ieees") or []:
+            record = records.get(ieee)
+            if not record:
+                continue
+            parent = ((record.get("routing") or {}).get("parent") or {}).get("ieee")
+            router = records.get(parent) if parent else None
+            # Straight to the coordinator is no shared router: most of a small network does that.
+            if not router or router.get("type") == "Coordinator":
+                parent = None
+            rows.append(
+                {
+                    "ieee": ieee,
+                    "name": record.get("friendly_name") or ieee,
+                    "parent": parent,
+                    "parent_name": (router.get("friendly_name") or parent) if parent else None,
+                    "area": record.get("area") or None,
+                }
+            )
+        rows.sort(key=lambda r: r["name"].lower())
+        channel = next((n["channel"] for n in self._zigbee_channels() if n["topic"] == bt), None)
+        wifi = channels.parse_wifi(self.options.get("wifi_channels"))
+        return {"causes": dip_cause.causes(dip, rows, channel, wifi), "dip_devices": rows}
+
     def _network_issues(self, now: float) -> list[dict]:
         out = []
         disabled = set(self.options.get("disabled_checks") or [])
@@ -2559,6 +2587,7 @@ class Tracker(
                         "params": params,
                         "name": f"{label} network",
                         "instance": bt,
+                        **self._dip_causes(bt, dips[0]),
                     }
                 )
         if "channel_overlap" not in disabled:

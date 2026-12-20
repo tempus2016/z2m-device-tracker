@@ -229,6 +229,8 @@
     naming_ieee: (p) => { p.extra = p.suggested ? t("issue.naming.suggested", { name: p.suggested }) : ""; },
     naming_pattern: (p) => { p.extra = p.suggested ? t("issue.naming.suggested", { name: p.suggested }) : ""; },
   };
+  // Likely causes of a daily signal dip (dip_cause.py), most likely first: translated lines, English as the fallback.
+  const dipCauses = (i) => (i.causes || []).map((c) => tx(`dip.cause.${c.msg}`, c.params, c.text)).filter(Boolean);
   // Offline devices behind an offline router (or folded into a power loss) are shown inside the lead issue, not on their own.
   const nestedIssue = (i, keys) => Boolean(i.behind) && keys.has(`offline:${i.behind}`);
   const ownIssues = (issues) => { const keys = new Set(issues.map((i) => i.key)); return issues.filter((i) => !nestedIssue(i, keys)); };

@@ -301,6 +301,17 @@ A light or plug in a group is offline, so the group won't switch it. Check the m
 
 Something switches on at the same time most days and drowns out the Zigbee signal: busy Wi-Fi on an overlapping channel, a microwave, or a USB 3 device near the coordinator. The detail says when it happens. **Network → Radio** shows the hourly chart once a network has a week of link quality from at least 3 devices. See [Radio channels](Network-Map.md#radio-channels).
 
+**Likely cause.** Under the problem, Shepherd says what the devices that dip have in common. It is a pointer to where to look, never proof, so it says "Likely" or "Possibly":
+
+- **One router.** At least 60 % of the devices that dip route through the same router in the latest routing scan. Look at that router and what is near it. Devices that talk straight to the coordinator don't count here.
+- **One area.** At least 60 % of the devices that dip are in the same Home Assistant area. Look for something in that room.
+- **Wi-Fi overlap.** Your Zigbee channel overlaps a Wi-Fi channel you listed in **Network → Radio**. Next to a router or an area this is only something that may add to it. It leads only when no router or area stands out.
+- **Nothing stands out.** The devices share no router or area and no listed Wi-Fi channel overlaps. Shepherd says so.
+
+"Likely" needs at least 3 devices and 80 % of those that dip. Anything less is "Possibly". The last line gives the hours of the dip. The same time every day points at something that runs on a schedule or a routine; Shepherd does not guess what.
+
+**See the N devices** lists the devices that dip, each with its area and router. Press one to open it. A router is known only after a routing scan, and an area only when the device has one in Home Assistant.
+
 ### Zigbee channel overlaps Wi-Fi
 
 Your Zigbee network shares its part of the 2.4 GHz band with one of your Wi-Fi channels. That is common and often fine. If devices drop out, busy Wi-Fi may be why. The detail lists the Zigbee channels that are clear of all your Wi-Fi channels. Moving your Wi-Fi is usually easier than moving Zigbee. **How to change** explains both. **Snooze** hides the problem for 7 days. See [Zigbee channel and Wi-Fi](Network-Map.md#zigbee-channel-and-wi-fi).
