@@ -245,6 +245,11 @@
       out.push(`<button class="btn" data-act="bindings-ack" data-ieee="${esc(i.ieee)}">${th("health.intended")}</button>`);
       return out;
     }
+    // Sensors that disagree: correct the one Zigbee2MQTT can calibrate, or say the gap is fine for good.
+    if (i.kind === "sensor_disagree") {
+      if (i.params?.calibrate && i.params.total != null) out.push(`<button class="btn" data-act="disagree-calibrate" data-key="${esc(i.key)}">${th("disagree.set", { value: signedNum(i.params.total) })}</button>`);
+      out.push(`<button class="btn" data-act="advice-dismiss" data-key="${esc(i.key)}">${th("disagree.fine")}</button>`);
+    }
     if (i.kind === "single_point") out.push(`<button class="btn" data-view="network/map" data-net="${esc(i.instance)}">${th("common.map")}</button>`);
     // Problems with somewhere to look get that as the lead, so the row points at a fix, not at Snooze:
     // a chatty device at its reporting settings, a weak or dropping link at the map or its history,
@@ -261,6 +266,11 @@
     const chart = ((i.kind === "weak_signal" || i.kind === "signal_drop") && d && (isWifi(d) || viaHa(d))) || i.kind === "signal_dip" || i.kind === "lqi_stuck";
     if (chart && d && !(state.open === i.ieee && state.moreTab === "trends")) out.push(`<button class="btn" data-act="open-tab" data-tab="trends" data-ieee="${esc(i.ieee)}">${th("more.tab.trends")}</button>`);
     if ((i.kind === "battery_soon" || i.kind === "battery_drain") && d && isBattery(d) && !(state.open === i.ieee && state.moreTab === "battery")) out.push(`<button class="btn" data-act="open-tab" data-tab="battery" data-ieee="${esc(i.ieee)}">${th("more.tab.battery")}</button>`);
+    // Odd behaviour points at the chart that shows the change.
+    if (i.kind === "odd_behaviour" && d) {
+      const tab = i.msg === "odd_battery" ? (isBattery(d) ? "battery" : "") : "trends";
+      if (tab && !(state.open === i.ieee && state.moreTab === tab)) out.push(`<button class="btn" data-act="open-tab" data-tab="${tab}" data-ieee="${esc(i.ieee)}">${th(`more.tab.${tab}`)}</button>`);
+    }
     if (i.kind === "reporting_config") out.push(`<button class="btn" data-act="open-reporting" data-ieee="${esc(i.ieee)}">${th("page.review_settings")}</button>`);
     if (i.kind === "community_avoid" && !(state.open === i.ieee && state.moreTab === "community")) out.push(`<button class="btn" data-act="cm-open" data-ieee="${esc(i.ieee)}">${th("more.tab.community")}</button>`);
     if (i.kind === "retained_command") out.push(`<button class="btn danger" data-act="retcmd-clear" data-ieee="${esc(i.ieee)}">${th("retcmd.clear")}</button>`);
