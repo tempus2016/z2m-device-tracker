@@ -15,6 +15,7 @@
     <span class="logo" id="logo"></span>
     <h1 data-t="app.title" translate="no">Shepherd</h1>
     <span class="live" id="live" title="Connection to the tracker" data-ta="title=app.connection"><i></i><span id="liveText" data-t="app.connecting">Connecting…</span></span>
+    <button class="icon-btn" id="paletteBtn" data-act="palette" aria-label="Jump to anything" title="Jump to anything" data-ta="aria-label=palette.title;title=palette.title" aria-haspopup="dialog"><span data-i="magnify"></span></button>
     <button class="icon-btn" id="settingsBtn" data-view="settings" aria-label="Settings" data-ta="aria-label=tabs.settings" aria-pressed="false"><span data-i="cog"></span></button>
     <button class="icon-btn" id="menuBtn" aria-label="More options" data-ta="aria-label=menu.more" aria-haspopup="menu" aria-controls="menu" aria-expanded="false"></button>
   </div>
@@ -42,6 +43,7 @@
 <main class="page" id="page">
   <div class="alert conn" id="conn" role="alert" style="--a: var(--error)"><span data-i="lan-disconnect"></span><div class="body" id="connText"></div></div>
   <div class="alert" id="pauseBanner" style="--a: var(--info)" hidden></div>
+  <div class="alert" id="demoBanner" role="status" style="--a: var(--info)" hidden></div>
   <div id="view" role="tabpanel" aria-labelledby="tab-health"></div>
   <div id="devicePage" class="device-page" hidden></div>
 </main>
@@ -60,6 +62,7 @@
 </dialog>
 <dialog class="more" id="setupDlg" aria-labelledby="setupTitle"></dialog>
 <dialog class="more wide" id="compareDlg" aria-labelledby="cmpTitle"></dialog>
+<dialog class="more palette" id="paletteDlg" aria-labelledby="palTitle"></dialog>
 <div class="snack" id="snack" role="status"></div>
 
 <script src="js/core.js"></script>
@@ -74,6 +77,8 @@
 <script src="js/render.js"></script>
 <script src="js/actions.js"></script>
 <script src="js/setup.js"></script>
+
+<script src="js/palette.js"></script>
 <script src="js/boot.js"></script>
 </body>
 </html>

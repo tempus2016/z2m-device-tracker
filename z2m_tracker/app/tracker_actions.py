@@ -16,6 +16,7 @@ from time import monotonic as _monotonic
 from typing import Any
 
 import binding as binding_engine
+from install_code import check_install_code, redact
 from matter import MATTER_INSTANCE
 from tracker_base import (
     PAIRING_OPEN_ALERT,
@@ -29,6 +30,7 @@ from tracker_base import (
     _loads,
     _now,
     _permit_opening,
+    _stack_of,
     _text,
     _z2m_version,
     friendly_z2m_error,
@@ -284,16 +286,22 @@ class ActionsMixin:
             self._changed(structural=True)
         return {"ok": ok, "error": error, "detail": raw}
 
-    def scan_networkmap(self, base_topic: str | None = None, timeout: float = 3600) -> dict:
+    def scan_networkmap(self, base_topic: str | None = None, timeout: float = 3600, cause: dict | None = None) -> dict:
+        """Ask Zigbee2MQTT for the network map. `cause` is the change an automatic scan follows
+        (scan_after_change.py); the scan record keeps it as `reason` and `trigger`."""
         topics = [base_topic] if base_topic else list(self.mqtt_topics)
         results = {}
         for topic in topics:
             with self.lock:
+                if cause:
+                    self._scan_cause[topic] = cause
                 self.data["networkmap"].setdefault(topic, {})["running_since"] = _now()
                 self._changed(structural=True)
             result = self.request(topic, "networkmap", {"type": "raw", "routes": False}, timeout=timeout)
             with self.lock:
                 self.data["networkmap"].setdefault(topic, {}).pop("running_since", None)
+                # The answer was taken in under this lock; one that comes after the time limit is a plain scan.
+                self._scan_cause.pop(topic, None)
                 if result is None:
                     self.data["networkmap"][topic].update({"scanned_at": _now(), "status": "timeout"})
                 self._changed(structural=True)
@@ -557,6 +565,37 @@ class ActionsMixin:
                 self._permit_hint.pop(base_topic, None)
             self.revision += 1
         return {"ok": ok, "error": None if ok else friendly_z2m_error((result or {}).get("error") or "No response")}
+
+    def add_install_code(self, base_topic: str, code: object, seconds: int, via: str | None = None) -> dict:
+        """Give Zigbee2MQTT a device's install code (bridge/request/install_code/add), then open pairing.
+
+        The code is a secret: the activity log gets only its last 4 characters."""
+        if _stack_of(base_topic) != "z2m" or base_topic not in self.base_topics:
+            return {"ok": False, "added": False, "error": "Install codes only work on a Zigbee2MQTT network"}
+        checked = check_install_code(code)
+        if not checked["ok"]:
+            return {"ok": False, "added": False, "error": checked["message"]}
+        value = checked["value"]
+        try:
+            result = self.request(base_topic, "install_code/add", {"value": value}, timeout=15)
+        except RuntimeError as err:
+            return {"ok": False, "added": False, "error": str(err)}
+        if not result or result.get("status") != "ok":
+            raw = (result or {}).get("error") or "No answer from Zigbee2MQTT. Check that it is running, then try again."
+            return {"ok": False, "added": False, "error": _text(redact(raw, value), 300)}
+        with self.lock:
+            self._add_event(
+                _now(), base_topic, "network", "Network", "install code added", f"Ends in {checked['tail']}"
+            )
+            self._changed(structural=True)
+        opened = self.start_pairing(base_topic, seconds or 180, via)
+        if not opened["ok"]:
+            return {
+                "ok": False,
+                "added": True,
+                "error": f"The code was added, but pairing did not open: {opened['error']}",
+            }
+        return {"ok": True, "added": True, "error": None}
 
     def rename(self, ieee: str, new_name: str) -> dict:
         new_name = (new_name or "").strip()

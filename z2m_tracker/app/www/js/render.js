@@ -94,6 +94,12 @@
   // ------------------------------------------------------------ pause alerts
   // Times are shown in the browser's zone; "tomorrow 08:00" is worked out by the app in its own zone.
   const pauseWhen = (iso) => (new Date(iso).toDateString() === new Date().toDateString() ? fmtTime(iso) : fmtDate(iso));
+  // ------------------------------------------------------------ demo mode
+  const renderDemo = () => {
+    const n = state.data?.demo, el = $("#demoBanner");
+    el.hidden = !n;
+    el.innerHTML = n ? `${ic("information-outline")}<div class="body"><b>${th("demo.banner_title")}</b> ${th("demo.banner_text", { n })}</div><button class="btn" data-act="demo-off">${th("demo.turn_off")}</button>` : "";
+  };
   const renderPause = () => {
     const p = state.data?.alerts_paused, el = $("#pauseBanner");
     $("#pauseLabel").textContent = t(p ? "pause.menu_resume" : "pause.menu");
@@ -159,7 +165,7 @@
     // Upkeep's count covers what needs buying or doing there, firmware updates included.
     const upkeep = upkeepCount() + (isZha() ? 0 : otaCount);
     $("#upkeepBadge").textContent = upkeep; $("#upkeepBadge").hidden = !upkeep;
-    renderPause();
+    renderPause(); renderDemo();
     syncTabs();
     if (state.view !== "devices" && !(usePage() && state.open)) $("#page").classList.remove("wide");
     $("#view").classList.toggle("set-grid", state.view === "settings");

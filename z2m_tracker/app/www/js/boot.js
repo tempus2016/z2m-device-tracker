@@ -228,6 +228,7 @@
     if (e.key === "Escape" && !menu.hidden) { closeMenu(); return; }
     if (e.key === "Enter" && e.target.matches("tr[data-open]")) { openDevice(e.target.dataset.open); return; }
     if (e.key === "Enter" && e.target.matches("#stockType, #stockN")) { e.preventDefault(); actions["stock-add"](); return; }
+    if (e.key === "Enter" && e.target.matches("#spareModel, #spareN")) { e.preventDefault(); actions["spare-add"](); return; }
     const tl = e.target.matches?.('[role="tab"]') && e.target.closest('[role="tablist"]');
     if (tl && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
       const tabs = [...tl.querySelectorAll('[role="tab"]')], i = tabs.indexOf(e.target);
@@ -241,7 +242,6 @@
     const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
     if (!typing && usePane() && state.view === "devices" && (e.key === "ArrowDown" || e.key === "ArrowUp")) { e.preventDefault(); moveSelection(e.key === "ArrowDown" ? 1 : -1); return; }
     if (e.key === "Escape" && (usePane() || usePage()) && state.open && !typing && !$("#confirmDlg").open && !document.querySelector("dialog[open]")) { closeDevice(true); return; }
-    if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName) && !$("#more").open) { const q = $("#q"); if (q) { e.preventDefault(); q.focus(); } }
   });
   $("#view").addEventListener("change", async (e) => {
     const sc = e.target.closest("[data-mapscan], [data-mapcmp]");
@@ -255,7 +255,8 @@
     }
     if (state.view !== "settings") return;
     const el = e.target;
-    if (el.dataset.set) saveSettings({ [el.dataset.set]: el.checked });
+    if (el.dataset.demo !== undefined) { el.disabled = true; setDemo(el.checked); }
+    else if (el.dataset.set) saveSettings({ [el.dataset.set]: el.checked });
     else if (el.dataset.wifidom !== undefined) {
       // Integrations ticked earlier but not listed now (not loaded at the moment) stay ticked.
       const listed = new Set((state.data?.wifi?.choices || []).map((c) => c.domain));
@@ -349,6 +350,7 @@
     if (hv) { state.view = hv.view; if (hv.sub) state.sub[hv.view] = hv.sub; }
     if (hv?.view === "devices") readFilters();
     await load();
+    sinceCheck();
     const h = hashValue();
     if (IEEE_RE.test(h) && state.byIeee.has(h)) openDevice(h);
     // A new install: the setup guide opens once, unless a device was asked for by link.
