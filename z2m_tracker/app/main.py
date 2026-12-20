@@ -385,7 +385,8 @@ def offer_new_notify_kinds() -> None:
             return
         tracker.data["notify_offered"] = offered
         tracker.dirty = True
-    if not added:
+    # The settings file decides the alert list: new checks are not added to it here.
+    if not added or "notify_checks" in managed_keys:
         return
     options["notify_checks"] = checks
     _LOGGER.info("Alerts now notify for new check(s): %s", ", ".join(added))
@@ -398,6 +399,8 @@ def save_options() -> bool:
     """Keep the options for the next start: in Supervisor's app configuration, or in plain Docker
     in /data/options.json, the file the app reads them from."""
     current = {k: v for k, v in options.items() if not k.startswith("_")}
+    # Settings from the settings file stay in the file: what was saved before it is saved again.
+    current = settings_file.unmanaged(current, managed_before, managed_keys)
     if STANDALONE:
         return standalone.save_options(OPTIONS_PATH, current)
     return home_assistant.save_app_options(current)
@@ -438,6 +441,49 @@ def load_oui() -> dict[str, str]:
 
 
 options = load_options()
+SETTINGS_FILE_PATH, SETTINGS_FILE_SHOWN = settings_file.managed_path(STANDALONE, DATA_DIR, CONFIG_DIR, os.environ)
+# What the settings the file decides held before it was laid over them: save_options() keeps saving these.
+managed_before: dict = {}
+managed_keys: frozenset = frozenset()
+
+
+def load_managed_settings() -> dict:
+    """Lay the settings file over the saved settings, once, at start. Returns what the page shows.
+
+    Uses the import's file format and /api/settings's validators. A bad file or value is logged
+    with its reason and left out; nothing here can stop the app. The log names settings, never values.
+    """
+    global managed_before, managed_keys  # noqa: PLW0603 - set once at start
+    try:
+        payload, error = settings_file.read_managed(SETTINGS_FILE_PATH)
+        if payload is None and error is None:
+            return settings_file.managed_status(SETTINGS_FILE_SHOWN, False)
+        if error:
+            _LOGGER.warning("Settings file %s ignored: %s", SETTINGS_FILE_SHOWN, error)
+            return settings_file.managed_status(SETTINGS_FILE_SHOWN, True, read_error=error)
+        result = settings_file.managed(payload, SETTINGS, options)
+        if result["error"]:
+            _LOGGER.warning("Settings file %s ignored: %s", SETTINGS_FILE_SHOWN, result["error"])
+            return settings_file.managed_status(SETTINGS_FILE_SHOWN, True, result)
+        for entry in result["rejected"][: settings_file.MAX_REJECTED]:
+            _LOGGER.warning("Settings file: ignoring %r: %s", entry["key"], entry["reason"])
+        merged, managed_before = settings_file.overlay(options, result["values"])
+        managed_keys = settings_file.shadowed_keys(result["values"])
+        options.update(merged)
+        _LOGGER.info(
+            "Settings file %s: %d settings set from it (%s), %d ignored",
+            SETTINGS_FILE_SHOWN,
+            len(result["values"]),
+            ", ".join(sorted(result["values"])) or "none",
+            len(result["rejected"]),
+        )
+        return settings_file.managed_status(SETTINGS_FILE_SHOWN, True, result)
+    except Exception:  # noqa: BLE001 - the settings file is optional and must never stop the app
+        _LOGGER.exception("Settings file %s ignored", SETTINGS_FILE_SHOWN)
+        return settings_file.managed_status(SETTINGS_FILE_SHOWN, True, read_error="The file couldn't be loaded")
+
+
+managed_settings = load_managed_settings()
 # The places alerts are posted to without Home Assistant, sent on their own thread.
 places = outbound.Outbound(options, f"{DATA_DIR}/outbound.json")
 API_TOKEN = load_api_token()
@@ -1764,6 +1810,8 @@ def settings_payload(view: demo.DemoSource | None = None) -> dict:
     return {
         "settings": {key: options.get(key) for key in SETTINGS if key not in outbound.SECRETS},
         "outbound": places.status(),
+        # The settings file read at start: which settings it locks and what it ignored. No values.
+        "settings_file": managed_settings,
         # With ZHA, the checks that need Zigbee2MQTT are left out: they can never fire.
         "checks": [
             {"key": k, "label": label, "description": d, "event": e}
@@ -2688,7 +2736,11 @@ def _post_storage_trim(body: dict, ieee: str) -> tuple[int, dict]:
 
 @post("/api/settings")
 def _post_settings(body: dict, ieee: str) -> tuple[int, dict]:
-    result = apply_settings(body.get("changes") if isinstance(body.get("changes"), dict) else {})
+    changes = body.get("changes") if isinstance(body.get("changes"), dict) else {}
+    locked = settings_file.refused(changes, managed_settings["keys"])
+    if locked:
+        return 409, {"ok": False, "error": settings_file.refusal(locked, managed_settings["path"]), "managed": locked}
+    result = apply_settings(changes)
     return 200 if result["ok"] else 400, result
 
 
@@ -2722,6 +2774,9 @@ def _post_settings_file_import(body: dict, ieee: str) -> tuple[int, dict]:
         **(planned["settings"] if "settings" in groups else {}),
         **(planned["routes"] if "routes" in groups else {}),
     }
+    # Settings the settings file read at start decides are left as they are.
+    locked = settings_file.refused(changes, managed_settings["keys"])
+    changes = {key: value for key, value in changes.items() if key not in locked}
     persisted = None
     if changes:
         # The same path as /api/settings: its checks run again and the options are saved.
@@ -2746,6 +2801,7 @@ def _post_settings_file_import(body: dict, ieee: str) -> tuple[int, dict]:
         "devices": counts,
         "unknown": planned["unknown"],
         "persisted": persisted,
+        "managed": locked,
     }
 
 

@@ -643,7 +643,7 @@
       try { const r = await api("api/forget_removed", { ieees }); snack(t("forget.all_done", { n: r.forgotten.length }), 2600, r.forgotten.length ? unforget(r.forgotten) : null); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
     async "save-notify"() { await saveSettings({ notify_service: $("#notifySvc").value.trim() }); },
-    async "save-outbound"(b) { const ch = {}; document.querySelectorAll(`#view [data-ob^="${b.dataset.place}_"]`).forEach((i) => { const v = i.value.trim(); if (v || !i.dataset.keep) ch[i.dataset.ob] = v; }); await saveSettings(ch); },
+    async "save-outbound"(b) { const ch = {}; document.querySelectorAll(`#view [data-ob^="${b.dataset.place}_"]`).forEach((i) => { const v = i.value.trim(); if (!i.disabled && (v || !i.dataset.keep)) ch[i.dataset.ob] = v; }); await saveSettings(ch); },
     async "clear-outbound"(b) { await saveSettings({ [b.dataset.key]: "" }); },
     async "test-outbound"(b) { b.disabled = true; try { const r = await api("api/outbound/test", { place: b.dataset.place }); if (state.settings) state.settings.outbound = r.outbound; if (state.view === "settings") renderSettings(false); snack(r.result.ok ? t("outbound.test_ok") : t("outbound.test_failed", { error: r.result.text }), r.result.ok ? 2500 : ERR_MS); } catch (err) { snack(err.message, ERR_MS); b.disabled = false; } },
     async "save-escalate"() { await saveSettings({ escalate_service: $("#escSvc").value.trim() }); },

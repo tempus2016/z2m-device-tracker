@@ -93,6 +93,8 @@ Every value is checked the same way as when you change it on the Settings page o
 
 App options (MQTT login, sources, base topics) are listed in the file for reference but never changed by an import. Set them in the app's **Configuration** tab.
 
+The same file can also be loaded every time Shepherd starts, for installs you want to repeat. See [Settings from a file](Configuration.md#settings-from-a-file). A setting that such a file decides is left as it is by an import.
+
 ## Demo mode
 
 **Settings → Demo mode** makes the sidebar show an invented home instead of your own devices: 24 made-up Zigbee2MQTT devices in seven rooms, with a month of history, a device that is offline, a low battery, a weak link, two battery changes and routing scans for the map. Use it to try every screen, or to take screenshots without showing your own home.

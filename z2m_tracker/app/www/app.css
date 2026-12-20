@@ -400,6 +400,9 @@
   .set-row .t2 { font-size: 14px; color: var(--text-2); }
   .set-row .ctl { flex: none; display: flex; gap: 8px; align-items: center; }
   .set-row.disabled { opacity: 0.45; }
+  /* Settings file read at start: the note under a locked setting, and the list of ignored entries. */
+  .set-row .managed-note { font-size: 12px; margin-top: 2px; }
+  .set-row .managed-why { margin: 4px 0 0; padding-left: 18px; font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
   /* Tags are neutral by default; red and amber are kept for device or network state. */
   .pill { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 11px; font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; vertical-align: middle; flex: none; background: color-mix(in srgb, var(--text-2) 14%, transparent); color: var(--pill-text); }
   .pill .mdi { width: 14px; height: 14px; }
