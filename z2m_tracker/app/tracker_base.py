@@ -131,6 +131,7 @@ RESTORE_KEYS = {
     "firmware_notes": list,
     "report_profile_defaults": dict,
     "mesh_scores": dict,
+    "router_failures": dict,
     "group_history": dict,
     "group_state": dict,
     "floorplan": dict,
@@ -141,7 +142,7 @@ RESTORE_KEEPS = ("alerts_paused", "quiet", "discovery_topics", "escalation", "al
 
 # Settings advice on the Health tab: one-off notices, each dismissible for good (data["dismissed_advice"])
 # or snoozed for some days (data["snoozed_advice"], key to the ISO time it comes back).
-ADVICE_KINDS = frozenset({"last_seen_off", "channel_overlap"})
+ADVICE_KINDS = frozenset({"last_seen_off", "channel_overlap", "sensor_disagree"})
 CHANNEL_CHANGE_TEXT = "Changing channel means re-pairing or a router-wide re-join, so only do it if devices drop out."
 LAST_SEEN_TEXT = (
     "Silent checks for battery devices are weaker without it: messages Zigbee2MQTT repeats from its "

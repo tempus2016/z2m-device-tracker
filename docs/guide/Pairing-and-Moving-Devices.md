@@ -16,6 +16,16 @@ If the interview fails, the dialog says so: reset the device and pair it again w
 
 Pairing a device to take over from another one? Pair it here without naming it, then use [Replacing a device](Replacing-a-Device.md) on the old one.
 
+### Devices that need an install code
+
+Some locks, meters and thermostats only join with the install code printed on them, on the box or in a QR code. In **Pair a new device**, open **This device needs an install code** and type the code, or paste the text a QR scanner app reads from the device's QR code. Spaces, dashes and colons don't matter.
+
+Shepherd checks the code as you type. A typed code has 12, 16, 20, 24, 28, 32 or 36 characters, only the digits 0-9 and the letters A-F. For a full code Shepherd also checks the checksum in its last four characters and tells you when it doesn't match, which nearly always means one character was misread. The text of a QR code goes to Zigbee2MQTT as it is, since Zigbee2MQTT reads the code out of it.
+
+**Add code and open pairing** gives the code to Zigbee2MQTT and then opens pairing with the network, time and **Pair through** choice from the top of the dialog. If Zigbee2MQTT refuses the code, its reason is shown under the field and pairing stays closed.
+
+The code is a secret, so Shepherd doesn't keep it. **Activity** only records that a code was added and its last 4 characters. The section is shown for Zigbee2MQTT networks only. Shepherd can't scan the QR code with your camera: use your phone's camera or a scanner app and paste the text.
+
 ## Device actions
 
 A device's actions are on its page. The one that fixes its current problem is in the **What to do** block at the top. The rest are at the bottom of the **About** card under **Overview**. The main ones are buttons, such as **Rename or set area**, and **Replace…** for a device that's offline or silent. The others, such as **Reconfigure**, **Change router** and **Replace…** for a working device, are in the **More** menu next to them.
