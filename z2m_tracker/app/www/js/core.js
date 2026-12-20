@@ -387,7 +387,7 @@
   const visible = () => (state.data ? state.data.devices.filter((d) => d.type !== "Coordinator") : []);
   const setLive = (ok, err) => {
     $("#live").classList.toggle("down", !ok);
-    $("#liveText").textContent = ok ? t("app.live", { networks: (state.data?.instances || []).map(netLabel).join(", ") }) : t("app.disconnected");
+    $("#liveText").textContent = ok && state.data?.demo ? t("demo.live") : ok ? t("app.live", { networks: (state.data?.instances || []).map(netLabel).join(", ") }) : t("app.disconnected");
     $("#conn").classList.toggle("show", !ok);
     if (!ok) $("#connText").innerHTML = `<b>${th("app.unreachable")}</b> ${th("app.retrying", { error: esc(err || "") })}`;
   };
@@ -413,6 +413,13 @@
     // on screen (poll leaves the banner alone) until a later load draws again.
     try { render(background === true); state.broken = false; setLive(true); }
     catch (err) { console.error("Shepherd: drawing the page failed", err); state.broken = true; setLive(false, err.message); }
+  };
+  // Demo mode: the page shows an invented home (the app builds it, which takes a few seconds). The page is
+  // loaded afresh after the switch, so nothing read from one home is left on screen beside the other.
+  const setDemo = async (on) => {
+    if (on) snack(t("demo.building"), 60000);
+    try { await api("api/demo", { demo_mode: on }); location.reload(); }
+    catch (err) { snack(err.message, ERR_MS); if (state.view === "settings") renderSettings(false); }
   };
   const poll = async () => {
     try { const { version } = await api("api/version"); if (version !== state.version) await load(true); else if (!state.broken) setLive(true); } catch (err) { setLive(false, err.message); }

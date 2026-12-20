@@ -93,6 +93,17 @@ Every value is checked the same way as when you change it on the Settings page o
 
 App options (MQTT login, sources, base topics) are listed in the file for reference but never changed by an import. Set them in the app's **Configuration** tab.
 
+## Demo mode
+
+**Settings → Demo mode** makes the sidebar show an invented home instead of your own devices: 24 made-up Zigbee2MQTT devices in seven rooms, with a month of history, a device that is offline, a low battery, a weak link, two battery changes and routing scans for the map. Use it to try every screen, or to take screenshots without showing your own home.
+
+- A banner on every tab says you are looking at demo data, and the status at the top says **Demo**. **Turn off** in the banner, or the switch in Settings, brings your own devices back.
+- Your own data is not touched. The invented home is kept apart in a temporary folder that is deleted when you turn the demo off. Shepherd keeps tracking your real devices underneath, and their alerts are sent as normal.
+- Nothing is sent to your network: the demo has no connection to the broker, Zigbee2MQTT or Home Assistant.
+- Nothing can be changed while it is on. Every button that would change something answers "Not available in demo mode", and backup and settings downloads are switched off so a demo file can't be mistaken for your own.
+- The summary sensors, the cards and the integration's actions in Home Assistant keep using your real devices.
+- Demo mode is not saved: after the app restarts, the sidebar shows your own devices again. Turning it on takes a few seconds while the home is built.
+
 ## CSV export
 
 **Export CSV**, in the **⋮** menu or in **Settings → Appearance & data → Export**, downloads every device (except the coordinator) as a spreadsheet, one row per device:

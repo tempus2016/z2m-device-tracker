@@ -30,6 +30,7 @@ from zoneinfo import ZoneInfo
 import alert_actions
 import bluetooth
 import daily_summary
+import demo
 import disk_usage
 import escalation
 import feedback
@@ -1696,7 +1697,40 @@ def feedback_report(body: dict) -> dict:
     )
 
 
-def settings_payload() -> dict:
+# ------------------------------------------------------------------ demo mode
+# The invented home the sidebar shows while demo mode is on (demo.py), or None. Memory only: after a
+# restart the page shows the real devices again. The real tracker never reads or writes it.
+_demo: list[demo.DemoSource | None] = [None]
+_demo_lock = threading.Lock()
+
+
+def demo_state() -> dict:
+    source = _demo[0]
+    return {"on": source is not None, "devices": source.device_count if source is not None else 0}
+
+
+def demo_set(on: bool) -> tuple[int, dict]:
+    """Turn demo mode on (build the invented home, which takes a few seconds) or off (drop it)."""
+    with _demo_lock:
+        source = _demo[0]
+        if on and source is None:
+            try:
+                _demo[0] = demo.start(tracker.local_tz)
+            except Exception:  # noqa: BLE001 - the page gets a plain message, the log the reason
+                _LOGGER.exception("Building the demo home failed")
+                return 500, {"ok": False, "error": "The demo home could not be built. The log says why."}
+            _LOGGER.info("Demo mode on: the page shows an invented home, the real devices are tracked as before")
+        elif not on and source is not None:
+            _demo[0] = None
+            source.close()
+            _LOGGER.info("Demo mode off")
+    return 200, {"ok": True, **demo_state()}
+
+
+def settings_payload(view: demo.DemoSource | None = None) -> dict:
+    """What /api/settings answers. `view` is the demo home when the page is showing it."""
+    tracker = view.tracker if view is not None else globals()["tracker"]
+    base_topics = view.base_topics if view is not None else globals()["base_topics"]
     with tracker.lock:
         now_ts = time.time()
         muted = [
@@ -1722,6 +1756,7 @@ def settings_payload() -> dict:
         "home_assistant": home_assistant.available,
         "stack": stack,
         "sources": sorted(SOURCES),
+        "demo": demo_state(),
     }
 
 
@@ -2524,6 +2559,11 @@ def _post_forget_undo(body: dict, ieee: str) -> tuple[int, dict]:
     return 200, tracker.restore_forgotten([str(i) for i in ieees[:5000]])
 
 
+@post(demo.POST_PATH)
+def _post_demo(body: dict, ieee: str) -> tuple[int, dict]:
+    return demo_set(body.get("demo_mode") is True)
+
+
 def storage_payload() -> dict:
     """Settings > What Shepherd stores: sizes now and growth. Also notes today's sizes, once a day."""
     sizes = disk_usage.measure(DATA_DIR)
@@ -3004,7 +3044,7 @@ WAIT_MAX_SECONDS = 25.0
 WAIT_STEP_SECONDS = 0.2
 
 
-def version_payload() -> dict:
+def version_payload(tracker: Tracker = tracker) -> dict:
     """What /api/version and /api/wait answer. `soft` counts the small changes that leave `version`
     alone (a reading, a last-seen time); `wait` tells the integration that /api/wait exists."""
     return {"version": tracker.version, "app": VERSION, "soft": tracker.soft_revision, "wait": True}
@@ -3096,8 +3136,7 @@ class Handler(BaseHTTPRequestHandler):
         # In plain Docker nothing has checked the caller: neither address proves anything there.
         if not STANDALONE and (client == INGRESS_PROXY or client in LOOPBACK):
             return True
-        auth = self.headers.get("Authorization") or ""
-        if auth.startswith("Bearer ") and hmac.compare_digest(auth[7:].strip().encode(), API_TOKEN.encode()):
+        if self._integration():
             # Only the integration holds the API token: a bug report says whether it is connected.
             _integration_seen[0] = time.time()
             return True
@@ -3108,6 +3147,22 @@ class Handler(BaseHTTPRequestHandler):
             return False
         self.send_error(403)
         return False
+
+    def _integration(self) -> bool:
+        """True when the caller sent the API token, which only the integration holds."""
+        auth = self.headers.get("Authorization") or ""
+        return auth.startswith("Bearer ") and hmac.compare_digest(auth[7:].strip().encode(), API_TOKEN.encode())
+
+    def _demo_view(self) -> demo.DemoSource | None:
+        """The demo home when this request is the page's and demo mode is on, else None.
+
+        The integration (summary sensors, cards, services) always gets the real tracker: the demo is
+        something to look at in the sidebar, it must not reach Home Assistant's entities."""
+        source = _demo[0]
+        if source is None or self._integration():
+            return None
+        source.tick(time.time())
+        return source
 
     def _login_page(self, status: int = 200, error: str = "") -> None:
         if not UI_PASSWORD:
@@ -3180,10 +3235,12 @@ class Handler(BaseHTTPRequestHandler):
             seconds = min(max(float(query.get("timeout", WAIT_MAX_SECONDS)), 0.0), WAIT_MAX_SECONDS)
         except ValueError:
             seconds = WAIT_MAX_SECONDS
+        view = self._demo_view()
+        tracker = view.tracker if view is not None else globals()["tracker"]
         deadline = time.monotonic() + seconds
         while tracker.version == asked and time.monotonic() < deadline and not stop_event.is_set():
             stop_event.wait(WAIT_STEP_SECONDS)
-        self._json(200, version_payload())
+        self._json(200, version_payload(tracker))
 
     def _gzip_ok(self) -> bool:
         accepted = (self.headers.get("Accept-Encoding") or "").lower()
@@ -3239,6 +3296,19 @@ class Handler(BaseHTTPRequestHandler):
         if not self._allowed():
             return
         path = self.path.split("?", 1)[0]
+        # Demo mode: the page's requests read the invented home. The three names below are the only
+        # way a route in this method reaches device data, so every route follows, also one added later.
+        view = self._demo_view()
+        if view is not None and demo.refuses_get(path):
+            self._json(409, {"ok": False, "error": demo.REFUSED})
+            return
+        fixed = view.fixed(path) if view is not None else None
+        if fixed is not None:
+            self._json(200, fixed)
+            return
+        tracker = view.tracker if view is not None else globals()["tracker"]
+        metrics = view.metrics if view is not None else globals()["metrics"]
+        base_topics = view.base_topics if view is not None else globals()["base_topics"]
         if STANDALONE and path.startswith("/config/") and HA_URL:
             # "Used by" links point at HA's own editor pages, which live on Home Assistant, not here.
             self._send(302, b"", "text/plain", {"Location": HA_URL + re.sub(r"[\r\n]", "", path)})
@@ -3276,17 +3346,23 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_error(404)
             else:
                 self._send(200, body, "application/json; charset=utf-8")
+        elif path == "/api/devices" and view is not None:
+            body = view.devices_json()
+            if self._gzip_ok():
+                self._send(200, gzip.compress(body, compresslevel=6), extra=GZIP_HEADERS)
+            else:
+                self._send(200, body, extra={"Vary": "Accept-Encoding"})
         elif path == "/api/devices":
             if self._gzip_ok():
                 self._send(200, tracker.snapshot_json(gzipped=True), extra=GZIP_HEADERS)
             else:
                 self._send(200, tracker.snapshot_json(), extra={"Vary": "Accept-Encoding"})
         elif path == "/api/settings":
-            self._json(200, settings_payload())
+            self._json(200, settings_payload(view))
         elif path == "/api/community":
             self._json(200, community.all_models())
         elif path == "/api/version":
-            self._json(200, version_payload())
+            self._json(200, version_payload(tracker))
         elif path == "/api/wait":
             self._wait()
         elif path == "/api/ota":
@@ -3456,7 +3532,8 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/retained":
             self._json(200, tracker.retained_payload())
         elif path == "/api/broker":
-            self._json(200, broker_stats.snapshot(bool(options.get("broker_stats", True))))
+            # The demo home has no broker: the same answer as with broker statistics switched off.
+            self._json(200, broker_stats.snapshot(view is None and bool(options.get("broker_stats", True))))
         elif path == "/api/review":
             with tracker.lock:
                 result = review.build(tracker.data, self._query().get("period", "month"), time.time(), tracker.local_tz)
@@ -3482,6 +3559,12 @@ class Handler(BaseHTTPRequestHandler):
         if not self._allowed() or self._cross_site():
             return
         path = self.path.split("?", 1)[0]
+        # Demo mode: the page can change nothing. Decided here, before any route is looked at, so a
+        # route added later is refused too. Only the demo switch itself gets through. The integration
+        # (which sends the API token) never sees the demo and keeps working on the real tracker.
+        if _demo[0] is not None and not self._integration() and demo.refuses_post(path):
+            self._json(409, {"ok": False, "error": demo.REFUSED})
+            return
         if path == "/api/restore":
             try:
                 too_large = int(self.headers.get("Content-Length") or 0) > RESTORE_LIMIT
