@@ -543,6 +543,7 @@
         "retained_command": "Retained command",
         "availability_mismatch": "Availability and messages disagree",
         "payload_changed": "Sends different data",
+        "odd_behaviour": "Not like itself",
         "community_avoid": "Rated poorly by others"
       }
     },
