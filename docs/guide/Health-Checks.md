@@ -75,6 +75,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `binding_lost` | Binding lost | Warning | A binding (to another device, a group, or the coordinator for reporting) disappeared and didn't come back within 10 minutes. After the coordinator's address changes, Reconfigure (or **Restore** on the warning) re-creates the reporting bindings to the new coordinator, and the warning then clears by itself. |
 | `binding_removed_target` | Bound to a removed device | Info | A binding still points at a device that was removed from Zigbee2MQTT. Zigbee2MQTT stops listing it, but it stays on the device, takes a slot in its binding table and sends commands to nobody. |
 | `single_point` | Single point of failure | Info | In the latest routing scan, it's a router that is the only path to the coordinator for other routers. |
+| `ghost_router` | Ghost router | Warning | A router that is not in the device list shows as a neighbour of your devices in 2 routing scans in a row. Usually one you removed that is still plugged in. One per router. Zigbee2MQTT and ZHA only. See [Ghost router](#ghost-router). |
 | `router_hopping` | Changes router often | Info | It's an end device whose parent router changed 3 or more times across the routing scans of the last 7 days. Scans it's missing from don't count. Routers aren't checked. |
 | `slow_router` | Router getting slower | Info | It's a router whose nightly reply time over the last 3 days is more than 3 times its median over the 14 days before, and above 150 ms. See [Ping](Devices-and-History.md#ping). |
 | `slow_commands` | Slow to respond | Info | Its typical reply to commands over the last 24 hours is above 1 s, or at least 3 times its usual over the 7 days before and above 300 ms. Needs 10 commands in the 24 hours. See [Commands](Devices-and-History.md#commands). |
@@ -124,7 +125,7 @@ A device with a problem also shows **Used by**: the Home Assistant automations, 
 
 ### With ZHA or Matter
 
-Many checks need what only Zigbee2MQTT provides: readings, firmware, bindings, commands, its own settings and health, and the broker. When Zigbee2MQTT is not one of your sources, **Settings → Checks** lists only the checks that can fire: Offline, Stopped reporting, Low battery, Battery running down, Weak signal, Signal dropping, Link quality stuck, Possible replacement, Network offline, Keeps dropping out, Battery draining fast, Single point of failure, Changes router often, Daily signal dip, Zigbee channel overlaps Wi-Fi, Maintenance overdue, Warranty ending, Naming, Rated poorly by others, Device joined and Device left. See [ZHA and Matter](ZHA-and-Matter.md).
+Many checks need what only Zigbee2MQTT provides: readings, firmware, bindings, commands, its own settings and health, and the broker. When Zigbee2MQTT is not one of your sources, **Settings → Checks** lists only the checks that can fire: Offline, Stopped reporting, Low battery, Battery running down, Weak signal, Signal dropping, Link quality stuck, Possible replacement, Network offline, Keeps dropping out, Battery draining fast, Single point of failure, Ghost router, Changes router often, Daily signal dip, Zigbee channel overlaps Wi-Fi, Maintenance overdue, Warranty ending, Naming, Rated poorly by others, Device joined and Device left. See [ZHA and Matter](ZHA-and-Matter.md).
 
 ## What to do about each
 
@@ -240,6 +241,16 @@ When you remove a device from Zigbee2MQTT, the switches and remotes bound to it 
 ### Single point of failure
 
 Other routers reach the coordinator only through this one. If it loses power, they and the battery devices behind them have to find another way in. A router placed between them and the rest of the mesh gives them a second path. **Map** on the problem opens the network map, where the same advice is listed. See [Advice](Network-Map.md#advice).
+
+### Ghost router
+
+A router you removed from Zigbee2MQTT keeps relaying for as long as it has power. Your other devices still list it as a neighbour and may send messages through it, but nothing watches it any more: if it fails or is unplugged later, the devices behind it drop off with no warning.
+
+After each routing scan, Shepherd looks for addresses in the scan that are not in your device list and are not the coordinator. One that shows in 2 scans in a row is reported, so a device you removed a few minutes ago isn't flagged while its neighbours still remember it. When Shepherd's history knows the address, the problem names the device and the day it was removed. Otherwise it says Shepherd has never seen the address on your network: a router paired to an earlier setup, or one that joined and was never listed.
+
+**Which devices** lists the devices that reported it as a neighbour, which tells you roughly where it is. Then unplug it, or choose **Pair it again** to open the [pairing helper](Pairing-and-Moving-Devices.md) and bring it back into the list. The problem clears when a later scan no longer shows the address, or as soon as it joins again.
+
+An address that only one device lists, and only as its child, is left out: that is usually a removed battery device its old router hasn't forgotten yet, and it relays nothing. With ZHA, **Pair it again** isn't offered; add the device from Home Assistant.
 
 ### Changes router often
 

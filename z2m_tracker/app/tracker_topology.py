@@ -11,6 +11,8 @@ import time
 from datetime import datetime, timezone
 from typing import Any
 
+import ghost_routers
+import sources
 from health import (
     FLAP_LEAVES,
     FLAP_OUTAGES,
@@ -44,7 +46,11 @@ class TopologyMixin:
         info = {"scanned_at": now, "status": _text(status, 40), "error": _text(payload.get("error"), MAX_DETAIL)}
         data = payload.get("data")
         value = data.get("value") if status == "ok" and isinstance(data, dict) else None
+        # Ghost routers (ghost_routers.py) are counted over scans in a row; a failed scan shows nothing new.
+        before = (self.data["networkmap"].get(base_topic) or {}).get("strangers")
         if not isinstance(value, dict):
+            if before:
+                info["strangers"] = before
             self.data["networkmap"][base_topic] = info
             self._changed(structural=True)
             return
@@ -101,12 +107,43 @@ class TopologyMixin:
             }
         info["nodes"] = len(value.get("nodes") or [])
         info["links"] = len(links)
+        if sources.protocol_of(base_topic) == "zigbee":
+            listed = any(
+                r.get("instance") == base_topic and r["status"] == STATUS_ACTIVE for r in self.data["devices"].values()
+            )
+            # A scan that arrives before the device list would make every device a stranger.
+            found = ghost_routers.strangers(value, self._known_addresses(base_topic)) if listed else None
+            tracked = before if found is None else ghost_routers.track(before, found, now)
+            if tracked:
+                info["strangers"] = tracked
         self._record_scan(base_topic, now, parents, neighbours)
         self.data["networkmap"][base_topic] = info
         self._add_event(
             now, base_topic, "network", "Network", "routing scanned", f"{info['nodes']} nodes, {info['links']} links"
         )
         self._changed(structural=True)
+
+    def _known_addresses(self, base_topic: str) -> set[str]:
+        """Every address a device list has now, plus the network's coordinator: not strangers in a scan."""
+        known = {ieee for ieee, record in self.data["devices"].items() if record["status"] == STATUS_ACTIVE}
+        coordinator = (((self.data.get("bridges") or {}).get(base_topic) or {}).get("info") or {}).get("coordinator")
+        ieee = _ieee(coordinator.get("ieee_address")) if isinstance(coordinator, dict) else None
+        if ieee:
+            known.add(ieee)
+        return known
+
+    def ghost_router_issues(self, base_topic: str, now: float) -> list[dict]:
+        """One ghost_router issue per router the last scans show that no device list has."""
+        tracked = ((self.data.get("networkmap") or {}).get(base_topic) or {}).get("strangers")
+        if not tracked:
+            return []
+        label = sources.label(base_topic)
+        return [
+            ghost_routers.issue(
+                ghost, base_topic, label, _display_name(ghost["record"] or {}), now, getattr(self, "local_tz", None)
+            )
+            for ghost in ghost_routers.ghosts(tracked, self.data["devices"])
+        ]
 
     # ------------------------------------------------------------ scan history
 

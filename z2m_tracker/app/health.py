@@ -186,6 +186,13 @@ CHECKS = [
         False,
     ),
     (
+        "ghost_router",
+        "Ghost router",
+        "A router that is not in the device list shows as a neighbour of your devices in 2 routing scans in a row. "
+        "Usually a router that was removed but is still plugged in and relaying. One per router.",
+        False,
+    ),
+    (
         "router_hopping",
         "Changes router often",
         "An end device whose parent router changed 3 or more times in the routing scans of the last 7 days. Usually a weak link or a router that keeps dropping.",
@@ -417,6 +424,7 @@ KIND_LABELS = {
     "binding_lost": "Binding lost",
     "binding_removed_target": "Bound to a removed device",
     "single_point": "Single point of failure",
+    "ghost_router": "Ghost router",
     "router_hopping": "Changes router often",
     "slow_router": "Router getting slower",
     "slow_commands": "Slow to respond",
