@@ -40,7 +40,7 @@ If `history.json` can't be read when the app starts, after a disk fault or a fil
 - **Download** saves the full history and the signal and battery readings as one JSON file, named `zigbee-tracker-backup-<date>.json`. Routing scan history isn't included.
 - **Restore** replaces the tracker's history with a backup file. Anything recorded since the backup is lost. The dialog offers **Download current data** first, so you can keep what's there now.
 
-A restore brings back everything in the file, including firmware notes, your reporting-profile defaults, mesh score history, group history, battery stock and storage groups. A pause, held quiet-hours alerts and running escalations are about now, so they stay as they were before the restore.
+A restore brings back everything in the file, including firmware notes, your reporting-profile defaults, mesh score history, group history, battery stock, spare devices and storage groups. A pause, held quiet-hours alerts and running escalations are about now, so they stay as they were before the restore.
 
 Devices of a network the app doesn't listen to at the moment are restored as frozen, marked **Not listened to**. See [ZHA and Matter](ZHA-and-Matter.md#networks-the-app-no-longer-listens-to).
 

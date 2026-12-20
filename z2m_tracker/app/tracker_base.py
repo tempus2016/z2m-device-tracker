@@ -116,6 +116,7 @@ RESTORE_KEYS = {
     "battery_prices": dict,
     "battery_stock": dict,
     "bridges": dict,
+    "device_spares": dict,
     "group_left": list,
     "storage_groups": list,
     "notify_offered": list,
