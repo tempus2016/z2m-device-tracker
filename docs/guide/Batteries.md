@@ -71,6 +71,18 @@ A new battery, or a device with too little history, has no estimate of its own y
 - **Batteries due**, the **Next battery due** sensor, the `get_batteries_due` action and the shopping list use it too. **Battery running down** and the **Battery days left** entity only use the device's own estimate.
 - The device's own estimate takes over as soon as it has one (the rule above, usually within a month). A battery level marked unreliable gets neither. A device whose level is already under 50 % gets no estimate from its model either, since the model's life assumes a fresh battery.
 
+### Cold weather
+
+Batteries give less in the cold, coin cells most of all, so a device in a shed, a garage or outdoors runs low sooner in winter than a straight line through its readings says. Shepherd allows for that when it can.
+
+- It uses the device's **own** temperature reading: `temperature`, a thermostat's `local_temperature`, or the chip's `device_temperature` that many contact and motion sensors send. Shepherd keeps one average a day for 30 days. A device that reports no temperature gets no allowance; Shepherd doesn't guess from other devices in the room.
+- The allowance applies only when that temperature has averaged **under 10 °C over the last 7 days** (with readings on at least 3 of them). Above that, nothing changes and nothing extra is shown.
+- The days left are then multiplied by a factor: 1 at 15 °C or warmer, falling in a straight line to its lowest value at −10 °C or colder. The lowest value is 0.6 for lithium coin cells (CR2032, CR2450, CR2477, CR1632 and the like) and 0.75 for alkaline AA and AAA. A battery type Shepherd doesn't know uses the alkaline value. Lithium AA and AAA (enter the type as "Lithium AA") and rechargeable batteries get no allowance.
+- The Battery card then shows three cells, **Runs low** (the estimate with the cold allowed for), **Without the cold** (the estimate before) and **Device temperature** (the 7-day average used), with a line saying why.
+- Everything that reads the estimate uses the shorter one: **Battery running down**, the shopping list, **Next battery per device**, the **Battery days left** entity and the integration's lists. The projection drawn on the **Trends** card stays the plain straight line.
+
+These factors are cautious rules of thumb, not measurements. Real loss depends on the brand, the age of the cell and how hard the device works it. When the weather warms up the estimate goes back to the plain one by itself.
+
 The **Trends** card on the device's page draws the battery level over up to 90 days, with each replacement and the projection to 10%. See [Devices and history](Devices-and-History.md).
 
 ## Shopping list
