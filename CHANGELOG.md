@@ -1,5 +1,59 @@
 # Changelog
 
+## 3.5.0
+
+A large release. Shepherd now watches for more kinds of trouble: a device that stops behaving like itself, two sensors in a room that disagree, a removed router that is still relaying, routers that fail to deliver, a coordinator that runs hot, and battery levels that can't be trusted. It runs a routing scan by itself after the mesh changes, names a likely cause for a daily signal dip, and allows for the cold in battery estimates. Working in it is quicker: one search box for everything, saved views, more bulk actions with Undo, a note on what changed since you last looked, and a setup guide on a new install. Home Assistant gets a sensor that turns off when Shepherd itself stops, four more Assist tools and three more dashboard cards. Update the app and the integration together.
+
+### Added
+- **Jump to anything.** Ctrl+K (Cmd+K on a Mac), `/`, or the new search button in the toolbar opens one search box for devices (by name, area or model), every tab and sub-view, Settings sections and the menu's actions. Every word typed must match. `/` used to focus the Devices filter.
+- **Your views.** The Devices tab can save the current search, filter, protocol and sort under a name and apply it again with one click. Each view shows how many devices match now. Up to 20, kept with the app's settings (`saved_views`), so they follow you to every browser.
+- **What changed since you last looked.** Open Shepherd after six hours or more away and a note at the top of **Health** sums up new and cleared problems, firmware updates, battery changes and devices added, removed or renamed, with **Show** to open Activity for that span.
+- **More bulk actions, with Undo.** With devices ticked on the Devices tab, **More** also offers stop ignoring, mark critical or not critical, set a reporting profile and add a maintenance task. Every bulk action ends with **Undo**. Undo now stays for 10 seconds everywhere, and unbinding a device offers it too.
+- **Setup guide.** A new install opens a three-step guide once: what Shepherd found, which devices matter most (smoke, gas and leak sensors start ticked as critical) and where alerts go, with a test message. Every step can be skipped. It stays in the menu as **Setup guide**. An existing install never sees it by surprise.
+- **Demo mode.** **Settings → Demo mode** shows an invented home of 24 devices with a month of history, so every screen can be explored. Nothing reaches your network: every action is refused except turning it off. Your real devices are still tracked and alerted on, and the integration always gets real data. A restart turns it off.
+- **Not like itself.** A new check compares each device with its own last weeks: many more messages than usual, a battery falling several times faster, or link quality that stepped down and stayed down. It needs 7 days of history.
+- **Sensors that disagree.** A new check compares temperature and humidity between devices in the same Home Assistant area. A gap that stays steady for a week is an offset: **Set calibration** adds it to the device's Zigbee2MQTT calibration option after a confirm, and **Not a problem** dismisses the pair.
+- **Ghost router.** A new check finds a router that is in no device list but shows as a neighbour of your devices in two routing scans in a row, usually a plug removed from Zigbee2MQTT and left powered. It names the device when the history knows the address. Zigbee2MQTT and ZHA.
+- **Failed deliveries by router.** **Network → Map** counts the last 7 days of delivery errors from Zigbee2MQTT's log against the router each device was behind in the last routing scan.
+- **Scan after a change.** When a device joins, moves to another router or is removed, or a router goes offline or comes back, Shepherd runs one routing scan 30 minutes later and shows what moved on **Network → Map**, with **Before and after**. At most 4 a day per network, never within 20 minutes of another scan or while pairing is open. New setting **Scan after a change** (`scan_after_change`), on by default. Zigbee2MQTT networks.
+- **Likely cause for a daily signal dip.** The daily dip row on **Health** now names a router or area that most of the dipping devices share, a Zigbee channel that overlaps Wi-Fi, or says nothing stands out, and lists the devices that dip.
+- **Battery levels that can't be trusted.** Models that sit at 100 % for months and then die, or only report a few coarse steps, get a **Level not trusted** pill. Their estimate comes from how long the last battery lasted, and **Low battery** is raised from time instead of level.
+- **Cold-weather battery estimate.** When a device's own temperature has averaged under 10 °C over the last 7 days, its days left are shortened, most for lithium coin cells. The Battery card shows the adjusted date, the date without the cold and the temperature used. The factors are rules of thumb.
+- **Coordinator temperature.** **Network → Coordinator** shows the adapter's temperature when Home Assistant has it (found by itself for SMLIGHT adapters, or pick any sensor under **More details**). A new check, **Coordinator hot**, raises an issue after 3 hours at or above the limit (`coordinator_hot_celsius`, default 70 °C).
+- **ESPHome and WLED detail.** A Wi-Fi device's Connection card shows free memory (with **Falling** when it drops week on week), loop time, the last reset reason and the reset reasons of the last 30 days, when Home Assistant has those sensors. The **Restarts** check says when restarts are brownouts, watchdog resets or crashes.
+- **Install codes.** The pairing dialog takes a device's install code, typed or as the whole text of its QR code, checks it, adds it to Zigbee2MQTT and opens pairing. The code is not stored.
+- **Touchlink reset.** **Pair a new device** has **Reset a nearby bulb**: search lists Touchlink devices in range, **Blink** shows which one it is, and **Factory reset** frees a bulb still joined to another hub. Zigbee2MQTT networks.
+- **Groups out of step.** **Network → Groups** gets an **Out of step** card: a member that is no longer a device (with **Remove**), a binding to a group that no longer exists, an empty group, and a member without scene support in a group with scenes.
+- **Spare devices.** **Upkeep → Models** has a **Spares** card for the models you keep on the shelf. **Replace** tells you when you have a spare of the old model and takes one off the shelf when done.
+- **Give a problem to someone.** A problem on **Health** can be given to a person, with an optional reminder in 1, 3 or 7 days. The daily summary lists what is waiting on someone.
+- **What Shepherd stores.** **Settings** shows the size of device history, trends, routing scans and coordinator backups and how fast each grows. **Trim** says exactly what it will delete before it does. Nothing is trimmed by itself.
+- **How alerts work right now.** A read-only card in **Settings** writes your alert settings as sentences, in the order a message meets them, and warns about settings that silence alerts.
+- **Settings from a file.** Shepherd reads `/config/shepherd/settings.json` (the settings export format) when it starts. A setting in the file is locked on the page; removing the file restores the saved values.
+- **Running cost of metering plugs.** **Upkeep → Costs** has an **Electricity** table: the kWh a year of every Zigbee2MQTT device that reports its own energy total, and the cost once you set `energy_price`.
+- **Signal coverage on the floor plan.** **Colour by → Coverage** shades the plan green, amber or red from the signal of the devices you placed. It is an estimate: Shepherd doesn't know your walls.
+- **Search the Not placed list.** While placing devices on the floor plan, a search field filters **Not placed** by name, area, network or address.
+- **Save the review as a PDF.** **Upkeep → Review → Save PDF** opens a clean A4 version in the print dialog.
+- **Opens on the last known data.** While Home Assistant is slow to answer, the sidebar shows what it knew last time, with a banner saying from when. Changes are refused until live data arrives. The copy is kept in the browser for up to 7 days.
+- **Device tabs on one row.** Tabs that don't fit move into a **More** menu, and the tab you last used opens first on the next device.
+- **Shepherd stopped sensor.** With Home Assistant entities on, `binary_sensor.z2m_device_tracker_app_running` turns off when the app stops. The integration has a **Connected** sensor that turns off when the app hasn't answered for 5 minutes. New blueprint **Tell me when Shepherd stops**.
+- **Four more Assist tools.** Ask what went wrong on the network, where to add a router, mute a device for a while, or add batteries to the battery list.
+- **Three more cards.** `custom:z2m-tracker-score-card` (mesh score), `custom:z2m-tracker-incidents-card` (last incidents) and `custom:z2m-tracker-due-card` (batteries due soonest), each with an editor.
+- **Translation progress.** The guide site has a Translations page showing how much of each language is translated.
+
+### Fixed
+- **Thermostats in external-sensor mode no longer show missed commands.** Commands to `external_temperature_input` (for example on the Aqara E1 radiator valve) now count as answered when the device reports the value as its `local_temperature`. Before, these devices showed 70-80 % missed commands and could raise **Misses commands**.
+- **A Bluetooth device read by two integrations is tracked once.** Its name and model no longer flip between the two copies every minute with a "renamed" and "model changed" event.
+- **Incident causes name the right network.** On ZHA, Matter, Wi-Fi, Z-Wave and Bluetooth an incident that starts with the whole network going down reads "Likely cause: the Wi-Fi network went down" (with that network's name), not "Zigbee2MQTT or coordinator down". Assist says the same.
+- **Low battery flag at a high level.** A device that flags low battery while still reporting a high level now reads "Device reports low battery, though its level reads 100%", not "Low battery · Battery at 100%".
+- **A 0 W outlet is no longer called stuck.** **Measurement stuck** leaves a load reading at 0 alone while the device's other meter readings still change, such as a night light on a double socket. A meter that stops reporting altogether is still caught.
+- **The daily signal dip is worked out again after a restore.** It could show the old data's result for up to an hour.
+- **No traceback when Home Assistant shuts down.** The integration no longer polls after Home Assistant closes its HTTP session.
+
+### Changed
+- `/` opens **Jump to anything** instead of focusing the Devices filter.
+- Undo stays for 10 seconds everywhere.
+- Three guide pictures retaken: the device list, a device's page and the Health tab.
+
 ## 3.4.0
 
 Shepherd now handles Zigbee bindings: it shows which switches can control which lights, plugs and groups directly, binds them in one tap, and clears bindings left pointing at a device you removed. Devices can be told to identify themselves, Matter devices can be pinged, and the Matter map now catches full Thread routers and a Thread mesh that has fallen into pieces. Update the app and the integration together.
