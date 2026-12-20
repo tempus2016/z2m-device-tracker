@@ -85,6 +85,9 @@ each copied from the English one next to it:
 | The app's options in Home Assistant | `z2m_tracker/translations/en.yaml` |
 | The integration: setup, options, actions, entities | `custom_components/z2m_tracker/translations/en.json` |
 
+[Translations](https://tempus2016.github.io/z2m-device-tracker/translations.html) on the site shows how
+much of each language is done and which keys are missing.
+
 Name each copy with the language code Home Assistant uses (`de`, `fr`, `pt-BR`, `zh-Hans`).
 The code must match `^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$`. In the sidebar file:
 

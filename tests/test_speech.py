@@ -522,6 +522,20 @@ def test_device_from_question(speech):
             "ShepherdBatteryReplaced",
             "sim motion landing",
         ),
+        ("What went wrong on the network last night?", "ShepherdIncidents", None),
+        ("Were there any incidents today", "ShepherdIncidents", None),
+        ("Shepherd map advice", "ShepherdMapAdvice", None),
+        ("Where should I add a router?", "ShepherdMapAdvice", None),
+        ("Which router should the sim motion hall use?", "ShepherdMapAdvice", "sim motion hall"),
+        ("Shepherd mute the sim plug garage until tomorrow", "ShepherdMuteDevice", "sim plug garage"),
+        ("shepherd ignore sim plug garage for a day", "ShepherdMuteDevice", "sim plug garage"),
+        # Without "Shepherd" or a time, muting is left to Home Assistant (a media player, say).
+        ("mute the sim plug garage", None, None),
+        ("Add CR2032 batteries to the battery list", "ShepherdAddBatteryToShoppingList", None),
+        ("Shepherd add a CR2032 to my shopping list", "ShepherdAddBatteryToShoppingList", None),
+        # Home Assistant's own shopping list keeps its sentence.
+        ("Add milk to my shopping list", None, None),
+        ("add batteries to the shopping list", None, None),
     ],
 )
 def test_sentences_match_with_home_assistants_matcher(speech, said, intent, device):
@@ -537,7 +551,8 @@ def test_sentences_match_with_home_assistants_matcher(speech, said, intent, devi
             "intents": {name: {"data": [{"sentences": sentences}]} for name, sentences in _sentences(speech).items()},
         }
     )
-    intents.slot_lists["device"] = WildcardSlotList("device")
+    for slot in ("device", "battery"):
+        intents.slot_lists[slot] = WildcardSlotList(slot)
     results = list(recognize_all(said, intents))
     assert {r.intent.name for r in results} == ({intent} if intent else set())
     if device and "device" in results[0].entities:

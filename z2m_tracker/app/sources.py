@@ -12,7 +12,7 @@ from typing import Any
 # Checks on Matter's Thread networks (thread.py): only the Matter source can fire them.
 THREAD_CHECKS = frozenset({"thread_split", "thread_mesh_pieces", "thread_single_border_router"})
 # Checks on a Zigbee network's radio channel: only Zigbee2MQTT and ZHA networks have one.
-ZIGBEE_CHANNEL_CHECKS = frozenset({"channel_overlap"})
+ZIGBEE_CHANNEL_CHECKS = frozenset({"channel_overlap", "coordinator_hot"})
 
 # Checks on Bluetooth receivers and the receivers that hear a device: only the Bluetooth source fires them.
 BLUETOOTH_CHECKS = frozenset({"receiver_offline", "receiver_full", "single_receiver"})

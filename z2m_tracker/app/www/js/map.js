@@ -38,6 +38,29 @@
     worse.forEach((m) => (status[[m.dev, m.p].sort().join("|")] = "worse"));
     return { moved, better, worse, status, oldAt: old.at, nowAt: now.at };
   };
+  // Scan after a change: the last scan the app ran by itself after the mesh changed (networkmap[bt].after_change),
+  // shown for three days as the first row of the network's map card.
+  const AFTER_CHANGE_DAYS = 3;
+  const afterChangeRow = (bt) => {
+    const a = state.data.networkmap?.[bt]?.after_change;
+    const age = a ? ago(a.at) : null;
+    if (!a || age === null || age > AFTER_CHANGE_DAYS * 86400) return "";
+    let cause = tx(`scanchange.cause.${a.kind}`, { name: a.name }, a.name);
+    if (a.more) cause = t("scanchange.more", { cause, n: a.more });
+    const parts = [];
+    if (a.moved) parts.push(t("scanchange.moved", { n: a.moved }));
+    if (a.no_route_count) {
+      let names = listOf(a.no_route || []);
+      const extra = a.no_route_count - (a.no_route || []).length;
+      if (extra > 0) names = t("scanchange.names_more", { names, n: extra });
+      parts.push(t("scanchange.no_route", { n: a.no_route_count, names }));
+    }
+    const line = a.first ? t("scanchange.first") : parts.length ? `${parts.join(", ")}.` : t("scanchange.nothing");
+    const bad = a.no_route_count > 0;
+    return `<div class="advice"><div class="adv"><span class="state-ic ${bad ? "warn" : ""}">${ic("sitemap")}</span>
+      <div class="text"><b>${esc(t("scanchange.title", { cause }))}</b><br>${esc(line)} <span class="muted">${esc(relTime(a.at, true))}</span></div>
+      ${a.before ? `<button class="btn" data-act="scan-change" data-net="${esc(bt)}">${th("scanchange.button")}</button>` : ""}</div></div>`;
+  };
   const lqiCol = (q) => (q === null || q === undefined ? "var(--disabled)" : q >= 100 ? "var(--success)" : q >= 50 ? "var(--warning)" : "var(--error)");
   const mapNodeCol = (d) => { if (d.hub) return d.hub.online === false ? "var(--error)" : "var(--text)"; if (d.type === "Coordinator") return "var(--text)"; const st = statusOf(d); return st !== "active" ? "var(--error)" : warnings(d).length ? "var(--warning)" : d.type === "Router" ? "var(--primary)" : "var(--state-icon)"; };
 
@@ -279,6 +302,7 @@
         let head = `<div class="card-header">${ic("sitemap")}<div><h2 class="ch">${th("net.network", { name: esc(netLabel(bt)) })}</h2><small>${info.running_since ? th("map.scanning_now") : info.scanned_at ? th("map.scanned", { when: esc(relTime(info.scanned_at, true)), n: esc(info.nodes ?? g.devs.length), links: esc(info.links ?? "?") }) : bt === "matter" && g.links.length ? th("map.matter_hubs_only") : th("map.not_scanned")}</small></div></div>`;
         // Matter: which Thread networks the devices on this map are on.
         if (bt === "matter") head += threadCaption();
+        head += afterChangeRow(bt);
         if (!g.devs.some((d) => d.routing) && !g.links.length) return `<div class="card map-card">${head}${emptyState("sitemap", th("map.no_data"), bt === "matter" ? matterMapEmptyText() : th(isZha() ? "map.no_data_text_zha" : "map.no_data_text"))}${failuresHtml(bt)}</div>`;
         const advice = mapAdvice(bt);
         const times = (state.data.scan_times?.[bt] || []).slice().reverse();
