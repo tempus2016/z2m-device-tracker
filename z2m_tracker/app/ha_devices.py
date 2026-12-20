@@ -22,6 +22,8 @@ from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import urlsplit
 
+import wifi_detail
+
 _LOGGER = logging.getLogger(__name__)
 
 POLL_SECONDS = 60
@@ -239,7 +241,9 @@ def _wifi_named(entity: dict) -> bool:
 
 def readings(devices: list[dict], entities: list[dict], states: list[dict]) -> dict[str, dict]:
     """Per HA device id: last report, availability (None without entities that have a state), battery,
-    Wi-Fi signal in dBm, boot time and whether a firmware update is waiting.
+    Wi-Fi signal in dBm, boot time and whether a firmware update is waiting. "detail" has free memory
+    (bytes), loop time (ms) and the last reset reason, one key per kind the device has an entity for
+    (see wifi_detail.ENTITY_KINDS); the value is None while that entity says nothing.
 
     A device marked "_presence" (seen only by a router's client list) is read from its device_tracker
     alone: "home" is online and a report, "not_home" offline. Its other entities (traffic counters)
@@ -262,6 +266,7 @@ def readings(devices: list[dict], entities: list[dict], states: list[dict]) -> d
             "boot": None,
             "update": None,
             "link": None,
+            "detail": {},
         }
         live = dead = 0
         seen = []
@@ -314,6 +319,11 @@ def readings(devices: list[dict], entities: list[dict], states: list[dict]) -> d
                 at = _ts(state.get("last_updated")) or _ts(state.get("last_reported"))
                 if seconds is not None and at:
                     reading["boot"] = at - seconds * UPTIME_UNITS[attrs.get("unit_of_measurement")]
+            else:
+                kind = wifi_detail.kind_of(entity, attrs)
+                # The first entity of a kind with a value wins (a device rarely has two).
+                if kind and reading["detail"].get(kind) is None:
+                    reading["detail"][kind] = wifi_detail.value_of(kind, value, attrs)
         if live or dead:
             reading["available"] = live > 0
         reading["last_reported"] = max(seen) if seen else None
