@@ -117,6 +117,7 @@ RESTORE_KEYS = {
     "battery_prices": dict,
     "battery_stock": dict,
     "bridges": dict,
+    "device_spares": dict,
     "group_left": list,
     "storage_groups": list,
     "notify_offered": list,
@@ -139,7 +140,15 @@ RESTORE_KEYS = {
     "model_specs": dict,
 }
 # Alert state that is about now, not about when a backup was made: a restore keeps what is loaded.
-RESTORE_KEEPS = ("alerts_paused", "quiet", "discovery_topics", "escalation", "alert_actions", "alert_cleared")
+RESTORE_KEEPS = (
+    "alerts_paused",
+    "quiet",
+    "discovery_topics",
+    "escalation",
+    "alert_actions",
+    "alert_cleared",
+    "issue_log",
+)
 
 # Settings advice on the Health tab: one-off notices, each dismissible for good (data["dismissed_advice"])
 # or snoozed for some days (data["snoozed_advice"], key to the ISO time it comes back).

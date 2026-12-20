@@ -54,6 +54,20 @@ Each row starts with a checkbox. On a phone the checkboxes are hidden to leave r
 
 Snooze, Set area, Store and Ignore problems each confirm with a message that has an **Undo** button.
 
+## Jump to anything
+
+Press **Ctrl+K** (**Cmd+K** on a Mac) on any screen, or **/** when you are not typing in a field, to open a search over the whole of Shepherd. The magnifying glass beside the Settings button at the top opens the same search on a phone or tablet.
+
+It finds three kinds of thing:
+
+- **Devices**, by name, area, vendor, model or address. Opening one goes to its page.
+- **Pages**: every tab and the sections inside Network and Upkeep, plus the sections of Settings. The Settings sections are listed once you have opened Settings in that browser.
+- **Actions** from the menu: Run routing scan, Pause alerts, Export CSV, the theme, and Pair a new device.
+
+Every word you type has to match, in any order, and upper or lower case makes no difference. Names that start with what you typed come first. The best eight matches are shown.
+
+**Up** and **Down** move through the list, **Enter** opens the marked result and **Esc** closes the search and puts you back where you were.
+
 ## A device's page
 
 ![A device's page: name, network and model, the facts line, its main problem with Battery replaced, and the Overview cards](../images/device-page.png)

@@ -23,6 +23,7 @@ import bluetooth as bt_source
 import channels
 import expected_outage
 import firmware_notes
+import since as since_last
 import sources
 from backup_history import BackupHistory
 from changes import changes as find_changes
@@ -76,6 +77,7 @@ from reporting_profiles import defaults as profile_defaults
 from reporting_profiles import effective as effective_profile
 from retained import counts as retained_counts
 from retained import stale_entries
+from spares import clean_spares, spare_rows
 from storage import check_group, clean_groups, is_stored
 from stuck import observe as observe_stuck
 from stuck import seed as seed_stuck
@@ -3075,6 +3077,12 @@ class Tracker(
 
             changed = shape(issues) != shape(self.issues)
             self.issues = issues
+            # When each problem started and ended, for "Since you last looked" (since.py). Not in the
+            # first minutes of a run: until the networks have reported, problems come and go.
+            if now - self.started >= since_last.SETTLE_SECONDS:
+                self.data["issue_log"], logged = since_last.track_issues(self.data.get("issue_log"), issues, now)
+                if logged:
+                    self._soft_change()
             if self._update_mesh_scores(issues, lqi_by_net, signal_by_net):
                 changed = True
             if changed:
@@ -3294,6 +3302,13 @@ class Tracker(
         self._incidents_cache = (key, result)
         return result
 
+    def summary_since(self, ts: float) -> dict:
+        """What changed since `ts` (epoch seconds), for the banner at the top of Health (see since.py)."""
+        with self.lock:
+            return since_last.summary_since(
+                ts, time.time(), self.data["events"], self.data["devices"], self.data.get("issue_log")
+            )
+
     def changes(self, base_topic: str, since: float | None = None, until: float | None = None) -> dict:
         """What changed on one network before its score fell (see changes.py).
 
@@ -3499,6 +3514,7 @@ class Tracker(
             if self.broker_stats is not None
             else None,
             "battery_stock": dict(self.data.get("battery_stock") or {}),
+            "device_spares": spare_rows(clean_spares(self.data.get("device_spares")), live),
             "battery_prices": clean_battery_prices(self.data.get("battery_prices")),
             "running_costs": self.running_costs(now),
             "battery_brands": self.battery_brands(),

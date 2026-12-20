@@ -40,6 +40,7 @@ import prometheus
 import review
 import saved_views
 import settings_file
+import since as since_last
 import sources as source_registry
 import standalone
 import wifi
@@ -1566,6 +1567,11 @@ def replace_device(old_ieee: str, new_ieee: str, carry: dict) -> dict:
     linked = tracker.link_replacement(old_ieee, new_ieee, carried, new_name)
     tracker.mark_replaced(new_ieee)
     step("link", "Link both histories", linked, "Each logbook points to the other" if linked else "Couldn't link")
+    if linked:
+        # The new device came off the shelf: count it out of the spares (Upkeep > Models > Spares).
+        taken = tracker.take_spare(new_ieee)
+        if taken:
+            step("spare", "Spares", True, f"Took one {taken['model']} off the shelf. {taken['left']} left")
     if want["battery"]:
         threading.Thread(target=discovery.sync, daemon=True).start()
     _LOGGER.info("Replaced %s with %s: %s", old_ieee, new_ieee, ", ".join(carried) or "history only")
@@ -2705,6 +2711,14 @@ def _post_battery_stock(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if result["ok"] else 400, result
 
 
+@post("/api/device_spares")
+def _post_device_spares(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.set_device_spare(
+        body.get("model"), body.get("count"), body.get("delta"), remove=body.get("remove") is True
+    )
+    return 200 if result["ok"] else 400, result
+
+
 @post("/api/battery_brands/add")
 def _post_battery_brands_add(body: dict, ieee: str) -> tuple[int, dict]:
     result = tracker.add_brand(body.get("brand"))
@@ -3297,6 +3311,13 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"error": "since and until must be epoch seconds, at most 7 days apart"})
             else:
                 self._json(200, tracker.changes(net, *(span or (None, None))))
+        elif path == "/api/since":
+            # What changed since this browser last had the page open; ts is epoch seconds (since.parse_ts).
+            ts = since_last.parse_ts(self._query().get("ts"), time.time())
+            if ts is None:
+                self._json(400, {"error": "ts must be epoch seconds, not in the future"})
+            else:
+                self._json(200, tracker.summary_since(ts))
         elif path == "/api/whatif":
             query = self._query()
             net = unquote_plus(query.get("net", ""))
