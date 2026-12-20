@@ -947,19 +947,29 @@
 
   // Next battery: the device's own estimate, or its model's typical life (battery_est_source "model").
   const batMonth = (iso) => intl((l) => new Date(`${iso.slice(0, 7)}-15T12:00:00`).toLocaleDateString(l, { month: "short", year: "numeric" }));
-  const batDue = (m) => (m.battery_est_source === "model" && m.battery_model?.due ? m.battery_model.due : new Date(Date.now() + m.battery_estimate_days * 86400000).toISOString().slice(0, 10));
+  const batDue = (m) => (m.battery_est_source === "time" && m.battery_time?.due ? m.battery_time.due : m.battery_est_source === "model" && m.battery_model?.due ? m.battery_model.due : new Date(Date.now() + m.battery_estimate_days * 86400000).toISOString().slice(0, 10));
   const batLife = (bm) => { const lo = Math.max(1, Math.round(bm.low_days / 30.44)), hi = Math.max(1, Math.round(bm.high_days / 30.44)); return lo === hi ? t("battery.life_about", { n: lo }) : t("battery.life_range", { low: lo, high: hi }); };
-  const batFrom = (d) => { const m = d.metrics || {}; return d.battery_record?.unreliable ? `<span class="pill">${th("battery.unreliable_short")}</span>` : m.battery_est_source === "model" ? `<span class="pill" title="${esc(t("battery.based_on_value", { model: m.battery_model.model, type: m.battery_model.type, n: m.battery_model.devices, life: batLife(m.battery_model) }))}">${th("batlist.from_model", { n: m.battery_model.devices })}</span>` : m.battery_est_source === "device" ? `<span class="pill ok">${th("batlist.from_device")}</span>` : `<span class="pill">${th("batlist.no_match")}</span>`; };
+  // A level that can't be trusted (metrics.battery_trust, see battery_trust.py): the pill, and one line
+  // saying why and what the estimate is now based on (battery_time: how long the last battery lasted).
+  const batSpan = (n) => (n < 14 ? t("battery.span_days", { n }) : n < 60 ? t("battery.span_weeks", { n: Math.round(n / 7) }) : t("battery.span_months", { n: Math.round(n / 30.44) }));
+  const batTrustPill = (d) => (d.metrics?.battery_trust ? `<span class="pill warn">${th("battery.untrusted")}</span>` : "");
+  const batTrustLine = (d) => {
+    const m = d.metrics || {}, bt = m.battery_time, why = t(`battery.untrusted_why.${m.battery_trust.reason}`);
+    if (!bt) return `${why} ${t("battery.untrusted_none")}`;
+    const left = bt.days_left <= 0 ? t("battery.untrusted_due") : t("battery.untrusted_left", { span: batSpan(bt.days_left) });
+    return `${why} ${t(bt.from === "model" ? "battery.untrusted_model" : "battery.untrusted_device", { left })}`;
+  };
+  const batFrom = (d) => { const m = d.metrics || {}; return m.battery_trust ? (m.battery_time ? `<span class="pill">${th(m.battery_time.from === "model" ? "batlist.from_model_avg" : "batlist.from_last")}</span>` : `<span class="pill">${th("batlist.no_match")}</span>`) : d.battery_record?.unreliable ? `<span class="pill">${th("battery.unreliable_short")}</span>` : m.battery_est_source === "model" ? `<span class="pill" title="${esc(t("battery.based_on_value", { model: m.battery_model.model, type: m.battery_model.type, n: m.battery_model.devices, life: batLife(m.battery_model) }))}">${th("batlist.from_model", { n: m.battery_model.devices })}</span>` : m.battery_est_source === "device" ? `<span class="pill ok">${th("batlist.from_device")}</span>` : `<span class="pill">${th("batlist.no_match")}</span>`; };
   // Upkeep > Batteries: every battery device's next battery and where the date comes from.
   const nextBatteryCard = () => {
     const devs = state.data.devices.filter((d) => d.battery_record && d.status === "active" && !d.frozen);
     if (!devs.length) return "";
     const est = (d) => d.metrics?.battery_estimate_days;
     devs.sort((a, b) => (est(a) ?? Infinity) - (est(b) ?? Infinity) || collator.compare(nameOf(a) || a.ieee, nameOf(b) || b.ieee));
-    const due = (d) => { const m = d.metrics || {}; return m.battery_estimate_days == null ? `<span class="muted">${th("batlist.learning")}</span>` : m.battery_estimate_days <= 0 ? th("trends.now") : esc(batMonth(batDue(m))); };
+    const due = (d) => { const m = d.metrics || {}; return m.battery_estimate_days == null ? `<span class="muted">${th(m.battery_trust ? "battery.no_estimate_yet" : "batlist.learning")}</span>` : m.battery_estimate_days <= 0 ? th("trends.now") : esc(batMonth(batDue(m))); };
     return `<div class="card"><div class="card-header">${ic("battery")}<div><h2 class="ch">${th("batlist.title")}</h2><small>${th("batlist.subtitle")}</small></div></div>
       <div class="table-wrap"><table class="dt stock"><thead><tr><th>${th("batlist.col_device")}</th><th class="num">${th("devices.col.battery")}</th><th>${th("batlist.col_due")}</th><th>${th("batlist.col_from")}</th></tr></thead><tbody>
-        ${devs.map((d) => `<tr><td class="type"><a href="#${esc(d.ieee)}" data-open="${esc(d.ieee)}">${esc(nameOf(d) || d.ieee)}</a></td><td class="num tnum">${typeof d.battery === "number" ? `${Math.round(d.battery)} %` : "—"}</td><td>${due(d)}</td><td>${batFrom(d)}</td></tr>`).join("")}
+        ${devs.map((d) => `<tr><td class="type"><a href="#${esc(d.ieee)}" data-open="${esc(d.ieee)}">${esc(nameOf(d) || d.ieee)}</a>${d.metrics?.battery_trust ? ` ${batTrustPill(d)}<div class="name-2">${esc(batTrustLine(d))}</div>` : ""}</td><td class="num tnum">${typeof d.battery === "number" ? `${Math.round(d.battery)} %` : "—"}</td><td>${due(d)}</td><td>${batFrom(d)}</td></tr>`).join("")}
       </tbody></table></div></div>`;
   };
 

@@ -190,6 +190,7 @@ ACTIVITY_KINDS = (
     "zigbee2mqtt restarted",
     "zigbee2mqtt updated",
     "routing scanned",
+    "install code added",
     "settings changed",
     "device list held",
 )

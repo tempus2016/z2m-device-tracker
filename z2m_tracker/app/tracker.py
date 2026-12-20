@@ -23,6 +23,7 @@ import bluetooth as bt_source
 import channels
 import expected_outage
 import firmware_notes
+import since as since_last
 import sources
 from backup_history import BackupHistory
 from changes import changes as find_changes
@@ -181,6 +182,7 @@ from tracker_base import (
     warranty_end,
 )
 from tracker_battery import BatteryMixin
+from tracker_disagree import DisagreeMixin
 from tracker_persistence import PersistenceMixin
 from tracker_replace import ReplaceMixin
 from tracker_topology import TopologyMixin
@@ -210,6 +212,7 @@ PARTS = (
     "tracker_alerts",
     "tracker_actions",
     "tracker_replace",
+    "tracker_disagree",
 )
 
 
@@ -233,7 +236,16 @@ def _recent_count(times: Any, now: float) -> tuple[int, int]:
     return day, week
 
 
-class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, ActionsMixin, ReplaceMixin, FloorplanMixin):
+class Tracker(
+    PersistenceMixin,
+    BatteryMixin,
+    TopologyMixin,
+    AlertsMixin,
+    ActionsMixin,
+    ReplaceMixin,
+    FloorplanMixin,
+    DisagreeMixin,
+):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
 
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
@@ -254,7 +266,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         self.local_tz = local_tz
         self.metrics = metrics
         metrics.local_tz = local_tz  # rhythm slots are local time
-        metrics.no_battery_estimate = self.battery_unreliable
+        metrics.no_battery_estimate = self.no_battery_estimate
         self.options = options
         self.oui = oui
         self.lock = threading.RLock()
@@ -493,6 +505,10 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                         parsed = _loads(text)
                         if isinstance(parsed, dict):
                             self._handle_bridge_health(base_topic, parsed)
+                    elif rest == "bridge/logging":
+                        parsed = _loads(text)
+                        if isinstance(parsed, dict):
+                            self._handle_log(base_topic, parsed)
                     return
                 if rest.endswith("/availability"):
                     self._handle_availability(base_topic, rest[: -len("/availability")], text)
@@ -1796,6 +1812,10 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         # holds one value for ever. Readings only come from exposed keys once the device list says which.
         exposed = self.exposed.get(ieee) if _stack_of(base_topic) == "z2m" else None
         measured = parsed if exposed is None else {k: v for k, v in parsed.items() if k in exposed}
+        # Hourly temperature and humidity, for the sensors-that-disagree check. A retained state
+        # replayed on connect isn't a new reading.
+        if not retained:
+            self._note_climate(ieee, measured)
 
         # Which keys a device sends, and how often: Zigbee2MQTT's payloads only. ZHA's updates come in
         # pieces (signal from the device list, battery from its sensor), which would look like changes.
@@ -2466,6 +2486,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 issue = self.pairing_open_issue(bt, now)
                 if issue:
                     out.append(issue)
+            if "ghost_router" not in disabled:
+                out.extend(self.ghost_router_issues(bt, now))
             growth = None if "z2m_memory" in disabled else self._memory_problem(bridge)
             if growth:
                 out.append(
@@ -2970,8 +2992,16 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             live = {ieee: r for ieee, r in self.data["devices"].items() if not self.is_frozen(r)}
             summaries: dict[str, dict] = {}
             self._summaries = (now, summaries)
+            # Devices whose battery level can't be trusted get their time-based estimate here, so
+            # the low battery check still speaks up for them.
+            battery_trust = self.battery_trust()
+            today = self._today()
             for record in live.values():
                 summaries[record["ieee"]] = self.metrics.summary(record["ieee"], now)
+                if record["ieee"] in battery_trust:
+                    summaries[record["ieee"]] = self.battery_estimate(
+                        record, summaries[record["ieee"]], {}, today, battery_trust
+                    )
                 protocol = sources.protocol_of(record.get("instance"))
                 if protocol in ("wifi", "zwave", "bluetooth"):
                     rssi = self.metrics.rssi_summary(record["ieee"], now)
@@ -3014,6 +3044,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 issue["name"] = _display_name(record) or record["ieee"]
                 issue["instance"] = record["instance"]
                 issues.append(issue)
+            issues.extend(self._disagree_issues(checked, now))
             notes = firmware_notes.clean_notes(self.data.get("firmware_notes"))
             for issue in firmware_notes.note_issues(notes, {r["ieee"]: r for r in checked}, self.options, now):
                 record = self.data["devices"][issue["ieee"]]
@@ -3034,6 +3065,12 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
 
             changed = shape(issues) != shape(self.issues)
             self.issues = issues
+            # When each problem started and ended, for "Since you last looked" (since.py). Not in the
+            # first minutes of a run: until the networks have reported, problems come and go.
+            if now - self.started >= since_last.SETTLE_SECONDS:
+                self.data["issue_log"], logged = since_last.track_issues(self.data.get("issue_log"), issues, now)
+                if logged:
+                    self._soft_change()
             if self._update_mesh_scores(issues, lqi_by_net, signal_by_net):
                 changed = True
             if changed:
@@ -3253,6 +3290,13 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         self._incidents_cache = (key, result)
         return result
 
+    def summary_since(self, ts: float) -> dict:
+        """What changed since `ts` (epoch seconds), for the banner at the top of Health (see since.py)."""
+        with self.lock:
+            return since_last.summary_since(
+                ts, time.time(), self.data["events"], self.data["devices"], self.data.get("issue_log")
+            )
+
     def changes(self, base_topic: str, since: float | None = None, until: float | None = None) -> dict:
         """What changed on one network before its score fell (see changes.py).
 
@@ -3312,6 +3356,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             ieees = list(self.data["devices"])
             version = self.version
             battery_models = self.battery_models()
+            battery_trust = self.battery_trust()
             binding_views = self.binding_views()
         today = self._today()
         devices: list[str] = []
@@ -3320,7 +3365,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 record = self.data["devices"].get(ieee)
                 if record is not None:
                     item = self._snapshot_device(
-                        record, now, issues_by_device, suggestions, battery_models, today, binding_views
+                        record, now, issues_by_device, suggestions, battery_models, today, binding_views, battery_trust
                     )
                     devices.append(_dumps(item, ensure_ascii=False))
             _give_way()
@@ -3342,6 +3387,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         battery_models: dict | None = None,
         today: date | None = None,
         binding_views: dict | None = None,
+        battery_trust: dict | None = None,
     ) -> dict:
         ieee = record["ieee"]
         item = dict(record)
@@ -3354,7 +3400,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         item.pop("reporting_sent", None)
         item.pop("stuck_watch", None)
         item["metrics"] = self.battery_estimate(
-            record, self.metrics.summary(ieee, now), battery_models or {}, today or self._today()
+            record, self.metrics.summary(ieee, now), battery_models or {}, today or self._today(), battery_trust
         )
         item["uptime_30d"] = uptime(record, now)
         item["oui_vendor"] = self._oui_vendor(ieee)
@@ -3471,6 +3517,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             "single_points": {bt: self.single_points(bt) for bt in self.base_topics},
             "thread": self.thread_view if "matter" in self.base_topics else None,
             "router_placement": {bt: self.router_placement(bt, now) for bt in self.base_topics},
+            # Zigbee2MQTT networks only: the counts come from its log.
+            "router_failures": {bt: self.router_failures(bt) for bt in self.mqtt_topics},
             "floorplan": self.floorplan_payload(now),
         }
 
@@ -4160,6 +4208,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             }
             options = dict(list(options.items())[:MAX_SETTINGS])
             if (record.get("z2m_options") or {}) != options:
+                self._calibration_changed(ieee, record.get("z2m_options") or {}, options)
                 if options:
                     record["z2m_options"] = options
                 else:

@@ -17,6 +17,7 @@ from costs import MAX_BATTERY_TYPES
 from group_history import clean as clean_group_history
 from group_history import clean_state as clean_group_state
 from mesh_score import clean as clean_mesh_scores
+from router_failures import clean as clean_router_failures
 from spares import clean_spares
 from storage import clean_groups
 from tracker_base import (
@@ -123,6 +124,8 @@ class PersistenceMixin:
                     self.data["upgrades"] = clean_upgrades(self.data["upgrades"])
                 if "mesh_scores" in self.data:
                     self.data["mesh_scores"] = clean_mesh_scores(self.data["mesh_scores"])
+                if "router_failures" in self.data:
+                    self.data["router_failures"] = clean_router_failures(self.data["router_failures"])
                 if "group_history" in self.data:
                     self.data["group_history"] = clean_group_history(self.data["group_history"])
                 if "group_state" in self.data:
@@ -235,6 +238,8 @@ class PersistenceMixin:
             restored["upgrades"] = clean_upgrades(restored["upgrades"])
         if "mesh_scores" in restored:
             restored["mesh_scores"] = clean_mesh_scores(restored["mesh_scores"])
+        if "router_failures" in restored:
+            restored["router_failures"] = clean_router_failures(restored["router_failures"])
         if "group_history" in restored:
             restored["group_history"] = clean_group_history(restored["group_history"])
         if "group_state" in restored:
