@@ -10,7 +10,7 @@ The card at the top says how many problems need attention, how many are new sinc
 
 ### Since you last looked
 
-Open Shepherd after six hours or more away and a note at the top of Health tells you what changed in between, for example: "Since Friday 18:40: 2 new problems, 1 fixed itself, Sim Plug Hall updated its firmware, 1 battery changed."
+Open Shepherd after six hours or more away and a note at the top of Health tells you what changed in between, for example: "Since Friday 18:40: 2 new problems, 1 cleared, Sim Plug Hall updated its firmware, 1 battery changed."
 
 It counts:
 

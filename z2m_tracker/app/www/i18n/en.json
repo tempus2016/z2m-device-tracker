@@ -353,8 +353,8 @@
     "other": "{n} new problems"
   },
   "since.fixed": {
-    "one": "{n} fixed itself",
-    "other": "{n} fixed themselves"
+    "one": "{n} cleared",
+    "other": "{n} cleared"
   },
   "since.firmware_name": "{name} updated its firmware",
   "since.firmware": {
