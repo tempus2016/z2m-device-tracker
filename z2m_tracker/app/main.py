@@ -37,6 +37,7 @@ import outbound
 import paho.mqtt.client as mqtt
 import prometheus
 import review
+import saved_views
 import settings_file
 import sources as source_registry
 import standalone
@@ -179,6 +180,7 @@ DEFAULT_OPTIONS = {
     "impossible_temp_max": 60,
     "humidity_stuck_hours": 6,
     "community_ratings_fetch": True,
+    "saved_views": [],
     **outbound.DEFAULTS,
 }
 
@@ -296,6 +298,8 @@ SETTINGS = {
     # Read on every Wi-Fi poll: a change counts from the next one, no restart.
     "wifi_integrations": wifi.clean_domains,
     "zwave_dropped_percent": _int(1, 100),
+    # The Devices tab's saved views (saved_views.py): they follow the user to every browser.
+    "saved_views": saved_views.clean_views,
     # Places alerts are posted to without Home Assistant (outbound.py). Their secrets never go back to the page.
     **outbound.VALIDATORS,
 }
@@ -331,6 +335,7 @@ def load_options() -> dict:
         _LOGGER.warning("Ignoring battery_shop_url %r: %s", options.get("battery_shop_url"), err)
         options["battery_shop_url"] = ""
     outbound.clean_loaded(options)
+    options["saved_views"] = saved_views.load_views(options.get("saved_views"))
     if not options.get("alert_on_join", True) and "joined" in options["notify_checks"]:
         options["notify_checks"] = [k for k in options["notify_checks"] if k != "joined"]
     return options

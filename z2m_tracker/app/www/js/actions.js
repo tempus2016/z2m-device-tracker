@@ -5,6 +5,10 @@
   const flash = (sel) => { const s = $(sel); if (!s) return; s.classList.add("show"); setTimeout(() => s.classList.remove("show"), 1600); };
   const actions = {
     close: () => closeDevice(true),
+    "view-apply": (b) => applyView(b.dataset.name),
+    "view-save": () => saveView(),
+    "view-edit": (b) => editView(b.dataset.name),
+    "view-delete": (b) => deleteView(b.dataset.name),
     "toggle-coord": (b) => { const o = state.openCoords; if (!o.delete(b.dataset.bt)) o.add(b.dataset.bt); render(); },
     "toggle-group": (b) => { const g = state.openGroups; if (!g.delete(b.dataset.ieee)) g.add(b.dataset.ieee); render(); },
     "toggle-score": (b) => { const o = state.openScores, bt = b.dataset.bt; if (!o.delete(bt)) { o.add(bt); delete CHG[bt]; } render(); },

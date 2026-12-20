@@ -70,6 +70,7 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `mqtt_ssl_verify` | `true` | Check the broker's TLS certificate. Turn off for a self-signed certificate. |
 | `metrics_token` | empty | Token for the Prometheus endpoint, 16 characters or more. Empty keeps the endpoint off. See [Prometheus metrics](#prometheus-metrics). |
 | `community_ratings_fetch` | `true` | Download the newest community device ratings from GitHub once a day. Off uses the copy that comes with the app, updated with each release. See [Community ratings](#community-ratings). |
+| `saved_views` | empty | The views saved on the **Devices** tab: a name with its search, filter, protocol and sort order. At most 20. Add, rename and delete them on the Devices tab, not here. |
 | `webhook_enabled` | `false` | Post every alert as JSON to `webhook_url`. Set these in **Settings → Where alerts go**. See [Alerts without Home Assistant](#alerts-without-home-assistant). |
 | `webhook_url` | empty | The `http://` or `https://` address alerts are posted to. No user name or password in the address. |
 | `webhook_secret` | empty | Optional. Sent with each post in the `X-Shepherd-Secret` header. |
