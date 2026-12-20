@@ -114,6 +114,7 @@ With `learn_rhythm` off, learned limits stop flagging anything. Gaps keep being 
 | `battery_alert_percent` | `15` | 0–100 | Low battery at | Battery level at or below which a device is flagged. |
 | `chatty_per_hour` | `1200` | 60–36000 | Chatty above | Messages an hour, averaged over 6 hours, above which a device is flagged as chatty. |
 | `weak_signal_lqi` | `30` | 1–255 | Weak signal below | Average link quality over 24 hours below which a Zigbee device is flagged as having a weak signal. |
+| `coordinator_hot_celsius` | `70` | 40–100 | Coordinator hot at | Temperature in °C at which a coordinator counts as hot. The **Coordinator running hot** check fires after 3 hours at or above it. |
 
 A device can have its own low battery level, frozen reading time and weak signal limit, under **Limits for this device** on its page. See [Devices and history](Devices-and-History.md).
 

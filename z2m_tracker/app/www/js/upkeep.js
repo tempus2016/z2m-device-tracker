@@ -26,6 +26,29 @@
       [th("coord.log_level"), info.log_level], [th("coord.mqtt_server"), info.mqtt_server], [th("coord.frontend"), fe ? fe.url || t("coord.frontend_port", { port: fe.port }) : null]]
       .filter(([, v]) => v !== null && v !== undefined && v !== "");
   };
+  // The coordinator's own temperature (bridge.temp), read from its Home Assistant sensors: an SMLIGHT device found
+  // by itself, or the sensor picked under More details. A network without one shows nothing here.
+  const hotLimit = () => state.data.options?.coordinator_hot_celsius ?? 70;
+  const coordTemp = (b) => {
+    const tp = b.temp;
+    if (!tp || tp.value == null) return "";
+    const limit = hotLimit();
+    const cell = (label, r) => `<div><span>${label}</span><b>${esc(num1(r.value))} ${esc(r.unit || "°C")}${r.celsius >= limit ? ` <span class="pill warn">${th("coord.hot")}</span>` : ""}</b></div>`;
+    const held = tp.celsius >= limit && tp.hot_hours >= 1 ? `<div class="coord-extra"><span class="muted">${th("coord.hot_for", { limit, n: tp.hot_hours })}</span></div>` : "";
+    return `<div class="kv">${cell(th("coord.temperature"), tp)}${tp.radio && tp.radio.value != null ? cell(th("coord.radio_temperature"), tp.radio) : ""}</div>${held}`;
+  };
+  // Pick the temperature sensor by hand. The list of Home Assistant's temperature sensors is fetched on request.
+  const coordTempPick = (bt, b) => {
+    if (state.settings?.home_assistant === false || !["z2m", "zha"].includes(stackOfNet(bt))) return "";
+    const tp = b.temp, pick = state.tempPick && state.tempPick.bt === bt ? state.tempPick : null;
+    const now = b.temp_sensor ? th("coord.temp_sensor_manual", { entity: esc(b.temp_sensor) }) : tp ? th("coord.temp_sensor_auto", { entity: esc(tp.entity) }) : th("coord.temp_sensor_none");
+    const ctl = pick
+      ? `<select class="field" style="max-width:100%;min-width:0" aria-label="${esc(t("coord.temp_sensor"))}"><option value="">${th("coord.temp_sensor_automatic")}</option>${pick.sensors.map((s) => `<option value="${esc(s.entity_id)}" ${s.entity_id === b.temp_sensor ? "selected" : ""}>${esc(s.name)} (${esc(s.entity_id)})</option>`).join("")}</select>
+        <button class="btn" data-act="coord-temp-save" data-bt="${esc(bt)}">${th("common.save")}</button><button class="btn" data-act="coord-temp-cancel">${th("common.cancel")}</button>`
+      : `<button class="btn" data-act="coord-temp-pick" data-bt="${esc(bt)}">${th("coord.temp_sensor_choose")}</button>`;
+    return `<div class="coord-extra coord-temp-pick"><div class="sub-h">${th("coord.temp_sensor")}</div><div class="muted" style="font-size:13px"><span translate="no">${now}</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:8px">${ctl}</div></div>`;
+  };
   const coordinatorsCard = () => {
     const B = state.data.bridges || {};
     const week = Date.now() - 7 * 86400000;
@@ -46,6 +69,7 @@
       const memIssue = (state.data.issues || []).some((i) => i.kind === "z2m_memory" && i.instance === bt);
       const upgIssue = (state.data.issues || []).some((i) => i.kind === "upgrade_worse" && i.instance === bt);
       const open = state.openCoords.has(bt) !== (!online || memIssue || upgIssue);
+      const pickTemp = coordTempPick(bt, b);
       const more = [...[[th("coord.connection"), coordConnection(info.connection)], [th("coord.channel_pan"), info.channel ? `${info.channel} / ${info.pan_id ?? "?"}` : null],
         [th("coord.running_for"), h.uptime_sec ? span(h.uptime_sec) : null], [th("coord.memory"), h.memory_mb ? t("coord.memory_mb", { n: Math.round(h.memory_mb) }) : null],
         [th("coord.mqtt"), h.mqtt_published != null ? t("coord.mqtt_value", { sent: compactNum(h.mqtt_published), received: compactNum(h.mqtt_received ?? 0) }) : null],
@@ -58,9 +82,10 @@
         ${kv([["Zigbee2MQTT", info.version], [th("coord.coordinator"), [info.coordinator_type, info.firmware ? t("coord.firmware", { version: info.firmware }) : null].filter(Boolean).join(" · ")],
           [th("coord.last_7_days"), [t("coord.outages", { n: outages.length }) + (outages.length ? ` ${t("coord.down_for", { n: downMin })}` : ""), t("coord.restarts", { n: restarts })].join(" · ")],
           [th("coord.leaves_week"), String(leaves)], [th("coord.backup"), backup]])}
+        ${coordTemp(b)}
         ${coordCopies(bt)}
-        ${more.length || b.health ? `<div class="coord-more"><button class="btn" data-act="toggle-coord" data-bt="${esc(bt)}" aria-expanded="${open}">${ic(open ? "chevron-up" : "chevron-down", "s18")}${th(open ? "coord.fewer_details" : "coord.more_details")}</button></div>` : ""}
-        ${open ? `<div class="coord-detail">${kv(more)}${coordHealth(bt, b)}${coordChanges(b)}${coordUpgrade(bt)}</div>` : ""}
+        ${more.length || b.health || pickTemp ? `<div class="coord-more"><button class="btn" data-act="toggle-coord" data-bt="${esc(bt)}" aria-expanded="${open}">${ic(open ? "chevron-up" : "chevron-down", "s18")}${th(open ? "coord.fewer_details" : "coord.more_details")}</button></div>` : ""}
+        ${open ? `<div class="coord-detail">${kv(more)}${pickTemp}${coordHealth(bt, b)}${coordChanges(b)}${coordUpgrade(bt)}</div>` : ""}
       </div>`;
     }).join("");
     return `<div class="card"><div class="card-header">${ic("router-wireless")}<div><h2 class="ch">${th("coord.title")}</h2><small>${th("coord.subtitle")}</small></div></div>${nets}</div>`;

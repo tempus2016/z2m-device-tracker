@@ -254,6 +254,7 @@
           <input class="field num" type="number" data-num="impossible_temp_min" min="-100" max="100" value="${esc(s.impossible_temp_min ?? -30)}" aria-label="${esc(t("settings.temp_lowest"))}"><span class="unit">${th("settings.range_to")}</span>
           <input class="field num" type="number" data-num="impossible_temp_max" min="-100" max="100" value="${esc(s.impossible_temp_max ?? 60)}" aria-label="${esc(t("settings.temp_highest"))}"><span class="unit">°C</span></div></div>
         ${num("humidity_stuck_hours", t("settings.humidity_stuck"), th("settings.humidity_stuck_desc"), 1, 168, th("settings.unit_h"))}
+        ${num("coordinator_hot_celsius", t("settings.coordinator_hot"), th("settings.coordinator_hot_desc"), 40, 100, "°C")}
       </div>
       <div class="card z2m-only"><div class="card-header"><div><h2 class="ch">${th("settings.routing_scan")}</h2><small>${th("settings.routing_scan_desc")}</small></div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("settings.wifi")}</div><div class="t2">${th("settings.wifi_desc")}</div></div><div class="ctl"><input class="field" id="wifiCh" aria-label="${esc(t("settings.wifi"))}" autocomplete="off" style="width:120px" value="${esc(s.wifi_channels || "")}" placeholder="${esc(t("settings.wifi_placeholder"))}" inputmode="numeric"><button class="btn" data-act="save-wifi">${th("common.save")}</button></div></div>

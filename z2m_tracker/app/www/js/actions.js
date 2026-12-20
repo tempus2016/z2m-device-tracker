@@ -44,6 +44,12 @@
     "view-edit": (b) => editView(b.dataset.name),
     "view-delete": (b) => deleteView(b.dataset.name),
     "toggle-coord": (b) => { const o = state.openCoords; if (!o.delete(b.dataset.bt)) o.add(b.dataset.bt); render(); },
+    async "coord-temp-pick"(b) { try { const r = await api("api/coordinator/temp_sensors", {}); state.tempPick = { bt: b.dataset.bt, sensors: r.sensors || [] }; render(); } catch (err) { snack(err.message, ERR_MS); } },
+    "coord-temp-cancel": () => { state.tempPick = null; render(); },
+    async "coord-temp-save"(b) {
+      try { await api("api/coordinator/temp_sensor", { net: b.dataset.bt, entity_id: b.closest(".coord-temp-pick").querySelector("select").value }); state.tempPick = null; snack(t("common.saved"), 1600); setTimeout(load, 1500); }
+      catch (err) { snack(err.message, ERR_MS); }
+    },
     "toggle-group": (b) => { const g = state.openGroups; if (!g.delete(b.dataset.ieee)) g.add(b.dataset.ieee); render(); },
     "toggle-score": (b) => { const o = state.openScores, bt = b.dataset.bt; if (!o.delete(bt)) { o.add(bt); delete CHG[bt]; } render(); },
     "changes-copy": (b) => fbCopy(changesText(b.dataset.bt), "changes.copied"),

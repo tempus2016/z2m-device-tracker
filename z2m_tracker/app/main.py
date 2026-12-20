@@ -29,6 +29,7 @@ from zoneinfo import ZoneInfo
 
 import alert_actions
 import bluetooth
+import coordinator_temp
 import daily_summary
 import demo
 import disk_usage
@@ -113,6 +114,8 @@ HEALTH_INTERVAL = 60
 HA_REFRESH_INTERVAL = 6 * 3600
 # Newly watched readings are checked against HA's long-term statistics this often, over this many days.
 STUCK_SEED_INTERVAL = 600
+# The coordinator's temperature sensors are read from Home Assistant this often.
+COORDINATOR_TEMP_INTERVAL = 300
 # Wait this long after a registry change before re-reading, so a burst of changes
 # (a new device brings a dozen entities) costs one refresh.
 HA_CHANGE_DELAY = 5
@@ -165,6 +168,7 @@ DEFAULT_OPTIONS = {
     "wifi_channels": "",
     "chatty_per_hour": 1200,
     "weak_signal_lqi": 30,
+    "coordinator_hot_celsius": coordinator_temp.DEFAULT_LIMIT,
     "ota_window": "",
     "ota_min_battery": 30,
     "battery_auto_detect": True,
@@ -279,6 +283,7 @@ SETTINGS = {
     "wifi_channels": _wifi,
     "chatty_per_hour": _int(60, 36000),
     "weak_signal_lqi": _int(1, 255),
+    "coordinator_hot_celsius": _int(coordinator_temp.LIMIT_MIN, coordinator_temp.LIMIT_MAX),
     "disabled_checks": _kinds,
     "notify_checks": _kinds,
     "ota_window": _ota_window,
@@ -1816,6 +1821,7 @@ def apply_settings(changes: dict) -> dict:
         "battery_alert_percent",
         "chatty_per_hour",
         "weak_signal_lqi",
+        "coordinator_hot_celsius",
         "naming_pattern",
         "impossible_temp_min",
         "impossible_temp_max",
@@ -1841,6 +1847,7 @@ def refresh_home_assistant() -> None:
             tracker.ha_device_ids = dict(home_assistant.device_ids)
             tracker.ha_identify = dict(home_assistant.identify)
             tracker.ha_battery = dict(home_assistant.battery)
+            tracker.coordinator_candidates = list(home_assistant.coordinator_candidates)
             for ieee, found in home_assistant.entities.items():
                 tracker.ha_entities.setdefault(ieee, {}).update(found)
             for ieee, record in tracker.data["devices"].items():
@@ -1908,6 +1915,26 @@ def seed_stuck_history(wanted: dict[str, tuple[str, str]]) -> None:
     _LOGGER.info("Read long-term statistics for %d readings (%d had some)", len(wanted), len(stats))
 
 
+coordinator_temp_lock = threading.Lock()
+
+
+def read_states(entity_ids: list[str]) -> dict:
+    """entity id -> Home Assistant state (None when it can't be read)."""
+    return {entity_id: home_assistant._request("GET", f"/states/{entity_id}") for entity_id in entity_ids}
+
+
+def poll_coordinator_temps() -> None:
+    """Read each network's coordinator temperature sensors from Home Assistant (coordinator_temp.py)."""
+    if not coordinator_temp_lock.acquire(blocking=False):
+        return
+    try:
+        wanted = tracker.coordinator_temp_wanted()
+        ids = sorted({e for want in wanted.values() for e in (want["main"], want.get("radio")) if e})
+        tracker.record_coordinator_temps(wanted, read_states(ids))
+    finally:
+        coordinator_temp_lock.release()
+
+
 community_lock = threading.Lock()
 
 
@@ -1929,7 +1956,7 @@ def fetch_community() -> None:
 
 def scheduler() -> None:
     global ha_changed_at, retained_next
-    last_save = last_metrics = last_ha = last_health = last_stuck_seed = 0.0
+    last_save = last_metrics = last_ha = last_health = last_stuck_seed = last_coordinator_temp = 0.0
     leftovers_due = False
     name_change = last_name_change()
     last_scan_day = last_ping_day = None
@@ -2013,6 +2040,9 @@ def scheduler() -> None:
                     threading.Thread(
                         target=seed_stuck_history, args=(wanted,), name="ha-statistics", daemon=True
                     ).start()
+            if home_assistant.available and now - last_coordinator_temp >= COORDINATOR_TEMP_INTERVAL:
+                last_coordinator_temp = now
+                threading.Thread(target=poll_coordinator_temps, name="coordinator-temp", daemon=True).start()
             tracker.metrics.decay_rhythm()
             hour = int(options.get("networkmap_hour", -1))
             local = datetime.now(tracker.local_tz)
@@ -2705,6 +2735,28 @@ def _post_settings_file_import(body: dict, ieee: str) -> tuple[int, dict]:
         "unknown": planned["unknown"],
         "persisted": persisted,
     }
+
+
+@post("/api/coordinator/temp_sensor")
+def _post_coordinator_temp_sensor(body: dict, ieee: str) -> tuple[int, dict]:
+    try:
+        entity_id = tracker.set_coordinator_sensor(str(body.get("net") or ""), body.get("entity_id"))
+    except ValueError as err:
+        return 400, {"ok": False, "error": str(err)}
+    # Show the reading now rather than at the next 5-minute round.
+    threading.Thread(target=poll_coordinator_temps, name="coordinator-temp", daemon=True).start()
+    return 200, {"ok": True, "entity_id": entity_id}
+
+
+@post("/api/coordinator/temp_sensors")
+def _post_coordinator_temp_sensors(body: dict, ieee: str) -> tuple[int, dict]:
+    """Home Assistant's temperature sensors, for the "Coordinator temperature sensor" pick list."""
+    if not home_assistant.available:
+        return 400, {"ok": False, "error": "Shepherd has no access to Home Assistant"}
+    states = home_assistant._request("GET", "/states")
+    if not isinstance(states, list):
+        return 400, {"ok": False, "error": "Home Assistant didn't answer. Try again."}
+    return 200, {"ok": True, "sensors": coordinator_temp.temperature_sensors(states)}
 
 
 @post("/api/alerts/pause")

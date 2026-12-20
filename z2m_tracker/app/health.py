@@ -225,6 +225,13 @@ CHECKS = [
         False,
     ),
     (
+        "coordinator_hot",
+        "Coordinator running hot",
+        "The coordinator's temperature has stayed at or above the limit set in Settings (70 °C) for 3 hours. "
+        "Needs a coordinator with a temperature sensor in Home Assistant, such as an SMLIGHT SLZB-06.",
+        False,
+    ),
+    (
         "z2m_memory",
         "Zigbee2MQTT memory climbing",
         "Zigbee2MQTT's own memory use grew more than 50% over the last 7 days. Needs Zigbee2MQTT 2.5 or newer.",
@@ -445,6 +452,7 @@ KIND_LABELS = {
     "slow_commands": "Slow to respond",
     "missed_commands": "Misses commands",
     "coordinator_backup": "Coordinator backup",
+    "coordinator_hot": "Coordinator running hot",
     "z2m_memory": "Zigbee2MQTT memory climbing",
     "thread_split": "Thread network split",
     "thread_mesh_pieces": "Thread mesh in pieces",
