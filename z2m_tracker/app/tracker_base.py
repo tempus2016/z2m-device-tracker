@@ -139,6 +139,8 @@ RESTORE_KEYS = {
     "group_state": dict,
     "floorplan": dict,
     "model_specs": dict,
+    "assignments": dict,
+    "assignment_people": list,
 }
 # Alert state that is about now, not about when a backup was made: a restore keeps what is loaded.
 RESTORE_KEEPS = (

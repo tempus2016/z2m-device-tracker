@@ -61,6 +61,7 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `escalate_critical_only` | `true` | Only escalate alerts for devices marked **Critical device**. |
 | `naming_pattern` | empty | Naming pattern for devices, e.g. `{area} {type} {n}`. Fills in the name of each device that joins in **Pair device**, and drives the **Naming** check. Empty turns it off. See [Device names](#device-names). |
 | `battery_shop_url` | empty | Store search address for the cart buttons in **Batteries to buy**, with `{type}` where the battery type goes, e.g. `https://www.amazon.co.uk/s?k={type}` or `https://www.amazon.de/s?k={type}`. Any shop works. Empty hides the buttons. Set it in **Settings → Battery brands**. No affiliate tags are added. |
+| `energy_price` | `0` | What one kWh of electricity costs you (0 to 100, in your own currency, for example `0.29`). **Upkeep → Costs** uses it to price what your metering plugs measured. `0` shows kWh only. Set it in **Settings → Battery brands**. |
 | `retained_autoclear` | `false` | After a device is renamed, clear the retained messages the broker still keeps under its old name. Off lists them on **Network → Broker** for you to clear. See [Stale retained messages](#stale-retained-messages). |
 | `broker_stats` | `true` | Read Mosquitto's `$SYS/broker/#` statistics for **Network → Broker**. See [Broker statistics](#broker-statistics). |
 | `impossible_temp_min` / `impossible_temp_max` | `-30` / `60` | The believable temperature range in °C for the **Impossible reading** check. Set them in **Settings → Limits**. |
@@ -710,6 +711,21 @@ What other Shepherd users think of each device model, in the spirit of the Batte
 A report holds the vendor, model, firmware version, Zigbee2MQTT version, adapter type, how many of the model you have and for how many months, your verdict, tags and comment, the stats if you chose to share them, and a reporter code. It never holds device names, areas, IEEE addresses or anything about your Home Assistant. The reporter code is a hash of a random ID kept in the app's data folder and the model, so a newer report from you replaces your older one for the same model; it can't be linked back to you or across models. Reports are public GitHub issues released under CC0.
 
 A bot checks each report and closes the issue. Once a week the reports are rebuilt into `community_ratings.json` (newest report per person per model; a report from a GitHub account less than 30 days old counts once the account is that old), which ships with the app and, unless `community_ratings_fetch` is off, is downloaded from GitHub once a day.
+
+## Settings from a file
+
+To repeat an install, put a settings file at `/config/shepherd/settings.json` (a `shepherd` folder in Home Assistant's config folder). Shepherd reads it each time it starts; the file being there is the switch. It has the format of **Settings → Appearance & data → Settings only → Export**, with any part of the settings:
+
+```json
+{
+  "format": "shepherd-settings",
+  "version": 1,
+  "settings": { "offline_alert_minutes": 120, "battery_alert_percent": 20 },
+  "routes": { "ntfy_enabled": true, "ntfy_topic": "shepherd-alerts", "ntfy_token": "tk_your_token_here" }
+}
+```
+
+Settings in the file are locked on the Settings page (**Set in settings.json**) and a change to one is refused. The file is read only at start: restart Shepherd after you change it. Shepherd never writes to it. A value that fails its check is ignored, never the whole app: **Settings → Appearance & data → Settings file** lists what was ignored and why. Secrets (webhook address and secret, ntfy and Telegram tokens) may be in this file; they are used but never shown, logged or copied into the saved options. Remove the file and restart to get the saved settings back. App options in the table above, device details and battery stock are not read from this file.
 
 ## Security
 

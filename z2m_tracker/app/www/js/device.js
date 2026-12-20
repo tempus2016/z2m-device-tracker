@@ -1052,9 +1052,15 @@
       d.band && d.band !== "wired" && !d.presence ? [th("page.connection.reconnects_week"), esc(d.reconnects_week ?? 0)] : null,
       extras ? [th("page.connection.last_reboot"), last ? esc(relTime(last)) : `<span class="muted">${th(d.integration === "esphome" ? "page.connection.uptime_esphome" : d.integration === "wled" ? "page.connection.uptime_wled" : "page.connection.uptime_shelly")}</span>`] : null,
       extras ? [th("page.connection.reboots_week"), esc(d.reboots_week ?? 0)] : null,
+      d.free_memory != null ? [th("page.connection.free_memory"), `<span class="tnum">${esc(fmtSize(d.free_memory))}</span>${d.memory_falling ? ` <span class="pill warn" title="${esc(t("page.connection.memory_falling_title"))}">${th("page.connection.memory_falling")}</span>` : ""}`] : null,
+      d.loop_ms != null ? [th("page.connection.loop_time"), `<span class="tnum">${esc(Math.round(d.loop_ms))} ms</span>`] : null,
+      d.reset_reason ? [th("page.connection.reset_reason"), `<span title="${esc(d.reset_reason)}">${d.reset_reason_kind ? th(`restart.reason.${d.reset_reason_kind}`) : esc(d.reset_reason)}</span>`] : null,
       d.software_build_id || d.update_available ? [th("page.connection.firmware"), `${esc(d.software_build_id || "")}${d.update_available ? `${d.software_build_id ? " · " : ""}<span style="color:var(--info)">${th("page.connection.update")}</span>` : ""}`] : null,
     ].filter(Boolean);
-    return `<div class="kv">${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>`;
+    // Why it restarted, counted from the reason the device gave after each restart Shepherd saw.
+    const counts = Object.entries(d.restart_reasons || {}).map(([k, n]) => t("page.connection.reason_count", { reason: t(`restart.reason.${k}`).toLowerCase(), n })).join(", ");
+    const hint = d.restart_hint ? `<div class="alerts"><div class="alert" style="--a:var(--warning)">${ic("alert")}<div class="body">${th(`restart.hint.${d.restart_hint.kind}`, { n: esc(d.restart_hint.n) })}</div></div></div>` : "";
+    return `<div class="kv">${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>${counts ? `<p class="muted small" style="margin:12px 0 0">${th("page.connection.reasons_30d", { list: esc(counts) })}</p>` : ""}${hint}`;
   };
   const pageHtml = (d) => {
     const isBat = isBattery(d) || !!d.battery_record;

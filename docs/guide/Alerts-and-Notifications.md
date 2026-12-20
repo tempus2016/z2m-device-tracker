@@ -14,6 +14,30 @@ Each channel is sent on its own, so one that fails doesn't stop the others. **Se
 
 Which problems send alerts is set per check in **Settings → Checks**: **Off**, **Show in Health**, or **Show and notify**. See [Health checks](Health-Checks.md).
 
+## How alerts work right now
+
+Alert settings sit in several places: Notifications, Where alerts go, Checks, Thresholds, each device's page and the ⋮ menu. The **How alerts work right now** card at the top of **Settings** reads them all and says what happens, as a few sentences in the order a message meets them:
+
+- critical devices, when you have any: their delay, where the message goes, and who it goes to next if nobody answers;
+- every other device: the offline delay, whether quiet hours hold the message, and where it goes;
+- low batteries: the level, and how long a repeat is held;
+- how many other checks send a message, how many only show in Shepherd and how many are off. **Show the checks** lists them;
+- the weekly and daily summaries;
+- what is muted now, and whether alerts are paused.
+
+The card changes nothing. The links under each sentence (**Delay**, **Where it goes**, **Quiet hours** and so on) take you to the setting behind it.
+
+Above the sentences, the card warns when two settings work against each other, each with a **Fix** button that goes to the setting. It warns when:
+
+- checks are set to notify, but **Send alerts** is off;
+- alerts are on, but there is no notify action and no other place to send them, so they only show inside Home Assistant, only fire the automation event, or go nowhere;
+- a place in **Where alerts go** is switched on but not set up;
+- quiet hours start and end at the same time (nothing is held), or cover 18 hours or more of the day;
+- escalation is on with no **Send to**, sends to the same notify action as the first alert, or is only for critical devices when no device is critical;
+- devices are marked critical, but the Offline check doesn't notify, or their delay isn't shorter than the normal one.
+
+Tokens, the webhook's secret and its full address never show in the card: a webhook is named by its host only.
+
 ## When alerts are sent
 
 - A problem alerts **once**, when it first appears. It doesn't repeat while the problem lasts.
@@ -287,7 +311,7 @@ Turn on **Send a daily summary** in **Settings → Weekly summary** (`daily_summ
 - what's new since the previous day's summary;
 - what cleared since then.
 
-Batteries to buy are added when a message goes out anyway.
+Batteries to buy are added when a message goes out anyway. So is **Waiting on someone**: problems [given to a person](Health-Checks.md#who-is-dealing-with-it) whose reminder day has come, each listed once.
 
 - No message is sent on a day with no open problems and nothing cleared.
 - On the day the weekly summary goes out, the daily one is skipped.

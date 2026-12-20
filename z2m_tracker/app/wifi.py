@@ -77,6 +77,9 @@ PRESENCE_DOMAINS = frozenset(
         "upnp",
     }
 )
+# After a restart the reset-reason sensor can come back a read or two later than the uptime: the
+# reason is taken from the first read that has one, for this long.
+REASON_WAIT_SECONDS = 600
 # A boot time that moves later by more than this is a restart; less is the sensor's own jitter.
 REBOOT_MIN_SECONDS = 120
 # Integration names people know, for the tick list; others show their domain.
@@ -218,6 +221,8 @@ class WifiSource(HaDeviceSource):
         self._last: dict[str, float] = {}
         self._boot: dict[str, float] = {}
         self._since: dict[str, float] = {}
+        # Restarts still waiting for their reason: key to (boot time, ISO time recorded).
+        self._reason_due: dict[str, tuple[float, str]] = {}
         # The tick list for Settings, refreshed on every read.
         self.choices: list[dict] = []
         # Integration names from their manifests, by domain: fetched for domains not seen before.
@@ -368,3 +373,16 @@ class WifiSource(HaDeviceSource):
                 self._boot[key] = boot
                 if before and boot - before > REBOOT_MIN_SECONDS:
                     self.tracker.record_reboot(key, _iso(boot))
+                    self._reason_due[key] = (boot, _iso(boot))
+            if not device.get("_presence"):
+                detail = reading.get("detail") or {}
+                self.tracker.record_wifi_detail(key, detail)
+                due = self._reason_due.get(key)
+                if due:
+                    reason = detail.get("reset_reason")
+                    seen = reading.get("last_reported") or due[0]
+                    if reason:
+                        self.tracker.record_reboot_reason(key, due[1], reason)
+                        del self._reason_due[key]
+                    elif seen - due[0] > REASON_WAIT_SECONDS:
+                        del self._reason_due[key]

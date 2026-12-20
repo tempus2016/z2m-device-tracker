@@ -9,6 +9,8 @@ snapshot: the problems listed in the previous day's summary, stored in history.j
 - Needs attention: warnings open now (a device behind an offline router is counted with the router).
 - New since yesterday: open now, not in the snapshot.
 - Cleared since yesterday: in the snapshot, not open now.
+- Waiting on someone: problems given to a person on the Health tab whose reminder day has come. Each
+  is listed once (assignments.py).
 - Batteries to buy: added when a message goes out anyway. A battery that is due stays due for weeks,
   so by itself it doesn't send a message every morning; the weekly summary covers it.
 
@@ -54,14 +56,17 @@ def _listed(names: list[str]) -> str:
     return "; ".join(names[:MAX_LISTED]) + ("…" if len(names) > MAX_LISTED else "")
 
 
-def build(now_open: dict[str, str], before: dict[str, str] | None, batteries: str = "") -> tuple[str, str] | None:
+def build(
+    now_open: dict[str, str], before: dict[str, str] | None, batteries: str = "", waiting: list[str] | None = None
+) -> tuple[str, str] | None:
     """(title, message) for today's summary, or None when there's nothing to say.
 
     `before` is yesterday's snapshot; None (no summary yet) leaves out the new and cleared lines.
+    `waiting` is the problems someone took on whose reminder day has come (assignments.waiting).
     """
     new = [text for key, text in now_open.items() if before is not None and key not in before]
     cleared = [text for key, text in (before or {}).items() if key not in now_open]
-    if not now_open and not cleared:
+    if not now_open and not cleared and not waiting:
         return None
     lines = []
     if now_open:
@@ -72,6 +77,8 @@ def build(now_open: dict[str, str], before: dict[str, str] | None, batteries: st
         lines.append(f"New since yesterday ({len(new)}): {_listed(new)}")
     if cleared:
         lines.append(f"Cleared since yesterday ({len(cleared)}): {_listed(cleared)}")
+    if waiting:
+        lines.append(f"Waiting on someone ({len(waiting)}): {_listed(waiting)}")
     if batteries:
         lines.append(batteries)
     title = (
