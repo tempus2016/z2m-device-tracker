@@ -5,6 +5,7 @@ Plain functions with no Home Assistant imports, so the todo and calendar platfor
 
 from __future__ import annotations
 
+import re
 from datetime import date, timedelta
 from typing import Any
 
@@ -12,6 +13,13 @@ from .const import STATUS_ACTIVE
 
 RECENT_DAYS = 30
 MAX_ESTIMATE_DAYS = 3650
+# Batteries added to the to-do list by hand (through Assist), on top of what the app works out.
+MAX_EXTRA_TYPES = 20
+MAX_EXTRA_ADD = 99
+MAX_EXTRA_COUNT = 999
+MAX_TYPE_LENGTH = 40
+# A battery type is a short plain name: "CR2032", "AAA", "LR44 / AG13", "18650 Li-ion".
+_TYPE_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9 ./+-]*[A-Za-z0-9])?")
 
 
 def device_name(record: dict) -> str:
@@ -23,6 +31,50 @@ def _parse_date(value: Any) -> date | None:
         return date.fromisoformat(str(value)[:10])
     except (TypeError, ValueError):
         return None
+
+
+def clean_extras(value: Any) -> dict[str, int]:
+    """The stored extras as {battery type: count}, without anything that isn't a type and a count."""
+    out: dict[str, int] = {}
+    for btype, count in value.items() if isinstance(value, dict) else []:
+        if (
+            isinstance(btype, str)
+            and _TYPE_RE.fullmatch(btype)
+            and len(btype) <= MAX_TYPE_LENGTH
+            and isinstance(count, int)
+            and not isinstance(count, bool)
+            and 1 <= count <= MAX_EXTRA_COUNT
+            and len(out) < MAX_EXTRA_TYPES
+        ):
+            out[btype] = count
+    return out
+
+
+def known_battery_types(data: dict) -> list[str]:
+    """Battery types as the app spells them: on its shopping list and in the spares."""
+    types = [str(g.get("type") or "") for g in data.get("battery_shopping") or [] if isinstance(g, dict)]
+    types += [str(t) for t in data.get("battery_stock") or {}]
+    return [t for t in types if t and t != "Unknown type"]
+
+
+def add_extra(extras: dict[str, int], battery_type: Any, count: Any, known: list[str]) -> tuple[str, int]:
+    """Add `count` batteries of a type to the extras, in place. Returns the type as stored and its
+    new count. The type takes the spelling already in use ("cr2032" -> "CR2032"). ValueError, with
+    a sentence for the user, for a type or count that can't go on the list."""
+    wanted = " ".join(str(battery_type or "").split())
+    if not wanted or len(wanted) > MAX_TYPE_LENGTH or not _TYPE_RE.fullmatch(wanted):
+        raise ValueError("That is not a battery type. Give a short name such as CR2032 or AAA.")
+    if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= MAX_EXTRA_ADD:
+        raise ValueError(f"The count must be a whole number from 1 to {MAX_EXTRA_ADD}.")
+    spelling = {name.casefold(): name for name in [*known, *extras]}
+    btype = spelling.get(wanted.casefold(), wanted)
+    if btype not in extras and len(extras) >= MAX_EXTRA_TYPES:
+        raise ValueError(f"The list already has {MAX_EXTRA_TYPES} added battery types. Tick some off first.")
+    total = extras.get(btype, 0) + count
+    if total > MAX_EXTRA_COUNT:
+        raise ValueError(f"That would be more than {MAX_EXTRA_COUNT} {btype} on the list.")
+    extras[btype] = total
+    return btype, total
 
 
 def shopping_groups(data: dict, today: date, hidden: set[str] | frozenset[str] = frozenset()) -> list[dict]:

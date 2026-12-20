@@ -114,6 +114,7 @@ With `learn_rhythm` off, learned limits stop flagging anything. Gaps keep being 
 | `battery_alert_percent` | `15` | 0–100 | Low battery at | Battery level at or below which a device is flagged. |
 | `chatty_per_hour` | `1200` | 60–36000 | Chatty above | Messages an hour, averaged over 6 hours, above which a device is flagged as chatty. |
 | `weak_signal_lqi` | `30` | 1–255 | Weak signal below | Average link quality over 24 hours below which a Zigbee device is flagged as having a weak signal. |
+| `coordinator_hot_celsius` | `70` | 40–100 | Coordinator hot at | Temperature in °C at which a coordinator counts as hot. The **Coordinator running hot** check fires after 3 hours at or above it. |
 
 A device can have its own low battery level, frozen reading time and weak signal limit, under **Limits for this device** on its page. See [Devices and history](Devices-and-History.md).
 
@@ -260,6 +261,44 @@ See [Home Assistant entities](Home-Assistant-Entities.md).
 
 See [Community ratings](Community-Ratings.md).
 
+## Settings from a file
+
+For installs you want to repeat, Shepherd can take settings from a file each time it starts. There is no switch: the file being there turns it on.
+
+| Install | Where the file goes |
+|---|---|
+| Home Assistant app | `/config/shepherd/settings.json`: make a `shepherd` folder in Home Assistant's config folder (File editor, Samba or Studio Code Server). Shepherd only reads that folder. |
+| Docker image | `settings.json` in the data folder (`/data/settings.json`), or the path in the `SHEPHERD_SETTINGS_FILE` variable. |
+
+The file has the same format as [Settings only](Backup-and-Data.md#settings-only) exports, so an export is a good start. Keep the `format` and `version` lines and only the settings you want fixed:
+
+```json
+{
+  "format": "shepherd-settings",
+  "version": 1,
+  "settings": {
+    "offline_alert_minutes": 120,
+    "battery_alert_percent": 20,
+    "quiet_hours": true,
+    "quiet_start": "22:30",
+    "quiet_end": "07:00"
+  },
+  "routes": {
+    "ntfy_enabled": true,
+    "ntfy_url": "https://ntfy.example.org",
+    "ntfy_topic": "shepherd-alerts",
+    "ntfy_token": "tk_your_token_here"
+  }
+}
+```
+
+- **Settings in the file are locked.** The Settings page shows them switched off with the note **Set in settings.json**, and a change is refused with a message that names the file. Settings that are not in the file work as before.
+- **The file is read only when Shepherd starts.** Change the file, then restart Shepherd. Shepherd never writes to it.
+- **A mistake never stops Shepherd.** Each value is checked the same way as on the Settings page. A value that fails, or a name Shepherd doesn't know, is left out and the rest is used. **Settings → Appearance & data → Settings file** says how many settings came from the file and lists each one that was ignored, with the reason. The log has the same lines.
+- **Secrets are allowed here.** Unlike an export, this file may hold the webhook address and secret and the ntfy and Telegram tokens. They are used, but never shown on the page, written to the log or copied into the saved options. Keep the file as private as the rest of your config folder.
+- **Removing the file unlocks the settings.** After the next restart they go back to what was saved before the file was there.
+- Device details and battery stock in the file are not loaded at start. Use **Import** for those. App options (MQTT login, sources) can't be set here either: they stay in the app's **Configuration** tab.
+
 ## Settings that stay in your browser
 
 These are in **Settings → Appearance & data** but are stored per browser, not in the app:
@@ -297,3 +336,7 @@ A language is three files, each copied from the English one next to it:
 | The integration: setup, options, actions, entities | `custom_components/z2m_tracker/translations/en.json` |
 
 Name each copy after Home Assistant's language code (for example `de` or `pt-BR`), translate the values, and open a pull request. To fix a translation, edit the existing file. [CONTRIBUTING.md](https://github.com/tempus2016/z2m-device-tracker/blob/main/CONTRIBUTING.md#translations) has the details, including plurals and placeholders.
+
+### Translation progress
+
+[Translations](https://tempus2016.github.io/z2m-device-tracker/translations.html) shows how much of Shepherd is translated into each language: a bar for the sidebar and cards, the app's options and the integration, and one for all three together. Open the list under a language to see which keys are still missing. A key counts as translated when the language file has it, even when the text is the same as the English.

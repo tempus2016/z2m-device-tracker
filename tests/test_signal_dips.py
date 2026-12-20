@@ -37,7 +37,7 @@ def test_evening_dip_found(tmp_path):
         seed(m, ieee, 60 + i * 15, dip_hours=(19, 20) if i < 6 else (), dip_days=(0, 1, 3, 4, 6))
     out = m.network_hours(devices, timezone.utc, START)
     assert out["devices"] == 10 and out["days"] == 7
-    assert out["dips"] == [{"start": 19, "hours": 2, "devices": 6, "days": 5, "drop": 22}]
+    assert out["dips"] == [{"start": 19, "hours": 2, "devices": 6, "days": 5, "drop": 22, "ieees": devices[:6]}]
     assert len(out["hours"]) == 24
     assert out["hours"][12]["drop"] == 0
     assert out["hours"][19]["lqi"] < out["hours"][12]["lqi"]

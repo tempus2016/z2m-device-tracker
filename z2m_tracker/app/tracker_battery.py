@@ -11,11 +11,12 @@ import math
 import re
 import time
 from datetime import date as date_cls
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import cache
 from pathlib import Path
 from typing import Any
 
+import battery_cold
 import battery_trust
 import energy_use
 from battery_model import model_estimate, model_key, model_table, with_model_estimate
@@ -637,7 +638,35 @@ class BatteryMixin:
         model = None
         if summary.get("battery_estimate_days") is None:
             model = self.model_battery_estimate(record, models, today)
-        return with_model_estimate(summary, model)
+        return self.cold_adjusted(record, with_model_estimate(summary, model), today)
+
+    def _note_battery_temp(self, record: dict, measured: dict) -> None:
+        """Add a battery device's own temperature reading to its daily history (battery_cold.py)."""
+        value = battery_cold.reading_of(measured)
+        if value is not None and self.is_battery_device(record):
+            self.metrics.add_battery_temp(record["ieee"], value)
+
+    def cold_adjusted(self, record: dict | None, summary: dict, today: date_cls | None = None) -> dict:
+        """The summary with its battery estimate shortened for the cold, when the device's own
+        temperature has averaged under 10 °C for a week (see battery_cold.py). `battery_cold` then holds
+        the estimate before, the temperature used and the battery kind. Unchanged otherwise."""
+        est = summary.get("battery_estimate_days")
+        if record is None or est is None or "battery_cold" in summary:
+            return summary
+        mean = self.metrics.battery_temp(record["ieee"])
+        if mean is None or mean >= battery_cold.APPLY_BELOW_C:
+            return summary
+        info = self.battery_summary(record)
+        cold = None if info["rechargeable"] else battery_cold.allowance(est, mean, info["type"])
+        if cold is None:
+            return summary
+        out = {**summary, "battery_estimate_days": cold.pop("days"), "battery_cold": cold}
+        model = out.get("battery_model")
+        if out.get("battery_est_source") == "model" and isinstance(model, dict):
+            # The page reads the model's due date: move it with the estimate.
+            due = (today or self._today()) + timedelta(days=round(out["battery_estimate_days"]))
+            out["battery_model"] = {**model, "due": due.isoformat()}
+        return out
 
     def battery_summary(self, record: dict) -> dict:
         """Merge the tracker's battery record with Battery Notes for display/export."""

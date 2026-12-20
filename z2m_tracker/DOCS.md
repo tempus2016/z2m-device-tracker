@@ -45,6 +45,7 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `wifi_channels` | empty | Your 2.4 GHz Wi-Fi channels, e.g. `1, 6`. Used by **Network → Radio** and the Zigbee channel overlaps Wi-Fi check. Also editable on **Network → Radio**. |
 | `chatty_per_hour` | `1200` | Messages an hour (averaged over 6 hours) above which a device is flagged as chatty. |
 | `weak_signal_lqi` | `30` | Average link quality over 24 hours (1 to 255) below which a Zigbee device is flagged as having a weak signal. A dense mesh that reads 30 to 40 everywhere can set this lower. A device that answered at least 10 commands in those 24 hours, missed none and replied in 300 ms or less (typical) is not flagged. A device can have its own value (**Limits for this device**, in the **Readings and reporting** card of its page). |
+| `coordinator_hot_celsius` | `70` | Temperature in °C (40 to 100) at which a coordinator counts as hot. The **Coordinator running hot** check fires after 3 hours at or above it. Needs a coordinator with a temperature sensor in Home Assistant, such as an SMLIGHT SLZB-06. |
 | `ota_window` | empty | Time window for automatic firmware updates, e.g. `02:00-05:00` (local time, may cross midnight). Empty turns automatic updates off. A failed update is retried once, the next night. |
 | `ota_min_battery` | `30` | Battery devices below this level are skipped by automatic and bulk updates. **Update anyway** overrides it for one device. |
 | `battery_auto_detect` | `true` | Record a battery change when a device's battery level jumps up by 25 points or more in a day. Off records changes only when you mark them. Set it in **Settings → Batteries**. See [Detected battery changes](#detected-battery-changes). |
@@ -359,6 +360,7 @@ These checks show in Health but don't notify until you set them to **Show and no
 | Slow to respond | Commands to a device (any `<name>/set` message: Home Assistant, automations, scripts) whose typical (median) reply over the last 24 hours is above 1 s, or at least 3 times its usual over the 7 days before and above 300 ms. Needs 10 commands in the 24 hours. A reply is the device's next state message. |
 | Misses commands | At least 20% of the commands sent to a device over the last 24 hours got no state message back within 10 s (at least 10 commands). Commands to a device Zigbee2MQTT already marks offline aren't counted. The device page (**Readings and reporting** card) shows commands, typical reply and missed ones for the last 7 days. |
 | Coordinator backup | `coordinator_backup.json` missing, without a network key, not matching the running channel/PAN ID, or more than 3 days old. Only checked when the Zigbee2MQTT data folder is inside the HA config folder. |
+| Coordinator running hot | The coordinator's own temperature sensor in Home Assistant has stayed at or above `coordinator_hot_celsius` (70 °C) for 3 hours. An SMLIGHT coordinator is found by itself; for others pick the sensor under **Network → Coordinator → More details**. Shows in the app only until you switch its notification on. |
 | Zigbee2MQTT memory climbing | Zigbee2MQTT's own memory use grew more than 50% over the last 7 days (at least 5 days of readings). Usually a leak that ends in a crash; a restart clears it. Uses the `bridge/health` messages Zigbee2MQTT 2.5+ sends every 10 minutes by default (its `health.interval` setting). Health → Coordinators also shows its memory over the last 14 days, MQTT traffic and leaves this week. |
 | Thread network split | Matter devices are on more than one Thread network, so they can't route for each other. One issue for the Matter network, naming each Thread network and its device count. Needs a Matter server that reports its network topology. |
 | One border router | A Thread network with Matter devices on it has a single border router: if it loses power, its devices can't be reached. One issue for the Matter network. Needs Home Assistant's Thread integration, which lists the border routers. |
@@ -709,6 +711,21 @@ What other Shepherd users think of each device model, in the spirit of the Batte
 A report holds the vendor, model, firmware version, Zigbee2MQTT version, adapter type, how many of the model you have and for how many months, your verdict, tags and comment, the stats if you chose to share them, and a reporter code. It never holds device names, areas, IEEE addresses or anything about your Home Assistant. The reporter code is a hash of a random ID kept in the app's data folder and the model, so a newer report from you replaces your older one for the same model; it can't be linked back to you or across models. Reports are public GitHub issues released under CC0.
 
 A bot checks each report and closes the issue. Once a week the reports are rebuilt into `community_ratings.json` (newest report per person per model; a report from a GitHub account less than 30 days old counts once the account is that old), which ships with the app and, unless `community_ratings_fetch` is off, is downloaded from GitHub once a day.
+
+## Settings from a file
+
+To repeat an install, put a settings file at `/config/shepherd/settings.json` (a `shepherd` folder in Home Assistant's config folder). Shepherd reads it each time it starts; the file being there is the switch. It has the format of **Settings → Appearance & data → Settings only → Export**, with any part of the settings:
+
+```json
+{
+  "format": "shepherd-settings",
+  "version": 1,
+  "settings": { "offline_alert_minutes": 120, "battery_alert_percent": 20 },
+  "routes": { "ntfy_enabled": true, "ntfy_topic": "shepherd-alerts", "ntfy_token": "tk_your_token_here" }
+}
+```
+
+Settings in the file are locked on the Settings page (**Set in settings.json**) and a change to one is refused. The file is read only at start: restart Shepherd after you change it. Shepherd never writes to it. A value that fails its check is ignored, never the whole app: **Settings → Appearance & data → Settings file** lists what was ignored and why. Secrets (webhook address and secret, ntfy and Telegram tokens) may be in this file; they are used but never shown, logged or copied into the saved options. Remove the file and restart to get the saved settings back. App options in the table above, device details and battery stock are not read from this file.
 
 ## Security
 

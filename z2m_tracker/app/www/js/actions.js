@@ -3,6 +3,40 @@
 "use strict";
   // ------------------------------------------------------------ actions
   const flash = (sel) => { const s = $(sel); if (!s) return; s.classList.add("show"); setTimeout(() => s.classList.remove("show"), 1600); };
+  // ------------------------------------------------------------ ticked devices: bulk actions
+  // The facts selPlan (select.js) needs about each ticked device. muted = api/settings' ignored list.
+  const selItems = (muted = []) => pickedList().map((ieee) => {
+    const d = state.byIeee.get(ieee);
+    return { ieee, status: d.status, type: d.type, profile: d.reporting_profile?.profile || "default", every: d.report_every || null, critical: !!d.critical,
+      open: warnings(d).filter((i) => i.kind && !i.muted).map((i) => i.kind), muted: muted.filter((m) => m.ieee === ieee).map((m) => [m.kind, m.until]),
+      suggests: d.status === "removed" ? [] : mtSuggestions(d).map((s) => s[0]), tasks: (d.maintenance || []).map((x) => x.title) };
+  });
+  const selWhyText = (skipped) => skipped.map(([why, n]) => t(`select.why.${why}`, { n })).join(", ");
+  // Run one bulk action: each(item) changes one device and back(item, result) puts it back as it was.
+  // One request at a time, so the broker and Home Assistant aren't flooded. Devices the action doesn't
+  // apply to are counted and named in the result; changed devices are unticked, the rest stay ticked.
+  const selRun = async ({ todo, skipped }, each, back, doneText) => {
+    const skippedN = skipped.reduce((n, x) => n + x[1], 0);
+    if (!todo.length) { snack(t("select.none_apply", { why: selWhyText(skipped) }), ERR_MS); return; }
+    const step = (i, total) => { if (total > 5) snack(t("select.progress", { n: i + 1, total }), 60000); };
+    const done = [];
+    let failed = 0, error = "";
+    for (const [i, item] of todo.entries()) {
+      step(i, todo.length);
+      try { done.push([item, await each(item)]); state.picked.delete(item.ieee); } catch (err) { failed++; error = err.message; }
+    }
+    const undo = done.length ? async () => {
+      for (const [i, [item, result]] of done.entries()) { step(i, done.length); await back(item, result); }
+      snack(t("select.undone", { n: done.length })); load();
+    } : null;
+    const msg = [done.length ? doneText(done) : "", skippedN ? t("select.skipped", { n: skippedN, why: selWhyText(skipped) }) : "", failed ? t("select.failed", { n: failed, error }) : ""].filter(Boolean).join(" ");
+    snack(msg, failed || skippedN ? UNDO_MS : 0, undo); load();
+  };
+  const selCritical = (critical) => selRun(selPlan(critical ? "critical" : "uncritical", selItems()),
+    (x) => api("api/critical", { ieee: x.ieee, critical }), (x) => api("api/critical", { ieee: x.ieee, critical: !critical }),
+    (done) => t(critical ? "select.critical_done" : "select.uncritical_done", { n: done.length }));
+  SEL_ACTIONS.push(["unmute-picked", "select.unmute", "bell", (n) => n > 0], ["critical-picked", "select.critical", "alert", (n) => n > 0], ["uncritical-picked", "select.uncritical", "alert", (n) => n > 0],
+    ["profile-picked", "select.profile", "tune", (n) => n > 0], ["task-picked", "select.task", "calendar-clock", (n) => n > 0]);
   const actions = {
     close: () => closeDevice(true),
     "view-apply": (b) => applyView(b.dataset.name),
@@ -10,6 +44,12 @@
     "view-edit": (b) => editView(b.dataset.name),
     "view-delete": (b) => deleteView(b.dataset.name),
     "toggle-coord": (b) => { const o = state.openCoords; if (!o.delete(b.dataset.bt)) o.add(b.dataset.bt); render(); },
+    async "coord-temp-pick"(b) { try { const r = await api("api/coordinator/temp_sensors", {}); state.tempPick = { bt: b.dataset.bt, sensors: r.sensors || [] }; render(); } catch (err) { snack(err.message, ERR_MS); } },
+    "coord-temp-cancel": () => { state.tempPick = null; render(); },
+    async "coord-temp-save"(b) {
+      try { await api("api/coordinator/temp_sensor", { net: b.dataset.bt, entity_id: b.closest(".coord-temp-pick").querySelector("select").value }); state.tempPick = null; snack(t("common.saved"), 1600); setTimeout(load, 1500); }
+      catch (err) { snack(err.message, ERR_MS); }
+    },
     "toggle-group": (b) => { const g = state.openGroups; if (!g.delete(b.dataset.ieee)) g.add(b.dataset.ieee); render(); },
     "toggle-score": (b) => { const o = state.openScores, bt = b.dataset.bt; if (!o.delete(bt)) { o.add(bt); delete CHG[bt]; } render(); },
     "changes-copy": (b) => fbCopy(changesText(b.dataset.bt), "changes.copied"),
@@ -58,6 +98,7 @@
     "rv-anon"() { const rv = rvState(); rv.anon = !rv.anon; render(); },
     "rv-copy"() { const rv = rvState(), r = rv.got[rv.period]?.r; if (r?.enough) fbCopy(rvText(r, rv.anon), "review.copied"); },
     "rv-image": () => rvImage(),
+    "rv-pdf": () => rvPdf(),
     async "cm-all"() { try { state.cmAll = await api("api/community"); render(); document.getElementById("cmSearch")?.focus(); } catch (err) { snack(err.message, ERR_MS); } },
     "model-filter": (b) => { state.query = b.dataset.q || ""; setChip("all"); go("devices"); },
     "log-more"() { state.logLimit = (state.logLimit || LOG_PAGE) + LOG_PAGE; renderActivity(); },
@@ -91,6 +132,37 @@
       try { const r = await api("api/disagree/calibrate", { key: b.dataset.key }); snack(t("disagree.done", { name: r.name }), 5000); load(); }
       catch (err) { snack(t("disagree.failed", { error: err.message }), 6000); b.disabled = false; b.classList.remove("busy"); }
     },
+    // Who is dealing with it: give a Health problem to a person, with an optional reminder day.
+    // Names are free text: Shepherd can't tell who is looking at the sidebar, so it doesn't guess.
+    async assign(b) {
+      const key = b.dataset.key, view = state.data?.assignments || {}, cur = view.by_key?.[key], people = view.people || [];
+      const i = (state.data?.issues || []).find((x) => x.key === key);
+      if (!i) return;
+      const gone = [];
+      const chips = people.map((p) => `<span class="who-chip"><button type="button" class="chip" data-who="${esc(p)}">${esc(p)}</button><button type="button" class="icon-btn" data-forget="${esc(p)}" aria-label="${esc(t("assign.forget", { who: p }))}" title="${esc(t("assign.forget", { who: p }))}">${ic("close", "s18")}</button></span>`).join("");
+      const asked = confirmDialog({ title: t(cur ? "assign.change_title" : "assign.title"), ok: t("common.save"), filled: true,
+        html: `<p>${th("assign.text", { name: esc(issueName(i)), what: esc(issueTitle(i)) })}</p>
+          <label>${th("assign.who")}<input class="field" id="cWho" value="${esc(cur?.who || "")}" maxlength="30" autocomplete="off"></label>
+          ${chips ? `<div class="who-list" role="group" aria-label="${esc(t("assign.names"))}">${chips}</div>` : ""}
+          <label>${th("assign.remind")}<select class="field" id="cRemind">${cur?.remind ? `<option value="keep" selected>${th("assign.remind_keep", { day: esc(fmtDate(`${cur.remind}T12:00`, false)) })}</option>` : ""}<option value="">${th("assign.remind_none")}</option><option value="1">${th("assign.remind_1")}</option><option value="3">${th("assign.remind_3")}</option><option value="7">${th("assign.remind_7")}</option></select></label>
+          <p class="muted">${th("assign.note")}</p>` });
+      const input = $("#cWho");
+      if (input) { input.focus(); input.select(); input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("#cOk").click(); } }); }
+      $("#cText .who-list")?.addEventListener("click", (e) => {
+        const pick = e.target.closest("[data-who]"), drop = e.target.closest("[data-forget]");
+        if (pick) { input.value = pick.dataset.who; input.focus(); }
+        if (drop) { gone.push(drop.dataset.forget); drop.closest(".who-chip").remove(); input.focus(); }
+      });
+      if (!(await asked)) return;
+      const who = ($("#cWho")?.value || "").trim().replace(/\s+/g, " "), r = $("#cRemind")?.value || "";
+      if (!who) { snack(t("assign.need_name"), ERR_MS); return; }
+      try {
+        for (const name of gone) if (name.toLowerCase() !== who.toLowerCase()) await api("api/assign", { forget: name });
+        await api("api/assign", { key, who, remind: r === "keep" ? "keep" : r ? Number(r) : null });
+        snack(t("assign.saved", { who })); load();
+      } catch (err) { snack(err.message, ERR_MS); load(); }
+    },
+    async "assign-done"(b) { try { await api("api/assign", { key: b.dataset.key, who: null, remind: null }); snack(t("assign.cleared")); load(); } catch (err) { snack(err.message, ERR_MS); } },
     async "advice-snooze"(b) { try { await api("api/advice/dismiss", { key: b.dataset.key, days: 7 }); snack(t("health.snoozed")); load(); } catch (err) { snack(err.message, ERR_MS); } },
     async "advice-dismiss"(b) { try { await api("api/advice/dismiss", { key: b.dataset.key }); snack(t("advice.dismissed")); load(); } catch (err) { snack(err.message, ERR_MS); } },
     async copy(b) { try { await navigator.clipboard.writeText(b.dataset.ieee); snack(t("snack.ieee_copied")); } catch (e) { snack(b.dataset.ieee); } },
@@ -151,6 +223,16 @@
       } catch (err) { snack(t("bindings.clear_failed", { error: err.message }), 6000); }
       b.disabled = false; b.classList.remove("busy"); load();
     },
+    async "group-remove-member"(b) {
+      const { ieee, instance, group, name, gname } = b.dataset;
+      const ok = await confirmDialog({ title: t("gaudit.remove_title", { name, group: gname }), ok: t("gaudit.remove"), danger: true, filled: true,
+        html: `<p>${th("gaudit.remove_text", { name: esc(name), group: esc(gname) })}</p>` });
+      if (!ok) return;
+      b.disabled = true; b.classList.add("busy");
+      try { await api("api/group/remove_member", { ieee, instance, group }); snack(t("gaudit.removed", { name, group: gname }), 4000); }
+      catch (err) { snack(t("gaudit.remove_failed", { error: err.message }), 8000); }
+      b.disabled = false; b.classList.remove("busy"); load();
+    },
     bind(b) { openBind(b.dataset.ieee, b.dataset.target); },
     "bind-chip"(b) { state.bindChip = b.dataset.k; render(); },
     async unbind(b) {
@@ -160,7 +242,16 @@
         html: `<p>${th("bindings.unbind_text", { source: esc(source), target: esc(name) })}</p>` });
       if (!ok) return;
       b.disabled = true; b.classList.add("busy");
-      try { await api("api/unbind", { ieee, target, from_endpoint: b.dataset.ep }); snack(t("bindings.unbound", { source, target: name }), 4000); }
+      // Undo binds the same controls to the same target again. Only controls the Bind dialog can set are offered it.
+      const ep = b.dataset.ep, clusters = (d?.bindings || []).filter((x) => x.ep === ep && x.target === target).map((x) => x.cluster);
+      const [toIeee, toEp] = target.split("/"), group = target.startsWith("group:");
+      const rebind = clusters.length && clusters.every((c) => BIND_CAPS.includes(c)) && (group || toEp) ? async () => {
+        snack(t("bindings.binding", { source, target: name }), 60000);
+        try { await api("api/bind", { ieee, target: group ? target : toIeee, from_endpoint: ep, to_endpoint: group ? null : toEp, clusters }); snack(t("bindings.rebound", { source, target: name }), 4000); }
+        catch (err) { snack(t("bindings.bind_failed", { error: err.message }), 8000); }
+        load();
+      } : null;
+      try { await api("api/unbind", { ieee, target, from_endpoint: ep }); snack(t("bindings.unbound", { source, target: name }), 4000, rebind); }
       catch (err) { snack(t("bindings.unbind_failed", { error: err.message }), 8000); }
       b.disabled = false; b.classList.remove("busy"); load();
     },
@@ -182,16 +273,51 @@
     },
     // Ignore every open problem on the ticked devices, for a chosen time. Undo brings them all back.
     async "mute-picked"() {
-      const pairs = pickedList().flatMap((ieee) => warnings(state.byIeee.get(ieee)).filter((i) => i.kind && !i.muted).map((i) => [ieee, i.kind]));
-      if (!pairs.length) { snack(t("select.ignore_none")); return; }
-      const ok = await confirmDialog({ title: t("select.ignore_title", { n: pairs.length }), ok: t("common.ignore"),
-        html: `<p>${th("select.ignore_text", { n: new Set(pairs.map((x) => x[0])).size })}</p><label>${th("mute.for")}<select class="field" id="cDays">${[1, 7, 30].map((n) => `<option value="${n}" ${n === 7 ? "selected" : ""}>${th("unit.days", { n })}</option>`).join("")}<option value="0">${th("mute.forever")}</option></select></label>` });
+      const plan = selPlan("mute", selItems()), n = plan.todo.reduce((sum, x) => sum + x.open.length, 0);
+      if (!n) { snack(t("select.ignore_none")); return; }
+      const ok = await confirmDialog({ title: t("select.ignore_title", { n }), ok: t("common.ignore"),
+        html: `<p>${th("select.ignore_text", { n: plan.todo.length })}</p><label>${th("mute.for")}<select class="field" id="cDays">${[1, 7, 30].map((d) => `<option value="${d}" ${d === 7 ? "selected" : ""}>${th("unit.days", { n: d })}</option>`).join("")}<option value="0">${th("mute.forever")}</option></select></label>` });
       if (!ok) return;
-      const days = Number($("#cDays").value), done = [];
-      try { for (const [ieee, kind] of pairs) { await api("api/mute", { ieee, kind, muted: true, days: days || null }); done.push([ieee, kind]); } }
-      catch (err) { snack(err.message, ERR_MS); if (!done.length) return; }
-      state.picked.clear();
-      snack(t("select.ignored", { n: done.length }), 0, unmuteAll(done)); load();
+      const days = Number($("#cDays").value);
+      await selRun(plan, async (x) => { for (const kind of x.open) await api("api/mute", { ieee: x.ieee, kind, muted: true, days: days || null }); },
+        async (x) => { for (const kind of x.open) await api("api/mute", { ieee: x.ieee, kind, muted: false }); },
+        (done) => t("select.ignored", { n: done.reduce((sum, [x]) => sum + x.open.length, 0) }));
+    },
+    // Stop ignoring everything that is ignored on the ticked devices. Undo ignores each again until the time it had.
+    async "unmute-picked"() {
+      let muted;
+      try { muted = (await api("api/settings")).muted || []; } catch (err) { snack(err.message, ERR_MS); return; }
+      await selRun(selPlan("unmute", selItems(muted)), async (x) => { for (const [kind] of x.muted) await api("api/mute", { ieee: x.ieee, kind, muted: false }); },
+        async (x) => { for (const [kind, until] of x.muted) { const days = selDaysLeft(until, Date.now()); if (days !== 0) await api("api/mute", { ieee: x.ieee, kind, muted: true, days }); } },
+        (done) => t("select.unmute_done", { n: done.length }));
+    },
+    "critical-picked"() { return selCritical(true); },
+    "uncritical-picked"() { return selCritical(false); },
+    // One reporting profile for the ticked devices. Undo gives each its own profile (and custom interval) back.
+    async "profile-picked"() {
+      const n = pickedList().length;
+      const opts = [["default", t("select.profile_default")], ["auto", t("profile.auto")], ...PROFILES.map((p) => [p, profLabel(p)]), ["off", t("profile.off")]];
+      const ok = await confirmDialog({ title: t("select.profile_title", { n }), ok: t("select.profile_ok"), filled: true,
+        html: `<label>${th("profile.title")}<select class="field" id="cProf">${opts.map(([k, l]) => `<option value="${k}" ${k === "regular" ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label><p class="muted">${th("select.profile_text")}</p>` });
+      if (!ok) return;
+      const profile = $("#cProf").value;
+      await selRun(selPlan("profile", selItems(), profile), (x) => api("api/report_profile", { ieee: x.ieee, profile }),
+        (x) => api("api/report_profile", { ieee: x.ieee, profile: x.profile, ...(x.profile === "custom" && x.every ? { seconds: x.every } : {}) }),
+        (done) => t("select.profile_done", { n: done.length }));
+    },
+    // Add one suggested recurring task to every ticked device it suits. Undo removes the tasks it added.
+    async "task-picked"() {
+      const items = selItems(), picks = new Map();
+      for (const d of pickedList().map((ieee) => state.byIeee.get(ieee))) { if (d.status !== "removed") for (const s of mtSuggestions(d)) picks.set(s[0], s); }
+      if (!picks.size) { snack(t("select.task_none"), ERR_MS); return; }
+      const count = (key) => items.filter((x) => x.suggests.includes(key)).length;
+      const ok = await confirmDialog({ title: t("select.task_title"), ok: t("maint.add"), filled: true,
+        html: `<label>${th("maint.task")}<select class="field" id="cTask">${[...picks.values()].map(([k, every, unit]) => `<option value="${esc(k)}">${th(k)} · ${esc(t(`maint.every.${unit}`, { n: every }))} (${esc(t("select.task_fits", { n: count(k) }))})</option>`).join("")}</select></label><p class="muted">${th("select.task_text")}</p>` });
+      if (!ok) return;
+      const [key, every, unit] = picks.get($("#cTask").value), title = t(key);
+      await selRun(selPlan("task", items, { key, title }), (x) => api("api/maintenance", { ieee: x.ieee, task: { title, every, unit, last_done: "", note: "" } }),
+        (x, r) => api("api/maintenance/remove", { ieee: x.ieee, id: r.task.id }),
+        (done) => t("select.task_done", { n: done.length, title }));
     },
     // Move the ticked devices to one Home Assistant area. A device Home Assistant doesn't list is skipped
     // and stays ticked. Undo puts each device back where it was.
@@ -393,6 +519,7 @@
       const body = pick === "forever" ? { minutes: null } : pick === "at" ? { at: "08:00" } : { minutes: Number(pick) };
       try { await api("api/alerts/pause", body); snack(t("pause.paused")); load(); } catch (err) { snack(err.message, 4000); }
     },
+    "demo-off"() { setDemo(false); },
     async "resume-alerts"() { try { await api("api/alerts/resume", {}); snack(t("pause.resumed")); load(); } catch (err) { snack(err.message, 4000); } },
     async scan() { try { await api("api/networkmap", {}); snack(t("snack.scan_started"), 4000); setTimeout(load, 1500); } catch (err) { snack(err.message, ERR_MS); } },
     async import() { try { const r = await api("api/import", {}); snack(t("snack.import_done", { devices: r.new_devices, events: r.new_events }), 4000); load(); } catch (err) { snack(err.message, ERR_MS); } },
@@ -547,7 +674,7 @@
       try { const r = await api("api/forget_removed", { ieees }); snack(t("forget.all_done", { n: r.forgotten.length }), 2600, r.forgotten.length ? unforget(r.forgotten) : null); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
     async "save-notify"() { await saveSettings({ notify_service: $("#notifySvc").value.trim() }); },
-    async "save-outbound"(b) { const ch = {}; document.querySelectorAll(`#view [data-ob^="${b.dataset.place}_"]`).forEach((i) => { const v = i.value.trim(); if (v || !i.dataset.keep) ch[i.dataset.ob] = v; }); await saveSettings(ch); },
+    async "save-outbound"(b) { const ch = {}; document.querySelectorAll(`#view [data-ob^="${b.dataset.place}_"]`).forEach((i) => { const v = i.value.trim(); if (!i.disabled && (v || !i.dataset.keep)) ch[i.dataset.ob] = v; }); await saveSettings(ch); },
     async "clear-outbound"(b) { await saveSettings({ [b.dataset.key]: "" }); },
     async "test-outbound"(b) { b.disabled = true; try { const r = await api("api/outbound/test", { place: b.dataset.place }); if (state.settings) state.settings.outbound = r.outbound; if (state.view === "settings") renderSettings(false); snack(r.result.ok ? t("outbound.test_ok") : t("outbound.test_failed", { error: r.result.text }), r.result.ok ? 2500 : ERR_MS); } catch (err) { snack(err.message, ERR_MS); b.disabled = false; } },
     async "save-escalate"() { await saveSettings({ escalate_service: $("#escSvc").value.trim() }); },
@@ -942,6 +1069,70 @@
       <p class="muted">${th("pair.code.secret")}</p>
       <div class="more-actions"><button class="btn filled" data-act="pair-code">${ic("plus", "s18")}${th("pair.code.add")}</button></div></details>`;
   };
+  // Touchlink (Zigbee2MQTT networks only): search near the coordinator, blink or factory reset what was found.
+  // What was found lives in state.pairTouch while the dialog is open; the server keeps its own copy and
+  // only acts on a device its latest search found (api/pairing/touchlink/...).
+  const pairTouchName = (x) => (x.on_network ? x.name || x.ieee : t("pair.touch.unknown"));
+  const pairTouchSection = (net) => {
+    const pt = (state.pairTouch ||= {});
+    const found = pt.net === net ? pt.found : null;
+    const rows = (found || []).map((x) => `<div class="row"><span class="state-ic">${ic("lightbulb")}</span><div class="text"><div class="t1">${esc(pairTouchName(x))}</div><div class="t2">${x.on_network ? `${th("pair.touch.own")} · ` : ""}<span translate="no" class="mono">${esc(x.ieee)}</span> · ${th("pair.touch.channel", { channel: esc(x.channel) })}</div></div></div>
+      <div class="row-actions"><button class="btn outlined" data-act="touch-blink" data-ieee="${esc(x.ieee)}" data-channel="${esc(x.channel)}"${pt.busy ? " disabled" : ""}>${th("pair.touch.blink")}</button><button class="btn outlined danger" data-act="touch-reset" data-ieee="${esc(x.ieee)}" data-channel="${esc(x.channel)}"${pt.busy ? " disabled" : ""}>${th("pair.touch.reset")}</button></div>`).join("");
+    const done = pt.net === net && pt.done ? `<div class="alert" style="--a:var(--success)">${ic("check")}<div class="body">${th(pt.done.on_network ? "pair.touch.done_own" : "pair.touch.done", { name: esc(pt.done.name) })}</div><button class="btn filled" data-act="pair-start">${th("pair.start_pairing")}</button></div>` : "";
+    const status = pt.busy === "scan" ? `<p class="muted">${th("pair.touch.searching")}</p>`
+      : pt.error && pt.net === net ? `<div class="field-err">${esc(pt.error)}</div>`
+        : found && !found.length && !done ? `<p class="muted">${th("pair.touch.none")}</p>` : "";
+    return `<details class="used-by pair-code pair-touch" id="pairTouch"${pt.open ? " open" : ""}><summary>${ic("lightbulb", "s18")}<span>${th("pair.touch.summary")}</span>${ic("chevron-down", "s18 chev")}</summary>
+      <p>${th("pair.touch.explain")}</p>
+      <div id="pairTouchList" role="status">${done}${rows}${status}</div>
+      <div class="more-actions"><button class="btn outlined${pt.busy === "scan" ? " busy" : ""}" data-act="touch-scan"${pt.busy ? " disabled" : ""}>${ic(found ? "refresh" : "magnify", "s18")}${th(found ? "pair.touch.search_again" : "pair.touch.search")}</button></div></details>`;
+  };
+  // Redraws only this section, so a code being typed above it keeps its caret. Focus stays on the same button.
+  const pairTouchRedraw = (net) => {
+    const el = $("#pairTouch");
+    if (!el) return;
+    const a = document.activeElement;
+    const key = el.contains(a) && a.dataset.act ? `[data-act="${a.dataset.act}"]${a.dataset.ieee ? `[data-ieee="${a.dataset.ieee}"]` : ""}` : null;
+    el.outerHTML = pairTouchSection(net);
+    if (!key) return;
+    const again = $(`#pairTouch ${key}`);
+    (again && !again.disabled ? again : $("#pairTouch summary"))?.focus({ preventScroll: true });
+  };
+  // One request at a time. `pt` is checked after each wait: closing the dialog starts a new, empty state.
+  const pairTouchRun = async (kind, body, after) => {
+    const pt = (state.pairTouch ||= {});
+    if (pt.busy) return;
+    const net = $("#pairNet")?.value || state.pairNet;
+    state.pairNet = net;
+    if (pt.net !== net) { pt.found = null; pt.done = null; }
+    pt.net = net; pt.busy = kind; pt.error = null;
+    if (kind !== "identify") pt.done = null;
+    pairTouchRedraw(net);
+    let result = null, error = null;
+    try { result = await api(`api/pairing/touchlink/${kind}`, { instance: net, ...body }); } catch (err) { error = err.message; }
+    if (state.pairTouch !== pt) return;
+    pt.busy = null; pt.error = error;
+    if (result) after(pt, result);
+    pairTouchRedraw(net);
+  };
+  Object.assign(actions, {
+    "touch-scan"() { return pairTouchRun("scan", {}, (pt, r) => { pt.found = r.found || []; }); },
+    "touch-blink"(b) { return pairTouchRun("identify", { ieee: b.dataset.ieee, channel: Number(b.dataset.channel) }, () => snack(t("pair.touch.blinked"), 4000)); },
+    async "touch-reset"(b) {
+      const pt = state.pairTouch || {};
+      const x = (pt.found || []).find((f) => f.ieee === b.dataset.ieee && String(f.channel) === b.dataset.channel);
+      if (!x || pt.busy) return;
+      const name = pairTouchName(x);
+      const html = `<p>${x.on_network ? th("pair.touch.confirm_own", { name: `<b>${esc(name)}</b>` }) : th("pair.touch.confirm_unknown", { ieee: `<span translate="no" class="mono">${esc(x.ieee)}</span>`, channel: esc(x.channel) })}</p>`;
+      if (!(await confirmDialog({ title: t("pair.touch.confirm_title", { name }), html, ok: t("pair.touch.reset"), danger: true }))) return;
+      if (state.pairTouch !== pt) return;
+      await pairTouchRun("reset", { ieee: x.ieee, channel: x.channel }, (cur) => {
+        cur.found = (cur.found || []).filter((f) => f.ieee !== x.ieee);
+        cur.done = { name: x.on_network ? name : x.ieee, on_network: x.on_network };
+        load();
+      });
+    },
+  });
   let pairCodeTimer;
   const checkPairCode = () => {
     clearTimeout(pairCodeTimer);
@@ -995,7 +1186,7 @@
               ${viaSelect(th("pair.through"), true)}</div>
              <div class="card-content muted">${th("pair.new_hint")}</div>
              <div class="more-actions"><button class="btn filled" data-act="pair-start">${ic("plus", "s18")}${th("pair.start_pairing")}</button></div>
-             ${isZ2mNet(net) ? pairCodeSection() : ""}`}
+             ${isZ2mNet(net) ? pairCodeSection() + pairTouchSection(net) : ""}`}
         <div class="sub-h">${th("pair.joined")}</div>
         ${joined.length ? joined.map((d) => {
           const step = pairStep(d, session);
@@ -1022,7 +1213,7 @@
     clearInterval(pairTick);
     if (permit.on) pairTick = setInterval(() => { const el = $("#pairLeft"); if (!el) return; const l = Math.max(0, Math.round((new Date(permit.end) - Date.now()) / 1000)); el.textContent = fmtLeft(l); if (!l) { clearInterval(pairTick); load(); } }, 1000);
   };
-  $("#pairDlg").addEventListener("close", () => { clearInterval(pairTick); clearTimeout(pairCodeTimer); state.move = null; state.pairForm = {}; state.pairCode = {}; });
+  $("#pairDlg").addEventListener("close", () => { clearInterval(pairTick); clearTimeout(pairCodeTimer); state.move = null; state.pairForm = {}; state.pairCode = {}; state.pairTouch = {}; });
   $("#pairDlg").addEventListener("input", (e) => {
     if (e.target.id !== "pairCodeIn") return;
     const pc = (state.pairCode ||= {});
@@ -1030,7 +1221,7 @@
     checkPairCode();
   });
   // toggle doesn't bubble: caught on the way down.
-  $("#pairDlg").addEventListener("toggle", (e) => { if (e.target.id === "pairCode") (state.pairCode ||= {}).open = e.target.open; }, true);
+  $("#pairDlg").addEventListener("toggle", (e) => { if (e.target.id === "pairCode") (state.pairCode ||= {}).open = e.target.open; else if (e.target.id === "pairTouch") (state.pairTouch ||= {}).open = e.target.open; }, true);
   // Typed values survive the live re-renders; the name follows the area until it's edited by hand.
   $("#pairDlg").addEventListener("input", (e) => {
     const box = e.target.closest(".pair-dev");
@@ -1320,17 +1511,7 @@
     const cells = [...Array(L.preset === "avery" ? L.start - 1 : 0).fill('<div class="lbl"></div>'), ...pickedList().map((ieee) => labelHtml(state.byIeee.get(ieee)))];
     const sheets = [];
     for (let i = 0; i < cells.length; i += per) sheets.push(`<div class="sheet">${cells.slice(i, i + per).join("")}</div>`);
-    const sheet = $("#printSheet");
-    sheet.className = L.preset;
-    sheet.hidden = false;
-    sheet.innerHTML = sheets.join("");
-    let page = $("#printPage");
-    if (!page) { page = document.createElement("style"); page.id = "printPage"; document.head.append(page); }
-    page.textContent = `@media print { @page { size: ${L.preset === "avery" ? "A4" : "62mm 29mm"}; margin: 0; } }`;
-    document.body.classList.add("printing-labels");
-    const done = () => { document.body.classList.remove("printing-labels"); sheet.innerHTML = ""; sheet.hidden = true; window.removeEventListener("afterprint", done); };
-    window.addEventListener("afterprint", done);
-    window.print();
+    printOut({ cls: L.preset, html: sheets.join(""), page: `size: ${L.preset === "avery" ? "A4" : "62mm 29mm"}; margin: 0;` });
   };
   SEL_ACTIONS.push(["labels-open", "labels.button", "printer", (n) => n > 0]);
   Object.assign(actions, {

@@ -121,6 +121,7 @@ RESTORE_KEYS = {
     "group_left": list,
     "storage_groups": list,
     "notify_offered": list,
+    "setup_done": bool,
     "ota_failures": dict,
     "ota_history": list,
     "ota_last_check": (str, int, float),
@@ -138,6 +139,8 @@ RESTORE_KEYS = {
     "group_state": dict,
     "floorplan": dict,
     "model_specs": dict,
+    "assignments": dict,
+    "assignment_people": list,
 }
 # Alert state that is about now, not about when a backup was made: a restore keeps what is loaded.
 RESTORE_KEEPS = (

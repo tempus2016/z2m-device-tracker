@@ -15,6 +15,14 @@ Every network counts: Zigbee2MQTT, ZHA, Matter, Wi-Fi, Z-Wave and Bluetooth. A r
 
 If Shepherd's history starts inside the period, the review counts from the first day it has and says "Counted from" that date. It needs 7 days of history in the period. Power cuts and firmware updates come from the event log, which keeps the newest 3,000 events; when it starts later than the period, the review says so.
 
-**Copy as text** puts the review on the clipboard. **Save as image** draws a picture of the tiles and the ranked devices to download, or to press and hold on a phone. Tick **Hide device names** first to write "Device 1", "Device 2" and so on in both, which makes them safe to post on a forum.
+**Copy as text** puts the review on the clipboard. **Save as image** draws a picture of the tiles and the ranked devices to download, or to press and hold on a phone. Tick **Hide device names** first to write "Device 1", "Device 2" and so on in all of them, which makes them safe to post on a forum.
+
+## Save PDF
+
+**Save PDF** makes a one-page A4 version of the review: the period and the networks counted, the headline numbers, the network score by month, devices added, removed and replaced, batteries changed, the most and least reliable devices, what happened, and the date it was made. It opens your browser's print dialog; pick **Save as PDF** as the printer there. Shepherd does not make the file itself, so the name and the folder are whatever the browser offers.
+
+The page is black on white whatever theme you use, and has the same rows as the review on screen. A long list of battery types runs on to a second page. **Hide device names** applies to the PDF too.
+
+The Home Assistant mobile app cannot print. Shepherd says so when you press the button there: open Shepherd in a browser to save the PDF.
 
 There is no message count in the review: message counts are kept for 14 days, which is less than any of the periods.

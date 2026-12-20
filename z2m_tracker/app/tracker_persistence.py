@@ -11,6 +11,7 @@ import os
 import time
 from typing import Any
 
+import assignments as owners
 import firmware_notes
 import floorplan
 from costs import MAX_BATTERY_TYPES
@@ -134,6 +135,10 @@ class PersistenceMixin:
                     self.data["storage_groups"] = clean_groups(self.data["storage_groups"])
                 if "floorplan" in self.data:
                     self.data["floorplan"] = floorplan.clean(self.data["floorplan"])
+                if "assignments" in self.data:
+                    self.data["assignments"] = owners.load(self.data["assignments"])
+                if "assignment_people" in self.data:
+                    self.data["assignment_people"] = owners.load_people(self.data["assignment_people"])
                 if "device_spares" in self.data:
                     self.data["device_spares"] = clean_spares(self.data["device_spares"])
             for record in self.data["devices"].values():
@@ -248,6 +253,10 @@ class PersistenceMixin:
             restored["firmware_notes"] = firmware_notes.clean_notes(restored["firmware_notes"])
         if "floorplan" in restored:
             restored["floorplan"] = floorplan.clean(restored["floorplan"])
+        if "assignments" in restored:
+            restored["assignments"] = owners.load(restored["assignments"])
+        if "assignment_people" in restored:
+            restored["assignment_people"] = owners.load_people(restored["assignment_people"])
         if "device_spares" in restored:
             restored["device_spares"] = clean_spares(restored["device_spares"])
         with self.lock:

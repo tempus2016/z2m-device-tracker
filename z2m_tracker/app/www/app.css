@@ -314,10 +314,15 @@
   .pair-code .field.mono { font-size: 14px; }
   .pair-code .field-hint { margin: 0; }
   .pair-code .more-actions { justify-content: flex-start; padding: 4px 0; }
+  .pair-touch .row { padding: 0; border: 0; min-height: 56px; }
+  .pair-touch .row .t2 { overflow-wrap: anywhere; }
+  .pair-touch .row-actions { padding: 0 0 8px 56px; }
+  .pair-touch .alert { margin: 0 0 8px; }
   .used-by .name { color: var(--text); overflow-wrap: anywhere; }
   .used-by .kind { font-size: 12px; }
   .alerts .used-by summary { min-height: 32px; }
-  .row .t2.cause { display: block; color: var(--text); }
+  .row .t2.cause, .alert .t2.cause { display: block; color: var(--text); }
+  .ib-why .cause { color: var(--text); }
   .group-list { margin: 0 0 8px 72px; border-left: 2px solid var(--divider); }
   .group-list .row { min-height: 48px; padding: 6px 12px; border-bottom: 0; }
   .group-list .state-ic { width: 32px; height: 32px; }
@@ -376,6 +381,18 @@
   .src-other > summary .n { color: var(--text-2); font-weight: 400; }
   .src-tick input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); flex: none; }
   .src-foot { padding: 0 16px 16px; }
+  /* Settings: "How alerts work right now". Sentences, each with links to the settings behind it. */
+  .set-row.rule { align-items: flex-start; min-height: 0; }
+  .rule .t1 { overflow-wrap: anywhere; }
+  .rule-edits { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 2px; }
+  .rule-edits .link-btn { min-height: 32px; }
+  .rule-more > summary { cursor: pointer; padding: 6px 0; font-size: 14px; color: var(--primary-text); }
+  .rule-more p { margin: 4px 0 8px; font-size: 14px; color: var(--text-2); }
+  .rule-more b { color: var(--text); font-weight: 500; }
+  .rule-warns { display: grid; gap: 8px; }
+  .rule-warns .alert { flex-wrap: wrap; }
+  .rule-warns .alert .body { flex: 1 1 200px; }
+  .set-row[tabindex="-1"]:focus, #view > .card[tabindex="-1"]:focus { outline: 2px solid var(--primary); outline-offset: -2px; }
   .pill.proto { margin-left: 6px; vertical-align: middle; font-weight: 400; }
   .set-row:first-child { border-top: 0; }
   .set-row .text { flex: 1; min-width: 0; }
@@ -383,6 +400,9 @@
   .set-row .t2 { font-size: 14px; color: var(--text-2); }
   .set-row .ctl { flex: none; display: flex; gap: 8px; align-items: center; }
   .set-row.disabled { opacity: 0.45; }
+  /* Settings file read at start: the note under a locked setting, and the list of ignored entries. */
+  .set-row .managed-note { font-size: 12px; margin-top: 2px; }
+  .set-row .managed-why { margin: 4px 0 0; padding-left: 18px; font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
   /* Tags are neutral by default; red and amber are kept for device or network state. */
   .pill { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 11px; font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; vertical-align: middle; flex: none; background: color-mix(in srgb, var(--text-2) 14%, transparent); color: var(--pill-text); }
   .pill .mdi { width: 14px; height: 14px; }
@@ -443,6 +463,30 @@
     #printSheet.tape .lbl-t { font-size: 7pt; }
     #printSheet.tape .lbl-t b { font-size: 8.5pt; }
     #printSheet.tape .lbl-t .mono { font-size: 6pt; }
+    /* The review for "Save PDF": A4 portrait (the @page rule comes from printOut), black on white whatever the theme. */
+    :root:has(> body.printing-labels) { background: #fff !important; color-scheme: light; }
+    #printSheet.review { background: #fff; font-family: "Roboto", sans-serif; font-size: 10pt; line-height: 1.35; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    #printSheet.review * { color: #000; background: transparent; box-sizing: border-box; }
+    #printSheet.review h1 { margin: 0 0 2mm; font-size: 18pt; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+    #printSheet.review header { border-bottom: 1.5pt solid #000; padding-bottom: 3mm; }
+    #printSheet.review header p { margin: 0; }
+    #printSheet.review .rvp-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4mm; margin-top: 5mm; }
+    #printSheet.review .rvp-tiles > div { border: 0.75pt solid #000; border-radius: 2mm; padding: 3mm; break-inside: avoid; min-width: 0; }
+    #printSheet.review .rvp-tiles b { display: block; font-size: 20pt; font-weight: 400; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    #printSheet.review .rvp-tiles span { display: block; font-weight: 500; }
+    #printSheet.review .rvp-tiles small { display: block; font-size: 8.5pt; margin-top: 1mm; overflow-wrap: anywhere; }
+    #printSheet.review section { margin-top: 5mm; min-width: 0; }
+    #printSheet.review .rvp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 7mm; align-items: start; }
+    #printSheet.review h2 { margin: 0 0 1.5mm; font-size: 11.5pt; font-weight: 500; break-after: avoid; }
+    #printSheet.review section p { margin: 0; }
+    #printSheet.review .note { font-size: 8.5pt; margin-top: 1.5mm; }
+    #printSheet.review table { width: 100%; border-collapse: collapse; }
+    #printSheet.review thead { display: table-header-group; }
+    #printSheet.review tr { break-inside: avoid; }
+    #printSheet.review th, #printSheet.review td { text-align: left; vertical-align: top; padding: 1.2mm 2mm 1.2mm 0; border-bottom: 0.5pt solid #000; overflow-wrap: anywhere; font-weight: 400; }
+    #printSheet.review th { font-weight: 500; border-bottom-width: 1pt; }
+    #printSheet.review .n { text-align: right; padding: 1.2mm 0 1.2mm 3mm; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #printSheet.review footer { margin-top: 6mm; padding-top: 2mm; border-top: 0.5pt solid #000; font-size: 8.5pt; break-inside: avoid; }
   }
   .info-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--divider); }
   .info-grid > div { padding: 12px 16px; border-left: 1px solid var(--divider); min-width: 0; }
@@ -462,8 +506,14 @@
   .more-head h2 { margin: 0; font-size: 20px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .more-head h2.unknown { font-style: italic; color: var(--text-2); }
   .more-head small { display: block; font-size: 14px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .more-tabs { display: flex; padding: 0 12px; border-bottom: 1px solid var(--divider); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; flex: none; }
-  .more-tabs .tab { height: 48px; padding: 0 14px; }
+  /* Device tabs sit on one row. Tabs that do not fit are hidden by fitTabs and listed in the More menu. */
+  .more-tabs { display: flex; padding: 0 12px; border-bottom: 1px solid var(--divider); flex: none; }
+  .more-tabs .tab-row { display: flex; flex: 1; min-width: 0; overflow: hidden; }
+  .more-tabs .tab { height: 48px; padding: 0 14px; flex: none; }
+  .more-tabs .tab:focus-visible { outline-offset: -2px; }
+  .more-tabs .tab-more { flex: none; }
+  .more-tabs .tab-more > .tab { gap: 2px; padding-right: 8px; }
+  .more-tabs .tab-more .menu { min-width: 180px; }
   .more-body { overflow: auto; overscroll-behavior: contain; flex: 1; min-height: 200px; }
   /* Device page: one device, full width (Settings > Device details > Full page). */
   .device-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -721,6 +771,7 @@
   .rep-foot { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--divider); flex-wrap: wrap; }
   .rep-foot .opt { margin-right: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-2); cursor: pointer; }
   .rep-foot .opt input { accent-color: var(--primary); width: 18px; height: 18px; margin: 0; }
+  .setup-notes { padding-top: 12px; } #setupStatus:empty { display: none; }
   .rep-steps .ln { cursor: default; } @media (hover: hover) and (pointer: fine) { .rep-steps .ln:hover { background: none; } }
 
   /* ------------------------------------------------------------ expected reporting for many devices */
@@ -1159,6 +1210,11 @@
   .ib-title { color: var(--ct); font-weight: 500; }
   .ib-why { color: var(--text-2); font-size: 12.5px; display: grid; gap: 2px; margin-top: 2px; }
   .ib-why .used-by summary { padding: 0; }
+  .ib-owner { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; font-size: 12.5px; color: var(--text-2); }
+  .ib-owner .pill { flex: initial; height: auto; min-height: 22px; padding: 3px 8px; line-height: 1.3; white-space: normal; overflow-wrap: anywhere; }
+  .who-list { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: -4px 0 12px; }
+  .who-chip { display: inline-flex; align-items: center; max-width: 100%; }
+  .who-chip .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .ib-acts { display: flex; align-items: center; gap: 2px; }
   .ib-more { position: relative; }
   .ib-more > summary { list-style: none; cursor: pointer; }
@@ -1265,9 +1321,9 @@
   .phone-line { align-items: center; white-space: nowrap; overflow: hidden; }
   .phone-line .sep::before { content: "·"; margin: 0 6px; }
   .phone-line .bat { font-size: 12px; }
-  .chips, .more-tabs, .sub-tabs { --fl: 0px; --fr: 0px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
-  .chips.fade-l, .more-tabs.fade-l, .sub-tabs.fade-l { --fl: 32px; }
-  .chips.fade-r, .more-tabs.fade-r, .sub-tabs.fade-r { --fr: 32px; }
+  .chips, .sub-tabs { --fl: 0px; --fr: 0px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
+  .chips.fade-l, .sub-tabs.fade-l { --fl: 32px; }
+  .chips.fade-r, .sub-tabs.fade-r { --fr: 32px; }
   .chips.jump { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 2px; }
   .set-row.wide-ctl .field { width: 240px; }
   @media (max-width: 600px) {
@@ -1337,6 +1393,8 @@
   .pl-legend i.coord { width: 16px; height: 16px; }
   .pl-stage { position: relative; margin: 0 16px 16px; border: 1px solid var(--divider); border-radius: 8px; overflow: hidden; background: var(--sec-bg); min-height: 120px; user-select: none; -webkit-user-select: none; }
   .pl-stage img { display: block; width: 100%; height: auto; pointer-events: none; }
+  .pl-cov { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .pl-cov-note { padding-top: 0; }
   .pl-stage.edit { cursor: crosshair; outline: 2px dashed var(--primary); outline-offset: -2px; }
   .pl-dot { appearance: none; position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; border-radius: 50%; color: var(--text); font: inherit; }
   .pl-dot i { box-shadow: 0 0 0 2px var(--card), 0 1px 3px rgba(0, 0, 0, 0.5); }
