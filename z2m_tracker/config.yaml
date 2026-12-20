@@ -93,6 +93,7 @@ options:
   escalate_critical_only: true
   naming_pattern: ""
   battery_shop_url: ""
+  energy_price: 0
   retained_autoclear: false
   broker_stats: true
   impossible_temp_min: -30
@@ -178,6 +179,7 @@ schema:
   escalate_critical_only: bool?
   naming_pattern: str?
   battery_shop_url: str?
+  energy_price: float(0,100)?
   retained_autoclear: bool?
   broker_stats: bool?
   impossible_temp_min: int(-100,100)?

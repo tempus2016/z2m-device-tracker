@@ -1973,6 +1973,10 @@ class Tracker(
         # replayed on connect isn't a new reading.
         if not retained:
             self._note_climate(ieee, measured)
+            # A metering plug's running energy total (kWh), for the measured running cost.
+            if _stack_of(base_topic) == "z2m" and "energy" in measured:
+                self.metrics.add_energy(ieee, measured["energy"])
+
             self._note_battery_temp(record, measured)
 
         # Which keys a device sends, and how often: Zigbee2MQTT's payloads only. ZHA's updates come in
