@@ -98,6 +98,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `slow_commands` | Slow to respond | Info | Its typical reply to commands over the last 24 hours is above 1 s, or at least 3 times its usual over the 7 days before and above 300 ms. Needs 10 commands in the 24 hours. See [Commands](Devices-and-History.md#commands). |
 | `missed_commands` | Misses commands | Warning | At least 20 % of the commands sent to it over the last 24 hours got no reply within 10 s, out of at least 10. Commands sent while Zigbee2MQTT marks it offline don't count. |
 | `coordinator_backup` | Coordinator backup | Warning | Zigbee2MQTT's `coordinator_backup.json` is missing, has no network key, doesn't match the running channel or PAN ID, or is more than 3 days old while Zigbee2MQTT has been running for over a day. Only checked when the Zigbee2MQTT data folder is inside the Home Assistant config folder. |
+| `coordinator_hot` | Coordinator running hot | Warning | The coordinator's temperature has stayed at or above `coordinator_hot_celsius` (default 70 °C) for 3 hours. One per network. Needs a coordinator with a temperature sensor in Home Assistant. Zigbee2MQTT and ZHA only. See [Coordinator running hot](#coordinator-running-hot). |
 | `z2m_memory` | Zigbee2MQTT memory climbing | Info | Zigbee2MQTT's own memory use grew more than 50 % over the last 7 days, with at least 5 days of readings. One per network. Needs Zigbee2MQTT 2.5 or newer. |
 | `thread_split` | Thread network split | Warning | Matter devices are on more than one Thread network, so they can't route for each other. One per Matter network. Needs a Matter server that reports its network topology. |
 | `thread_mesh_pieces` | Thread mesh in pieces | Warning or Info | The Thread links on one network fall into groups with no link between them. Warning when a group has no border router, so its devices can't reach Home Assistant; Info when every group has one. From the Matter server's last reports, which can be out of date. One per Thread network. |
@@ -303,6 +304,17 @@ The router takes much longer to answer than it used to. That's often a failing p
 
 Without a current `coordinator_backup.json`, a replacement coordinator can't take over the network and every device has to be re-paired. Zigbee2MQTT writes the file itself and normally refreshes it at least daily, so an old one means writing it is failing: check the Zigbee2MQTT log. A backup for a different channel or PAN ID is left over from an older network. Restarting Zigbee2MQTT writes a fresh one. **How to back up** on the problem opens **Network → Coordinator**.
 
+### Coordinator running hot
+
+Some coordinators report their own temperature to Home Assistant. Network coordinators such as the SMLIGHT SLZB-06 do it through the SMLIGHT integration, and some USB or ESPHome-based ones have a temperature sensor too. When Shepherd knows that sensor, **Network → Coordinator** shows **Temperature**, and **Radio chip temperature** when the coordinator has a second sensor, with a **Hot** mark at or above the limit. A network without a known sensor shows nothing about temperature.
+
+- **SMLIGHT coordinators are found by themselves.** Shepherd matches the address Zigbee2MQTT connects to (`tcp://<address>:6638`) with the SMLIGHT device's address in Home Assistant. With exactly one SMLIGHT device and one Zigbee network it uses that device without matching.
+- **Any other coordinator:** open **More details** on the network's card, choose **Choose a sensor** under **Coordinator temperature sensor**, pick the Home Assistant temperature sensor and save. **Automatic** goes back to finding it. A sensor you pick always wins.
+
+Shepherd reads the sensor every 5 minutes and keeps the lowest and highest reading of each hour for 7 days. When every reading has been at or above the limit for 3 hours, the card says for how long ("Above 70 °C for 3 hours") and the **Coordinator running hot** check fires. The hour in which the temperature first crossed the limit doesn't count, so it can take up to 4 hours. A sensor in °F is shown in °F and compared in °C.
+
+Heat shortens a coordinator's life and can make the radio unstable. Give it some air: move it away from other warm equipment, out of a closed cabinet, or off the top of a router. Set the limit in **Settings → Limits → Coordinator hot at** (40 to 100 °C). Like most checks it shows in the app only; set it to **Show and notify** on **Settings → Checks** if you want an alert.
+
 ### Zigbee2MQTT memory climbing
 
 Zigbee2MQTT's memory keeps growing, which usually ends in a crash. Restarting Zigbee2MQTT frees it. If it keeps climbing, check its log for an extension or converter that leaks. **Network → Coordinator → More details** shows its memory over the last 14 days.
@@ -328,6 +340,17 @@ A light or plug in a group is offline, so the group won't switch it. Check the m
 ### Daily signal dip
 
 Something switches on at the same time most days and drowns out the Zigbee signal: busy Wi-Fi on an overlapping channel, a microwave, or a USB 3 device near the coordinator. The detail says when it happens. **Network → Radio** shows the hourly chart once a network has a week of link quality from at least 3 devices. See [Radio channels](Network-Map.md#radio-channels).
+
+**Likely cause.** Under the problem, Shepherd says what the devices that dip have in common. It is a pointer to where to look, never proof, so it says "Likely" or "Possibly":
+
+- **One router.** At least 60 % of the devices that dip route through the same router in the latest routing scan. Look at that router and what is near it. Devices that talk straight to the coordinator don't count here.
+- **One area.** At least 60 % of the devices that dip are in the same Home Assistant area. Look for something in that room.
+- **Wi-Fi overlap.** Your Zigbee channel overlaps a Wi-Fi channel you listed in **Network → Radio**. Next to a router or an area this is only something that may add to it. It leads only when no router or area stands out.
+- **Nothing stands out.** The devices share no router or area and no listed Wi-Fi channel overlaps. Shepherd says so.
+
+"Likely" needs at least 3 devices and 80 % of those that dip. Anything less is "Possibly". The last line gives the hours of the dip. The same time every day points at something that runs on a schedule or a routine; Shepherd does not guess what.
+
+**See the N devices** lists the devices that dip, each with its area and router. Press one to open it. A router is known only after a routing scan, and an area only when the device has one in Home Assistant.
 
 ### Zigbee channel overlaps Wi-Fi
 
@@ -438,7 +461,7 @@ Network-wide details that used to sit on Health are on the **Network** tab. Heal
 
 ### Coordinators
 
-**Network → Coordinator** shows five facts for each network: the Zigbee2MQTT version, the coordinator type and firmware, outages and restarts in the last 7 days, **Leaves this week**, and the coordinator backup's age and device count.
+**Network → Coordinator** shows five facts for each network: the Zigbee2MQTT version, the coordinator type and firmware, outages and restarts in the last 7 days, **Leaves this week**, and the coordinator backup's age and device count. A coordinator with a temperature sensor in Home Assistant also shows its **Temperature** there; see [Coordinator running hot](#coordinator-running-hot).
 
 **More details** opens the rest:
 
@@ -490,6 +513,21 @@ Passwords, the network key, the PAN ID and tokens are never stored or shown. A c
 **Network → Groups** lists every Zigbee2MQTT group with how many of its members are online. A group with offline members shows each member, with the offline ones in red.
 
 A device that dropped out of a group but is still on the network (for example after it left and was re-paired) is shown for 30 days, until it's back in the group, or until the group is deleted. Leaving a group is only noticed while the app is running.
+
+#### Out of step
+
+When a group no longer matches the device list, an **Out of step** card appears above the groups, with a count such as "2 of 14 group members". It shows nothing when everything is in step. It is a view only: it is not a health check and sends no alerts.
+
+Shepherd compares what Zigbee2MQTT already publishes. It sends nothing to your devices to find out, so battery devices are never woken for it.
+
+| Row | What it means | What you can do |
+|---|---|---|
+| Still in a group, but no longer a device | Zigbee2MQTT lists a group member that is not in its device list any more. | **Remove from it** asks Zigbee2MQTT to take that member out of the group. Shepherd asks you first. If Zigbee2MQTT refuses, its answer is shown. |
+| Cannot store scenes | The group has scenes, but this member has no Scenes cluster, so recalling a scene skips it. | Open the group in Zigbee2MQTT and decide whether the device belongs there. |
+| Bound to a group that no longer exists | A switch or remote has a binding to a group ID that Zigbee2MQTT no longer lists, so that binding controls nothing. | **Bindings** opens the device's bindings, where you can bind it to a group that exists. |
+| Has no members | The group is empty, so switching it does nothing. | Add members or delete the group in Zigbee2MQTT. |
+
+Two things are not compared, because Zigbee2MQTT does not publish them: which member is missing one of a group's scenes, and which groups a device itself still remembers. Shepherd never stores a scene for you: storing a scene saves the device's state at that moment, which may not be what you want.
 
 ### Leftover in Home Assistant
 

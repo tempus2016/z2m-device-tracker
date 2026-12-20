@@ -26,6 +26,29 @@
       [th("coord.log_level"), info.log_level], [th("coord.mqtt_server"), info.mqtt_server], [th("coord.frontend"), fe ? fe.url || t("coord.frontend_port", { port: fe.port }) : null]]
       .filter(([, v]) => v !== null && v !== undefined && v !== "");
   };
+  // The coordinator's own temperature (bridge.temp), read from its Home Assistant sensors: an SMLIGHT device found
+  // by itself, or the sensor picked under More details. A network without one shows nothing here.
+  const hotLimit = () => state.data.options?.coordinator_hot_celsius ?? 70;
+  const coordTemp = (b) => {
+    const tp = b.temp;
+    if (!tp || tp.value == null) return "";
+    const limit = hotLimit();
+    const cell = (label, r) => `<div><span>${label}</span><b>${esc(num1(r.value))} ${esc(r.unit || "°C")}${r.celsius >= limit ? ` <span class="pill warn">${th("coord.hot")}</span>` : ""}</b></div>`;
+    const held = tp.celsius >= limit && tp.hot_hours >= 1 ? `<div class="coord-extra"><span class="muted">${th("coord.hot_for", { limit, n: tp.hot_hours })}</span></div>` : "";
+    return `<div class="kv">${cell(th("coord.temperature"), tp)}${tp.radio && tp.radio.value != null ? cell(th("coord.radio_temperature"), tp.radio) : ""}</div>${held}`;
+  };
+  // Pick the temperature sensor by hand. The list of Home Assistant's temperature sensors is fetched on request.
+  const coordTempPick = (bt, b) => {
+    if (state.settings?.home_assistant === false || !["z2m", "zha"].includes(stackOfNet(bt))) return "";
+    const tp = b.temp, pick = state.tempPick && state.tempPick.bt === bt ? state.tempPick : null;
+    const now = b.temp_sensor ? th("coord.temp_sensor_manual", { entity: esc(b.temp_sensor) }) : tp ? th("coord.temp_sensor_auto", { entity: esc(tp.entity) }) : th("coord.temp_sensor_none");
+    const ctl = pick
+      ? `<select class="field" style="max-width:100%;min-width:0" aria-label="${esc(t("coord.temp_sensor"))}"><option value="">${th("coord.temp_sensor_automatic")}</option>${pick.sensors.map((s) => `<option value="${esc(s.entity_id)}" ${s.entity_id === b.temp_sensor ? "selected" : ""}>${esc(s.name)} (${esc(s.entity_id)})</option>`).join("")}</select>
+        <button class="btn" data-act="coord-temp-save" data-bt="${esc(bt)}">${th("common.save")}</button><button class="btn" data-act="coord-temp-cancel">${th("common.cancel")}</button>`
+      : `<button class="btn" data-act="coord-temp-pick" data-bt="${esc(bt)}">${th("coord.temp_sensor_choose")}</button>`;
+    return `<div class="coord-extra coord-temp-pick"><div class="sub-h">${th("coord.temp_sensor")}</div><div class="muted" style="font-size:13px"><span translate="no">${now}</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:8px">${ctl}</div></div>`;
+  };
   const coordinatorsCard = () => {
     const B = state.data.bridges || {};
     const week = Date.now() - 7 * 86400000;
@@ -46,6 +69,7 @@
       const memIssue = (state.data.issues || []).some((i) => i.kind === "z2m_memory" && i.instance === bt);
       const upgIssue = (state.data.issues || []).some((i) => i.kind === "upgrade_worse" && i.instance === bt);
       const open = state.openCoords.has(bt) !== (!online || memIssue || upgIssue);
+      const pickTemp = coordTempPick(bt, b);
       const more = [...[[th("coord.connection"), coordConnection(info.connection)], [th("coord.channel_pan"), info.channel ? `${info.channel} / ${info.pan_id ?? "?"}` : null],
         [th("coord.running_for"), h.uptime_sec ? span(h.uptime_sec) : null], [th("coord.memory"), h.memory_mb ? t("coord.memory_mb", { n: Math.round(h.memory_mb) }) : null],
         [th("coord.mqtt"), h.mqtt_published != null ? t("coord.mqtt_value", { sent: compactNum(h.mqtt_published), received: compactNum(h.mqtt_received ?? 0) }) : null],
@@ -58,9 +82,10 @@
         ${kv([["Zigbee2MQTT", info.version], [th("coord.coordinator"), [info.coordinator_type, info.firmware ? t("coord.firmware", { version: info.firmware }) : null].filter(Boolean).join(" · ")],
           [th("coord.last_7_days"), [t("coord.outages", { n: outages.length }) + (outages.length ? ` ${t("coord.down_for", { n: downMin })}` : ""), t("coord.restarts", { n: restarts })].join(" · ")],
           [th("coord.leaves_week"), String(leaves)], [th("coord.backup"), backup]])}
+        ${coordTemp(b)}
         ${coordCopies(bt)}
-        ${more.length || b.health ? `<div class="coord-more"><button class="btn" data-act="toggle-coord" data-bt="${esc(bt)}" aria-expanded="${open}">${ic(open ? "chevron-up" : "chevron-down", "s18")}${th(open ? "coord.fewer_details" : "coord.more_details")}</button></div>` : ""}
-        ${open ? `<div class="coord-detail">${kv(more)}${coordHealth(bt, b)}${coordChanges(b)}${coordUpgrade(bt)}</div>` : ""}
+        ${more.length || b.health || pickTemp ? `<div class="coord-more"><button class="btn" data-act="toggle-coord" data-bt="${esc(bt)}" aria-expanded="${open}">${ic(open ? "chevron-up" : "chevron-down", "s18")}${th(open ? "coord.fewer_details" : "coord.more_details")}</button></div>` : ""}
+        ${open ? `<div class="coord-detail">${kv(more)}${pickTemp}${coordHealth(bt, b)}${coordChanges(b)}${coordUpgrade(bt)}</div>` : ""}
       </div>`;
     }).join("");
     return `<div class="card"><div class="card-header">${ic("router-wireless")}<div><h2 class="ch">${th("coord.title")}</h2><small>${th("coord.subtitle")}</small></div></div>${nets}</div>`;
@@ -209,7 +234,7 @@
       return `<div class="sub-h">${th("radio.hours_title", { n: h.devices })}${state.data.instances.length > 1 ? ` · ${th("radio.hours_net", { net: esc(netLabel(bt)) })}` : ""}</div>
         <div class="hour-bars" role="group" aria-label="${esc(t("radio.hours_title", { n: h.devices }))}" ${hoverAttrs(`hours-${bt}`, { bars: true, p: hov })}>${bars}</div>
         <div class="hour-axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>
-        ${issue ? `<div class="hour-dip"><div class="alert" style="--a:var(--warning)">${ic("signal")}<div class="body"><b>${esc(issueTitle(issue))}.</b> ${esc(issueDetail(issue))}</div></div></div>` : ""}`;
+        ${issue ? `<div class="hour-dip"><div class="alert" style="--a:var(--warning)">${ic("signal")}<div class="body"><b>${esc(issueTitle(issue))}.</b> ${esc(issueDetail(issue))}${dipCauses(issue).slice(0, 1).map((x) => `<span class="t2 cause">${esc(x)}</span>`).join("")}</div></div></div>` : ""}`;
     }).join("");
   };
 
@@ -231,7 +256,29 @@
     return `<div class="steps">${hist.map(step).join("")}${start}</div>`;
   };
   // Zigbee2MQTT groups: members offline, and members that left the group while staying on the network.
-  const groupsCard = () => {
+  // Groups out of step with the device list (state.data.group_audit, see group_audit.py). Nothing when all is in step.
+  const groupAuditCard = () => {
+    const shown = new Set(netsShown()), audit = state.data.group_audit || {};
+    const found = (audit.findings || []).filter((f) => shown.has(f.instance));
+    if (!found.length) return "";
+    let n = 0, total = 0;
+    Object.entries(audit.nets || {}).forEach(([bt, c]) => { if (shown.has(bt)) { n += c.members; total += c.total; } });
+    const ICON = { member_gone: "alert-circle", member_no_scenes: "lightbulb-on-outline", binding_group_gone: "link-variant-off", group_empty: "lightbulb" };
+    const row = (f) => {
+      const group = groupName(f.group_name, f.instance), known = f.ieee && state.byIeee.has(f.ieee);
+      const title = !f.ieee ? esc(group) : known ? devLink(f.ieee) : esc(f.name || f.ieee);
+      const text = t(`gaudit.${f.kind}`, { group, scenes: (f.scenes || []).join(", ") });
+      const act = f.action === "remove_member"
+        ? `<button class="btn" data-act="group-remove-member" data-ieee="${esc(f.ieee)}" data-instance="${esc(f.instance)}" data-group="${esc(f.group)}" data-name="${esc(f.name || f.ieee)}" data-gname="${esc(group)}">${th("gaudit.remove")}</button>`
+        : f.kind === "binding_group_gone" && known ? `<button class="btn" data-act="open-tab" data-tab="bindings" data-ieee="${esc(f.ieee)}">${th("sub.bindings")}</button>` : "";
+      return `<div class="row"><span class="state-ic" style="color:var(--warning)">${ic(ICON[f.kind] || "alert-circle")}</span>
+        <div class="text"><div class="t1">${title}</div><div class="t2">${esc(text)}</div></div>${act}</div>`;
+    };
+    return `<div class="card"><div class="card-header">${ic("alert-circle")}<div><h2 class="ch">${th("gaudit.title")}</h2><small>${n ? th("gaudit.count", { n, total }) : th("gaudit.count_other", { n: found.length })}</small></div></div>
+      ${found.map(row).join("")}</div>`;
+  };
+  const groupsCard = () => groupAuditCard() + groupListCard();
+  const groupListCard = () => {
     const shown = new Set(netsShown());
     const groups = (state.data.group_health || []).filter((g) => shown.has(g.instance));
     if (!groups.length) return "";
@@ -417,7 +464,7 @@
     if ((!got || Date.now() - got.at > RV_KEEP_MS) && !rv.error) rvLoad(rv.period);
     const r = got?.r;
     const picks = `<div class="tools rv-bar"><div class="chips" role="group" aria-label="${esc(t("review.period"))}">${RV_PERIODS.map((p) => `<button class="chip" data-act="rv-period" data-period="${p}" aria-pressed="${rv.period === p}">${ic("check", "s18")}${th(`review.period.${p}`)}</button>`).join("")}</div>
-      ${r?.enough ? `<div class="rv-share"><button class="chip" data-act="rv-anon" aria-pressed="${rv.anon}" title="${esc(t("review.hide_names_hint"))}">${ic("check", "s18")}${th("review.hide_names")}</button><button class="btn outlined" data-act="rv-copy">${ic("content-copy", "s18")}${th("review.copy")}</button><button class="btn outlined" data-act="rv-image">${ic("download", "s18")}${th("review.image")}</button></div>` : ""}</div>`;
+      ${r?.enough ? `<div class="rv-share"><button class="chip" data-act="rv-anon" aria-pressed="${rv.anon}" title="${esc(t("review.hide_names_hint"))}">${ic("check", "s18")}${th("review.hide_names")}</button><button class="btn outlined" data-act="rv-copy">${ic("content-copy", "s18")}${th("review.copy")}</button><button class="btn outlined" data-act="rv-image">${ic("download", "s18")}${th("review.image")}</button><button class="btn outlined" data-act="rv-pdf" title="${esc(t("review.pdf_hint"))}" aria-description="${esc(t("review.pdf_hint"))}">${ic("printer", "s18")}${th("review.pdf")}</button></div>` : ""}</div>`;
     if (!r) return `${picks}<div class="card">${rv.error ? emptyState("alert-circle", esc(rv.error), "") : emptyState("history", th("review.loading"), "")}</div>`;
     if (!r.enough) return `${picks}<div class="card">${emptyState("history", th("review.short_title"), `<p>${th("review.short_text", { n: r.min_days, days: esc(t("unit.days", { n: r.days })) })}</p>`)}</div>`;
     const happened = rvHappened(r).map((x) => rvRow(...x)).join("");
@@ -490,6 +537,61 @@
     const a = document.createElement("a");
     a.href = url; a.download = `shepherd-review-${r.start}-${r.end}.png`;
     document.body.append(a); a.click(); a.remove();
+  };
+  // Everything that prints goes through the one #printSheet (index.html): the labels and the review. The
+  // sheet is filled, printed and emptied again on afterprint, so one print never leaves its content for the next.
+  // `page` is the @page rule for this print. A webview whose print() is missing, throws or does nothing (it never
+  // fires beforeprint) gets the sheet emptied and `failed` called.
+  const PRINT_WAIT_MS = 1500;
+  const printOut = ({ cls, html, page, failed }) => {
+    const sheet = $("#printSheet");
+    state.printDone?.();
+    sheet.className = cls; sheet.hidden = false; sheet.innerHTML = html;
+    let style = $("#printPage");
+    if (!style) { style = document.createElement("style"); style.id = "printPage"; document.head.append(style); }
+    style.textContent = `@media print { @page { ${page} } }`;
+    document.body.classList.add("printing-labels");
+    let began = false;
+    const begin = () => { began = true; };
+    const done = () => {
+      document.body.classList.remove("printing-labels");
+      sheet.innerHTML = ""; sheet.className = ""; sheet.hidden = true;
+      window.removeEventListener("beforeprint", begin); window.removeEventListener("afterprint", done);
+      if (state.printDone === done) state.printDone = null;
+    };
+    state.printDone = done;
+    window.addEventListener("beforeprint", begin); window.addEventListener("afterprint", done);
+    let ok = typeof window.print === "function";
+    if (ok) { try { window.print(); } catch (e) { ok = false; } }
+    if (!ok) { done(); failed?.(); return; }
+    setTimeout(() => { if (!began && state.printDone === done) { done(); failed?.(); } }, PRINT_WAIT_MS);
+  };
+  // The review as one A4 page for "Save PDF": plain HTML with no controls, styled by `#printSheet.review` in
+  // app.css. It shows what the screen shows, with the same rows (review.py caps the ranked lists). `networks`
+  // are the names of the networks counted and `made` the date for the foot.
+  const rvPrintHtml = (r, anon, networks, made) => {
+    const table = (head, rows) => `<table><thead><tr>${head.map((h, i) => `<th${i ? ' class="n"' : ""}>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((c, i) => `<td${i ? ' class="n"' : ""}>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    const part = (title, body, note = "") => `<section><h2>${esc(title)}</h2>${body}${note ? `<p class="note">${esc(note)}</p>` : ""}</section>`;
+    const months = r.score?.months || [], b = r.batteries, happened = rvHappened(r, anon);
+    const rank = (key, list) => (list.length ? part(t(key), table([t("review.pdf_device"), t("review.pdf_online"), t("review.pdf_dropouts"), t("review.pdf_batteries")], list.map((d) => [rvName(d, anon), `${rvPct(d.online)} %`, d.dropouts, d.batteries || 0]))) : "");
+    const changes = [[t("review.pdf_added"), r.devices.added], [t("review.pdf_removed"), r.devices.removed], [t("review.pdf_replaced"), r.devices.replaced],
+      ...(b ? [...b.types.map((x) => [t("review.pdf_battery_type", { type: x.type || t("common.unknown") }), x.count]), ...(b.count && b.cost !== null ? [[t("review.pdf_battery_cost"), money(b.cost, b.currency)]] : [])] : [])];
+    return `<div class="rvp">
+      <header><h1>${esc(t("review.text_title", { period: rvPeriodName(r) }))}</h1>
+        ${networks.length ? `<p>${esc(t("review.pdf_networks", { names: networks.join(", ") }))}</p>` : ""}${r.since ? `<p>${esc(rvSince(r))}</p>` : ""}</header>
+      <div class="rvp-tiles">${rvTiles(r).map(([value, label, note]) => `<div><b>${esc(value)}</b><span>${esc(label)}</span><small>${esc(note)}</small></div>`).join("")}</div>
+      <div class="rvp-two">${part(t("review.score_title"), months.length ? table([t("review.pdf_month"), t("review.pdf_score")], months.map((m) => [rvMonth(m.month), m.score])) : `<p>${esc(t("review.score_none"))}</p>`, r.score?.since ? t("review.score_since", { date: ageSince(r.score.since) }) : "")}
+      ${part(t("review.pdf_changes"), table([t("review.pdf_change"), t("review.pdf_count")], changes))}</div>
+      ${r.best.length || r.worst.length ? `<div class="rvp-two">${rank("review.best", r.best)}${rank("review.worst", r.worst)}</div>` : part(t("review.rank_title"), `<p>${esc(t("review.rank_none"))}</p>`)}
+      ${part(t("review.happened"), happened.length ? `<table><tbody>${happened.map(([, , title, text]) => `<tr><td>${esc(title)}</td><td>${esc(text)}</td></tr>`).join("")}</tbody></table>` : `<p>${esc(t("review.happened_none"))}</p>`, r.log_since ? t("review.log_since", { date: ageSince(r.log_since) }) : "")}
+      <footer>${esc(t("review.pdf_made", { date: intl((l) => made.toLocaleDateString(l, { day: "numeric", month: "long", year: "numeric" })) }))}</footer></div>`;
+  };
+  const rvPdf = async () => {
+    const rv = rvState(), r = rv.got[rv.period]?.r;
+    if (!r?.enough) return;
+    try { await Promise.all([400, 500].map((w) => document.fonts?.load?.(`${w} 12px "Roboto"`))); } catch (e) { /* the print falls back to a system font */ }
+    const networks = [...new Set([...state.byIeee.values()].map((d) => d.instance).filter(Boolean))].map(netLabel);
+    printOut({ cls: "review", html: rvPrintHtml(r, rv.anon, networks, new Date()), page: "size: A4 portrait; margin: 14mm;", failed: () => snack(t("review.pdf_unavailable"), ERR_MS) });
   };
   // ------------------------------------------------------------ community ratings
   // What other Shepherd users think of each model (state.data.community: the models on this install's

@@ -57,14 +57,15 @@ All of them belong to a **Shepherd** service device. They count Zigbee2MQTT, ZHA
 | **Batteries due** | Devices that need a new battery within 30 days. Rechargeable devices are not counted | `devices`: up to 25, each with `device`, `days` and `battery_type`; `needed`: how many of each type |
 | **Battery stock (type)** | Spares of one battery type, as counted in the app. One sensor per type you keep a count for | |
 
-Two kinds of on/off sensor sit beside them:
+Three kinds of on/off sensor sit beside them:
 
 | Binary sensor | On when | Attributes |
 | --- | --- | --- |
 | **Problem** (`binary_sensor.z2m_device_tracker_problem`) | At least one warning is open, the same count as **Issues** | `count`, `critical`, `devices`: up to 25 names |
 | **(Network) network**, for example **Main network** | The app sees that network online. One per network whose state the app knows | |
+| **Connected** (`binary_sensor.z2m_device_tracker_connected`) | The app answered the integration within the last 5 minutes. Off means the app stopped or can't be reached | |
 
-They go unavailable if the app can't be reached.
+All but **Connected** go unavailable if the app can't be reached. **Connected** stays available and turns off instead, so an automation can tell you that Shepherd stopped: the [Tell me when Shepherd stops](Blueprints.md#tell-me-when-shepherd-stops) blueprint does that.
 
 The sensor names follow your Home Assistant language where a translation exists. The entity IDs stay the English ones, so automations keep working.
 
