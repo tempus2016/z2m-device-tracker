@@ -1,0 +1,102 @@
+blueprint:
+  name: "Shepherd: tell me when Shepherd stops"
+  description: >-
+    Tells you when the Shepherd app itself stops or hangs. Shepherd can't send that alert, so Home
+    Assistant does: it watches the Running sensor the app makes over MQTT and the Connected sensor
+    of the Shepherd integration, and alerts when either is off or unavailable for longer than the
+    wait. It also checks once after Home Assistant starts. Either sensor is enough; take out the
+    one you don't have.
+  domain: automation
+  author: tempus2016
+  source_url: https://github.com/tempus2016/z2m-device-tracker/blob/main/blueprints/automation/shepherd/shepherd_stopped.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    sensors:
+      name: Sensors to watch
+      description: >-
+        Shepherd's Running sensor (from the app, over MQTT) and Connected sensor (from the
+        integration). Leave them as they are unless you renamed the entities.
+      default:
+        - binary_sensor.z2m_device_tracker_app_running
+        - binary_sensor.z2m_device_tracker_connected
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: binary_sensor
+    wait:
+      name: Wait before alerting
+      description: A sensor must be off or unavailable for this long, so an update or a restart stays quiet.
+      default:
+        minutes: 10
+      selector:
+        duration:
+    notify:
+      name: What to do
+      description: >-
+        The actions that send the alert. They can use {{ title }} and {{ message }}. As it comes,
+        a notification shows in Home Assistant; swap it for your phone's notify action to get it there.
+      default:
+        - action: persistent_notification.create
+          data:
+            title: "{{ title }}"
+            message: "{{ message }}"
+      selector:
+        action:
+    notify_back:
+      name: Tell me when it runs again
+      description: Runs the same actions once more when every watched sensor is on again, within a day.
+      default: true
+      selector:
+        boolean:
+
+mode: single
+max_exceeded: silent
+
+# The same list twice: triggers read trigger_variables, actions read variables.
+trigger_variables:
+  watched: !input sensors
+
+variables:
+  sensors: !input sensors
+  notify_back: !input notify_back
+
+triggers:
+  - trigger: template
+    id: stopped
+    value_template: "{{ expand(watched) | selectattr('state', 'in', ['off', 'unavailable']) | list | count > 0 }}"
+    for: !input wait
+  # A sensor that is already off when Home Assistant starts never changes, so the trigger above stays quiet.
+  - trigger: homeassistant
+    id: start
+    event: start
+
+actions:
+  - if:
+      - condition: trigger
+        id: start
+    then:
+      - delay: !input wait
+  - variables:
+      down: "{{ expand(sensors) | selectattr('state', 'in', ['off', 'unavailable']) | map(attribute='name') | list }}"
+  - condition: template
+    value_template: "{{ down | count > 0 }}"
+  - variables:
+      title: Shepherd has stopped
+      message: >-
+        Shepherd is not running ({{ down | join(', ') }}). It records nothing and sends no alerts
+        until it runs again. Start it under Settings > Apps > Shepherd.
+  - sequence: !input notify
+  - condition: template
+    value_template: "{{ notify_back }}"
+  - wait_for_trigger:
+      - trigger: template
+        value_template: "{{ expand(sensors) | selectattr('state', 'in', ['off', 'unavailable']) | list | count == 0 }}"
+    timeout:
+      hours: 24
+    continue_on_timeout: false
+  - variables:
+      title: Shepherd is running again
+      message: Shepherd is running again. Devices that changed while it was stopped show up as it catches up.
+  - sequence: !input notify

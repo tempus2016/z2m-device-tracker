@@ -21,6 +21,8 @@ from typing import Any
 import binding as binding_engine
 import bluetooth as bt_source
 import channels
+import coordinator_temp
+import dip_cause
 import expected_outage
 import firmware_notes
 import since as since_last
@@ -298,6 +300,8 @@ class Tracker(
         self.ha_device_ids: dict[str, str] = {}
         # IEEE -> the device's Identify button in Home Assistant (ZHA, Matter and others).
         self.ha_identify: dict[str, str] = {}
+        # SMLIGHT devices with a temperature sensor, from HA's registries (coordinator_temp.smlight_candidates).
+        self.coordinator_candidates: list[dict] = []
         self.ha_battery: dict[str, dict] = {}
         self.ha_leftovers: list[dict] = []
         # IEEE -> {"automations", "scripts", "scenes", "at"} for devices with a problem (see usage_wanted).
@@ -328,6 +332,10 @@ class Tracker(
         self.auto_scans: dict[str, list[float]] = {}
         self._scan_cause: dict[str, dict] = {}
         self.pairing_sessions: dict[str, dict] = {}
+        # Touchlink, per base topic: what the latest search found ({"at", "found"}) and searches running.
+        # In memory only: a blink or a reset is only sent to a device a recent search found.
+        self.touchlink_scans: dict[str, dict] = {}
+        self._touchlink_busy: set[str] = set()
         # When bridge/event last added new devices, per network, and when the limit was last logged.
         self._event_devices: dict[str, list[float]] = {}
         self._device_limit_warned = 0.0
@@ -412,7 +420,7 @@ class Tracker(
         at, summaries = self._summaries
         if 0 <= now - at < 90 and ieee in summaries:
             return summaries[ieee]
-        return self.metrics.summary(ieee, now)
+        return self.cold_adjusted(self.data["devices"].get(ieee), self.metrics.summary(ieee, now))
 
     @property
     def version(self) -> str:
@@ -1828,6 +1836,7 @@ class Tracker(
         # replayed on connect isn't a new reading.
         if not retained:
             self._note_climate(ieee, measured)
+            self._note_battery_temp(record, measured)
 
         # Which keys a device sends, and how often: Zigbee2MQTT's payloads only. ZHA's updates come in
         # pieces (signal from the device list, battery from its sensor), which would look like changes.
@@ -2357,6 +2366,82 @@ class Tracker(
             return "backup_old", {"n": int(age // 86400)}
         return None
 
+    # ------------------------------------------------- coordinator temperature
+
+    def coordinator_temp_wanted(self) -> dict[str, dict]:
+        """Zigbee network -> {main, radio, source}: the HA temperature sensors of its coordinator.
+
+        The sensor picked by hand wins; otherwise the SMLIGHT device coordinator_temp.pick finds.
+        Networks with neither are left out, and nothing about temperature is shown for them."""
+        with self.lock:
+            zigbee = [bt for bt in self.base_topics if sources.protocol_of(bt) == "zigbee"]
+            out = {}
+            for bt in zigbee:
+                bridge = (self.data.get("bridges") or {}).get(bt) or {}
+                manual = bridge.get("temp_sensor")
+                if manual:
+                    out[bt] = {"main": manual, "radio": None, "source": "manual"}
+                    continue
+                connection = (bridge.get("info") or {}).get("connection") or {}
+                address = connection.get("target") if connection.get("mode") in ("tcp", "mdns") else None
+                found = coordinator_temp.pick(self.coordinator_candidates, address, len(zigbee))
+                if found:
+                    out[bt] = {"main": found["main"], "radio": found.get("radio"), "source": "auto"}
+            return out
+
+    def set_coordinator_sensor(self, base_topic: str, entity_id: Any) -> str:
+        """Pick a network's coordinator temperature sensor by hand ("" goes back to automatic)."""
+        entity_id = coordinator_temp.clean_entity(entity_id)
+        if base_topic not in self.base_topics or sources.protocol_of(base_topic) != "zigbee":
+            raise ValueError("not a Zigbee network")
+        with self.lock:
+            bridge = self._bridge(base_topic)
+            if entity_id:
+                bridge["temp_sensor"] = entity_id
+            else:
+                bridge.pop("temp_sensor", None)
+            self._changed(structural=True)
+        return entity_id
+
+    def record_coordinator_temps(self, wanted: dict[str, dict], states: dict[str, Any]) -> None:
+        """Store each network's coordinator temperature (`states`: entity id -> HA state or None).
+
+        A network that no longer has a sensor loses its stored temperature; a different sensor starts a
+        new hourly history. An unavailable sensor keeps the history and shows no value."""
+        now = time.time()
+        with self.lock:
+            for bt in self.base_topics:
+                bridge = (self.data.get("bridges") or {}).get(bt)
+                want = wanted.get(bt)
+                if not want:
+                    if bridge and bridge.pop("temp", None) is not None:
+                        self._changed(structural=True)
+                    continue
+                bridge = self._bridge(bt)
+                old = bridge.get("temp") if isinstance(bridge.get("temp"), dict) else {}
+                main = coordinator_temp.reading(states.get(want["main"]))
+                radio = coordinator_temp.reading(states.get(want["radio"])) if want.get("radio") else None
+                hours = old.get("hours") or [] if old.get("entity") == want["main"] else []
+                if main:
+                    hours = coordinator_temp.record_hour(hours, now, main["celsius"])
+                bridge["temp"] = {
+                    "entity": want["main"],
+                    "source": want["source"],
+                    "value": main["value"] if main else None,
+                    "unit": main["unit"] if main else old.get("unit"),
+                    "celsius": main["celsius"] if main else None,
+                    "radio": radio,
+                    "updated": _now() if main else old.get("updated"),
+                    "hours": hours,
+                    # Whole hours at or above the limit, for the card's "Above 70 °C for 3 hours".
+                    "hot_hours": coordinator_temp.held_seconds(hours, coordinator_temp.limit_of(self.options), now)
+                    // coordinator_temp.HOUR
+                    if main
+                    else 0,
+                }
+            if wanted:
+                self._soft_change()
+
     def _memory_problem(self, bridge: dict) -> dict | None:
         if bridge.get("state") == "offline":
             return None
@@ -2403,6 +2488,33 @@ class Tracker(
             "or a USB 3 device near the coordinator."
         )
         return text, params
+
+    def _dip_causes(self, bt: str, dip: dict) -> dict:
+        """The devices that share a dip and what they have in common (dip_cause.causes)."""
+        records = self.data["devices"]
+        rows = []
+        for ieee in dip.get("ieees") or []:
+            record = records.get(ieee)
+            if not record:
+                continue
+            parent = ((record.get("routing") or {}).get("parent") or {}).get("ieee")
+            router = records.get(parent) if parent else None
+            # Straight to the coordinator is no shared router: most of a small network does that.
+            if not router or router.get("type") == "Coordinator":
+                parent = None
+            rows.append(
+                {
+                    "ieee": ieee,
+                    "name": record.get("friendly_name") or ieee,
+                    "parent": parent,
+                    "parent_name": (router.get("friendly_name") or parent) if parent else None,
+                    "area": record.get("area") or None,
+                }
+            )
+        rows.sort(key=lambda r: r["name"].lower())
+        channel = next((n["channel"] for n in self._zigbee_channels() if n["topic"] == bt), None)
+        wifi = channels.parse_wifi(self.options.get("wifi_channels"))
+        return {"causes": dip_cause.causes(dip, rows, channel, wifi), "dip_devices": rows}
 
     def _network_issues(self, now: float) -> list[dict]:
         out = []
@@ -2535,6 +2647,28 @@ class Tracker(
                             "instance": bt,
                         }
                     )
+            hot = (
+                None
+                if "coordinator_hot" in disabled
+                else coordinator_temp.hot_issue(bridge.get("temp"), coordinator_temp.limit_of(self.options), now)
+            )
+            if hot:
+                out.append(
+                    {
+                        "key": f"coordinator_hot:{bt}",
+                        "kind": "coordinator_hot",
+                        "label": "Coordinator running hot",
+                        "severity": "warning",
+                        "ieee": f"network:{bt}",
+                        "title": "Coordinator running hot",
+                        "detail": f"{hot['value']:g} {hot['unit']} now, at or above {hot['limit']} °C for "
+                        f"{hot['hours']} hours. Heat shortens a coordinator's life; give it some air.",
+                        "msg": "coordinator_hot",
+                        "params": hot,
+                        "name": f"{label} network",
+                        "instance": bt,
+                    }
+                )
             if matter and bridge.get("state") != "offline":
                 out.extend(thread_issues(self.thread_view, disabled, label))
             if _stack_of(bt) == "bluetooth":
@@ -2575,6 +2709,7 @@ class Tracker(
                         "params": params,
                         "name": f"{label} network",
                         "instance": bt,
+                        **self._dip_causes(bt, dips[0]),
                     }
                 )
         if "channel_overlap" not in disabled:
@@ -3014,6 +3149,8 @@ class Tracker(
                     summaries[record["ieee"]] = self.battery_estimate(
                         record, summaries[record["ieee"]], {}, today, battery_trust
                     )
+                # The low battery check reads the estimate with the cold allowed for (battery_cold.py).
+                summaries[record["ieee"]] = self.cold_adjusted(record, summaries[record["ieee"]])
                 protocol = sources.protocol_of(record.get("instance"))
                 if protocol in ("wifi", "zwave", "bluetooth"):
                     rssi = self.metrics.rssi_summary(record["ieee"], now)
@@ -3473,6 +3610,8 @@ class Tracker(
             "permit": self.permit,
             "protocols": sorted({sources.protocol_of(bt) for bt in self.base_topics}),
             "ha_instances": list(sources.HA_INSTANCES),
+            # Only a new install that has not finished or skipped the setup guide (setup_guide.py).
+            **({"setup_guide": True} if self.data.get("setup_done") is False else {}),
             **({"wifi": {"choices": self.wifi_choices or []}} if "wifi" in self.base_topics else {}),
             **({"zwave": self.zwave_info or {}} if "zwave" in self.base_topics else {}),
             **(

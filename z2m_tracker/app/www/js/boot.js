@@ -208,7 +208,7 @@
     if (act && actions[act.dataset.act]) { e.preventDefault(); closeMenu(); actions[act.dataset.act](act); return; }
     if (e.target.closest("#menu a")) { closeMenu(); return; }
     const tab = e.target.closest("[data-tab]");
-    if (tab) { flushNote(); const box = tab.closest("#more, #pane, #devicePage"); state.moreTab = tab.dataset.tab; renderMore(true); if (document.activeElement === document.body || !document.activeElement || !box?.contains(document.activeElement)) box?.querySelector(`[data-tab="${CSS.escape(state.moreTab)}"]`)?.focus(); return; }
+    if (tab) { flushNote(); const box = tab.closest("#more, #pane, #devicePage"); state.moreTab = tab.dataset.tab; store.set(TAB_KEY, state.moreTab); renderMore(true); if (document.activeElement === document.body || !document.activeElement || !box?.contains(document.activeElement)) box?.querySelector(`[data-tab="${CSS.escape(state.moreTab)}"]`)?.focus(); return; }
     const open = e.target.closest("[data-open]");
     // Phone in Select mode: a tap on a row ticks it. The mode is left with the Select button or the bar's close.
     if (open && state.selMode && selPhone() && open.closest(".dt")) { const box = open.closest("tr")?.querySelector("[data-pick]"); if (box) { box.checked = !box.checked; box.dispatchEvent(new Event("change", { bubbles: true })); return; } }
@@ -255,7 +255,8 @@
     }
     if (state.view !== "settings") return;
     const el = e.target;
-    if (el.dataset.set) saveSettings({ [el.dataset.set]: el.checked });
+    if (el.dataset.demo !== undefined) { el.disabled = true; setDemo(el.checked); }
+    else if (el.dataset.set) saveSettings({ [el.dataset.set]: el.checked });
     else if (el.dataset.wifidom !== undefined) {
       // Integrations ticked earlier but not listed now (not loaded at the moment) stay ticked.
       const listed = new Set((state.data?.wifi?.choices || []).map((c) => c.domain));
@@ -352,6 +353,8 @@
     sinceCheck();
     const h = hashValue();
     if (IEEE_RE.test(h) && state.byIeee.has(h)) openDevice(h);
+    // A new install: the setup guide opens once, unless a device was asked for by link.
+    else if (state.data?.setup_guide && !document.querySelector("dialog[open]")) openSetup();
   })();
   // A hidden tab (a phone in a pocket, a wall tablet with the screen off) asks for nothing; coming back catches up.
   setInterval(() => { if (!document.hidden) poll(); }, 5000);
