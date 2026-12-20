@@ -10,6 +10,7 @@ from typing import Any
 
 import bluetooth as bt_source
 import sources
+import wifi_detail
 import zwave
 from incidents import POWER_MIN_DEVICES, POWER_WINDOW, is_battery, is_mains
 from metrics import CMD_MIN, CMD_SLOW_FLOOR_MS
@@ -1046,14 +1047,27 @@ def wifi_issues(record: dict, summary: dict, now: float, add: Callable[..., None
         if 0 <= now - when <= 86400:
             recent += 1
     if recent >= REBOOTS_WARN:
-        add(
-            "reboots",
-            WARNING,
-            "Rebooting a lot",
-            f"Restarted {recent} times in the last 24 hours. Usually power supply or a weak Wi-Fi signal.",
-            "reboots",
-            n=recent,
-        )
+        # What the device says about why (its reset-reason sensor), when one kind stands out.
+        hint = wifi_detail.restart_hint(record.get("reboot_reasons"), now)
+        if hint:
+            add(
+                "reboots",
+                WARNING,
+                "Rebooting a lot",
+                f"Restarted {recent} times in the last 24 hours. {wifi_detail.hint_sentence(hint)}",
+                f"reboots_{hint['kind']}",
+                n=recent,
+                kind_n=hint["n"],
+            )
+        else:
+            add(
+                "reboots",
+                WARNING,
+                "Rebooting a lot",
+                f"Restarted {recent} times in the last 24 hours. Usually power supply or a weak Wi-Fi signal.",
+                "reboots",
+                n=recent,
+            )
     # A device only the router sees comes and goes (a phone leaving the house): only a device another
     # integration owns counts its rejoins.
     rejoins = 0 if record.get("presence") else _in_last_day(record.get("reconnects"), now)
