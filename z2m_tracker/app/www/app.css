@@ -255,7 +255,8 @@
   .dt.cmp .worse { color: var(--error-text); font-weight: 500; }
   .cmp-note { padding: 12px 16px; font-size: 13px; color: var(--text-2); }
   .stock-add { display: flex; gap: 8px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--divider); flex-wrap: wrap; }
-  .stock-add #stockType { flex: 1; min-width: 140px; max-width: 240px; }
+  .stock-add #stockType, .stock-add #spareModel { flex: 1; min-width: 140px; max-width: 240px; }
+  .stock-add #spareModel { max-width: 320px; }
   .stock-add .field.num { width: 72px; }
   /* First stop for the keyboard: jumps past the header and the tabs. Shown only while it has focus. */
   .skip { position: fixed; top: 8px; left: 8px; z-index: 100; height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: var(--primary-fill); color: var(--primary-ink); font: inherit; font-weight: 500; transform: translateY(-200%); }
@@ -313,10 +314,15 @@
   .pair-code .field.mono { font-size: 14px; }
   .pair-code .field-hint { margin: 0; }
   .pair-code .more-actions { justify-content: flex-start; padding: 4px 0; }
+  .pair-touch .row { padding: 0; border: 0; min-height: 56px; }
+  .pair-touch .row .t2 { overflow-wrap: anywhere; }
+  .pair-touch .row-actions { padding: 0 0 8px 56px; }
+  .pair-touch .alert { margin: 0 0 8px; }
   .used-by .name { color: var(--text); overflow-wrap: anywhere; }
   .used-by .kind { font-size: 12px; }
   .alerts .used-by summary { min-height: 32px; }
-  .row .t2.cause { display: block; color: var(--text); }
+  .row .t2.cause, .alert .t2.cause { display: block; color: var(--text); }
+  .ib-why .cause { color: var(--text); }
   .group-list { margin: 0 0 8px 72px; border-left: 2px solid var(--divider); }
   .group-list .row { min-height: 48px; padding: 6px 12px; border-bottom: 0; }
   .group-list .state-ic { width: 32px; height: 32px; }
@@ -454,6 +460,30 @@
     #printSheet.tape .lbl-t { font-size: 7pt; }
     #printSheet.tape .lbl-t b { font-size: 8.5pt; }
     #printSheet.tape .lbl-t .mono { font-size: 6pt; }
+    /* The review for "Save PDF": A4 portrait (the @page rule comes from printOut), black on white whatever the theme. */
+    :root:has(> body.printing-labels) { background: #fff !important; color-scheme: light; }
+    #printSheet.review { background: #fff; font-family: "Roboto", sans-serif; font-size: 10pt; line-height: 1.35; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    #printSheet.review * { color: #000; background: transparent; box-sizing: border-box; }
+    #printSheet.review h1 { margin: 0 0 2mm; font-size: 18pt; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+    #printSheet.review header { border-bottom: 1.5pt solid #000; padding-bottom: 3mm; }
+    #printSheet.review header p { margin: 0; }
+    #printSheet.review .rvp-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4mm; margin-top: 5mm; }
+    #printSheet.review .rvp-tiles > div { border: 0.75pt solid #000; border-radius: 2mm; padding: 3mm; break-inside: avoid; min-width: 0; }
+    #printSheet.review .rvp-tiles b { display: block; font-size: 20pt; font-weight: 400; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    #printSheet.review .rvp-tiles span { display: block; font-weight: 500; }
+    #printSheet.review .rvp-tiles small { display: block; font-size: 8.5pt; margin-top: 1mm; overflow-wrap: anywhere; }
+    #printSheet.review section { margin-top: 5mm; min-width: 0; }
+    #printSheet.review .rvp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 7mm; align-items: start; }
+    #printSheet.review h2 { margin: 0 0 1.5mm; font-size: 11.5pt; font-weight: 500; break-after: avoid; }
+    #printSheet.review section p { margin: 0; }
+    #printSheet.review .note { font-size: 8.5pt; margin-top: 1.5mm; }
+    #printSheet.review table { width: 100%; border-collapse: collapse; }
+    #printSheet.review thead { display: table-header-group; }
+    #printSheet.review tr { break-inside: avoid; }
+    #printSheet.review th, #printSheet.review td { text-align: left; vertical-align: top; padding: 1.2mm 2mm 1.2mm 0; border-bottom: 0.5pt solid #000; overflow-wrap: anywhere; font-weight: 400; }
+    #printSheet.review th { font-weight: 500; border-bottom-width: 1pt; }
+    #printSheet.review .n { text-align: right; padding: 1.2mm 0 1.2mm 3mm; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #printSheet.review footer { margin-top: 6mm; padding-top: 2mm; border-top: 0.5pt solid #000; font-size: 8.5pt; break-inside: avoid; }
   }
   .info-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--divider); }
   .info-grid > div { padding: 12px 16px; border-left: 1px solid var(--divider); min-width: 0; }
@@ -473,8 +503,14 @@
   .more-head h2 { margin: 0; font-size: 20px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .more-head h2.unknown { font-style: italic; color: var(--text-2); }
   .more-head small { display: block; font-size: 14px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .more-tabs { display: flex; padding: 0 12px; border-bottom: 1px solid var(--divider); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; flex: none; }
-  .more-tabs .tab { height: 48px; padding: 0 14px; }
+  /* Device tabs sit on one row. Tabs that do not fit are hidden by fitTabs and listed in the More menu. */
+  .more-tabs { display: flex; padding: 0 12px; border-bottom: 1px solid var(--divider); flex: none; }
+  .more-tabs .tab-row { display: flex; flex: 1; min-width: 0; overflow: hidden; }
+  .more-tabs .tab { height: 48px; padding: 0 14px; flex: none; }
+  .more-tabs .tab:focus-visible { outline-offset: -2px; }
+  .more-tabs .tab-more { flex: none; }
+  .more-tabs .tab-more > .tab { gap: 2px; padding-right: 8px; }
+  .more-tabs .tab-more .menu { min-width: 180px; }
   .more-body { overflow: auto; overscroll-behavior: contain; flex: 1; min-height: 200px; }
   /* Device page: one device, full width (Settings > Device details > Full page). */
   .device-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -546,6 +582,8 @@
   .more-hero .sub { color: var(--text-2); }
   .more-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; padding: 8px 16px 12px; }
   .alerts { display: grid; gap: 8px; padding: 0 16px 8px; }
+  /* "Since you last looked" sits straight on the page at the top of Health, not inside a card. */
+  .alerts.since-banner { padding: 0; }
   .dev-more { position: relative; }
   .dev-more .menu { top: calc(100% + 4px); right: 0; }
   .ping-result { display: flex; justify-content: center; padding: 0 16px 8px; }
@@ -730,6 +768,7 @@
   .rep-foot { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--divider); flex-wrap: wrap; }
   .rep-foot .opt { margin-right: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-2); cursor: pointer; }
   .rep-foot .opt input { accent-color: var(--primary); width: 18px; height: 18px; margin: 0; }
+  .setup-notes { padding-top: 12px; } #setupStatus:empty { display: none; }
   .rep-steps .ln { cursor: default; } @media (hover: hover) and (pointer: fine) { .rep-steps .ln:hover { background: none; } }
 
   /* ------------------------------------------------------------ expected reporting for many devices */
@@ -1274,9 +1313,9 @@
   .phone-line { align-items: center; white-space: nowrap; overflow: hidden; }
   .phone-line .sep::before { content: "·"; margin: 0 6px; }
   .phone-line .bat { font-size: 12px; }
-  .chips, .more-tabs, .sub-tabs { --fl: 0px; --fr: 0px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
-  .chips.fade-l, .more-tabs.fade-l, .sub-tabs.fade-l { --fl: 32px; }
-  .chips.fade-r, .more-tabs.fade-r, .sub-tabs.fade-r { --fr: 32px; }
+  .chips, .sub-tabs { --fl: 0px; --fr: 0px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
+  .chips.fade-l, .sub-tabs.fade-l { --fl: 32px; }
+  .chips.fade-r, .sub-tabs.fade-r { --fr: 32px; }
   .chips.jump { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 2px; }
   .set-row.wide-ctl .field { width: 240px; }
   @media (max-width: 600px) {
@@ -1346,6 +1385,8 @@
   .pl-legend i.coord { width: 16px; height: 16px; }
   .pl-stage { position: relative; margin: 0 16px 16px; border: 1px solid var(--divider); border-radius: 8px; overflow: hidden; background: var(--sec-bg); min-height: 120px; user-select: none; -webkit-user-select: none; }
   .pl-stage img { display: block; width: 100%; height: auto; pointer-events: none; }
+  .pl-cov { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .pl-cov-note { padding-top: 0; }
   .pl-stage.edit { cursor: crosshair; outline: 2px dashed var(--primary); outline-offset: -2px; }
   .pl-dot { appearance: none; position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; border-radius: 50%; color: var(--text); font: inherit; }
   .pl-dot i { box-shadow: 0 0 0 2px var(--card), 0 1px 3px rgba(0, 0, 0, 0.5); }
@@ -1377,6 +1418,15 @@
   .pl-item:hover { background: var(--hover); } .pl-item[aria-pressed="true"] { background: var(--chip-on); }
   .pl-item i { display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--text-2); flex: none; }
   .pl-item.router i { border-radius: 2px; transform: rotate(45deg); }
+  /* Jump to anything (Ctrl+K, Cmd+K or /): a search field over a short list. Full screen on a phone, like every dialog. */
+  .pal-head { padding: 12px; gap: 8px; } .pal-head .search { flex: 1 1 auto; }
+  .pal-body { min-height: 0; padding-top: 0; }
+  .palette .pl-list { max-height: none; overflow: visible; }
+  .palette .pl-item { width: 100%; min-width: 0; } .palette .pl-item .mdi { flex: none; color: var(--text-2); }
+  .palette .pl-item[aria-selected="true"] { background: var(--chip-on); }
+  .palette .pl-hint { overflow-wrap: anywhere; }
+  @media (min-width: 601px) { dialog.more.palette { margin-top: min(12vh, 96px); } }
+  @media (max-width: 600px), (pointer: coarse) { .pal-keys { display: none; } }
   .pl-file { display: block; margin-top: 12px; } .pl-file input { display: block; margin-top: 6px; max-width: 100%; }
   @media (max-width: 900px) { .pl-grid { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 600px) { .pl-time { padding: 0 8px 4px; gap: 4px; } .pl-stage { margin: 0 8px 12px; } .pl-dot.strong span, .pl-dot.none span { display: none; } .pl-dot span { max-width: 84px; } }

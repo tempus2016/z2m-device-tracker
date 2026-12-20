@@ -16,6 +16,7 @@ from time import monotonic as _monotonic
 from typing import Any
 
 import binding as binding_engine
+import touchlink
 from install_code import check_install_code, redact
 from matter import MATTER_INSTANCE
 from tracker_base import (
@@ -286,16 +287,22 @@ class ActionsMixin:
             self._changed(structural=True)
         return {"ok": ok, "error": error, "detail": raw}
 
-    def scan_networkmap(self, base_topic: str | None = None, timeout: float = 3600) -> dict:
+    def scan_networkmap(self, base_topic: str | None = None, timeout: float = 3600, cause: dict | None = None) -> dict:
+        """Ask Zigbee2MQTT for the network map. `cause` is the change an automatic scan follows
+        (scan_after_change.py); the scan record keeps it as `reason` and `trigger`."""
         topics = [base_topic] if base_topic else list(self.mqtt_topics)
         results = {}
         for topic in topics:
             with self.lock:
+                if cause:
+                    self._scan_cause[topic] = cause
                 self.data["networkmap"].setdefault(topic, {})["running_since"] = _now()
                 self._changed(structural=True)
             result = self.request(topic, "networkmap", {"type": "raw", "routes": False}, timeout=timeout)
             with self.lock:
                 self.data["networkmap"].setdefault(topic, {}).pop("running_since", None)
+                # The answer was taken in under this lock; one that comes after the time limit is a plain scan.
+                self._scan_cause.pop(topic, None)
                 if result is None:
                     self.data["networkmap"][topic].update({"scanned_at": _now(), "status": "timeout"})
                 self._changed(structural=True)
@@ -590,6 +597,104 @@ class ActionsMixin:
                 "error": f"The code was added, but pairing did not open: {opened['error']}",
             }
         return {"ok": True, "added": True, "error": None}
+
+    def _touchlink_names(self, base_topic: str, found: list[dict]) -> list[dict]:
+        """The found devices with the name of each one that is the user's own on this network. Lock held."""
+        rows = []
+        for item in found:
+            record = self.data["devices"].get(item["ieee"])
+            own = bool(record and record.get("instance") == base_topic and record["status"] == STATUS_ACTIVE)
+            rows.append(
+                {
+                    "ieee": item["ieee"],
+                    "channel": item["channel"],
+                    "on_network": own,
+                    "name": (record.get("friendly_name") or item["ieee"]) if own else None,
+                }
+            )
+        return rows
+
+    def touchlink_scan(self, base_topic: str) -> dict:
+        """Search for Touchlink devices near the coordinator (bridge/request/touchlink/scan).
+
+        What it finds is kept in memory for touchlink.SCAN_MAX_AGE seconds: only those devices can be
+        blinked or reset."""
+        if _stack_of(base_topic) != "z2m" or base_topic not in self.base_topics:
+            return {"ok": False, "found": [], "error": "Touchlink only works on a Zigbee2MQTT network"}
+        with self.lock:
+            if base_topic in self._touchlink_busy:
+                return {"ok": False, "found": [], "error": "A search is already running on this network"}
+            self._touchlink_busy.add(base_topic)
+        try:
+            result = self.request(base_topic, "touchlink/scan", {}, timeout=touchlink.SCAN_TIMEOUT)
+        except RuntimeError as err:
+            return {"ok": False, "found": [], "error": str(err)}
+        finally:
+            with self.lock:
+                self._touchlink_busy.discard(base_topic)
+        if not result or result.get("status") != "ok":
+            raw = (result or {}).get("error") or "No answer from Zigbee2MQTT. Check that it is running, then try again."
+            with self.lock:
+                self.touchlink_scans.pop(base_topic, None)
+            return {"ok": False, "found": [], "error": _text(str(raw), 300)}
+        found = touchlink.parse_found(result.get("data"))
+        with self.lock:
+            self.touchlink_scans[base_topic] = {"at": time.time(), "found": found}
+            return {"ok": True, "found": self._touchlink_names(base_topic, found), "error": None}
+
+    def _touchlink_send(self, base_topic: str, action: str, ieee: object, channel: object) -> dict:
+        """Check the target against the latest search, then send touchlink/<action> for it."""
+        if _stack_of(base_topic) != "z2m" or base_topic not in self.base_topics:
+            return {"ok": False, "sent": False, "error": "Touchlink only works on a Zigbee2MQTT network"}
+        target = touchlink.check_target(ieee, channel)
+        if not target["ok"]:
+            return {"ok": False, "sent": False, "error": target["error"]}
+        with self.lock:
+            allowed = touchlink.scan_allows(
+                self.touchlink_scans.get(base_topic), target["ieee"], target["channel"], time.time()
+            )
+        if not allowed:
+            return {"ok": False, "sent": False, "error": "Search again first: this device was not in a recent search"}
+        payload = {"ieee_address": target["ieee"], "channel": target["channel"]}
+        try:
+            result = self.request(base_topic, f"touchlink/{action}", payload, timeout=touchlink.ACTION_TIMEOUT)
+        except RuntimeError as err:
+            return {"ok": False, "sent": False, "error": str(err)}
+        if not result or result.get("status") != "ok":
+            raw = (result or {}).get("error") or "No answer from Zigbee2MQTT. Check that it is running, then try again."
+            return {"ok": False, "sent": True, "error": _text(str(raw), 300)}
+        return {"ok": True, "sent": True, "error": None, "ieee": target["ieee"], "channel": target["channel"]}
+
+    def touchlink_identify(self, base_topic: str, ieee: object, channel: object) -> dict:
+        """Make a found device blink (bridge/request/touchlink/identify)."""
+        return self._touchlink_send(base_topic, "identify", ieee, channel)
+
+    def touchlink_reset(self, base_topic: str, ieee: object, channel: object) -> dict:
+        """Factory reset a found device (bridge/request/touchlink/factory_reset): it leaves its network.
+
+        Always sent with the address and channel: the request without them resets whichever device is
+        closest, which Shepherd never asks for."""
+        result = self._touchlink_send(base_topic, "factory_reset", ieee, channel)
+        if not result["ok"]:
+            return result
+        with self.lock:
+            address, number = result["ieee"], result["channel"]
+            record = self.data["devices"].get(address)
+            own = bool(record and record.get("instance") == base_topic and record["status"] == STATUS_ACTIVE)
+            # A reset device is on no network and on no known channel: it takes a new search to act on it again.
+            scan = self.touchlink_scans.get(base_topic)
+            if scan:
+                scan["found"] = [x for x in scan["found"] if x["ieee"] != address]
+            self._add_event(
+                _now(),
+                base_topic,
+                address if own else "network",
+                record.get("friendly_name") if own else "Network",
+                "touchlink reset",
+                f"{address} on channel {number}",
+            )
+            self._changed(structural=True)
+        return {**result, "on_network": own}
 
     def rename(self, ieee: str, new_name: str) -> dict:
         new_name = (new_name or "").strip()

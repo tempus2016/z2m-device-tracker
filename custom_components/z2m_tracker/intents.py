@@ -7,8 +7,10 @@ Two routes lead to the same answers (speech.py builds them):
 - English sentences for the built-in agent, registered the way a sentence trigger registers its
   own, so nobody has to copy a custom_sentences file.
 
-Only ShepherdBatteryReplaced changes anything, and like the battery_replaced action it is for
-administrators (a voice satellite has no user and passes, as an automation does).
+Three change something: ShepherdBatteryReplaced, ShepherdMuteDevice (through the mute_device
+action, always for a set time) and ShepherdAddBatteryToShoppingList. Like the actions they are for
+administrators (a voice satellite has no user and passes, as an automation does). An AI agent is
+told to ask the user first; a device is only ever the one its name fits, never a guess.
 """
 
 from __future__ import annotations
@@ -18,31 +20,50 @@ from collections.abc import Callable
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import Unauthorized
+from homeassistant.core import Context, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import intent
 
+from .batteries import MAX_EXTRA_ADD, MAX_TYPE_LENGTH
 from .const import DOMAIN
 from .services import async_require_admin
 from .speech import (
+    ADD_BATTERY_ADMIN_ONLY,
     ADMIN_ONLY,
     APP_UNREACHABLE,
+    INCIDENT_HOURS,
+    INTENT_ADD_BATTERY,
     INTENT_BATTERIES_DUE,
     INTENT_BATTERY_REPLACED,
     INTENT_DEVICE_STATUS,
+    INTENT_INCIDENTS,
+    INTENT_MAP_ADVICE,
+    INTENT_MUTE_DEVICE,
     INTENT_NETWORK_SCORE,
     INTENT_OFFLINE,
     INTENT_PROBLEMS,
+    MAX_INCIDENT_HOURS,
+    MAX_MUTE_HOURS,
+    MUTE_ADMIN_ONLY,
+    MUTE_HOURS,
+    NO_BATTERY_LIST,
+    NO_BATTERY_TYPE,
+    NO_MUTE_TIME,
     NOT_LOADED,
     SENTENCES,
     batteries_speech,
+    battery_added_speech,
     battery_replace_failed_speech,
     battery_replaced_speech,
     device_from_question,
     device_speech,
     device_status_sentences,
+    incidents_speech,
+    map_advice_speech,
     match_device,
+    mute_failed_speech,
+    muted_speech,
     no_match_speech,
     offline_speech,
     problems_speech,
@@ -55,6 +76,37 @@ _LOGGER = logging.getLogger(__name__)
 SLOT_DEVICE = "device"
 # Optional, so an agent that leaves the name out is asked for it instead of getting an error.
 DEVICE_SLOT = {vol.Optional(SLOT_DEVICE, description="The device's name as Shepherd shows it"): cv.string}
+SLOT_HOURS = "hours"
+SLOT_BATTERY_TYPE = "battery_type"
+SLOT_COUNT = "count"
+# What each intent takes besides nothing. Every value is checked and bounded before it is used; the
+# ones a change needs are optional here too, so a missing one gets a question back, not an error.
+SLOTS: dict[str, dict] = {
+    INTENT_DEVICE_STATUS: DEVICE_SLOT,
+    INTENT_BATTERY_REPLACED: DEVICE_SLOT,
+    INTENT_INCIDENTS: {
+        vol.Optional(
+            SLOT_HOURS, description=f"How many hours back to look, 1 to {MAX_INCIDENT_HOURS}. Default {INCIDENT_HOURS}"
+        ): vol.All(vol.Coerce(int), vol.Range(min=1, max=MAX_INCIDENT_HOURS)),
+    },
+    INTENT_MAP_ADVICE: {
+        vol.Optional(SLOT_DEVICE, description="A device's name, for the advice about that device only"): cv.string,
+    },
+    INTENT_MUTE_DEVICE: {
+        **DEVICE_SLOT,
+        vol.Optional(
+            SLOT_HOURS, description=f"How long to mute it, in whole hours, 1 to {MAX_MUTE_HOURS} (30 days)"
+        ): vol.All(vol.Coerce(int), vol.Range(min=1, max=MAX_MUTE_HOURS)),
+    },
+    INTENT_ADD_BATTERY: {
+        vol.Optional(SLOT_BATTERY_TYPE, description="The battery type, such as CR2032 or AAA"): vol.All(
+            cv.string, vol.Length(min=1, max=MAX_TYPE_LENGTH)
+        ),
+        vol.Optional(SLOT_COUNT, description=f"How many to buy, 1 to {MAX_EXTRA_ADD}. Default 1"): vol.All(
+            vol.Coerce(int), vol.Range(min=1, max=MAX_EXTRA_ADD)
+        ),
+    },
+}
 
 # Intent name: (title, what it does, for an AI agent choosing a tool).
 INTENTS: dict[str, tuple[str, str]] = {
@@ -82,19 +134,93 @@ INTENTS: dict[str, tuple[str, str]] = {
         "Records in Shepherd that the user has just put a new battery in a device. Only call it when the user "
         "says they changed the battery",
     ),
+    INTENT_INCIDENTS: (
+        "Network incidents",
+        "Lists Shepherd's recent incidents: several devices with problems at the same time, grouped, with the "
+        "likely cause (a router that went offline, a power cut, the whole network) and whether they are back. "
+        "For questions such as what went wrong on the network last night",
+    ),
+    INTENT_MAP_ADVICE: (
+        "Network map advice",
+        "Gives Shepherd's advice from the last routing scan: devices on a weak link and the router each should "
+        "use instead, routers that are a single point of failure, and the rooms where an extra router would help "
+        "most. Give a device name for the advice about that device only",
+    ),
+    INTENT_MUTE_DEVICE: (
+        "Mute device",
+        "Stops Shepherd flagging and alerting on one device's problems for a set number of hours; it ends by "
+        "itself. This changes a setting. Before calling it, tell the user which device and for how long, and "
+        "only call it after they have confirmed. Never guess the device or the time: if Shepherd answers that "
+        "several devices match, ask the user which one",
+    ),
+    INTENT_ADD_BATTERY: (
+        "Add battery to shopping list",
+        "Adds a battery type and a count to Shepherd's battery to-do list in Home Assistant. This changes the "
+        "list. Before calling it, tell the user the type and the count, and only call it after they have "
+        "confirmed. Never guess the battery type",
+    ),
 }
-# The intents that take a device name.
-DEVICE_INTENTS = (INTENT_DEVICE_STATUS, INTENT_BATTERY_REPLACED)
+# The intents that change something: every other one only reads.
+CHANGE_INTENTS = (INTENT_BATTERY_REPLACED, INTENT_MUTE_DEVICE, INTENT_ADD_BATTERY)
 
 
-async def async_answer(hass: HomeAssistant, intent_type: str, device: str | None, user_id: str | None) -> str:
-    """The spoken answer to one intent. Never raises for something the user can be told."""
+async def _async_mute(hass: HomeAssistant, ieee: str, name: str, hours: Any, user_id: str | None) -> str:
+    """Mute one device through the mute_device action, which checks the user and the values again."""
+    if hours is None:
+        return NO_MUTE_TIME
+    try:
+        await hass.services.async_call(
+            DOMAIN,
+            "mute_device",
+            {"ieee": ieee, "duration": {"hours": hours}},
+            blocking=True,
+            context=Context(user_id=user_id),
+        )
+    except Unauthorized:
+        return MUTE_ADMIN_ONLY
+    except (HomeAssistantError, vol.Invalid) as err:
+        return mute_failed_speech(name, err)
+    return muted_speech(name, hours)
+
+
+async def _async_add_battery(hass: HomeAssistant, tracker: Z2MTracker, slots: dict, user_id: str | None) -> str:
+    battery_type = str(slots.get(SLOT_BATTERY_TYPE) or "").strip()
+    if not battery_type:
+        return NO_BATTERY_TYPE
+    try:
+        await async_require_admin(hass, user_id)
+    except Unauthorized:
+        return ADD_BATTERY_ADMIN_ONLY
+    # The to-do list can be turned off in the options: then there is nowhere to show it.
+    platforms = hass.data.get(f"{DOMAIN}_platforms")
+    if platforms is not None and "todo" not in {str(platform) for platform in platforms}:
+        return NO_BATTERY_LIST
+    count = slots.get(SLOT_COUNT) or 1
+    try:
+        listed, total = await tracker.async_add_shopping_extra(battery_type, count)
+    except ValueError as err:
+        return str(err)
+    return battery_added_speech(listed, count, total)
+
+
+async def async_answer(
+    hass: HomeAssistant, intent_type: str, device: str | None, user_id: str | None, slots: dict | None = None
+) -> str:
+    """The spoken answer to one intent. Never raises for something the user can be told. `slots`
+    holds what the intent takes besides the device, already checked against SLOTS."""
     tracker: Z2MTracker | None = hass.data.get(DOMAIN)
     if tracker is None:
         return NOT_LOADED
     if not tracker.available:
         return APP_UNREACHABLE
     data = tracker.data
+    slots = slots or {}
+    if intent_type == INTENT_INCIDENTS:
+        return incidents_speech(data, slots.get(SLOT_HOURS) or INCIDENT_HOURS)
+    if intent_type == INTENT_MAP_ADVICE and not str(device or "").strip():
+        return map_advice_speech(data)
+    if intent_type == INTENT_ADD_BATTERY:
+        return await _async_add_battery(hass, tracker, slots, user_id)
     if intent_type == INTENT_PROBLEMS:
         return problems_speech(data)
     if intent_type == INTENT_OFFLINE:
@@ -108,6 +234,10 @@ async def async_answer(hass: HomeAssistant, intent_type: str, device: str | None
         return no_match_speech(match)
     if intent_type == INTENT_DEVICE_STATUS:
         return device_speech(data, match.ieee)
+    if intent_type == INTENT_MAP_ADVICE:
+        return map_advice_speech(data, match.ieee)
+    if intent_type == INTENT_MUTE_DEVICE:
+        return await _async_mute(hass, match.ieee, match.name, slots.get(SLOT_HOURS), user_id)
     try:
         await async_require_admin(hass, user_id)
     except Unauthorized:
@@ -120,7 +250,7 @@ async def async_answer(hass: HomeAssistant, intent_type: str, device: str | None
 
 
 class ShepherdIntentHandler(intent.IntentHandler):
-    """One Shepherd question or, for the battery change, action."""
+    """One Shepherd question or, for the three in CHANGE_INTENTS, action."""
 
     def __init__(self, intent_type: str) -> None:
         self.intent_type = intent_type
@@ -128,16 +258,17 @@ class ShepherdIntentHandler(intent.IntentHandler):
 
     @property
     def slot_schema(self) -> dict | None:
-        return DEVICE_SLOT if self.intent_type in DEVICE_INTENTS else None
+        return SLOTS.get(self.intent_type)
 
     async def async_handle(self, intent_obj: intent.Intent) -> intent.IntentResponse:
         slots = self.async_validate_slots(intent_obj.slots)
-        device = (slots.get(SLOT_DEVICE) or {}).get("value")
+        values = {name: (slot or {}).get("value") for name, slot in slots.items()}
+        device = values.pop(SLOT_DEVICE, None)
         response = intent_obj.create_response()
-        if self.intent_type != INTENT_BATTERY_REPLACED:
+        if self.intent_type not in CHANGE_INTENTS:
             response.response_type = intent.IntentResponseType.QUERY_ANSWER
         response.async_set_speech(
-            await async_answer(intent_obj.hass, self.intent_type, device, intent_obj.context.user_id)
+            await async_answer(intent_obj.hass, self.intent_type, device, intent_obj.context.user_id, values)
         )
         return response
 
@@ -148,14 +279,24 @@ def _register_sentences(hass: HomeAssistant, intent_type: str, sentences: list[s
     # Imported here: conversation is optional, and its matcher isn't installed without it.
     from homeassistant.components.conversation.agent_manager import get_agent_manager
 
+    def _said(result: Any, name: str) -> str | None:
+        entity = (getattr(result, "entities", None) or {}).get(name)
+        return str(getattr(entity, "value", None) or getattr(entity, "text", "") or "").strip() if entity else None
+
     async def _matched(user_input: Any, result: Any) -> str | None:
-        entity = (getattr(result, "entities", None) or {}).get(SLOT_DEVICE)
-        device = str(getattr(entity, "value", None) or getattr(entity, "text", "") or "").strip() if entity else None
+        device = _said(result, SLOT_DEVICE)
+        slots: dict[str, Any] = {}
+        if intent_type == INTENT_MUTE_DEVICE:
+            # The sentence says "for a day" or "until tomorrow".
+            slots[SLOT_HOURS] = MUTE_HOURS
+        elif intent_type == INTENT_ADD_BATTERY:
+            # One of the type: a sentence has no digits to give a count with.
+            slots[SLOT_BATTERY_TYPE] = (_said(result, "battery") or "")[:MAX_TYPE_LENGTH]
         if device is None and intent_type == INTENT_DEVICE_STATUS:
             # "How is the hall door doing" lists the names, so the match carries no device.
             device = device_from_question(getattr(user_input, "text", ""))
         context = getattr(user_input, "context", None)
-        return await async_answer(hass, intent_type, device, getattr(context, "user_id", None))
+        return await async_answer(hass, intent_type, device, getattr(context, "user_id", None), slots)
 
     register = getattr(get_agent_manager(hass), "register_trigger", None)
     if register is None:

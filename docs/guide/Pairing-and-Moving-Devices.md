@@ -26,6 +26,22 @@ Shepherd checks the code as you type. A typed code has 12, 16, 20, 24, 28, 32 or
 
 The code is a secret, so Shepherd doesn't keep it. **Activity** only records that a code was added and its last 4 characters. The section is shown for Zigbee2MQTT networks only. Shepherd can't scan the QR code with your camera: use your phone's camera or a scanner app and paste the text.
 
+### Resetting a bulb that is stuck on an old network
+
+A bulb that still belongs to another network (a hub you no longer use, the previous owner's) will not join yours until it is reset. Touchlink can reset it without the old hub. In **Pair a new device**, open **Reset a nearby bulb**:
+
+1. Switch the bulb on and hold it within about 30 cm of the coordinator.
+2. Press **Search**. It goes through every channel and can take up to a minute.
+3. Each device found is listed with its address and channel. One that is already yours on this network shows its name and **Already on this network**; anything else is an **Unknown device**.
+4. **Blink** makes that device flash, so you know which one it is.
+5. **Factory reset** asks first, naming the device, then resets it. After that, **Start pairing** opens pairing as usual.
+
+A factory reset takes the device off whatever network it is on. For a device that is already on your network, that means it drops off and stops working in Home Assistant until you pair it again; the question says so before anything is sent.
+
+Shepherd only blinks or resets a device that your latest search found in the last 10 minutes, and always by its address: it never sends the "reset whichever device is closest" request. Search again if the list is older than that. Each reset is recorded in **Activity**.
+
+Not every coordinator supports Touchlink, and not every device answers it (mostly bulbs and some remotes do). If Zigbee2MQTT refuses, its reason is shown in the section. The section is shown for Zigbee2MQTT networks only.
+
 ## Device actions
 
 A device's actions are on its page. The one that fixes its current problem is in the **What to do** block at the top. The rest are at the bottom of the **About** card under **Overview**. The main ones are buttons, such as **Rename or set area**, and **Replace…** for a device that's offline or silent. The others, such as **Reconfigure**, **Change router** and **Replace…** for a working device, are in the **More** menu next to them.

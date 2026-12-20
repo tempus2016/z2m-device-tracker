@@ -15,6 +15,7 @@ from datetime import time as clock_time
 from statistics import median
 from typing import Any
 
+import battery_cold
 import odd_behaviour
 import rhythm
 import sensor_disagree
@@ -272,6 +273,24 @@ class Metrics:
             store = (self.series.get(ieee) or {}).get("clim")
             if isinstance(store, dict) and store.pop(reading, None) is not None:
                 self.dirty = True
+
+    def add_battery_temp(self, ieee: str, value: Any, now: float | None = None) -> None:
+        """A battery device's own temperature: "btemp" [[day, sum, count]] for 30 days, read by the
+        cold-weather allowance on its battery estimate (battery_cold.py). Older files have no "btemp"."""
+        if not _finite(value):
+            return
+        with self.lock:
+            device = self.series.setdefault(ieee, {})
+            rows = device.get("btemp")
+            if not isinstance(rows, list):
+                rows = device["btemp"] = []
+            battery_cold.add(rows, float(value), now or time.time())
+            self.dirty = True
+
+    def battery_temp(self, ieee: str, now: float | None = None) -> float | None:
+        """The device's mean temperature over the last 7 days, or None without enough readings."""
+        with self.lock:
+            return battery_cold.mean_temp((self.series.get(ieee) or {}).get("btemp"), now or time.time())
 
     def rssi_summary(self, ieee: str, now: float) -> dict[str, Any]:
         """{"avg_24h", "avg_week" (the 7 days before today), "today", "hourly": [[hour, avg], ...]} in dBm."""
@@ -842,8 +861,9 @@ class Metrics:
             raw = {ieee: [p for p in (self.series.get(ieee) or {}).get("lqi", []) if p[0] in slot_of] for ieee in ieees}
 
         devices: list[dict[tuple[int, int], float]] = []
+        counted: list[str] = []
         means: list[float] = []
-        for points in raw.values():
+        for ieee, points in raw.items():
             cells: dict[tuple[int, int], list[float]] = {}
             for hour, value_sum, n in points:
                 if n:
@@ -857,6 +877,7 @@ class Metrics:
             if mean < 5:
                 continue
             means.append(mean)
+            counted.append(ieee)
             devices.append({slot: value / mean for slot, value in avgs.items()})
         if len(devices) < DIP_MIN_DEVICES:
             return None
@@ -904,11 +925,12 @@ class Metrics:
         for run in _runs([count >= DIP_MIN_DAYS for count in dipped]):
             if len(run) > DIP_MAX_HOURS:
                 continue
-            affected = 0
-            for levels, own in device_hours:
+            dipping = []
+            for ieee, (levels, own) in zip(counted, device_hours, strict=True):
                 inside = [levels[h] for h in run if h in levels]
                 if inside and sum(inside) / len(inside) <= (1 - DIP_DEVICE_DROP) * own:
-                    affected += 1
+                    dipping.append(ieee)
+            affected = len(dipping)
             if affected < DIP_MIN_SHARE * len(devices):
                 continue
             inside = [profile[h] for h in run if profile[h] is not None]
@@ -920,6 +942,7 @@ class Metrics:
                     "devices": affected,
                     "days": min(dipped[h] for h in run),
                     "drop": round(drop * 100),
+                    "ieees": dipping,
                 }
             )
         dips.sort(key=lambda d: (-d["drop"], d["start"]))

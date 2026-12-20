@@ -8,6 +8,7 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Any
 
+import battery_trust
 import bluetooth as bt_source
 import sources
 import zwave
@@ -111,7 +112,8 @@ CHECKS = [
     (
         "battery_low",
         "Low battery",
-        "Battery at or below the battery threshold, or the device reports low battery.",
+        "Battery at or below the battery threshold, or the device reports low battery. For a device whose "
+        "level can't be trusted: under 14 days left, going by how long its last battery lasted.",
         False,
     ),
     ("battery_soon", "Battery running down", "Battery expected to reach 10% within 45 days.", False),
@@ -220,6 +222,13 @@ CHECKS = [
         "coordinator_backup",
         "Coordinator backup",
         "Zigbee2MQTT's coordinator_backup.json is missing, more than 3 days old, or doesn't match the running network.",
+        False,
+    ),
+    (
+        "coordinator_hot",
+        "Coordinator running hot",
+        "The coordinator's temperature has stayed at or above the limit set in Settings (70 °C) for 3 hours. "
+        "Needs a coordinator with a temperature sensor in Home Assistant, such as an SMLIGHT SLZB-06.",
         False,
     ),
     (
@@ -443,6 +452,7 @@ KIND_LABELS = {
     "slow_commands": "Slow to respond",
     "missed_commands": "Misses commands",
     "coordinator_backup": "Coordinator backup",
+    "coordinator_hot": "Coordinator running hot",
     "z2m_memory": "Zigbee2MQTT memory climbing",
     "thread_split": "Thread network split",
     "thread_mesh_pieces": "Thread mesh in pieces",
@@ -1282,6 +1292,22 @@ def device_issues(
             "battery_low" if isinstance(battery, (int, float)) else "battery_low_reported",
             percent=round(battery) if isinstance(battery, (int, float)) else None,
         )
+    elif summary.get("battery_trust"):
+        # The level can't be trusted (battery_trust.py), so the estimate is time-based: how long the
+        # last battery lasted. Close to the end, that is the low battery warning for this device.
+        days = summary.get("battery_estimate_days")
+        if summary.get("battery_est_source") == "time" and days is not None and days < battery_trust.LOW_DAYS:
+            left = int(days)
+            add(
+                "battery_low",
+                WARNING,
+                "Low battery",
+                (f"About {left} day{'' if left == 1 else 's'} left" if left > 0 else "Due for a new battery now")
+                + ", going by how long the last battery lasted. This is based on time, not on the level, "
+                "which can't be trusted on this device.",
+                "battery_low_time" if left > 0 else "battery_low_time_now",
+                n=left,
+            )
     else:
         days = summary.get("battery_estimate_days")
         if days is not None and days <= 45:

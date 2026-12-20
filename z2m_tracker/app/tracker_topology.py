@@ -26,6 +26,7 @@ from router_failures import record as record_failure
 from router_failures import saw_log
 from router_failures import summary as failure_summary
 from router_placement import rank_areas
+from scan_after_change import DAY_SECONDS, MAX_NAMED, changes, clean_trigger, decide, describe
 from tracker_base import (
     MAX_DETAIL,
     STATUS_ACTIVE,
@@ -121,34 +122,22 @@ class TopologyMixin:
             tracked = before if found is None else ghost_routers.track(before, found, now)
             if tracked:
                 info["strangers"] = tracked
-        self._record_scan(base_topic, now, parents, neighbours)
-        self.data["networkmap"][base_topic] = info
-        self._add_event(
-            now, base_topic, "network", "Network", "routing scanned", f"{info['nodes']} nodes, {info['links']} links"
+        cause = clean_trigger(self._scan_cause.pop(base_topic, None))
+        self._record_scan(base_topic, now, parents, neighbours, cause)
+        detail = f"{info['nodes']} nodes, {info['links']} links"
+        # The last scan that followed a change stays on the map's top row through later plain scans.
+        after = (
+            self._after_change(base_topic)
+            if cause
+            else (self.data["networkmap"].get(base_topic) or {}).get("after_change")
         )
+        if after:
+            info["after_change"] = after
+        if cause and after:
+            detail = describe(after, after["first"], after["moved"], after["no_route"], after["no_route_count"])
+        self.data["networkmap"][base_topic] = info
+        self._add_event(now, base_topic, "network", "Network", "routing scanned", detail)
         self._changed(structural=True)
-
-    def _known_addresses(self, base_topic: str) -> set[str]:
-        """Every address a device list has now, plus the network's coordinator: not strangers in a scan."""
-        known = {ieee for ieee, record in self.data["devices"].items() if record["status"] == STATUS_ACTIVE}
-        coordinator = (((self.data.get("bridges") or {}).get(base_topic) or {}).get("info") or {}).get("coordinator")
-        ieee = _ieee(coordinator.get("ieee_address")) if isinstance(coordinator, dict) else None
-        if ieee:
-            known.add(ieee)
-        return known
-
-    def ghost_router_issues(self, base_topic: str, now: float) -> list[dict]:
-        """One ghost_router issue per router the last scans show that no device list has."""
-        tracked = ((self.data.get("networkmap") or {}).get(base_topic) or {}).get("strangers")
-        if not tracked:
-            return []
-        label = sources.label(base_topic)
-        return [
-            ghost_routers.issue(
-                ghost, base_topic, label, _display_name(ghost["record"] or {}), now, getattr(self, "local_tz", None)
-            )
-            for ghost in ghost_routers.ghosts(tracked, self.data["devices"])
-        ]
 
     # ------------------------------------------------------------ failed deliveries by router
 
@@ -199,6 +188,104 @@ class TopologyMixin:
         info = (self.data.get("bridges") or {}).get(base_topic, {}).get("info") or {}
         return failure_summary(store, self._today(), parents, names, info.get("log_level"))
 
+    def _known_addresses(self, base_topic: str) -> set[str]:
+        """Every address a device list has now, plus the network's coordinator: not strangers in a scan."""
+        known = {ieee for ieee, record in self.data["devices"].items() if record["status"] == STATUS_ACTIVE}
+        coordinator = (((self.data.get("bridges") or {}).get(base_topic) or {}).get("info") or {}).get("coordinator")
+        ieee = _ieee(coordinator.get("ieee_address")) if isinstance(coordinator, dict) else None
+        if ieee:
+            known.add(ieee)
+        return known
+
+    def ghost_router_issues(self, base_topic: str, now: float) -> list[dict]:
+        """One ghost_router issue per router the last scans show that no device list has."""
+        tracked = ((self.data.get("networkmap") or {}).get(base_topic) or {}).get("strangers")
+        if not tracked:
+            return []
+        label = sources.label(base_topic)
+        return [
+            ghost_routers.issue(
+                ghost, base_topic, label, _display_name(ghost["record"] or {}), now, getattr(self, "local_tz", None)
+            )
+            for ghost in ghost_routers.ghosts(tracked, self.data["devices"])
+        ]
+
+    # ------------------------------------------------------ scan after a change
+
+    def _mesh_changed(self, base_topic: str, kind: str, record: dict) -> None:
+        """A change that moves routes on a Zigbee2MQTT network: start (or extend) the wait for one
+        routing scan. Caller holds the lock. Networks read from Home Assistant keep their own gate
+        (map_gate.py) and are never scanned from here."""
+        if base_topic not in self.mqtt_topics or not self.options.get("scan_after_change", True):
+            return
+        waiting = self.scan_triggers.setdefault(base_topic, [])
+        waiting.append(
+            {"at": time.time(), "kind": kind, "ieee": record["ieee"], "name": _display_name(record) or record["ieee"]}
+        )
+        # The first one names the scan and sets the 60 minute limit; the last one sets the 30 minutes.
+        del waiting[1:-50]
+
+    def change_scans_due(self, now: float, *, enabled: bool, scans_off: bool, running: bool) -> list[tuple[str, dict]]:
+        """Networks whose scan after a change is due now, each with its cause (the first trigger and
+        how many more followed). Their triggers are cleared, and so are those of a network whose scan
+        is skipped (see scan_after_change.decide for when)."""
+        due = []
+        with self.lock:
+            for topic in list(self.scan_triggers):
+                waiting = self.scan_triggers[topic]
+                starts = [at for at in self.auto_scans.get(topic) or [] if now - at < DAY_SECONDS]
+                self.auto_scans[topic] = starts
+                since = datetime.fromtimestamp(now - DAY_SECONDS, tz=timezone.utc).isoformat(timespec="seconds")
+                # Counted from the saved scans too, so a restart doesn't hand out four more.
+                saved = sum(1 for s in self.scans.get(topic) or [] if s.get("reason") == "change" and s["at"] >= since)
+                info = (self.data.get("networkmap") or {}).get(topic) or {}
+                try:
+                    last_scan = datetime.fromisoformat(info["scanned_at"]).timestamp()
+                except (KeyError, TypeError, ValueError):
+                    last_scan = None
+                verdict = decide(
+                    now,
+                    [t["at"] for t in waiting],
+                    last_scan,
+                    max(len(starts), saved),
+                    enabled=enabled and topic in self.mqtt_topics,
+                    scans_off=scans_off,
+                    running=running or bool(info.get("running_since")),
+                    pairing=bool((self.permit.get(topic) or {}).get("on")),
+                )
+                if verdict["action"] in ("idle", "wait"):
+                    if not waiting:
+                        del self.scan_triggers[topic]
+                    continue
+                del self.scan_triggers[topic]
+                if verdict["action"] == "skip":
+                    _LOGGER.info("No routing scan after the change on %s (%s)", topic, verdict["reason"])
+                    continue
+                starts.append(now)
+                due.append((topic, {**waiting[0], "more": len(waiting) - 1}))
+        return due
+
+    def _after_change(self, base_topic: str) -> dict | None:
+        """What the newest scan, one that followed a change, shows against the scan before it."""
+        scans = self.scans.get(base_topic) or []
+        if not scans or scans[-1].get("reason") != "change":
+            return None
+        scan = scans[-1]
+        before = scans[-2] if len(scans) > 1 else None
+        devices = self.data["devices"]
+        active = {i for i, r in devices.items() if r["status"] == STATUS_ACTIVE and r.get("instance") == base_topic}
+        found = changes(before, scan, active, {scan["trigger"]["ieee"]})
+        names = [_display_name(devices[i]) or i for i in found["no_route"]]
+        return {
+            **scan["trigger"],
+            "at": scan["at"],
+            "before": before["at"] if before else None,
+            "first": found["first"],
+            "moved": len(found["moved"]),
+            "no_route": sorted(names, key=str.lower)[:MAX_NAMED],
+            "no_route_count": len(names),
+        }
+
     # ------------------------------------------------------------ scan history
 
     def load_scans(self, path: str) -> None:
@@ -216,7 +303,9 @@ class TopologyMixin:
             return
         _write_atomic(self.scans_path, _dumps(self.scans, separators=(",", ":")))
 
-    def _record_scan(self, base_topic: str, when: str, parents: dict, neighbours: dict) -> None:
+    def _record_scan(
+        self, base_topic: str, when: str, parents: dict, neighbours: dict, cause: dict | None = None
+    ) -> None:
         devices = self.data["devices"]
         # Only devices the tracker knows: a made-up response can't fill scans.json with strangers.
         record_parents = {
@@ -235,7 +324,12 @@ class TopologyMixin:
                 if key not in links or (n.get("lqi") or 0) > (links[key][2] or 0):
                     links[key] = [ieee, n["ieee"], n.get("lqi")]
         scans = self.scans.setdefault(base_topic, [])
-        scans.append({"at": when, "parents": record_parents, "links": list(links.values())})
+        scan = {"at": when, "parents": record_parents, "links": list(links.values())}
+        if cause:
+            # Optional keys: a scan without them was run by hand or by the nightly schedule.
+            scan["reason"] = "change"
+            scan["trigger"] = cause
+        scans.append(scan)
         del scans[: max(0, len(scans) - 40)]
         try:
             self._save_scans()
