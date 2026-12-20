@@ -297,3 +297,7 @@ A language is three files, each copied from the English one next to it:
 | The integration: setup, options, actions, entities | `custom_components/z2m_tracker/translations/en.json` |
 
 Name each copy after Home Assistant's language code (for example `de` or `pt-BR`), translate the values, and open a pull request. To fix a translation, edit the existing file. [CONTRIBUTING.md](https://github.com/tempus2016/z2m-device-tracker/blob/main/CONTRIBUTING.md#translations) has the details, including plurals and placeholders.
+
+### Translation progress
+
+[Translations](https://tempus2016.github.io/z2m-device-tracker/translations.html) shows how much of Shepherd is translated into each language: a bar for the sidebar and cards, the app's options and the integration, and one for all three together. Open the list under a language to see which keys are still missing. A key counts as translated when the language file has it, even when the text is the same as the English.
