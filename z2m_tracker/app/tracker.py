@@ -264,7 +264,7 @@ class Tracker(
         self.local_tz = local_tz
         self.metrics = metrics
         metrics.local_tz = local_tz  # rhythm slots are local time
-        metrics.no_battery_estimate = self.battery_unreliable
+        metrics.no_battery_estimate = self.no_battery_estimate
         self.options = options
         self.oui = oui
         self.lock = threading.RLock()
@@ -2485,6 +2485,8 @@ class Tracker(
                 issue = self.pairing_open_issue(bt, now)
                 if issue:
                     out.append(issue)
+            if "ghost_router" not in disabled:
+                out.extend(self.ghost_router_issues(bt, now))
             growth = None if "z2m_memory" in disabled else self._memory_problem(bridge)
             if growth:
                 out.append(
@@ -2989,9 +2991,19 @@ class Tracker(
             live = {ieee: r for ieee, r in self.data["devices"].items() if not self.is_frozen(r)}
             summaries: dict[str, dict] = {}
             self._summaries = (now, summaries)
+            # Devices whose battery level can't be trusted get their time-based estimate here, so
+            # the low battery check still speaks up for them.
+            battery_trust = self.battery_trust()
+            today = self._today()
             for record in live.values():
                 # The low battery check reads the estimate with the cold allowed for (battery_cold.py).
                 summaries[record["ieee"]] = self.cold_adjusted(record, self.metrics.summary(record["ieee"], now))
+
+                summaries[record["ieee"]] = self.metrics.summary(record["ieee"], now)
+                if record["ieee"] in battery_trust:
+                    summaries[record["ieee"]] = self.battery_estimate(
+                        record, summaries[record["ieee"]], {}, today, battery_trust
+                    )
                 protocol = sources.protocol_of(record.get("instance"))
                 if protocol in ("wifi", "zwave", "bluetooth"):
                     rssi = self.metrics.rssi_summary(record["ieee"], now)
@@ -3333,6 +3345,7 @@ class Tracker(
             ieees = list(self.data["devices"])
             version = self.version
             battery_models = self.battery_models()
+            battery_trust = self.battery_trust()
             binding_views = self.binding_views()
         today = self._today()
         devices: list[str] = []
@@ -3341,7 +3354,7 @@ class Tracker(
                 record = self.data["devices"].get(ieee)
                 if record is not None:
                     item = self._snapshot_device(
-                        record, now, issues_by_device, suggestions, battery_models, today, binding_views
+                        record, now, issues_by_device, suggestions, battery_models, today, binding_views, battery_trust
                     )
                     devices.append(_dumps(item, ensure_ascii=False))
             _give_way()
@@ -3363,6 +3376,7 @@ class Tracker(
         battery_models: dict | None = None,
         today: date | None = None,
         binding_views: dict | None = None,
+        battery_trust: dict | None = None,
     ) -> dict:
         ieee = record["ieee"]
         item = dict(record)
@@ -3375,7 +3389,7 @@ class Tracker(
         item.pop("reporting_sent", None)
         item.pop("stuck_watch", None)
         item["metrics"] = self.battery_estimate(
-            record, self.metrics.summary(ieee, now), battery_models or {}, today or self._today()
+            record, self.metrics.summary(ieee, now), battery_models or {}, today or self._today(), battery_trust
         )
         item["uptime_30d"] = uptime(record, now)
         item["oui_vendor"] = self._oui_vendor(ieee)

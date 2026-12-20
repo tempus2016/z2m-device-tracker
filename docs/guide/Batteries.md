@@ -85,6 +85,24 @@ These factors are cautious rules of thumb, not measurements. Real loss depends o
 
 The **Trends** card on the device's page draws the battery level over up to 90 days, with each replacement and the projection to 10%. See [Devices and history](Devices-and-History.md).
 
+### Levels you cannot trust
+
+Some models report 100 % for months and then fall straight to 0 %. Others only ever report a few fixed steps. A percentage estimate is wrong for both, so Shepherd spots them from the history it already keeps and marks the device **Level not trusted** (a pill beside the device in **Upkeep → Batteries → Next battery per device** and on the device's Battery card, with one line saying why). A device is marked when:
+
+- over a battery life of at least 30 days its level sat at 95 % or more for at least 80 % of the readings, and the battery then died (the level fell straight to 10 % or less) or was replaced while still reading 50 % or more; or
+- its level has only ever taken 2 or 3 different values, at least 30 % apart, across at least 60 days. A fresh battery still at 100 % is not flagged.
+
+When 2 or more of your devices of one model are marked, every device of that model is.
+
+For a marked device:
+
+- The estimate is **how long the last battery lasted**, counted from the last battery change. It comes from the device's own replacement records first, or else the average for your devices of that model. This needs one completed battery life, which is two recorded battery changes. Without one the device shows **No estimate yet** rather than a guess, so record each change.
+- The percentage estimate and the fast drain check are off.
+- **Low battery** is still raised. When the time-based estimate has under 14 days left, the issue says it is based on time, not on the level. A level at or under your low battery limit raises it as before.
+- The shopping list and Batteries due use the time-based estimate.
+
+Nothing needs setting up and nothing extra is stored: the mark is worked out from the battery history and the replacement records each time, and goes away by itself if the device starts reporting a normal decline. Devices you marked **Battery level unreliable** yourself and rechargeable devices are left as they are.
+
 ## Shopping list
 
 ![Batteries to buy](../images/batteries.png)

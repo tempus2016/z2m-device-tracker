@@ -306,6 +306,7 @@
       } catch (err) { snack(err.message, 5000); }
     },
     pair() { state.move = null; state.pairNet = state.pairNet || state.data.instances[0]; renderPair(); const dlg = $("#pairDlg"); if (!dlg.open) dlg.showModal(); },
+    "ghost-pair"(b) { state.pairNet = b.dataset.net || state.pairNet; actions.pair(); },
     move(b) { state.move = { target: b.dataset.ieee || state.open, via: b.dataset.via || null }; renderPair(); const dlg = $("#pairDlg"); if (!dlg.open) dlg.showModal(); },
     "pair-close"() { $("#pairDlg").close(); },
     async "pair-start"(b) {
@@ -363,6 +364,7 @@
     async "send-daily"() { try { const r = await api("api/summary", { daily: true }); snack(r.title || t("settings.daily_nothing"), 4000); } catch (err) { snack(err.message, ERR_MS); } },
     restore() { $("#restoreFile").click(); },
     "settings-import"() { $("#settingsFile").click(); },
+    "disk-trim"(b) { diskTrim(b); },
     // Phone: show or hide the tick boxes. Leaving the mode unticks everything.
     "select-mode"() { const on = !selOn(); state.selMode = on; if (!on) state.picked.clear(); syncPicks(); },
     // Back to the list of sections. Use the history entry the section added when there is one.

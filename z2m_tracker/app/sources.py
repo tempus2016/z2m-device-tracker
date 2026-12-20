@@ -66,6 +66,7 @@ WIFI_UNUSED_CHECKS = (
         "binding_lost",
         "binding_removed_target",
         "single_point",
+        "ghost_router",
         "router_hopping",
         "slow_router",
         "slow_commands",
@@ -120,7 +121,13 @@ REGISTRY: dict[str, Source] = {
     ),
     "zha": Source("zha", "ZHA", "zigbee", True, ZHA_UNUSED_CHECKS),
     # Matter is read through Home Assistant like ZHA, so the Zigbee2MQTT-only checks can't fire either.
-    "matter": Source("matter", "Matter", "matter", True, (ZHA_UNUSED_CHECKS - THREAD_CHECKS) | ZIGBEE_CHANNEL_CHECKS),
+    "matter": Source(
+        "matter",
+        "Matter",
+        "matter",
+        True,
+        (ZHA_UNUSED_CHECKS - THREAD_CHECKS) | ZIGBEE_CHANNEL_CHECKS | {"ghost_router"},
+    ),
     "wifi": Source("wifi", "Wi-Fi", "wifi", True, WIFI_UNUSED_CHECKS),
     "zwave": Source("zwave", "Z-Wave", "zwave", True, ZWAVE_UNUSED_CHECKS),
     "bluetooth": Source("bluetooth", "Bluetooth", "bluetooth", True, BLUETOOTH_UNUSED_CHECKS),
