@@ -223,6 +223,14 @@ def test_battery_low_flag_without_percentage():
     assert issues[0]["detail"] == "Device reports low battery."
 
 
+def test_battery_low_flag_with_a_high_level_says_so():
+    issue = health.device_issues(record(battery=100, battery_low=True), {}, {}, START, [])[0]
+    assert issue["msg"] == "battery_low_flag"
+    assert issue["detail"] == "Device reports low battery, though its level reads 100%."
+    low = health.device_issues(record(battery=9, battery_low=True), {}, {}, START, [])[0]
+    assert low["msg"] == "battery_low" and low["detail"] == "Battery at 9%."
+
+
 def test_battery_soon():
     assert kinds(record(), {"battery_estimate_days": 30}) == ["battery_soon"]
     assert kinds(record(), {"battery_estimate_days": 46}) == []
