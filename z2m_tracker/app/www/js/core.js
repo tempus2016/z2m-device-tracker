@@ -360,12 +360,14 @@
   let snackT;
   // A short message at the bottom of the screen. Pass undo (an async function) to add an Undo button; the
   // message then stays 8 s. An error passes a longer time itself, so it can be read before it goes.
+  // A snackbar with Undo stays at least this long.
+  const UNDO_MS = 10000;
   const snack = (msg, ms = 2600, undo = null) => {
     const s = $("#snack"); s.textContent = msg; s.classList.toggle("has-act", !!undo);
     if (undo) {
       const b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = t("common.undo");
       b.addEventListener("click", async () => { s.classList.remove("show"); try { await undo(); } catch (err) { snack(err.message, ERR_MS); } });
-      s.append(b); ms = Math.max(ms, 8000);
+      s.append(b); ms = Math.max(ms, UNDO_MS);
     }
     s.classList.add("show"); clearTimeout(snackT); snackT = setTimeout(() => s.classList.remove("show"), ms);
   };
