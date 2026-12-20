@@ -11,6 +11,8 @@ import time
 from datetime import datetime, timezone
 from typing import Any
 
+import ghost_routers
+import sources
 from health import (
     FLAP_LEAVES,
     FLAP_OUTAGES,
@@ -18,6 +20,11 @@ from health import (
     HOP_DAYS,
 )
 from route_whatif import what_if
+from router_failures import attribute as attribute_failure
+from router_failures import parse as parse_failure
+from router_failures import record as record_failure
+from router_failures import saw_log
+from router_failures import summary as failure_summary
 from router_placement import rank_areas
 from scan_after_change import DAY_SECONDS, MAX_NAMED, changes, clean_trigger, decide, describe
 from tracker_base import (
@@ -45,7 +52,11 @@ class TopologyMixin:
         info = {"scanned_at": now, "status": _text(status, 40), "error": _text(payload.get("error"), MAX_DETAIL)}
         data = payload.get("data")
         value = data.get("value") if status == "ok" and isinstance(data, dict) else None
+        # Ghost routers (ghost_routers.py) are counted over scans in a row; a failed scan shows nothing new.
+        before = (self.data["networkmap"].get(base_topic) or {}).get("strangers")
         if not isinstance(value, dict):
+            if before:
+                info["strangers"] = before
             self.data["networkmap"][base_topic] = info
             self._changed(structural=True)
             return
@@ -102,6 +113,15 @@ class TopologyMixin:
             }
         info["nodes"] = len(value.get("nodes") or [])
         info["links"] = len(links)
+        if sources.protocol_of(base_topic) == "zigbee":
+            listed = any(
+                r.get("instance") == base_topic and r["status"] == STATUS_ACTIVE for r in self.data["devices"].values()
+            )
+            # A scan that arrives before the device list would make every device a stranger.
+            found = ghost_routers.strangers(value, self._known_addresses(base_topic)) if listed else None
+            tracked = before if found is None else ghost_routers.track(before, found, now)
+            if tracked:
+                info["strangers"] = tracked
         cause = clean_trigger(self._scan_cause.pop(base_topic, None))
         self._record_scan(base_topic, now, parents, neighbours, cause)
         detail = f"{info['nodes']} nodes, {info['links']} links"
@@ -118,6 +138,77 @@ class TopologyMixin:
         self.data["networkmap"][base_topic] = info
         self._add_event(now, base_topic, "network", "Network", "routing scanned", detail)
         self._changed(structural=True)
+
+    # ------------------------------------------------------------ failed deliveries by router
+
+    def _latest_parents(self, base_topic: str) -> dict:
+        """Each device's parent in the latest stored scan ({ieee: [parent, lqi]}), or {} without one."""
+        scans = self.scans.get(base_topic) or []
+        return scans[-1].get("parents") or {} if scans else {}
+
+    def _handle_log(self, base_topic: str, entry: dict) -> None:
+        """One line of Zigbee2MQTT's log (bridge/logging): count it when it is a failed delivery.
+
+        Info-level logging sends a line for every message, so this stays cheap and only marks the
+        history changed when something was counted (see router_failures.py for what counts).
+        """
+        today = self._today()
+        store = self.data.setdefault("router_failures", {}).setdefault(base_topic, {})
+        if saw_log(store, today):
+            self._soft_change()
+        if str(entry.get("level") or "").lower() not in ("error", "warning", "warn"):
+            return
+        found = parse_failure(entry.get("message"))
+        if not found:
+            return
+        devices = self.data["devices"]
+        ieee = found["ieee"] if found["ieee"] in devices else self.names.get(base_topic, {}).get(found["name"] or "")
+        record = devices.get(ieee) if ieee else None
+        if not record or record.get("instance") != base_topic or record.get("type") == "Coordinator":
+            return
+        # A device that is switched off fails every ping; that says nothing about its router.
+        if record.get("availability") == "offline":
+            return
+        how, key = attribute_failure(ieee, self._latest_parents(base_topic))
+        if how == "via" and key not in devices:
+            how, key = "self", ieee
+        if record_failure(store, today, how, key):
+            self._soft_change()
+
+    def router_failures(self, base_topic: str) -> dict:
+        """Failed deliveries per router over the last 7 days (router_failures.summary)."""
+        devices = self.data["devices"]
+        store = (self.data.get("router_failures") or {}).get(base_topic)
+        parents = {
+            ieee: parent
+            for ieee, parent in self._latest_parents(base_topic).items()
+            if (devices.get(ieee) or {}).get("status") == STATUS_ACTIVE
+        }
+        names = {ieee: _display_name(r) for ieee, r in devices.items() if r.get("instance") == base_topic}
+        info = (self.data.get("bridges") or {}).get(base_topic, {}).get("info") or {}
+        return failure_summary(store, self._today(), parents, names, info.get("log_level"))
+
+    def _known_addresses(self, base_topic: str) -> set[str]:
+        """Every address a device list has now, plus the network's coordinator: not strangers in a scan."""
+        known = {ieee for ieee, record in self.data["devices"].items() if record["status"] == STATUS_ACTIVE}
+        coordinator = (((self.data.get("bridges") or {}).get(base_topic) or {}).get("info") or {}).get("coordinator")
+        ieee = _ieee(coordinator.get("ieee_address")) if isinstance(coordinator, dict) else None
+        if ieee:
+            known.add(ieee)
+        return known
+
+    def ghost_router_issues(self, base_topic: str, now: float) -> list[dict]:
+        """One ghost_router issue per router the last scans show that no device list has."""
+        tracked = ((self.data.get("networkmap") or {}).get(base_topic) or {}).get("strangers")
+        if not tracked:
+            return []
+        label = sources.label(base_topic)
+        return [
+            ghost_routers.issue(
+                ghost, base_topic, label, _display_name(ghost["record"] or {}), now, getattr(self, "local_tz", None)
+            )
+            for ghost in ghost_routers.ghosts(tracked, self.data["devices"])
+        ]
 
     # ------------------------------------------------------ scan after a change
 

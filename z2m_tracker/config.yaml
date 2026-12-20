@@ -105,6 +105,7 @@ options:
   mqtt_ssl_verify: true
   metrics_token: ""
   community_ratings_fetch: true
+  saved_views: []
   webhook_enabled: false
   webhook_url: ""
   webhook_secret: ""
@@ -188,6 +189,13 @@ schema:
   mqtt_ssl_verify: bool?
   metrics_token: password?
   community_ratings_fetch: bool?
+  saved_views:
+    - name: str
+      query: str?
+      filter: str?
+      protocol: str?
+      sort: str?
+      dir: list(asc|desc)?
   webhook_enabled: bool?
   webhook_url: password?
   webhook_secret: password?

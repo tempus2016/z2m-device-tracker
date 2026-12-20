@@ -132,6 +132,21 @@ Under each map, the tracker suggests fixes based on the latest scan. Problems co
 
 When nothing needs fixing, it says so. Advice that mentions a room uses the device's area in Home Assistant, so set areas on your devices to get the most out of it.
 
+## Failed deliveries by router
+
+Under the advice of a Zigbee2MQTT network, **Failed deliveries by router** lists the routers that lost the most messages in the last 7 days, worst first. Each line gives the router, how many deliveries failed and how many devices are behind it in the latest routing scan. The top router gets **Worst** once it has 10 or more failures; a router with fewer than 5 gets **Fine**. Select a name to open that device.
+
+Where the numbers come from:
+
+- Shepherd reads Zigbee2MQTT's own log, which Zigbee2MQTT publishes on the MQTT topic `<base topic>/bridge/logging`. It counts the error and warning lines that say a message could not be delivered: no reply from the next radio (`MAC no ack`, `Delivery failed`), no route (`No network route`) or a busy channel.
+- The log names the device a message was for, not the router that lost it. Shepherd puts each failure on the router that device was behind in the latest routing scan. If the device has changed router since that scan, the failure lands on the old one, so a fresh scan keeps the list honest.
+- When no route is known (no scan yet, or the device is a router talking to the mesh directly), the failure is listed against the device itself and the line says **Route not known**.
+- Plain timeouts are left out, because a sleeping battery device times out with no router at fault. So are failures for a device that Zigbee2MQTT already reports as offline.
+
+If the list says no log lines have reached Shepherd, set `advanced.log_level` to `info` or `warning` in Zigbee2MQTT's settings and restart Zigbee2MQTT. With the level at `error` the list still works, but leaves out failures Zigbee2MQTT only logs as warnings, and it tells you so.
+
+A router with many failures and several devices behind it is worth a look: move it, give it a neighbour, or check what sits next to it (a Wi-Fi access point or a USB 3 device are common causes). The counts are kept per day for 7 days. They are also in the app's data (`router_failures`), per network. ZHA, Matter and the other networks have no such log, so they have no list.
+
 ## What if a router goes
 
 ![What if it goes: the router taken away, the devices that would move and their likely new routers](../images/router-what-if.png)
