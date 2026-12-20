@@ -346,6 +346,7 @@
       const body = pick === "forever" ? { minutes: null } : pick === "at" ? { at: "08:00" } : { minutes: Number(pick) };
       try { await api("api/alerts/pause", body); snack(t("pause.paused")); load(); } catch (err) { snack(err.message, 4000); }
     },
+    "demo-off"() { setDemo(false); },
     async "resume-alerts"() { try { await api("api/alerts/resume", {}); snack(t("pause.resumed")); load(); } catch (err) { snack(err.message, 4000); } },
     async scan() { try { await api("api/networkmap", {}); snack(t("snack.scan_started"), 4000); setTimeout(load, 1500); } catch (err) { snack(err.message, ERR_MS); } },
     async import() { try { const r = await api("api/import", {}); snack(t("snack.import_done", { devices: r.new_devices, events: r.new_events }), 4000); load(); } catch (err) { snack(err.message, ERR_MS); } },

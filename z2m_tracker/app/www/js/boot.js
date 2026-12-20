@@ -255,7 +255,8 @@
     }
     if (state.view !== "settings") return;
     const el = e.target;
-    if (el.dataset.set) saveSettings({ [el.dataset.set]: el.checked });
+    if (el.dataset.demo !== undefined) { el.disabled = true; setDemo(el.checked); }
+    else if (el.dataset.set) saveSettings({ [el.dataset.set]: el.checked });
     else if (el.dataset.wifidom !== undefined) {
       // Integrations ticked earlier but not listed now (not loaded at the moment) stay ticked.
       const listed = new Set((state.data?.wifi?.choices || []).map((c) => c.domain));
