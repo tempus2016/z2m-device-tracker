@@ -172,7 +172,7 @@ def test_issue_gives_the_year_of_an_older_removal_and_copes_without_a_date():
     assert "by 1 device: " in issue["detail"] and "removed 2 Mar 2025." in issue["detail"]
     undated = ghost_routers.issue(ghost({"status": "removed"}), "zigbee2mqtt", "Main", None, NOW, timezone.utc)
     assert undated["msg"] == "ghost_router_undated"
-    assert f"It was {OLD}, since removed." in undated["detail"] and "removed" not in undated["params"]
+    assert "It was a device you never named, since removed." in undated["detail"] and "removed" not in undated["params"]
 
 
 def test_issue_for_an_address_never_seen():

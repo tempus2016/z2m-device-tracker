@@ -127,9 +127,11 @@ def issue(ghost: dict, instance: str, network: str, name: str | None, now: float
         day = _day(removed, now, tz)
         msg = "ghost_router" if day else "ghost_router_undated"
         title = "A removed router is still relaying"
-        was = f"It was {name or ieee}, removed {day}." if day else f"It was {name or ieee}, since removed."
+        # A device removed before it was ever named has its address as its name: don't repeat the address.
+        label = name if name and name != ieee else "a device you never named"
+        was = f"It was {label}, removed {day}." if day else f"It was {label}, since removed."
         advice = "Unplug it or pair it again."
-        params["name"] = name or ieee
+        params["name"] = label
         if day:
             params["removed"] = removed
     else:
