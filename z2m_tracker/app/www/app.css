@@ -381,6 +381,18 @@
   .src-other > summary .n { color: var(--text-2); font-weight: 400; }
   .src-tick input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); flex: none; }
   .src-foot { padding: 0 16px 16px; }
+  /* Settings: "How alerts work right now". Sentences, each with links to the settings behind it. */
+  .set-row.rule { align-items: flex-start; min-height: 0; }
+  .rule .t1 { overflow-wrap: anywhere; }
+  .rule-edits { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 2px; }
+  .rule-edits .link-btn { min-height: 32px; }
+  .rule-more > summary { cursor: pointer; padding: 6px 0; font-size: 14px; color: var(--primary-text); }
+  .rule-more p { margin: 4px 0 8px; font-size: 14px; color: var(--text-2); }
+  .rule-more b { color: var(--text); font-weight: 500; }
+  .rule-warns { display: grid; gap: 8px; }
+  .rule-warns .alert { flex-wrap: wrap; }
+  .rule-warns .alert .body { flex: 1 1 200px; }
+  .set-row[tabindex="-1"]:focus, #view > .card[tabindex="-1"]:focus { outline: 2px solid var(--primary); outline-offset: -2px; }
   .pill.proto { margin-left: 6px; vertical-align: middle; font-weight: 400; }
   .set-row:first-child { border-top: 0; }
   .set-row .text { flex: 1; min-width: 0; }
