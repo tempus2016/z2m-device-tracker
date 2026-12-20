@@ -23,6 +23,7 @@ from outbound import OPTION_KEYS as OUTBOUND_OPTIONS
 from payload_keys import clean as clean_payload_keys
 from reporting import clean as clean_reportings
 from reporting import clean_sent as clean_reporting_sent
+from scan_after_change import clean_trigger
 from storage import clean_stored
 
 _LOGGER = logging.getLogger("z2m_tracker")
@@ -116,9 +117,11 @@ RESTORE_KEYS = {
     "battery_prices": dict,
     "battery_stock": dict,
     "bridges": dict,
+    "device_spares": dict,
     "group_left": list,
     "storage_groups": list,
     "notify_offered": list,
+    "setup_done": bool,
     "ota_failures": dict,
     "ota_history": list,
     "ota_last_check": (str, int, float),
@@ -131,17 +134,26 @@ RESTORE_KEYS = {
     "firmware_notes": list,
     "report_profile_defaults": dict,
     "mesh_scores": dict,
+    "router_failures": dict,
     "group_history": dict,
     "group_state": dict,
     "floorplan": dict,
     "model_specs": dict,
 }
 # Alert state that is about now, not about when a backup was made: a restore keeps what is loaded.
-RESTORE_KEEPS = ("alerts_paused", "quiet", "discovery_topics", "escalation", "alert_actions", "alert_cleared")
+RESTORE_KEEPS = (
+    "alerts_paused",
+    "quiet",
+    "discovery_topics",
+    "escalation",
+    "alert_actions",
+    "alert_cleared",
+    "issue_log",
+)
 
 # Settings advice on the Health tab: one-off notices, each dismissible for good (data["dismissed_advice"])
 # or snoozed for some days (data["snoozed_advice"], key to the ISO time it comes back).
-ADVICE_KINDS = frozenset({"last_seen_off", "channel_overlap"})
+ADVICE_KINDS = frozenset({"last_seen_off", "channel_overlap", "sensor_disagree"})
 CHANNEL_CHANGE_TEXT = "Changing channel means re-pairing or a router-wide re-join, so only do it if devices drop out."
 LAST_SEEN_TEXT = (
     "Silent checks for battery devices are weaker without it: messages Zigbee2MQTT repeats from its "
@@ -488,7 +500,13 @@ def _clean_scans(scans: list) -> list:
             for link in (scan.get("links") if isinstance(scan.get("links"), list) else [])
             if isinstance(link, list) and len(link) >= 3 and _ieee(link[0]) and _ieee(link[1])
         ]
-        out.append({"at": scan["at"], "parents": parents, "links": links})
+        clean = {"at": scan["at"], "parents": parents, "links": links}
+        # Optional, since "Scan after a change": why the scan ran. Older files have neither key.
+        trigger = clean_trigger(scan.get("trigger"))
+        if scan.get("reason") == "change" and trigger:
+            clean["reason"] = "change"
+            clean["trigger"] = trigger
+        out.append(clean)
     return out
 
 

@@ -31,6 +31,18 @@ If a search finds nothing under the chip you're on but finds devices under **All
 
 On a phone, the battery and signal columns are hidden and shown in each row's second line instead. The sidebar's four tabs (**Health**, **Devices**, **Network** and **Upkeep**) move to a bar at the bottom of the screen.
 
+### Saved views
+
+A view is a search, a filter, a protocol and a sort order saved under a name, for lists you come back to: batteries upstairs, routers with the weakest signal first, everything offline.
+
+Set the list up the way you want it, click **Save this view** above the search box and give it a name. The view appears as a chip under **Your views**, with the number of devices it lists right now. Click the chip to apply it. Click it again to clear the search and filters. The chip is marked while the list shows exactly what the view saved, so changing a filter by hand unmarks it.
+
+The **⋮** button beside a view renames or deletes it. To change what a view shows, set the list up again and save it under the same name: that replaces the view.
+
+Shepherd keeps the views itself, not the browser, so they are there on every device you open it from. You can save up to 20, each with a name of up to 40 characters. They are part of the [Settings only file](Backup-and-Data.md#settings-only), in the **Settings** group, so they come back after a restore; importing that group replaces the views you have.
+
+If a view uses a filter or protocol your Shepherd doesn't have (a file from another version, or a network you no longer track), the view still works and leaves that part out.
+
 ### Ticking devices
 
 Each row starts with a checkbox. On a phone the checkboxes are hidden to leave room for the names: tap the **Select devices** button beside the filters to show them, then tap a row to tick it. The close button on the bar, or **Select devices** again, unticks everything and hides them. Tick devices to get a bar of actions for them:
@@ -56,6 +68,20 @@ A device the action doesn't apply to is skipped, and the message at the end says
 Shepherd changes the devices one after another, and shows how far it is when there are more than five. The message at the end has an **Undo** button for 10 seconds. Undo puts each device back to what it had before: its own reporting profile and custom interval, its critical mark, each ignored problem with the end time it had, and it removes the tasks it just added.
 
 **Unbind** on a device's Bindings card has the same **Undo**: it binds the same controls to the same light or group again. Removing a device and clearing retained messages can't be undone, so they have no Undo.
+
+## Jump to anything
+
+Press **Ctrl+K** (**Cmd+K** on a Mac) on any screen, or **/** when you are not typing in a field, to open a search over the whole of Shepherd. The magnifying glass beside the Settings button at the top opens the same search on a phone or tablet.
+
+It finds three kinds of thing:
+
+- **Devices**, by name, area, vendor, model or address. Opening one goes to its page.
+- **Pages**: every tab and the sections inside Network and Upkeep, plus the sections of Settings. The Settings sections are listed once you have opened Settings in that browser.
+- **Actions** from the menu: Run routing scan, Pause alerts, Export CSV, the theme, and Pair a new device.
+
+Every word you type has to match, in any order, and upper or lower case makes no difference. Names that start with what you typed come first. The best eight matches are shown.
+
+**Up** and **Down** move through the list, **Enter** opens the marked result and **Esc** closes the search and puts you back where you were.
 
 ## A device's page
 

@@ -38,6 +38,29 @@
     worse.forEach((m) => (status[[m.dev, m.p].sort().join("|")] = "worse"));
     return { moved, better, worse, status, oldAt: old.at, nowAt: now.at };
   };
+  // Scan after a change: the last scan the app ran by itself after the mesh changed (networkmap[bt].after_change),
+  // shown for three days as the first row of the network's map card.
+  const AFTER_CHANGE_DAYS = 3;
+  const afterChangeRow = (bt) => {
+    const a = state.data.networkmap?.[bt]?.after_change;
+    const age = a ? ago(a.at) : null;
+    if (!a || age === null || age > AFTER_CHANGE_DAYS * 86400) return "";
+    let cause = tx(`scanchange.cause.${a.kind}`, { name: a.name }, a.name);
+    if (a.more) cause = t("scanchange.more", { cause, n: a.more });
+    const parts = [];
+    if (a.moved) parts.push(t("scanchange.moved", { n: a.moved }));
+    if (a.no_route_count) {
+      let names = listOf(a.no_route || []);
+      const extra = a.no_route_count - (a.no_route || []).length;
+      if (extra > 0) names = t("scanchange.names_more", { names, n: extra });
+      parts.push(t("scanchange.no_route", { n: a.no_route_count, names }));
+    }
+    const line = a.first ? t("scanchange.first") : parts.length ? `${parts.join(", ")}.` : t("scanchange.nothing");
+    const bad = a.no_route_count > 0;
+    return `<div class="advice"><div class="adv"><span class="state-ic ${bad ? "warn" : ""}">${ic("sitemap")}</span>
+      <div class="text"><b>${esc(t("scanchange.title", { cause }))}</b><br>${esc(line)} <span class="muted">${esc(relTime(a.at, true))}</span></div>
+      ${a.before ? `<button class="btn" data-act="scan-change" data-net="${esc(bt)}">${th("scanchange.button")}</button>` : ""}</div></div>`;
+  };
   const lqiCol = (q) => (q === null || q === undefined ? "var(--disabled)" : q >= 100 ? "var(--success)" : q >= 50 ? "var(--warning)" : "var(--error)");
   const mapNodeCol = (d) => { if (d.hub) return d.hub.online === false ? "var(--error)" : "var(--text)"; if (d.type === "Coordinator") return "var(--text)"; const st = statusOf(d); return st !== "active" ? "var(--error)" : warnings(d).length ? "var(--warning)" : d.type === "Router" ? "var(--primary)" : "var(--state-icon)"; };
 
@@ -234,12 +257,31 @@
     const noArea = p.no_area ? `<div class="wi-note">${th("place.no_area", { n: p.no_area })}</div>` : "";
     return `<div class="sub-h">${th("place.title")}</div><div class="advice">${rows}${none}${noArea}<div class="wi-note">${th("place.note")}</div></div>`;
   };
+  // ------------------------------------------------------------ failed deliveries by router (counted from Zigbee2MQTT's log)
+  const failuresHtml = (bt) => {
+    const f = state.data.router_failures?.[bt];
+    if (!f) return "";
+    const setting = '<span translate="no" class="mono">advanced.log_level</span>';
+    const adv = (icon, color, text) => `<div class="adv"><span class="state-ic" style="color:var(--${color})">${ic(icon)}</span><div class="text">${text}</div></div>`;
+    const rows = f.rows.map((r) => {
+      const d = state.byIeee.get(r.ieee);
+      const name = `<a href="#${esc(r.ieee)}" data-open="${esc(r.ieee)}"><b>${esc(nameOf(d) || r.name)}</b></a>`;
+      const pill = r.level === "worst" ? ` <span class="pill err">${th("fail.worst")}</span>` : r.level === "fine" ? ` <span class="pill ok">${th("fail.fine")}</span>` : "";
+      const facts = [th("fail.count", { n: r.failed, days: f.days }), r.route_known ? th(r.behind === 1 ? "fail.behind_one" : "fail.behind", { n: r.behind }) : th("fail.route_unknown")].join(" · ");
+      return adv(r.route_known ? "router-wireless" : "help-circle-outline", r.level === "worst" ? "error" : r.level === "fine" ? "success" : "warning", `${name}${pill}<div class="t2">${facts}</div>`);
+    }).join("");
+    const body = rows
+      || (f.log_seen ? adv("check", "success", th("fail.none", { days: f.days }))
+        : adv("information-outline", "info", th("fail.no_log", { days: f.days, topic: `<span translate="no" class="mono">${esc(bt)}/bridge/logging</span>`, setting })));
+    const partial = f.log_seen && !f.log_full ? `<div class="wi-note">${th("fail.partial", { level: esc(f.log_level), setting })}</div>` : "";
+    return `<div class="sub-h">${th("fail.title")}</div><div class="advice">${body}${partial}<div class="wi-note">${th("fail.note")}</div></div>`;
+  };
   // Area name -> 1-based rank among the suggested areas, for the floor plan flags.
   const placeRank = (bt) => new Map((state.data.router_placement?.[bt]?.areas || []).map((a, i) => [a.area, i + 1]));
 
   const renderMap = (force = false) => {
     const nm = state.data.networkmap || {};
-    const sig = JSON.stringify(netsShown().map((bt) => [bt, nm[bt]?.scanned_at, nm[bt]?.running_since, MAP.scanSel[bt], MAP.cmpSel[bt], (MAP.hist[bt] || []).length, MAP.opts[bt]])) + (state.data.thread?.links || []).map((l) => l.ieee + l.router).join() + MAP.allLinks + MAP.layout + !!FP.floors + PHONE();
+    const sig = JSON.stringify(netsShown().map((bt) => [bt, nm[bt]?.scanned_at, nm[bt]?.running_since, MAP.scanSel[bt], MAP.cmpSel[bt], (MAP.hist[bt] || []).length, MAP.opts[bt], state.data.router_failures?.[bt]])) + (state.data.thread?.links || []).map((l) => l.ieee + l.router).join() + MAP.allLinks + MAP.layout + !!FP.floors + PHONE();
     if (!force && MAP.rendered === sig && $("#view .map-card")) { refreshMapInfo(); return; }
     MAP.rendered = sig;
     // A what-if belongs to one scan; a newer scan makes it stale.
@@ -260,7 +302,8 @@
         let head = `<div class="card-header">${ic("sitemap")}<div><h2 class="ch">${th("net.network", { name: esc(netLabel(bt)) })}</h2><small>${info.running_since ? th("map.scanning_now") : info.scanned_at ? th("map.scanned", { when: esc(relTime(info.scanned_at, true)), n: esc(info.nodes ?? g.devs.length), links: esc(info.links ?? "?") }) : bt === "matter" && g.links.length ? th("map.matter_hubs_only") : th("map.not_scanned")}</small></div></div>`;
         // Matter: which Thread networks the devices on this map are on.
         if (bt === "matter") head += threadCaption();
-        if (!g.devs.some((d) => d.routing) && !g.links.length) return `<div class="card map-card">${head}${emptyState("sitemap", th("map.no_data"), bt === "matter" ? matterMapEmptyText() : th(isZha() ? "map.no_data_text_zha" : "map.no_data_text"))}</div>`;
+        head += afterChangeRow(bt);
+        if (!g.devs.some((d) => d.routing) && !g.links.length) return `<div class="card map-card">${head}${emptyState("sitemap", th("map.no_data"), bt === "matter" ? matterMapEmptyText() : th(isZha() ? "map.no_data_text_zha" : "map.no_data_text"))}${failuresHtml(bt)}</div>`;
         const advice = mapAdvice(bt);
         const times = (state.data.scan_times?.[bt] || []).slice().reverse();
         const diff = mapDiff(bt);
@@ -297,6 +340,7 @@
           ${changes}
           ${advice.length ? `<div class="sub-h">${th("map.advice")}</div>` : ""}
           <div class="advice">${advice.map((a) => `<div class="adv"><span class="state-ic" style="color:${a.sev >= 2 ? "var(--warning)" : a.sev === 1 ? "var(--info)" : "var(--success)"}">${ic(a.icon)}</span><div class="text">${a.text}</div>${a.action || ""}</div>`).join("")}</div>
+          ${failuresHtml(bt)}
           ${placementHtml(bt)}
         </div>`;
       }).join("")}`;

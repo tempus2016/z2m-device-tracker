@@ -67,6 +67,7 @@ options:
   battery_alert_percent: 15
   networkmap_hour: 3
   networkmap_timeout_minutes: 60
+  scan_after_change: true
   ha_entities: true
   weekly_summary: true
   summary_day: 0
@@ -104,6 +105,7 @@ options:
   mqtt_ssl_verify: true
   metrics_token: ""
   community_ratings_fetch: true
+  saved_views: []
   webhook_enabled: false
   webhook_url: ""
   webhook_secret: ""
@@ -149,6 +151,7 @@ schema:
   battery_alert_percent: int(0,100)
   networkmap_hour: int(-1,23)
   networkmap_timeout_minutes: int(5,240)?
+  scan_after_change: bool?
   ha_entities: bool
   weekly_summary: bool
   summary_day: int(0,6)
@@ -186,6 +189,13 @@ schema:
   mqtt_ssl_verify: bool?
   metrics_token: password?
   community_ratings_fetch: bool?
+  saved_views:
+    - name: str
+      query: str?
+      filter: str?
+      protocol: str?
+      sort: str?
+      dir: list(asc|desc)?
   webhook_enabled: bool?
   webhook_url: password?
   webhook_secret: password?

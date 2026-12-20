@@ -12,6 +12,7 @@ Everything is in the app's own data folder, which Home Assistant includes in its
 | `scans.json` | The last 40 routing scans of each network. |
 | `coordinator_backups/` | Copies of each Zigbee2MQTT network's coordinator backup. They hold the network key, so only the app can read them. |
 | `api_token` | The token the integration uses to talk to the app. |
+| `storage_sizes.json` | The size of each kind of data, noted once a day for 90 days. See [What Shepherd stores](#what-shepherd-stores). |
 
 With the Docker image, `options.json` in the same folder holds the settings.
 
@@ -33,6 +34,29 @@ The app keeps the last 3,000 events. When that is full, room is made first from 
 
 If `history.json` can't be read when the app starts, after a disk fault or a file cut short, the app loads `history.json.bak` instead. At most the last few minutes of readings are missing. The app tells you with a notification in Home Assistant, and keeps the unreadable file as `history.json.corrupt-<time>`.
 
+## What Shepherd stores
+
+**Settings → What Shepherd stores** shows how much room the data folder takes, by kind, and how fast each kind grows.
+
+| Row | Files | What Trim deletes |
+| --- | --- | --- |
+| Device history | `history.json` and its `.bak` | Old events from the activity log. Devices, settings and battery records stay. |
+| Signal and battery trends | `metrics.json` | Old signal, message, battery, ping and command readings. The learned rhythm stays. |
+| Routing scans | `scans.json` | Old routing scans. |
+| Coordinator backups | `coordinator_backups/` | Old kept copies. The newest copy of each network always stays. |
+| Other | Everything else: settings, tokens, floor plan images | No Trim. |
+
+**Size** is what the files take on disk now. Links in the folder are not followed, so nothing outside the data folder is counted.
+
+**Growth** is worked out from the sizes the app notes once a day (kept for 90 days): the change from the oldest to the newest, scaled to 30 days. It says **not enough data yet** until those are 3 days apart.
+
+**Trim…** opens a dialog. Pick an age (7, 30, 90, 180 or 365 days) and it says exactly what will go, such as "Delete routing scans older than 30 days: 41 scans, about 1.2 MB". **Delete** removes it.
+
+- A trim can't be undone. For Device history and Signal and battery trends, the dialog offers **Download current data** first; a backup downloaded then still holds what you delete. Routing scans and coordinator backup copies are in no backup.
+- Shepherd never trims by itself. The limits it has always had still apply: 3,000 events, 14 days of hourly readings, 90 days of daily link quality, 400 days of battery readings, 40 scans and 10 backup copies a network.
+- After a Device history trim, `history.json.bak` still holds the deleted events until the next save replaces it, at most 10 minutes later.
+- After a trim, that row's growth starts again from today, so the drop isn't shown as shrinking every month.
+
 ## Backup and restore
 
 **Settings → Appearance & data → Backup**:
@@ -40,7 +64,7 @@ If `history.json` can't be read when the app starts, after a disk fault or a fil
 - **Download** saves the full history and the signal and battery readings as one JSON file, named `zigbee-tracker-backup-<date>.json`. Routing scan history isn't included.
 - **Restore** replaces the tracker's history with a backup file. Anything recorded since the backup is lost. The dialog offers **Download current data** first, so you can keep what's there now.
 
-A restore brings back everything in the file, including firmware notes, your reporting-profile defaults, mesh score history, group history, battery stock and storage groups. A pause, held quiet-hours alerts and running escalations are about now, so they stay as they were before the restore.
+A restore brings back everything in the file, including firmware notes, your reporting-profile defaults, mesh score history, group history, battery stock, spare devices and storage groups. A pause, held quiet-hours alerts and running escalations are about now, so they stay as they were before the restore.
 
 Devices of a network the app doesn't listen to at the moment are restored as frozen, marked **Not listened to**. See [ZHA and Matter](ZHA-and-Matter.md#networks-the-app-no-longer-listens-to).
 
@@ -68,6 +92,17 @@ The import dialog ticks every group except **Where alerts go**. Untick a group t
 Every value is checked the same way as when you change it on the Settings page or a device's limits. A group with a bad value can't be ticked, and the dialog says what is wrong. Files over 1 MB, other kinds of file and files from a newer Shepherd are refused with a message.
 
 App options (MQTT login, sources, base topics) are listed in the file for reference but never changed by an import. Set them in the app's **Configuration** tab.
+
+## Demo mode
+
+**Settings → Demo mode** makes the sidebar show an invented home instead of your own devices: 24 made-up Zigbee2MQTT devices in seven rooms, with a month of history, a device that is offline, a low battery, a weak link, two battery changes and routing scans for the map. Use it to try every screen, or to take screenshots without showing your own home.
+
+- A banner on every tab says you are looking at demo data, and the status at the top says **Demo**. **Turn off** in the banner, or the switch in Settings, brings your own devices back.
+- Your own data is not touched. The invented home is kept apart in a temporary folder that is deleted when you turn the demo off. Shepherd keeps tracking your real devices underneath, and their alerts are sent as normal.
+- Nothing is sent to your network: the demo has no connection to the broker, Zigbee2MQTT or Home Assistant.
+- Nothing can be changed while it is on. Every button that would change something answers "Not available in demo mode", and backup and settings downloads are switched off so a demo file can't be mistaken for your own.
+- The summary sensors, the cards and the integration's actions in Home Assistant keep using your real devices.
+- Demo mode is not saved: after the app restarts, the sidebar shows your own devices again. Turning it on takes a few seconds while the home is built.
 
 ## CSV export
 
