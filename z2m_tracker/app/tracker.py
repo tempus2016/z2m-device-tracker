@@ -322,6 +322,11 @@ class Tracker(
         self.bluetooth_info: dict = {}
         self.scans: dict[str, list] = {}
         self.scans_path: str | None = None
+        # Scan after a change (scan_after_change.py): waiting triggers, start times of the automatic
+        # scans, and why the scan that is running was started. All per network, none saved.
+        self.scan_triggers: dict[str, list[dict]] = {}
+        self.auto_scans: dict[str, list[float]] = {}
+        self._scan_cause: dict[str, dict] = {}
         self.pairing_sessions: dict[str, dict] = {}
         # When bridge/event last added new devices, per network, and when the limit was last logged.
         self._event_devices: dict[str, list[float]] = {}
@@ -830,6 +835,7 @@ class Tracker(
             ):
                 record["status"] = STATUS_REMOVED
                 record["removed_at"] = now
+                self._mesh_changed(base_topic, "removed", record)
                 self._add_event(
                     now,
                     base_topic,
@@ -1508,6 +1514,7 @@ class Tracker(
                 self._add_event(
                     now, base_topic, ieee, name, "re-paired", f"Rejoined while pairing was open only through {via}"
                 )
+                self._mesh_changed(base_topic, "moved", record)
                 self._changed(structural=True)
             if event_type != "device_announce" and ieee not in session["joined"]:
                 session["joined"].append(ieee)
@@ -1536,6 +1543,8 @@ class Tracker(
             # bridge/devices follows with the same state; setting it now lets the pairing dialog move on at once.
             if status in ("successful", "failed"):
                 record["interview_state"] = status.upper()
+            if status == "successful":
+                self._mesh_changed(base_topic, "joined", record)
             if status == "successful" and definition:
                 for key in ("model", "vendor", "description"):
                     if _text(definition.get(key)):
@@ -1629,6 +1638,9 @@ class Tracker(
             self._add_event(now, base_topic, record["ieee"], name, "offline", "")
         elif previous == "offline" and state == "online":
             self._add_event(now, base_topic, record["ieee"], name, "online", "")
+        # Only a router changes the routes of other devices when it goes or comes back.
+        if previous and record.get("type") == "Router" and record["status"] == STATUS_ACTIVE:
+            self._mesh_changed(base_topic, state, record)
         stored = record.get("stored")
         if isinstance(stored, dict):
             if state == "offline" and not stored.get("away"):

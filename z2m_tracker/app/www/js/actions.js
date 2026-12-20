@@ -1395,6 +1395,21 @@
   };
   // What-if buttons on the map and the device panel (helpers next to the map code).
   Object.assign(actions, {
+    // Scan after a change: open the comparison between that scan and the one before it.
+    async "scan-change"(b) {
+      const bt = b.dataset.net, a = state.data.networkmap?.[bt]?.after_change;
+      if (!a?.before) return;
+      delete MAP.hist[bt];
+      await loadScanHistory(bt);
+      const hist = MAP.hist[bt] || [];
+      if (!hist.some((x) => x.at === a.at) || !hist.some((x) => x.at === a.before)) { snack(t("scanchange.gone"), 4000); return; }
+      MAP.scanSel[bt] = hist[hist.length - 1].at === a.at ? null : a.at;
+      MAP.cmpSel[bt] = a.before;
+      delete MAP.whatif[bt];
+      delete (MAP.pos || {})[bt];
+      renderMap(true);
+      $(`.map-card[data-net="${CSS.escape(bt)}"] .sub-h`)?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    },
     async whatif(b) {
       const ieee = b.dataset.ieee, bt = b.dataset.net || state.byIeee.get(ieee)?.instance;
       if (!ieee || !bt) return;
