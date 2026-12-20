@@ -52,7 +52,8 @@ def running_entity(version: str) -> dict:
         "origin": {"name": "Shepherd", "sw_version": version},
         "unique_id": f"{BASE}_app_running",
         # The same fixed prefix as the integration's sensors, so the ID in the docs fits every install.
-        "default_entity_id": "binary_sensor.z2m_device_tracker_running",
+        # Not "..._running": Home Assistant's Supervisor integration names its own sensor for the app that.
+        "default_entity_id": "binary_sensor.z2m_device_tracker_app_running",
         "name": "Running",
         "device_class": "running",
         "entity_category": "diagnostic",

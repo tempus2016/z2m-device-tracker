@@ -59,7 +59,7 @@ Fires when a device joins a network or first appears in the device list. A new d
 
 Shepherd can't tell you that it has stopped: a stopped app sends nothing. This blueprint makes Home Assistant do it. It watches two sensors and alerts when either is off or unavailable for longer than the wait:
 
-- **Running** (`binary_sensor.z2m_device_tracker_running`), which the app makes over MQTT. See [Is Shepherd running](Home-Assistant-Entities.md#is-shepherd-running).
+- **Running** (`binary_sensor.z2m_device_tracker_app_running`), which the app makes over MQTT. See [Is Shepherd running](Home-Assistant-Entities.md#is-shepherd-running).
 - **Connected** (`binary_sensor.z2m_device_tracker_connected`), from the [integration](Integration-and-Card.md).
 
 One of the two is enough. Take out the one you don't have: the app makes no Running sensor when it reads ZHA only or when **Home Assistant entities** is off, and Connected needs the integration. This blueprint works without the integration.

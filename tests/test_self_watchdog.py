@@ -26,7 +26,7 @@ def test_running_sensor_reads_the_status_topic_and_expires():
     assert HEARTBEAT_SECONDS * 3 <= HEARTBEAT_EXPIRE
     # Tied to availability it could only ever be on or unavailable, and off_delay would turn a live app off.
     assert not {"availability_topic", "availability", "off_delay"} & set(cfg)
-    assert cfg["default_entity_id"] == "binary_sensor.z2m_device_tracker_running"
+    assert cfg["default_entity_id"] == "binary_sensor.z2m_device_tracker_app_running"
     assert cfg["unique_id"] == "z2m_tracker_app_running"
     assert cfg["device"]["identifiers"] == ["z2m_tracker_app"] and cfg["device"]["name"] == "Shepherd app"
     assert cfg["device"]["sw_version"] == "9.9.9"

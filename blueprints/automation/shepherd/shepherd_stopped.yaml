@@ -18,7 +18,7 @@ blueprint:
         Shepherd's Running sensor (from the app, over MQTT) and Connected sensor (from the
         integration). Leave them as they are unless you renamed the entities.
       default:
-        - binary_sensor.z2m_device_tracker_running
+        - binary_sensor.z2m_device_tracker_app_running
         - binary_sensor.z2m_device_tracker_connected
       selector:
         entity:

@@ -39,7 +39,7 @@ Each Zigbee2MQTT network also gets a **Mesh score** sensor (0 to 100), on a devi
 
 ## Is Shepherd running
 
-The app can't alert you about its own death, so it gives Home Assistant a way to notice. With **Home Assistant entities** on, a device named **Shepherd app** holds one binary sensor, **Running** (`binary_sensor.z2m_device_tracker_running`, device class running):
+The app can't alert you about its own death, so it gives Home Assistant a way to notice. With **Home Assistant entities** on, a device named **Shepherd app** holds one binary sensor, **Running** (`binary_sensor.z2m_device_tracker_app_running`, device class running):
 
 | State | Means |
 | --- | --- |
