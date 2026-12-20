@@ -234,7 +234,7 @@
       return `<div class="sub-h">${th("radio.hours_title", { n: h.devices })}${state.data.instances.length > 1 ? ` · ${th("radio.hours_net", { net: esc(netLabel(bt)) })}` : ""}</div>
         <div class="hour-bars" role="group" aria-label="${esc(t("radio.hours_title", { n: h.devices }))}" ${hoverAttrs(`hours-${bt}`, { bars: true, p: hov })}>${bars}</div>
         <div class="hour-axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>
-        ${issue ? `<div class="hour-dip"><div class="alert" style="--a:var(--warning)">${ic("signal")}<div class="body"><b>${esc(issueTitle(issue))}.</b> ${esc(issueDetail(issue))}</div></div></div>` : ""}`;
+        ${issue ? `<div class="hour-dip"><div class="alert" style="--a:var(--warning)">${ic("signal")}<div class="body"><b>${esc(issueTitle(issue))}.</b> ${esc(issueDetail(issue))}${dipCauses(issue).slice(0, 1).map((x) => `<span class="t2 cause">${esc(x)}</span>`).join("")}</div></div></div>` : ""}`;
     }).join("");
   };
 

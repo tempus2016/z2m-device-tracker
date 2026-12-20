@@ -175,8 +175,17 @@
           : i.kind === "thread_split" || i.kind === "thread_mesh_pieces" || i.kind === "thread_single_border_router" ? [`<button class="btn" data-view="network/thread" data-net="matter">${th("sub.thread")}</button>`]
           : i.kind === "ghost_router" ? ghostActs(i)
           : i.kind === "channel_overlap" ? [`<a class="btn" href="${CHANNEL_GUIDE}" target="_blank" rel="noopener">${th("issue.channel_overlap.how")}</a>`, `<button class="btn" data-act="advice-snooze" data-key="${esc(i.key)}">${th("health.snooze")}</button>`, `<button class="btn" data-view="network/radio" data-net="${esc(i.instance)}">${th("radio.title")}</button>`] : [];
+        // A daily dip names its likely cause, and a button lists the devices that dip.
+        let why = "", extra = "";
+        if (i.kind === "signal_dip") {
+          const [top, ...others] = dipCauses(i), devs = i.dip_devices || [], open = state.openGroups.has(i.key);
+          why = [top ? `<span class="cause">${esc(top)}</span>` : "", ...others.map((x) => `<span>${esc(x)}</span>`)].join("");
+          if (devs.length) acts.unshift(`<button class="btn" data-act="toggle-group" data-ieee="${esc(i.key)}" aria-expanded="${open}">${open ? th("health.hide_devices") : th("dip.see_devices", { n: devs.length })}</button>`);
+          const dev = (x) => { const k = state.byIeee.get(x.ieee); return `<button type="button" class="row click open-btn" data-open="${esc(x.ieee)}"><span class="state-ic">${ic(k ? kindIcon(k) : "zigbee", "s20")}</span><span class="text"><span class="t1">${esc(x.name)}</span><span class="t2">${esc([x.area, x.parent_name ? t("dip.via", { name: x.parent_name }) : null].filter(Boolean).join(" · ") || t("dip.no_router"))}</span></span></button>`; };
+          if (open && devs.length) extra = `<div class="group-list">${devs.map(dev).join("")}</div>`;
+        }
         if (panel) acts.push(`<a class="btn" href="${esc(panel)}" target="_top">${th("health.open_z2m")}</a>`);
-        return row({ tone: toneOf(i), icon, name: esc(issueName(i)), title: esc(issueTitle(i)), detail: esc(issueDetail(i)), extra: i.kind === "ghost_router" ? ghostList(i) : "", acts, label: issueName(i) });
+        return row({ tone: toneOf(i), icon, name: esc(issueName(i)), title: esc(issueTitle(i)), detail: esc(issueDetail(i)), why, extra: i.kind === "ghost_router" ? ghostList(i) : extra, acts, label: issueName(i) });
       }
       const kids = i.devices?.length || i.power_devices?.length ? issues.filter((x) => x.behind === i.ieee && nestedIssue(x, keys)) : [];
       if (i.power_area || kids.length) {

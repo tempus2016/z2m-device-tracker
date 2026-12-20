@@ -739,6 +739,27 @@
   "issue.signal_dip.afternoons": "afternoons",
   "issue.signal_dip.evenings": "evenings",
   "issue.signal_dip.nights": "nights",
+  "dip.cause.router_likely_all": "Likely cause: {name} or something near it. All {n} devices that dip route through it.",
+  "dip.cause.router_likely": "Likely cause: {name} or something near it. {k} of the {n} devices that dip route through it.",
+  "dip.cause.router_possibly_all": "Possibly {name} or something near it. All {n} devices that dip route through it.",
+  "dip.cause.router_possibly": "Possibly {name} or something near it. {k} of the {n} devices that dip route through it.",
+  "dip.cause.area_likely_all": "Likely cause: something in {name}. All {n} devices that dip are in that area.",
+  "dip.cause.area_likely": "Likely cause: something in {name}. {k} of the {n} devices that dip are in that area.",
+  "dip.cause.area_possibly_all": "Possibly something in {name}. All {n} devices that dip are in that area.",
+  "dip.cause.area_possibly": "Possibly something in {name}. {k} of the {n} devices that dip are in that area.",
+  "dip.cause.wifi_also": "Zigbee channel {channel} also overlaps your Wi-Fi channel {wifi}, which may add to it.",
+  "dip.cause.wifi_only": "Possibly Wi-Fi: Zigbee channel {channel} overlaps your Wi-Fi channel {wifi}, and the devices that dip share no single router or area.",
+  "dip.cause.nothing": "Nothing stands out as the cause: the devices that dip share no single router or area, and no Wi-Fi channel you listed overlaps the Zigbee channel.",
+  "dip.cause.time": {
+    "one": "It happens from {start} to {end}, about {n} hour. The same time every day points at something that runs on a schedule or a routine.",
+    "other": "It happens from {start} to {end}, about {n} hours. The same time every day points at something that runs on a schedule or a routine."
+  },
+  "dip.see_devices": {
+    "one": "See the {n} device",
+    "other": "See the {n} devices"
+  },
+  "dip.via": "Through {name}",
+  "dip.no_router": "No router in the last routing scan",
   "check.offline.label": "Offline",
   "check.offline.description": "Zigbee2MQTT has marked the device unavailable, and it stays that way for longer than the offline alert delay.",
   "check.offline.description_zha": "ZHA has marked the device unavailable, and it stays that way for longer than the offline alert delay.",

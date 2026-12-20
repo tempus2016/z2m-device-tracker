@@ -317,7 +317,8 @@
   .used-by .name { color: var(--text); overflow-wrap: anywhere; }
   .used-by .kind { font-size: 12px; }
   .alerts .used-by summary { min-height: 32px; }
-  .row .t2.cause { display: block; color: var(--text); }
+  .row .t2.cause, .alert .t2.cause { display: block; color: var(--text); }
+  .ib-why .cause { color: var(--text); }
   .group-list { margin: 0 0 8px 72px; border-left: 2px solid var(--divider); }
   .group-list .row { min-height: 48px; padding: 6px 12px; border-bottom: 0; }
   .group-list .state-ic { width: 32px; height: 32px; }
