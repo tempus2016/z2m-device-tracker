@@ -287,7 +287,7 @@ Turn on **Send a daily summary** in **Settings → Weekly summary** (`daily_summ
 - what's new since the previous day's summary;
 - what cleared since then.
 
-Batteries to buy are added when a message goes out anyway.
+Batteries to buy are added when a message goes out anyway. So is **Waiting on someone**: problems [given to a person](Health-Checks.md#who-is-dealing-with-it) whose reminder day has come, each listed once.
 
 - No message is sent on a day with no open problems and nothing cleared.
 - On the day the weekly summary goes out, the daily one is skipped.

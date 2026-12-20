@@ -415,6 +415,24 @@ The ⋮ menu on a problem has two ways to stop flagging it for that device:
 
 Other devices and other checks aren't affected. **Settings → Ignored alerts** lists everything you've ignored, with a button to stop ignoring each one. A device's **Readings and reporting** card lists its own ignored checks, each with **Stop ignoring**.
 
+## Who is dealing with it
+
+In a house with more than one person, a problem can carry a name, so nobody wonders whether someone is already on it.
+
+- **Give to…** on a problem (in its ⋮ menu when the row has other actions) asks for a name and, if you want one, a reminder: tomorrow, in 3 days or in a week.
+- The row then shows **Sam is on it**, and **reminder on Monday** when a reminder is set.
+- **Change who has it** picks another person or reminder. **Done: clear the name** takes the name off.
+
+Giving a problem to someone doesn't hide it, snooze it or stop its alerts. Clearing the name doesn't either.
+
+Names are typed, not picked from Home Assistant's users: Shepherd can't tell who is looking at the sidebar, so it doesn't guess. It keeps up to 12 names (30 characters each) and offers them next time; the × next to a name takes it off that list to make room. Nobody is told they were given a problem.
+
+When the reminder day arrives and the problem is still open, the pill turns amber and reads **Sam, since Tuesday: reminder due**. If the [daily summary](Alerts-and-Notifications.md#daily-summary) is on, the problem is listed in it once, under **Waiting on someone**. No separate alert is sent.
+
+A name stays with its problem while the problem comes and goes. It is dropped 24 hours after the problem last cleared. Names and reminders are part of the [backup](Backup-and-Data.md). Up to 200 problems can have a name at once.
+
+Problems folded under **+N more** on a row can't be given out from there yet; the first problem of the row can.
+
 ## Network tab sections
 
 Network-wide details that used to sit on Health are on the **Network** tab. Health's **Elsewhere** card links to each one.

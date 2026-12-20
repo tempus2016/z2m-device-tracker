@@ -83,6 +83,37 @@
       try { const r = await api("api/disagree/calibrate", { key: b.dataset.key }); snack(t("disagree.done", { name: r.name }), 5000); load(); }
       catch (err) { snack(t("disagree.failed", { error: err.message }), 6000); b.disabled = false; b.classList.remove("busy"); }
     },
+    // Who is dealing with it: give a Health problem to a person, with an optional reminder day.
+    // Names are free text: Shepherd can't tell who is looking at the sidebar, so it doesn't guess.
+    async assign(b) {
+      const key = b.dataset.key, view = state.data?.assignments || {}, cur = view.by_key?.[key], people = view.people || [];
+      const i = (state.data?.issues || []).find((x) => x.key === key);
+      if (!i) return;
+      const gone = [];
+      const chips = people.map((p) => `<span class="who-chip"><button type="button" class="chip" data-who="${esc(p)}">${esc(p)}</button><button type="button" class="icon-btn" data-forget="${esc(p)}" aria-label="${esc(t("assign.forget", { who: p }))}" title="${esc(t("assign.forget", { who: p }))}">${ic("close", "s18")}</button></span>`).join("");
+      const asked = confirmDialog({ title: t(cur ? "assign.change_title" : "assign.title"), ok: t("common.save"), filled: true,
+        html: `<p>${th("assign.text", { name: esc(issueName(i)), what: esc(issueTitle(i)) })}</p>
+          <label>${th("assign.who")}<input class="field" id="cWho" value="${esc(cur?.who || "")}" maxlength="30" autocomplete="off"></label>
+          ${chips ? `<div class="who-list" role="group" aria-label="${esc(t("assign.names"))}">${chips}</div>` : ""}
+          <label>${th("assign.remind")}<select class="field" id="cRemind">${cur?.remind ? `<option value="keep" selected>${th("assign.remind_keep", { day: esc(fmtDate(`${cur.remind}T12:00`, false)) })}</option>` : ""}<option value="">${th("assign.remind_none")}</option><option value="1">${th("assign.remind_1")}</option><option value="3">${th("assign.remind_3")}</option><option value="7">${th("assign.remind_7")}</option></select></label>
+          <p class="muted">${th("assign.note")}</p>` });
+      const input = $("#cWho");
+      if (input) { input.focus(); input.select(); input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("#cOk").click(); } }); }
+      $("#cText .who-list")?.addEventListener("click", (e) => {
+        const pick = e.target.closest("[data-who]"), drop = e.target.closest("[data-forget]");
+        if (pick) { input.value = pick.dataset.who; input.focus(); }
+        if (drop) { gone.push(drop.dataset.forget); drop.closest(".who-chip").remove(); input.focus(); }
+      });
+      if (!(await asked)) return;
+      const who = ($("#cWho")?.value || "").trim().replace(/\s+/g, " "), r = $("#cRemind")?.value || "";
+      if (!who) { snack(t("assign.need_name"), ERR_MS); return; }
+      try {
+        for (const name of gone) if (name.toLowerCase() !== who.toLowerCase()) await api("api/assign", { forget: name });
+        await api("api/assign", { key, who, remind: r === "keep" ? "keep" : r ? Number(r) : null });
+        snack(t("assign.saved", { who })); load();
+      } catch (err) { snack(err.message, ERR_MS); load(); }
+    },
+    async "assign-done"(b) { try { await api("api/assign", { key: b.dataset.key, who: null, remind: null }); snack(t("assign.cleared")); load(); } catch (err) { snack(err.message, ERR_MS); } },
     async "advice-snooze"(b) { try { await api("api/advice/dismiss", { key: b.dataset.key, days: 7 }); snack(t("health.snoozed")); load(); } catch (err) { snack(err.message, ERR_MS); } },
     async "advice-dismiss"(b) { try { await api("api/advice/dismiss", { key: b.dataset.key }); snack(t("advice.dismissed")); load(); } catch (err) { snack(err.message, ERR_MS); } },
     async copy(b) { try { await navigator.clipboard.writeText(b.dataset.ieee); snack(t("snack.ieee_copied")); } catch (e) { snack(b.dataset.ieee); } },

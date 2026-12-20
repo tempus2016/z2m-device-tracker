@@ -2037,8 +2037,10 @@ def send_daily_summary(day: str | None = None, quiet: bool = False) -> dict:
             tracker.dirty = True
     if quiet:
         return {"title": "", "message": ""}
+    # Problems someone took on whose reminder day has come: listed once, in the scheduled summary.
+    waiting = list(tracker.waiting_on(mark=bool(day)).values())
     shopping = tracker.battery_shopping(60)
-    built = daily_summary.build(now_open, before, shopping_text(shopping, 60) if shopping else "")
+    built = daily_summary.build(now_open, before, shopping_text(shopping, 60) if shopping else "", waiting)
     if not built:
         _LOGGER.info("Daily summary: nothing to say")
         return {"title": "", "message": ""}
@@ -2808,6 +2810,21 @@ def _post_advice_dismiss(body: dict, ieee: str) -> tuple[int, dict]:
         return 400, {"ok": False, "error": "days must be a number from 0 to 365"}
     ok = tracker.dismiss_advice(str(body.get("key") or ""), days or None)
     return 200 if ok else 404, {"ok": ok}
+
+
+@post("/api/assign")
+def _post_assign(body: dict, ieee: str) -> tuple[int, dict]:
+    """Give a Health problem to someone: {key, who, remind}. who null clears it; remind is null, 1, 3,
+    7 (days from today) or "keep". {forget: name} takes a name off the list instead."""
+    if "forget" in body:
+        if set(body) - {"forget"}:
+            return 400, {"ok": False, "error": "forget takes no other keys"}
+        result = tracker.forget_assignee(body["forget"])
+    elif set(body) - {"key", "who", "remind"} or "key" not in body or "who" not in body:
+        return 400, {"ok": False, "error": "send key, who and remind"}
+    else:
+        result = tracker.assign_issue(body["key"], body["who"], body.get("remind"))
+    return 200 if result["ok"] else 400, result
 
 
 @post("/api/disagree/calibrate")
