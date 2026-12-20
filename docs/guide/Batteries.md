@@ -78,7 +78,7 @@ The **Trends** card on the device's page draws the battery level over up to 90 d
 Some models report 100 % for months and then fall straight to 0 %. Others only ever report a few fixed steps. A percentage estimate is wrong for both, so Shepherd spots them from the history it already keeps and marks the device **Level not trusted** (a pill beside the device in **Upkeep → Batteries → Next battery per device** and on the device's Battery card, with one line saying why). A device is marked when:
 
 - over a battery life of at least 30 days its level sat at 95 % or more for at least 80 % of the readings, and the battery then died (the level fell straight to 10 % or less) or was replaced while still reading 50 % or more; or
-- its level has only ever taken 3 or fewer different values across at least 60 days.
+- its level has only ever taken 2 or 3 different values, at least 30 % apart, across at least 60 days. A fresh battery still at 100 % is not flagged.
 
 When 2 or more of your devices of one model are marked, every device of that model is.
 

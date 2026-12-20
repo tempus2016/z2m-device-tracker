@@ -84,7 +84,9 @@ def test_steps_needs_sixty_days_and_few_values():
 
 def test_reason_prefers_cliff_and_is_none_for_a_normal_device():
     assert bt.reason(flat(100, 0), [day(40)]) == "cliff"
-    assert bt.reason(flat(100, 0), []) == "steps"
+    # A fresh battery that has sat at 100 % for months is healthy, not coarse.
+    assert bt.reason(flat(100, 0), []) is None
+    assert bt.reason(flat(100, 40) + flat(39, 0, 50), []) == "steps"
     assert bt.reason(slope(100, 0), [day(120)]) is None
     assert bt.reason([], []) is None
 
@@ -234,7 +236,7 @@ def test_flagged_device_gets_the_time_estimate_in_the_snapshot(tracker):
 
 def test_flagged_device_without_a_completed_life_has_no_estimate(tracker):
     setup(tracker)
-    seed(tracker, A, flat(100, 1), [])
+    seed(tracker, A, flat(100, 40) + flat(39, 1, 50), [])
     metrics = snap(tracker, A)["metrics"]
     assert metrics["battery_trust"] == {"reason": "steps"}
     assert metrics.get("battery_estimate_days") is None

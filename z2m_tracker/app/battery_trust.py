@@ -6,7 +6,8 @@ steps. A percentage slope says nothing useful for them. A device is flagged when
 - "cliff": over a battery life of at least 30 days the level sat at 95 % or more for at least 80 % of
   the readings, and the battery then died (the level fell straight to 10 % or less) or was replaced
   while the last reading was still 50 % or more; or
-- "steps": the level has only ever taken 3 or fewer different values across at least 60 days.
+- "steps": the level has only ever taken 2 or 3 different values, at least 30 % apart, across at least
+  60 days. One value alone (a fresh battery still at 100 %) is not flagged.
 
 A model inherits the flag when at least 2 devices of that model show it. A flagged device's estimate
 is how long its last battery lasted (else the average for its model), counted from the last change.
@@ -33,6 +34,9 @@ DEAD_LEVEL = 10
 FEW_VALUES = 3
 FEW_DAYS = 60
 FEW_MIN_READINGS = 10
+# ...and those values must be at least this far apart: a fresh battery that has sat at 100 % for two
+# months is healthy, not coarse.
+FEW_SPREAD = 30
 # Devices of a model that must show the flag before the whole model takes it.
 MODEL_MIN_DEVICES = 2
 # Under this many days left on the time-based estimate, the low battery check speaks up.
@@ -89,10 +93,11 @@ def is_cliff(points: list[list[float]], closed: bool) -> bool:
 
 
 def is_steps(points: list[list[float]]) -> bool:
-    """True when the level only ever took FEW_VALUES or fewer values across FEW_DAYS or more."""
+    """True when the level only ever took 2 to FEW_VALUES values, FEW_SPREAD apart, across FEW_DAYS or more."""
     if len(points) < FEW_MIN_READINGS or points[-1][0] - points[0][0] < FEW_DAYS * DAY:
         return False
-    return len({value for _, value in points}) <= FEW_VALUES
+    values = {value for _, value in points}
+    return 2 <= len(values) <= FEW_VALUES and max(values) - min(values) >= FEW_SPREAD
 
 
 def reason(points: Any, changes: list[date]) -> str | None:
