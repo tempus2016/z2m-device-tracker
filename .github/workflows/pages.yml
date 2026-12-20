@@ -2,8 +2,9 @@ name: Pages
 
 # Builds the site (the guide in docs/guide and the device ratings page) with
 # scripts/build_site.py and publishes it to GitHub Pages. It runs when the guide, the
-# site files or the community ratings change on main, so a merged weekly ratings pull
-# request updates the ratings page by itself.
+# site files, the community ratings or a language file change on main, so a merged weekly
+# ratings pull request updates the ratings page by itself and a merged translation updates
+# the Translations page.
 #
 # Needs Settings > Pages > Source set to "GitHub Actions".
 
@@ -17,7 +18,9 @@ on:
       - scripts/build_site.py
       - z2m_tracker/app/community.py
       - z2m_tracker/app/community_ratings.json
-      - z2m_tracker/app/www/i18n/en.json
+      - z2m_tracker/app/www/i18n/**
+      - z2m_tracker/translations/**
+      - custom_components/z2m_tracker/translations/**
       - .github/workflows/pages.yml
   workflow_dispatch:
 
