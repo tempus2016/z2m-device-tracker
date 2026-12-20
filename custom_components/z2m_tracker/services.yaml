@@ -74,6 +74,7 @@ mute_device:
             - retained_command
             - availability_mismatch
             - payload_changed
+            - odd_behaviour
             - community_avoid
     duration:
       selector:

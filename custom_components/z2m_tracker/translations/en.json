@@ -460,6 +460,7 @@
               "zigbee2mqtt_restarted": "Zigbee2MQTT restarted",
               "zigbee2mqtt_updated": "Zigbee2MQTT updated",
               "routing_scanned": "Routing scanned",
+              "install_code_added": "Install code added",
               "settings_changed": "Settings changed",
               "device_list_held": "Device list held",
               "other": "Other"
@@ -543,6 +544,7 @@
         "retained_command": "Retained command",
         "availability_mismatch": "Availability and messages disagree",
         "payload_changed": "Sends different data",
+        "odd_behaviour": "Not like itself",
         "community_avoid": "Rated poorly by others"
       }
     },

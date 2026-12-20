@@ -3,8 +3,46 @@
 "use strict";
   // ------------------------------------------------------------ actions
   const flash = (sel) => { const s = $(sel); if (!s) return; s.classList.add("show"); setTimeout(() => s.classList.remove("show"), 1600); };
+  // ------------------------------------------------------------ ticked devices: bulk actions
+  // The facts selPlan (select.js) needs about each ticked device. muted = api/settings' ignored list.
+  const selItems = (muted = []) => pickedList().map((ieee) => {
+    const d = state.byIeee.get(ieee);
+    return { ieee, status: d.status, type: d.type, profile: d.reporting_profile?.profile || "default", every: d.report_every || null, critical: !!d.critical,
+      open: warnings(d).filter((i) => i.kind && !i.muted).map((i) => i.kind), muted: muted.filter((m) => m.ieee === ieee).map((m) => [m.kind, m.until]),
+      suggests: d.status === "removed" ? [] : mtSuggestions(d).map((s) => s[0]), tasks: (d.maintenance || []).map((x) => x.title) };
+  });
+  const selWhyText = (skipped) => skipped.map(([why, n]) => t(`select.why.${why}`, { n })).join(", ");
+  // Run one bulk action: each(item) changes one device and back(item, result) puts it back as it was.
+  // One request at a time, so the broker and Home Assistant aren't flooded. Devices the action doesn't
+  // apply to are counted and named in the result; changed devices are unticked, the rest stay ticked.
+  const selRun = async ({ todo, skipped }, each, back, doneText) => {
+    const skippedN = skipped.reduce((n, x) => n + x[1], 0);
+    if (!todo.length) { snack(t("select.none_apply", { why: selWhyText(skipped) }), ERR_MS); return; }
+    const step = (i, total) => { if (total > 5) snack(t("select.progress", { n: i + 1, total }), 60000); };
+    const done = [];
+    let failed = 0, error = "";
+    for (const [i, item] of todo.entries()) {
+      step(i, todo.length);
+      try { done.push([item, await each(item)]); state.picked.delete(item.ieee); } catch (err) { failed++; error = err.message; }
+    }
+    const undo = done.length ? async () => {
+      for (const [i, [item, result]] of done.entries()) { step(i, done.length); await back(item, result); }
+      snack(t("select.undone", { n: done.length })); load();
+    } : null;
+    const msg = [done.length ? doneText(done) : "", skippedN ? t("select.skipped", { n: skippedN, why: selWhyText(skipped) }) : "", failed ? t("select.failed", { n: failed, error }) : ""].filter(Boolean).join(" ");
+    snack(msg, failed || skippedN ? UNDO_MS : 0, undo); load();
+  };
+  const selCritical = (critical) => selRun(selPlan(critical ? "critical" : "uncritical", selItems()),
+    (x) => api("api/critical", { ieee: x.ieee, critical }), (x) => api("api/critical", { ieee: x.ieee, critical: !critical }),
+    (done) => t(critical ? "select.critical_done" : "select.uncritical_done", { n: done.length }));
+  SEL_ACTIONS.push(["unmute-picked", "select.unmute", "bell", (n) => n > 0], ["critical-picked", "select.critical", "alert", (n) => n > 0], ["uncritical-picked", "select.uncritical", "alert", (n) => n > 0],
+    ["profile-picked", "select.profile", "tune", (n) => n > 0], ["task-picked", "select.task", "calendar-clock", (n) => n > 0]);
   const actions = {
     close: () => closeDevice(true),
+    "view-apply": (b) => applyView(b.dataset.name),
+    "view-save": () => saveView(),
+    "view-edit": (b) => editView(b.dataset.name),
+    "view-delete": (b) => deleteView(b.dataset.name),
     "toggle-coord": (b) => { const o = state.openCoords; if (!o.delete(b.dataset.bt)) o.add(b.dataset.bt); render(); },
     "toggle-group": (b) => { const g = state.openGroups; if (!g.delete(b.dataset.ieee)) g.add(b.dataset.ieee); render(); },
     "toggle-score": (b) => { const o = state.openScores, bt = b.dataset.bt; if (!o.delete(bt)) { o.add(bt); delete CHG[bt]; } render(); },
@@ -15,6 +53,14 @@
       state.logWindow = { net: r.net, since: Date.parse(r.since), until: Date.parse(r.until) };
       state.logMode = "all"; state.logLimit = LOG_PAGE; go("activity");
     },
+    // "Since you last looked": Show opens Activity for that span, on every network.
+    "since-show"() {
+      const r = SINCE.res;
+      if (!r) return;
+      state.logWindow = { net: null, since: Date.parse(r.since), until: Date.parse(r.until) };
+      state.logMode = "all"; state.logLimit = LOG_PAGE; go("activity");
+    },
+    "since-dismiss"() { sinceDrop(); render(); },
     "log-window-clear"() { state.logWindow = null; state.logLimit = LOG_PAGE; renderActivity(); },
     "pick-net": (b) => { state.net = b.dataset.net; store.set("z2mt.net", state.net); render(); },
     "wifi-int": (b) => { state.wifiInt = b.dataset.int; render(); },
@@ -67,6 +113,17 @@
       b.disabled = true; b.classList.add("busy");
       try { const r = await api("api/z2m/last_seen", { instance: net }); snack(t(r.restart_required ? "advice.done_restart" : "advice.done"), 5000); setTimeout(load, 2500); }
       catch (err) { snack(t("advice.failed", { error: err.message }), 6000); b.disabled = false; b.classList.remove("busy"); }
+    },
+    async "disagree-calibrate"(b) {
+      const i = (state.data?.issues || []).find((x) => x.key === b.dataset.key), p = i?.params;
+      if (!p?.calibrate) return;
+      const value = signedNum(p.total), unit = p.unit === "%" ? " %" : ` ${p.unit}`;
+      const ok = await confirmDialog({ title: t("disagree.confirm_title"), ok: t("disagree.set", { value }), filled: true,
+        html: `<p>${th("disagree.confirm_text", { name: esc(p.calibrate_name), value: esc(value + unit), option: `<span translate="no" class="mono">${esc(p.option)}</span>` })}</p><p>${th("disagree.confirm_added", { offset: esc(signedNum(p.offset) + unit) })}</p>` });
+      if (!ok) return;
+      b.disabled = true; b.classList.add("busy");
+      try { const r = await api("api/disagree/calibrate", { key: b.dataset.key }); snack(t("disagree.done", { name: r.name }), 5000); load(); }
+      catch (err) { snack(t("disagree.failed", { error: err.message }), 6000); b.disabled = false; b.classList.remove("busy"); }
     },
     async "advice-snooze"(b) { try { await api("api/advice/dismiss", { key: b.dataset.key, days: 7 }); snack(t("health.snoozed")); load(); } catch (err) { snack(err.message, ERR_MS); } },
     async "advice-dismiss"(b) { try { await api("api/advice/dismiss", { key: b.dataset.key }); snack(t("advice.dismissed")); load(); } catch (err) { snack(err.message, ERR_MS); } },
@@ -137,7 +194,16 @@
         html: `<p>${th("bindings.unbind_text", { source: esc(source), target: esc(name) })}</p>` });
       if (!ok) return;
       b.disabled = true; b.classList.add("busy");
-      try { await api("api/unbind", { ieee, target, from_endpoint: b.dataset.ep }); snack(t("bindings.unbound", { source, target: name }), 4000); }
+      // Undo binds the same controls to the same target again. Only controls the Bind dialog can set are offered it.
+      const ep = b.dataset.ep, clusters = (d?.bindings || []).filter((x) => x.ep === ep && x.target === target).map((x) => x.cluster);
+      const [toIeee, toEp] = target.split("/"), group = target.startsWith("group:");
+      const rebind = clusters.length && clusters.every((c) => BIND_CAPS.includes(c)) && (group || toEp) ? async () => {
+        snack(t("bindings.binding", { source, target: name }), 60000);
+        try { await api("api/bind", { ieee, target: group ? target : toIeee, from_endpoint: ep, to_endpoint: group ? null : toEp, clusters }); snack(t("bindings.rebound", { source, target: name }), 4000); }
+        catch (err) { snack(t("bindings.bind_failed", { error: err.message }), 8000); }
+        load();
+      } : null;
+      try { await api("api/unbind", { ieee, target, from_endpoint: ep }); snack(t("bindings.unbound", { source, target: name }), 4000, rebind); }
       catch (err) { snack(t("bindings.unbind_failed", { error: err.message }), 8000); }
       b.disabled = false; b.classList.remove("busy"); load();
     },
@@ -159,16 +225,51 @@
     },
     // Ignore every open problem on the ticked devices, for a chosen time. Undo brings them all back.
     async "mute-picked"() {
-      const pairs = pickedList().flatMap((ieee) => warnings(state.byIeee.get(ieee)).filter((i) => i.kind && !i.muted).map((i) => [ieee, i.kind]));
-      if (!pairs.length) { snack(t("select.ignore_none")); return; }
-      const ok = await confirmDialog({ title: t("select.ignore_title", { n: pairs.length }), ok: t("common.ignore"),
-        html: `<p>${th("select.ignore_text", { n: new Set(pairs.map((x) => x[0])).size })}</p><label>${th("mute.for")}<select class="field" id="cDays">${[1, 7, 30].map((n) => `<option value="${n}" ${n === 7 ? "selected" : ""}>${th("unit.days", { n })}</option>`).join("")}<option value="0">${th("mute.forever")}</option></select></label>` });
+      const plan = selPlan("mute", selItems()), n = plan.todo.reduce((sum, x) => sum + x.open.length, 0);
+      if (!n) { snack(t("select.ignore_none")); return; }
+      const ok = await confirmDialog({ title: t("select.ignore_title", { n }), ok: t("common.ignore"),
+        html: `<p>${th("select.ignore_text", { n: plan.todo.length })}</p><label>${th("mute.for")}<select class="field" id="cDays">${[1, 7, 30].map((d) => `<option value="${d}" ${d === 7 ? "selected" : ""}>${th("unit.days", { n: d })}</option>`).join("")}<option value="0">${th("mute.forever")}</option></select></label>` });
       if (!ok) return;
-      const days = Number($("#cDays").value), done = [];
-      try { for (const [ieee, kind] of pairs) { await api("api/mute", { ieee, kind, muted: true, days: days || null }); done.push([ieee, kind]); } }
-      catch (err) { snack(err.message, ERR_MS); if (!done.length) return; }
-      state.picked.clear();
-      snack(t("select.ignored", { n: done.length }), 0, unmuteAll(done)); load();
+      const days = Number($("#cDays").value);
+      await selRun(plan, async (x) => { for (const kind of x.open) await api("api/mute", { ieee: x.ieee, kind, muted: true, days: days || null }); },
+        async (x) => { for (const kind of x.open) await api("api/mute", { ieee: x.ieee, kind, muted: false }); },
+        (done) => t("select.ignored", { n: done.reduce((sum, [x]) => sum + x.open.length, 0) }));
+    },
+    // Stop ignoring everything that is ignored on the ticked devices. Undo ignores each again until the time it had.
+    async "unmute-picked"() {
+      let muted;
+      try { muted = (await api("api/settings")).muted || []; } catch (err) { snack(err.message, ERR_MS); return; }
+      await selRun(selPlan("unmute", selItems(muted)), async (x) => { for (const [kind] of x.muted) await api("api/mute", { ieee: x.ieee, kind, muted: false }); },
+        async (x) => { for (const [kind, until] of x.muted) { const days = selDaysLeft(until, Date.now()); if (days !== 0) await api("api/mute", { ieee: x.ieee, kind, muted: true, days }); } },
+        (done) => t("select.unmute_done", { n: done.length }));
+    },
+    "critical-picked"() { return selCritical(true); },
+    "uncritical-picked"() { return selCritical(false); },
+    // One reporting profile for the ticked devices. Undo gives each its own profile (and custom interval) back.
+    async "profile-picked"() {
+      const n = pickedList().length;
+      const opts = [["default", t("select.profile_default")], ["auto", t("profile.auto")], ...PROFILES.map((p) => [p, profLabel(p)]), ["off", t("profile.off")]];
+      const ok = await confirmDialog({ title: t("select.profile_title", { n }), ok: t("select.profile_ok"), filled: true,
+        html: `<label>${th("profile.title")}<select class="field" id="cProf">${opts.map(([k, l]) => `<option value="${k}" ${k === "regular" ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label><p class="muted">${th("select.profile_text")}</p>` });
+      if (!ok) return;
+      const profile = $("#cProf").value;
+      await selRun(selPlan("profile", selItems(), profile), (x) => api("api/report_profile", { ieee: x.ieee, profile }),
+        (x) => api("api/report_profile", { ieee: x.ieee, profile: x.profile, ...(x.profile === "custom" && x.every ? { seconds: x.every } : {}) }),
+        (done) => t("select.profile_done", { n: done.length }));
+    },
+    // Add one suggested recurring task to every ticked device it suits. Undo removes the tasks it added.
+    async "task-picked"() {
+      const items = selItems(), picks = new Map();
+      for (const d of pickedList().map((ieee) => state.byIeee.get(ieee))) { if (d.status !== "removed") for (const s of mtSuggestions(d)) picks.set(s[0], s); }
+      if (!picks.size) { snack(t("select.task_none"), ERR_MS); return; }
+      const count = (key) => items.filter((x) => x.suggests.includes(key)).length;
+      const ok = await confirmDialog({ title: t("select.task_title"), ok: t("maint.add"), filled: true,
+        html: `<label>${th("maint.task")}<select class="field" id="cTask">${[...picks.values()].map(([k, every, unit]) => `<option value="${esc(k)}">${th(k)} · ${esc(t(`maint.every.${unit}`, { n: every }))} (${esc(t("select.task_fits", { n: count(k) }))})</option>`).join("")}</select></label><p class="muted">${th("select.task_text")}</p>` });
+      if (!ok) return;
+      const [key, every, unit] = picks.get($("#cTask").value), title = t(key);
+      await selRun(selPlan("task", items, { key, title }), (x) => api("api/maintenance", { ieee: x.ieee, task: { title, every, unit, last_done: "", note: "" } }),
+        (x, r) => api("api/maintenance/remove", { ieee: x.ieee, id: r.task.id }),
+        (done) => t("select.task_done", { n: done.length, title }));
     },
     // Move the ticked devices to one Home Assistant area. A device Home Assistant doesn't list is skipped
     // and stays ticked. Undo puts each device back where it was.
@@ -291,6 +392,7 @@
       } catch (err) { snack(err.message, 5000); }
     },
     pair() { state.move = null; state.pairNet = state.pairNet || state.data.instances[0]; renderPair(); const dlg = $("#pairDlg"); if (!dlg.open) dlg.showModal(); },
+    "ghost-pair"(b) { state.pairNet = b.dataset.net || state.pairNet; actions.pair(); },
     move(b) { state.move = { target: b.dataset.ieee || state.open, via: b.dataset.via || null }; renderPair(); const dlg = $("#pairDlg"); if (!dlg.open) dlg.showModal(); },
     "pair-close"() { $("#pairDlg").close(); },
     async "pair-start"(b) {
@@ -306,6 +408,28 @@
         await load();
       } catch (err) { snack(err.message, 5000); }
       b.disabled = false;
+    },
+    async "pair-code"(b) {
+      const pc = (state.pairCode ||= {});
+      const net = $("#pairNet")?.value || state.pairNet;
+      const input = $("#pairCodeIn");
+      pc.value = input ? input.value : pc.value || "";
+      state.pairNet = net;
+      b.disabled = true;
+      try {
+        await api("api/pairing/install_code", { instance: net, code: pc.value, seconds: Number($("#pairSecs")?.value || 180), via: $("#pairVia")?.value || null });
+        state.pairCode = {};
+        snack(t("pair.code.added"), 5000);
+        await load();
+      } catch (err) {
+        clearTimeout(pairCodeTimer);
+        pc.error = err.message;
+        const el = $("#pairCodeHint"); if (el) el.innerHTML = pairCodeHint();
+        input?.focus();
+        b.disabled = false;
+        // The code may have been added while pairing failed to open: show what the network says now.
+        load();
+      }
     },
     async "pair-stop"(b) { const net = b?.dataset.net || (state.move ? state.byIeee.get(state.move.target)?.instance : state.pairNet); try { await api("api/pairing", { instance: net, seconds: 0 }); snack(t("pair.closed")); await load(); } catch (err) { snack(err.message, ERR_MS); } },
     async "pair-save"(b) {
@@ -326,6 +450,7 @@
     async "send-daily"() { try { const r = await api("api/summary", { daily: true }); snack(r.title || t("settings.daily_nothing"), 4000); } catch (err) { snack(err.message, ERR_MS); } },
     restore() { $("#restoreFile").click(); },
     "settings-import"() { $("#settingsFile").click(); },
+    "disk-trim"(b) { diskTrim(b); },
     // Phone: show or hide the tick boxes. Leaving the mode unticks everything.
     "select-mode"() { const on = !selOn(); state.selMode = on; if (!on) state.picked.clear(); syncPicks(); },
     // Back to the list of sections. Use the history entry the section added when there is one.
@@ -346,6 +471,7 @@
       const body = pick === "forever" ? { minutes: null } : pick === "at" ? { at: "08:00" } : { minutes: Number(pick) };
       try { await api("api/alerts/pause", body); snack(t("pause.paused")); load(); } catch (err) { snack(err.message, 4000); }
     },
+    "demo-off"() { setDemo(false); },
     async "resume-alerts"() { try { await api("api/alerts/resume", {}); snack(t("pause.resumed")); load(); } catch (err) { snack(err.message, 4000); } },
     async scan() { try { await api("api/networkmap", {}); snack(t("snack.scan_started"), 4000); setTimeout(load, 1500); } catch (err) { snack(err.message, ERR_MS); } },
     async import() { try { const r = await api("api/import", {}); snack(t("snack.import_done", { devices: r.new_devices, events: r.new_events }), 4000); load(); } catch (err) { snack(err.message, ERR_MS); } },
@@ -396,6 +522,19 @@
         if (state.view === "upkeep") render();
         load();
       } catch (err) { snack(err.message, ERR_MS); }
+    },
+    spare(b) { spareChange(b.dataset.type, { delta: Number(b.dataset.delta) }); },
+    "spare-edit"(b) { const model = b.dataset.type; stockEdit(b, { old: spareOf(model), max: MAX_SPARES, label: t("spares.set_count_of", { model }), save: (n) => spareChange(model, { count: n }) }); },
+    "spare-remove"(b) { spareRemove(b.dataset.type); },
+    async "spare-add"() {
+      const model = $("#spareModel")?.value.replace(/\s+/g, " ").trim(), raw = $("#spareN")?.value.trim() || "1", n = Number(raw);
+      if (!model) { $("#spareModel")?.focus(); return; }
+      if (!Number.isInteger(n) || n < 0 || n > MAX_SPARES) { snack(t("shop.set_count_bad", { max: MAX_SPARES }), ERR_MS); return; }
+      const have = spareRow(model);
+      try {
+        const r = await spareSend(have?.listed ? { model, delta: n } : { model, count: n });
+        snack(t("spares.added", { n, model: r.model }));
+      } catch { /* spareSend showed the error */ }
     },
     async "bat-brand"(b) {
       const ieee = state.open, index = Number(b.dataset.index);
@@ -855,6 +994,38 @@
     "compare-open"(b) { $("#compareDlg").close(); openDevice(b.dataset.ieee); },
   });
 
+  // Install code pairing (Zigbee2MQTT networks only). The typed code lives in state.pairCode only while the
+  // dialog is open, so the live re-renders keep it; the server checks it (api/pairing/install_code).
+  const isZ2mNet = (net) => !!net && !(state.data?.ha_instances || ["zha", "matter"]).includes(net);
+  const pairCodeHint = () => {
+    const pc = state.pairCode || {};
+    if (pc.error) return `<div class="field-err">${esc(pc.error)}</div>`;
+    const h = pc.hint;
+    if (!h || h.code === "empty") return "";
+    const text = tx(`pair.code.${h.code}`, { length: h.length }, h.message);
+    return `<div class="${h.ok && h.code !== "hex_crc_bad" ? "field-hint" : "field-err"}">${esc(text)}</div>`;
+  };
+  const pairCodeSection = () => {
+    const pc = (state.pairCode ||= {});
+    return `<details class="used-by pair-code" id="pairCode"${pc.open ? " open" : ""}><summary>${ic("link-variant", "s18")}<span>${th("pair.code.summary")}</span>${ic("chevron-down", "s18 chev")}</summary>
+      <p>${th("pair.code.explain")}</p>
+      <div class="form"><label class="wide">${th("pair.code.label")}<input class="field mono" id="pairCodeIn" value="${esc(pc.value || "")}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="400" aria-describedby="pairCodeHint"></label>
+        <div class="wide" id="pairCodeHint" role="status">${pairCodeHint()}</div></div>
+      <p class="muted">${th("pair.code.secret")}</p>
+      <div class="more-actions"><button class="btn filled" data-act="pair-code">${ic("plus", "s18")}${th("pair.code.add")}</button></div></details>`;
+  };
+  let pairCodeTimer;
+  const checkPairCode = () => {
+    clearTimeout(pairCodeTimer);
+    pairCodeTimer = setTimeout(async () => {
+      const pc = (state.pairCode ||= {}), value = pc.value || "";
+      let hint = null;
+      if (value.trim()) { try { hint = await api("api/pairing/install_code", { check: true, code: value }); } catch (e) { hint = null; } }
+      if ((state.pairCode?.value || "") !== value) return;
+      pc.hint = hint;
+      const el = $("#pairCodeHint"); if (el) el.innerHTML = pairCodeHint();
+    }, 300);
+  };
   const renderPair = () => {
     const dlg = $("#pairDlg");
     const move = state.move ? state.byIeee.get(state.move.target) : null;
@@ -895,7 +1066,8 @@
               ${keepOpen()}
               ${viaSelect(th("pair.through"), true)}</div>
              <div class="card-content muted">${th("pair.new_hint")}</div>
-             <div class="more-actions"><button class="btn filled" data-act="pair-start">${ic("plus", "s18")}${th("pair.start_pairing")}</button></div>`}
+             <div class="more-actions"><button class="btn filled" data-act="pair-start">${ic("plus", "s18")}${th("pair.start_pairing")}</button></div>
+             ${isZ2mNet(net) ? pairCodeSection() : ""}`}
         <div class="sub-h">${th("pair.joined")}</div>
         ${joined.length ? joined.map((d) => {
           const step = pairStep(d, session);
@@ -922,7 +1094,15 @@
     clearInterval(pairTick);
     if (permit.on) pairTick = setInterval(() => { const el = $("#pairLeft"); if (!el) return; const l = Math.max(0, Math.round((new Date(permit.end) - Date.now()) / 1000)); el.textContent = fmtLeft(l); if (!l) { clearInterval(pairTick); load(); } }, 1000);
   };
-  $("#pairDlg").addEventListener("close", () => { clearInterval(pairTick); state.move = null; state.pairForm = {}; });
+  $("#pairDlg").addEventListener("close", () => { clearInterval(pairTick); clearTimeout(pairCodeTimer); state.move = null; state.pairForm = {}; state.pairCode = {}; });
+  $("#pairDlg").addEventListener("input", (e) => {
+    if (e.target.id !== "pairCodeIn") return;
+    const pc = (state.pairCode ||= {});
+    pc.value = e.target.value; pc.error = null;
+    checkPairCode();
+  });
+  // toggle doesn't bubble: caught on the way down.
+  $("#pairDlg").addEventListener("toggle", (e) => { if (e.target.id === "pairCode") (state.pairCode ||= {}).open = e.target.open; }, true);
   // Typed values survive the live re-renders; the name follows the area until it's edited by hand.
   $("#pairDlg").addEventListener("input", (e) => {
     const box = e.target.closest(".pair-dev");
@@ -1248,7 +1428,9 @@
     if (r.step === 1) {
       const list = repCandidates(old, r.showAll);
       if (r.new && !list.some((d) => d.ieee === r.new)) r.new = null;
+      const spare = spareOf(spareModelOf(old));
       body = `<p class="rep-intro">${th("replace.intro", { name: esc(oldName) })}</p>${repStepper(1)}
+        ${spare ? `<div class="card-content">${th("replace.spare", { n: spare, model: esc(spareRow(spareModelOf(old)).model) })}</div>` : ""}
         ${list.length ? `<div class="picks" role="radiogroup" aria-label="${esc(t("replace.new_device"))}">${list.map((d) => `<label class="pick"><input type="radio" name="repNew" value="${esc(d.ieee)}" ${d.ieee === r.new ? "checked" : ""}>${stateIc(d)}<div class="text"><div class="t1">${esc(nameOf(d) || d.ieee)}</div><div class="t2">${esc([deviceLine(d) || t("replace.unknown_model"), d.first_seen ? t("replace.joined", { when: relTime(d.first_seen, true) }) : "", d.instance !== old.instance ? t("net.network", { name: netLabel(d.instance) }) : ""].filter(Boolean).join(" · "))}</div></div>${d.model && d.model === old.model ? `<span class="tag">${th("replace.same_model")}</span>` : ""}</label>`).join("")}</div>`
           : `<div class="card-content muted">${th(r.showAll ? "replace.no_others" : "replace.no_new")}</div>${r.showAll ? "" : `<div class="more-actions"><button class="btn outlined" data-act="pair">${ic("plus", "s18")}${th("replace.pair")}</button></div>`}`}`;
       foot = `<label class="opt"><input type="checkbox" id="repAll" ${r.showAll ? "checked" : ""}>${th("replace.show_all")}</label><button class="btn" data-act="rep-close">${th("common.cancel")}</button><button class="btn filled" data-act="rep-next" ${r.new ? "" : "disabled"}>${th("replace.next")}</button>`;
@@ -1292,6 +1474,21 @@
   };
   // What-if buttons on the map and the device panel (helpers next to the map code).
   Object.assign(actions, {
+    // Scan after a change: open the comparison between that scan and the one before it.
+    async "scan-change"(b) {
+      const bt = b.dataset.net, a = state.data.networkmap?.[bt]?.after_change;
+      if (!a?.before) return;
+      delete MAP.hist[bt];
+      await loadScanHistory(bt);
+      const hist = MAP.hist[bt] || [];
+      if (!hist.some((x) => x.at === a.at) || !hist.some((x) => x.at === a.before)) { snack(t("scanchange.gone"), 4000); return; }
+      MAP.scanSel[bt] = hist[hist.length - 1].at === a.at ? null : a.at;
+      MAP.cmpSel[bt] = a.before;
+      delete MAP.whatif[bt];
+      delete (MAP.pos || {})[bt];
+      renderMap(true);
+      $(`.map-card[data-net="${CSS.escape(bt)}"] .sub-h`)?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    },
     async whatif(b) {
       const ieee = b.dataset.ieee, bt = b.dataset.net || state.byIeee.get(ieee)?.instance;
       if (!ieee || !bt) return;

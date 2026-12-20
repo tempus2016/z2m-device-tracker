@@ -21,8 +21,8 @@
     removed: { get label() { return t("status.removed"); }, c: "var(--disabled)" },
     frozen: { get label() { return t("status.frozen"); }, c: "var(--disabled)" },
   };
-  const KIND_ICON = { replacement_silent: "swap-horizontal", channel_overlap: "wifi", zwave_dropped: "signal", receiver_offline: "bluetooth", receiver_full: "bluetooth", single_receiver: "bluetooth", community_avoid: "thumb-down-outline", offline: "wifi-off", silent: "wifi-off", late: "history", frozen: "thermometer", stuck_measurement: "meter-electric", impossible_reading: "alert", weak_signal: "signal", signal_drop: "signal", lqi_stuck: "signal", battery_low: "battery-alert-variant-outline", battery_soon: "battery-alert-variant-outline", update: "chip", unidentified: "help-circle-outline", replacement: "link-variant",
-    flapping: "swap-horizontal", chatty: "signal", battery_drain: "battery-alert-variant-outline", binding_lost: "link-variant", binding_removed_target: "link-variant-off", single_point: "router-wireless", router_hopping: "swap-horizontal", coordinator_backup: "download", thread_split: "sitemap", thread_mesh_pieces: "lan-disconnect", thread_single_border_router: "router-wireless", z2m_memory: "chip", signal_dip: "signal", group_member_offline: "lightbulb", slow_router: "router-wireless", maintenance_due: "calendar-clock", upgrade_worse: "update", slow_commands: "history", missed_commands: "gesture-tap-button", reporting_config: "tune", naming: "pencil", stale_retained: "content-copy", retained_command: "alert", availability_mismatch: "swap-horizontal", payload_changed: "pencil", warranty_ending: "calendar-clock" };
+  const KIND_ICON = { odd_behaviour: "heart-pulse", sensor_disagree: "thermometer", replacement_silent: "swap-horizontal", channel_overlap: "wifi", zwave_dropped: "signal", receiver_offline: "bluetooth", receiver_full: "bluetooth", single_receiver: "bluetooth", community_avoid: "thumb-down-outline", offline: "wifi-off", silent: "wifi-off", late: "history", frozen: "thermometer", stuck_measurement: "meter-electric", impossible_reading: "alert", weak_signal: "signal", signal_drop: "signal", lqi_stuck: "signal", battery_low: "battery-alert-variant-outline", battery_soon: "battery-alert-variant-outline", update: "chip", unidentified: "help-circle-outline", replacement: "link-variant",
+    flapping: "swap-horizontal", chatty: "signal", battery_drain: "battery-alert-variant-outline", binding_lost: "link-variant", binding_removed_target: "link-variant-off", single_point: "router-wireless", ghost_router: "router-wireless", router_hopping: "swap-horizontal", coordinator_backup: "download", thread_split: "sitemap", thread_mesh_pieces: "lan-disconnect", thread_single_border_router: "router-wireless", z2m_memory: "chip", signal_dip: "signal", group_member_offline: "lightbulb", slow_router: "router-wireless", maintenance_due: "calendar-clock", upgrade_worse: "update", slow_commands: "history", missed_commands: "gesture-tap-button", reporting_config: "tune", naming: "pencil", stale_retained: "content-copy", retained_command: "alert", availability_mismatch: "swap-horizontal", payload_changed: "pencil", warranty_ending: "calendar-clock" };
   const EVENT_ICON = (k) => {
     if (k.startsWith("interview")) return k.endsWith("successful") ? ["check", "var(--success)"] : ["alert-circle", "var(--error)"];
     return ({ joined: ["plus", "var(--success)"], added: ["plus", "var(--success)"], rejoined: ["plus", "var(--success)"], online: ["wifi", "var(--success)"], offline: ["wifi-off", "var(--error)"],
@@ -30,7 +30,7 @@
       linked: ["link-variant", "var(--state-icon)"], replaced: ["swap-horizontal", "var(--state-icon)"], "replaced by": ["swap-horizontal", "var(--text-2)"], reconfigured: ["refresh", "var(--success)"], "reconfigure failed": ["refresh", "var(--error)"], "battery replaced": ["battery-sync", "var(--success)"], "battery change suggested": ["battery-sync", "var(--info)"], "maintenance done": ["calendar-clock", "var(--success)"], stored: ["archive-outline", "var(--text-2)"], unstored: ["archive-arrow-up-outline", "var(--success)"],
       "update available": ["chip", "var(--info)"], "routing scanned": ["sitemap", "var(--state-icon)"],
       "binding added": ["link-variant", "var(--success)"], "binding restored": ["link-variant", "var(--success)"], "binding removed": ["link-variant", "var(--error)"], unbound: ["link-variant", "var(--text-2)"], "binding change accepted": ["check", "var(--text-2)"],
-      "payload changed": ["pencil", "var(--warning)"], "reporting changed": ["tune", "var(--success)"], "reporting change failed": ["tune", "var(--error)"], "settings changed": ["cog", "var(--state-icon)"] })[k] || ["information-outline", "var(--text-2)"];
+      "payload changed": ["pencil", "var(--warning)"], "reporting changed": ["tune", "var(--success)"], "reporting change failed": ["tune", "var(--error)"], "settings changed": ["cog", "var(--state-icon)"], "install code added": ["link-variant", "var(--success)"] })[k] || ["information-outline", "var(--text-2)"];
   };
 
   const $ = (s) => document.querySelector(s);
@@ -194,17 +194,23 @@
   const readingName = (k) => tx(`reading.${k}`, null, cap(String(k).replace(/_/g, " ")));
   const ISSUE_VARS = {
     flapping: (p) => { p.what = listOf([p.outages ? t("issue.flapping.outages", { n: p.outages }) : null, p.leaves ? t("issue.flapping.leaves", { n: p.leaves }) : null].filter(Boolean)); },
+    ghost_router: (p) => { p.removed = fmtDate(p.removed, false); },
     single_point: (p) => { p.extra = p.devices ? t("issue.single_point.extra", { n: p.devices }) : ""; },
     receiver_offline: (p) => { p.only = p.n ? t("issue.receiver_offline.only", { n: p.n, names: listOf(p.names || []) }) : ""; },
     late: (p) => { p.every = span(p.every); },
     late_learned: (p) => { p.every = span(p.every); p.longest = span(p.longest); },
     lqi_stuck: (p) => { p.seconds = span(p.seconds); },
+    sensor_disagree: (p) => { p.gap = num1(p.gap); },
+    sensor_disagree_humidity: (p) => { p.gap = num1(p.gap); },
     stuck_measurement: (p) => { p.seconds = span(p.seconds); },
     stuck_measurement_on: (p) => { p.seconds = span(p.seconds); },
     impossible_reading: (p) => { p.value = num1(p.value); p.lo = num1(p.lo); p.hi = num1(p.hi); p.unit = p.unit === "%" ? "%" : ` ${p.unit}`; },
     impossible_reading_no_range: (p) => { p.value = num1(p.value); p.unit = p.unit === "%" ? "%" : ` ${p.unit}`; },
     impossible_battery: (p) => { p.value = num1(p.value); },
     humidity_stuck: (p) => { p.cause = t(p.value === 100 ? "issue.humidity_stuck.cause_wet" : "issue.humidity_stuck.cause_dry"); p.value = num1(p.value); },
+    odd_messages: (p) => { p.factor = p.factor >= 10 ? Math.round(p.factor) : num1(p.factor); p.seconds = span(p.seconds); },
+    odd_battery: (p) => { p.factor = p.factor >= 10 ? Math.round(p.factor) : num1(p.factor); p.usual = num1(p.usual); p.dropped = num1(p.dropped); },
+    odd_signal: (p) => { p.seconds = span(p.seconds); },
     payload_changed: (p) => { p.lead = p.firmware ? t("issue.payload_changed.since", { version: p.firmware }) : ""; p.what = listOf([t("issue.payload_changed.gone", { keys: p.gone }), p.new ? t("issue.payload_changed.new", { keys: p.new }) : null].filter(Boolean)); },
     router_offline: (p) => { p.names = listOf([...(p.names || []), ...(p.more ? [t("issue.router_offline.more", { n: p.more })] : [])]); },
     power_loss: (p) => { p.names = listOf([...(p.names || []), ...(p.more ? [t("issue.router_offline.more", { n: p.more })] : [])]); },
@@ -248,6 +254,8 @@
     ISSUE_VARS[i.msg]?.(p);
     return p;
   };
+  // −1.4 and +1.4: a calibration value with its sign, a real minus.
+  const signedNum = (n) => `${n < 0 ? "−" : "+"}${num1(Math.abs(n))}`;
   const issueLabel = (i) => tx(`issue.label.${i.kind}`, null, i.label);
 
   // ------------------------------------------------------------ naming pattern
@@ -296,7 +304,7 @@
     [/^Device left the network$/, "left"], [/^Zigbee2MQTT stopped \(coordinator or service offline\)$/, "z2m_stopped"], [/^Zigbee2MQTT is running again$/, "z2m_running"],
     [/^From (.+)$/, "moved_from", ["from"]], [/^Now on (.+)$/, "now_on", ["version"]], [/^Was up (\d+) h$/, "was_up", ["n"]],
     [/^(\d+) nodes, (\d+) links$/, "scan", ["nodes", "links"]], [/^(\d+) lost binding\(s\) dismissed$/, "bindings_dismissed", ["n"]],
-    [/^Rejoined while pairing was open only through (.+)$/, "repaired", ["via"]], [/^Replaces (.+)$/, "replaces", ["name"]], [/^Replaced by (.+)$/, "replaced_by", ["name"]],
+    [/^Rejoined while pairing was open only through (.+)$/, "repaired", ["via"]], [/^Replaces (.+)$/, "replaces", ["name"]], [/^Replaced by (.+)$/, "replaced_by", ["name"]], [/^Ends in (.{1,4})$/, "ends_in", ["tail"]],
   ];
   const eventDetail = (e) => {
     const d = e.detail || "";
@@ -360,12 +368,14 @@
   let snackT;
   // A short message at the bottom of the screen. Pass undo (an async function) to add an Undo button; the
   // message then stays 8 s. An error passes a longer time itself, so it can be read before it goes.
+  // A snackbar with Undo stays at least this long.
+  const UNDO_MS = 10000;
   const snack = (msg, ms = 2600, undo = null) => {
     const s = $("#snack"); s.textContent = msg; s.classList.toggle("has-act", !!undo);
     if (undo) {
       const b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = t("common.undo");
       b.addEventListener("click", async () => { s.classList.remove("show"); try { await undo(); } catch (err) { snack(err.message, ERR_MS); } });
-      s.append(b); ms = Math.max(ms, 8000);
+      s.append(b); ms = Math.max(ms, UNDO_MS);
     }
     s.classList.add("show"); clearTimeout(snackT); snackT = setTimeout(() => s.classList.remove("show"), ms);
   };
@@ -379,7 +389,7 @@
   const visible = () => (state.data ? state.data.devices.filter((d) => d.type !== "Coordinator") : []);
   const setLive = (ok, err) => {
     $("#live").classList.toggle("down", !ok);
-    $("#liveText").textContent = ok ? t("app.live", { networks: (state.data?.instances || []).map(netLabel).join(", ") }) : t("app.disconnected");
+    $("#liveText").textContent = ok && state.data?.demo ? t("demo.live") : ok ? t("app.live", { networks: (state.data?.instances || []).map(netLabel).join(", ") }) : t("app.disconnected");
     $("#conn").classList.toggle("show", !ok);
     if (!ok) $("#connText").innerHTML = `<b>${th("app.unreachable")}</b> ${th("app.retrying", { error: esc(err || "") })}`;
   };
@@ -396,6 +406,7 @@
     } catch (err) { if (seq === loadSeq) setLive(false, err.message); return; }
     if (seq !== loadSeq) return;
     keepDirtyStock(data);
+    keepDirtySpares(data);
     state.data = data;
     document.body.dataset.stack = data.stack || "z2m";
     state.byIeee = new Map((data.devices || []).map((d) => [d.ieee, d]));
@@ -404,6 +415,13 @@
     // on screen (poll leaves the banner alone) until a later load draws again.
     try { render(background === true); state.broken = false; setLive(true); }
     catch (err) { console.error("Shepherd: drawing the page failed", err); state.broken = true; setLive(false, err.message); }
+  };
+  // Demo mode: the page shows an invented home (the app builds it, which takes a few seconds). The page is
+  // loaded afresh after the switch, so nothing read from one home is left on screen beside the other.
+  const setDemo = async (on) => {
+    if (on) snack(t("demo.building"), 60000);
+    try { await api("api/demo", { demo_mode: on }); location.reload(); }
+    catch (err) { snack(err.message, ERR_MS); if (state.view === "settings") renderSettings(false); }
   };
   const poll = async () => {
     try { const { version } = await api("api/version"); if (version !== state.version) await load(true); else if (!state.broken) setLive(true); } catch (err) { setLive(false, err.message); }
