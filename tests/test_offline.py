@@ -102,8 +102,8 @@ def test_demo_data_is_never_kept():
     assert run("o.offlineDemo(a[0])", {"devices": []}) is False
     assert run("o.offlineDemo(a[0])", {"devices": [], "options": {}}) is False
     assert run("o.offlineDemo(a[0])", {"demo": True}) is True
-    assert run("o.offlineDemo(a[0])", {"options": {"demo": True}}) is True
-    assert run("o.offlineDemo(a[0])", {"options": {"demo_mode": True}}) is True
+    assert run("o.offlineDemo(a[0])", {"demo": 24, "devices": []}) is True
+    assert run("o.offlineDemo(a[0])", {"demo": 0, "devices": []}) is False
     assert run("o.offlineDemo(a[0])", None) is False
 
 

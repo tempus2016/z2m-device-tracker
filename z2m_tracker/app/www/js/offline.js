@@ -18,7 +18,8 @@
     && Number.isFinite(stored.at) && now - stored.at < OFFLINE_MAX_AGE_MS && stored.at - now <= OFFLINE_SKEW_MS;
   const offlineFits = (json) => typeof json === "string" && json.length > 0 && json.length <= OFFLINE_MAX_CHARS;
   // Demo data is never kept: it would come back later looking like the real network.
-  const offlineDemo = (data) => !!data && (data.demo === true || data.options?.demo === true || data.options?.demo_mode === true);
+  // Demo mode marks its snapshot with "demo": the number of invented devices.
+  const offlineDemo = (data) => !!data && !!data.demo;
   const offlineParse = (stored) => { try { const d = JSON.parse(stored.json); return d && typeof d === "object" && Array.isArray(d.devices) ? d : null; } catch (e) { return null; } };
   const offlineSaveDue = (saved, now, dirty) => !!dirty || !saved || now - saved >= OFFLINE_SAVE_MS;
   // The time the banner names, or null for no "Showing what Shepherd knew" banner: a stored copy is on screen,
