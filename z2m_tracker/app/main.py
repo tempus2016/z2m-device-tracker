@@ -41,6 +41,7 @@ import prometheus
 import review
 import saved_views
 import settings_file
+import since as since_last
 import sources as source_registry
 import standalone
 import wifi
@@ -149,6 +150,7 @@ DEFAULT_OPTIONS = {
     "battery_alert_percent": 15,
     "networkmap_hour": 3,
     "networkmap_timeout_minutes": 60,
+    "scan_after_change": True,
     "ha_entities": True,
     "weekly_summary": True,
     "summary_day": 0,
@@ -267,6 +269,7 @@ SETTINGS = {
     "battery_alert_percent": _int(0, 100),
     "networkmap_hour": _int(-1, 23),
     "networkmap_timeout_minutes": _int(5, 240),
+    "scan_after_change": _bool,
     "ha_entities": _bool,
     "weekly_summary": _bool,
     "summary_day": _int(0, 6),
@@ -1207,12 +1210,20 @@ def networkmap_timeout() -> int:
     return min(max(minutes, 5), 240) * 60
 
 
-def run_networkmap(instance: str | None = None) -> bool:
+def run_networkmap(instance: str | None = None, causes: list[tuple[str, dict]] | None = None) -> bool:
+    """Start a routing scan on its own thread. False if one is running. `causes` lists the networks
+    to scan after a change, one after the other, each with the change that set it off."""
     if not scan_lock.acquire(blocking=False):
         return False
 
     def job() -> None:
         try:
+            for topic, cause in causes or []:
+                _LOGGER.info("Routing scan started (%s, after %s %s)", topic, cause.get("name"), cause.get("kind"))
+                result = tracker.scan_networkmap(topic, timeout=networkmap_timeout(), cause=cause)
+                _LOGGER.info("Routing scan finished: %s", result)
+            if causes:
+                return
             _LOGGER.info("Routing scan started (%s)", instance or "all networks")
             result = tracker.scan_networkmap(instance, timeout=networkmap_timeout())
             _LOGGER.info("Routing scan finished: %s", result)
@@ -1223,6 +1234,20 @@ def run_networkmap(instance: str | None = None) -> bool:
 
     threading.Thread(target=job, name="networkmap", daemon=True).start()
     return True
+
+
+def run_change_scans(now: float) -> None:
+    """Scan after a change: one routing scan 30 minutes after the mesh last changed (scan_after_change.py)."""
+    if stack != "z2m" or not mqtt_status.connected:
+        return
+    due = tracker.change_scans_due(
+        now,
+        enabled=bool(options.get("scan_after_change", True)),
+        scans_off=int(options.get("networkmap_hour", -1)) < 0,
+        running=scan_lock.locked(),
+    )
+    if due:
+        run_networkmap(causes=due)
 
 
 def run_router_pings() -> bool:
@@ -1543,6 +1568,11 @@ def replace_device(old_ieee: str, new_ieee: str, carry: dict) -> dict:
     linked = tracker.link_replacement(old_ieee, new_ieee, carried, new_name)
     tracker.mark_replaced(new_ieee)
     step("link", "Link both histories", linked, "Each logbook points to the other" if linked else "Couldn't link")
+    if linked:
+        # The new device came off the shelf: count it out of the spares (Upkeep > Models > Spares).
+        taken = tracker.take_spare(new_ieee)
+        if taken:
+            step("spare", "Spares", True, f"Took one {taken['model']} off the shelf. {taken['left']} left")
     if want["battery"]:
         threading.Thread(target=discovery.sync, daemon=True).start()
     _LOGGER.info("Replaced %s with %s: %s", old_ieee, new_ieee, ", ".join(carried) or "history only")
@@ -1973,6 +2003,7 @@ def scheduler() -> None:
             if stack == "z2m" and hour >= 0 and local.hour == hour and last_scan_day != local.date():
                 last_scan_day = local.date()
                 run_networkmap()
+            run_change_scans(now)
             # Nightly router pings run the hour after the routing scan (04:00 when scans are off).
             ping_hour = (hour if hour >= 0 else 3) + 1
             if stack == "z2m" and local.hour == ping_hour % 24 and last_ping_day != local.date():
@@ -2720,6 +2751,14 @@ def _post_battery_stock(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if result["ok"] else 400, result
 
 
+@post("/api/device_spares")
+def _post_device_spares(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.set_device_spare(
+        body.get("model"), body.get("count"), body.get("delta"), remove=body.get("remove") is True
+    )
+    return 200 if result["ok"] else 400, result
+
+
 @post("/api/battery_brands/add")
 def _post_battery_brands_add(body: dict, ieee: str) -> tuple[int, dict]:
     result = tracker.add_brand(body.get("brand"))
@@ -3348,6 +3387,13 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"error": "since and until must be epoch seconds, at most 7 days apart"})
             else:
                 self._json(200, tracker.changes(net, *(span or (None, None))))
+        elif path == "/api/since":
+            # What changed since this browser last had the page open; ts is epoch seconds (since.parse_ts).
+            ts = since_last.parse_ts(self._query().get("ts"), time.time())
+            if ts is None:
+                self._json(400, {"error": "ts must be epoch seconds, not in the future"})
+            else:
+                self._json(200, tracker.summary_since(ts))
         elif path == "/api/whatif":
             query = self._query()
             net = unquote_plus(query.get("net", ""))

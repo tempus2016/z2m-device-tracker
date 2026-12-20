@@ -19,6 +19,14 @@
       state.logWindow = { net: r.net, since: Date.parse(r.since), until: Date.parse(r.until) };
       state.logMode = "all"; state.logLimit = LOG_PAGE; go("activity");
     },
+    // "Since you last looked": Show opens Activity for that span, on every network.
+    "since-show"() {
+      const r = SINCE.res;
+      if (!r) return;
+      state.logWindow = { net: null, since: Date.parse(r.since), until: Date.parse(r.until) };
+      state.logMode = "all"; state.logLimit = LOG_PAGE; go("activity");
+    },
+    "since-dismiss"() { sinceDrop(); render(); },
     "log-window-clear"() { state.logWindow = null; state.logLimit = LOG_PAGE; renderActivity(); },
     "pick-net": (b) => { state.net = b.dataset.net; store.set("z2mt.net", state.net); render(); },
     "wifi-int": (b) => { state.wifiInt = b.dataset.int; render(); },
@@ -436,6 +444,19 @@
         if (state.view === "upkeep") render();
         load();
       } catch (err) { snack(err.message, ERR_MS); }
+    },
+    spare(b) { spareChange(b.dataset.type, { delta: Number(b.dataset.delta) }); },
+    "spare-edit"(b) { const model = b.dataset.type; stockEdit(b, { old: spareOf(model), max: MAX_SPARES, label: t("spares.set_count_of", { model }), save: (n) => spareChange(model, { count: n }) }); },
+    "spare-remove"(b) { spareRemove(b.dataset.type); },
+    async "spare-add"() {
+      const model = $("#spareModel")?.value.replace(/\s+/g, " ").trim(), raw = $("#spareN")?.value.trim() || "1", n = Number(raw);
+      if (!model) { $("#spareModel")?.focus(); return; }
+      if (!Number.isInteger(n) || n < 0 || n > MAX_SPARES) { snack(t("shop.set_count_bad", { max: MAX_SPARES }), ERR_MS); return; }
+      const have = spareRow(model);
+      try {
+        const r = await spareSend(have?.listed ? { model, delta: n } : { model, count: n });
+        snack(t("spares.added", { n, model: r.model }));
+      } catch { /* spareSend showed the error */ }
     },
     async "bat-brand"(b) {
       const ieee = state.open, index = Number(b.dataset.index);
@@ -1329,7 +1350,9 @@
     if (r.step === 1) {
       const list = repCandidates(old, r.showAll);
       if (r.new && !list.some((d) => d.ieee === r.new)) r.new = null;
+      const spare = spareOf(spareModelOf(old));
       body = `<p class="rep-intro">${th("replace.intro", { name: esc(oldName) })}</p>${repStepper(1)}
+        ${spare ? `<div class="card-content">${th("replace.spare", { n: spare, model: esc(spareRow(spareModelOf(old)).model) })}</div>` : ""}
         ${list.length ? `<div class="picks" role="radiogroup" aria-label="${esc(t("replace.new_device"))}">${list.map((d) => `<label class="pick"><input type="radio" name="repNew" value="${esc(d.ieee)}" ${d.ieee === r.new ? "checked" : ""}>${stateIc(d)}<div class="text"><div class="t1">${esc(nameOf(d) || d.ieee)}</div><div class="t2">${esc([deviceLine(d) || t("replace.unknown_model"), d.first_seen ? t("replace.joined", { when: relTime(d.first_seen, true) }) : "", d.instance !== old.instance ? t("net.network", { name: netLabel(d.instance) }) : ""].filter(Boolean).join(" · "))}</div></div>${d.model && d.model === old.model ? `<span class="tag">${th("replace.same_model")}</span>` : ""}</label>`).join("")}</div>`
           : `<div class="card-content muted">${th(r.showAll ? "replace.no_others" : "replace.no_new")}</div>${r.showAll ? "" : `<div class="more-actions"><button class="btn outlined" data-act="pair">${ic("plus", "s18")}${th("replace.pair")}</button></div>`}`}`;
       foot = `<label class="opt"><input type="checkbox" id="repAll" ${r.showAll ? "checked" : ""}>${th("replace.show_all")}</label><button class="btn" data-act="rep-close">${th("common.cancel")}</button><button class="btn filled" data-act="rep-next" ${r.new ? "" : "disabled"}>${th("replace.next")}</button>`;
@@ -1373,6 +1396,21 @@
   };
   // What-if buttons on the map and the device panel (helpers next to the map code).
   Object.assign(actions, {
+    // Scan after a change: open the comparison between that scan and the one before it.
+    async "scan-change"(b) {
+      const bt = b.dataset.net, a = state.data.networkmap?.[bt]?.after_change;
+      if (!a?.before) return;
+      delete MAP.hist[bt];
+      await loadScanHistory(bt);
+      const hist = MAP.hist[bt] || [];
+      if (!hist.some((x) => x.at === a.at) || !hist.some((x) => x.at === a.before)) { snack(t("scanchange.gone"), 4000); return; }
+      MAP.scanSel[bt] = hist[hist.length - 1].at === a.at ? null : a.at;
+      MAP.cmpSel[bt] = a.before;
+      delete MAP.whatif[bt];
+      delete (MAP.pos || {})[bt];
+      renderMap(true);
+      $(`.map-card[data-net="${CSS.escape(bt)}"] .sub-h`)?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    },
     async whatif(b) {
       const ieee = b.dataset.ieee, bt = b.dataset.net || state.byIeee.get(ieee)?.instance;
       if (!ieee || !bt) return;

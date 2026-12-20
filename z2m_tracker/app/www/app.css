@@ -255,7 +255,8 @@
   .dt.cmp .worse { color: var(--error-text); font-weight: 500; }
   .cmp-note { padding: 12px 16px; font-size: 13px; color: var(--text-2); }
   .stock-add { display: flex; gap: 8px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--divider); flex-wrap: wrap; }
-  .stock-add #stockType { flex: 1; min-width: 140px; max-width: 240px; }
+  .stock-add #stockType, .stock-add #spareModel { flex: 1; min-width: 140px; max-width: 240px; }
+  .stock-add #spareModel { max-width: 320px; }
   .stock-add .field.num { width: 72px; }
   /* First stop for the keyboard: jumps past the header and the tabs. Shown only while it has focus. */
   .skip { position: fixed; top: 8px; left: 8px; z-index: 100; height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: var(--primary-fill); color: var(--primary-ink); font: inherit; font-weight: 500; transform: translateY(-200%); }
@@ -534,6 +535,8 @@
   .more-hero .sub { color: var(--text-2); }
   .more-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; padding: 8px 16px 12px; }
   .alerts { display: grid; gap: 8px; padding: 0 16px 8px; }
+  /* "Since you last looked" sits straight on the page at the top of Health, not inside a card. */
+  .alerts.since-banner { padding: 0; }
   .dev-more { position: relative; }
   .dev-more .menu { top: calc(100% + 4px); right: 0; }
   .ping-result { display: flex; justify-content: center; padding: 0 16px 8px; }
@@ -1365,6 +1368,15 @@
   .pl-item:hover { background: var(--hover); } .pl-item[aria-pressed="true"] { background: var(--chip-on); }
   .pl-item i { display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--text-2); flex: none; }
   .pl-item.router i { border-radius: 2px; transform: rotate(45deg); }
+  /* Jump to anything (Ctrl+K, Cmd+K or /): a search field over a short list. Full screen on a phone, like every dialog. */
+  .pal-head { padding: 12px; gap: 8px; } .pal-head .search { flex: 1 1 auto; }
+  .pal-body { min-height: 0; padding-top: 0; }
+  .palette .pl-list { max-height: none; overflow: visible; }
+  .palette .pl-item { width: 100%; min-width: 0; } .palette .pl-item .mdi { flex: none; color: var(--text-2); }
+  .palette .pl-item[aria-selected="true"] { background: var(--chip-on); }
+  .palette .pl-hint { overflow-wrap: anywhere; }
+  @media (min-width: 601px) { dialog.more.palette { margin-top: min(12vh, 96px); } }
+  @media (max-width: 600px), (pointer: coarse) { .pal-keys { display: none; } }
   .pl-file { display: block; margin-top: 12px; } .pl-file input { display: block; margin-top: 6px; max-width: 100%; }
   @media (max-width: 900px) { .pl-grid { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 600px) { .pl-time { padding: 0 8px 4px; gap: 4px; } .pl-stage { margin: 0 8px 12px; } .pl-dot.strong span, .pl-dot.none span { display: none; } .pl-dot span { max-width: 84px; } }

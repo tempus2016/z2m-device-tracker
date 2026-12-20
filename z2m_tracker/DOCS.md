@@ -37,6 +37,7 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `battery_alert_percent` | `15` | Battery level for a low battery alert. A device can have its own value (**Limits for this device**, in the **Readings and reporting** card of its page). |
 | `networkmap_hour` | `3` | Hour of the nightly routing scan, or `-1` to turn it off. |
 | `networkmap_timeout_minutes` | `60` | How long to wait for Zigbee2MQTT to finish a routing scan (5 to 240). A scan of a network with 100 devices can take over 20 minutes. The scan counts as running until it answers or this limit passes, so no second scan starts and the nightly router ping waits for it. An answer that comes after the limit is still saved. |
+| `scan_after_change` | `true` | Run one routing scan 30 minutes after a device joins, is moved or removed, or a router goes offline or comes back. At most 4 a day for each network, and never while `networkmap_hour` is `-1`. Also in **Settings → Routing scan**. |
 | `ha_entities` | `true` | Add tracker sensors to each Zigbee2MQTT device via MQTT discovery. |
 | `weekly_summary` | `true` | Send a weekly summary notification. |
 | `summary_day` / `summary_hour` | `0` / `9` | When to send it (0 = Monday). The daily summary uses the same hour. |

@@ -77,6 +77,9 @@ configuration:
   networkmap_hour:
     name: Routing scan hour
     description: Hour of the nightly routing scan, or -1 to turn it off.
+  scan_after_change:
+    name: Scan after a change
+    description: Run one routing scan 30 minutes after a device joins, is moved or removed, or a router goes offline or comes back.
   networkmap_timeout_minutes:
     name: Routing scan time limit (minutes)
     description: How long to wait for Zigbee2MQTT to finish a routing scan. Raise it for large networks.

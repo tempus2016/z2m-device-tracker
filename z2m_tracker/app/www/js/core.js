@@ -404,6 +404,7 @@
     } catch (err) { if (seq === loadSeq) setLive(false, err.message); return; }
     if (seq !== loadSeq) return;
     keepDirtyStock(data);
+    keepDirtySpares(data);
     state.data = data;
     document.body.dataset.stack = data.stack || "z2m";
     state.byIeee = new Map((data.devices || []).map((d) => [d.ieee, d]));
