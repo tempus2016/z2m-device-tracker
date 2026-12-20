@@ -2,6 +2,56 @@
 // Plain scripts with no build step: they share one global scope and index.html loads them in order.
 "use strict";
   // ------------------------------------------------------------ settings
+  // Settings card: what Shepherd stores on disk by kind, how fast each grows, and Trim… where a trim is safe.
+  // The sizes come from api/storage after the page is drawn, so only this card's body is redrawn.
+  const fmtSize = (n) => { const a = Math.abs(n); return a < 1024 ? `${Math.round(n)} B` : a < 1048576 ? `${(n / 1024).toFixed(a < 10240 ? 1 : 0)} KB` : a < 1073741824 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(2)} GB`; };
+  const diskGrowth = (g) => (g == null ? th("disk.no_growth") : Math.abs(g) < 1024 ? th("disk.steady") : th(g > 0 ? "disk.grows" : "disk.shrinks", { size: esc(fmtSize(Math.abs(g))) }));
+  const diskBody = () => {
+    const D = state.disk;
+    if (!D) return `<div class="card-content muted" role="status">${state.diskErr ? th("disk.load_failed", { error: esc(state.diskErr) }) : th("common.loading")}</div>`;
+    const row = (title, size, growth, ctl) => `<div class="set-row"><div class="text"><div class="t1">${title}</div><div class="t2">${esc(fmtSize(size))} · ${diskGrowth(growth)}</div></div>${ctl ? `<div class="ctl">${ctl}</div>` : ""}</div>`;
+    const trim = (g) => (g.trim && g.size ? `<button class="btn" data-act="disk-trim" data-group="${esc(g.key)}" aria-label="${esc(t("disk.trim_label", { name: t(`disk.group.${g.key}`) }))}">${th("disk.trim")}</button>` : "");
+    return row(th("disk.total"), D.total, D.growth, "") + D.groups.map((g) => row(th(`disk.group.${g.key}`), g.size, g.growth, trim(g))).join("") + `<p class="tnote src-foot">${th("disk.note")}</p>`;
+  };
+  const diskCard = () => `<div class="card" data-section="disk"><div class="card-header"><div><h2 class="ch">${th("disk.title")}</h2><small>${th("disk.desc")}</small></div></div><div id="diskBody">${diskBody()}</div></div>`;
+  const diskDraw = () => { const el = $("#diskBody"); if (el) el.innerHTML = diskBody(); };
+  const diskRefresh = async () => {
+    try { state.disk = await api("api/storage"); state.diskErr = null; } catch (err) { state.diskErr = err.message; }
+    diskDraw();
+  };
+  // Trim…: asks the app what each age would delete, shows exactly that, and deletes only after a confirm.
+  const diskTrim = async (b) => {
+    const group = b.dataset.group, D = state.disk;
+    if (!D) return;
+    let plans;
+    b.disabled = true;
+    try { plans = (await api(`api/storage/plan?group=${encodeURIComponent(group)}`)).plans; } catch (err) { snack(err.message, 5000); return; } finally { b.disabled = false; }
+    const name = t(`disk.group.${group}`), age = (days) => t("disk.age", { n: Number(days) });
+    const what = (days) => { const p = plans[days]; return p?.count ? t(`disk.what.${group}`, { n: p.count, age: age(days), size: fmtSize(p.bytes) }) : t("disk.nothing", { age: age(days) }); };
+    // Starts on the oldest age that has something to delete: the smallest trim that does anything.
+    const start = [...D.ages].reverse().find((a) => plans[a]?.count) ?? D.ages[D.ages.length - 1];
+    const show = () => { const sel = $("#diskAge"); if (!sel) return; $("#diskWhat").textContent = what(sel.value); $("#cOk").disabled = !plans[sel.value]?.count; };
+    const onAge = (e) => { if (e.target.id === "diskAge") show(); };
+    const backup = group === "history" || group === "trends";
+    $("#confirmDlg").addEventListener("change", onAge);
+    const shown = confirmDialog({ title: t("disk.trim_title", { name }), ok: t("disk.delete"), danger: true, filled: true,
+      html: `<p>${th(`disk.about.${group}`)}</p>
+        <div class="form"><label class="wide">${th("disk.older_than")}<select class="field" id="diskAge">${D.ages.map((a) => `<option value="${a}" ${a === start ? "selected" : ""}>${esc(age(a))}</option>`).join("")}</select></label></div>
+        <p id="diskWhat" aria-live="polite"></p>
+        <p><b>${th(backup ? "disk.irreversible_backup" : "disk.irreversible")}</b></p>
+        ${backup ? `<a class="btn outlined" href="api/backup" download>${ic("download", "s18")}${th("restore.download_current")}</a>` : ""}` });
+    show();
+    const ok = await shown;
+    $("#confirmDlg").removeEventListener("change", onAge);
+    const days = Number($("#diskAge")?.value);
+    if (!ok || !plans[days]?.count) return;
+    try {
+      const r = await api("api/storage/trim", { group, days });
+      state.disk = r.storage; diskDraw();
+      snack(r.count ? t("disk.done", { n: r.count, size: fmtSize(r.bytes) }) : t("disk.done_none"), 4000);
+      load();
+    } catch (err) { snack(err.message, 5000); }
+  };
   // Settings card: storage groups and the devices in storage now.
   const storageCard = (autoRow) => {
     const groups = state.data?.storage_groups || [];
@@ -250,6 +300,7 @@
         <div class="set-row"><div class="text"><div class="t1">${th("settings.details")}</div><div class="t2">${th("settings.details_desc")}</div></div><div class="ctl"><select class="field" id="layoutSel" aria-label="${esc(t("settings.details"))}"><option value="page" ${state.layout === "page" ? "selected" : ""}>${th("settings.full_page")}</option><option value="pane" ${state.layout === "pane" ? "selected" : ""}>${th("settings.side_panel")}</option><option value="dialog" ${state.layout === "dialog" ? "selected" : ""}>${th("settings.popup")}</option></select></div></div>
         <div class="set-row links"><div class="text"><div class="t1">${th("settings.version")}</div><div class="t2">Shepherd ${esc(S.version)}</div></div><div class="ctl">${LINKS.map(([href, label]) => `<a class="btn" href="${href}" target="_blank" rel="noopener">${th(label)}${ic("open-in-new", "s18")}</a>`).join("")}<a class="btn support" href="${SUPPORT}" target="_blank" rel="noopener">${ic("heart-outline", "s18")}${th("links.support_short")}</a></div></div>
       </div>
+      ${diskCard()}
       ${fbCard()}`;
     // Settings runs to many screens on a phone: a row of chips jumps to each section.
     // Hidden cards (Zigbee2MQTT-only ones with ZHA) get no chip. The phone's section classes come off
@@ -285,6 +336,7 @@
     $("#view").append(none);
     applySetSearch();
     fbRefresh();
+    if (refetch || !state.disk) diskRefresh();
     markSetNav();
     fadeEdges();
     if (state.jumpPrices) { state.jumpPrices = false; const to = $("#batteryPrices"); if (to) { window.scrollTo({ top: to.getBoundingClientRect().top + window.scrollY - $(".toolbar").offsetHeight - 8 }); $("[data-bprice]")?.focus({ preventScroll: true }); } }

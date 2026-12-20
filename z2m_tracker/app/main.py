@@ -30,6 +30,7 @@ from zoneinfo import ZoneInfo
 import alert_actions
 import bluetooth
 import daily_summary
+import disk_usage
 import escalation
 import feedback
 import floorplan
@@ -93,6 +94,8 @@ OPTIONS_PATH = f"{DATA_DIR}/options.json"
 TOKEN_PATH = f"{DATA_DIR}/api_token"
 COMMUNITY_PATH = f"{DATA_DIR}/community_ratings.json"
 COMMUNITY_ID_PATH = f"{DATA_DIR}/community_id"
+STORAGE_SIZES_PATH = f"{DATA_DIR}/{disk_usage.SIZES_FILE}"
+STORAGE_SAMPLE_INTERVAL = 3600
 CONFIG_DIR = os.environ.get("HA_CONFIG_DIR") or "/homeassistant"
 MIGRATE_FROM = f"{CONFIG_DIR}/.storage/z2m_tracker"
 APP_DIR = Path(__file__).parent
@@ -435,6 +438,7 @@ for _topic in base_topics:
     if _topic != _topic.strip():
         _LOGGER.warning("Base topic %r starts or ends with a space; it is used exactly as written", _topic)
 metrics = Metrics(METRICS_PATH)
+size_log = disk_usage.SizeLog(STORAGE_SIZES_PATH)
 tracker = Tracker(DATA_PATH, base_topics, CONFIG_DIR, local_timezone(), metrics, options, load_oui())
 HA_URL = ""
 if STANDALONE:
@@ -1848,9 +1852,14 @@ def scheduler() -> None:
     leftovers_due = False
     name_change = last_name_change()
     last_scan_day = last_ping_day = None
+    last_storage = 0.0
     while not stop_event.wait(5):
         now = time.time()
         try:
+            if now - last_storage >= STORAGE_SAMPLE_INTERVAL:
+                # Only measures and notes the sizes (one point a day). Nothing is ever trimmed from here.
+                last_storage = now
+                size_log.record(disk_usage.measure(DATA_DIR), now)
             if stack == "z2m":
                 check_mqtt()
             tracker.flush_health()
@@ -2482,6 +2491,70 @@ def _post_forget_undo(body: dict, ieee: str) -> tuple[int, dict]:
     if not isinstance(ieees, list):
         return 400, {"ok": False, "error": "ieees must be a list"}
     return 200, tracker.restore_forgotten([str(i) for i in ieees[:5000]])
+
+
+def storage_payload() -> dict:
+    """Settings > What Shepherd stores: sizes now and growth. Also notes today's sizes, once a day."""
+    sizes = disk_usage.measure(DATA_DIR)
+    return disk_usage.report(sizes, size_log.record(sizes, time.time()))
+
+
+def storage_plan(group: str) -> dict[int, dict]:
+    """What a trim of this group would delete, for each age on offer. Deletes nothing."""
+    now = time.time()
+    if group == "history":
+        with tracker.lock:
+            return disk_usage.plan_dated(tracker.data["events"], "time", now)
+    if group == "trends":
+        with metrics.lock:
+            return disk_usage.plan_series(metrics.series, now)
+    if group == "scans":
+        with tracker.lock:
+            return disk_usage.plan_dated([s for scans in tracker.scans.values() for s in scans], "at", now)
+    return {days: tracker.backup_history.trim(now - days * 86400, apply=False) for days in disk_usage.AGES}
+
+
+def storage_trim(group: str, days: int) -> dict:
+    """Delete one group's data older than `days`. Only ever called from the route below, on request."""
+    before = time.time() - days * 86400
+    if group == "history":
+        with tracker.lock:
+            done = disk_usage.trim_dated(tracker.data["events"], "time", before)
+            if done["count"]:
+                tracker._changed(structural=True)
+        tracker.save(force=True)
+    elif group == "trends":
+        with metrics.lock:
+            done = disk_usage.trim_series(metrics.series, before)
+            metrics.dirty = True
+        metrics.save(force=True)
+    elif group == "scans":
+        with tracker.lock:
+            done = {"count": 0, "bytes": 0}
+            for scans in tracker.scans.values():
+                part = disk_usage.trim_dated(scans, "at", before)
+                done = {key: done[key] + part[key] for key in done}
+            tracker._save_scans()
+    else:
+        done = tracker.backup_history.trim(before)
+    return done
+
+
+@post("/api/storage/trim")
+def _post_storage_trim(body: dict, ieee: str) -> tuple[int, dict]:
+    group, days = body.get("group"), body.get("days")
+    if not disk_usage.valid_trim(group, days):
+        return 400, {"ok": False, "error": "Unknown data group or age"}
+    try:
+        done = storage_trim(group, days)
+    except OSError as err:
+        _LOGGER.error("Trimming %s failed: %s", group, err)
+        return 500, {"ok": False, "error": "Couldn't write the trimmed data"}
+    if done["count"]:
+        # The drop is a one-off, not a trend: growth for this group starts again from today.
+        size_log.restart(group)
+    _LOGGER.info("Storage: deleted %s older than %d days on request (%d items)", group, days, done["count"])
+    return 200, {"ok": True, **done, "storage": storage_payload()}
 
 
 @post("/api/settings")
@@ -3326,6 +3399,14 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(502, {"error": str(err)})
             else:
                 self._json(200, {"ready": found is not None, "leftovers": found or []})
+        elif path == "/api/storage":
+            self._json(200, storage_payload())
+        elif path == "/api/storage/plan":
+            group = self._query().get("group", "")
+            if group not in disk_usage.TRIMMABLE:
+                self._json(400, {"error": "Unknown data group"})
+            else:
+                self._json(200, {"group": group, "plans": {str(d): p for d, p in storage_plan(group).items()}})
         elif path == "/api/retained":
             self._json(200, tracker.retained_payload())
         elif path == "/api/broker":
