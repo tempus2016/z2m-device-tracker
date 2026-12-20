@@ -18,6 +18,7 @@ from datetime import date, datetime, timezone, tzinfo
 from time import sleep as _sleep
 from typing import Any
 
+import assignments as owners
 import binding as binding_engine
 import bluetooth as bt_source
 import channels
@@ -2962,6 +2963,64 @@ class Tracker(
         except ValueError:
             return False
 
+    def _local_day(self, now: float | None = None) -> date:
+        return datetime.fromtimestamp(time.time() if now is None else now, tz=self.local_tz).date()
+
+    def assignment_view(self, now: float | None = None) -> dict:
+        """Who has which open problem, and the names offered in the dialog (assignments.py)."""
+        with self.lock:
+            return {
+                "by_key": owners.view(
+                    self.data.get("assignments") or {}, {i["key"] for i in self.issues}, self._local_day(now)
+                ),
+                "people": list(self.data.get("assignment_people") or []),
+            }
+
+    def assign_issue(self, key: Any, who: Any, remind: Any, now: float | None = None) -> dict:
+        """Give an open problem to someone, change it, or clear it (who None). The problem itself is
+        not muted or dismissed."""
+        now = time.time() if now is None else now
+        with self.lock:
+            try:
+                kept, people = owners.assign(
+                    self.data.get("assignments") or {},
+                    self.data.get("assignment_people") or [],
+                    {i["key"] for i in self.issues},
+                    key,
+                    who,
+                    remind,
+                    now,
+                    self._local_day(now),
+                )
+            except ValueError as err:
+                return {"ok": False, "error": str(err)}
+            self.data["assignments"] = kept
+            self.data["assignment_people"] = people
+            self._changed(structural=True)
+            return {"ok": True}
+
+    def forget_assignee(self, name: Any) -> dict:
+        """Take a name off the list offered in the dialog. Problems that person has keep the name."""
+        with self.lock:
+            try:
+                people = owners.forget_person(self.data.get("assignment_people") or [], name)
+            except ValueError as err:
+                return {"ok": False, "error": str(err)}
+            self.data["assignment_people"] = people
+            self._changed(structural=True)
+            return {"ok": True}
+
+    def waiting_on(self, mark: bool = False, now: float | None = None) -> dict[str, str]:
+        """Open problems whose reminder day has come, for the daily summary. With `mark` they are
+        remembered as listed, so each is listed once."""
+        with self.lock:
+            kept = self.data.get("assignments") or {}
+            due = owners.waiting(kept, self.issues, self._local_day(now), self.local_tz)
+            if mark and due:
+                self.data["assignments"] = owners.mark_reminded(kept, due)
+                self.dirty = True
+            return due
+
     def dismiss_advice(self, key: str, days: float | None = None) -> bool:
         """Hide one piece of settings advice (such as last_seen_off:<base topic>) for good, or for `days`."""
         with self.lock:
@@ -3350,6 +3409,13 @@ class Tracker(
 
             changed = shape(issues) != shape(self.issues)
             self.issues = issues
+            # A problem that has been gone for a day loses its owner (assignments.py).
+            kept, dropped = owners.expire(self.data.get("assignments") or {}, {i["key"] for i in issues}, now)
+            if dropped:
+                self.data["assignments"] = kept
+                self.dirty = True
+                changed = True
+
             # When each problem started and ended, for "Since you last looked" (since.py). Not in the
             # first minutes of a run: until the networks have reported, problems come and go.
             if now - self.started >= since_last.SETTLE_SECONDS:
@@ -3820,6 +3886,7 @@ class Tracker(
             # Zigbee2MQTT networks only: the counts come from its log.
             "router_failures": {bt: self.router_failures(bt) for bt in self.mqtt_topics},
             "floorplan": self.floorplan_payload(now),
+            "assignments": self.assignment_view(now),
         }
 
     def _snapshot_rest(self, now: float) -> dict:
