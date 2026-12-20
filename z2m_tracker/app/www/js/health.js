@@ -198,9 +198,7 @@
           if (open && devs.length) extra = `<div class="group-list">${devs.map(dev).join("")}</div>`;
         }
         if (panel) acts.push(`<a class="btn" href="${esc(panel)}" target="_top">${th("health.open_z2m")}</a>`);
-        return row({ tone: toneOf(i), icon, name: esc(issueName(i)), title: esc(issueTitle(i)), detail: esc(issueDetail(i)), extra: i.kind === "ghost_router" ? ghostList(i) : "", acts: [...acts, ...ownerActs(i)], own: ownerLine(i), label: issueName(i) });
-
-        return row({ tone: toneOf(i), icon, name: esc(issueName(i)), title: esc(issueTitle(i)), detail: esc(issueDetail(i)), why, extra: i.kind === "ghost_router" ? ghostList(i) : extra, acts, label: issueName(i) });
+        return row({ tone: toneOf(i), icon, name: esc(issueName(i)), title: esc(issueTitle(i)), detail: esc(issueDetail(i)), why, extra: i.kind === "ghost_router" ? ghostList(i) : extra, acts: [...acts, ...ownerActs(i)], own: ownerLine(i), label: issueName(i) });
       }
       const kids = i.devices?.length || i.power_devices?.length ? issues.filter((x) => x.behind === i.ieee && nestedIssue(x, keys)) : [];
       if (i.power_area || kids.length) {

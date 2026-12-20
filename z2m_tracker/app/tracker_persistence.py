@@ -139,7 +139,6 @@ class PersistenceMixin:
                     self.data["assignments"] = owners.load(self.data["assignments"])
                 if "assignment_people" in self.data:
                     self.data["assignment_people"] = owners.load_people(self.data["assignment_people"])
-
                 if "device_spares" in self.data:
                     self.data["device_spares"] = clean_spares(self.data["device_spares"])
             for record in self.data["devices"].values():
@@ -258,7 +257,6 @@ class PersistenceMixin:
             restored["assignments"] = owners.load(restored["assignments"])
         if "assignment_people" in restored:
             restored["assignment_people"] = owners.load_people(restored["assignment_people"])
-
         if "device_spares" in restored:
             restored["device_spares"] = clean_spares(restored["device_spares"])
         with self.lock:
