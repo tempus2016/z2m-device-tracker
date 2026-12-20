@@ -2996,14 +2996,13 @@ class Tracker(
             battery_trust = self.battery_trust()
             today = self._today()
             for record in live.values():
-                # The low battery check reads the estimate with the cold allowed for (battery_cold.py).
-                summaries[record["ieee"]] = self.cold_adjusted(record, summaries[record["ieee"]])
-
                 summaries[record["ieee"]] = self.metrics.summary(record["ieee"], now)
                 if record["ieee"] in battery_trust:
                     summaries[record["ieee"]] = self.battery_estimate(
                         record, summaries[record["ieee"]], {}, today, battery_trust
                     )
+                # The low battery check reads the estimate with the cold allowed for (battery_cold.py).
+                summaries[record["ieee"]] = self.cold_adjusted(record, summaries[record["ieee"]])
                 protocol = sources.protocol_of(record.get("instance"))
                 if protocol in ("wifi", "zwave", "bluetooth"):
                     rssi = self.metrics.rssi_summary(record["ieee"], now)
