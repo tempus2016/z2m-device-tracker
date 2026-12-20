@@ -208,6 +208,7 @@
       <div class="card z2m-only"><div class="card-header"><div><h2 class="ch">${th("settings.routing_scan")}</h2><small>${th("settings.routing_scan_desc")}</small></div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("settings.wifi")}</div><div class="t2">${th("settings.wifi_desc")}</div></div><div class="ctl"><input class="field" id="wifiCh" aria-label="${esc(t("settings.wifi"))}" autocomplete="off" style="width:120px" value="${esc(s.wifi_channels || "")}" placeholder="${esc(t("settings.wifi_placeholder"))}" inputmode="numeric"><button class="btn" data-act="save-wifi">${th("common.save")}</button></div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("settings.schedule")}</div><div class="t2">${th("settings.last_scans", { scans: esc(scans) })}</div></div><div class="ctl"><select class="field" id="scanHour" aria-label="${esc(t("settings.schedule"))}">${hours}</select></div></div>
+        ${sw("scan_after_change", s.scan_after_change !== false && s.networkmap_hour >= 0, t("settings.scan_after_change"), th(s.networkmap_hour < 0 ? "settings.scan_after_change_off" : "settings.scan_after_change_desc"), s.networkmap_hour < 0)}
         <div class="card-actions"><button class="btn" data-act="scan">${ic("sitemap", "s18")}${th("settings.scan_now")}</button></div>
       </div>
       <div class="card"><div class="card-header"><div><h2 class="ch">${th("settings.naming")}</h2><small>${th("settings.naming_desc")}</small></div></div>
