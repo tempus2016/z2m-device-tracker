@@ -3663,5 +3663,16 @@
   "issue.receiver_offline.only": {
     "one": " {n} device only it heard has gone quiet: {names}.",
     "other": " {n} devices only it heard have gone quiet: {names}."
-  }
+  },
+  "palette.title": "Jump to anything",
+  "palette.placeholder": "Search devices, pages and actions",
+  "palette.results": "Results",
+  "palette.none": "Nothing matches \u201c{query}\u201d.",
+  "palette.count": {
+    "one": "{n} result",
+    "other": "{n} results"
+  },
+  "palette.keys": "Up and Down to move, Enter to open, Esc to close.",
+  "palette.page": "Page",
+  "palette.action": "Action"
 }

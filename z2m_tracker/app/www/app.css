@@ -1350,6 +1350,15 @@
   .pl-item:hover { background: var(--hover); } .pl-item[aria-pressed="true"] { background: var(--chip-on); }
   .pl-item i { display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--text-2); flex: none; }
   .pl-item.router i { border-radius: 2px; transform: rotate(45deg); }
+  /* Jump to anything (Ctrl+K, Cmd+K or /): a search field over a short list. Full screen on a phone, like every dialog. */
+  .pal-head { padding: 12px; gap: 8px; } .pal-head .search { flex: 1 1 auto; }
+  .pal-body { min-height: 0; padding-top: 0; }
+  .palette .pl-list { max-height: none; overflow: visible; }
+  .palette .pl-item { width: 100%; min-width: 0; } .palette .pl-item .mdi { flex: none; color: var(--text-2); }
+  .palette .pl-item[aria-selected="true"] { background: var(--chip-on); }
+  .palette .pl-hint { overflow-wrap: anywhere; }
+  @media (min-width: 601px) { dialog.more.palette { margin-top: min(12vh, 96px); } }
+  @media (max-width: 600px), (pointer: coarse) { .pal-keys { display: none; } }
   .pl-file { display: block; margin-top: 12px; } .pl-file input { display: block; margin-top: 6px; max-width: 100%; }
   @media (max-width: 900px) { .pl-grid { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 600px) { .pl-time { padding: 0 8px 4px; gap: 4px; } .pl-stage { margin: 0 8px 12px; } .pl-dot.strong span, .pl-dot.none span { display: none; } .pl-dot span { max-width: 84px; } }
