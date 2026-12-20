@@ -131,6 +131,39 @@
       ${field("webhook_secret", "outbound.webhook_secret", "outbound.webhook_secret_desc", { keep: true, hidden: true, saved: w.secret_saved, save: "webhook", vars: { header: '<span translate="no" class="mono">X-Shepherd-Secret</span>' } })}
       <p class="tnote src-foot">${th("outbound.note")}</p></div>`;
   };
+  // How alerts work right now: the alert settings as sentences (alertRules in rules.js builds them from
+  // api/settings). Read-only: each link goes to the control that holds the setting.
+  const rulesCard = (S) => {
+    const d = state.data;
+    const R = alertRules({ ...S, checks: S.checks.map((c) => ({ key: c.key, event: c.event, label: checkLabel(c) })),
+      critical: d ? d.devices.filter((x) => x.critical && x.status === "active" && !x.stored).length : null, paused: d ? d.alerts_paused || null : null },
+      t, { list: listOf, weekday: (i) => intl((l) => new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(l, { weekday: "long", timeZone: "UTC" })), time: (iso) => fmtDate(iso) });
+    const link = (e, id) => `<button type="button" class="link-btn" data-act="rule-edit" data-to="${esc(e.to)}" aria-describedby="rule-${id}">${esc(e.label)}</button>`;
+    const warns = R.warns.map((w, i) => `<div class="alert" style="--a: var(--warning)">${ic("alert")}<div class="body" id="rule-w-${i}">${esc(w.text)}</div><button type="button" class="btn" data-act="rule-edit" data-to="${esc(w.to)}" aria-describedby="rule-w-${i}">${th("rules.fix")}</button></div>`).join("");
+    const rows = R.lines.map((l) => `<div class="set-row rule"><span class="src-ic">${ic(l.icon)}</span><div class="text"><div class="t1" id="rule-${l.id}">${esc(l.text)}</div>
+        ${l.groups?.length ? `<details class="rule-more"><summary>${th("rules.show_list")}</summary>${l.groups.map((g) => `<p><b>${esc(g.label)}</b>${g.items.length ? `<br>${esc(listOf(g.items))}` : ""}</p>`).join("")}</details>` : ""}
+        ${l.edits.length ? `<div class="rule-edits">${l.edits.map((e) => link(e, l.id)).join("")}</div>` : ""}</div></div>`).join("");
+    return `<div class="card rules" data-section="rules"><div class="card-header"><div><h2 class="ch">${th("rules.title")}</h2><small>${th("rules.desc")}</small></div></div>
+      ${warns ? `<div class="card-content rule-warns" role="status">${warns}</div>` : ""}${rows}<p class="tnote src-foot">${th("rules.note")}</p></div>`;
+  };
+  // An Edit link: open the section that holds the setting (on a phone, one section shows at a time),
+  // scroll to its row and put the focus on the control. A control that is switched off can't take the
+  // focus, so its row does.
+  const ruleEdit = (to) => {
+    if (state.setQuery.trim()) { state.setQuery = ""; const q = $("#setQ"); if (q) q.value = ""; applySetSearch(); }
+    let el = null;
+    try { el = $("#view").querySelector(to); } catch (e) { el = null; }
+    const card = el?.closest(".card");
+    if (!card) return;
+    if (setPhone() && card.id.startsWith("set-") && state.setSec !== Number(card.id.slice(4))) openSetSec(Number(card.id.slice(4)));
+    const row = el.closest(".set-row") || card;
+    const ctl = el.matches("input, select, button") ? el : null;
+    const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: Math.max(0, row.getBoundingClientRect().top + window.scrollY - $(".toolbar").offsetHeight - 8), behavior: quiet ? "auto" : "smooth" });
+    if (ctl && !ctl.disabled) ctl.focus({ preventScroll: true });
+    else { row.setAttribute("tabindex", "-1"); row.focus({ preventScroll: true }); }
+  };
+  document.addEventListener("click", (e) => { const b = e.target.closest?.("[data-act='rule-edit']"); if (b && state.view === "settings") ruleEdit(b.dataset.to); });
   // Settings search: a row shows when every word typed is in its title or description; a word in a
   // section's heading shows the whole section. The controls' own text (option lists) is not searched,
   // or "notify" would match every check.
@@ -207,7 +240,8 @@
     const weekdays = [...Array(7).keys()].map((i) => intl((l) => new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(l, { weekday: "long", timeZone: "UTC" })));
     $("#view").innerHTML = `
       ${sourcesCard(S)}
-      <div class="card"><div class="card-header"><h2 class="ch">${th("settings.notifications")}</h2></div>
+      ${rulesCard(S)}
+      <div class="card" data-section="alerts"><div class="card-header"><h2 class="ch">${th("settings.notifications")}</h2></div>
         ${off ? `<div class="card-content"><div class="alert" style="--a: var(--warning)">${ic("bell-off")}<div class="body"><b>${th("settings.alerts_off")}</b> ${th("settings.alerts_off_text")}</div></div></div>` : ""}
         ${sw("alerts_enabled", s.alerts_enabled, t("settings.send_alerts"), th("settings.send_alerts_desc"))}
         ${sw("persistent_notifications", s.persistent_notifications, t("settings.ha_notifications"), th("settings.ha_notifications_desc"), off)}
@@ -228,7 +262,7 @@
         <div class="card-actions"><button class="btn" data-act="test-notify" ${off ? "disabled" : ""}>${ic("bell", "s18")}${th("settings.test_notification")}</button></div>
       </div>
       ${outboundCard(S)}
-      <div class="card"><div class="card-header"><div><h2 class="ch">${th("settings.weekly")}</h2><small>${th("settings.weekly_desc")}</small></div></div>
+      <div class="card" data-section="summary"><div class="card-header"><div><h2 class="ch">${th("settings.weekly")}</h2><small>${th("settings.weekly_desc")}</small></div></div>
         ${sw("weekly_summary", s.weekly_summary, t("settings.weekly_send"), th("settings.weekly_send_desc", { event: "z2m_tracker_summary" }))}
         <div class="set-row ${s.weekly_summary ? "" : "disabled"}"><div class="text"><div class="t1">${th("settings.when")}</div><div class="t2">${th("settings.when_desc")}</div></div><div class="ctl">
           <select class="field" id="sumDay" aria-label="${esc(t("settings.when_day"))}" ${s.weekly_summary ? "" : "disabled"}>${weekdays.map((n, i) => `<option value="${i}" ${s.summary_day === i ? "selected" : ""}>${n}</option>`).join("")}</select>
@@ -236,8 +270,8 @@
         ${sw("daily_summary", s.daily_summary === true, t("settings.daily_send"), th("settings.daily_send_desc"))}
         <div class="card-actions"><button class="btn" data-act="send-summary">${th("settings.send_now")}</button><button class="btn" data-act="send-daily">${th("settings.send_daily_now")}</button></div>
       </div>
-      <div class="card"><div class="card-header"><div><h2 class="ch">${th("settings.checks")}</h2><small>${th("settings.checks_desc")}</small></div></div>${sw("learn_rhythm", s.learn_rhythm !== false, t("rhythm.setting"), th("rhythm.setting_desc"))}${profileDefaults()}${checks}</div>
-      <div class="card"><div class="card-header"><h2 class="ch">${th("settings.thresholds")}</h2></div>
+      <div class="card" data-section="checks"><div class="card-header"><div><h2 class="ch">${th("settings.checks")}</h2><small>${th("settings.checks_desc")}</small></div></div>${sw("learn_rhythm", s.learn_rhythm !== false, t("rhythm.setting"), th("rhythm.setting_desc"))}${profileDefaults()}${checks}</div>
+      <div class="card" data-section="thresholds"><div class="card-header"><h2 class="ch">${th("settings.thresholds")}</h2></div>
         ${num("offline_alert_minutes", t("settings.offline_for"), th("settings.offline_for_desc"), 0, 10080, th("settings.unit_min"))}
         ${num("critical_offline_minutes", t("settings.critical_offline_for"), th("settings.critical_offline_for_desc"), 0, 1440, th("settings.unit_min"))}
         ${num("alert_repeat_hours", t("settings.alert_repeat"), th("settings.alert_repeat_desc"), 0, 168, th("settings.unit_h"))}
@@ -273,7 +307,7 @@
         ${sw("ha_entities", s.ha_entities, t("settings.entities_add"), th("settings.entities_desc", { n: S.entities }))}
       </div>
       ${storageCard(sw("storage_auto_resume", s.storage_auto_resume !== false, t("storage.auto"), th("storage.auto_desc")))}
-      <div class="card"><div class="card-header"><h2 class="ch">${th("settings.ignored")}</h2></div>
+      <div class="card" data-section="ignored"><div class="card-header"><h2 class="ch">${th("settings.ignored")}</h2></div>
         ${S.muted.length ? S.muted.map((m) => { const c = S.checks.find((x) => x.key === m.kind); return `<div class="set-row"><div class="text"><div class="t1">${esc(m.name)}</div><div class="t2">${esc(c ? checkLabel(c) : m.kind)} · ${m.until ? th("settings.until", { date: esc(fmtDate(m.until)) }) : th("settings.forever")}</div></div><div class="ctl"><button class="btn" data-act="unmute" data-ieee="${esc(m.ieee)}" data-kind="${esc(m.kind)}">${th("common.stop_ignoring")}</button></div></div>`; }).join("") + `<div class="card-actions"><button class="btn" data-act="unmute-all">${th("settings.stop_ignoring_all")}</button></div>` : `<div class="set-row"><div class="text"><div class="t2">${th("settings.nothing_ignored")}</div></div></div>`}
       </div>
       <div class="card" data-section="batteries"><div class="card-header"><div><h2 class="ch">${th("settings.batteries")}</h2><small>${th("settings.batteries_desc")}</small></div></div>

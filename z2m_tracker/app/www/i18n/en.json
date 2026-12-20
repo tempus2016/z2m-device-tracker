@@ -3795,5 +3795,112 @@
   "disagree.confirm_text": "This sets {option} to {value} on {name} in Zigbee2MQTT.",
   "disagree.confirm_added": "That is {offset} added to the calibration it has now, so the two sensors agree. Shepherd then compares them again from fresh readings.",
   "disagree.done": "Calibration set on {name}",
-  "disagree.failed": "Couldn't set the calibration: {error}"
+  "disagree.failed": "Couldn't set the calibration: {error}",
+  "rules.title": "How alerts work right now",
+  "rules.desc": "Your alert settings as plain sentences, in the order a message meets them",
+  "rules.note": "This card changes nothing. Each link takes you to the setting behind the sentence.",
+  "rules.edit.one": "Edit",
+  "rules.edit.delay": "Delay",
+  "rules.edit.where": "Where it goes",
+  "rules.edit.quiet": "Quiet hours",
+  "rules.edit.escalate": "Escalation",
+  "rules.edit.check": "Check",
+  "rules.edit.level": "Level",
+  "rules.edit.repeat": "Repeats",
+  "rules.edit.muted": "Ignored alerts",
+  "rules.fix": "Fix",
+  "rules.at_once": "as soon as it is offline",
+  "rules.for_minutes": {
+    "one": "after {n} minute offline",
+    "other": "after {n} minutes offline"
+  },
+  "rules.for_hours": {
+    "one": "after {n} hour offline",
+    "other": "after {n} hours offline"
+  },
+  "rules.hours": {
+    "one": "{n} hour",
+    "other": "{n} hours"
+  },
+  "rules.offline": "a message {delay}",
+  "rules.any_time": "at any time of day",
+  "rules.even_quiet": "also during quiet hours",
+  "rules.held": "held between {from} and {to} and summed up at {to}",
+  "rules.to": "to {places}",
+  "rules.webhook": "webhook ({host})",
+  "rules.ha_notification": "a Home Assistant notification",
+  "rules.event_only": "only as the automation event, with no message",
+  "rules.nowhere": "but there is nowhere to send it",
+  "rules.then": "then to {service} if nobody answers in {after}",
+  "rules.critical_head": {
+    "one": "{n} critical device",
+    "other": "{n} critical devices"
+  },
+  "rules.critical_silent": {
+    "one": "{n} critical device: no message when it goes offline, because the Offline check does not notify.",
+    "other": "{n} critical devices: no message when one goes offline, because the Offline check does not notify."
+  },
+  "rules.others_head": "Every other device",
+  "rules.all_head": "Every device",
+  "rules.offline_show": "Offline devices show in Shepherd only: no message.",
+  "rules.offline_off": "The Offline check is off: offline devices are not listed and send no message.",
+  "rules.battery_head": "Batteries at {percent} % or below",
+  "rules.battery_once": "one message",
+  "rules.battery_repeat": "not again for {after} after it clears",
+  "rules.battery_every": "again each time the level drops back",
+  "rules.battery_show": "Batteries at {percent} % or below show in Shepherd only: no message.",
+  "rules.battery_off": "The Low battery check is off.",
+  "rules.also": {
+    "one": "{n} more check sends a message the same way.",
+    "other": "{n} more checks send a message the same way."
+  },
+  "rules.show_only": {
+    "one": "Shown in Shepherd only, no message: {n} check.",
+    "other": "Shown in Shepherd only, no message: {n} checks."
+  },
+  "rules.switched_off": {
+    "one": "Switched off: {n} check.",
+    "other": "Switched off: {n} checks."
+  },
+  "rules.show_list": "Show the checks",
+  "rules.group.notify": "Sends a message ({n})",
+  "rules.group.show": "Shown in Shepherd only ({n})",
+  "rules.group.off": "Switched off ({n})",
+  "rules.group.expected": "A network that goes offline at its usual time sends no message.",
+  "rules.summary_both": "Summaries: weekly on {day} at {time}, and daily at {time} when there is something to report.",
+  "rules.summary_weekly": "Summary: weekly on {day} at {time}. No daily summary.",
+  "rules.summary_daily": "Summary: daily at {time} when there is something to report. No weekly summary.",
+  "rules.summary_none": "No weekly or daily summary.",
+  "rules.muted": {
+    "one": "Muted now: {n} device.",
+    "other": "Muted now: {n} devices."
+  },
+  "rules.muted_none": "Muted now: nothing.",
+  "rules.not_paused": "Paused: no.",
+  "rules.paused": "Paused: yes, until you resume.",
+  "rules.paused_until": "Paused: yes, until {time}.",
+  "rules.pause_pending": {
+    "one": "{n} problem is waiting.",
+    "other": "{n} problems are waiting."
+  },
+  "rules.off": "Send alerts is off: no alert and no summary message is sent. Problems still show on Health.",
+  "rules.warn.off_but_notify": {
+    "one": "{n} check is set to notify, but Send alerts is off, so it sends nothing.",
+    "other": "{n} checks are set to notify, but Send alerts is off, so they send nothing."
+  },
+  "rules.warn.place_not_ready": "{place} is switched on but not set up, so nothing is sent there.",
+  "rules.warn.nowhere": "Alerts are on but have nowhere to go: no notify service, no Home Assistant notification, no other place and no automation event.",
+  "rules.warn.event_only": "No notify service, Home Assistant notification or other place is set. Alerts only fire the automation event, so you get a message only if an automation sends one.",
+  "rules.warn.ha_only": "No notify service or other place is set. Alerts only show as notifications inside Home Assistant, not on a phone.",
+  "rules.warn.no_ha": "Home Assistant can't be reached right now, so messages that go through it are not sent.",
+  "rules.warn.quiet_same": "Quiet hours are on, but start and end at the same time, so nothing is held.",
+  "rules.warn.quiet_long": "Quiet hours cover {hours} hours of the day. Most alerts will only arrive in the summary at {to}.",
+  "rules.warn.escalate_no_service": "Escalation is on, but Send to is empty, so nothing escalates.",
+  "rules.warn.escalate_same": "Escalation sends to the same notify service as the first alert, so no second person is told.",
+  "rules.warn.escalate_no_critical": "Escalation is only for critical devices, and no device is marked critical, so nothing escalates.",
+  "rules.warn.critical_not_sooner": "Critical devices do not alert sooner than the rest: their delay is not shorter than the offline alert delay.",
+  "rules.warn.critical_silent": {
+    "one": "{n} device is marked critical, but the Offline check does not notify, so it fails quietly.",
+    "other": "{n} devices are marked critical, but the Offline check does not notify, so they fail quietly."
+  }
 }
