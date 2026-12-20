@@ -18,10 +18,21 @@ in the app's Configuration tab (MQTT login, sources) are listed under "reference
 
 The functions here are pure: main.py passes in the settings validators (the ones /api/settings
 uses) and the tracker reads and writes the device data.
+
+Settings file read at start (repeatable installs)
+-------------------------------------------------
+The same file, with any part of its "settings" and "routes", can sit where the app finds it at
+start (managed_path()). Its being there is the switch. Each setting in it is checked by the same
+validators, laid over the saved settings in memory, and locked: /api/settings refuses to change it.
+A value that fails its check is left out and reported with the reason; it never stops the app.
+Unlike an export, this file may hold secrets (a token, a webhook address): they are applied, and
+never sent to the page, logged or copied into the saved options. The file is only ever read.
 """
 
 from __future__ import annotations
 
+import copy
+import json
 import math
 import re
 from typing import Any
@@ -256,6 +267,23 @@ def _check_settings(raw: Any, validators: dict, route: bool) -> tuple[dict, list
     return clean, errors
 
 
+def file_error(payload: Any) -> str | None:
+    """Why a file can't be read at all (wrong format, a newer version, a broken device list), or None."""
+    if not isinstance(payload, dict) or payload.get("format") != FORMAT:
+        return "This isn't a Shepherd settings file"
+    version = payload.get("version")
+    if isinstance(version, bool) or not isinstance(version, int) or version < 1:
+        return "This settings file has no valid format version"
+    if version > VERSION:
+        return f"This settings file is format {version}, from a newer Shepherd. Update Shepherd first."
+    raw_devices = payload.get("devices") or {}
+    if not isinstance(raw_devices, dict):
+        return "The settings file has an invalid device list"
+    if len(raw_devices) > MAX_DEVICES:
+        return f"The settings file lists more than {MAX_DEVICES} devices"
+    return None
+
+
 def plan(payload: Any, validators: dict, known: Any, options: dict) -> dict:
     """Check a settings file and work out what an import would do.
 
@@ -264,21 +292,10 @@ def plan(payload: Any, validators: dict, known: Any, options: dict) -> dict:
     "error"} for a file that can't be read at all; otherwise each group's clean values, counts
     and errors. Nothing is changed here.
     """
-    if not isinstance(payload, dict) or payload.get("format") != FORMAT:
-        return {"ok": False, "error": "This isn't a Shepherd settings file"}
-    version = payload.get("version")
-    if isinstance(version, bool) or not isinstance(version, int) or version < 1:
-        return {"ok": False, "error": "This settings file has no valid format version"}
-    if version > VERSION:
-        return {
-            "ok": False,
-            "error": f"This settings file is format {version}, from a newer Shepherd. Update Shepherd first.",
-        }
+    error = file_error(payload)
+    if error:
+        return {"ok": False, "error": error}
     raw_devices = payload.get("devices") or {}
-    if not isinstance(raw_devices, dict):
-        return {"ok": False, "error": "The settings file has an invalid device list"}
-    if len(raw_devices) > MAX_DEVICES:
-        return {"ok": False, "error": f"The settings file lists more than {MAX_DEVICES} devices"}
 
     errors: dict[str, list[str]] = {group: [] for group in GROUPS}
     settings, errors["settings"] = _check_settings(payload.get("settings") or {}, validators, route=False)
@@ -351,3 +368,163 @@ def preview(planned: dict) -> dict:
 
 def chosen_groups(raw: Any) -> set[str]:
     return {g for g in raw if g in GROUPS} if isinstance(raw, list) else set()
+
+
+# ---------------------------------------------------------------- settings file read at start
+
+MANAGED_NAME = "settings.json"
+# The Home Assistant app reads <Home Assistant's config folder>/shepherd/settings.json, which the
+# user reaches as /config/shepherd/settings.json (File editor, Samba, Studio Code Server).
+HA_FOLDER = "shepherd"
+HA_SHOWN = f"/config/{HA_FOLDER}/{MANAGED_NAME}"
+PATH_ENV = "SHEPHERD_SETTINGS_FILE"
+# How many ignored entries the page and the log list; the count is always the full number.
+MAX_REJECTED = 20
+MAX_REASON = 200
+MAX_KEY = 60
+TEMP_PAIR = ("impossible_temp_min", "impossible_temp_max")
+NOT_A_SETTING = "not a setting Shepherd knows"
+APP_OPTION = "an app option: set it in the app's Configuration tab, not in this file"
+BAD_SECRET = "not a valid value"
+
+
+def managed_path(standalone: bool, data_dir: str, config_dir: str, env: Any) -> tuple[str, str]:
+    """Where the settings file read at start is: (the path to open, the path to show the user).
+
+    Plain Docker: SHEPHERD_SETTINGS_FILE, or settings.json in the data folder. The Home Assistant
+    app: shepherd/settings.json in Home Assistant's config folder, which the app sees read-only
+    under another name than the user does.
+    """
+    if standalone:
+        path = str(env.get(PATH_ENV) or "").strip() or f"{data_dir}/{MANAGED_NAME}"
+        return path, path
+    return f"{config_dir}/{HA_FOLDER}/{MANAGED_NAME}", HA_SHOWN
+
+
+def read_managed(path: str) -> tuple[Any, str | None]:
+    """The file's JSON and an error. (None, None) when there is no file. Opened for reading only."""
+    try:
+        with open(path, "rb") as handle:
+            raw = handle.read(MAX_BYTES + 1)
+    except (FileNotFoundError, NotADirectoryError):
+        return None, None
+    except OSError as err:
+        return None, f"The file can't be read ({err.strerror or type(err).__name__})"
+    if len(raw) > MAX_BYTES:
+        return None, f"The file is too large ({MAX_BYTES // 1_000_000} MB at most)"
+    try:
+        return json.loads(raw.decode("utf-8-sig")), None
+    except json.JSONDecodeError as err:
+        return None, f"The file isn't valid JSON (line {err.lineno}, column {err.colno})"
+    except (ValueError, RecursionError):
+        return None, "The file isn't valid JSON"
+
+
+def _reason(key: str, value: Any, err: Exception) -> str:
+    """The validator's reason. A secret's own text never gets into it."""
+    text = str(err)[:MAX_REASON] or "not a valid value"
+    if is_secret(key) and isinstance(value, str) and len(value) >= 4 and value in text:
+        return BAD_SECRET
+    return text
+
+
+def managed(payload: Any, validators: dict, current: dict) -> dict:
+    """Check a settings file read at start: what to apply and what to ignore, with the reasons.
+
+    `validators` are /api/settings's, `current` the saved settings (for the one check that needs
+    two settings). Settings are taken from "settings" and "routes" alike, secrets included. Returns
+    {"error", "values", "rejected": [{"key", "reason"}], "skipped": [sections not loaded at start]}.
+    A reason never holds a value from the file's secrets.
+    """
+    error = file_error(payload)
+    if error:
+        return {"error": error, "values": {}, "rejected": [], "skipped": []}
+    values: dict[str, Any] = {}
+    rejected: list[dict] = []
+    for section in ("settings", "routes"):
+        raw = payload.get(section)
+        if raw is None:
+            continue
+        if not isinstance(raw, dict):
+            rejected.append({"key": section, "reason": "must be an object"})
+            continue
+        for key, value in raw.items():
+            name = str(key)[:MAX_KEY]
+            if key not in validators:
+                app_option = key in REFERENCE_OPTIONS or is_secret(key)
+                rejected.append({"key": name, "reason": APP_OPTION if app_option else NOT_A_SETTING})
+                continue
+            try:
+                values[key] = validators[key](value)
+            except (ValueError, TypeError, OverflowError) as err:
+                values.pop(key, None)
+                rejected.append({"key": name, "reason": _reason(key, value, err)})
+    if set(TEMP_PAIR) & set(values):
+        low, high = (values.get(key, current.get(key)) for key in TEMP_PAIR)
+        numbers = all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (low, high))
+        if not numbers or not low < high:
+            for key in TEMP_PAIR:
+                if values.pop(key, None) is not None:
+                    rejected.append({"key": key, "reason": "the lowest temperature must be below the highest"})
+    # Device details and battery stock are for the import dialog: devices may not be known yet at start.
+    skipped = [section for section in ("devices", "battery") if payload.get(section)]
+    return {"error": None, "values": values, "rejected": rejected, "skipped": skipped}
+
+
+def shadowed_keys(values: dict) -> frozenset:
+    """Every option the file decides: its settings, plus the old alert_on_join that follows notify_checks."""
+    return frozenset(values) | ({"alert_on_join"} if "notify_checks" in values else frozenset())
+
+
+def overlay(options: dict, values: dict) -> tuple[dict, dict]:
+    """Lay the file's settings over the saved ones.
+
+    Returns (the options to run with, what the file's settings held before). The second is what
+    keeps being saved (unmanaged()), so the file's values, secrets included, stay in the file.
+    """
+    keys = shadowed_keys(values)
+    before = {key: copy.deepcopy(options[key]) for key in keys if key in options}
+    merged = {**options, **values}
+    if "notify_checks" in values:
+        merged["alert_on_join"] = "joined" in values["notify_checks"]
+    return merged, before
+
+
+def unmanaged(current: dict, before: dict, keys: Any) -> dict:
+    """The options to save: the file's settings go back to what was saved before the file."""
+    out = dict(current)
+    for key in keys:
+        if key in before:
+            out[key] = before[key]
+        else:
+            out.pop(key, None)
+    return out
+
+
+def managed_status(shown_path: str, found: bool, result: dict | None = None, read_error: str | None = None) -> dict:
+    """What the Settings page shows about the file: names and reasons, never a value."""
+    result = result or {}
+    rejected = result.get("rejected") or []
+    keys = sorted(result.get("values") or {})
+    return {
+        "path": shown_path,
+        "found": found,
+        "keys": keys,
+        "count": len(keys),
+        "error": read_error or result.get("error"),
+        "rejected": rejected[:MAX_REJECTED],
+        "rejected_count": len(rejected),
+        "skipped": list(result.get("skipped") or []),
+    }
+
+
+def refused(changes: Any, managed_keys: Any) -> list[str]:
+    """The settings in a change that the file decides."""
+    return sorted(key for key in (changes or {}) if key in managed_keys)
+
+
+def refusal(keys: list[str], shown_path: str) -> str:
+    """The plain message for a change the settings API refuses (HTTP 409)."""
+    names = keys[0] if len(keys) == 1 else f"{', '.join(keys[:-1])} and {keys[-1]}"
+    verb = "is" if len(keys) == 1 else "are"
+    return f"{names} {verb} set in {shown_path}. Change the file, then restart Shepherd."

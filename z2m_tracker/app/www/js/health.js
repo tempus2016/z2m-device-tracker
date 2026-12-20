@@ -11,6 +11,46 @@
     clearTimeout(seenTimer);
     seenTimer = setTimeout(() => { keys.forEach((k) => seenIssues.add(k)); const live = new Set((state.data?.issues || []).map((i) => i.key)); store.set(SEEN_KEY, JSON.stringify([...seenIssues].filter((k) => live.has(k)))); }, 60000);
   };
+  // "Since you last looked": this browser notes when the page was last open. The time is written when
+  // the page is hidden or closed, never on load. Back after 6 hours or more, the server counts what
+  // changed since then (since.py). The start is kept until Dismiss, so a reload shows the same banner.
+  const LOOKED_KEY = "z2mt.lastLooked", SINCE_KEY = "z2mt.sinceFrom", SINCE_GAP = 6 * 3600000;
+  const SINCE = { res: null, busy: false };
+  const sinceDrop = () => { SINCE.res = null; store.set(SINCE_KEY, ""); };
+  const noteLooked = () => store.set(LOOKED_KEY, String(Date.now()));
+  const sinceCheck = async () => {
+    const now = Date.now(), stamp = (k) => { const v = Number(store.get(k)); return Number.isFinite(v) && v > 0 && v <= now ? v : 0; };
+    let from = stamp(SINCE_KEY);
+    const looked = stamp(LOOKED_KEY);
+    if (!from && looked && now - looked >= SINCE_GAP) { from = looked; store.set(SINCE_KEY, String(from)); }
+    if (!from || SINCE.busy) return;
+    SINCE.busy = true;
+    try {
+      const res = await api(`api/since?ts=${Math.floor(from / 1000)}`);
+      // Nothing changed: say nothing, and start counting from the next visit.
+      if (res && res.total > 0) SINCE.res = res; else sinceDrop();
+    } catch (e) { /* no banner this time; the start is kept for the next try */ }
+    SINCE.busy = false;
+    if (state.view === "health") render(true);
+  };
+  window.addEventListener("pagehide", noteLooked);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) noteLooked(); else sinceCheck(); });
+  // "Friday 18:40" within the last week, "Fri 11 Dec, 18:40" before that.
+  const sinceWhen = (iso) => { const d = new Date(iso); return intl((l) => d.toLocaleString(l, Date.now() - d.getTime() < 6 * 86400000 ? { weekday: "long", hour: "2-digit", minute: "2-digit" } : { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })); };
+  // The sentence is built from one fragment per count; a count of zero is left out.
+  const sinceParts = (r) => {
+    const c = r.counts || {}, names = Array.isArray(r.firmware_names) ? r.firmware_names : [];
+    const part = (key) => (c[key] > 0 ? t(`since.${key}`, { n: c[key] }) : null);
+    return [part("new_problems"), part("fixed"), c.firmware === 1 && names[0] ? t("since.firmware_name", { name: names[0] }) : part("firmware"),
+      part("batteries"), part("added"), part("removed"), part("renamed")].filter(Boolean);
+  };
+  const sinceBanner = () => {
+    const r = SINCE.res, parts = r ? sinceParts(r) : [];
+    if (!parts.length) return "";
+    const list = intl((l) => new Intl.ListFormat(l, { type: "unit", style: "short" }).format(parts));
+    return `<div class="alerts since-banner"><div class="alert" style="--a:var(--info)" role="status">${ic("history")}<div class="body"><b>${th("since.title", { when: esc(sinceWhen(r.since)) })}</b><br>${esc(t("since.sentence", { parts: list }))}</div>
+      <div class="alert-acts"><button class="btn" data-act="since-show">${th("since.show")}</button><button class="btn" data-act="since-dismiss">${th("since.dismiss")}</button></div></div></div>`;
+  };
   // Events in the last week, newest first, with runs of the same thing folded into one line
   // ("Main network went offline 6 times"): a network that flaps shouldn't fill the list.
   const WEEK = 7 * 86400000;
@@ -148,8 +188,19 @@
           : i.kind === "thread_split" || i.kind === "thread_mesh_pieces" || i.kind === "thread_single_border_router" ? [`<button class="btn" data-view="network/thread" data-net="matter">${th("sub.thread")}</button>`]
           : i.kind === "ghost_router" ? ghostActs(i)
           : i.kind === "channel_overlap" ? [`<a class="btn" href="${CHANNEL_GUIDE}" target="_blank" rel="noopener">${th("issue.channel_overlap.how")}</a>`, `<button class="btn" data-act="advice-snooze" data-key="${esc(i.key)}">${th("health.snooze")}</button>`, `<button class="btn" data-view="network/radio" data-net="${esc(i.instance)}">${th("radio.title")}</button>`] : [];
+        // A daily dip names its likely cause, and a button lists the devices that dip.
+        let why = "", extra = "";
+        if (i.kind === "signal_dip") {
+          const [top, ...others] = dipCauses(i), devs = i.dip_devices || [], open = state.openGroups.has(i.key);
+          why = [top ? `<span class="cause">${esc(top)}</span>` : "", ...others.map((x) => `<span>${esc(x)}</span>`)].join("");
+          if (devs.length) acts.unshift(`<button class="btn" data-act="toggle-group" data-ieee="${esc(i.key)}" aria-expanded="${open}">${open ? th("health.hide_devices") : th("dip.see_devices", { n: devs.length })}</button>`);
+          const dev = (x) => { const k = state.byIeee.get(x.ieee); return `<button type="button" class="row click open-btn" data-open="${esc(x.ieee)}"><span class="state-ic">${ic(k ? kindIcon(k) : "zigbee", "s20")}</span><span class="text"><span class="t1">${esc(x.name)}</span><span class="t2">${esc([x.area, x.parent_name ? t("dip.via", { name: x.parent_name }) : null].filter(Boolean).join(" · ") || t("dip.no_router"))}</span></span></button>`; };
+          if (open && devs.length) extra = `<div class="group-list">${devs.map(dev).join("")}</div>`;
+        }
         if (panel) acts.push(`<a class="btn" href="${esc(panel)}" target="_top">${th("health.open_z2m")}</a>`);
         return row({ tone: toneOf(i), icon, name: esc(issueName(i)), title: esc(issueTitle(i)), detail: esc(issueDetail(i)), extra: i.kind === "ghost_router" ? ghostList(i) : "", acts: [...acts, ...ownerActs(i)], own: ownerLine(i), label: issueName(i) });
+
+        return row({ tone: toneOf(i), icon, name: esc(issueName(i)), title: esc(issueTitle(i)), detail: esc(issueDetail(i)), why, extra: i.kind === "ghost_router" ? ghostList(i) : extra, acts, label: issueName(i) });
       }
       const kids = i.devices?.length || i.power_devices?.length ? issues.filter((x) => x.behind === i.ieee && nestedIssue(x, keys)) : [];
       if (i.power_area || kids.length) {
@@ -193,7 +244,7 @@
     // An open power-loss incident leads the page: it explains several of the offline rows below.
     const powerIncs = (Array.isArray(state.data.incidents) ? state.data.incidents : []).filter((x) => x.ongoing && x.cause === "power_loss" && x.power);
     const week = weekLines();
-    $("#view").innerHTML = `
+    $("#view").innerHTML = `${sinceBanner()}
       <section class="card status-card tone-${head.tone}">
         <div class="status-top"><span class="disc">${ic(head.tone === "ok" ? "check" : "heart-pulse")}</span>
           <div class="text"><h2>${head.t1}</h2><p>${esc(head.t2)}</p></div></div>

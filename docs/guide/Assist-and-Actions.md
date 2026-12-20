@@ -14,8 +14,16 @@ With the integration installed you can ask Shepherd through [Assist](https://www
 | "How is the hall door doing?" | One device: online or offline and for how long, signal, drop-outs in the last 7 days, battery and open problems. |
 | "What is my network score?" | Each network's score out of 100, the change over a week and the main thing pulling it down. |
 | "I changed the battery in the hall door" | Records a battery change dated today, the same as the `z2m_tracker.battery_replaced` action, and confirms it. |
+| "What went wrong on the network last night?" | The incidents of the last 24 hours: how long ago, how many devices and which, the likely cause (a router that went offline, a power cut, the whole network) and whether they are back. |
+| "Shepherd map advice", "Where should I add a router?" or "Which router should the hall sensor use?" | The [network map](Network-Map.md)'s advice from the last routing scan: devices on a weak link and the router that hears each better, single points of failure, and the rooms where a router would help most. With a device name, only what concerns that device. |
+| "Shepherd mute the garage plug until tomorrow" | Mutes every check on that device for a day, through the `z2m_tracker.mute_device` action, and confirms it. |
+| "Add CR2032 batteries to the battery list" | Adds one of that type to the battery to-do list (see below). |
 
-Only the last one changes anything. Like the action, it is for administrators; a voice satellite, which has no user, is allowed.
+The battery change, the mute and the battery list change something. Like the actions, they are for administrators; a voice satellite, which has no user, is allowed.
+
+**Muting through Assist always ends.** The sentence mutes for a day. An AI agent can give 1 hour to 30 days ("mute the garage plug for a week") and is told to say which device and for how long, and to wait for your yes, before it does it. When a name fits several devices Shepherd names them and mutes nothing. To mute until you say otherwise, use **Ignore** in the app or the action.
+
+**Batteries you add to the list** show on the **Zigbee batteries** to-do list as "CR2032 × 2 to buy", next to the ones Shepherd works out from your devices. Tick one when you have bought them and it goes. Adding the same type again adds to its count. An AI agent can give a count from 1 to 99 ("add four AAA to the battery shopping list") and asks before it adds. Home Assistant keeps these, not the app, so they are not in the app's backup. The to-do list has to be on (see [Integration and Card](Integration-and-Card.md)).
 
 **Device names.** "How is the *name* doing" needs the device's whole name, as Shepherd or Home Assistant shows it, so that a question about anything else ("How is the weather doing?") is left to Home Assistant. Capitals and punctuation don't matter: "hall door" finds "Hall_Door". "Shepherd status of *part of the name*" and the battery sentence take part of a name when only one device has it: "Shepherd status of landing" finds "Motion Landing". When several devices fit, or none, Shepherd says so and offers up to three names.
 
@@ -27,10 +35,31 @@ Only the last one changes anything. Like the action, it is for administrators; a
 - how is the *name* doing (the whole name) · Shepherd status of the *name* · Shepherd report on the *name* (part of the name will do)
 - what is my network score · what is the mesh score · how healthy is my network
 - I changed the battery in the *name* · I have replaced the batteries in the *name* · I put a new battery in the *name*
+- what went wrong on the network · what went wrong with my network last night · were there any incidents today · Shepherd incidents
+- Shepherd map advice · Shepherd router advice · where should I add a router · which router should the *name* use
+- Shepherd mute the *name* until tomorrow · Shepherd ignore the *name* for a day ("Shepherd" and the time are needed, so that "mute the TV" stays with Home Assistant)
+- add CR2032 batteries to the battery list · add an AAA battery to my battery shopping list · Shepherd add CR2032 to the shopping list ("add milk to my shopping list" stays with Home Assistant)
 
 They need Home Assistant 2025.10 or later, and are English only for now.
 
-**AI agents** (a conversation agent that is allowed to control Home Assistant through **Assist**) get the same six as tools and can be asked in your own words, in any language the agent speaks: `ShepherdProblems`, `ShepherdOffline`, `ShepherdBatteriesDue`, `ShepherdDeviceStatus`, `ShepherdNetworkScore` and `ShepherdBatteryReplaced`. The same names work as intents in your own [custom sentences](https://www.home-assistant.io/voice_control/custom_sentences/), where the two that take a device have a `device` slot.
+**AI agents** (a conversation agent that is allowed to control Home Assistant through **Assist**) get the same ten as tools and can be asked in your own words, in any language the agent speaks: `ShepherdProblems`, `ShepherdOffline`, `ShepherdBatteriesDue`, `ShepherdDeviceStatus`, `ShepherdNetworkScore`, `ShepherdBatteryReplaced`, `ShepherdIncidents`, `ShepherdMapAdvice`, `ShepherdMuteDevice` and `ShepherdAddBatteryToShoppingList`. The same names work as intents in your own [custom sentences](https://www.home-assistant.io/voice_control/custom_sentences/), with these slots:
+
+| Intent | Slots |
+| --- | --- |
+| `ShepherdDeviceStatus`, `ShepherdBatteryReplaced` | `device` |
+| `ShepherdIncidents` | `hours`: how far back to look, 1 to 720 (default 24) |
+| `ShepherdMapAdvice` | `device` (optional) |
+| `ShepherdMuteDevice` | `device`; `hours`, 1 to 720. Without `hours` Shepherd asks for how long and mutes nothing |
+| `ShepherdAddBatteryToShoppingList` | `battery_type`, such as `CR2032`; `count`, 1 to 99 (default 1) |
+
+Things to ask an AI agent:
+
+- "What went wrong on the network last night?" · "Any incidents this week, and what caused them?"
+- "Which router should the hall sensor use?" · "Do I have any single points of failure?" · "Where should I add a router?"
+- "Mute the garage plug until tomorrow." · "Stop the alerts for the shed sensor for three days."
+- "Add two CR2032 to the battery shopping list."
+
+The answers name devices, never addresses. The map advice needs a [routing scan](Network-Map.md), and says so when there is none. Where to add a router needs areas on your devices.
 
 The network score needs a version of the app that sends it; until then Shepherd says it has no score yet.
 

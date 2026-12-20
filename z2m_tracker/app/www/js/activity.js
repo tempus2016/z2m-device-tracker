@@ -36,9 +36,10 @@
   const backToHealth = () => `<div class="crumb"><button class="btn" data-view="health">${ic("arrow-left", "s18")}${th("tabs.health")}</button></div>`;
   const renderActivity = () => {
     if (state.logMode === "incidents") { $("#view").innerHTML = backToHealth() + renderIncidents(); return; }
-    // Opened from a score's "What changed": only that network's events in that window, until cleared.
-    const w = state.logWindow, inWindow = (e) => { const at = Date.parse(e.time); return e.instance === w.net && at >= w.since && at <= w.until; };
-    const windowBar = w ? `<div class="log-window"><span>${th("activity.window", { name: esc(netLabel(w.net)), since: esc(chgWhen(w.since)), until: esc(chgWhen(w.until)) })}</span><button class="btn" data-act="log-window-clear">${ic("close", "s18")}${th("activity.window_clear")}</button></div>` : "";
+    // Opened from a score's "What changed" (one network) or from "Since you last looked" (every network):
+    // only the events in that window, until cleared.
+    const w = state.logWindow, inWindow = (e) => { const at = Date.parse(e.time); return (!w.net || e.instance === w.net) && at >= w.since && at <= w.until; };
+    const windowBar = w ? `<div class="log-window"><span>${w.net ? th("activity.window", { name: esc(netLabel(w.net)), since: esc(chgWhen(w.since)), until: esc(chgWhen(w.until)) }) : th("activity.window_span", { since: esc(chgWhen(w.since)), until: esc(chgWhen(w.until)) })}</span><button class="btn" data-act="log-window-clear">${ic("close", "s18")}${th("activity.window_clear")}</button></div>` : "";
     const all = [...(state.data.events || [])].filter((e) => !w || inWindow(e)).reverse().slice(0, 500);
     const events = all.slice(0, state.logLimit || LOG_PAGE);
     if (!events.length) { $("#view").innerHTML = `${backToHealth()}<div class="card">${logModeChips()}${windowBar}${emptyState("history", th("activity.empty"), th("activity.empty_text"))}</div>`; return; }

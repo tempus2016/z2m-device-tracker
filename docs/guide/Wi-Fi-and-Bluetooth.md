@@ -49,6 +49,28 @@ A device with more than one dBm signal sensor uses the one named for Wi-Fi or RS
 
 ESPHome, Shelly and WLED devices also report restarts, from the device's uptime or last-restart sensor. For ESPHome add the `uptime` sensor; for Shelly enable the last restart entity; for WLED enable the Uptime entity (all off by default).
 
+### Free memory, loop time and restart reasons
+
+When a Wi-Fi device has these sensors in Home Assistant, its **Connection** card shows them too. A device without one shows nothing for it.
+
+| Row | Read from | What it shows |
+| --- | --- | --- |
+| **Free memory** | A sensor in bytes (B, kB, KiB, MB) named for free heap, free memory or free RAM: ESPHome's `debug` "Heap Free", WLED's "Free memory" | The value now. A **Falling** pill appears when the lowest value of the last 7 days is at least 25% below the lowest of the 7 days before. That can be a memory leak; it can also be new firmware or a new feature using more memory. Shepherd keeps one lowest value a day for 30 days. |
+| **Loop time** | A sensor in ms named "Loop Time" (ESPHome `debug`) | The value now. |
+| **Last restart reason** | A text sensor named reset, restart or boot reason (ESPHome `debug` "Reset Reason", Tasmota "Restart reason") | The reason in plain words: power on, software or update, watchdog, brownout, crash, woke from deep sleep, or other. Hover to read the device's own text. |
+
+For ESPHome, add the [`debug` component](https://esphome.io/components/debug/) with its `free` and `loop_time` sensors and its `reset_reason` text sensor. WLED's "Free memory" entity is off by default: turn it on in Home Assistant.
+
+Each time Shepherd sees the device restart (see Restarts above) it keeps the reason the device gives afterwards. Under the card it then says, for example, "Restart reasons, last 30 days: power on 2, software or update 1, watchdog 4." Restarts from before the reason sensor existed have no reason and are not counted there.
+
+When 3 or more restarts in 7 days were brownouts, watchdog resets or crashes, the card adds a line saying which and what it usually means:
+
+- **Brownout**: a weak or overloaded power supply, or a long thin cable.
+- **Watchdog**: code that blocks for too long, or Wi-Fi trouble.
+- **Crash**: a fault in the firmware or its configuration.
+
+The **Rebooting a lot** check says the same in its text when it fires.
+
 ### Wi-Fi checks
 
 | Check | When |
