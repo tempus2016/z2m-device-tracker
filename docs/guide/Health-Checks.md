@@ -8,6 +8,23 @@ The app runs its checks every minute. Everything it finds is listed on the **Hea
 
 The card at the top says how many problems need attention, how many are new since you last looked, and how many other devices are fine. The count matches the Health tab's badge. It also shows each network's score as a small ring with the change since last week. Press a ring for the four parts of the score and its 30-day trend.
 
+### Since you last looked
+
+Open Shepherd after six hours or more away and a note at the top of Health tells you what changed in between, for example: "Since Friday 18:40: 2 new problems, 1 fixed itself, Sim Plug Hall updated its firmware, 1 battery changed."
+
+It counts:
+
+- problems that started and are still open, and problems that cleared;
+- devices that updated their firmware;
+- batteries changed;
+- devices added, removed or renamed.
+
+Anything with a count of zero is left out. When nothing changed, there is no note.
+
+**Show** opens Activity for that time span, on every network. **Dismiss** hides the note; until then it stays, even after a reload.
+
+The "last looked" time is kept in each browser, so your phone and your laptop each get their own note. Shepherd looks back 30 days at most. It notes when each problem starts and ends from the version that added this, so a problem that was already open when you updated never counts as new.
+
 ### What changed before a bad day
 
 When a score went down, its ring also lists **What changed**: everything Shepherd recorded on that network in the 24 hours before the drop. Shepherd picks the most recent day in the last 7 days when the score fell and something was recorded, and the header gives the exact window. Without a fall it shows the last 24 hours.
