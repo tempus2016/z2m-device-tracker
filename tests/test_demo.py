@@ -16,7 +16,15 @@ import tracker_base
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = (ROOT / "z2m_tracker/app/main.py").read_text(encoding="utf-8")
 # Routes the page's GET dispatcher has that the demo refuses on purpose: files of the user's own data.
-REFUSED_GETS = {"/api/backup", "/api/settings_file", "/api/coordinator_backup", "/api/replace/check"}
+REFUSED_GETS = {
+    "/api/backup",
+    "/api/settings_file",
+    "/api/coordinator_backup",
+    "/api/replace/check",
+    "/api/since",
+    "/api/storage",
+    "/api/storage/plan",
+}
 
 
 @pytest.fixture(scope="module")
