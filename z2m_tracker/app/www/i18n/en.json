@@ -613,6 +613,8 @@
   "issue.battery_low.detail": "Battery at {percent}%.",
   "issue.battery_low_reported.title": "Low battery",
   "issue.battery_low_reported.detail": "Device reports low battery.",
+  "issue.battery_low_flag.title": "Low battery",
+  "issue.battery_low_flag.detail": "Device reports low battery, though its level reads {percent}%.",
   "issue.battery_low_time.title": "Low battery",
   "issue.battery_low_time.detail": {
     "one": "About {n} day left, going by how long the last battery lasted. This is based on time, not on the level, which can't be trusted on this device.",

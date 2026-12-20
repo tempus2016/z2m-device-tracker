@@ -1298,13 +1298,20 @@ def device_issues(
     battery = record.get("battery") if _finite(record.get("battery")) else None
     threshold = limit_of(record, options, "battery_percent")
     if record.get("battery_low") is True or (isinstance(battery, (int, float)) and battery <= threshold):
+        has_level = isinstance(battery, (int, float))
+        # The device's own low battery flag can be set while the level it reports is still high.
+        flag_only = has_level and battery > threshold
         add(
             "battery_low",
             WARNING,
             "Low battery",
-            f"Battery at {battery:.0f}%." if isinstance(battery, (int, float)) else "Device reports low battery.",
-            "battery_low" if isinstance(battery, (int, float)) else "battery_low_reported",
-            percent=round(battery) if isinstance(battery, (int, float)) else None,
+            f"Device reports low battery, though its level reads {battery:.0f}%."
+            if flag_only
+            else f"Battery at {battery:.0f}%."
+            if has_level
+            else "Device reports low battery.",
+            "battery_low_flag" if flag_only else "battery_low" if has_level else "battery_low_reported",
+            percent=round(battery) if has_level else None,
         )
     elif summary.get("battery_trust"):
         # The level can't be trusted (battery_trust.py), so the estimate is time-based: how long the
