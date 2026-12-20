@@ -192,6 +192,16 @@
       } catch (err) { snack(t("bindings.clear_failed", { error: err.message }), 6000); }
       b.disabled = false; b.classList.remove("busy"); load();
     },
+    async "group-remove-member"(b) {
+      const { ieee, instance, group, name, gname } = b.dataset;
+      const ok = await confirmDialog({ title: t("gaudit.remove_title", { name, group: gname }), ok: t("gaudit.remove"), danger: true, filled: true,
+        html: `<p>${th("gaudit.remove_text", { name: esc(name), group: esc(gname) })}</p>` });
+      if (!ok) return;
+      b.disabled = true; b.classList.add("busy");
+      try { await api("api/group/remove_member", { ieee, instance, group }); snack(t("gaudit.removed", { name, group: gname }), 4000); }
+      catch (err) { snack(t("gaudit.remove_failed", { error: err.message }), 8000); }
+      b.disabled = false; b.classList.remove("busy"); load();
+    },
     bind(b) { openBind(b.dataset.ieee, b.dataset.target); },
     "bind-chip"(b) { state.bindChip = b.dataset.k; render(); },
     async unbind(b) {

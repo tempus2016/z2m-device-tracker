@@ -25,6 +25,7 @@ import coordinator_temp
 import dip_cause
 import expected_outage
 import firmware_notes
+import group_audit
 import since as since_last
 import sources
 from backup_history import BackupHistory
@@ -347,6 +348,9 @@ class Tracker(
         self.groups: dict[str, dict[str, str]] = {}
         # Current member IEEEs per group per base topic (memory only; bridge/groups is retained).
         self.group_members: dict[str, dict[str, list[str]]] = {}
+        # Per base topic and group: member (ieee, endpoint) pairs and scene names, for the groups check (memory only).
+        self.group_endpoints: dict[str, dict[str, list[tuple[str, int | None]]]] = {}
+        self.group_scenes: dict[str, dict[str, list[str]]] = {}
         self._unbinds: dict[str, float] = {}
         self._spof_cache: dict[str, tuple] = {}
         self._placement_cache: dict[str, tuple] = {}
@@ -918,6 +922,8 @@ class Tracker(
         names: dict[str, str] = {}
         members: dict[str, list[str]] = {}
         endpoints: dict[str, dict[str, list[int]]] = {}
+        pairs: dict[str, list[tuple[str, int | None]]] = {}
+        scenes: dict[str, list[str]] = {}
         for group in groups:
             if not isinstance(group, dict) or not isinstance(group.get("id"), (int, str)) or len(names) >= MAX_GROUPS:
                 continue
@@ -935,7 +941,18 @@ class Tracker(
                     eps = endpoints.setdefault(ieee, {}).setdefault(gid, [])
                     if ep not in eps:
                         eps.append(ep)
+                if ieee:
+                    pair = (ieee, ep if isinstance(ep, int) and not isinstance(ep, bool) else None)
+                    if pair not in pairs.setdefault(gid, []):
+                        pairs[gid].append(pair)
             members[gid] = ieees
+            pairs.setdefault(gid, [])
+            listed = group.get("scenes") if isinstance(group.get("scenes"), list) else []
+            scenes[gid] = [
+                _text(str(s.get("name") or f"Scene {s.get('id')}"), 64) or "Scene"
+                for s in listed[:50]
+                if isinstance(s, dict)
+            ]
         previous = self.group_members.get(base_topic)
         facts = list(self.data.get("group_left") or [])
         # Forget facts for groups that are gone, and for members that are back in their group.
@@ -961,8 +978,15 @@ class Tracker(
         if kept != facts:
             self.data["group_left"] = kept
             self._changed(structural=True)
-        if names != self.groups.get(base_topic) or members != previous:
+        if (
+            names != self.groups.get(base_topic)
+            or members != previous
+            or pairs != self.group_endpoints.get(base_topic)
+            or scenes != self.group_scenes.get(base_topic)
+        ):
             self.revision += 1
+        self.group_endpoints[base_topic] = pairs
+        self.group_scenes[base_topic] = scenes
         self.groups[base_topic] = names
         self.group_members[base_topic] = members
         self._remember_groups(base_topic, members, endpoints)
@@ -1087,6 +1111,72 @@ class Tracker(
                 )
         out.sort(key=lambda g: (-g["offline"], not g["left"], g["name"].lower()))
         return out
+
+    def _group_audit_net(self, base_topic: str) -> dict | None:
+        """One network's groups check; None until its bridge/groups arrived."""
+        names = self.groups.get(base_topic)
+        if names is None:
+            return None
+        devices = {
+            ieee: {
+                "status": record.get("status"),
+                "name": _display_name(record) or ieee,
+                "bindings": record.get("bindings"),
+                "lost_bindings": record.get("lost_bindings"),
+            }
+            for ieee, record in self.data["devices"].items()
+            if record.get("instance") == base_topic
+        }
+        return group_audit.audit(
+            names,
+            self.group_endpoints.get(base_topic) or {},
+            self.group_scenes.get(base_topic) or {},
+            devices,
+            self.endpoint_io,
+        )
+
+    def group_audit(self) -> dict:
+        """Groups out of step with the device list on every Zigbee2MQTT network (see group_audit.py).
+        A view for Network > Groups: no health check and no alert comes from it."""
+        findings: list[dict] = []
+        nets: dict[str, dict] = {}
+        for bt in self.base_topics:
+            result = self._group_audit_net(bt)
+            if result is None:
+                continue
+            findings += [{**f, "instance": bt} for f in result["findings"]]
+            nets[bt] = {"members": result["members"], "total": result["total"]}
+        return {"findings": findings, "nets": nets}
+
+    def remove_group_member(self, base_topic: str, gid: str, ieee: str) -> dict:
+        """Take a member that is no longer a device out of a group: bridge/request/group/members/remove.
+
+        Only for a member the groups check flags right now; nothing else can be removed through this."""
+        with self.lock:
+            result = self._group_audit_net(base_topic) if base_topic in self.base_topics else None
+            match = [
+                f
+                for f in (result or {}).get("findings", [])
+                if f["action"] == "remove_member" and f["group"] == gid and f["ieee"] == ieee
+            ]
+            if not match:
+                return {"ok": False, "refused": True, "error": "That member is not out of step with its group"}
+            name = self.groups[base_topic].get(gid) or gid
+            eps = [ep for i, ep in (self.group_endpoints.get(base_topic) or {}).get(gid) or [] if i == ieee]
+            version = str(((self.data.get("bridges") or {}).get(base_topic) or {}).get("info", {}).get("version") or "")
+        legacy = version[:1].isdigit() and int(version.split(".", 1)[0]) < 2
+        for ep in eps or [None]:
+            if legacy:
+                payload: dict[str, Any] = {"group": name, "device": f"{ieee}/{ep}" if ep else ieee}
+            else:
+                payload = {"group": name, "device": ieee, "skip_disable_reporting": True}
+                if ep:
+                    payload["endpoint"] = ep
+            answer = self.request(base_topic, "group/members/remove", payload, timeout=20)
+            if not (answer and answer.get("status") == "ok"):
+                error = friendly_z2m_error((answer or {}).get("error") or "No response from Zigbee2MQTT")
+                return {"ok": False, "error": error}
+        return {"ok": True, "group": name}
 
     def _group_issues(self, now: float) -> list[dict]:
         if "group_member_offline" in set(self.options.get("disabled_checks") or []):
@@ -3681,6 +3771,7 @@ class Tracker(
             "report_defaults": profile_defaults(self.data.get("report_profile_defaults")),
             "groups": self.groups,
             "group_health": self.group_health(now),
+            "group_audit": self.group_audit(),
             "scan_times": {bt: [x["at"] for x in self.scans.get(bt) or []] for bt in self.base_topics},
             "pairing": {
                 bt: {**s, "joined": list(s["joined"]), "progress": dict(s.get("progress") or {})}

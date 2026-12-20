@@ -2442,6 +2442,12 @@ def _post_limits(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if result["ok"] else (404 if result["error"] == "Unknown device" else 400), result
 
 
+@post("/api/group/remove_member")
+def _post_group_remove_member(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.remove_group_member(str(body.get("instance") or ""), str(body.get("group") or ""), ieee)
+    return (200 if result["ok"] else 400 if result.get("refused") else 502), result
+
+
 @post("/api/bindings/ack")
 def _post_bindings_ack(body: dict, ieee: str) -> tuple[int, dict]:
     ok = tracker.acknowledge_bindings(ieee)
