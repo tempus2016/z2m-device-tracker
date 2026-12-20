@@ -223,6 +223,59 @@
   },
   "select.area_some": "Area set for {n}. {failed} not in Home Assistant's device list.",
   "select.area_undone": "Areas put back",
+  "select.unmute": "Stop ignoring",
+  "select.unmute_done": {
+    "one": "Nothing is ignored on {n} device now.",
+    "other": "Nothing is ignored on {n} devices now."
+  },
+  "select.critical": "Mark critical",
+  "select.uncritical": "Not critical",
+  "select.critical_done": {
+    "one": "Marked {n} device as critical.",
+    "other": "Marked {n} devices as critical."
+  },
+  "select.uncritical_done": {
+    "one": "{n} device is no longer critical.",
+    "other": "{n} devices are no longer critical."
+  },
+  "select.profile": "Reporting profile…",
+  "select.profile_title": {
+    "one": "Reporting profile for {n} device",
+    "other": "Reporting profile for {n} devices"
+  },
+  "select.profile_ok": "Set profile",
+  "select.profile_default": "Default for its type",
+  "select.profile_text": "How long a device may stay silent before Shepherd flags it. Nothing is sent to the devices.",
+  "select.profile_done": {
+    "one": "Reporting profile set for {n} device.",
+    "other": "Reporting profile set for {n} devices."
+  },
+  "select.task": "Maintenance task…",
+  "select.task_title": "Add a maintenance task",
+  "select.task_text": "Only ticked devices the task suits get it. The others are skipped.",
+  "select.task_none": "There are no suggested tasks for the ticked devices.",
+  "select.task_fits": {
+    "one": "suits {n} device",
+    "other": "suits {n} devices"
+  },
+  "select.task_done": {
+    "one": "Added “{title}” to {n} device.",
+    "other": "Added “{title}” to {n} devices."
+  },
+  "select.progress": "Working: {n} of {total}…",
+  "select.skipped": "Skipped {n}: {why}.",
+  "select.failed": "{n} failed: {error}",
+  "select.none_apply": "Nothing changed: {why}.",
+  "select.undone": {
+    "one": "Put {n} device back as it was",
+    "other": "Put {n} devices back as they were"
+  },
+  "select.why.removed": "{n} removed from the network",
+  "select.why.same": "{n} already set that way",
+  "select.why.no_problems": "{n} with no open problems",
+  "select.why.not_muted": "{n} with nothing ignored",
+  "select.why.not_kind": "{n} not that kind of device",
+  "select.why.has_task": "{n} already with that task",
   "devices.col.name": "Name",
   "devices.col.area": "Area",
   "devices.col.model": "Model",
@@ -1425,6 +1478,7 @@
   "bindings.bind_failed": "Bind failed: {error}",
   "bindings.unbind_title": "Unbind {source}?",
   "bindings.unbind_text": "Unbind {source} from {target}? {source} will stop controlling it.",
+  "bindings.rebound": "Bound again. {source} controls {target}.",
   "bindings.unbound": "Unbound. {source} no longer controls {target}.",
   "bindings.unbind_failed": "Unbind failed: {error}",
   "bindings.loading": "Checking what it can control…",
