@@ -2997,7 +2997,7 @@ class Tracker(
             today = self._today()
             for record in live.values():
                 # The low battery check reads the estimate with the cold allowed for (battery_cold.py).
-                summaries[record["ieee"]] = self.cold_adjusted(record, self.metrics.summary(record["ieee"], now))
+                summaries[record["ieee"]] = self.cold_adjusted(record, summaries[record["ieee"]])
 
                 summaries[record["ieee"]] = self.metrics.summary(record["ieee"], now)
                 if record["ieee"] in battery_trust:
