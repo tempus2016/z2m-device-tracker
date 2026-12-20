@@ -1956,9 +1956,8 @@ def fetch_community() -> None:
 
 def scheduler() -> None:
     global ha_changed_at, retained_next
-    last_save = last_metrics = last_ha = last_health = last_stuck_seed = last_heartbeat = 0.0
-
     last_save = last_metrics = last_ha = last_health = last_stuck_seed = last_coordinator_temp = 0.0
+    last_heartbeat = 0.0
     leftovers_due = False
     name_change = last_name_change()
     last_scan_day = last_ping_day = None
