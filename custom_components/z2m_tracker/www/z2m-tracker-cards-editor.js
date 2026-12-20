@@ -1,13 +1,13 @@
 // /config/custom_components/z2m_tracker/www/z2m-tracker-cards-editor.js
-// The visual editors of the battery, health, network and device cards. z2m-tracker-cards.js
+// The visual editors of the battery, health, network, device, mesh score, incidents and batteries due cards. z2m-tracker-cards.js
 // fetches this file the first time one of them is edited.
 (() => {
   const shared = window.Z2MTrackerCards;
   if (!shared) return;
-  const { STORE, T, nameOf } = shared;
+  const { STORE, T, nameOf, netLabel } = shared;
   const I18N = () => window.Z2MTrackerI18n;
 
-  const HELPERS = new Set(["show_all", "show_info", "area", "name"]);
+  const HELPERS = new Set(["show_all", "show_info", "area", "name", "network", "days"]);
 
   class Z2MCardEditor extends HTMLElement {
     set hass(hass) {
@@ -78,7 +78,22 @@
     }
   }
 
-  const EDITORS = { "z2m-tracker-battery-card": BatteryEditor, "z2m-tracker-health-card": HealthEditor, "z2m-tracker-network-card": NetworkEditor, "z2m-tracker-device-card": DeviceEditor };
+  class ScoreEditor extends Z2MCardEditor {
+    _schema() {
+      // The networks that have a score; typed by hand while the list isn't known yet.
+      const topics = Object.keys(STORE.data?.mesh_scores || {}).sort();
+      const options = topics.map((value) => ({ value, label: netLabel ? netLabel(value) : value }));
+      return [TITLE, { name: "network", selector: options.length ? { select: { mode: "dropdown", options } } : { text: {} } }];
+    }
+  }
+
+  class IncidentsEditor extends Z2MCardEditor {}
+  IncidentsEditor.schema = [TITLE, MAX];
+
+  class DueEditor extends Z2MCardEditor {}
+  DueEditor.schema = [TITLE, FLOOR, AREA, MAX, { name: "days", selector: { number: { min: 1, max: 365, mode: "box" } } }];
+
+  const EDITORS = { "z2m-tracker-battery-card": BatteryEditor, "z2m-tracker-health-card": HealthEditor, "z2m-tracker-network-card": NetworkEditor, "z2m-tracker-device-card": DeviceEditor, "z2m-tracker-score-card": ScoreEditor, "z2m-tracker-incidents-card": IncidentsEditor, "z2m-tracker-due-card": DueEditor };
   for (const [type, Editor] of Object.entries(EDITORS)) {
     // The defaults are the card's own, so the form shows what the card does with an empty setting.
     Editor.defaults = customElements.get(type)?.defaults || {};

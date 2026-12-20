@@ -372,6 +372,8 @@ class Z2MTracker:
             "networks": _network_summary(payload),
             # Each network's mesh score with its parts, for the Assist answer.
             "mesh_scores": payload.get("mesh_scores") or {},
+            # Grouped problem events, newest first, for the incidents card.
+            "incidents": payload.get("incidents") or [],
             # Community ratings for the models on these networks (app 2.0+; None from older apps).
             "community": payload.get("community"),
         }

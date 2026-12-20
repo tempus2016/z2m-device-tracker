@@ -179,11 +179,11 @@ The integration adds actions for automations and scripts, such as `z2m_tracker.b
 
 The integration loads the cards for you; there's no dashboard resource to add. Add them from the card picker or in YAML. Each one has a visual editor. Tapping a device opens it in the Shepherd sidebar.
 
-All five take an optional `panel` option, the page they link to. With the App store, leave it out: the cards find the sidebar page themselves. With the app in Docker, set it to the path of your **Webpage** dashboard, for example `panel: /z2m-tracker`. Only a path inside Home Assistant works, not a full web address.
+All eight take an optional `panel` option, the page they link to. With the App store, leave it out: the cards find the sidebar page themselves. With the app in Docker, set it to the path of your **Webpage** dashboard, for example `panel: /z2m-tracker`. Only a path inside Home Assistant works, not a full web address.
 
 The cards update on their own when anything changes, and after you change the integration's options.
 
-The battery, health and network cards can be limited to one room or one floor, for a dashboard per room. Pick a **Floor** or an **Area** in the card's editor, or set `floor` or `area` in YAML to the floor's or area's ID (an area also works by its name). With an area set, the floor is ignored. On the network card the filter changes the counts at the top; the channel, backup and scan lines stay those of the whole network.
+The battery, health, network and batteries due cards can be limited to one room or one floor, for a dashboard per room. Pick a **Floor** or an **Area** in the card's editor, or set `floor` or `area` in YAML to the floor's or area's ID (an area also works by its name). With an area set, the floor is ignored. On the network card the filter changes the counts at the top; the channel, backup and scan lines stay those of the whole network.
 
 ```yaml
 type: custom:z2m-tracker-battery-card
@@ -287,6 +287,55 @@ device: "0x00158d0001a2b3c4"
 | `show_actions` | `true` | Show the buttons. |
 
 Signal and last seen refresh once a minute; everything else on the card follows changes at once.
+
+### Mesh score card
+
+Picker name: **Shepherd mesh score**. One network's [mesh score](Health-Checks.md) out of 100 as one big number, green from 80, amber from 60 and red below. Under it: the change since a week ago, and the one thing that pulls the score down most, such as devices offline, low link quality, devices that depend on a single router or open warnings. With more than one network it shows the one with the lowest score unless you pick one. Tapping the number opens Shepherd.
+
+```yaml
+type: custom:z2m-tracker-score-card
+network: zigbee2mqtt
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `title` | `Mesh score` | The card's heading. Matter, Wi-Fi, Z-Wave and Bluetooth say `Network score`. |
+| `network` | the lowest score | The network to show: a Zigbee2MQTT base topic such as `zigbee2mqtt`, or `zha`, `matter`, `wifi`, `zwave` or `bluetooth`. The editor lists the networks that have a score. |
+
+Until Shepherd has a score the card says so.
+
+### Incidents card
+
+Picker name: **Shepherd incidents**. The latest incidents, newest first. An incident is several devices dropping together, or a network going down. Each row says what happened (with the router or the room when Shepherd found a likely cause), how many devices were affected, how long ago it started, and either **Ongoing** or how long it took to be over. The heading counts the ones still going on. Tapping a row opens Shepherd, where the **Activity** page's [Incidents](Devices-and-History.md#incidents) view has the full story.
+
+```yaml
+type: custom:z2m-tracker-incidents-card
+max_items: 5
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `title` | `Incidents` | The card's heading. |
+| `max_items` | `5` | How many incidents to list. The card gets the newest 20 at most. |
+
+### Batteries due card
+
+Picker name: **Shepherd batteries due**. The devices that need a battery soonest, as small pills: the name, the level and the days it has left. Red means low now, amber means due soon. It follows the same rule as the battery to-do list: the level is at or under the low-battery limit, the device reports its battery low, or the estimate runs out within `days`. Tapping a pill opens the device. The [battery card](#battery-card) is the full list of every battery device by level; this one is the short "what do I change next".
+
+```yaml
+type: custom:z2m-tracker-due-card
+max_items: 6
+days: 60
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `title` | `Batteries due` | The card's heading. |
+| `max_items` | `6` | How many pills to show. |
+| `days` | `60` | List batteries estimated to run out within this many days. |
+| `floor`, `area` | none | Only the devices on this floor or in this area. |
+
+The three cards above need an integration that sends them their data: after updating, restart Home Assistant once. Until then they show their empty text.
 
 ## Repairs
 

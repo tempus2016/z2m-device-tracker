@@ -128,6 +128,68 @@ def card_detail(record: dict, events: list[dict]) -> dict:
     }
 
 
+# The app's mesh score weights (z2m_tracker/app/mesh_score.py), to name the part that costs most.
+SCORE_WEIGHTS = {"online": 40, "lqi": 20, "backup": 20, "problems": 20}
+SCORE_FIELDS = ("score", "online", "total", "lqi", "signal", "backup", "backup_of", "problems")
+# The incidents card shows a handful; the app keeps up to 50.
+CARD_INCIDENTS = 20
+
+
+def _number(value: object) -> float | None:
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def card_scores(scores: object) -> dict[str, dict]:
+    """Each network's mesh score for the score card: the score and its numbers, the score a week
+    ago, and `worst`, the part that costs the most points (None at full marks). No 30-day trend."""
+    out: dict[str, dict] = {}
+    for topic, entry in scores.items() if isinstance(scores, dict) else ():
+        if not isinstance(entry, dict) or _number(entry.get("score")) is None:
+            continue
+        parts = entry.get("parts") if isinstance(entry.get("parts"), dict) else {}
+        lost = {
+            key: SCORE_WEIGHTS[key] * (1 - share)
+            for key, share in parts.items()
+            if key in SCORE_WEIGHTS and _number(share) is not None
+        }
+        worst = max(lost, key=lambda key: lost[key]) if lost else None
+        week = entry.get("week") if isinstance(entry.get("week"), dict) else {}
+        out[str(topic)] = {
+            **{key: entry[key] for key in SCORE_FIELDS if _number(entry.get(key)) is not None},
+            "week": _number(week.get("score")),
+            "worst": worst if worst and lost[worst] >= 0.5 else None,
+        }
+    return out
+
+
+def card_incidents(incidents: object, limit: int = CARD_INCIDENTS) -> list[dict]:
+    """The app's newest incidents for the incidents card: what, where, when and whether it is over.
+    The device and event lists stay in the app."""
+    out = []
+    for incident in incidents if isinstance(incidents, list) else ():
+        if not isinstance(incident, dict):
+            continue
+        router = incident.get("router") if isinstance(incident.get("router"), dict) else {}
+        power = incident.get("power") if isinstance(incident.get("power"), dict) else {}
+        out.append(
+            {
+                "id": incident.get("id"),
+                "instance": incident.get("instance"),
+                "start": incident.get("start"),
+                "end": incident.get("end"),
+                "ongoing": bool(incident.get("ongoing")),
+                "cause": incident.get("cause"),
+                "router": router.get("name") or router.get("ieee"),
+                "area": power.get("area"),
+                "affected": incident.get("affected") or 0,
+                "recovered": incident.get("recovered") or 0,
+            }
+        )
+        if len(out) >= limit:
+            break
+    return out
+
+
 def view_changes(old: dict, new: dict) -> dict | None:
     """What an open card needs to turn the data it has (`old`) into `new`: the devices that are new
     or different, the ones that are gone, and the other parts that changed. None when nothing did."""
