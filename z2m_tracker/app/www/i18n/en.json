@@ -2270,8 +2270,8 @@
   "groups.chip_left": "{name} · left {date}",
   "gaudit.title": "Out of step",
   "gaudit.count": {
-    "one": "{n} of {total} group member",
-    "other": "{n} of {total} group members"
+    "one": "{n} of {total} group members is out of step",
+    "other": "{n} of {total} group members are out of step"
   },
   "gaudit.count_other": {
     "one": "{n} thing to look at",
