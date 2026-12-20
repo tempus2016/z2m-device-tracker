@@ -262,6 +262,9 @@ class Z2MTracker:
         self, method: str, path: str, body: dict | None = None, timeout: aiohttp.ClientTimeout = REQUEST_TIMEOUT
     ) -> Any:
         headers = {"Authorization": f"Bearer {self._token}"} if self._token else None
+        if self._session.closed:
+            # Home Assistant closes its HTTP session as it shuts down; aiohttp would raise RuntimeError.
+            raise TrackerAppError("Home Assistant is shutting down")
         try:
             async with self._session.request(
                 method, f"{self.app_url}{path}", json=body, timeout=timeout, headers=headers
@@ -284,6 +287,9 @@ class Z2MTracker:
             raise TrackerAppError(str(err) or err.__class__.__name__) from err
 
     async def _async_poll(self, _now: Any) -> None:
+        if self._closing:
+            # A timer that fires during shutdown: nothing to fetch, and nothing worth a warning.
+            return
         if self._watch_task and not self._watch_task.done():
             # The app tells us about changes itself.
             return
@@ -328,11 +334,19 @@ class Z2MTracker:
                     # Answered at once with nothing new (a proxy that won't hold a request): don't spin.
                     await asyncio.sleep(1)
             except TrackerAppError as err:
+                if self._closing:
+                    return
                 if self.available:
                     _LOGGER.warning("Shepherd app unreachable at %s: %s", redact_url(self.app_url), err)
                     self.available = False
                     self._notify()
                 return
+
+    @property
+    def _closing(self) -> bool:
+        """True once this entry is unloaded or Home Assistant is shutting down (it closes the HTTP
+        session we share, while our timer can still fire once more)."""
+        return self._stopped or self.hass.is_stopping or self._session.closed
 
     @property
     def live(self) -> bool:
