@@ -146,6 +146,22 @@
           <div class="ib-what"><span class="ib-title">${title}</span>${detail ? ` · ${detail}` : ""}</div>
           ${why ? `<div class="ib-why">${why}</div>` : ""}${extra}
         </div>${actions(acts, label)}</div>`;
+    // Ghost router: the devices that list it as a neighbour open under the row; pairing it again needs Zigbee2MQTT.
+    const ghostActs = (i) => {
+      const open = state.openGroups.has(i.key);
+      return [`<button class="btn" data-act="toggle-group" data-ieee="${esc(i.key)}" aria-expanded="${open}">${open ? th("health.hide_devices") : th("health.ghost_which")}</button>`,
+        viaHa(i) ? "" : `<button class="btn" data-act="ghost-pair" data-net="${esc(i.instance)}">${th("health.ghost_pair")}</button>`];
+    };
+    const ghostList = (i) => {
+      if (!state.openGroups.has(i.key)) return "";
+      const one = (ieee) => {
+        const k = state.byIeee.get(ieee);
+        return k ? `<button type="button" class="row click open-btn" data-open="${esc(ieee)}"><span class="state-ic">${ic(kindIcon(k), "s20")}</span><span class="text"><span class="t1">${esc(k.name)}</span><span class="t2">${esc(k.area || ieee)}</span></span></button>`
+          : `<div class="row"><span class="state-ic off">${ic("zigbee", "s20")}</span><span class="text"><span class="t1">${esc(ieee)}</span></span></div>`;
+      };
+      const list = i.params?.seen_by || [], more = (i.params?.n || 0) - list.length;
+      return `<div class="group-list">${list.map(one).join("")}${more > 0 ? `<div class="row"><span class="text"><span class="t2">${th("health.n_more", { n: more })}</span></span></div>` : ""}</div>`;
+    };
     const item = (g) => {
       const [i, ...rest] = g;
       const d = state.byIeee.get(i.ieee);
@@ -157,9 +173,10 @@
           : i.kind === "stale_retained" ? [`<button class="btn" data-view="network/broker">${th("ret.review")}</button>`]
           : i.kind === "coordinator_backup" ? [`<button class="btn" data-view="network/coordinator">${th("health.backup_how")}</button>`]
           : i.kind === "thread_split" || i.kind === "thread_mesh_pieces" || i.kind === "thread_single_border_router" ? [`<button class="btn" data-view="network/thread" data-net="matter">${th("sub.thread")}</button>`]
+          : i.kind === "ghost_router" ? ghostActs(i)
           : i.kind === "channel_overlap" ? [`<a class="btn" href="${CHANNEL_GUIDE}" target="_blank" rel="noopener">${th("issue.channel_overlap.how")}</a>`, `<button class="btn" data-act="advice-snooze" data-key="${esc(i.key)}">${th("health.snooze")}</button>`, `<button class="btn" data-view="network/radio" data-net="${esc(i.instance)}">${th("radio.title")}</button>`] : [];
         if (panel) acts.push(`<a class="btn" href="${esc(panel)}" target="_top">${th("health.open_z2m")}</a>`);
-        return row({ tone: toneOf(i), icon, name: esc(issueName(i)), title: esc(issueTitle(i)), detail: esc(issueDetail(i)), acts, label: issueName(i) });
+        return row({ tone: toneOf(i), icon, name: esc(issueName(i)), title: esc(issueTitle(i)), detail: esc(issueDetail(i)), extra: i.kind === "ghost_router" ? ghostList(i) : "", acts, label: issueName(i) });
       }
       const kids = i.devices?.length || i.power_devices?.length ? issues.filter((x) => x.behind === i.ieee && nestedIssue(x, keys)) : [];
       if (i.power_area || kids.length) {

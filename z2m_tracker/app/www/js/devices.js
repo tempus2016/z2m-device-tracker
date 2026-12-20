@@ -23,6 +23,115 @@
     if (overflows()) table.classList.add("fit-tight");
   };
 
+  // ------------------------------------------------------------ saved views
+  // A view is a named search, filter chip, protocol and sort order: { name, query?, filter?, protocol?, sort?, dir? }.
+  // The list is the saved_views setting (saved_views.py checks it), so it follows the user to every browser.
+  // A filter, protocol or sort this page doesn't know is ignored: the rest of the view still applies.
+  const VIEW_MAX = 20, VIEW_NAME_MAX = 40, VIEW_QUERY_MAX = 100;
+  const VIEW_SORTS = ["name", "area", "model", "status", "battery", "signal", "last_seen"];
+  const savedViews = () => state.settings?.settings?.saved_views || [];
+  const viewNamed = (name) => savedViews().find((v) => v.name === name);
+  const viewWords = (q) => String(q || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const viewChip = (v) => (CHIPS.some((c) => c[0] === v.filter) ? v.filter : "all");
+  const viewProto = (v) => (multiProto() && (state.data.protocols || []).includes(v.protocol) ? v.protocol : "all");
+  const viewSort = (v) => (VIEW_SORTS.includes(v.sort) ? v.sort : null);
+  const viewDir = (v) => (v.dir === "asc" ? 1 : v.dir === "desc" ? -1 : DEFAULT_DIR[v.sort] || 1);
+  // How many devices the view lists now.
+  const viewCount = (v, all) => {
+    const pred = CHIPS.find((c) => c[0] === viewChip(v))[2], proto = viewProto(v);
+    return all.filter(pred).filter((d) => proto === "all" || d.protocol === proto).filter(matchesQuery(viewWords(v.query))).length;
+  };
+  // The view is on while the list shows exactly what it saved. Changing a filter by hand turns it off.
+  const viewOn = (v) => viewWords(v.query).join(" ") === queryTerms().join(" ") && viewChip(v) === state.chip && viewProto(v) === protoNow()
+    && (!viewSort(v) || (viewSort(v) === state.sort && viewDir(v) === sortDir()));
+  const viewNow = () => {
+    const view = { query: state.query.trim().replace(/\s+/g, " ").slice(0, VIEW_QUERY_MAX), sort: VIEW_SORTS.includes(state.sort) ? state.sort : "status", dir: sortDir() > 0 ? "asc" : "desc" };
+    if (state.chip !== "all") view.filter = state.chip;
+    if (protoNow() !== "all") view.protocol = protoNow();
+    return view;
+  };
+  const viewsHtml = (all) => {
+    const views = savedViews();
+    const chip = (v) => `<span class="view"><button class="chip" data-act="view-apply" data-name="${esc(v.name)}" aria-pressed="${viewOn(v)}">${ic("check", "s18")}<span class="view-name">${esc(v.name)}</span> <span class="n">${viewCount(v, all)}</span></button><button class="chip view-edit" data-act="view-edit" data-name="${esc(v.name)}" aria-label="${esc(t("views.edit", { name: v.name }))}" title="${esc(t("views.edit", { name: v.name }))}">${ic("dots-vertical", "s18")}</button></span>`;
+    return `<div class="views">${views.length ? `<span class="views-h">${th("views.title")}</span>` : ""}<div class="chips" role="group" aria-label="${esc(t("views.title"))}">${views.map(chip).join("")}<button class="chip view-save" data-act="view-save">${ic("plus", "s18")}${th("views.save")}</button></div></div>`;
+  };
+  // The views arrive with the settings, which the Settings tab also reads. Asked for once; a failure leaves the row empty.
+  const loadViews = async () => {
+    if (state.settings || state.viewsAsked) return;
+    state.viewsAsked = true;
+    try { state.settings = await api("api/settings"); } catch (err) { return; }
+    if (state.view === "devices" && !state.open && $("#view .views")) renderDevices(true);
+  };
+  // Every change starts from the server's list, so a view saved in another browser is not lost.
+  const changeViews = async (change) => {
+    try {
+      const fresh = await api("api/settings");
+      const list = change([...(fresh.settings.saved_views || [])]);
+      if (!list) { state.settings = fresh; return false; }
+      const res = await api("api/settings", { changes: { saved_views: list } });
+      state.settings = res;
+      if (!res.persisted) snack(t("settings.not_persisted"), 5000);
+      return true;
+    } catch (err) { snack(t("settings.save_failed", { error: err.message }), 4000); return false; }
+    finally { if (state.view === "devices" && $("#view .views")) renderDevices(true); }
+  };
+  const applyView = (name) => {
+    const v = viewNamed(name);
+    if (!v) return;
+    if (viewOn(v)) { state.query = ""; setChip("all"); setProto("all"); }
+    else {
+      state.query = v.query || ""; setChip(viewChip(v)); setProto(viewProto(v));
+      if (viewSort(v)) { state.sort = v.sort; state.dir = v.dir ? viewDir(v) : 0; store.set("z2mt.sort", state.sort); store.set("z2mt.dir", String(state.dir)); }
+    }
+    state.devAll = false;
+    syncHash(true);
+    renderDevices();
+    document.querySelector(`.views [data-act="view-apply"][data-name="${CSS.escape(name)}"]`)?.focus({ preventScroll: true });
+  };
+  // The name field of the save and edit dialogs. Enter saves: the form's first button is Cancel.
+  const viewNameDialog = (title, html, value, after = "") => {
+    const asked = confirmDialog({ title, ok: t("common.save"), filled: true,
+      html: `${html}<label>${th("views.name")}<input class="field" id="cView" value="${esc(value)}" maxlength="${VIEW_NAME_MAX}" autocomplete="off"></label>${after}` });
+    const input = $("#cView");
+    if (input) { input.focus(); input.select(); input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("#cOk").click(); } }); }
+    return asked.then((ok) => (ok ? ($("#cView")?.value || "").trim().replace(/\s+/g, " ") : null));
+  };
+  const saveView = async () => {
+    if (savedViews().length >= VIEW_MAX) { snack(t("views.full", { max: VIEW_MAX }), 4000); return; }
+    const view = viewNow();
+    const name = await viewNameDialog(t("views.save"), `<p>${th("views.save_text")}</p>`, "");
+    if (name === null) return;
+    if (!name) { snack(t("views.need_name"), 4000); return; }
+    const same = (v) => v.name.toLowerCase() === name.toLowerCase();
+    const ok = await changeViews((list) => {
+      const at = list.findIndex(same);
+      if (at < 0 && list.length >= VIEW_MAX) { snack(t("views.full", { max: VIEW_MAX }), 4000); return null; }
+      if (at < 0) list.push({ ...view, name }); else list[at] = { ...view, name };
+      return list;
+    });
+    if (ok) snack(t("common.saved"));
+  };
+  const editView = async (old) => {
+    if (!viewNamed(old)) return;
+    const name = await viewNameDialog(t("views.edit_title"), "", old, `<p class="view-del"><button type="button" class="btn danger" data-act="view-delete" data-name="${esc(old)}">${ic("delete", "s18")}${th("views.delete")}</button></p>`);
+    // The dialog's Delete button closes it as cancelled and deletes the view itself.
+    if (name === null || name === old) return;
+    if (!name) { snack(t("views.need_name"), 4000); return; }
+    const ok = await changeViews((list) => {
+      const at = list.findIndex((v) => v.name === old);
+      if (at < 0) return null;
+      if (list.some((v, i) => i !== at && v.name.toLowerCase() === name.toLowerCase())) { snack(t("views.name_taken"), 4000); return null; }
+      list[at] = { ...list[at], name };
+      return list;
+    });
+    if (ok) snack(t("common.saved"));
+  };
+  const deleteView = async (name) => {
+    $("#confirmDlg").close("cancel");
+    const ok = await changeViews((list) => (list.some((v) => v.name === name) ? list.filter((v) => v.name !== name) : null));
+    if (ok) snack(t("views.deleted"));
+  };
+
   const renderDevices = (listOnly = false) => {
     const all = visible();
     const list = filtered();
@@ -78,8 +187,9 @@
     const chipBtn = ([k, l, p]) => `<button class="chip" data-chip="${k}" aria-pressed="${state.chip === k}">${ic("check", "s18")}${th(l)} <span class="n">${matched.filter(p).length}</span></button>`;
     // Critical and Stored only appear once a device is marked that way.
     const moreFilters = CHIPS.filter(([k, , p]) => !MAIN_CHIPS.includes(k) && (!["critical", "stored"].includes(k) || state.chip === k || all.some(p)));
+    if (!state.settings) loadViews();
     const html = `
-
+      ${viewsHtml(all)}
       <div class="tools">
         <label class="search">${ic("magnify")}<input id="q" type="search" placeholder="${esc(t("devices.search"))}" value="${esc(state.query)}" autocomplete="off" spellcheck="false" aria-label="${esc(t("devices.search"))}"></label>
         <div class="chips">${[...CHIPS.filter(([k]) => state.chip === k && !MAIN_CHIPS.includes(k)), ...CHIPS.filter(([k]) => MAIN_CHIPS.includes(k))].map(chipBtn).join("")}</div>
@@ -102,7 +212,7 @@
     if (listOnly && view.querySelector("#q") && view.querySelector(".split-list")) {
       const fresh = document.createElement("template");
       fresh.innerHTML = html;
-      for (const part of [".chips", ".split-list"]) view.querySelector(part).replaceWith(fresh.content.querySelector(part));
+      for (const part of [".views", ".tools > .chips", ".split-list"]) view.querySelector(part).replaceWith(fresh.content.querySelector(part));
       syncPicks(); markSelected(); fitDevTable();
       return;
     }
@@ -135,6 +245,11 @@
       out.push(`<button class="btn" data-act="bindings-ack" data-ieee="${esc(i.ieee)}">${th("health.intended")}</button>`);
       return out;
     }
+    // Sensors that disagree: correct the one Zigbee2MQTT can calibrate, or say the gap is fine for good.
+    if (i.kind === "sensor_disagree") {
+      if (i.params?.calibrate && i.params.total != null) out.push(`<button class="btn" data-act="disagree-calibrate" data-key="${esc(i.key)}">${th("disagree.set", { value: signedNum(i.params.total) })}</button>`);
+      out.push(`<button class="btn" data-act="advice-dismiss" data-key="${esc(i.key)}">${th("disagree.fine")}</button>`);
+    }
     if (i.kind === "single_point") out.push(`<button class="btn" data-view="network/map" data-net="${esc(i.instance)}">${th("common.map")}</button>`);
     // Problems with somewhere to look get that as the lead, so the row points at a fix, not at Snooze:
     // a chatty device at its reporting settings, a weak or dropping link at the map or its history,
@@ -151,6 +266,11 @@
     const chart = ((i.kind === "weak_signal" || i.kind === "signal_drop") && d && (isWifi(d) || viaHa(d))) || i.kind === "signal_dip" || i.kind === "lqi_stuck";
     if (chart && d && !(state.open === i.ieee && state.moreTab === "trends")) out.push(`<button class="btn" data-act="open-tab" data-tab="trends" data-ieee="${esc(i.ieee)}">${th("more.tab.trends")}</button>`);
     if ((i.kind === "battery_soon" || i.kind === "battery_drain") && d && isBattery(d) && !(state.open === i.ieee && state.moreTab === "battery")) out.push(`<button class="btn" data-act="open-tab" data-tab="battery" data-ieee="${esc(i.ieee)}">${th("more.tab.battery")}</button>`);
+    // Odd behaviour points at the chart that shows the change.
+    if (i.kind === "odd_behaviour" && d) {
+      const tab = i.msg === "odd_battery" ? (isBattery(d) ? "battery" : "") : "trends";
+      if (tab && !(state.open === i.ieee && state.moreTab === tab)) out.push(`<button class="btn" data-act="open-tab" data-tab="${tab}" data-ieee="${esc(i.ieee)}">${th(`more.tab.${tab}`)}</button>`);
+    }
     if (i.kind === "reporting_config") out.push(`<button class="btn" data-act="open-reporting" data-ieee="${esc(i.ieee)}">${th("page.review_settings")}</button>`);
     if (i.kind === "community_avoid" && !(state.open === i.ieee && state.moreTab === "community")) out.push(`<button class="btn" data-act="cm-open" data-ieee="${esc(i.ieee)}">${th("more.tab.community")}</button>`);
     if (i.kind === "retained_command") out.push(`<button class="btn danger" data-act="retcmd-clear" data-ieee="${esc(i.ieee)}">${th("retcmd.clear")}</button>`);

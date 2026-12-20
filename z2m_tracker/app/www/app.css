@@ -195,6 +195,15 @@
   .set-find { display: flex; margin-bottom: 12px; }
   .set-find .search { flex: 1 1 auto; max-width: 480px; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  /* Saved views: a row of chips above the search, each with a small edit button joined to it. */
+  .views { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; min-width: 0; }
+  .views-h { flex: none; font-size: 12px; color: var(--text-2); }
+  .views .chips { flex: 1 1 auto; }
+  .view { display: inline-flex; flex: none; max-width: 100%; }
+  .view > .chip:first-child { border-radius: 8px 0 0 8px; min-width: 0; }
+  .view-name { overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+  .view > .view-edit { border-radius: 0 8px 8px 0; margin-left: -1px; padding: 0 4px; }
+  .chip.view-edit .mdi, .chip.view-save .mdi { display: block; }
   .chip { appearance: none; height: 32px; padding: 0 12px; border: 1px solid var(--divider); border-radius: 8px; background: var(--card); cursor: pointer; font-size: 14px; font-weight: 500; color: var(--text); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   @media (hover: hover) and (pointer: fine) { .chip:hover { background: var(--hover); } }
   .chip[aria-pressed="true"] { background: var(--chip-on); border-color: transparent; color: var(--primary-text); }
@@ -298,6 +307,12 @@
   .used-by li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; min-height: 28px; }
   .used-by a { color: var(--primary-text); font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
   .used-by a:hover, .used-by a:focus-visible { text-decoration: underline; }
+  .pair-code { padding: 0 16px 8px; border-top: 1px solid var(--divider); }
+  .pair-code p { margin: 0 0 8px; }
+  .pair-code .form { padding: 4px 0 8px; }
+  .pair-code .field.mono { font-size: 14px; }
+  .pair-code .field-hint { margin: 0; }
+  .pair-code .more-actions { justify-content: flex-start; padding: 4px 0; }
   .used-by .name { color: var(--text); overflow-wrap: anywhere; }
   .used-by .kind { font-size: 12px; }
   .alerts .used-by summary { min-height: 32px; }

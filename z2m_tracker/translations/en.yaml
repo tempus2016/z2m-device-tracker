@@ -197,6 +197,9 @@ configuration:
   community_ratings_fetch:
     name: Fetch community ratings
     description: Download the newest community device ratings from GitHub once a day. Off uses the copy that comes with the app.
+  saved_views:
+    name: Saved views
+    description: The views saved on the Devices tab - a name with its search, filter, protocol and sort order. Add, rename and delete them on the Devices tab, not here.
   webhook_enabled:
     name: Send alerts to a webhook
     description: Post every alert as JSON to the webhook address. Easier to set in the app's Settings → Where alerts go.
