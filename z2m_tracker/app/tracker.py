@@ -18,6 +18,7 @@ from datetime import date, datetime, timezone, tzinfo
 from time import sleep as _sleep
 from typing import Any
 
+import assignments as owners
 import binding as binding_engine
 import bluetooth as bt_source
 import channels
@@ -25,8 +26,10 @@ import coordinator_temp
 import dip_cause
 import expected_outage
 import firmware_notes
+import group_audit
 import since as since_last
 import sources
+import wifi_detail
 from backup_history import BackupHistory
 from changes import changes as find_changes
 from changes import drop_windows, recent_window
@@ -347,6 +350,9 @@ class Tracker(
         self.groups: dict[str, dict[str, str]] = {}
         # Current member IEEEs per group per base topic (memory only; bridge/groups is retained).
         self.group_members: dict[str, dict[str, list[str]]] = {}
+        # Per base topic and group: member (ieee, endpoint) pairs and scene names, for the groups check (memory only).
+        self.group_endpoints: dict[str, dict[str, list[tuple[str, int | None]]]] = {}
+        self.group_scenes: dict[str, dict[str, list[str]]] = {}
         self._unbinds: dict[str, float] = {}
         self._spof_cache: dict[str, tuple] = {}
         self._placement_cache: dict[str, tuple] = {}
@@ -651,6 +657,51 @@ class Tracker(
             self._add_event(_now(), record["instance"], ieee, record.get("friendly_name"), "rebooted", "")
             self._changed(structural=True)
 
+    def record_reboot_reason(self, ieee: str, at: str, reason: str) -> None:
+        """Why the restart recorded at `at` happened, as the device says it: kept in
+        record["reboot_reasons"] as [at, raw text] (the last MAX_REBOOTS). Optional: older records
+        and devices without a reset-reason entity have none."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is None or not isinstance(reason, str) or not reason:
+                return
+            kept = record.get("reboot_reasons") if isinstance(record.get("reboot_reasons"), list) else []
+            kept = [r for r in kept if isinstance(r, list) and len(r) == 2 and isinstance(r[0], str) and r[0] != at]
+            kept.append([at, reason[: wifi_detail.MAX_REASON_LENGTH]])
+            record["reboot_reasons"] = sorted(kept, key=lambda r: r[0])[-MAX_REBOOTS:]
+            self._changed(structural=True)
+
+    def record_wifi_detail(self, ieee: str, detail: dict) -> None:
+        """Free memory (bytes), loop time (ms) and the last reset reason of a Wi-Fi device, one key
+        per kind the device has an entity for. A kind it no longer has is forgotten; a None (the
+        entity says nothing right now) keeps the last value. Free memory also keeps its daily low
+        in record["memory_days"] (wifi_detail.MEMORY_DAYS days)."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is None:
+                return
+            changed = False
+            for kind in (wifi_detail.MEMORY, wifi_detail.LOOP, wifi_detail.REASON):
+                if kind not in detail:
+                    if kind in record:
+                        del record[kind]
+                        changed = True
+                    continue
+                value = detail[kind]
+                if value is not None and record.get(kind) != value:
+                    record[kind] = value
+                    changed = True
+            if wifi_detail.MEMORY not in detail:
+                if "memory_days" in record:
+                    del record["memory_days"]
+            elif detail[wifi_detail.MEMORY] is not None:
+                days = wifi_detail.add_daily_min(record.get("memory_days"), self._today(), detail[wifi_detail.MEMORY])
+                if days != record.get("memory_days"):
+                    record["memory_days"] = days
+                    changed = True
+            if changed:
+                self._changed(structural=False)
+
     def record_reconnect(self, ieee: str, at: str) -> None:
         """A Wi-Fi device rejoined its router at `at` (ISO): kept in record["reconnects"], no event
         (a phone rejoins every time it comes home)."""
@@ -918,6 +969,8 @@ class Tracker(
         names: dict[str, str] = {}
         members: dict[str, list[str]] = {}
         endpoints: dict[str, dict[str, list[int]]] = {}
+        pairs: dict[str, list[tuple[str, int | None]]] = {}
+        scenes: dict[str, list[str]] = {}
         for group in groups:
             if not isinstance(group, dict) or not isinstance(group.get("id"), (int, str)) or len(names) >= MAX_GROUPS:
                 continue
@@ -935,7 +988,18 @@ class Tracker(
                     eps = endpoints.setdefault(ieee, {}).setdefault(gid, [])
                     if ep not in eps:
                         eps.append(ep)
+                if ieee:
+                    pair = (ieee, ep if isinstance(ep, int) and not isinstance(ep, bool) else None)
+                    if pair not in pairs.setdefault(gid, []):
+                        pairs[gid].append(pair)
             members[gid] = ieees
+            pairs.setdefault(gid, [])
+            listed = group.get("scenes") if isinstance(group.get("scenes"), list) else []
+            scenes[gid] = [
+                _text(str(s.get("name") or f"Scene {s.get('id')}"), 64) or "Scene"
+                for s in listed[:50]
+                if isinstance(s, dict)
+            ]
         previous = self.group_members.get(base_topic)
         facts = list(self.data.get("group_left") or [])
         # Forget facts for groups that are gone, and for members that are back in their group.
@@ -961,8 +1025,15 @@ class Tracker(
         if kept != facts:
             self.data["group_left"] = kept
             self._changed(structural=True)
-        if names != self.groups.get(base_topic) or members != previous:
+        if (
+            names != self.groups.get(base_topic)
+            or members != previous
+            or pairs != self.group_endpoints.get(base_topic)
+            or scenes != self.group_scenes.get(base_topic)
+        ):
             self.revision += 1
+        self.group_endpoints[base_topic] = pairs
+        self.group_scenes[base_topic] = scenes
         self.groups[base_topic] = names
         self.group_members[base_topic] = members
         self._remember_groups(base_topic, members, endpoints)
@@ -1087,6 +1158,72 @@ class Tracker(
                 )
         out.sort(key=lambda g: (-g["offline"], not g["left"], g["name"].lower()))
         return out
+
+    def _group_audit_net(self, base_topic: str) -> dict | None:
+        """One network's groups check; None until its bridge/groups arrived."""
+        names = self.groups.get(base_topic)
+        if names is None:
+            return None
+        devices = {
+            ieee: {
+                "status": record.get("status"),
+                "name": _display_name(record) or ieee,
+                "bindings": record.get("bindings"),
+                "lost_bindings": record.get("lost_bindings"),
+            }
+            for ieee, record in self.data["devices"].items()
+            if record.get("instance") == base_topic
+        }
+        return group_audit.audit(
+            names,
+            self.group_endpoints.get(base_topic) or {},
+            self.group_scenes.get(base_topic) or {},
+            devices,
+            self.endpoint_io,
+        )
+
+    def group_audit(self) -> dict:
+        """Groups out of step with the device list on every Zigbee2MQTT network (see group_audit.py).
+        A view for Network > Groups: no health check and no alert comes from it."""
+        findings: list[dict] = []
+        nets: dict[str, dict] = {}
+        for bt in self.base_topics:
+            result = self._group_audit_net(bt)
+            if result is None:
+                continue
+            findings += [{**f, "instance": bt} for f in result["findings"]]
+            nets[bt] = {"members": result["members"], "total": result["total"]}
+        return {"findings": findings, "nets": nets}
+
+    def remove_group_member(self, base_topic: str, gid: str, ieee: str) -> dict:
+        """Take a member that is no longer a device out of a group: bridge/request/group/members/remove.
+
+        Only for a member the groups check flags right now; nothing else can be removed through this."""
+        with self.lock:
+            result = self._group_audit_net(base_topic) if base_topic in self.base_topics else None
+            match = [
+                f
+                for f in (result or {}).get("findings", [])
+                if f["action"] == "remove_member" and f["group"] == gid and f["ieee"] == ieee
+            ]
+            if not match:
+                return {"ok": False, "refused": True, "error": "That member is not out of step with its group"}
+            name = self.groups[base_topic].get(gid) or gid
+            eps = [ep for i, ep in (self.group_endpoints.get(base_topic) or {}).get(gid) or [] if i == ieee]
+            version = str(((self.data.get("bridges") or {}).get(base_topic) or {}).get("info", {}).get("version") or "")
+        legacy = version[:1].isdigit() and int(version.split(".", 1)[0]) < 2
+        for ep in eps or [None]:
+            if legacy:
+                payload: dict[str, Any] = {"group": name, "device": f"{ieee}/{ep}" if ep else ieee}
+            else:
+                payload = {"group": name, "device": ieee, "skip_disable_reporting": True}
+                if ep:
+                    payload["endpoint"] = ep
+            answer = self.request(base_topic, "group/members/remove", payload, timeout=20)
+            if not (answer and answer.get("status") == "ok"):
+                error = friendly_z2m_error((answer or {}).get("error") or "No response from Zigbee2MQTT")
+                return {"ok": False, "error": error}
+        return {"ok": True, "group": name}
 
     def _group_issues(self, now: float) -> list[dict]:
         if "group_member_offline" in set(self.options.get("disabled_checks") or []):
@@ -1836,6 +1973,10 @@ class Tracker(
         # replayed on connect isn't a new reading.
         if not retained:
             self._note_climate(ieee, measured)
+            # A metering plug's running energy total (kWh), for the measured running cost.
+            if _stack_of(base_topic) == "z2m" and "energy" in measured:
+                self.metrics.add_energy(ieee, measured["energy"])
+
             self._note_battery_temp(record, measured)
 
         # Which keys a device sends, and how often: Zigbee2MQTT's payloads only. ZHA's updates come in
@@ -2826,6 +2967,64 @@ class Tracker(
         except ValueError:
             return False
 
+    def _local_day(self, now: float | None = None) -> date:
+        return datetime.fromtimestamp(time.time() if now is None else now, tz=self.local_tz).date()
+
+    def assignment_view(self, now: float | None = None) -> dict:
+        """Who has which open problem, and the names offered in the dialog (assignments.py)."""
+        with self.lock:
+            return {
+                "by_key": owners.view(
+                    self.data.get("assignments") or {}, {i["key"] for i in self.issues}, self._local_day(now)
+                ),
+                "people": list(self.data.get("assignment_people") or []),
+            }
+
+    def assign_issue(self, key: Any, who: Any, remind: Any, now: float | None = None) -> dict:
+        """Give an open problem to someone, change it, or clear it (who None). The problem itself is
+        not muted or dismissed."""
+        now = time.time() if now is None else now
+        with self.lock:
+            try:
+                kept, people = owners.assign(
+                    self.data.get("assignments") or {},
+                    self.data.get("assignment_people") or [],
+                    {i["key"] for i in self.issues},
+                    key,
+                    who,
+                    remind,
+                    now,
+                    self._local_day(now),
+                )
+            except ValueError as err:
+                return {"ok": False, "error": str(err)}
+            self.data["assignments"] = kept
+            self.data["assignment_people"] = people
+            self._changed(structural=True)
+            return {"ok": True}
+
+    def forget_assignee(self, name: Any) -> dict:
+        """Take a name off the list offered in the dialog. Problems that person has keep the name."""
+        with self.lock:
+            try:
+                people = owners.forget_person(self.data.get("assignment_people") or [], name)
+            except ValueError as err:
+                return {"ok": False, "error": str(err)}
+            self.data["assignment_people"] = people
+            self._changed(structural=True)
+            return {"ok": True}
+
+    def waiting_on(self, mark: bool = False, now: float | None = None) -> dict[str, str]:
+        """Open problems whose reminder day has come, for the daily summary. With `mark` they are
+        remembered as listed, so each is listed once."""
+        with self.lock:
+            kept = self.data.get("assignments") or {}
+            due = owners.waiting(kept, self.issues, self._local_day(now), self.local_tz)
+            if mark and due:
+                self.data["assignments"] = owners.mark_reminded(kept, due)
+                self.dirty = True
+            return due
+
     def dismiss_advice(self, key: str, days: float | None = None) -> bool:
         """Hide one piece of settings advice (such as last_seen_off:<base topic>) for good, or for `days`."""
         with self.lock:
@@ -3214,6 +3413,13 @@ class Tracker(
 
             changed = shape(issues) != shape(self.issues)
             self.issues = issues
+            # A problem that has been gone for a day loses its owner (assignments.py).
+            kept, dropped = owners.expire(self.data.get("assignments") or {}, {i["key"] for i in issues}, now)
+            if dropped:
+                self.data["assignments"] = kept
+                self.dirty = True
+                changed = True
+
             # When each problem started and ended, for "Since you last looked" (since.py). Not in the
             # first minutes of a run: until the networks have reported, problems come and go.
             if now - self.started >= since_last.SETTLE_SECONDS:
@@ -3589,6 +3795,19 @@ class Tracker(
             item["rssi_summary"] = self.metrics.rssi_summary(ieee, now)
             item["reboots_24h"], item["reboots_week"] = _recent_count(record.get("reboots"), now)
             item["reconnects_24h"], item["reconnects_week"] = _recent_count(record.get("reconnects"), now)
+            # The page shows the verdicts, not the series behind them.
+            days = item.pop("memory_days", None)
+            reasons = item.pop("reboot_reasons", None)
+            if wifi_detail.MEMORY in record and wifi_detail.memory_falling(days, today or self._today()):
+                item["memory_falling"] = True
+            if wifi_detail.REASON in record:
+                item["reset_reason_kind"] = wifi_detail.reason_bucket(record[wifi_detail.REASON])
+            counts = wifi_detail.reason_counts(reasons, now)
+            if counts:
+                item["restart_reasons"] = counts
+            hint = wifi_detail.restart_hint(reasons, now)
+            if hint:
+                item["restart_hint"] = hint
         if self.community is not None:
             item["community_key"] = self.community.key_for(record)
         return item
@@ -3671,6 +3890,7 @@ class Tracker(
             # Zigbee2MQTT networks only: the counts come from its log.
             "router_failures": {bt: self.router_failures(bt) for bt in self.mqtt_topics},
             "floorplan": self.floorplan_payload(now),
+            "assignments": self.assignment_view(now),
         }
 
     def _snapshot_rest(self, now: float) -> dict:
@@ -3681,6 +3901,7 @@ class Tracker(
             "report_defaults": profile_defaults(self.data.get("report_profile_defaults")),
             "groups": self.groups,
             "group_health": self.group_health(now),
+            "group_audit": self.group_audit(),
             "scan_times": {bt: [x["at"] for x in self.scans.get(bt) or []] for bt in self.base_topics},
             "pairing": {
                 bt: {**s, "joined": list(s["joined"]), "progress": dict(s.get("progress") or {})}

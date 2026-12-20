@@ -256,7 +256,29 @@
     return `<div class="steps">${hist.map(step).join("")}${start}</div>`;
   };
   // Zigbee2MQTT groups: members offline, and members that left the group while staying on the network.
-  const groupsCard = () => {
+  // Groups out of step with the device list (state.data.group_audit, see group_audit.py). Nothing when all is in step.
+  const groupAuditCard = () => {
+    const shown = new Set(netsShown()), audit = state.data.group_audit || {};
+    const found = (audit.findings || []).filter((f) => shown.has(f.instance));
+    if (!found.length) return "";
+    let n = 0, total = 0;
+    Object.entries(audit.nets || {}).forEach(([bt, c]) => { if (shown.has(bt)) { n += c.members; total += c.total; } });
+    const ICON = { member_gone: "alert-circle", member_no_scenes: "lightbulb-on-outline", binding_group_gone: "link-variant-off", group_empty: "lightbulb" };
+    const row = (f) => {
+      const group = groupName(f.group_name, f.instance), known = f.ieee && state.byIeee.has(f.ieee);
+      const title = !f.ieee ? esc(group) : known ? devLink(f.ieee) : esc(f.name || f.ieee);
+      const text = t(`gaudit.${f.kind}`, { group, scenes: (f.scenes || []).join(", ") });
+      const act = f.action === "remove_member"
+        ? `<button class="btn" data-act="group-remove-member" data-ieee="${esc(f.ieee)}" data-instance="${esc(f.instance)}" data-group="${esc(f.group)}" data-name="${esc(f.name || f.ieee)}" data-gname="${esc(group)}">${th("gaudit.remove")}</button>`
+        : f.kind === "binding_group_gone" && known ? `<button class="btn" data-act="open-tab" data-tab="bindings" data-ieee="${esc(f.ieee)}">${th("sub.bindings")}</button>` : "";
+      return `<div class="row"><span class="state-ic" style="color:var(--warning)">${ic(ICON[f.kind] || "alert-circle")}</span>
+        <div class="text"><div class="t1">${title}</div><div class="t2">${esc(text)}</div></div>${act}</div>`;
+    };
+    return `<div class="card"><div class="card-header">${ic("alert-circle")}<div><h2 class="ch">${th("gaudit.title")}</h2><small>${n ? th("gaudit.count", { n, total }) : th("gaudit.count_other", { n: found.length })}</small></div></div>
+      ${found.map(row).join("")}</div>`;
+  };
+  const groupsCard = () => groupAuditCard() + groupListCard();
+  const groupListCard = () => {
     const shown = new Set(netsShown());
     const groups = (state.data.group_health || []).filter((g) => shown.has(g.instance));
     if (!groups.length) return "";
@@ -345,6 +367,23 @@
       c.unpriced.length ? th("costs.note_unpriced", { types: esc(listOf(c.unpriced)) }) : th("costs.note_prices"),
       c.unestimated ? th("costs.note_unestimated", { n: c.unestimated }) : "",
     ].filter(Boolean).map((x) => `<p>${x}</p>`).join("");
+    // c.energy (energy_use.py): yearly kWh measured by metering plugs over the last 30 days, priced with
+    // the energy_price setting. Measured rows first, then the ones still short of days. No guesses for the rest.
+    const e = c.energy;
+    const dash = '<span class="muted">—</span>';
+    const kwh = (n) => t("costs.energy_kwh_year", { n: num1(n) });
+    const eRows = !e ? "" : [
+      ...e.rows.map((r) => `<tr><td class="type">${esc(r.name)}</td><td class="num">${esc(kwh(r.kwh_year))}</td><td class="num">${r.cost_year === null ? dash : esc(money(r.cost_year))}</td></tr>`),
+      ...e.waiting.map((r) => `<tr><td class="type">${esc(r.name)}</td><td class="num muted">${th("costs.energy_waiting", { n: r.days, min: e.min_days })}</td><td class="num">${dash}</td></tr>`),
+      e.rows.length > 1 ? `<tr><td class="type"><b>${th("costs.energy_total")}</b></td><td class="num"><b>${esc(kwh(e.kwh_year))}</b></td><td class="num">${e.cost_year === null ? dash : `<b>${esc(money(e.cost_year))}</b>`}</td></tr>` : "",
+    ].join("");
+    const eNotes = !e ? "" : [
+      e.no_meter ? th("costs.energy_no_meter", { n: e.no_meter }) : "",
+      eRows ? th(e.price ? "costs.energy_note_price" : "costs.energy_note_no_price", { price: esc(money(e.price)) }) : "",
+    ].filter(Boolean).map((x) => `<p>${x}</p>`).join("");
+    const energy = !e ? "" : `<div class="card-content"><b>${th("costs.energy_title")}</b><br><small class="muted">${th("costs.energy_subtitle")}</small></div>
+      ${eRows ? `<div class="table-wrap"><table class="dt stock"><thead><tr><th>${th("costs.energy_col_device")}</th><th class="num">${th("costs.energy_col_measured")}</th><th class="num">${th("costs.energy_col_cost")}</th></tr></thead><tbody>${eRows}</tbody></table></div>` : `<div class="card-content muted">${th("costs.energy_none")}</div>`}
+      ${eNotes ? `<div class="card-content muted costs-notes">${eNotes}</div>` : ""}`;
     return `<div class="card"><div class="card-header">${ic("cash")}<div><h2 class="ch">${th("costs.title")}</h2><small>${th("costs.subtitle")}</small></div></div>
       <div class="info-grid">
         ${cell("costs.devices", c.devices_priced ? money(c.devices_total) : "—", c.devices_priced ? t("costs.n_devices", { n: c.devices_priced }) : t("costs.no_prices"))}
@@ -353,6 +392,7 @@
       </div>
       ${rows ? `<div class="table-wrap"><table class="dt stock"><thead><tr><th>${th("costs.col_model")}</th><th class="num">${th("costs.col_devices")}</th><th class="num">${th("costs.col_per_year")}</th><th class="num">${th("costs.col_cost_year")}</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="card-content muted">${th("costs.no_models")}</div>`}
       <div class="card-content muted costs-notes">${notes}</div>
+      ${energy}
       <div class="card-actions"><button class="btn" data-act="battery-prices">${ic("pencil", "s18")}${th("costs.edit_prices")}</button></div></div>`;
   };
   // ------------------------------------------------------------ review

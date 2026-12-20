@@ -147,6 +147,7 @@ These set what the **Impossible reading** check accepts. They are in **Settings 
 | `battery_auto_detect` | `true` | Batteries → Detect battery changes | Records a battery change when a device's battery level jumps up by 25 points or more in a day. Off records changes only when you mark them with **Battery replaced**. |
 | `battery_confirm_detected` | `false` | Batteries → Ask before recording | A detected change waits in the **Battery** card on the device's page until you **Confirm** or **Dismiss** it. |
 | `battery_shop_url` | empty | Battery brands → Shop link | Store search address for the cart buttons in **Batteries to buy**, with `{type}` where the battery type goes, for example `https://www.amazon.co.uk/s?k={type}`. Any shop works. Empty hides the buttons. No affiliate tags are added. |
+| `energy_price` | `0` | Battery brands → Electricity price | What one kWh costs you, from 0 to 100 in your own currency, for example `0.29`. Prices the measured use of metering plugs in **Upkeep → Costs**. `0` shows kWh only. |
 
 See [Batteries](Batteries.md).
 
@@ -259,6 +260,44 @@ See [Home Assistant entities](Home-Assistant-Entities.md).
 | `community_ratings_fetch` | `true` | Community ratings → Fetch new ratings | Downloads the newest ratings from GitHub once a day. Off uses the copy that comes with the app, updated with each release. |
 
 See [Community ratings](Community-Ratings.md).
+
+## Settings from a file
+
+For installs you want to repeat, Shepherd can take settings from a file each time it starts. There is no switch: the file being there turns it on.
+
+| Install | Where the file goes |
+|---|---|
+| Home Assistant app | `/config/shepherd/settings.json`: make a `shepherd` folder in Home Assistant's config folder (File editor, Samba or Studio Code Server). Shepherd only reads that folder. |
+| Docker image | `settings.json` in the data folder (`/data/settings.json`), or the path in the `SHEPHERD_SETTINGS_FILE` variable. |
+
+The file has the same format as [Settings only](Backup-and-Data.md#settings-only) exports, so an export is a good start. Keep the `format` and `version` lines and only the settings you want fixed:
+
+```json
+{
+  "format": "shepherd-settings",
+  "version": 1,
+  "settings": {
+    "offline_alert_minutes": 120,
+    "battery_alert_percent": 20,
+    "quiet_hours": true,
+    "quiet_start": "22:30",
+    "quiet_end": "07:00"
+  },
+  "routes": {
+    "ntfy_enabled": true,
+    "ntfy_url": "https://ntfy.example.org",
+    "ntfy_topic": "shepherd-alerts",
+    "ntfy_token": "tk_your_token_here"
+  }
+}
+```
+
+- **Settings in the file are locked.** The Settings page shows them switched off with the note **Set in settings.json**, and a change is refused with a message that names the file. Settings that are not in the file work as before.
+- **The file is read only when Shepherd starts.** Change the file, then restart Shepherd. Shepherd never writes to it.
+- **A mistake never stops Shepherd.** Each value is checked the same way as on the Settings page. A value that fails, or a name Shepherd doesn't know, is left out and the rest is used. **Settings → Appearance & data → Settings file** says how many settings came from the file and lists each one that was ignored, with the reason. The log has the same lines.
+- **Secrets are allowed here.** Unlike an export, this file may hold the webhook address and secret and the ntfy and Telegram tokens. They are used, but never shown on the page, written to the log or copied into the saved options. Keep the file as private as the rest of your config folder.
+- **Removing the file unlocks the settings.** After the next restart they go back to what was saved before the file was there.
+- Device details and battery stock in the file are not loaded at start. Use **Import** for those. App options (MQTT login, sources) can't be set here either: they stay in the app's **Configuration** tab.
 
 ## Settings that stay in your browser
 

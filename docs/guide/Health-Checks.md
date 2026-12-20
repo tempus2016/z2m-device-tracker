@@ -455,6 +455,24 @@ The ⋮ menu on a problem has two ways to stop flagging it for that device:
 
 Other devices and other checks aren't affected. **Settings → Ignored alerts** lists everything you've ignored, with a button to stop ignoring each one. A device's **Readings and reporting** card lists its own ignored checks, each with **Stop ignoring**.
 
+## Who is dealing with it
+
+In a house with more than one person, a problem can carry a name, so nobody wonders whether someone is already on it.
+
+- **Give to…** on a problem (in its ⋮ menu when the row has other actions) asks for a name and, if you want one, a reminder: tomorrow, in 3 days or in a week.
+- The row then shows **Sam is on it**, and **reminder on Monday** when a reminder is set.
+- **Change who has it** picks another person or reminder. **Done: clear the name** takes the name off.
+
+Giving a problem to someone doesn't hide it, snooze it or stop its alerts. Clearing the name doesn't either.
+
+Names are typed, not picked from Home Assistant's users: Shepherd can't tell who is looking at the sidebar, so it doesn't guess. It keeps up to 12 names (30 characters each) and offers them next time; the × next to a name takes it off that list to make room. Nobody is told they were given a problem.
+
+When the reminder day arrives and the problem is still open, the pill turns amber and reads **Sam, since Tuesday: reminder due**. If the [daily summary](Alerts-and-Notifications.md#daily-summary) is on, the problem is listed in it once, under **Waiting on someone**. No separate alert is sent.
+
+A name stays with its problem while the problem comes and goes. It is dropped 24 hours after the problem last cleared. Names and reminders are part of the [backup](Backup-and-Data.md). Up to 200 problems can have a name at once.
+
+Problems folded under **+N more** on a row can't be given out from there yet; the first problem of the row can.
+
 ## Network tab sections
 
 Network-wide details that used to sit on Health are on the **Network** tab. Health's **Elsewhere** card links to each one.
@@ -513,6 +531,21 @@ Passwords, the network key, the PAN ID and tokens are never stored or shown. A c
 **Network → Groups** lists every Zigbee2MQTT group with how many of its members are online. A group with offline members shows each member, with the offline ones in red.
 
 A device that dropped out of a group but is still on the network (for example after it left and was re-paired) is shown for 30 days, until it's back in the group, or until the group is deleted. Leaving a group is only noticed while the app is running.
+
+#### Out of step
+
+When a group no longer matches the device list, an **Out of step** card appears above the groups, with a count such as "2 of 14 group members". It shows nothing when everything is in step. It is a view only: it is not a health check and sends no alerts.
+
+Shepherd compares what Zigbee2MQTT already publishes. It sends nothing to your devices to find out, so battery devices are never woken for it.
+
+| Row | What it means | What you can do |
+|---|---|---|
+| Still in a group, but no longer a device | Zigbee2MQTT lists a group member that is not in its device list any more. | **Remove from it** asks Zigbee2MQTT to take that member out of the group. Shepherd asks you first. If Zigbee2MQTT refuses, its answer is shown. |
+| Cannot store scenes | The group has scenes, but this member has no Scenes cluster, so recalling a scene skips it. | Open the group in Zigbee2MQTT and decide whether the device belongs there. |
+| Bound to a group that no longer exists | A switch or remote has a binding to a group ID that Zigbee2MQTT no longer lists, so that binding controls nothing. | **Bindings** opens the device's bindings, where you can bind it to a group that exists. |
+| Has no members | The group is empty, so switching it does nothing. | Add members or delete the group in Zigbee2MQTT. |
+
+Two things are not compared, because Zigbee2MQTT does not publish them: which member is missing one of a group's scenes, and which groups a device itself still remembers. Shepherd never stores a scene for you: storing a scene saves the device's state at that moment, which may not be what you want.
 
 ### Leftover in Home Assistant
 

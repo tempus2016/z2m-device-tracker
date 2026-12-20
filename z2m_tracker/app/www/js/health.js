@@ -138,13 +138,26 @@
       if (!main) return "";
       return `<div class="ib-acts">${main.replace('class="btn', 'class="btn outlined')}${more.length ? `<details class="ib-more"><summary class="icon-btn" aria-label="${esc(t("health.more_actions", { name: label }))}">${ic("dots-vertical")}</summary><div class="ib-menu" role="menu">${more.join("")}</div></details>` : ""}</div>`;
     };
+    // Who is dealing with it: a name the user gave the problem (assignments.py). The pill turns to the
+    // warn style from the reminder day on. Giving a problem to someone never hides it.
+    const owned = state.data.assignments?.by_key || {};
+    const weekday = (v) => { const d = new Date(/^\d{4}-\d\d-\d\d$/.test(v) ? `${v}T12:00` : v); return isNaN(d) ? "" : fmtr("wd", (l) => new Intl.DateTimeFormat(l, { weekday: "long" })).format(d); };
+    const ownerLine = (i) => {
+      const a = owned[i.key];
+      if (!a) return "";
+      if (a.due) return `<div class="ib-owner"><span class="pill warn">${ic("account", "s18")}<span>${th("assign.due", { who: esc(a.who), day: esc(weekday(a.since)) })}</span></span></div>`;
+      return `<div class="ib-owner"><span class="pill">${ic("account", "s18")}<span>${th("assign.on_it", { who: esc(a.who) })}</span></span>${a.remind ? `<span>${th("assign.reminder_on", { day: esc(weekday(a.remind)) })}</span>` : ""}</div>`;
+    };
+    const ownerActs = (i) => (owned[i.key]
+      ? [`<button class="btn" data-act="assign" data-key="${esc(i.key)}">${th("assign.change")}</button>`, `<button class="btn" data-act="assign-done" data-key="${esc(i.key)}">${th("assign.done")}</button>`]
+      : [`<button class="btn" data-act="assign" data-key="${esc(i.key)}">${th("assign.give")}</button>`]);
     const toneOf = (i, d) => (i.severity !== "warning" ? "info" : severe(i, d) || i.kind === "battery_low" ? "bad" : "warn");
-    const row = ({ tone, icon, name, open, sub, title, detail, why, extra = "", acts, label }) => `<div class="inbox-row tone-${tone}">
+    const row = ({ tone, icon, name, open, sub, title, detail, why, extra = "", acts, label, own = "" }) => `<div class="inbox-row tone-${tone}">
         <span class="disc">${ic(icon)}</span>
         <div class="ib-text">
           <div class="ib-name">${open ? `<button type="button" class="ib-link open-btn" data-open="${esc(open)}">${name}</button>` : `<span>${name}</span>`}${sub ? `<small>${sub}</small>` : ""}</div>
           <div class="ib-what"><span class="ib-title">${title}</span>${detail ? ` · ${detail}` : ""}</div>
-          ${why ? `<div class="ib-why">${why}</div>` : ""}${extra}
+          ${own}${why ? `<div class="ib-why">${why}</div>` : ""}${extra}
         </div>${actions(acts, label)}</div>`;
     // Ghost router: the devices that list it as a neighbour open under the row; pairing it again needs Zigbee2MQTT.
     const ghostActs = (i) => {
@@ -185,7 +198,7 @@
           if (open && devs.length) extra = `<div class="group-list">${devs.map(dev).join("")}</div>`;
         }
         if (panel) acts.push(`<a class="btn" href="${esc(panel)}" target="_top">${th("health.open_z2m")}</a>`);
-        return row({ tone: toneOf(i), icon, name: esc(issueName(i)), title: esc(issueTitle(i)), detail: esc(issueDetail(i)), why, extra: i.kind === "ghost_router" ? ghostList(i) : extra, acts, label: issueName(i) });
+        return row({ tone: toneOf(i), icon, name: esc(issueName(i)), title: esc(issueTitle(i)), detail: esc(issueDetail(i)), why, extra: i.kind === "ghost_router" ? ghostList(i) : extra, acts: [...acts, ...ownerActs(i)], own: ownerLine(i), label: issueName(i) });
       }
       const kids = i.devices?.length || i.power_devices?.length ? issues.filter((x) => x.behind === i.ieee && nestedIssue(x, keys)) : [];
       if (i.power_area || kids.length) {
@@ -195,14 +208,14 @@
         const head = i.power_area
           ? { icon: "power-plug", name: th("issue.power_loss.title", { area: esc(i.power_area) }), title: esc(issueLabel(i)), detail: esc(issueDetail(i)) }
           : { icon: "router-wireless", name: esc(i.name), open: i.ieee, title: esc(issueTitle(i)), detail: esc(t("health.behind", { n: kids.length, duration: issueVars(i).duration })) };
-        return row({ tone: "bad", ...head, sub: esc([d?.area, multi ? netLabel(i.instance) : null].filter(Boolean).join(" · ")), why: usedBy(d), extra: alsoList(i.ieee, rest) + (open ? `<div class="group-list">${all.map(kid).join("")}</div>` : ""), acts: [toggle, ...(i.power_area ? [] : issueActionList(i))], label: i.name });
+        return row({ tone: "bad", ...head, sub: esc([d?.area, multi ? netLabel(i.instance) : null].filter(Boolean).join(" · ")), why: usedBy(d), extra: alsoList(i.ieee, rest) + (open ? `<div class="group-list">${all.map(kid).join("")}</div>` : ""), acts: [toggle, ...(i.power_area ? [] : issueActionList(i)), ...ownerActs(i)], own: ownerLine(i), label: i.name });
       }
       const off = i.kind === "offline" && d;
       const cause = off ? offlineCause(d) : null;
       return row({ tone: toneOf(i, d), icon: d ? kindIcon(d) : KIND_ICON[i.kind] || "alert", name: `${esc(issueName(i))}${i.critical ? ` ${critTag()}` : ""}`, open: i.ieee,
         sub: esc([d?.area, multi ? netLabel(i.instance) : null].filter(Boolean).join(" · ")), title: esc(issueTitle(i)), detail: esc(issueDetail(i)),
         why: [cause ? `<span>${esc(cause)}</span>` : "", usedBy(d)].filter(Boolean).join(""), extra: alsoList(i.ieee, rest, off && nearlyFlat(d) ? new Set(["battery_low"]) : undefined),
-        acts: [...(off ? offlineActs(d) : []), ...issueActionList(i)], label: issueName(i) });
+        acts: [...(off ? offlineActs(d) : []), ...issueActionList(i), ...ownerActs(i)], own: ownerLine(i), label: issueName(i) });
     };
     const keys = new Set(issues.map((i) => i.key));
     // Firmware updates live under Upkeep; listing them here too counted them twice.

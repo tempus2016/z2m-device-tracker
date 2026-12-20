@@ -57,6 +57,20 @@ If `history.json` can't be read when the app starts, after a disk fault or a fil
 - After a Device history trim, `history.json.bak` still holds the deleted events until the next save replaces it, at most 10 minutes later.
 - After a trim, that row's growth starts again from today, so the drop isn't shown as shrinking every month.
 
+## The copy kept in your browser
+
+The sidebar keeps a copy of the last device list it showed, in the browser's own storage on that phone, tablet or computer. When Home Assistant is slow to answer, the page opens with that copy at once and says so: **Showing what Shepherd knew at 09:14**. The banner goes the moment live data arrives. Until then nothing can be changed from the page; buttons that change something say so and do nothing.
+
+The same banner appears when the page was live and requests have failed for more than about 20 seconds.
+
+- The copy holds what the sidebar shows: device names, areas, notes, readings and problems. Anyone who can open that browser's storage can read it, so think about that on a shared computer.
+- It is used only when it is under 7 days old and was made by the same Shepherd version. A copy over about 8 MB is not kept.
+- It is replaced as new data arrives, and removed when you forget a device or restore a backup. Clearing the site data for your Home Assistant address in the browser removes it too.
+- It never leaves the device, and it is not in any backup.
+- Where the browser blocks storage (some private windows), no copy is kept and the page opens as before.
+
+The page itself still comes from Home Assistant: if Home Assistant can't be reached at all, the page can't open.
+
 ## Backup and restore
 
 **Settings → Appearance & data → Backup**:
@@ -92,6 +106,8 @@ The import dialog ticks every group except **Where alerts go**. Untick a group t
 Every value is checked the same way as when you change it on the Settings page or a device's limits. A group with a bad value can't be ticked, and the dialog says what is wrong. Files over 1 MB, other kinds of file and files from a newer Shepherd are refused with a message.
 
 App options (MQTT login, sources, base topics) are listed in the file for reference but never changed by an import. Set them in the app's **Configuration** tab.
+
+The same file can also be loaded every time Shepherd starts, for installs you want to repeat. See [Settings from a file](Configuration.md#settings-from-a-file). A setting that such a file decides is left as it is by an import.
 
 ## Demo mode
 
