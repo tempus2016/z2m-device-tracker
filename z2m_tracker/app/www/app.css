@@ -298,6 +298,12 @@
   .used-by li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; min-height: 28px; }
   .used-by a { color: var(--primary-text); font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
   .used-by a:hover, .used-by a:focus-visible { text-decoration: underline; }
+  .pair-code { padding: 0 16px 8px; border-top: 1px solid var(--divider); }
+  .pair-code p { margin: 0 0 8px; }
+  .pair-code .form { padding: 4px 0 8px; }
+  .pair-code .field.mono { font-size: 14px; }
+  .pair-code .field-hint { margin: 0; }
+  .pair-code .more-actions { justify-content: flex-start; padding: 4px 0; }
   .used-by .name { color: var(--text); overflow-wrap: anywhere; }
   .used-by .kind { font-size: 12px; }
   .alerts .used-by summary { min-height: 32px; }
