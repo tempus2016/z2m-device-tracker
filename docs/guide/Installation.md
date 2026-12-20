@@ -35,6 +35,16 @@ If your Zigbee2MQTT doesn't use the `zigbee2mqtt` base topic, or you run several
 
 `amd64` and `aarch64`.
 
+## The setup guide
+
+The first time you open Shepherd on a new install, a short setup guide opens. It has three steps, and you can skip any of them:
+
+1. **What I found**: the networks Shepherd is watching and how many devices each has. If a network is offline or no devices have arrived yet, it says so and links to [Troubleshooting](Troubleshooting.md).
+2. **What matters most**: tick the devices you must hear about within minutes. Smoke, carbon monoxide, gas and water-leak sensors are ticked for you; door and window sensors are listed next, and **Show all** lists the rest. Ticked devices are marked as critical (see [Alerts and Notifications](Alerts-and-Notifications.md)).
+3. **Where alerts go**: enter a Home Assistant notify service such as `notify.mobile_app_your_phone` and press **Send a test**. ntfy, Telegram and webhooks are set in Settings.
+
+Closing the guide with the close button or Escape counts as skipping it. It opens by itself only once, whichever browser you use, and never on an install that was already in use before the guide existed. To see it again, open the ⋮ menu and choose **Setup guide**. Everything in it can also be changed later on each device's page and in Settings.
+
 ## Home Assistant Container (Docker)
 
 Without a Supervisor, the app runs as its own container: `ghcr.io/tempus2016/z2m-device-tracker` (amd64 and arm64). Start from [`docker/compose.yaml`](https://github.com/tempus2016/z2m-device-tracker/blob/main/docker/compose.yaml) in the repository, fill in the values, then run `docker compose up -d`.
