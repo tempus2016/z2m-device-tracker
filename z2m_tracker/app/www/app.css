@@ -427,6 +427,30 @@
     #printSheet.tape .lbl-t { font-size: 7pt; }
     #printSheet.tape .lbl-t b { font-size: 8.5pt; }
     #printSheet.tape .lbl-t .mono { font-size: 6pt; }
+    /* The review for "Save PDF": A4 portrait (the @page rule comes from printOut), black on white whatever the theme. */
+    :root:has(> body.printing-labels) { background: #fff !important; color-scheme: light; }
+    #printSheet.review { background: #fff; font-family: "Roboto", sans-serif; font-size: 10pt; line-height: 1.35; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    #printSheet.review * { color: #000; background: transparent; box-sizing: border-box; }
+    #printSheet.review h1 { margin: 0 0 2mm; font-size: 18pt; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+    #printSheet.review header { border-bottom: 1.5pt solid #000; padding-bottom: 3mm; }
+    #printSheet.review header p { margin: 0; }
+    #printSheet.review .rvp-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4mm; margin-top: 5mm; }
+    #printSheet.review .rvp-tiles > div { border: 0.75pt solid #000; border-radius: 2mm; padding: 3mm; break-inside: avoid; min-width: 0; }
+    #printSheet.review .rvp-tiles b { display: block; font-size: 20pt; font-weight: 400; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    #printSheet.review .rvp-tiles span { display: block; font-weight: 500; }
+    #printSheet.review .rvp-tiles small { display: block; font-size: 8.5pt; margin-top: 1mm; overflow-wrap: anywhere; }
+    #printSheet.review section { margin-top: 5mm; min-width: 0; }
+    #printSheet.review .rvp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 7mm; align-items: start; }
+    #printSheet.review h2 { margin: 0 0 1.5mm; font-size: 11.5pt; font-weight: 500; break-after: avoid; }
+    #printSheet.review section p { margin: 0; }
+    #printSheet.review .note { font-size: 8.5pt; margin-top: 1.5mm; }
+    #printSheet.review table { width: 100%; border-collapse: collapse; }
+    #printSheet.review thead { display: table-header-group; }
+    #printSheet.review tr { break-inside: avoid; }
+    #printSheet.review th, #printSheet.review td { text-align: left; vertical-align: top; padding: 1.2mm 2mm 1.2mm 0; border-bottom: 0.5pt solid #000; overflow-wrap: anywhere; font-weight: 400; }
+    #printSheet.review th { font-weight: 500; border-bottom-width: 1pt; }
+    #printSheet.review .n { text-align: right; padding: 1.2mm 0 1.2mm 3mm; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #printSheet.review footer { margin-top: 6mm; padding-top: 2mm; border-top: 0.5pt solid #000; font-size: 8.5pt; break-inside: avoid; }
   }
   .info-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--divider); }
   .info-grid > div { padding: 12px 16px; border-left: 1px solid var(--divider); min-width: 0; }

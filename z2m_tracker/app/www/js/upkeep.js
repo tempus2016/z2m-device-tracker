@@ -417,7 +417,7 @@
     if ((!got || Date.now() - got.at > RV_KEEP_MS) && !rv.error) rvLoad(rv.period);
     const r = got?.r;
     const picks = `<div class="tools rv-bar"><div class="chips" role="group" aria-label="${esc(t("review.period"))}">${RV_PERIODS.map((p) => `<button class="chip" data-act="rv-period" data-period="${p}" aria-pressed="${rv.period === p}">${ic("check", "s18")}${th(`review.period.${p}`)}</button>`).join("")}</div>
-      ${r?.enough ? `<div class="rv-share"><button class="chip" data-act="rv-anon" aria-pressed="${rv.anon}" title="${esc(t("review.hide_names_hint"))}">${ic("check", "s18")}${th("review.hide_names")}</button><button class="btn outlined" data-act="rv-copy">${ic("content-copy", "s18")}${th("review.copy")}</button><button class="btn outlined" data-act="rv-image">${ic("download", "s18")}${th("review.image")}</button></div>` : ""}</div>`;
+      ${r?.enough ? `<div class="rv-share"><button class="chip" data-act="rv-anon" aria-pressed="${rv.anon}" title="${esc(t("review.hide_names_hint"))}">${ic("check", "s18")}${th("review.hide_names")}</button><button class="btn outlined" data-act="rv-copy">${ic("content-copy", "s18")}${th("review.copy")}</button><button class="btn outlined" data-act="rv-image">${ic("download", "s18")}${th("review.image")}</button><button class="btn outlined" data-act="rv-pdf" title="${esc(t("review.pdf_hint"))}" aria-description="${esc(t("review.pdf_hint"))}">${ic("printer", "s18")}${th("review.pdf")}</button></div>` : ""}</div>`;
     if (!r) return `${picks}<div class="card">${rv.error ? emptyState("alert-circle", esc(rv.error), "") : emptyState("history", th("review.loading"), "")}</div>`;
     if (!r.enough) return `${picks}<div class="card">${emptyState("history", th("review.short_title"), `<p>${th("review.short_text", { n: r.min_days, days: esc(t("unit.days", { n: r.days })) })}</p>`)}</div>`;
     const happened = rvHappened(r).map((x) => rvRow(...x)).join("");
@@ -490,6 +490,61 @@
     const a = document.createElement("a");
     a.href = url; a.download = `shepherd-review-${r.start}-${r.end}.png`;
     document.body.append(a); a.click(); a.remove();
+  };
+  // Everything that prints goes through the one #printSheet (index.html): the labels and the review. The
+  // sheet is filled, printed and emptied again on afterprint, so one print never leaves its content for the next.
+  // `page` is the @page rule for this print. A webview whose print() is missing, throws or does nothing (it never
+  // fires beforeprint) gets the sheet emptied and `failed` called.
+  const PRINT_WAIT_MS = 1500;
+  const printOut = ({ cls, html, page, failed }) => {
+    const sheet = $("#printSheet");
+    state.printDone?.();
+    sheet.className = cls; sheet.hidden = false; sheet.innerHTML = html;
+    let style = $("#printPage");
+    if (!style) { style = document.createElement("style"); style.id = "printPage"; document.head.append(style); }
+    style.textContent = `@media print { @page { ${page} } }`;
+    document.body.classList.add("printing-labels");
+    let began = false;
+    const begin = () => { began = true; };
+    const done = () => {
+      document.body.classList.remove("printing-labels");
+      sheet.innerHTML = ""; sheet.className = ""; sheet.hidden = true;
+      window.removeEventListener("beforeprint", begin); window.removeEventListener("afterprint", done);
+      if (state.printDone === done) state.printDone = null;
+    };
+    state.printDone = done;
+    window.addEventListener("beforeprint", begin); window.addEventListener("afterprint", done);
+    let ok = typeof window.print === "function";
+    if (ok) { try { window.print(); } catch (e) { ok = false; } }
+    if (!ok) { done(); failed?.(); return; }
+    setTimeout(() => { if (!began && state.printDone === done) { done(); failed?.(); } }, PRINT_WAIT_MS);
+  };
+  // The review as one A4 page for "Save PDF": plain HTML with no controls, styled by `#printSheet.review` in
+  // app.css. It shows what the screen shows, with the same rows (review.py caps the ranked lists). `networks`
+  // are the names of the networks counted and `made` the date for the foot.
+  const rvPrintHtml = (r, anon, networks, made) => {
+    const table = (head, rows) => `<table><thead><tr>${head.map((h, i) => `<th${i ? ' class="n"' : ""}>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((c, i) => `<td${i ? ' class="n"' : ""}>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    const part = (title, body, note = "") => `<section><h2>${esc(title)}</h2>${body}${note ? `<p class="note">${esc(note)}</p>` : ""}</section>`;
+    const months = r.score?.months || [], b = r.batteries, happened = rvHappened(r, anon);
+    const rank = (key, list) => (list.length ? part(t(key), table([t("review.pdf_device"), t("review.pdf_online"), t("review.pdf_dropouts"), t("review.pdf_batteries")], list.map((d) => [rvName(d, anon), `${rvPct(d.online)} %`, d.dropouts, d.batteries || 0]))) : "");
+    const changes = [[t("review.pdf_added"), r.devices.added], [t("review.pdf_removed"), r.devices.removed], [t("review.pdf_replaced"), r.devices.replaced],
+      ...(b ? [...b.types.map((x) => [t("review.pdf_battery_type", { type: x.type || t("common.unknown") }), x.count]), ...(b.count && b.cost !== null ? [[t("review.pdf_battery_cost"), money(b.cost, b.currency)]] : [])] : [])];
+    return `<div class="rvp">
+      <header><h1>${esc(t("review.text_title", { period: rvPeriodName(r) }))}</h1>
+        ${networks.length ? `<p>${esc(t("review.pdf_networks", { names: networks.join(", ") }))}</p>` : ""}${r.since ? `<p>${esc(rvSince(r))}</p>` : ""}</header>
+      <div class="rvp-tiles">${rvTiles(r).map(([value, label, note]) => `<div><b>${esc(value)}</b><span>${esc(label)}</span><small>${esc(note)}</small></div>`).join("")}</div>
+      <div class="rvp-two">${part(t("review.score_title"), months.length ? table([t("review.pdf_month"), t("review.pdf_score")], months.map((m) => [rvMonth(m.month), m.score])) : `<p>${esc(t("review.score_none"))}</p>`, r.score?.since ? t("review.score_since", { date: ageSince(r.score.since) }) : "")}
+      ${part(t("review.pdf_changes"), table([t("review.pdf_change"), t("review.pdf_count")], changes))}</div>
+      ${r.best.length || r.worst.length ? `<div class="rvp-two">${rank("review.best", r.best)}${rank("review.worst", r.worst)}</div>` : part(t("review.rank_title"), `<p>${esc(t("review.rank_none"))}</p>`)}
+      ${part(t("review.happened"), happened.length ? `<table><tbody>${happened.map(([, , title, text]) => `<tr><td>${esc(title)}</td><td>${esc(text)}</td></tr>`).join("")}</tbody></table>` : `<p>${esc(t("review.happened_none"))}</p>`, r.log_since ? t("review.log_since", { date: ageSince(r.log_since) }) : "")}
+      <footer>${esc(t("review.pdf_made", { date: intl((l) => made.toLocaleDateString(l, { day: "numeric", month: "long", year: "numeric" })) }))}</footer></div>`;
+  };
+  const rvPdf = async () => {
+    const rv = rvState(), r = rv.got[rv.period]?.r;
+    if (!r?.enough) return;
+    try { await Promise.all([400, 500].map((w) => document.fonts?.load?.(`${w} 12px "Roboto"`))); } catch (e) { /* the print falls back to a system font */ }
+    const networks = [...new Set([...state.byIeee.values()].map((d) => d.instance).filter(Boolean))].map(netLabel);
+    printOut({ cls: "review", html: rvPrintHtml(r, rv.anon, networks, new Date()), page: "size: A4 portrait; margin: 14mm;", failed: () => snack(t("review.pdf_unavailable"), ERR_MS) });
   };
   // ------------------------------------------------------------ community ratings
   // What other Shepherd users think of each model (state.data.community: the models on this install's
