@@ -1,4 +1,5 @@
-"""Build the GitHub Pages site: the guide from docs/guide/*.md and the device ratings page.
+"""Build the GitHub Pages site: the guide from docs/guide/*.md, the device ratings page and
+the translation progress page.
 
 Usage:
     python scripts/build_site.py [--offline] [OUTPUT_DIR]    default: _site
@@ -12,6 +13,10 @@ Each rated model links to its Zigbee2MQTT device page, and gets a type (motion s
 plug, ...) from that page's exposes and description, using the app's own kind_of() from
 naming.py. site/categories.json overrides the type for a model where that guess is wrong.
 Pass --offline to skip the Zigbee2MQTT lookups: models still link, but have no type.
+
+The translations page counts, per language, how many English keys each of the three sets of
+language files has. The app options are YAML; options_yaml() reads the small subset those
+files use, so the build needs no YAML package.
 """
 
 from __future__ import annotations
@@ -48,6 +53,16 @@ REPO_URL = "https://github.com/tempus2016/z2m-device-tracker"
 RATE_URL = f"{REPO_URL}/issues/new?template=device_rating.yml"
 TITLE = "Shepherd"
 RATINGS_TITLE = "Device ratings"
+TRANSLATIONS_TITLE = "Translations"
+TRANSLATE_URL = f"{REPO_URL}/blob/main/CONTRIBUTING.md#translations"
+# The three sets of language files: (label, folder from the repo root, suffix, plural forms).
+TRANSLATION_AREAS = (
+    ("Sidebar and cards", "z2m_tracker/app/www/i18n", ".json", True),
+    ("App options", "z2m_tracker/translations", ".yaml", False),
+    ("Integration", "custom_components/z2m_tracker/translations", ".json", False),
+)
+PLURAL_FORMS = {"zero", "one", "two", "few", "many", "other"}
+MISSING_SHOWN = 200
 
 
 # ------------------------------------------------------------------ Markdown
@@ -226,7 +241,7 @@ def markdown(text: str) -> tuple[str, str, list[tuple[str, str]]]:
 
 
 def sidebar() -> list[tuple[str, list[tuple[str, str]]]]:
-    """Navigation groups from docs/guide/_Sidebar.md, with the ratings page under Using it."""
+    """Navigation groups from docs/guide/_Sidebar.md. build() adds the ratings and translations pages."""
     groups: list[tuple[str, list[tuple[str, str]]]] = []
     for line in (GUIDE / "_Sidebar.md").read_text(encoding="utf-8").splitlines():
         line = line.strip()
@@ -287,7 +302,8 @@ def page(title: str, body: str, current: str, nav: list, toc: list | None = None
 <footer class="foot">
   <a href="{REPO_URL}" rel="noopener">{TITLE} on GitHub</a> ·
   <a href="{REPO_URL}/issues/new/choose" rel="noopener">Report a problem</a> ·
-  <a href="{REPO_URL}/edit/main/docs/guide" rel="noopener">Improve this guide</a>
+  <a href="{REPO_URL}/edit/main/docs/guide" rel="noopener">Improve this guide</a> ·
+  <a href="translations.html">Help translate</a>
 </footer>
 <script src="site.js"></script>
 </body>
@@ -560,6 +576,205 @@ def ratings_page(data: dict, nav: list, info: dict[str, dict] | None = None) -> 
     )
 
 
+# ------------------------------------------------------------------ translations
+
+
+def options_yaml(text: str) -> dict:
+    """The nested keys of an app options file, without a YAML package.
+
+    Reads only what those files use: `key:` and `key: value` lines nested by spaces, plus
+    blank lines, comments and block text (`key: |`). Anything else raises ValueError, so a
+    file this can't read fails the build instead of being counted wrong.
+    """
+    root: dict = {}
+    stack: list[tuple[int, dict]] = [(-1, root)]
+    block: int | None = None  # indent of the key whose block text is being skipped
+    last: tuple[int, dict, str] | None = None  # the last key that had no value
+    for number, raw in enumerate(text.splitlines(), 1):
+        if not raw.strip() or raw.lstrip().startswith("#") or raw.strip() == "---":
+            continue
+        indent = len(raw) - len(raw.lstrip(" "))
+        if block is not None:
+            if indent > block:
+                continue
+            block = None
+        match = re.match(r"^( *)([A-Za-z0-9_.-]+|\"[^\"]+\"|'[^']+'):(?: +(.*))?$", raw)
+        if not match:
+            raise ValueError(f"line {number}: not a simple 'key: value' line: {raw.strip()[:60]}")
+        key, value = match.group(2).strip("\"'"), (match.group(3) or "").strip()
+        if last and indent > last[0]:
+            child: dict = {}
+            last[1][last[2]] = child
+            stack.append((last[0], child))
+        while indent <= stack[-1][0]:
+            stack.pop()
+        parent = stack[-1][1]
+        parent[key] = value
+        last = None
+        if not value or value.startswith("#"):
+            last = (indent, parent, key)
+        elif value[0] in "|>":
+            block = indent
+    return root
+
+
+def _is_plural(value: object) -> bool:
+    return isinstance(value, dict) and bool(value) and set(value) <= PLURAL_FORMS
+
+
+def count_keys(english: dict, other: dict, plurals: bool = False) -> tuple[int, list[str]]:
+    """How many English keys there are, and which of them the other language lacks.
+
+    Nested objects count per leaf, named with dots (`config.step.user.title`). A key counts
+    as translated when it is there at all, even with the English text. With `plurals`, an
+    English plural object is done in full once the language has that key: languages use
+    different plural forms, so a language with only `other` is not missing `one`.
+    """
+    total = 0
+    missing: list[str] = []
+
+    def walk(en: dict, tr: object, prefix: str) -> None:
+        nonlocal total
+        have = tr if isinstance(tr, dict) else {}
+        for key, value in en.items():
+            name = f"{prefix}{key}"
+            if not isinstance(value, dict):
+                total += 1
+                if key not in have:
+                    missing.append(name)
+            elif plurals and _is_plural(value):
+                total += len(value)
+                if key not in have:
+                    missing.extend(f"{name}.{form}" for form in value)
+            else:
+                walk(value, have.get(key), name + ".")
+
+    walk(english, other, "")
+    return total, missing
+
+
+def percent(done: int, total: int) -> int:
+    """A whole percentage, rounded down so 100 means nothing is missing."""
+    return done * 100 // total if total else 100
+
+
+def _language_file(path: Path) -> dict:
+    text = path.read_text(encoding="utf-8")
+    data = json.loads(text) if path.suffix == ".json" else options_yaml(text)
+    return data if isinstance(data, dict) else {}
+
+
+def translation_progress(root: Path = ROOT) -> list[dict]:
+    """One entry per language other than English, the most complete first."""
+    english = [_language_file(root / folder / f"en{suffix}") for _, folder, suffix, _ in TRANSLATION_AREAS]
+    codes = {
+        p.stem
+        for _, folder, suffix, _ in TRANSLATION_AREAS
+        for p in (root / folder).glob(f"*{suffix}")
+        if p.stem != "en"
+    }
+    languages = []
+    for code in codes:
+        areas = []
+        name = code
+        for (label, folder, suffix, plurals), source in zip(TRANSLATION_AREAS, english, strict=True):
+            path = root / folder / f"{code}{suffix}"
+            data = _language_file(path) if path.exists() else {}
+            if folder.endswith("i18n") and isinstance(data.get("language.name"), str):
+                name = data["language.name"] or code
+            total, missing = count_keys(source, data, plurals)
+            areas.append(
+                {
+                    "label": label,
+                    "file": f"{folder}/{code}{suffix}",
+                    "exists": path.exists(),
+                    "total": total,
+                    "done": total - len(missing),
+                    "missing": missing,
+                }
+            )
+        languages.append(
+            {
+                "code": code,
+                "name": name,
+                "areas": areas,
+                "total": sum(a["total"] for a in areas),
+                "done": sum(a["done"] for a in areas),
+            }
+        )
+    return sorted(languages, key=lambda lang: (-lang["done"] / (lang["total"] or 1), lang["name"].lower()))
+
+
+def _progress(label: str, done: int, total: int, strong: bool = False) -> str:
+    share = percent(done, total)
+    return (
+        f'<div class="tr-row{" overall" if strong else ""}"><span class="tr-label">{html.escape(label)}</span>'
+        f'<progress max="{total or 1}" value="{done if total else 1}" aria-label="{html.escape(label)}: {share}% translated">{share}%</progress>'
+        f'<span class="tr-num"><b>{share}%</b> <span class="muted">{done:,} of {total:,}</span></span></div>'
+    )
+
+
+def language_card(lang: dict) -> str:
+    code, name = html.escape(lang["code"]), html.escape(lang["name"])
+    rows = _progress("Overall", lang["done"], lang["total"], strong=True)
+    lists = []
+    for area in lang["areas"]:
+        rows += _progress(area["label"], area["done"], area["total"])
+        missing = area["missing"]
+        if not missing:
+            continue
+        shown = "".join(f"<li><code>{html.escape(key)}</code></li>" for key in missing[:MISSING_SHOWN])
+        more = len(missing) - MISSING_SHOWN
+        rest = f'<p class="muted">and {more:,} more.</p>' if more > 0 else ""
+        file = (
+            f'<a href="{REPO_URL}/blob/main/{html.escape(area["file"])}" rel="noopener"><code>{html.escape(area["file"])}</code></a>'
+            if area["exists"]
+            else f"<code>{html.escape(area['file'])}</code> (no file yet)"
+        )
+        lists.append(
+            f"<h4>{html.escape(area['label'])}: {len(missing):,} missing</h4>"
+            f'<p class="muted">{file}</p><ul class="keys">{shown}</ul>{rest}'
+        )
+    left = lang["total"] - lang["done"]
+    details = (
+        f"<details><summary>{left:,} missing key{'s' if left != 1 else ''}</summary>{''.join(lists)}</details>"
+        if lists
+        else '<p class="votes">Nothing missing.</p>'
+    )
+    return f"""<article class="lang" id="lang-{code}">
+  <header><h3 lang="{code}">{name}</h3><span class="badge early">{code}</span></header>
+  {rows}
+  {details}
+</article>"""
+
+
+def translations_page(languages: list[dict], nav: list) -> str:
+    cards = "".join(language_card(lang) for lang in languages)
+    keys = languages[0]["total"] if languages else 0
+    body = f"""<h1>{TRANSLATIONS_TITLE}</h1>
+<p class="lede">How much of Shepherd is translated into each of its {len(languages)} languages, out of {keys:,} English keys. Text with no translation shows in English.</p>
+<div class="cta">
+  <p><strong>Want to help?</strong> Open the list under a language to see which keys are missing, add them to that language's files and open a pull request. Fixes to existing text and new languages are welcome too. <a href="{TRANSLATE_URL}" rel="noopener">How to translate Shepherd</a> has the steps.</p>
+</div>
+<div class="langs">{cards}</div>
+<h2 id="about"><a class="anchor" href="#about">About the numbers</a></h2>
+<ul>
+<li>A key counts as translated when the language file has it. A value that is the same as the English one still counts, because many are meant to be the same (names, units, short labels). So a file copied from English shows as 100%.</li>
+<li><strong>Sidebar and cards</strong> is the app's sidebar and the dashboard cards, <strong>App options</strong> is the app's Configuration tab in Home Assistant, and <strong>Integration</strong> is its setup, options, actions and entity names. Overall is all keys together, so the sidebar counts most.</li>
+<li>Nested keys are counted one by one and named with dots. A plural text counts once for each English form (<code>one</code>, <code>other</code>); a language that has the key is counted in full, whichever plural forms it uses.</li>
+<li>Percentages are rounded down, so 100% means nothing is missing. Each list shows the first {MISSING_SHOWN} missing keys, in the order of the English file.</li>
+<li>The page is made from the language files in the repository each time this site is rebuilt.</li>
+</ul>
+"""
+    return page(
+        TRANSLATIONS_TITLE,
+        body,
+        "translations.html",
+        nav,
+        description="How much of Shepherd is translated into each language, and which keys are missing.",
+    )
+
+
 # ------------------------------------------------------------------ build
 
 
@@ -573,6 +788,11 @@ def build(out: Path, offline: bool = False) -> list[str]:
         nav.append(("Ratings", []))
         using = nav[-1][1]
     using.append((RATINGS_TITLE, "ratings.html"))
+    helping = next((links for name, links in nav if name == "Help"), None)
+    if helping is None:
+        nav.append(("Help", []))
+        helping = nav[-1][1]
+    helping.append((TRANSLATIONS_TITLE, "translations.html"))
     written = []
     for source in sorted(GUIDE.glob("*.md")):
         if source.name.startswith("_"):
@@ -585,6 +805,8 @@ def build(out: Path, offline: bool = False) -> list[str]:
     info = device_info(data.get("models") or {}, offline=offline)
     (out / "ratings.html").write_text(ratings_page(data, nav, info), encoding="utf-8")
     written.append("ratings.html")
+    (out / "translations.html").write_text(translations_page(translation_progress(), nav), encoding="utf-8")
+    written.append("translations.html")
     for asset in ASSETS.iterdir():
         if asset.is_file() and asset.suffix != ".json":
             shutil.copy2(asset, out / asset.name)
