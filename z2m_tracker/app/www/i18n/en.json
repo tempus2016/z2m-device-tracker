@@ -2268,6 +2268,24 @@
   "groups.chip_offline": "{name} · offline {duration}",
   "groups.chip_offline_now": "{name} · offline",
   "groups.chip_left": "{name} · left {date}",
+  "gaudit.title": "Out of step",
+  "gaudit.count": {
+    "one": "{n} of {total} group member",
+    "other": "{n} of {total} group members"
+  },
+  "gaudit.count_other": {
+    "one": "{n} thing to look at",
+    "other": "{n} things to look at"
+  },
+  "gaudit.member_gone": "Still in group {group}, but no longer a device in Zigbee2MQTT.",
+  "gaudit.member_no_scenes": "In group {group}, but it cannot store scenes. Recalling {scenes} skips it. Open the group in Zigbee2MQTT to check.",
+  "gaudit.binding_group_gone": "Bound to group {group}, which no longer exists. Its buttons control nothing through that binding. Bind it to a group that exists from its Bindings tab.",
+  "gaudit.group_empty": "Has no members, so switching it does nothing. Add members or delete it in Zigbee2MQTT.",
+  "gaudit.remove": "Remove from it",
+  "gaudit.remove_title": "Remove {name} from {group}?",
+  "gaudit.remove_text": "Shepherd asks Zigbee2MQTT to take {name} out of the group {group}. Nothing else in the group changes.",
+  "gaudit.removed": "{name} removed from {group}",
+  "gaudit.remove_failed": "Couldn't remove it: {error}",
   "models.title": "Reliability by model",
   "age.view": "Models view",
   "age.by_model": "By model",

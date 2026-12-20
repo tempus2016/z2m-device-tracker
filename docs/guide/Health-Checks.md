@@ -474,6 +474,21 @@ Passwords, the network key, the PAN ID and tokens are never stored or shown. A c
 
 A device that dropped out of a group but is still on the network (for example after it left and was re-paired) is shown for 30 days, until it's back in the group, or until the group is deleted. Leaving a group is only noticed while the app is running.
 
+#### Out of step
+
+When a group no longer matches the device list, an **Out of step** card appears above the groups, with a count such as "2 of 14 group members". It shows nothing when everything is in step. It is a view only: it is not a health check and sends no alerts.
+
+Shepherd compares what Zigbee2MQTT already publishes. It sends nothing to your devices to find out, so battery devices are never woken for it.
+
+| Row | What it means | What you can do |
+|---|---|---|
+| Still in a group, but no longer a device | Zigbee2MQTT lists a group member that is not in its device list any more. | **Remove from it** asks Zigbee2MQTT to take that member out of the group. Shepherd asks you first. If Zigbee2MQTT refuses, its answer is shown. |
+| Cannot store scenes | The group has scenes, but this member has no Scenes cluster, so recalling a scene skips it. | Open the group in Zigbee2MQTT and decide whether the device belongs there. |
+| Bound to a group that no longer exists | A switch or remote has a binding to a group ID that Zigbee2MQTT no longer lists, so that binding controls nothing. | **Bindings** opens the device's bindings, where you can bind it to a group that exists. |
+| Has no members | The group is empty, so switching it does nothing. | Add members or delete the group in Zigbee2MQTT. |
+
+Two things are not compared, because Zigbee2MQTT does not publish them: which member is missing one of a group's scenes, and which groups a device itself still remembers. Shepherd never stores a scene for you: storing a scene saves the device's state at that moment, which may not be what you want.
+
 ### Leftover in Home Assistant
 
 ![Removing leftover Zigbee2MQTT devices from Home Assistant](../images/leftover-entities.png)
