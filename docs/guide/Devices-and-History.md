@@ -95,6 +95,8 @@ If the device has a problem, the main one is next, with what it means and its ma
 
 The page's tabs are **Overview**, **Timeline**, **Messages**, **Community** and **Notes**.
 
+A tab only shows when it has something for this device: **Messages** is left out for devices that don't come from Zigbee2MQTT, **Battery** (side panel and pop-up) for mains devices, and **Community** for a device with no known model. **Overview**, **Timeline** and **Notes** are always there. When the tabs don't fit on one row, the last ones move into a **More** menu at the end of the row; the open tab always stays in the row. Shepherd remembers the tab you opened last in this browser and opens the next device on it, or on **Overview** when that device doesn't have the tab. A button elsewhere in the app that leads to one tab, such as **Notes**, still opens that tab.
+
 **Overview** shows the device's sections as cards side by side:
 
 | Card | What's on it |

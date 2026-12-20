@@ -892,9 +892,55 @@
       <p class="tnote">${th("msgs.note", { n: 50 })}</p>`;
   };
 
+  // ------------------------------------------------------------ device tabs
+  // Every tab of the device view, in order: key, label, and where it appears ("page" = full page,
+  // "sheet" = side panel and pop-up, nothing = both).
+  const DEVICE_TABS = [
+    ["overview", "more.tab.overview", "page"], ["info", "more.tab.info", "sheet"], ["health", "more.tab.health", "sheet"], ["trends", "more.tab.trends", "sheet"],
+    ["history", "more.tab.history", "sheet"], ["history", "page.timeline", "page"], ["battery", "more.tab.battery", "sheet"],
+    ["messages", "more.tab.messages"], ["community", "more.tab.community"], ["asset", "more.tab.notes"],
+  ];
+  // Does the tab have anything to show for this device? One small test per tab; a tab with no content
+  // is left out of the row. d is the device; x holds the facts that come from outside it (tabFacts).
+  // When unsure, a tab stays: a tab that is not listed here always shows.
+  const TAB_HAS = {
+    overview: () => true,
+    info: () => true,
+    health: () => true,
+    trends: () => true,
+    history: () => true,
+    asset: () => true,
+    // A mains device with no battery record has no battery to show.
+    battery: (d) => !!d.battery_record || typeof d.battery === "number",
+    // Live messages come from Zigbee2MQTT only, and the coordinator has none.
+    messages: (d, x) => d.type !== "Coordinator" && !x.zha && !x.viaHa,
+    // Ratings are per model: shown when the model is rated, or the device has a model the user could rate.
+    community: (d, x) => d.type !== "Coordinator" && (!!x.rated || !!(d.model || d.model_id)),
+  };
+  const tabFacts = (d) => ({ zha: isZha(), viaHa: viaHa(d), rated: !!cmEntry(d) });
+  const deviceTabs = (d, where) => { const x = tabFacts(d); return DEVICE_TABS.filter(([k, , w]) => (!w || w === where) && (!TAB_HAS[k] || TAB_HAS[k](d, x))); };
+  // The last tab the user opened is remembered per browser, and the next device opens on it when it has that tab.
+  const TAB_KEY = "z2mt.devTab";
+  const prefTab = () => { const k = store.get(TAB_KEY); return !DEVICE_TABS.some((x) => x[0] === k) ? (usePage() ? "overview" : "info") : usePage() && OVERVIEW_TABS.includes(k) ? "overview" : k; };
+  // The tab row never wraps or scrolls: fitTabs moves the tabs that do not fit into the More menu.
+  const tabStrip = (tabs) => `<div class="more-tabs"><div class="tab-row" role="tablist" aria-label="${esc(t("more.details"))}">${tabs.map(([k, l]) => `<button class="tab" role="tab" id="mtab-${k}" data-tab="${k}" aria-controls="moreBody" aria-selected="${state.moreTab === k}" tabindex="${state.moreTab === k ? 0 : -1}">${th(l)}</button>`).join("")}</div>
+      <span class="dev-more tab-more" hidden><button class="tab" data-act="dev-more" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t("more.more_tabs"))}">${th("more.more")}${ic("chevron-down", "s18")}</button><span class="menu" role="menu" hidden></span></span></div>`;
+  const fitTabs = () => document.querySelectorAll(".more-tabs").forEach((nav) => {
+    const row = nav.querySelector(".tab-row"), more = nav.querySelector(".tab-more");
+    if (!row || !more || !nav.clientWidth || more.querySelector(".menu:not([hidden])")) return;
+    const tabs = [...row.querySelectorAll('[role="tab"]')];
+    tabs.forEach((b) => { b.hidden = false; });
+    more.hidden = true;
+    const over = () => row.scrollWidth > row.clientWidth + 1;
+    if (!over()) return;
+    more.hidden = false;
+    // Last tabs go first; the open tab always stays in the row.
+    const out = [];
+    for (let i = tabs.length - 1; i >= 0 && over(); i--) { if (tabs[i].getAttribute("aria-selected") === "true") continue; tabs[i].hidden = true; out.unshift(tabs[i]); }
+    more.querySelector(".menu").innerHTML = out.map((b) => `<button role="menuitem" tabindex="-1" data-tab="${esc(b.dataset.tab)}">${b.innerHTML}</button>`).join("");
+  });
   const moreHtml = (d) => {
-    const isBat = !!d.battery_record || typeof d.battery === "number";
-    const tabs = [["info", "more.tab.info"], ["health", "more.tab.health"], ["trends", "more.tab.trends"], ["history", "more.tab.history"], ...(isBat ? [["battery", "more.tab.battery"]] : []), ...(d.type !== "Coordinator" ? [...(isZha() || viaHa(d) ? [] : [["messages", "more.tab.messages"]]), ["community", "more.tab.community"]] : []), ["asset", "more.tab.notes"]];
+    const tabs = deviceTabs(d, "sheet");
     if (!tabs.find((t) => t[0] === state.moreTab)) state.moreTab = "info";
     const fn = { info: tabInfo, health: tabHealth, history: tabHistory, trends: tabTrends, battery: tabBattery, messages: tabMessages, community: tabCommunity, asset: tabAsset }[state.moreTab];
     const name = nameOf(d);
@@ -903,7 +949,7 @@
         <div class="titles"><h2 id="moreTitle" class="${name ? "" : "unknown"}">${esc(name || t("devices.unnamed"))}</h2><small>${esc([d.area, t("net.network", { name: netLabel(d.instance) })].filter(Boolean).join(" · "))}</small></div>
         ${d.critical && d.status !== "removed" ? critTag() : ""}${d.stored && d.status !== "removed" ? storeTag() : ""}
         <button class="icon-btn" data-act="copy" data-ieee="${esc(d.ieee)}" aria-label="${esc(t("more.copy_ieee"))}" title="${esc(t("more.copy", { ieee: d.ieee }))}">${ic("content-copy")}</button></div>
-      <nav class="more-tabs" role="tablist" aria-label="${esc(t("more.details"))}">${tabs.map(([k, l]) => `<button class="tab" role="tab" id="mtab-${k}" data-tab="${k}" aria-controls="moreBody" aria-selected="${state.moreTab === k}" tabindex="${state.moreTab === k ? 0 : -1}">${th(l)}</button>`).join("")}</nav>
+      ${tabStrip(tabs)}
       <div class="more-body" id="moreBody" role="tabpanel" aria-labelledby="mtab-${state.moreTab}">${fn(d)}</div>`;
   };
   // ------------------------------------------------------------ device page
@@ -1001,7 +1047,7 @@
   const pageHtml = (d) => {
     const isBat = isBattery(d) || !!d.battery_record;
     const fns = { history: tabHistory, messages: tabMessages, community: tabCommunity, asset: tabAsset };
-    const tabs = [["overview", "more.tab.overview"], ["history", "page.timeline"], ...(d.type !== "Coordinator" ? [...(isZha() || viaHa(d) ? [] : [["messages", "more.tab.messages"]]), ["community", "more.tab.community"]] : []), ["asset", "more.tab.notes"]];
+    const tabs = deviceTabs(d, "page");
     // A link or button that asks for Health, Trends, Info or Battery lands on Overview, at that card.
     if (OVERVIEW_TABS.includes(state.moreTab)) { state.pageJump = state.moreTab; state.moreTab = "overview"; }
     if (!tabs.find((x) => x[0] === state.moreTab)) state.moreTab = "overview";
@@ -1038,7 +1084,7 @@
         <dl class="facts">${facts.map(([k, v, cls = ""]) => `<div class="${cls}"><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>
         ${removed ? `<div class="alerts">${removed}</div>` : ""}
         ${todoBlock(d)}
-        <nav class="more-tabs" role="tablist" aria-label="${esc(t("more.details"))}">${tabs.map(([k, l]) => `<button class="tab" role="tab" id="mtab-${k}" data-tab="${k}" aria-controls="moreBody" aria-selected="${state.moreTab === k}" tabindex="${state.moreTab === k ? 0 : -1}">${th(l)}</button>`).join("")}</nav>
+        ${tabStrip(tabs)}
       </div>
       <div class="more-body" id="moreBody" role="tabpanel" aria-labelledby="mtab-${state.moreTab}">${body}</div>`;
   };
@@ -1056,6 +1102,7 @@
     syncTabs();
     $("#page").classList.add("wide");
     state.editing = false;
+    fitTabs();
     if (state.pageJump) { const sec = document.getElementById(`psec-${state.pageJump}`); state.pageJump = null; if (sec) { state.pageTop = false; sec.scrollIntoView({ block: "start" }); fadeEdges(); return; } }
     window.scrollTo(0, wasOpen && !state.pageTop ? y : 0);
     state.pageTop = false;
@@ -1076,6 +1123,7 @@
       pane.innerHTML = moreHtml(d);
       pane.querySelector(".more-body").scrollTop = fresh && !fromList ? 0 : keep;
       state.editing = false;
+      fitTabs();
       fadeEdges();
       return;
     }
@@ -1087,9 +1135,7 @@
     dlg.querySelector(".more-body").scrollTop = keep;
     state.editing = false;
     if (!dlg.open) dlg.showModal();
-    // Keep the open tab in view when the tab row scrolls (Notes sits off the edge on a phone).
-    const cur = dlg.querySelector('.more-tabs [aria-selected="true"]');
-    if (cur) { const row = cur.parentElement; if (cur.offsetLeft + cur.offsetWidth > row.scrollLeft + row.clientWidth || cur.offsetLeft < row.scrollLeft) row.scrollLeft = cur.offsetLeft - 12; }
+    fitTabs();
     fadeEdges();
   };
   // The hash holds the open device (#0x…) or, with none open, the tab (#devices, #network/broker). Health is the bare URL.
@@ -1149,7 +1195,8 @@
   const markSelected = () => document.querySelectorAll(".dt tbody tr[data-open]").forEach((r) => r.setAttribute("aria-selected", String(r.dataset.open === state.open)));
   const openDevice = (ieee, tab) => {
     if (state.open !== ieee) {
-      flushNote(); state.moreTab = tab || state.moreTab || "info"; state.paneScroll = 0;
+      // A link to one tab wins; otherwise the tab the user last opened (Overview or Info when this device has no such tab).
+      flushNote(); state.moreTab = tab || prefTab(); state.paneScroll = 0;
       // Full page: remember where the list was scrolled to, and start the new device at the top.
       if (usePage()) { if (!state.open) state.pageBack = window.scrollY; state.pageTop = true; }
     }

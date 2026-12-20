@@ -208,7 +208,7 @@
     if (act && actions[act.dataset.act]) { e.preventDefault(); closeMenu(); actions[act.dataset.act](act); return; }
     if (e.target.closest("#menu a")) { closeMenu(); return; }
     const tab = e.target.closest("[data-tab]");
-    if (tab) { flushNote(); const box = tab.closest("#more, #pane, #devicePage"); state.moreTab = tab.dataset.tab; renderMore(true); if (document.activeElement === document.body || !document.activeElement || !box?.contains(document.activeElement)) box?.querySelector(`[data-tab="${CSS.escape(state.moreTab)}"]`)?.focus(); return; }
+    if (tab) { flushNote(); const box = tab.closest("#more, #pane, #devicePage"); state.moreTab = tab.dataset.tab; store.set(TAB_KEY, state.moreTab); renderMore(true); if (document.activeElement === document.body || !document.activeElement || !box?.contains(document.activeElement)) box?.querySelector(`[data-tab="${CSS.escape(state.moreTab)}"]`)?.focus(); return; }
     const open = e.target.closest("[data-open]");
     // Phone in Select mode: a tap on a row ticks it. The mode is left with the Select button or the bar's close.
     if (open && state.selMode && selPhone() && open.closest(".dt")) { const box = open.closest("tr")?.querySelector("[data-pick]"); if (box) { box.checked = !box.checked; box.dispatchEvent(new Event("change", { bubbles: true })); return; } }
