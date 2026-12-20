@@ -228,6 +228,7 @@
     if (e.key === "Escape" && !menu.hidden) { closeMenu(); return; }
     if (e.key === "Enter" && e.target.matches("tr[data-open]")) { openDevice(e.target.dataset.open); return; }
     if (e.key === "Enter" && e.target.matches("#stockType, #stockN")) { e.preventDefault(); actions["stock-add"](); return; }
+    if (e.key === "Enter" && e.target.matches("#spareModel, #spareN")) { e.preventDefault(); actions["spare-add"](); return; }
     const tl = e.target.matches?.('[role="tab"]') && e.target.closest('[role="tablist"]');
     if (tl && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
       const tabs = [...tl.querySelectorAll('[role="tab"]')], i = tabs.indexOf(e.target);

@@ -77,6 +77,7 @@ from reporting_profiles import defaults as profile_defaults
 from reporting_profiles import effective as effective_profile
 from retained import counts as retained_counts
 from retained import stale_entries
+from spares import clean_spares, spare_rows
 from storage import check_group, clean_groups, is_stored
 from stuck import observe as observe_stuck
 from stuck import seed as seed_stuck
@@ -3501,6 +3502,7 @@ class Tracker(
             if self.broker_stats is not None
             else None,
             "battery_stock": dict(self.data.get("battery_stock") or {}),
+            "device_spares": spare_rows(clean_spares(self.data.get("device_spares")), live),
             "battery_prices": clean_battery_prices(self.data.get("battery_prices")),
             "running_costs": self.running_costs(now),
             "battery_brands": self.battery_brands(),

@@ -444,6 +444,19 @@
         load();
       } catch (err) { snack(err.message, ERR_MS); }
     },
+    spare(b) { spareChange(b.dataset.type, { delta: Number(b.dataset.delta) }); },
+    "spare-edit"(b) { const model = b.dataset.type; stockEdit(b, { old: spareOf(model), max: MAX_SPARES, label: t("spares.set_count_of", { model }), save: (n) => spareChange(model, { count: n }) }); },
+    "spare-remove"(b) { spareRemove(b.dataset.type); },
+    async "spare-add"() {
+      const model = $("#spareModel")?.value.replace(/\s+/g, " ").trim(), raw = $("#spareN")?.value.trim() || "1", n = Number(raw);
+      if (!model) { $("#spareModel")?.focus(); return; }
+      if (!Number.isInteger(n) || n < 0 || n > MAX_SPARES) { snack(t("shop.set_count_bad", { max: MAX_SPARES }), ERR_MS); return; }
+      const have = spareRow(model);
+      try {
+        const r = await spareSend(have?.listed ? { model, delta: n } : { model, count: n });
+        snack(t("spares.added", { n, model: r.model }));
+      } catch { /* spareSend showed the error */ }
+    },
     async "bat-brand"(b) {
       const ieee = state.open, index = Number(b.dataset.index);
       const r = (state.byIeee.get(ieee)?.battery_record?.replacements || [])[index];
@@ -1336,7 +1349,9 @@
     if (r.step === 1) {
       const list = repCandidates(old, r.showAll);
       if (r.new && !list.some((d) => d.ieee === r.new)) r.new = null;
+      const spare = spareOf(spareModelOf(old));
       body = `<p class="rep-intro">${th("replace.intro", { name: esc(oldName) })}</p>${repStepper(1)}
+        ${spare ? `<div class="card-content">${th("replace.spare", { n: spare, model: esc(spareRow(spareModelOf(old)).model) })}</div>` : ""}
         ${list.length ? `<div class="picks" role="radiogroup" aria-label="${esc(t("replace.new_device"))}">${list.map((d) => `<label class="pick"><input type="radio" name="repNew" value="${esc(d.ieee)}" ${d.ieee === r.new ? "checked" : ""}>${stateIc(d)}<div class="text"><div class="t1">${esc(nameOf(d) || d.ieee)}</div><div class="t2">${esc([deviceLine(d) || t("replace.unknown_model"), d.first_seen ? t("replace.joined", { when: relTime(d.first_seen, true) }) : "", d.instance !== old.instance ? t("net.network", { name: netLabel(d.instance) }) : ""].filter(Boolean).join(" · "))}</div></div>${d.model && d.model === old.model ? `<span class="tag">${th("replace.same_model")}</span>` : ""}</label>`).join("")}</div>`
           : `<div class="card-content muted">${th(r.showAll ? "replace.no_others" : "replace.no_new")}</div>${r.showAll ? "" : `<div class="more-actions"><button class="btn outlined" data-act="pair">${ic("plus", "s18")}${th("replace.pair")}</button></div>`}`}`;
       foot = `<label class="opt"><input type="checkbox" id="repAll" ${r.showAll ? "checked" : ""}>${th("replace.show_all")}</label><button class="btn" data-act="rep-close">${th("common.cancel")}</button><button class="btn filled" data-act="rep-next" ${r.new ? "" : "disabled"}>${th("replace.next")}</button>`;

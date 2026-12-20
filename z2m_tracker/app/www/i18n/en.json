@@ -2130,6 +2130,38 @@
   "replace.unknown_model": "Unknown model",
   "replace.joined": "joined {when}",
   "replace.same_model": "Same model",
+  "replace.spare": "You have {n} spare {model} on the shelf.",
+  "replace.step.spare": "Spares",
+  "spares.title": "Spares",
+  "spares.subtitle": {
+    "one": "{n} device on the shelf",
+    "other": "{n} devices on the shelf"
+  },
+  "spares.subtitle_none": "Devices you keep on the shelf, by model",
+  "spares.subtitle_hint": {
+    "one": "{n} model has none on the shelf",
+    "other": "{n} models have none on the shelf"
+  },
+  "spares.col_model": "Model",
+  "spares.col_shelf": "On the shelf",
+  "spares.col_used": "Used by",
+  "spares.used_by": {
+    "one": "{n} device",
+    "other": "{n} devices"
+  },
+  "spares.not_used": "None",
+  "spares.none": "None on the shelf",
+  "spares.offline": "{n} offline now",
+  "spares.hint_title": "{used} of your devices use this model, {n} offline now, and no spare is listed",
+  "spares.on_shelf_of": "{model} on the shelf",
+  "spares.set_count": "Set the number on the shelf",
+  "spares.set_count_of": "Set the number of {model} on the shelf",
+  "spares.remove": "Remove",
+  "spares.remove_of": "Remove {model} from the list",
+  "spares.add": "Add a spare",
+  "spares.add_placeholder": "Model, e.g. one you own…",
+  "spares.added": "Added {model} to your spares",
+  "spares.note": "Replace a device offers a spare when you have one, and takes it off the shelf when you use it.",
   "replace.no_others": "There are no other devices to choose from.",
   "replace.no_new": "No new unnamed devices joined in the last 7 days. Pair the new device, or show all devices.",
   "replace.pair": "Pair a device",
