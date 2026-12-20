@@ -22,6 +22,7 @@ from .services import async_require_admin
 from .tracker import TrackerAppError, Z2MTracker, markdown_safe
 
 DONE_NOTE = "Ticked on the Home Assistant to-do list"
+EXTRA_NOTE = "Added by hand. Tick it when you have bought them."
 
 
 def _slug(value: str) -> str:
@@ -72,6 +73,9 @@ class BatteryTodoList(TodoListEntity):
             self._ticked.clear()
         return {f"buy_{_slug(g['type'])}": g for g in shopping_groups(self._tracker.data, today, self._ticked)}
 
+    def _extras(self) -> dict[str, int]:
+        return getattr(self._tracker, "shopping_extras", None) or {}
+
     @property
     def todo_items(self) -> list[TodoItem]:
         today = dt_util.now().date()
@@ -86,6 +90,16 @@ class BatteryTodoList(TodoListEntity):
             )
             for uid, group in sorted(self._open_groups().items(), key=lambda kv: (kv[1]["due"], kv[0]))
         ]
+        # Batteries added through Assist: no device and no due date, only a type and a count.
+        for btype, count in sorted(self._extras().items(), key=lambda kv: kv[0].lower()):
+            items.append(
+                TodoItem(
+                    summary=f"{btype} × {count} to buy",
+                    uid=f"extra_{_slug(btype)}",
+                    status=TodoItemStatus.NEEDS_ACTION,
+                    description=EXTRA_NOTE,
+                )
+            )
         for group in recent_replacements(self._tracker.data, today)[:10]:
             items.append(
                 TodoItem(
@@ -107,6 +121,11 @@ class BatteryTodoList(TodoListEntity):
                 raise HomeAssistantError(
                     "To undo a battery replacement, remove it from the device in the Shepherd app."
                 )
+            return
+        if item.uid and item.uid.startswith("extra_"):
+            if item.status == TodoItemStatus.COMPLETED:
+                for btype in [t for t in self._extras() if f"extra_{_slug(t)}" == item.uid]:
+                    await self._tracker.async_remove_shopping_extra(btype)
             return
         group = self._open_groups().get(item.uid or "")
         if group is None:
