@@ -256,6 +256,13 @@ CHECKS = [
         False,
     ),
     (
+        "sensor_disagree",
+        "Sensors that disagree",
+        "Two devices in the same area whose temperature or humidity readings have sat a steady distance "
+        "apart for at least 7 days: an offset in one of them, which a calibration value corrects.",
+        False,
+    ),
+    (
         "upgrade_worse",
         "Worse since the upgrade",
         "After a Zigbee2MQTT or coordinator firmware update, at least 2 days of the week after look clearly worse than the week before: more devices going offline or leaving, lower link quality, fewer messages or more parent router changes.",
@@ -428,6 +435,7 @@ KIND_LABELS = {
     "thread_single_border_router": "One border router",
     "signal_dip": "Daily signal dip",
     "channel_overlap": "Zigbee channel overlaps Wi-Fi",
+    "sensor_disagree": "Sensors that disagree",
     "group_member_offline": "Group members offline",
     "maintenance_due": "Maintenance overdue",
     "warranty_ending": "Warranty ending",

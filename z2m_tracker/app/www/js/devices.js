@@ -135,6 +135,11 @@
       out.push(`<button class="btn" data-act="bindings-ack" data-ieee="${esc(i.ieee)}">${th("health.intended")}</button>`);
       return out;
     }
+    // Sensors that disagree: correct the one Zigbee2MQTT can calibrate, or say the gap is fine for good.
+    if (i.kind === "sensor_disagree") {
+      if (i.params?.calibrate && i.params.total != null) out.push(`<button class="btn" data-act="disagree-calibrate" data-key="${esc(i.key)}">${th("disagree.set", { value: signedNum(i.params.total) })}</button>`);
+      out.push(`<button class="btn" data-act="advice-dismiss" data-key="${esc(i.key)}">${th("disagree.fine")}</button>`);
+    }
     if (i.kind === "single_point") out.push(`<button class="btn" data-view="network/map" data-net="${esc(i.instance)}">${th("common.map")}</button>`);
     // Problems with somewhere to look get that as the lead, so the row points at a fix, not at Snooze:
     // a chatty device at its reporting settings, a weak or dropping link at the map or its history,

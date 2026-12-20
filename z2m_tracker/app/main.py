@@ -2731,6 +2731,12 @@ def _post_advice_dismiss(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if ok else 404, {"ok": ok}
 
 
+@post("/api/disagree/calibrate")
+def _post_disagree_calibrate(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.calibrate_disagree(str(body.get("key") or ""))
+    return 200 if result["ok"] else 400, result
+
+
 @post("/api/pairing")
 def _post_pairing(body: dict, ieee: str) -> tuple[int, dict]:
     instance = body.get("instance") if body.get("instance") in mqtt_topics else (mqtt_topics or [""])[0]

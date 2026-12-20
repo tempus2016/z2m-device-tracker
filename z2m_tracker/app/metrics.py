@@ -16,6 +16,7 @@ from statistics import median
 from typing import Any
 
 import rhythm
+import sensor_disagree
 
 
 def _finite_only(value: Any) -> Any:
@@ -235,6 +236,41 @@ class Metrics:
                     points.pop(0)
             self._add_daily_lqi(device.setdefault("rssi_d", []), now, value)
             self.dirty = True
+
+    def add_climate(self, ieee: str, reading: str, value: Any, now: float | None = None) -> None:
+        """A temperature or humidity reading: "clim" {reading: [[hour, sum, count]]} for 14 days, read by
+        the sensors-that-disagree check (sensor_disagree.py). Files from before it have no "clim"."""
+        if not _finite(value):
+            return
+        with self.lock:
+            device = self.series.setdefault(ieee, {})
+            store = device.get("clim")
+            if not isinstance(store, dict):
+                store = device["clim"] = {}
+            rows = store.get(reading)
+            if not isinstance(rows, list):
+                rows = store[reading] = []
+            sensor_disagree.add(rows, float(value), now or time.time())
+            self.dirty = True
+
+    def climate(self, ieee: str) -> dict[str, list]:
+        """A copy of the device's hourly temperature and humidity rows: {reading: [[hour, sum, count]]}."""
+        with self.lock:
+            store = (self.series.get(ieee) or {}).get("clim")
+            if not isinstance(store, dict):
+                return {}
+            return {
+                key: [list(r) for r in rows if isinstance(r, list)]
+                for key, rows in store.items()
+                if isinstance(rows, list)
+            }
+
+    def clear_climate(self, ieee: str, reading: str) -> None:
+        """Forget a reading's hourly rows: after its calibration changes the old ones no longer compare."""
+        with self.lock:
+            store = (self.series.get(ieee) or {}).get("clim")
+            if isinstance(store, dict) and store.pop(reading, None) is not None:
+                self.dirty = True
 
     def rssi_summary(self, ieee: str, now: float) -> dict[str, Any]:
         """{"avg_24h", "avg_week" (the 7 days before today), "today", "hourly": [[hour, avg], ...]} in dBm."""
