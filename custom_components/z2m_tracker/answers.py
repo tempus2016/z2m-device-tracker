@@ -6,12 +6,23 @@ Plain functions with no Home Assistant imports. The answers leave out notes and 
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
 
 from .batteries import device_name, due_within, network_label
 from .const import STATUS_ACTIVE, STATUS_REMOVED
 
 MAX_ROWS = 500
+# The Assist answers are read by a voice or an AI agent, so their lists are short.
+MAX_INCIDENTS = 10
+MAX_INCIDENT_NAMES = 5
+MAX_ADVICE = 10
+MAX_PLACES = 5
+# The map's own limits (www/js/map.js): a parent link under 60 is weak, and another router is
+# better when it hears the device at 80 or more and at least 40 above the parent.
+WEAK_PARENT_LQI = 60
+BETTER_LQI = 80
+BETTER_GAIN = 40
 
 
 def _listed(record: dict) -> bool:
@@ -118,6 +129,165 @@ def battery_answer(data: dict, days: int, low_percent: int) -> dict[str, Any]:
         "needed": needed,
         "stock": {btype: stock[btype] for btype in needed if btype in stock},
         "to_buy": {btype: max(0, count - stock.get(btype, 0)) for btype, count in needed.items()},
+    }
+
+
+def _timestamp(value: Any) -> float | None:
+    try:
+        when = datetime.fromisoformat(str(value))
+    except (TypeError, ValueError):
+        return None
+    return (when if when.tzinfo else when.replace(tzinfo=timezone.utc)).timestamp()
+
+
+def incident_rows(data: dict, hours: int, now: datetime) -> list[dict[str, Any]]:
+    """The app's incidents (related problems grouped, with a likely cause) that started in the last
+    `hours` hours or are still going on, newest first."""
+    since = now.timestamp() - hours * 3600
+    rows = []
+    for incident in data.get("incidents") or []:
+        if not isinstance(incident, dict):
+            continue
+        start = _timestamp(incident.get("start"))
+        if start is None or (start < since and not incident.get("ongoing")):
+            continue
+        members = [m for m in incident.get("devices") or [] if isinstance(m, dict)]
+        names = [str(m.get("name") or "") for m in members if m.get("name")]
+        router = incident.get("router") if isinstance(incident.get("router"), dict) else {}
+        power = incident.get("power") if isinstance(incident.get("power"), dict) else {}
+        rows.append(
+            {
+                "start": incident.get("start"),
+                "end": incident.get("end"),
+                "ongoing": bool(incident.get("ongoing")),
+                "network": network_label(str(incident.get("instance") or "")) or None,
+                "cause": str(incident.get("cause") or "unknown"),
+                "router": str(router.get("name") or "") or None,
+                "area": str(power.get("area") or "") or None,
+                "affected": int(incident.get("affected") or len(members)),
+                "recovered": int(incident.get("recovered") or 0),
+                "devices": names[:MAX_INCIDENT_NAMES],
+            }
+        )
+    rows.sort(key=lambda row: str(row["start"]), reverse=True)
+    return rows[:MAX_INCIDENTS]
+
+
+def _lqi(value: Any) -> float | None:
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def _on_network(record: dict) -> bool:
+    return _listed(record) and record.get("status") == STATUS_ACTIVE
+
+
+def router_advice(data: dict, ieee: str | None = None) -> list[dict[str, Any]]:
+    """End devices on a weak link to their router, weakest first, each with the router that hears
+    it better when the last routing scan found one. With `ieee`, that device whatever its link."""
+    devices = data.get("devices") or {}
+    rows = []
+    for key, record in devices.items():
+        if ieee is not None and key != ieee:
+            continue
+        routing = record.get("routing") or {}
+        parent = routing.get("parent") or {}
+        lqi = _lqi(parent.get("lqi"))
+        if not _on_network(record) or record.get("type") != "EndDevice" or lqi is None:
+            continue
+        if lqi >= WEAK_PARENT_LQI and ieee is None:
+            continue
+        better = None
+        if lqi < WEAK_PARENT_LQI:
+            heard = [
+                n
+                for n in routing.get("neighbours") or []
+                if isinstance(n, dict)
+                and n.get("ieee") != parent.get("ieee")
+                and (devices.get(n.get("ieee")) or {}).get("type") == "Router"
+                and (_lqi(n.get("lqi")) or 0) >= max(BETTER_LQI, lqi + BETTER_GAIN)
+            ]
+            better = max(heard, key=lambda n: n["lqi"]) if heard else None
+        parent_record = devices.get(parent.get("ieee")) or {}
+        rows.append(
+            {
+                "device": device_name(record),
+                "area": record.get("area") or None,
+                "router": "the coordinator"
+                if parent_record.get("type") == "Coordinator"
+                else device_name(parent_record) or "an unknown router",
+                "lqi": round(lqi),
+                "weak": lqi < WEAK_PARENT_LQI,
+                "better_router": device_name(devices.get(better["ieee"]) or {}) if better else None,
+                "better_lqi": round(better["lqi"]) if better else None,
+            }
+        )
+    rows.sort(key=lambda row: (row["lqi"], row["device"].lower()))
+    return rows[:MAX_ADVICE]
+
+
+def single_point_rows(data: dict, ieee: str | None = None) -> list[dict[str, Any]]:
+    """Routers that are the only path to the coordinator for other routers, most behind them first.
+    With `ieee`, only those that are that device, or that it sits behind."""
+    devices = data.get("devices") or {}
+    parent = (((devices.get(ieee) or {}).get("routing") or {}).get("parent") or {}).get("ieee") if ieee else None
+    rows = []
+    for topic, points in (data.get("single_points") or {}).items():
+        for point in points if isinstance(points, list) else []:
+            if not isinstance(point, dict):
+                continue
+            behind = [r for r in point.get("routers") or [] if isinstance(r, dict)]
+            if ieee is not None:
+                path = {point.get("ieee"), *(r.get("ieee") for r in behind)}
+                if ieee not in path and (parent is None or parent not in path):
+                    continue
+            rows.append(
+                {
+                    "router": str(point.get("name") or ""),
+                    "network": network_label(str(topic)) or None,
+                    "routers_behind": len(behind),
+                    "devices_behind": int(point.get("devices") or 0) + int(point.get("children") or 0),
+                    "routers": [str(r.get("name") or "") for r in behind[:MAX_INCIDENT_NAMES]],
+                }
+            )
+    rows.sort(key=lambda row: (-(row["routers_behind"] + row["devices_behind"]), row["router"].lower()))
+    return rows[:MAX_ADVICE]
+
+
+def placement_rows(data: dict, ieee: str | None = None) -> list[dict[str, Any]]:
+    """The areas where the app says an extra plug-in router would help most, best first. With
+    `ieee`, only the areas that device counts towards."""
+    rows = []
+    for topic, placement in (data.get("router_placement") or {}).items():
+        for area in (placement or {}).get("areas") or [] if isinstance(placement, dict) else []:
+            if not isinstance(area, dict) or not area.get("area"):
+                continue
+            members = [m for m in area.get("devices") or [] if isinstance(m, dict)]
+            if ieee is not None and not any(m.get("ieee") == ieee for m in members):
+                continue
+            rows.append(
+                {
+                    "area": str(area["area"]),
+                    "network": network_label(str(topic)) or None,
+                    "score": int(area.get("score") or 0),
+                    "routers": int(area.get("routers") or 0),
+                    "devices": len(members),
+                    "no_backup": int(area.get("no_backup") or 0),
+                    "weak": int(area.get("weak") or 0),
+                }
+            )
+    rows.sort(key=lambda row: (-row["score"], row["area"].lower()))
+    return rows[:MAX_PLACES]
+
+
+def map_advice(data: dict, ieee: str | None = None) -> dict[str, Any]:
+    """The network map's advice from the last routing scan: which router a device should use,
+    single points of failure and where to add a router. With `ieee`, only what concerns that device."""
+    scanned = any(_on_network(r) and r.get("routing") for r in (data.get("devices") or {}).values())
+    return {
+        "scanned": scanned,
+        "routers": router_advice(data, ieee),
+        "single_points": single_point_rows(data, ieee),
+        "add_router": placement_rows(data, ieee),
     }
 
 
