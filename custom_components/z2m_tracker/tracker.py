@@ -17,7 +17,9 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.storage import Store
 
+from .batteries import add_extra, clean_extras, known_battery_types
 from .const import (
     DISCOVERY_SERVICE,
     DOMAIN,
@@ -26,6 +28,7 @@ from .const import (
     STATUS_REMOVED,
     VERSION,
     VERSION_ISSUE,
+    app_connected,
     radio_name,
     repairs_on,
     repairs_wanted,
@@ -214,6 +217,8 @@ class Z2MTracker:
         self.data: dict[str, Any] = {"devices": {}, "events": [], "imported": None, "issues": []}
         self.base_topics: list[str] = []
         self.available = False
+        # When the app last answered a request (monotonic), for the "Shepherd connected" sensor.
+        self._answered_at: float | None = None
         self._version: str | None = None
         # The app's own version (as against its data version above), from /api/version.
         self.app_version: str | None = None
@@ -231,8 +236,16 @@ class Z2MTracker:
         self._snoozed: dict[str, float] = {}
         # Card translations and the language list: key -> (monotonic time fetched, result).
         self._strings: dict[str, tuple[float, Any]] = {}
+        # Batteries put on the to-do list by hand (through Assist): {battery type: count}. Kept by
+        # Home Assistant, not the app, like the list itself.
+        self.shopping_extras: dict[str, int] = {}
+        self._extras_store: Store = Store(hass, 1, f"{DOMAIN}.shopping_extras")
 
     async def async_start(self) -> None:
+        try:
+            self.shopping_extras = clean_extras(await self._extras_store.async_load())
+        except Exception:  # noqa: BLE001
+            _LOGGER.warning("Couldn't read the batteries added to the to-do list", exc_info=True)
         if not self._manual_token:
             self._token = await async_discover_token(self.hass)
         await self._async_poll(None)
@@ -256,6 +269,8 @@ class Z2MTracker:
             async with self._session.request(
                 method, f"{self.app_url}{path}", json=body, timeout=timeout, headers=headers
             ) as response:
+                # Any answer counts, a refusal too: the app is running.
+                self._answered_at = time.monotonic()
                 if response.status == 403:
                     if self._manual_token:
                         raise TrackerAppError("The app refused the API token set in this integration's options")
@@ -325,6 +340,11 @@ class Z2MTracker:
                 return
 
     @property
+    def connected(self) -> bool:
+        """False once the app has not answered for 5 minutes. Slower than `available`, which drops at the first miss."""
+        return app_connected(self._answered_at, time.monotonic())
+
+    @property
     def live(self) -> bool:
         """True while the app tells us about changes itself (one open request), False while we ask on a timer."""
         return self._watch_task is not None and not self._watch_task.done()
@@ -372,6 +392,10 @@ class Z2MTracker:
             "networks": _network_summary(payload),
             # Each network's mesh score with its parts, for the Assist answer.
             "mesh_scores": payload.get("mesh_scores") or {},
+            # For the Assist answers: grouped problems with a likely cause, and the map's advice.
+            "incidents": payload.get("incidents") or [],
+            "single_points": payload.get("single_points") or {},
+            "router_placement": payload.get("router_placement") or {},
             # Community ratings for the models on these networks (app 2.0+; None from older apps).
             "community": payload.get("community"),
         }
@@ -660,6 +684,20 @@ class Z2MTracker:
             return await self._request("POST", "/api/battery_stock", body)
         finally:
             await self.async_refresh_now()
+
+    async def async_add_shopping_extra(self, battery_type: str, count: int) -> tuple[str, int]:
+        """Put `count` batteries of a type on the battery to-do list. Returns the type as listed
+        and how many of it are now on the list by hand. ValueError for a bad type or count."""
+        result = add_extra(self.shopping_extras, battery_type, count, known_battery_types(self.data))
+        await self._extras_store.async_save(dict(self.shopping_extras))
+        self._notify()
+        return result
+
+    async def async_remove_shopping_extra(self, battery_type: str) -> None:
+        """Take a type added by hand off the battery to-do list (it was bought)."""
+        if self.shopping_extras.pop(battery_type, None) is not None:
+            await self._extras_store.async_save(dict(self.shopping_extras))
+            self._notify()
 
     async def async_pause_alerts(self, minutes: int | None = None) -> None:
         """Pause every alert for some minutes; None pauses until resumed."""

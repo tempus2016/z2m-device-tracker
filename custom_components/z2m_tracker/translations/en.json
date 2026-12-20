@@ -397,6 +397,9 @@
       "problem": {
         "name": "Problem"
       },
+      "connected": {
+        "name": "Connected"
+      },
       "network": {
         "name": "{network} network"
       }

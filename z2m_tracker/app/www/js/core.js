@@ -21,7 +21,7 @@
     removed: { get label() { return t("status.removed"); }, c: "var(--disabled)" },
     frozen: { get label() { return t("status.frozen"); }, c: "var(--disabled)" },
   };
-  const KIND_ICON = { odd_behaviour: "heart-pulse", replacement_silent: "swap-horizontal", channel_overlap: "wifi", sensor_disagree: "thermometer", zwave_dropped: "signal", receiver_offline: "bluetooth", receiver_full: "bluetooth", single_receiver: "bluetooth", community_avoid: "thumb-down-outline", offline: "wifi-off", silent: "wifi-off", late: "history", frozen: "thermometer", stuck_measurement: "meter-electric", impossible_reading: "alert", weak_signal: "signal", signal_drop: "signal", lqi_stuck: "signal", battery_low: "battery-alert-variant-outline", battery_soon: "battery-alert-variant-outline", update: "chip", unidentified: "help-circle-outline", replacement: "link-variant",
+  const KIND_ICON = { odd_behaviour: "heart-pulse", sensor_disagree: "thermometer", ghost_router: "router-wireless", coordinator_hot: "thermometer", replacement_silent: "swap-horizontal", channel_overlap: "wifi", zwave_dropped: "signal", receiver_offline: "bluetooth", receiver_full: "bluetooth", single_receiver: "bluetooth", community_avoid: "thumb-down-outline", offline: "wifi-off", silent: "wifi-off", late: "history", frozen: "thermometer", stuck_measurement: "meter-electric", impossible_reading: "alert", weak_signal: "signal", signal_drop: "signal", lqi_stuck: "signal", battery_low: "battery-alert-variant-outline", battery_soon: "battery-alert-variant-outline", update: "chip", unidentified: "help-circle-outline", replacement: "link-variant",
     flapping: "swap-horizontal", chatty: "signal", battery_drain: "battery-alert-variant-outline", binding_lost: "link-variant", binding_removed_target: "link-variant-off", single_point: "router-wireless", router_hopping: "swap-horizontal", coordinator_backup: "download", thread_split: "sitemap", thread_mesh_pieces: "lan-disconnect", thread_single_border_router: "router-wireless", z2m_memory: "chip", signal_dip: "signal", group_member_offline: "lightbulb", slow_router: "router-wireless", maintenance_due: "calendar-clock", upgrade_worse: "update", slow_commands: "history", missed_commands: "gesture-tap-button", reporting_config: "tune", naming: "pencil", stale_retained: "content-copy", retained_command: "alert", availability_mismatch: "swap-horizontal", payload_changed: "pencil", warranty_ending: "calendar-clock" };
   const EVENT_ICON = (k) => {
     if (k.startsWith("interview")) return k.endsWith("successful") ? ["check", "var(--success)"] : ["alert-circle", "var(--error)"];
@@ -194,6 +194,7 @@
   const readingName = (k) => tx(`reading.${k}`, null, cap(String(k).replace(/_/g, " ")));
   const ISSUE_VARS = {
     flapping: (p) => { p.what = listOf([p.outages ? t("issue.flapping.outages", { n: p.outages }) : null, p.leaves ? t("issue.flapping.leaves", { n: p.leaves }) : null].filter(Boolean)); },
+    ghost_router: (p) => { p.removed = fmtDate(p.removed, false); },
     single_point: (p) => { p.extra = p.devices ? t("issue.single_point.extra", { n: p.devices }) : ""; },
     receiver_offline: (p) => { p.only = p.n ? t("issue.receiver_offline.only", { n: p.n, names: listOf(p.names || []) }) : ""; },
     late: (p) => { p.every = span(p.every); },
@@ -334,7 +335,7 @@
     layout: ["dialog", "pane"].includes(store.get("z2mt.layout")) ? store.get("z2mt.layout") : "page",
     // Network picked on the Network tab when more than one Zigbee2MQTT is tracked: "all" or a base topic.
     net: store.get("z2mt.net") || null,
-    group: store.get("z2mt.group") === "1", areas: null, pairNet: null, pairForm: {}, openGroups: new Set(), ibAll: new Set(), setQuery: "", setSec: null, openCoords: new Set(), openGroupHist: new Set(), usedOpen: new Set(), openScores: new Set(), logWindow: null,
+    group: store.get("z2mt.group") === "1", areas: null, pairNet: null, pairForm: {}, openGroups: new Set(), ibAll: new Set(), setQuery: "", setSec: null, tempPick: null, openCoords: new Set(), openGroupHist: new Set(), usedOpen: new Set(), openScores: new Set(), logWindow: null,
     // Maintenance task being edited on the device panel: { ieee, id } or null.
     mtEdit: null,
     // Network > Broker: which stale retained messages show ("all" or a reason), and whether past the first page.
@@ -369,12 +370,14 @@
   let snackT;
   // A short message at the bottom of the screen. Pass undo (an async function) to add an Undo button; the
   // message then stays 8 s. An error passes a longer time itself, so it can be read before it goes.
+  // A snackbar with Undo stays at least this long.
+  const UNDO_MS = 10000;
   const snack = (msg, ms = 2600, undo = null) => {
     const s = $("#snack"); s.textContent = msg; s.classList.toggle("has-act", !!undo);
     if (undo) {
       const b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = t("common.undo");
       b.addEventListener("click", async () => { s.classList.remove("show"); try { await undo(); } catch (err) { snack(err.message, ERR_MS); } });
-      s.append(b); ms = Math.max(ms, 8000);
+      s.append(b); ms = Math.max(ms, UNDO_MS);
     }
     s.classList.add("show"); clearTimeout(snackT); snackT = setTimeout(() => s.classList.remove("show"), ms);
   };
@@ -388,7 +391,7 @@
   const visible = () => (state.data ? state.data.devices.filter((d) => d.type !== "Coordinator") : []);
   const setLive = (ok, err) => {
     $("#live").classList.toggle("down", !ok);
-    $("#liveText").textContent = ok ? t("app.live", { networks: (state.data?.instances || []).map(netLabel).join(", ") }) : t("app.disconnected");
+    $("#liveText").textContent = ok && state.data?.demo ? t("demo.live") : ok ? t("app.live", { networks: (state.data?.instances || []).map(netLabel).join(", ") }) : t("app.disconnected");
     $("#conn").classList.toggle("show", !ok);
     if (!ok) $("#connText").innerHTML = `<b>${th("app.unreachable")}</b> ${th("app.retrying", { error: esc(err || "") })}`;
   };
@@ -405,6 +408,7 @@
     } catch (err) { if (seq === loadSeq) setLive(false, err.message); return; }
     if (seq !== loadSeq) return;
     keepDirtyStock(data);
+    keepDirtySpares(data);
     state.data = data;
     document.body.dataset.stack = data.stack || "z2m";
     state.byIeee = new Map((data.devices || []).map((d) => [d.ieee, d]));
@@ -413,6 +417,13 @@
     // on screen (poll leaves the banner alone) until a later load draws again.
     try { render(background === true); state.broken = false; setLive(true); }
     catch (err) { console.error("Shepherd: drawing the page failed", err); state.broken = true; setLive(false, err.message); }
+  };
+  // Demo mode: the page shows an invented home (the app builds it, which takes a few seconds). The page is
+  // loaded afresh after the switch, so nothing read from one home is left on screen beside the other.
+  const setDemo = async (on) => {
+    if (on) snack(t("demo.building"), 60000);
+    try { await api("api/demo", { demo_mode: on }); location.reload(); }
+    catch (err) { snack(err.message, ERR_MS); if (state.view === "settings") renderSettings(false); }
   };
   const poll = async () => {
     try { const { version } = await api("api/version"); if (version !== state.version) await load(true); else if (!state.broken) setLive(true); } catch (err) { setLive(false, err.message); }

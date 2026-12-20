@@ -27,6 +27,8 @@ The wizard lists devices that joined in the last 7 days and still have their `0x
 
 Turn on **Show all devices** to pick any other device. If nothing new has joined, **Pair a device** opens the pairing dialog.
 
+If you keep a spare of the old device's model, the wizard says so above the list, for example "You have 2 spare Sim SW-PLUG-01 on the shelf." See [Spares](#spares).
+
 ## Step 2: What carries over
 
 ![The second step of the wizard: name, area, bindings, notes and asset details, battery record and removing the old device, each with a tick box](../images/replace-wizard.png)
@@ -81,12 +83,28 @@ Applying can take up to a minute. The wizard then shows a result for each item: 
 - **Entity IDs** says how many IDs the new device kept. If the old device still holds an ID, for example a disabled entity or a device you renamed and kept, that entity moves to `<id>_old` first.
 - **Bindings** lists any that don't fit the new model's endpoints. Set those up in Zigbee2MQTT.
 - Setting the area needs the new device to be in Home Assistant already. If it isn't yet, set the area later with **Rename or set area**.
+- **Spares** appears when the new device's model is on your spares list with one or more on the shelf. Shepherd takes one off and says how many are left.
 
 ### Is it working?
 
 Under the results, **Is it working?** lists the new device's readings, such as occupancy, temperature or battery, and ticks each one as it comes in, with its value. Walk past a sensor, press a button or switch a plug to see them arrive. The list keeps updating for 10 minutes while the wizard is open. Settings and housekeeping values, such as link quality, aren't listed.
 
 If the new device sends nothing at all after replacing, the Health tab shows **Not heard from since replacing**: after 10 minutes for a mains device, or 4 hours for a battery one, which may sleep until its next check-in. It clears with the device's first message, and isn't raised more than 2 days after replacing. It doesn't send a notification unless you set it to **Show and notify** in **Settings → Checks**.
+
+## Spares
+
+**Upkeep → Models** has a **Spares** card for the devices you keep on the shelf, counted by model.
+
+- **Add a spare**: pick one of the models you own from the list, or type another, set how many you have and choose **Add a spare**.
+- Use the − and + buttons under **On the shelf** to change the count by one, or tap the number to type it. A model can have 0 to 99, and the list holds up to 100 models.
+- A model at 0 stays on the list, with its count in red, until you remove it with the bin button.
+- **Used by** is how many of your devices are that model. Tap it to see them in the device list.
+
+The wizard uses the list twice. Step 1 tells you when you have a spare of the old device's model. When a replacement finishes and the new device's model has a spare on the shelf, one is taken off. The count is taken by the new device's model, so a replacement with a different model leaves the old model's spares alone.
+
+A model shows **None on the shelf** when 5 or more of your devices use it, no spare is listed (or its count is 0) and at least one of those devices is offline now. This is a hint in the card only: it sends no notification and adds nothing to the Health tab.
+
+The list is kept in the app's data, so it's in the [backup](Backup-and-Data.md#backup-and-restore).
 
 ## Afterwards
 
