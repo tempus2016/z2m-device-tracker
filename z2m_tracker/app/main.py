@@ -38,6 +38,7 @@ import outbound
 import paho.mqtt.client as mqtt
 import prometheus
 import review
+import saved_views
 import settings_file
 import sources as source_registry
 import standalone
@@ -52,6 +53,7 @@ from discovery import BASE as DISCOVERY_BASE
 from discovery import PREFIX as DISCOVERY_PREFIX
 from ha import HomeAssistant, plan_entity_ids
 from health import CHECKS, DEFAULT_NOTIFY, alert_title, event_title, mutes_of, nested, notify_kinds, offer_new_kinds
+from install_code import check_install_code
 from matter import MATTER_INSTANCE, MatterSource
 from metrics import Metrics
 from mqtt_status import NOTIFICATION_ID, NOTIFICATION_TITLE, MqttStatus, explain_error, explain_refusal, probe
@@ -181,6 +183,7 @@ DEFAULT_OPTIONS = {
     "impossible_temp_max": 60,
     "humidity_stuck_hours": 6,
     "community_ratings_fetch": True,
+    "saved_views": [],
     **outbound.DEFAULTS,
 }
 
@@ -298,6 +301,8 @@ SETTINGS = {
     # Read on every Wi-Fi poll: a change counts from the next one, no restart.
     "wifi_integrations": wifi.clean_domains,
     "zwave_dropped_percent": _int(1, 100),
+    # The Devices tab's saved views (saved_views.py): they follow the user to every browser.
+    "saved_views": saved_views.clean_views,
     # Places alerts are posted to without Home Assistant (outbound.py). Their secrets never go back to the page.
     **outbound.VALIDATORS,
 }
@@ -333,6 +338,7 @@ def load_options() -> dict:
         _LOGGER.warning("Ignoring battery_shop_url %r: %s", options.get("battery_shop_url"), err)
         options["battery_shop_url"] = ""
     outbound.clean_loaded(options)
+    options["saved_views"] = saved_views.load_views(options.get("saved_views"))
     if not options.get("alert_on_join", True) and "joined" in options["notify_checks"]:
         options["notify_checks"] = [k for k in options["notify_checks"] if k != "joined"]
     return options
@@ -2804,6 +2810,12 @@ def _post_advice_dismiss(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if ok else 404, {"ok": ok}
 
 
+@post("/api/disagree/calibrate")
+def _post_disagree_calibrate(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.calibrate_disagree(str(body.get("key") or ""))
+    return 200 if result["ok"] else 400, result
+
+
 @post("/api/pairing")
 def _post_pairing(body: dict, ieee: str) -> tuple[int, dict]:
     instance = body.get("instance") if body.get("instance") in mqtt_topics else (mqtt_topics or [""])[0]
@@ -2816,6 +2828,23 @@ def _post_pairing(body: dict, ieee: str) -> tuple[int, dict]:
     if result["ok"] and not body.get("seconds"):
         alerts.check()
     return 200 if result["ok"] else 502, result
+
+
+@post("/api/pairing/install_code")
+def _post_pairing_install_code(body: dict, ieee: str) -> tuple[int, dict]:
+    """Check an install code ("check": true, nothing is sent) or add it and open pairing."""
+    if body.get("check"):
+        checked = check_install_code(body.get("code"))
+        return 200, {k: checked[k] for k in ("ok", "code", "kind", "length", "message")}
+    instance = str(body.get("instance") or "")
+    if instance not in mqtt_topics:
+        return 400, {"ok": False, "error": "Install codes only work on a Zigbee2MQTT network"}
+    try:
+        seconds = int(body.get("seconds") or 180)
+    except (TypeError, ValueError):
+        seconds = 180
+    result = tracker.add_install_code(instance, body.get("code"), seconds, str(body.get("via") or "") or None)
+    return 200 if result["ok"] else (502 if result["added"] else 400), result
 
 
 @post("/api/ota")

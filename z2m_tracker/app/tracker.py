@@ -180,6 +180,7 @@ from tracker_base import (
     warranty_end,
 )
 from tracker_battery import BatteryMixin
+from tracker_disagree import DisagreeMixin
 from tracker_persistence import PersistenceMixin
 from tracker_replace import ReplaceMixin
 from tracker_topology import TopologyMixin
@@ -209,6 +210,7 @@ PARTS = (
     "tracker_alerts",
     "tracker_actions",
     "tracker_replace",
+    "tracker_disagree",
 )
 
 
@@ -232,7 +234,16 @@ def _recent_count(times: Any, now: float) -> tuple[int, int]:
     return day, week
 
 
-class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, ActionsMixin, ReplaceMixin, FloorplanMixin):
+class Tracker(
+    PersistenceMixin,
+    BatteryMixin,
+    TopologyMixin,
+    AlertsMixin,
+    ActionsMixin,
+    ReplaceMixin,
+    FloorplanMixin,
+    DisagreeMixin,
+):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
 
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
@@ -492,6 +503,10 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                         parsed = _loads(text)
                         if isinstance(parsed, dict):
                             self._handle_bridge_health(base_topic, parsed)
+                    elif rest == "bridge/logging":
+                        parsed = _loads(text)
+                        if isinstance(parsed, dict):
+                            self._handle_log(base_topic, parsed)
                     return
                 if rest.endswith("/availability"):
                     self._handle_availability(base_topic, rest[: -len("/availability")], text)
@@ -1795,6 +1810,10 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         # holds one value for ever. Readings only come from exposed keys once the device list says which.
         exposed = self.exposed.get(ieee) if _stack_of(base_topic) == "z2m" else None
         measured = parsed if exposed is None else {k: v for k, v in parsed.items() if k in exposed}
+        # Hourly temperature and humidity, for the sensors-that-disagree check. A retained state
+        # replayed on connect isn't a new reading.
+        if not retained:
+            self._note_climate(ieee, measured)
 
         # Which keys a device sends, and how often: Zigbee2MQTT's payloads only. ZHA's updates come in
         # pieces (signal from the device list, battery from its sensor), which would look like changes.
@@ -3013,6 +3032,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                 issue["name"] = _display_name(record) or record["ieee"]
                 issue["instance"] = record["instance"]
                 issues.append(issue)
+            issues.extend(self._disagree_issues(checked, now))
             notes = firmware_notes.clean_notes(self.data.get("firmware_notes"))
             for issue in firmware_notes.note_issues(notes, {r["ieee"]: r for r in checked}, self.options, now):
                 record = self.data["devices"][issue["ieee"]]
@@ -3469,6 +3489,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             "single_points": {bt: self.single_points(bt) for bt in self.base_topics},
             "thread": self.thread_view if "matter" in self.base_topics else None,
             "router_placement": {bt: self.router_placement(bt, now) for bt in self.base_topics},
+            # Zigbee2MQTT networks only: the counts come from its log.
+            "router_failures": {bt: self.router_failures(bt) for bt in self.mqtt_topics},
             "floorplan": self.floorplan_payload(now),
         }
 
@@ -4158,6 +4180,7 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             }
             options = dict(list(options.items())[:MAX_SETTINGS])
             if (record.get("z2m_options") or {}) != options:
+                self._calibration_changed(ieee, record.get("z2m_options") or {}, options)
                 if options:
                     record["z2m_options"] = options
                 else:

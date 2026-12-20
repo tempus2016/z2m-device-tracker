@@ -86,12 +86,14 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `thread_single_border_router` | One border router | Info | A Thread network with Matter devices on it has a single border router. One per Matter network. Needs Home Assistant's Thread integration. |
 | `signal_dip` | Daily signal dip | Info | Average link quality across a network drops at least 25 % below that day's median in the same 1 to 4 hours on at least 4 of the last 7 days, and at least 30 % of its devices dip then too. One per network. |
 | `channel_overlap` | Zigbee channel overlaps Wi-Fi | Info | A Zigbee network's channel sits inside one of the 2.4 GHz Wi-Fi channels you entered (`wifi_channels`). One per network. Zigbee2MQTT and ZHA only. |
+| `sensor_disagree` | Sensors that disagree | Info | It reads a steady 1.0 °C or more above another device in the same Home Assistant area (5 % for humidity), over at least 7 of the last 14 days. One row per pair. See [Sensors that disagree](#sensors-that-disagree). |
 | `upgrade_worse` | Worse since the upgrade | Info | After a Zigbee2MQTT or coordinator firmware upgrade, the week after looks clearly worse than the week before, once at least 2 days of it have passed. Shown for 30 days. One per network. See [Effect of an upgrade](#effect-of-an-upgrade). |
 | `group_member_offline` | Group members offline | Info | A Zigbee2MQTT group has members that have been offline for longer than `offline_alert_minutes`. One per group, listing the offline members. |
 | `maintenance_due` | Maintenance overdue | Info | One of its [maintenance tasks](Devices-and-History.md#maintenance-tasks) is past its due date. |
 | `warranty_ending` | Warranty ending | Info | The warranty date in its asset details (**Notes** tab) is 30 days away or less. |
 | `replacement_silent` | Not heard from since replacing | Warning | It replaced another device with the [Replace wizard](Replacing-a-Device.md) and has sent nothing since: 10 minutes for a mains device, 4 hours for a battery one. Watched for 2 days after replacing. |
 | `reporting_config` | Reporting settings | Info | Its attribute reporting drains its battery, floods the mesh, or may never report a measurement. See [Reporting](Devices-and-History.md#reporting). |
+| `odd_behaviour` | Not like itself | Warning | The device is far from its own normal: 4 times its usual messages for 6 hours, a battery falling 4 times faster over the last week, or link quality that dropped by a third and stayed down for a day. Needs 7 days of history. See [Not like itself](#not-like-itself). |
 | `payload_changed` | Sends different data | Info | It stopped sending a value it always sent (often after a firmware update), and an automation or script uses that value's entity. Shown for 30 days. |
 | `naming` | Naming | Info | It's still named by its IEEE address (`0x…`), or, when a [naming pattern](Pairing-and-Moving-Devices.md) is set, its name doesn't follow it. |
 | `firmware_note` | Runs firmware you noted | Info | It runs a firmware version you wrote a firmware note about. See [Firmware updates](Firmware-Updates.md). |
@@ -174,6 +176,26 @@ After an upgrade, the app reads up to 30 days of Home Assistant's long-term stat
 ### Impossible reading
 
 The device reported a value that can't be real: a temperature far outside your limits, a humidity or battery level below 0 or above 100 %, or humidity stuck at exactly 0 or 100 %. The problem shows the value, how many times in 24 hours, and the range of its other readings. It's often a failing battery or a bad contact. Battery values outside 0 to 100 % are never stored and never count towards battery estimates.
+
+### Sensors that disagree
+
+Two devices in the same Home Assistant area that both report temperature are compared hour by hour over the last 14 days. A draught, sunlight or a radiator moves the gap between them around through the day. A gap that stays the same size is an offset in one of the sensors.
+
+The row appears on the device that reads higher, for example "Reads 1.4 °C above Sim TRV Lounge. Steady for 14 days, so it is an offset, not a draught." It needs:
+
+- a mean gap of at least 1.0 °C (5 % for humidity),
+- a gap that barely moves: a standard deviation under 0.4 °C (2 % for humidity),
+- at least 7 days of history, with 72 or more hours in which both devices reported, the latest within 2 days.
+
+Shepherd keeps one average an hour per device for 14 days for this, so the first rows can appear a week after you install the version that has the check. A thermostat's `local_temperature` counts as its temperature. Devices without an area are not compared.
+
+Two buttons:
+
+- **Set calibration to −1.4** sends the correction to Zigbee2MQTT as the device's `temperature_calibration` option (`humidity_calibration` for humidity). The number on the button is what the option ends up as: the correction is added to any calibration already set, so a device at +0.5 that reads 1.4 °C high gets −0.9. When the device that reads high has no such option but the other one has, the other one is raised instead. After the change both devices start a fresh history, so the pair is compared again from new readings. The button is hidden when neither device has the option, which includes every ZHA, Matter and Wi-Fi device: correct those in their own integration.
+- **Not a problem** hides that pair for good, for two sensors that are meant to differ (one by a window, one on an outside wall).
+
+With three or more sensors in an area, a device appears in one row at a time, the largest gap first. The check only shows on the Health tab unless you set it to **Show and notify** on **Settings → Checks**.
+
 
 ### Weak signal and signal dropping
 
@@ -294,6 +316,20 @@ A light or plug that ignores one command in five usually has a weak link, or a r
 ### Reporting settings
 
 **Review settings** on the problem opens the device's **Reporting** section, with each setting that needs a change and the recommended values. **Use recommended** sends the fix to Zigbee2MQTT after you confirm. For a battery device, press its button just before you confirm. See [Reporting](Devices-and-History.md#reporting).
+
+### Not like itself
+
+Shepherd learns each device's own normal from the history it already keeps and tells you when the device moves sharply away from it and stays there. It looks at three things:
+
+- **Messages.** Every one of the last 6 full hours had at least 4 times the device's usual hourly rate (the median day of the last 14), at least 30 messages an hour, and more than its busiest 6 hours before. Example: "Sending 9 times its usual messages. Usually 40 an hour, 365 an hour for the last 9 h."
+- **Battery.** Over the last 7 days the battery fell at least 3% and at least 4 times faster than over the weeks before (up to 60 days, since the last battery change). One low reading does not count.
+- **Signal.** Link quality stepped down by at least 30% (and 20 points) and every hourly reading has stayed below the old level for 24 hours or more. A short dip is not reported.
+
+Nothing shows until the device has 7 days of history from before the change. If the new behaviour goes on for about a week, it becomes the device's normal and the message and signal rows clear on their own.
+
+The check never repeats another one. When [Chatty device](#chatty-device), [Battery draining fast](#battery-draining-fast), or [Weak signal or Signal dropping](#weak-signal-and-signal-dropping) already reports the same device, this check stays quiet for that measure. A device shows one row: messages first, then battery, then signal.
+
+What to do: open the device and look at the **Trends** tab (or **Battery**) for when the change began, then check what happened then: a firmware update, a changed reporting setting, an automation sending commands in a loop, or something moved or unplugged near it. It shows on Health only; switch its notification on in **Settings → Checks** if you want an alert.
 
 ### Sends different data
 
