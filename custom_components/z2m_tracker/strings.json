@@ -461,6 +461,7 @@
               "zigbee2mqtt_updated": "Zigbee2MQTT updated",
               "routing_scanned": "Routing scanned",
               "install_code_added": "Install code added",
+              "touchlink_reset": "Touchlink reset",
               "settings_changed": "Settings changed",
               "device_list_held": "Device list held",
               "other": "Other"

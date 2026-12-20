@@ -191,6 +191,7 @@ ACTIVITY_KINDS = (
     "zigbee2mqtt updated",
     "routing scanned",
     "install code added",
+    "touchlink reset",
     "settings changed",
     "device list held",
 )

@@ -2847,6 +2847,41 @@ def _post_pairing_install_code(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if result["ok"] else (502 if result["added"] else 400), result
 
 
+def _touchlink_network(body: dict) -> str | None:
+    instance = str(body.get("instance") or "")
+    return instance if instance in mqtt_topics else None
+
+
+@post("/api/pairing/touchlink/scan")
+def _post_touchlink_scan(body: dict, ieee: str) -> tuple[int, dict]:
+    """Search for Touchlink devices near the coordinator. Can take up to a minute."""
+    instance = _touchlink_network(body)
+    if instance is None:
+        return 400, {"ok": False, "found": [], "error": "Touchlink only works on a Zigbee2MQTT network"}
+    result = tracker.touchlink_scan(instance)
+    return 200 if result["ok"] else 502, result
+
+
+@post("/api/pairing/touchlink/identify")
+def _post_touchlink_identify(body: dict, ieee: str) -> tuple[int, dict]:
+    """Blink a device the latest search found."""
+    instance = _touchlink_network(body)
+    if instance is None:
+        return 400, {"ok": False, "error": "Touchlink only works on a Zigbee2MQTT network"}
+    result = tracker.touchlink_identify(instance, body.get("ieee"), body.get("channel"))
+    return 200 if result["ok"] else (502 if result["sent"] else 400), result
+
+
+@post("/api/pairing/touchlink/reset")
+def _post_touchlink_reset(body: dict, ieee: str) -> tuple[int, dict]:
+    """Factory reset a device the latest search found. Never the "closest device" form."""
+    instance = _touchlink_network(body)
+    if instance is None:
+        return 400, {"ok": False, "error": "Touchlink only works on a Zigbee2MQTT network"}
+    result = tracker.touchlink_reset(instance, body.get("ieee"), body.get("channel"))
+    return 200 if result["ok"] else (502 if result["sent"] else 400), result
+
+
 @post("/api/ota")
 def _post_ota(body: dict, ieee: str) -> tuple[int, dict]:
     if body.get("action") == "update":
