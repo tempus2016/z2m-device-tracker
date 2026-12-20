@@ -131,6 +131,37 @@
       ${field("webhook_secret", "outbound.webhook_secret", "outbound.webhook_secret_desc", { keep: true, hidden: true, saved: w.secret_saved, save: "webhook", vars: { header: '<span translate="no" class="mono">X-Shepherd-Secret</span>' } })}
       <p class="tnote src-foot">${th("outbound.note")}</p></div>`;
   };
+  // The settings file read at start (settings_file.py): one info row, and every control whose setting
+  // the file decides is switched off with a note. The app refuses those changes too (HTTP 409).
+  const managedRow = (S) => {
+    const M = S.settings_file;
+    if (!M) return "";
+    const path = `<span class="mono" translate="no">${esc(M.path)}</span>`;
+    const lines = [];
+    if (!M.found) lines.push(th("managed.none", { path }));
+    else if (M.error) lines.push(th("managed.error", { path, error: esc(M.error) }));
+    else lines.push(th("managed.count", { n: M.count, path }), th("managed.read_at_start"));
+    if (M.skipped?.length) lines.push(th("managed.skipped"));
+    const ignored = M.rejected_count ? `<div class="t2">${th("managed.ignored", { n: M.rejected_count })}</div><ul class="managed-why">${M.rejected.map((r) => `<li><span class="mono" translate="no">${esc(r.key)}</span>: ${esc(r.reason)}</li>`).join("")}</ul>` : "";
+    return `<div class="set-row" data-section="managed"><div class="text"><div class="t1">${th("managed.title")}</div><div class="t2">${lines.join(" ")}</div>${ignored}</div></div>`;
+  };
+  const MANAGED_IDS = { notify_service: "#notifySvc", escalate_service: "#escSvc", quiet_start: "#quietStart", quiet_end: "#quietEnd", summary_day: "#sumDay", summary_hour: "#sumHour", networkmap_hour: "#scanHour", wifi_channels: "#wifiCh", naming_pattern: "#namePattern", battery_shop_url: "#shopUrl", disabled_checks: "[data-checksel]", notify_checks: "[data-checksel]", wifi_integrations: "[data-wifidom]" };
+  const MANAGED_SAVE = ["save-notify", "save-escalate", "save-wifi", "save-naming", "save-shop-url"];
+  const markManaged = (S) => {
+    const view = $("#view"), rows = new Set();
+    (S.settings_file?.keys || []).forEach((key) => {
+      if (!/^[a-z0-9_]+$/.test(key)) return;
+      const sel = [`[data-set="${key}"]`, `[data-num="${key}"]`, `[data-ob="${key}"]`, `[data-act="clear-outbound"][data-key="${key}"]`, MANAGED_IDS[key]].filter(Boolean).join(",");
+      view.querySelectorAll(sel).forEach((el) => { el.disabled = true; const row = el.closest(".set-row"); if (row) rows.add(row); });
+    });
+    rows.forEach((row) => {
+      row.querySelectorAll(MANAGED_SAVE.map((a) => `[data-act="${a}"]`).join(",")).forEach((b) => { b.disabled = true; });
+      const text = row.querySelector(".text");
+      if (text && !text.querySelector(".managed-note")) text.insertAdjacentHTML("beforeend", `<div class="t2 managed-note">${th("managed.note")}</div>`);
+    });
+    // A place's Save button stays while one of its fields can still be changed.
+    view.querySelectorAll('[data-act="save-outbound"]').forEach((b) => { b.disabled = [...view.querySelectorAll(`[data-ob^="${b.dataset.place}_"]`)].every((i) => i.disabled); });
+  };
   // Settings search: a row shows when every word typed is in its title or description; a word in a
   // section's heading shows the whole section. The controls' own text (option lists) is not searched,
   // or "notify" would match every check.
@@ -295,6 +326,7 @@
         <div class="set-row"><div class="text"><div class="t1">${th("menu.import_history")}</div><div class="t2">${th("settings.import_desc")}</div></div><div class="ctl"><button class="btn" data-act="import">${th("common.import")}</button></div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("settings.backup")}</div><div class="t2">${th("settings.backup_desc")}</div></div><div class="ctl"><a class="btn" href="api/backup" download>${th("common.download")}</a><button class="btn" data-act="restore">${th("common.restore")}</button><input type="file" id="restoreFile" accept=".json,application/json" hidden></div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("settings_file.title")}</div><div class="t2">${th("settings_file.desc")}</div></div><div class="ctl"><a class="btn" href="api/settings_file" download>${th("settings_file.export")}</a><button class="btn" data-act="settings-import">${th("common.import")}</button><input type="file" id="settingsFile" accept=".json,application/json" hidden></div></div>
+        ${managedRow(S)}
         <div class="set-row"><div class="text"><div class="t1">${th("settings.export")}</div><div class="t2">${th("settings.export_desc")}</div></div><div class="ctl"><a class="btn" href="api/export.csv" download>${th("menu.export_csv")}</a></div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("settings.networks")}</div><div class="t2">${th("settings.networks_desc", { topics: S.networks.map((n) => esc(n.topic)).join(", ") })}</div></div><div class="ctl">${S.networks.filter((n) => n.panel).map((n) => `<a class="btn" href="${esc(n.panel)}" target="_top">${esc(netLabel(n.topic))}${ic("open-in-new", "s18")}</a>`).join("")}</div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("settings.details")}</div><div class="t2">${th("settings.details_desc")}</div></div><div class="ctl"><select class="field" id="layoutSel" aria-label="${esc(t("settings.details"))}"><option value="page" ${state.layout === "page" ? "selected" : ""}>${th("settings.full_page")}</option><option value="pane" ${state.layout === "pane" ? "selected" : ""}>${th("settings.side_panel")}</option><option value="dialog" ${state.layout === "dialog" ? "selected" : ""}>${th("settings.popup")}</option></select></div></div>
@@ -334,6 +366,7 @@
     $("#view").prepend(find);
     $("#view").prepend(back);
     $("#view").append(none);
+    markManaged(S);
     applySetSearch();
     fbRefresh();
     if (refetch || !state.disk) diskRefresh();

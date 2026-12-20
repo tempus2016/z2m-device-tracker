@@ -93,6 +93,8 @@ Every value is checked the same way as when you change it on the Settings page o
 
 App options (MQTT login, sources, base topics) are listed in the file for reference but never changed by an import. Set them in the app's **Configuration** tab.
 
+The same file can also be loaded every time Shepherd starts, for installs you want to repeat. See [Settings from a file](Configuration.md#settings-from-a-file). A setting that such a file decides is left as it is by an import.
+
 ## CSV export
 
 **Export CSV**, in the **⋮** menu or in **Settings → Appearance & data → Export**, downloads every device (except the coordinator) as a spreadsheet, one row per device:

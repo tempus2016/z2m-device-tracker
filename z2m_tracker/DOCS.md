@@ -708,6 +708,21 @@ A report holds the vendor, model, firmware version, Zigbee2MQTT version, adapter
 
 A bot checks each report and closes the issue. Once a week the reports are rebuilt into `community_ratings.json` (newest report per person per model; a report from a GitHub account less than 30 days old counts once the account is that old), which ships with the app and, unless `community_ratings_fetch` is off, is downloaded from GitHub once a day.
 
+## Settings from a file
+
+To repeat an install, put a settings file at `/config/shepherd/settings.json` (a `shepherd` folder in Home Assistant's config folder). Shepherd reads it each time it starts; the file being there is the switch. It has the format of **Settings → Appearance & data → Settings only → Export**, with any part of the settings:
+
+```json
+{
+  "format": "shepherd-settings",
+  "version": 1,
+  "settings": { "offline_alert_minutes": 120, "battery_alert_percent": 20 },
+  "routes": { "ntfy_enabled": true, "ntfy_topic": "shepherd-alerts", "ntfy_token": "tk_your_token_here" }
+}
+```
+
+Settings in the file are locked on the Settings page (**Set in settings.json**) and a change to one is refused. The file is read only at start: restart Shepherd after you change it. Shepherd never writes to it. A value that fails its check is ignored, never the whole app: **Settings → Appearance & data → Settings file** lists what was ignored and why. Secrets (webhook address and secret, ntfy and Telegram tokens) may be in this file; they are used but never shown, logged or copied into the saved options. Remove the file and restart to get the saved settings back. App options in the table above, device details and battery stock are not read from this file.
+
 ## Security
 
 - **Who can use the app.** The sidebar is open to Home Assistant administrators only. The integration in Home Assistant Core reaches the app with an API token: the app makes it on first start (kept in its `/data` folder) and hands it to Home Assistant through Supervisor discovery, which only Core can read. Anything else on Supervisor's network gets a 403. Update the app and the integration together: an older integration has no token and shows as unavailable.

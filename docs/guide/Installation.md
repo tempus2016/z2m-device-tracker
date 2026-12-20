@@ -49,6 +49,7 @@ The container needs a few settings the App store would fill in for you:
 | `UI_PASSWORD` | Password for the web UI, 8 characters or more. The UI stays locked until it's set. |
 | `TZ` | Your time zone, for example `Europe/London`. |
 | `TRUSTED_PROXIES` | Optional. Your reverse proxy's address or network, for example `192.168.1.5` or `172.18.0.0/16`, comma separated for more. Wrong-password limits are then counted for each visitor behind that proxy. |
+| `SHEPHERD_SETTINGS_FILE` | Optional. Path of a settings file to load at each start, instead of `/data/settings.json`. See [Settings from a file](Configuration.md#settings-from-a-file). |
 
 The compose file mounts two folders:
 
