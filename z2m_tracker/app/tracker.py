@@ -21,6 +21,7 @@ from typing import Any
 import binding as binding_engine
 import bluetooth as bt_source
 import channels
+import coordinator_temp
 import expected_outage
 import firmware_notes
 import sources
@@ -285,6 +286,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
         self.ha_device_ids: dict[str, str] = {}
         # IEEE -> the device's Identify button in Home Assistant (ZHA, Matter and others).
         self.ha_identify: dict[str, str] = {}
+        # SMLIGHT devices with a temperature sensor, from HA's registries (coordinator_temp.smlight_candidates).
+        self.coordinator_candidates: list[dict] = []
         self.ha_battery: dict[str, dict] = {}
         self.ha_leftovers: list[dict] = []
         # IEEE -> {"automations", "scripts", "scenes", "at"} for devices with a problem (see usage_wanted).
@@ -2324,6 +2327,82 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             return "backup_old", {"n": int(age // 86400)}
         return None
 
+    # ------------------------------------------------- coordinator temperature
+
+    def coordinator_temp_wanted(self) -> dict[str, dict]:
+        """Zigbee network -> {main, radio, source}: the HA temperature sensors of its coordinator.
+
+        The sensor picked by hand wins; otherwise the SMLIGHT device coordinator_temp.pick finds.
+        Networks with neither are left out, and nothing about temperature is shown for them."""
+        with self.lock:
+            zigbee = [bt for bt in self.base_topics if sources.protocol_of(bt) == "zigbee"]
+            out = {}
+            for bt in zigbee:
+                bridge = (self.data.get("bridges") or {}).get(bt) or {}
+                manual = bridge.get("temp_sensor")
+                if manual:
+                    out[bt] = {"main": manual, "radio": None, "source": "manual"}
+                    continue
+                connection = (bridge.get("info") or {}).get("connection") or {}
+                address = connection.get("target") if connection.get("mode") in ("tcp", "mdns") else None
+                found = coordinator_temp.pick(self.coordinator_candidates, address, len(zigbee))
+                if found:
+                    out[bt] = {"main": found["main"], "radio": found.get("radio"), "source": "auto"}
+            return out
+
+    def set_coordinator_sensor(self, base_topic: str, entity_id: Any) -> str:
+        """Pick a network's coordinator temperature sensor by hand ("" goes back to automatic)."""
+        entity_id = coordinator_temp.clean_entity(entity_id)
+        if base_topic not in self.base_topics or sources.protocol_of(base_topic) != "zigbee":
+            raise ValueError("not a Zigbee network")
+        with self.lock:
+            bridge = self._bridge(base_topic)
+            if entity_id:
+                bridge["temp_sensor"] = entity_id
+            else:
+                bridge.pop("temp_sensor", None)
+            self._changed(structural=True)
+        return entity_id
+
+    def record_coordinator_temps(self, wanted: dict[str, dict], states: dict[str, Any]) -> None:
+        """Store each network's coordinator temperature (`states`: entity id -> HA state or None).
+
+        A network that no longer has a sensor loses its stored temperature; a different sensor starts a
+        new hourly history. An unavailable sensor keeps the history and shows no value."""
+        now = time.time()
+        with self.lock:
+            for bt in self.base_topics:
+                bridge = (self.data.get("bridges") or {}).get(bt)
+                want = wanted.get(bt)
+                if not want:
+                    if bridge and bridge.pop("temp", None) is not None:
+                        self._changed(structural=True)
+                    continue
+                bridge = self._bridge(bt)
+                old = bridge.get("temp") if isinstance(bridge.get("temp"), dict) else {}
+                main = coordinator_temp.reading(states.get(want["main"]))
+                radio = coordinator_temp.reading(states.get(want["radio"])) if want.get("radio") else None
+                hours = old.get("hours") or [] if old.get("entity") == want["main"] else []
+                if main:
+                    hours = coordinator_temp.record_hour(hours, now, main["celsius"])
+                bridge["temp"] = {
+                    "entity": want["main"],
+                    "source": want["source"],
+                    "value": main["value"] if main else None,
+                    "unit": main["unit"] if main else old.get("unit"),
+                    "celsius": main["celsius"] if main else None,
+                    "radio": radio,
+                    "updated": _now() if main else old.get("updated"),
+                    "hours": hours,
+                    # Whole hours at or above the limit, for the card's "Above 70 °C for 3 hours".
+                    "hot_hours": coordinator_temp.held_seconds(hours, coordinator_temp.limit_of(self.options), now)
+                    // coordinator_temp.HOUR
+                    if main
+                    else 0,
+                }
+            if wanted:
+                self._soft_change()
+
     def _memory_problem(self, bridge: dict) -> dict | None:
         if bridge.get("state") == "offline":
             return None
@@ -2500,6 +2579,28 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
                             "instance": bt,
                         }
                     )
+            hot = (
+                None
+                if "coordinator_hot" in disabled
+                else coordinator_temp.hot_issue(bridge.get("temp"), coordinator_temp.limit_of(self.options), now)
+            )
+            if hot:
+                out.append(
+                    {
+                        "key": f"coordinator_hot:{bt}",
+                        "kind": "coordinator_hot",
+                        "label": "Coordinator running hot",
+                        "severity": "warning",
+                        "ieee": f"network:{bt}",
+                        "title": "Coordinator running hot",
+                        "detail": f"{hot['value']:g} {hot['unit']} now, at or above {hot['limit']} °C for "
+                        f"{hot['hours']} hours. Heat shortens a coordinator's life; give it some air.",
+                        "msg": "coordinator_hot",
+                        "params": hot,
+                        "name": f"{label} network",
+                        "instance": bt,
+                    }
+                )
             if matter and bridge.get("state") != "offline":
                 out.extend(thread_issues(self.thread_view, disabled, label))
             if _stack_of(bt) == "bluetooth":
