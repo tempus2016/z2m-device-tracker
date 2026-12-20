@@ -3663,5 +3663,56 @@
   "issue.receiver_offline.only": {
     "one": " {n} device only it heard has gone quiet: {names}.",
     "other": " {n} devices only it heard have gone quiet: {names}."
-  }
+  },
+  "disk.title": "What Shepherd stores",
+  "disk.desc": "The size of each kind of data in Shepherd's data folder, and how fast it grows. Nothing is ever deleted unless you ask.",
+  "disk.total": "Everything",
+  "disk.group.history": "Device history",
+  "disk.group.trends": "Signal and battery trends",
+  "disk.group.scans": "Routing scans",
+  "disk.group.backups": "Coordinator backups",
+  "disk.group.other": "Other",
+  "disk.grows": "grows about {size} a month",
+  "disk.shrinks": "shrinks about {size} a month",
+  "disk.steady": "not growing",
+  "disk.no_growth": "growth: not enough data yet",
+  "disk.note": "Sizes are noted once a day and kept for 90 days. Growth shows after 3 days. Other holds settings, floor plan images and small files, and can't be trimmed.",
+  "disk.load_failed": "Couldn't measure the data folder: {error}",
+  "disk.trim": "Trim…",
+  "disk.trim_label": "Trim {name}",
+  "disk.trim_title": "Trim {name}?",
+  "disk.older_than": "Delete what is older than",
+  "disk.age": {
+    "one": "{n} day",
+    "other": "{n} days"
+  },
+  "disk.about.history": "Deletes old events from the activity log. Devices, their settings and their battery records stay. Activity, outage counts and reliability figures only reach back as far as what is left.",
+  "disk.about.trends": "Deletes old signal, message, battery, ping and command readings. Charts and battery estimates only reach back as far as what is left.",
+  "disk.about.scans": "Deletes old routing scans. Parent history and before-and-after comparisons only reach back as far as what is left.",
+  "disk.about.backups": "Deletes old kept copies of the coordinator backup. The newest copy of each network always stays.",
+  "disk.what.history": {
+    "one": "Delete activity events older than {age}: {n} event, about {size}.",
+    "other": "Delete activity events older than {age}: {n} events, about {size}."
+  },
+  "disk.what.trends": {
+    "one": "Delete trend readings older than {age}: {n} reading, about {size}.",
+    "other": "Delete trend readings older than {age}: {n} readings, about {size}."
+  },
+  "disk.what.scans": {
+    "one": "Delete routing scans older than {age}: {n} scan, about {size}.",
+    "other": "Delete routing scans older than {age}: {n} scans, about {size}."
+  },
+  "disk.what.backups": {
+    "one": "Delete coordinator backup copies older than {age}: {n} copy, about {size}.",
+    "other": "Delete coordinator backup copies older than {age}: {n} copies, about {size}."
+  },
+  "disk.nothing": "Nothing is older than {age}. There is nothing to delete.",
+  "disk.irreversible": "This can't be undone. Shepherd keeps no copy of what it deletes.",
+  "disk.irreversible_backup": "This can't be undone. Shepherd keeps no copy of what it deletes. A backup downloaded now still holds it.",
+  "disk.delete": "Delete",
+  "disk.done": {
+    "one": "Deleted {n} item, about {size}",
+    "other": "Deleted {n} items, about {size}"
+  },
+  "disk.done_none": "Nothing was old enough to delete"
 }
