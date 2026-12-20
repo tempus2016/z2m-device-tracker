@@ -1,6 +1,6 @@
 // /config/custom_components/z2m_tracker/www/z2m-tracker-cards.js
-// Battery, health, network and single-device cards for the Shepherd app.
-// All four read the same z2m_tracker/subscribe websocket data, fetched once and shared.
+// Battery, health, network, single-device, mesh score, incidents and batteries due cards for the
+// Shepherd app. All of them read the same z2m_tracker/subscribe websocket data, fetched once and shared.
 (() => {
   const IEEE_RE = /^0x[0-9a-f]{16}$/i;
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -569,6 +569,146 @@
   Z2MTrackerDeviceCard.defaults = { show_chart: true, show_events: true, show_actions: true };
   Z2MTrackerDeviceCard.titleKey = "card.device.title";
 
+  // ---------------------------------------------------------------- score
+
+  // Networks Shepherd reads through Home Assistant are scored the same way but aren't meshes.
+  const VIA_HA = new Set(["matter", "wifi", "zwave", "bluetooth"]);
+  const scoreTone = (n) => (n >= 80 ? C_OK : n >= 60 ? C_WARN : C_BAD);
+  // "5 min", "3 h", "4 days"
+  const spanOf = (s) => (s < 3600 ? T("unit.minutes", { n: Math.max(1, Math.round(s / 60)) }) : s < 172800 ? T("unit.hours", { n: Math.round(s / 3600) }) : T("unit.days", { n: Math.round(s / 86400) }));
+  // The part of the score that costs the most points (worked out by the integration), as an icon and a line.
+  const scoreDrag = (m) => {
+    if (m.worst === "online" && isNum(m.online) && isNum(m.total)) return ["mdi:lan-disconnect", T("card.score.offline", { n: Math.round(m.total - m.online), total: Math.round(m.total) })];
+    if (m.worst === "lqi" && isNum(m.lqi)) return ["mdi:signal-cellular-1", T("card.score.lqi", { n: Math.round(m.lqi) })];
+    if (m.worst === "lqi" && isNum(m.signal)) return ["mdi:signal-cellular-1", T("card.score.signal", { n: Math.round(m.signal) })];
+    if (m.worst === "backup" && isNum(m.backup) && isNum(m.backup_of)) return ["mdi:router-wireless", T("card.score.backup", { n: Math.round(m.backup_of - m.backup) })];
+    if (m.worst === "problems" && isNum(m.problems)) return ["mdi:alert-circle-outline", T("card.score.problems", { n: Math.round(m.problems) })];
+    return m.worst ? null : ["mdi:check-circle-outline", T("card.score.full")];
+  };
+
+  class Z2MTrackerScoreCard extends Z2MBaseCard {
+    static getConfigElement() { return editor("z2m-tracker-score-card"); }
+    static getStubConfig() { return {}; }
+    getCardSize() { return 3; }
+
+    _render() {
+      const scores = STORE.data?.mesh_scores || {};
+      const topics = Object.keys(scores).filter((k) => isNum(scores[k]?.score));
+      const want = String(this._config?.network || "").trim();
+      // Without a network set: the one with the lowest score, the one that needs a look.
+      const topic = want ? (topics.includes(want) ? want : null) : [...topics].sort((a, b) => scores[a].score - scores[b].score || a.localeCompare(b))[0] ?? null;
+      const title = this._config?.title || T(topic && VIA_HA.has(topic) ? "card.score.title_net" : "card.score.title");
+      const body = this._shell(title, `
+        .score { display: block; text-align: center; padding: 0 16px 4px; cursor: pointer; }
+        .score:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
+        .score b { display: block; font-size: 56px; font-weight: 300; line-height: 1.1; color: var(--c); font-variant-numeric: tabular-nums; }
+        .score small { display: block; font-size: 12px; color: var(--secondary-text-color); }
+        .note { text-align: center; font-size: 14px; color: var(--secondary-text-color); padding: 0 16px 12px; }
+        .why { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--divider-color); font-size: 14px; color: var(--primary-text-color); }
+        .why ha-icon { --mdc-icon-size: 22px; color: var(--c, var(--state-icon-color)); flex: none; }
+      `);
+      if (!body) return;
+      const head = `<div class="head"><h2>${esc(title)}</h2></div>`;
+      if (!topic) { body.innerHTML = `${head}<div class="empty">${esc(T(want ? "card.score.missing" : "card.score.none"))}</div>`; return; }
+      const m = scores[topic];
+      const value = Math.round(m.score);
+      const diff = isNum(m.week) ? value - Math.round(m.week) : null;
+      const change = diff === null ? "" : diff === 0 ? T("card.score.same") : T(diff > 0 ? "card.score.up" : "card.score.down", { n: Math.abs(diff) });
+      const note = [topics.length > 1 ? T("card.network.section", { name: netLabel(topic) }) : "", change].filter(Boolean).join(" · ");
+      const drag = scoreDrag(m);
+      body.innerHTML = `${head}
+        <div class="score" role="link" tabindex="0" data-panel style="--c:${scoreTone(value)}"><b>${value}</b><small>${esc(T("card.score.out_of"))}</small></div>
+        ${note ? `<div class="note">${esc(note)}</div>` : `<div class="pad"></div>`}
+        ${drag ? `<div class="why" style="${m.worst ? `--c:${C_WARN}` : `--c:${C_OK}`}"><ha-icon icon="${drag[0]}"></ha-icon><span>${esc(drag[1])}</span></div>` : ""}`;
+    }
+  }
+  Z2MTrackerScoreCard.defaults = {};
+  Z2MTrackerScoreCard.titleKey = "card.score.title";
+
+  // ------------------------------------------------------------ incidents
+
+  const CAUSE_ICON = { z2m_down: "mdi:server-network-off", router_offline: "mdi:router-wireless-off", power_loss: "mdi:power-plug-off", network_wide: "mdi:access-point-network-off" };
+
+  class Z2MTrackerIncidentsCard extends Z2MBaseCard {
+    static getConfigElement() { return editor("z2m-tracker-incidents-card"); }
+    static getStubConfig() { return { max_items: 5 }; }
+    getCardSize() { return 1 + Math.min(this._shown || 1, 10); }
+
+    _render() {
+      const cfg = this._cfg;
+      const body = this._shell(cfg.title);
+      if (!body) return;
+      const all = Array.isArray(STORE.data.incidents) ? STORE.data.incidents : [];
+      const many = new Set(all.map((inc) => inc.instance)).size > 1;
+      const open = all.filter((inc) => inc.ongoing).length;
+      const limit = Math.max(1, Number(cfg.max_items) || 5);
+      const shown = all.slice(0, limit);
+      this._shown = shown.length;
+      const rows = shown.map((inc) => {
+        const what = inc.cause === "router_offline" && inc.router ? T("card.incidents.cause.router_offline", { name: inc.router })
+          : inc.cause === "power_loss" && inc.area ? T("card.incidents.cause.power_loss", { area: inc.area })
+          : T(`card.incidents.cause.${inc.cause === "z2m_down" || inc.cause === "network_wide" ? inc.cause : "unknown"}`);
+        const start = Date.parse(inc.start);
+        const end = Date.parse(inc.end);
+        const age = Number.isNaN(start) ? null : Math.max(0, (Date.now() - start) / 1000);
+        const ago = age === null ? null : age < 60 ? T("card.device.just_now") : T("card.incidents.ago", { time: spanOf(age) });
+        const over = inc.ongoing ? null : Number.isNaN(start) || Number.isNaN(end) ? T("card.incidents.over") : T("card.incidents.over_after", { time: spanOf(Math.max(0, (end - start) / 1000)) });
+        const t2 = [inc.affected ? T("card.network.devices_n", { n: inc.affected }) : null, many ? netLabel(inc.instance) : null, ago, over].filter(Boolean).join(" · ");
+        const tail = inc.ongoing ? `<span class="pill" style="--c:${C_BAD}">${esc(T("card.incidents.ongoing"))}</span>` : "";
+        return `<div class="row" role="link" tabindex="0" data-panel style="--c:${inc.ongoing ? C_BAD : "var(--state-icon-color)"}"><ha-icon icon="${CAUSE_ICON[inc.cause] || "mdi:help-circle-outline"}"></ha-icon><div class="t"><div class="t1">${esc(what)}</div><div class="t2">${esc(t2)}</div></div>${tail}</div>`;
+      }).join("");
+      body.innerHTML = `
+        <div class="head"><h2>${esc(cfg.title)}</h2>${open ? `<span class="pill" style="--c:${C_BAD}">${esc(T("card.incidents.ongoing_count", { n: open }))}</span>` : ""}</div>
+        ${all.length ? rows + this._more(all.length - shown.length) : `<div class="empty">${esc(T("card.incidents.none"))}</div>`}`;
+    }
+  }
+  Z2MTrackerIncidentsCard.defaults = { max_items: 5 };
+  Z2MTrackerIncidentsCard.titleKey = "card.incidents.title";
+
+  // ------------------------------------------------------------ batteries due
+
+  class Z2MTrackerDueCard extends Z2MBaseCard {
+    static getConfigElement() { return editor("z2m-tracker-due-card"); }
+    static getStubConfig() { return { max_items: 6 }; }
+    getCardSize() { return 2 + Math.ceil((this._shown || 0) / 3); }
+
+    _render() {
+      const cfg = this._cfg;
+      const body = this._shell(cfg.title, `
+        .pills { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 16px 8px; }
+        .pills .pill { box-sizing: border-box; max-width: 100%; font-size: 13px; padding: 4px 12px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pills .pill:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; }
+        .pills .pill b { font-weight: 500; color: var(--primary-text-color); }
+      `);
+      if (!body) return;
+      const low = Number(STORE.data.battery_alert_percent ?? 15);
+      const days = Math.max(1, Number(cfg.days) || 60);
+      // The same rule as the battery to-do list: low now, or the estimate says it runs out within `days`.
+      const due = this._devices()
+        .filter((d) => d.battery_record || isNum(d.battery) || d.battery_low === true)
+        .map((d) => {
+          const est = isNum(d.metrics?.battery_estimate_days) ? Math.max(0, Math.round(d.metrics.battery_estimate_days)) : null;
+          const pct = isNum(d.battery) ? d.battery : null;
+          const isLow = d.battery_low === true || (pct !== null && pct <= (isNum(d.limits?.battery_percent) ? d.limits.battery_percent : low));
+          return { ieee: d.ieee, name: nameOf(d), est, pct, isLow };
+        })
+        .filter((x) => x.isLow || (x.est !== null && x.est <= days))
+        .sort((a, b) => (a.est ?? 0) - (b.est ?? 0) || (a.pct ?? 0) - (b.pct ?? 0) || a.name.localeCompare(b.name));
+      const limit = Math.max(1, Number(cfg.max_items) || 6);
+      const shown = due.slice(0, limit);
+      this._shown = shown.length;
+      const pills = shown.map((x) => {
+        const facts = [x.pct !== null ? `${Math.round(x.pct)}%` : x.isLow ? T("card.battery.low") : null, x.est !== null ? T("unit.days", { n: x.est }) : null].filter(Boolean).join(" · ");
+        return `<span class="pill" role="link" tabindex="0" data-ieee="${esc(x.ieee)}" style="--c:${x.isLow ? C_BAD : C_WARN}"><b>${esc(x.name)}</b> ${esc(facts)}</span>`;
+      }).join("");
+      body.innerHTML = `
+        <div class="head"><h2>${esc(cfg.title)}</h2>${due.length ? `<span class="pill" style="--c:${due.some((x) => x.isLow) ? C_BAD : C_WARN}">${due.length}</span>` : ""}</div>
+        ${due.length ? `<div class="pills">${pills}</div>${this._more(due.length - shown.length)}` : `<div class="empty">${esc(T("card.due.none", { n: days }))}</div>`}`;
+    }
+  }
+  Z2MTrackerDueCard.defaults = { max_items: 6, days: 60 };
+  Z2MTrackerDueCard.titleKey = "card.due.title";
+
   // ------------------------------------------------------------- register
 
   const CARDS = [
@@ -576,9 +716,12 @@
     ["z2m-tracker-health-card", Z2MTrackerHealthCard, "Shepherd health", "How many devices need attention, are worth a look or are fine, and the top issues."],
     ["z2m-tracker-network-card", Z2MTrackerNetworkCard, "Shepherd network", "Devices, routers, offline, weak spots, channel, coordinator backup and last scan."],
     ["z2m-tracker-device-card", Z2MTrackerDeviceCard, "Shepherd device", "One device: online or offline, battery, signal, last seen, its history and latest events."],
+    ["z2m-tracker-score-card", Z2MTrackerScoreCard, "Shepherd mesh score", "A network's score out of 100 as one big number, with what pulls it down most."],
+    ["z2m-tracker-incidents-card", Z2MTrackerIncidentsCard, "Shepherd incidents", "The latest incidents: what happened, how long ago and whether it is over."],
+    ["z2m-tracker-due-card", Z2MTrackerDueCard, "Shepherd batteries due", "The devices that need a battery soonest, with level and days left."],
   ];
   // What the editors' file needs from this one.
-  window.Z2MTrackerCards = { STORE, T, nameOf, types: CARDS.map((c) => c[0]) };
+  window.Z2MTrackerCards = { STORE, T, nameOf, netLabel, types: CARDS.map((c) => c[0]) };
   window.customCards = window.customCards || [];
   for (const [type, Card, name, description] of CARDS) {
     if (customElements.get(type)) continue;

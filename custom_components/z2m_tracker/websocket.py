@@ -10,7 +10,16 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from .const import DOMAIN, SIGNAL_UPDATED, VERSION, card_detail, card_device, view_changes
+from .const import (
+    DOMAIN,
+    SIGNAL_UPDATED,
+    VERSION,
+    card_detail,
+    card_device,
+    card_incidents,
+    card_scores,
+    view_changes,
+)
 from .tracker import TrackerAppError
 
 LANGUAGE_RE = re.compile(r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$")
@@ -48,6 +57,9 @@ def _payload(tracker, connection: websocket_api.ActiveConnection, view: str | No
         "battery_alert_percent": tracker.battery_alert_percent(),
         "networks": tracker.data.get("networks") or [],
         "community": tracker.data.get("community"),
+        # For the score and incidents cards, cut down: no trend, no device or event lists.
+        "mesh_scores": card_scores(tracker.data.get("mesh_scores")),
+        "incidents": card_incidents(tracker.data.get("incidents")),
     }
     if view == "cards":
         # The same for every user: none of the admin-only fields are in it.
