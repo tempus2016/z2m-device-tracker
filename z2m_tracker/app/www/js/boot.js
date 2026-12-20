@@ -241,7 +241,6 @@
     const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
     if (!typing && usePane() && state.view === "devices" && (e.key === "ArrowDown" || e.key === "ArrowUp")) { e.preventDefault(); moveSelection(e.key === "ArrowDown" ? 1 : -1); return; }
     if (e.key === "Escape" && (usePane() || usePage()) && state.open && !typing && !$("#confirmDlg").open && !document.querySelector("dialog[open]")) { closeDevice(true); return; }
-    if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName) && !$("#more").open) { const q = $("#q"); if (q) { e.preventDefault(); q.focus(); } }
   });
   $("#view").addEventListener("change", async (e) => {
     const sc = e.target.closest("[data-mapscan], [data-mapcmp]");
