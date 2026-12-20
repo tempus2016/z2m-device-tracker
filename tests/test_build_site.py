@@ -202,3 +202,131 @@ def test_real_ratings_file_builds():
     data = json.loads(build_site.RATINGS.read_text(encoding="utf-8"))
     html = build_site.ratings_page(data, build_site.sidebar())
     assert html.count('class="model"') == len(data["models"])
+
+
+# ------------------------------------------------------------------ translations page
+
+
+def _leaves(data, prefix=""):
+    out = set()
+    for key, value in data.items():
+        out |= _leaves(value, f"{prefix}{key}.") if isinstance(value, dict) else {f"{prefix}{key}"}
+    return out
+
+
+@pytest.mark.parametrize("path", sorted((ROOT / "z2m_tracker" / "translations").glob("*.yaml")), ids=lambda p: p.stem)
+def test_options_yaml_reads_every_file_like_pyyaml(path):
+    yaml = pytest.importorskip("yaml")
+    text = path.read_text(encoding="utf-8")
+    assert _leaves(build_site.options_yaml(text)) == _leaves(yaml.safe_load(text))
+
+
+def test_options_yaml_nesting_comments_and_block_text():
+    text = (
+        "# a comment\n"
+        "configuration:\n"
+        "  alerts:\n"
+        "    name: Alerts\n"
+        "    description: 'Master switch: on or off'\n"
+        "\n"
+        "  notes:\n"
+        "    name: Notes\n"
+        "    description: |\n"
+        "      First line\n"
+        "      second: line\n"
+    )
+    assert _leaves(build_site.options_yaml(text)) == {
+        "configuration.alerts.name",
+        "configuration.alerts.description",
+        "configuration.notes.name",
+        "configuration.notes.description",
+    }
+
+
+def test_options_yaml_refuses_what_it_cannot_read():
+    with pytest.raises(ValueError, match="line 2"):
+        build_site.options_yaml("configuration:\n  - a list item\n")
+
+
+def test_count_keys_flattens_and_lists_missing_in_english_order():
+    english = {"a": "A", "b": {"c": "C", "d": {"e": "E"}}, "f": "F"}
+    total, missing = build_site.count_keys(english, {"a": "A", "b": {"c": "Sim C"}, "extra": "ignored"})
+    assert total == 4
+    assert missing == ["b.d.e", "f"]
+
+
+def test_count_keys_same_text_as_english_counts():
+    assert build_site.count_keys({"a": "OK"}, {"a": "OK"}) == (1, [])
+
+
+def test_count_keys_empty_language():
+    assert build_site.count_keys({"a": "A", "b": {"c": "C"}}, {}) == (2, ["a", "b.c"])
+
+
+def test_count_keys_plural_forms():
+    english = {"n": {"one": "{n} device", "other": "{n} devices"}, "t": "T"}
+    # A language with its own plural forms has the whole key.
+    assert build_site.count_keys(english, {"n": {"other": "{n} Sim"}}, plurals=True) == (3, ["t"])
+    assert build_site.count_keys(english, {"t": "T"}, plurals=True) == (3, ["n.one", "n.other"])
+    # Without plural handling the forms are plain nested keys.
+    assert build_site.count_keys(english, {"n": {"other": "x"}}) == (3, ["n.one", "t"])
+
+
+def test_percent_rounds_down():
+    assert build_site.percent(0, 10) == 0
+    assert build_site.percent(999, 1000) == 99
+    assert build_site.percent(10, 10) == 100
+    assert build_site.percent(0, 0) == 100
+
+
+def _language_tree(root):
+    sidebar = root / "z2m_tracker/app/www/i18n"
+    options = root / "z2m_tracker/translations"
+    integration = root / "custom_components/z2m_tracker/translations"
+    for folder in (sidebar, options, integration):
+        folder.mkdir(parents=True)
+    (sidebar / "en.json").write_text(json.dumps({"language.name": "English", "a": "A", "b": "B", "c": "C"}))
+    (sidebar / "xx.json").write_text(json.dumps({"language.name": "Simlang", "a": "A", "b": "Sim B", "c": "C"}))
+    (sidebar / "yy.json").write_text(json.dumps({"language.name": "Simlang <two>", "a": "Sim A"}))
+    (options / "en.yaml").write_text("configuration:\n  x:\n    name: X\n    description: About X\n")
+    (options / "xx.yaml").write_text("configuration:\n  x:\n    name: Sim X\n    description: Sim about X\n")
+    (integration / "en.json").write_text(json.dumps({"config": {"step": {"user": {"title": "T"}}}}))
+    (integration / "xx.json").write_text(json.dumps({"config": {"step": {"user": {"title": "Sim T"}}}}))
+    (integration / "yy.json").write_text(json.dumps({}))
+
+
+def test_translation_progress_sorts_by_overall_share(tmp_path):
+    _language_tree(tmp_path)
+    languages = build_site.translation_progress(tmp_path)
+    assert [(lang["code"], lang["name"], lang["done"], lang["total"]) for lang in languages] == [
+        ("xx", "Simlang", 7, 7),
+        ("yy", "Simlang <two>", 2, 7),
+    ]
+    options = languages[1]["areas"][1]
+    assert options["exists"] is False
+    assert options["missing"] == ["configuration.x.name", "configuration.x.description"]
+    assert [a["label"] for a in languages[0]["areas"]] == ["Sidebar and cards", "App options", "Integration"]
+
+
+def test_translations_page_bars_lists_and_escaping(tmp_path, monkeypatch):
+    _language_tree(tmp_path)
+    monkeypatch.setattr(build_site, "MISSING_SHOWN", 1)
+    html = build_site.translations_page(build_site.translation_progress(tmp_path), build_site.sidebar())
+    assert html.index('id="lang-xx"') < html.index('id="lang-yy"')
+    assert "Simlang &lt;two&gt;" in html and "<two>" not in html
+    assert '<progress max="7" value="2" aria-label="Overall: 28% translated">28%</progress>' in html
+    assert "<summary>5 missing keys</summary>" in html
+    assert "<li><code>b</code></li>" in html and "<li><code>c</code></li>" not in html
+    assert "and 1 more." in html
+    assert "(no file yet)" in html
+    assert "Nothing missing." in html
+    assert html.count("<details>") == 1 and "<details open" not in html
+    assert build_site.TRANSLATE_URL in html
+
+
+def test_translations_page_is_built_and_linked(site):
+    text = (site / "translations.html").read_text(encoding="utf-8")
+    assert "Deutsch" in text
+    assert text.count('<article class="lang"') == len(list((ROOT / "z2m_tracker/app/www/i18n").glob("*.json"))) - 1
+    assert '<a href="translations.html" aria-current="page">Translations</a>' in text
+    assert 'href="translations.html"' in (site / "index.html").read_text(encoding="utf-8")
