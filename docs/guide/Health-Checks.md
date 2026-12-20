@@ -188,6 +188,7 @@ What counts:
 - Power, energy, current, voltage (also per outlet or phase, such as `power_left`) and temperature or `local_temperature`.
 - Only readings that have changed before, at least 20 times with a non-zero value, over a day or more. A socket that has never drawn power doesn't alert.
 - Power, energy and current on a switchable device only while it's switched on (an hour in total, or switched on twice, during the flat stretch), and only if they showed load while on before. A socket that is off reads 0 W for good reason.
+- Not a load reading at 0 while the device's voltage or another outlet's power still changes. The meter works, and something small like a night light can read 0 W.
 - The device must have reported at least 20 times in the flat stretch, and in the last day.
 
 After an upgrade, the app reads up to 30 days of Home Assistant's long-term statistics for each reading, so a reading that stopped before the upgrade can be caught on day one. Without statistics it learns from scratch, so nothing alerts in the first days. `stuck_measurement_days` (default 5) and `stuck_measurement_enabled` are on the [Configuration](Configuration.md#thresholds) page.

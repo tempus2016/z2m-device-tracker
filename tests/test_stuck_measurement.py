@@ -150,6 +150,28 @@ def test_socket_that_never_drew_power_is_fine(make_tracker, clock):
     assert _issue(tracker) is None
 
 
+def test_night_light_on_one_outlet_is_fine(make_tracker, clock):
+    """The right outlet drew power for weeks, then a night light too small to measure went in: 0 W while
+    on for days. The left outlet still reports changing power, so the meter works: no alert."""
+    tracker = _socket(make_tracker)
+    tick = _run(tracker, clock, 21, broken=False)
+    for t in range(tick, tick + 10 * 48):
+        left_on = t % 8 < 3
+        send(
+            tracker,
+            NAME,
+            {
+                "state_left": "ON" if left_on else "OFF",
+                "state_right": "ON",
+                "power_left": (1900 + (t % 7) * 10) if left_on else 0,
+                "power_right": 0,
+                "linkquality": 40 + t % 43,
+            },
+        )
+        clock.advance(STEP)
+    assert _issue(tracker) is None
+
+
 def test_single_zero_reading_is_fine(make_tracker, clock):
     tracker = _socket(make_tracker)
     tick = _run(tracker, clock, 21, broken=False)
@@ -259,6 +281,30 @@ def test_load_reading_with_switch_needs_on_time():
     assert stuck.stuck({"power": toggled}, now, 5)
     never_loaded = _learned_entry(now=now, on=True, on_s=86400, turns=5, loaded=0)
     assert stuck.stuck({"power": never_loaded}, now, 5) == []
+
+
+def test_zero_load_while_the_meter_still_reports_is_idle():
+    now = START + 30 * 86400
+    power = _learned_entry(now=now, on=True, on_s=86400, turns=0, loaded=50)
+    alive = _learned_entry(230.1, since_days=0.1, now=now)
+    assert stuck.stuck({"power": power, "voltage": alive}, now, 5) == []
+    # Voltage flat as well: the meter stopped reporting, both are named.
+    frozen = _learned_entry(230.1, since_days=6, now=now)
+    assert [i["key"] for i in stuck.stuck({"power": power, "voltage": frozen}, now, 5)] == ["power", "voltage"]
+    # A reading only just seen hasn't changed: no proof the meter works.
+    new = _learned_entry(230.1, since_days=0.1, now=now, changes=0)
+    assert [i["key"] for i in stuck.stuck({"power": power, "voltage": new}, now, 5)] == ["power"]
+    # A flat reading that isn't 0 while switched on stays suspect.
+    held = _learned_entry(412, now=now, on=True, on_s=86400, turns=0, loaded=50)
+    assert stuck.stuck({"power": held, "voltage": alive}, now, 5)
+
+
+def test_energy_total_held_while_power_reads_zero_is_idle():
+    now = START + 30 * 86400
+    energy = _learned_entry(12.34, now=now, on=True, on_s=86400, turns=0, loaded=50)
+    power = _learned_entry(now=now, on=True, on_s=86400, turns=0, loaded=50)
+    alive = _learned_entry(230.1, since_days=0.1, now=now)
+    assert stuck.stuck({"energy": energy, "power": power, "voltage": alive}, now, 5) == []
 
 
 def test_device_gone_quiet_is_another_check():

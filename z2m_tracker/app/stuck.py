@@ -15,6 +15,9 @@ Per device, record["stuck_watch"] holds one entry per watched key (saved with th
 Load readings (power, current, energy) sit at 0 whenever nothing draws power, so on a device with an
 on/off switch they only count as stuck when the switch was on during the flat run, and the reading
 showed load while on before. Voltage and temperature change by themselves and need no switch.
+A load reading at 0 (or an energy total that stopped while its power reads 0) is left alone while another
+meter reading of the device (voltage, or another outlet's load) keeps changing: the meter still reports,
+so the outlet just has nothing, or too little to measure, plugged in, like a night light.
 """
 
 from __future__ import annotations
@@ -130,6 +133,29 @@ def _learned(entry: dict) -> bool:
     )
 
 
+def _idle(store: dict, key: str, entry: dict, now: float, days: int) -> bool:
+    """A load reading that sits at 0 while the same meter keeps reporting changing values: nothing drawing."""
+    match = KEY_RE.match(key)
+    if not match or match.group(1) not in LOAD_FAMILIES:
+        return False
+    value = entry.get("value")
+    if value != 0:
+        power = store.get(f"power{match.group(2) or ''}")
+        if match.group(1) != "energy" or not isinstance(power, dict) or power.get("value") != 0:
+            return False
+    since = entry.get("since")
+    for other_key, other in store.items():
+        if other_key == key or not KEY_RE.match(other_key) or not isinstance(other, dict):
+            continue
+        other_since, other_last = other.get("since"), other.get("last")
+        if not (_finite(other_since) and _finite(other_last)) or int(other.get("changes", 0)) <= 0:
+            continue
+        # Changed after this run began (not just first seen), and recently enough that it isn't stuck itself.
+        if other_since > since and now - other_since < days * 86400 and now - other_last <= ALIVE_SECONDS:
+            return True
+    return False
+
+
 def stuck(store: dict, now: float, days: int) -> list[dict]:
     """The watched readings that are stuck, longest first: {"key", "value", "seconds", "switched_on"}."""
     if not isinstance(store, dict) or days <= 0:
@@ -152,6 +178,8 @@ def stuck(store: dict, now: float, days: int) -> list[dict]:
             if float(entry.get("on_s", 0)) < ON_SECONDS and int(entry.get("turns", 0)) < ON_TURNS:
                 continue
             switched_on = True
+        if _idle(store, key, entry, now, days):
+            continue
         out.append({"key": key, "value": entry.get("value"), "seconds": int(flat), "switched_on": switched_on})
     out.sort(key=lambda item: (-item["seconds"], item["key"]))
     return out
