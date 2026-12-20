@@ -4126,7 +4126,7 @@
   "card.score.none": "No score yet. Shepherd works one out once it has seen your devices.",
   "card.score.missing": "Shepherd has no score for this network.",
   "card.incidents.title": "Incidents",
-  "card.incidents.cause.z2m_down": "Zigbee2MQTT or coordinator down",
+  "card.incidents.cause.z2m_down": "The network or its bridge went down",
   "card.incidents.cause.router_offline": "Router {name} offline",
   "card.incidents.cause.power_loss": "Power loss in {area}",
   "card.incidents.cause.network_wide": "Network-wide drop",
