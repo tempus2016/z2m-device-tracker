@@ -23,6 +23,7 @@ import bluetooth as bt_source
 import channels
 import expected_outage
 import firmware_notes
+import since as since_last
 import sources
 from backup_history import BackupHistory
 from changes import changes as find_changes
@@ -3063,6 +3064,12 @@ class Tracker(
 
             changed = shape(issues) != shape(self.issues)
             self.issues = issues
+            # When each problem started and ended, for "Since you last looked" (since.py). Not in the
+            # first minutes of a run: until the networks have reported, problems come and go.
+            if now - self.started >= since_last.SETTLE_SECONDS:
+                self.data["issue_log"], logged = since_last.track_issues(self.data.get("issue_log"), issues, now)
+                if logged:
+                    self._soft_change()
             if self._update_mesh_scores(issues, lqi_by_net, signal_by_net):
                 changed = True
             if changed:
@@ -3281,6 +3288,13 @@ class Tracker(
         result = build_incidents(events, self.data["devices"], self.data.get("bridges") or {})
         self._incidents_cache = (key, result)
         return result
+
+    def summary_since(self, ts: float) -> dict:
+        """What changed since `ts` (epoch seconds), for the banner at the top of Health (see since.py)."""
+        with self.lock:
+            return since_last.summary_since(
+                ts, time.time(), self.data["events"], self.data["devices"], self.data.get("issue_log")
+            )
 
     def changes(self, base_topic: str, since: float | None = None, until: float | None = None) -> dict:
         """What changed on one network before its score fell (see changes.py).

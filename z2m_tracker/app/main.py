@@ -40,6 +40,7 @@ import prometheus
 import review
 import saved_views
 import settings_file
+import since as since_last
 import sources as source_registry
 import standalone
 import wifi
@@ -3272,6 +3273,13 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"error": "since and until must be epoch seconds, at most 7 days apart"})
             else:
                 self._json(200, tracker.changes(net, *(span or (None, None))))
+        elif path == "/api/since":
+            # What changed since this browser last had the page open; ts is epoch seconds (since.parse_ts).
+            ts = since_last.parse_ts(self._query().get("ts"), time.time())
+            if ts is None:
+                self._json(400, {"error": "ts must be epoch seconds, not in the future"})
+            else:
+                self._json(200, tracker.summary_since(ts))
         elif path == "/api/whatif":
             query = self._query()
             net = unquote_plus(query.get("net", ""))

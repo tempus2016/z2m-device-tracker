@@ -349,6 +349,7 @@
     if (hv) { state.view = hv.view; if (hv.sub) state.sub[hv.view] = hv.sub; }
     if (hv?.view === "devices") readFilters();
     await load();
+    sinceCheck();
     const h = hashValue();
     if (IEEE_RE.test(h) && state.byIeee.has(h)) openDevice(h);
   })();

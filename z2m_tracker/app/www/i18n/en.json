@@ -353,7 +353,41 @@
   "changes.copied": "Copied",
   "changes.open_activity": "Open Activity for this window",
   "activity.window": "{name} only, {since} to {until}",
+  "activity.window_span": "{since} to {until}",
   "activity.window_clear": "Show all",
+  "since.title": "Since {when}",
+  "since.sentence": "{parts}.",
+  "since.show": "Show",
+  "since.dismiss": "Dismiss",
+  "since.new_problems": {
+    "one": "{n} new problem",
+    "other": "{n} new problems"
+  },
+  "since.fixed": {
+    "one": "{n} cleared",
+    "other": "{n} cleared"
+  },
+  "since.firmware_name": "{name} updated its firmware",
+  "since.firmware": {
+    "one": "{n} device updated its firmware",
+    "other": "{n} devices updated their firmware"
+  },
+  "since.batteries": {
+    "one": "{n} battery changed",
+    "other": "{n} batteries changed"
+  },
+  "since.added": {
+    "one": "{n} device added",
+    "other": "{n} devices added"
+  },
+  "since.removed": {
+    "one": "{n} device removed",
+    "other": "{n} devices removed"
+  },
+  "since.renamed": {
+    "one": "{n} device renamed",
+    "other": "{n} devices renamed"
+  },
   "health.worth_a_look": "Worth a look",
   "health.all_clear": "All clear",
   "health.all_clear_text": "No devices need attention right now.",

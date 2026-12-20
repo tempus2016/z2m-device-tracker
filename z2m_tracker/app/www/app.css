@@ -534,6 +534,8 @@
   .more-hero .sub { color: var(--text-2); }
   .more-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; padding: 8px 16px 12px; }
   .alerts { display: grid; gap: 8px; padding: 0 16px 8px; }
+  /* "Since you last looked" sits straight on the page at the top of Health, not inside a card. */
+  .alerts.since-banner { padding: 0; }
   .dev-more { position: relative; }
   .dev-more .menu { top: calc(100% + 4px); right: 0; }
   .ping-result { display: flex; justify-content: center; padding: 0 16px 8px; }

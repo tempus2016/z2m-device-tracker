@@ -19,6 +19,14 @@
       state.logWindow = { net: r.net, since: Date.parse(r.since), until: Date.parse(r.until) };
       state.logMode = "all"; state.logLimit = LOG_PAGE; go("activity");
     },
+    // "Since you last looked": Show opens Activity for that span, on every network.
+    "since-show"() {
+      const r = SINCE.res;
+      if (!r) return;
+      state.logWindow = { net: null, since: Date.parse(r.since), until: Date.parse(r.until) };
+      state.logMode = "all"; state.logLimit = LOG_PAGE; go("activity");
+    },
+    "since-dismiss"() { sinceDrop(); render(); },
     "log-window-clear"() { state.logWindow = null; state.logLimit = LOG_PAGE; renderActivity(); },
     "pick-net": (b) => { state.net = b.dataset.net; store.set("z2mt.net", state.net); render(); },
     "wifi-int": (b) => { state.wifiInt = b.dataset.int; render(); },
