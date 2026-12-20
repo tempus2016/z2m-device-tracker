@@ -349,6 +349,8 @@
     const hv = parseView(hashValue());
     if (hv) { state.view = hv.view; if (hv.sub) state.sub[hv.view] = hv.sub; }
     if (hv?.view === "devices") readFilters();
+    // The copy kept in this browser shows while the first answer is on its way (offline.js).
+    offlineShow();
     await load();
     sinceCheck();
     const h = hashValue();

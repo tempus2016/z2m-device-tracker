@@ -318,10 +318,13 @@
   };
 
   const api = async (path, body) => {
+    // A stored copy is on screen (offline.js): a change made from it would act on a state nobody has checked.
+    if (body !== undefined && state.stale) { const msg = t("offline.blocked"); snack(msg, 4000); throw new Error(msg); }
     const opts = body === undefined ? { cache: "no-store" } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
     const r = await fetch(path, opts);
     let data = null; try { data = await r.json(); } catch (e) { data = null; }
     if (!r.ok) throw new Error((data && (data.error || (data.errors && Object.values(data.errors).join(", ")))) || ([502, 503, 504].includes(r.status) ? t("app.not_answering") : `HTTP ${r.status}`));
+    if (body !== undefined) offlineTouched(path);
     return data;
   };
 
@@ -392,8 +395,22 @@
   const setLive = (ok, err) => {
     $("#live").classList.toggle("down", !ok);
     $("#liveText").textContent = ok && state.data?.demo ? t("demo.live") : ok ? t("app.live", { networks: (state.data?.instances || []).map(netLabel).join(", ") }) : t("app.disconnected");
-    $("#conn").classList.toggle("show", !ok);
-    if (!ok) $("#connText").innerHTML = `<b>${th("app.unreachable")}</b> ${th("app.retrying", { error: esc(err || "") })}`;
+    // When requests started failing; the banner changes once that has lasted a while.
+    state.down = ok ? null : state.down || Date.now();
+    connBanner(ok, err);
+  };
+  // The banner under the tabs. Red: the app can't be reached (or the page failed to draw). Amber: what is on
+  // screen is older data, either the copy kept in this browser (state.stale, see offline.js) or live data
+  // from before requests began to fail, and it names the time that data is from.
+  const connBanner = (ok, err) => {
+    const at = offlineBannerAt(state, Date.now());
+    const show = !ok || !!state.stale;
+    $("#conn").classList.toggle("show", show);
+    if (!show) return;
+    $("#conn").style.setProperty("--a", at ? "var(--warning)" : "var(--error)");
+    const time = at ? (new Date(at).toDateString() === new Date().toDateString() ? fmtTime(at) : fmtDate(at / 1000)) : "";
+    $("#connText").innerHTML = at ? `<b>${th("offline.title", { time: esc(time) })}</b><br>${th(state.stale ? "offline.waiting" : "offline.lost")}`
+      : `<b>${th("app.unreachable")}</b> ${th("app.retrying", { error: esc(err || "") })}`;
   };
   // background: a timer asked, not the user. Such a redraw leaves a field being typed in alone.
   // Only the newest call's reply is used: an older one that arrives late would put back older data.
@@ -409,13 +426,13 @@
     if (seq !== loadSeq) return;
     keepDirtyStock(data);
     keepDirtySpares(data);
-    state.data = data;
+    state.data = data; state.stale = null;
     document.body.dataset.stack = data.stack || "z2m";
     state.byIeee = new Map((data.devices || []).map((d) => [d.ieee, d]));
     state.version = data.version; state.loadedAt = Date.now();
     // A page that fails to draw is a fault here, not an app that can't be reached: say so and keep it
     // on screen (poll leaves the banner alone) until a later load draws again.
-    try { render(background === true); state.broken = false; setLive(true); }
+    try { render(background === true); state.broken = false; setLive(true); offlineKeep(data); }
     catch (err) { console.error("Shepherd: drawing the page failed", err); state.broken = true; setLive(false, err.message); }
   };
   // Demo mode: the page shows an invented home (the app builds it, which takes a few seconds). The page is
