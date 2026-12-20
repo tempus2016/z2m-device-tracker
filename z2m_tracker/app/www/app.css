@@ -446,8 +446,14 @@
   .more-head h2 { margin: 0; font-size: 20px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .more-head h2.unknown { font-style: italic; color: var(--text-2); }
   .more-head small { display: block; font-size: 14px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .more-tabs { display: flex; padding: 0 12px; border-bottom: 1px solid var(--divider); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; flex: none; }
-  .more-tabs .tab { height: 48px; padding: 0 14px; }
+  /* Device tabs sit on one row. Tabs that do not fit are hidden by fitTabs and listed in the More menu. */
+  .more-tabs { display: flex; padding: 0 12px; border-bottom: 1px solid var(--divider); flex: none; }
+  .more-tabs .tab-row { display: flex; flex: 1; min-width: 0; overflow: hidden; }
+  .more-tabs .tab { height: 48px; padding: 0 14px; flex: none; }
+  .more-tabs .tab:focus-visible { outline-offset: -2px; }
+  .more-tabs .tab-more { flex: none; }
+  .more-tabs .tab-more > .tab { gap: 2px; padding-right: 8px; }
+  .more-tabs .tab-more .menu { min-width: 180px; }
   .more-body { overflow: auto; overscroll-behavior: contain; flex: 1; min-height: 200px; }
   /* Device page: one device, full width (Settings > Device details > Full page). */
   .device-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -1247,9 +1253,9 @@
   .phone-line { align-items: center; white-space: nowrap; overflow: hidden; }
   .phone-line .sep::before { content: "·"; margin: 0 6px; }
   .phone-line .bat { font-size: 12px; }
-  .chips, .more-tabs, .sub-tabs { --fl: 0px; --fr: 0px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
-  .chips.fade-l, .more-tabs.fade-l, .sub-tabs.fade-l { --fl: 32px; }
-  .chips.fade-r, .more-tabs.fade-r, .sub-tabs.fade-r { --fr: 32px; }
+  .chips, .sub-tabs { --fl: 0px; --fr: 0px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
+  .chips.fade-l, .sub-tabs.fade-l { --fl: 32px; }
+  .chips.fade-r, .sub-tabs.fade-r { --fr: 32px; }
   .chips.jump { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 2px; }
   .set-row.wide-ctl .field { width: 240px; }
   @media (max-width: 600px) {

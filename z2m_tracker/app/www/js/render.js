@@ -108,11 +108,11 @@
   const PAUSES = [["30", "pause.30m"], ["60", "pause.1h"], ["240", "pause.4h"], ["at", "pause.morning"], ["forever", "pause.forever"]];
 
   // ------------------------------------------------------------ render
-  // Horizontal scrollers (filter chips, device tabs) fade at an edge that has more to scroll to.
+  // Horizontal scrollers (filter chips, section tabs) fade at an edge that has more to scroll to.
   const fadeEdge = (el) => { el.classList.toggle("fade-l", el.scrollLeft > 1); el.classList.toggle("fade-r", el.scrollLeft + el.clientWidth < el.scrollWidth - 1); };
-  const fadeEdges = () => document.querySelectorAll(".chips, .more-tabs, .sub-tabs").forEach(fadeEdge);
-  document.addEventListener("scroll", (e) => { if (e.target instanceof Element && e.target.matches(".chips, .more-tabs, .sub-tabs")) fadeEdge(e.target); }, true);
-  window.addEventListener("resize", () => requestAnimationFrame(fadeEdges));
+  const fadeEdges = () => document.querySelectorAll(".chips, .sub-tabs").forEach(fadeEdge);
+  document.addEventListener("scroll", (e) => { if (e.target instanceof Element && e.target.matches(".chips, .sub-tabs")) fadeEdge(e.target); }, true);
+  window.addEventListener("resize", () => requestAnimationFrame(() => { fadeEdges(); fitTabs(); }));
   // Settings: the side list marks the section at the top of the screen.
   const markSetNav = () => {
     if (state.view !== "settings") return;
