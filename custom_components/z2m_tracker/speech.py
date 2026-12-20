@@ -539,7 +539,10 @@ def _window(hours: int) -> str:
 def _incident_cause(row: dict) -> str:
     cause = row["cause"]
     if cause == "z2m_down":
-        return "Likely cause: the network itself went down, or Zigbee2MQTT restarted."
+        # The app's code for any network-level outage; only a Zigbee2MQTT network has a Zigbee2MQTT to blame.
+        if row.get("zigbee2mqtt", True):
+            return "Likely cause: the network itself went down, or Zigbee2MQTT restarted."
+        return f"Likely cause: the {row['network'] or 'whole'} network went down."
     if cause == "router_offline" and row["router"]:
         return f"Likely cause: the router {row['router']} went offline and took the devices behind it."
     if cause == "power_loss":

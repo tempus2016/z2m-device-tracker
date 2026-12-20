@@ -4,7 +4,10 @@
   const LOG_PAGE = 100;
   // Incidents view: the server groups related problem events per network (incidents.py) and names a likely cause.
   const logModeChips = () => `<div class="chips log-mode" role="group" aria-label="${esc(t("incident.view"))}">${[["all", "incident.mode_all"], ["incidents", "incident.mode_incidents"]].map(([m, l]) => `<button class="chip" data-act="log-mode" data-mode="${m}" aria-pressed="${state.logMode === m}">${ic("check", "s18")}${th(l)}</button>`).join("")}</div>`;
-  const incidentCause = (inc) => inc.cause === "router_offline" && inc.router ? th("incident.cause.router_offline", { name: esc(inc.router.name || inc.router.ieee) })
+  // "z2m_down" is the server's code for any network-level outage. Only a Zigbee2MQTT network has a Zigbee2MQTT to blame.
+  const OTHER_NETS = ["zha", "matter", "wifi", "zwave", "bluetooth"];
+  const incidentCause = (inc) => inc.cause === "z2m_down" && OTHER_NETS.includes(inc.instance) ? th("incident.cause.network_down", { network: esc(netLabel(inc.instance)) })
+    : inc.cause === "router_offline" && inc.router ? th("incident.cause.router_offline", { name: esc(inc.router.name || inc.router.ieee) })
     : inc.cause === "power_loss" && inc.power ? th("incident.cause.power_loss", { area: esc(inc.power.area) })
     : th(`incident.cause.${["z2m_down", "network_wide"].includes(inc.cause) ? inc.cause : "unknown"}`);
   const renderIncidents = () => {

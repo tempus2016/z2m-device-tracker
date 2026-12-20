@@ -15,6 +15,8 @@ from .const import STATUS_ACTIVE, STATUS_REMOVED
 MAX_ROWS = 500
 # The Assist answers are read by a voice or an AI agent, so their lists are short.
 MAX_INCIDENTS = 10
+# Networks that are not a Zigbee2MQTT base topic (the app's fixed names for them).
+OTHER_NETWORKS = frozenset({"zha", "matter", "wifi", "zwave", "bluetooth"})
 MAX_INCIDENT_NAMES = 5
 MAX_ADVICE = 10
 MAX_PLACES = 5
@@ -161,6 +163,7 @@ def incident_rows(data: dict, hours: int, now: datetime) -> list[dict[str, Any]]
                 "end": incident.get("end"),
                 "ongoing": bool(incident.get("ongoing")),
                 "network": network_label(str(incident.get("instance") or "")) or None,
+                "zigbee2mqtt": str(incident.get("instance") or "") not in OTHER_NETWORKS,
                 "cause": str(incident.get("cause") or "unknown"),
                 "router": str(router.get("name") or "") or None,
                 "area": str(power.get("area") or "") or None,

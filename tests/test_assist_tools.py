@@ -9,6 +9,9 @@ from __future__ import annotations
 
 import asyncio
 import importlib.util
+import json
+import shutil
+import subprocess
 import sys
 import types
 from datetime import datetime, timezone
@@ -178,6 +181,7 @@ def test_incident_rows_keep_the_window_and_leave_out_ids_and_events(answers):
             "end": "2026-12-03T02:40:00+00:00",
             "ongoing": False,
             "network": answers.network_label("zigbee2mqtt") or None,
+            "zigbee2mqtt": True,
             "cause": "router_offline",
             "router": "Sim Plug Kitchen",
             "area": None,
@@ -222,6 +226,16 @@ def test_incidents_speech_gives_the_time_the_devices_and_the_cause(speech):
     assert "Likely cause: the router Sim Plug Kitchen went offline" in said
     assert said.endswith("All are back.")
     assert "0x" not in said
+
+
+def test_incidents_speech_does_not_blame_zigbee2mqtt_on_another_network(speech):
+    data = _data()
+    data["incidents"][1].update(instance="wifi", ongoing=True, end=None)
+    said = speech.incidents_speech(data, 24, NOW)
+    assert "Likely cause: the Wi-Fi network went down." in said
+    assert "Zigbee2MQTT" not in said
+    data["incidents"][1]["instance"] = "zigbee2mqtt_upstairs"
+    assert "or Zigbee2MQTT restarted." in speech.incidents_speech(data, 24, NOW)
 
 
 def test_incidents_speech_other_causes_and_nothing_found(speech):
@@ -652,3 +666,28 @@ def test_not_loaded_or_unreachable(intents, speech, batteries):
     hass.data.clear()
     assert _ask(intents, hass, speech.INTENT_ADD_BATTERY, battery_type="AA") == speech.NOT_LOADED
     assert hass.services.calls == []
+
+
+def test_sidebar_names_the_network_when_one_that_is_not_zigbee2mqtt_goes_down():
+    """The Incidents view keeps "Zigbee2MQTT or coordinator down" for Zigbee2MQTT networks only."""
+    root = Path(__file__).resolve().parents[1] / "z2m_tracker" / "app" / "www"
+    script = (root / "js" / "activity.js").read_text(encoding="utf-8")
+    start = script.index("  const OTHER_NETS")
+    code = script[start : script.index("\n", script.index('"unknown"}`);', start))]
+    assert json.loads((root / "i18n" / "en.json").read_text(encoding="utf-8"))["incident.cause.network_down"]
+    harness = (
+        "const th = (key, vars) => key + (vars ? JSON.stringify(vars) : ''); const esc = (x) => x;"
+        "const netLabel = (x) => x.toUpperCase();" + code + ";"
+        "console.log(JSON.stringify(['wifi', 'zha', 'zigbee2mqtt', 'zigbee2mqtt_upstairs']"
+        ".map((instance) => incidentCause({ cause: 'z2m_down', instance }))))"
+    )
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    out = json.loads(subprocess.run([node, "-e", harness], capture_output=True, text=True, check=True).stdout)
+    assert out == [
+        'incident.cause.network_down{"network":"WIFI"}',
+        'incident.cause.network_down{"network":"ZHA"}',
+        "incident.cause.z2m_down",
+        "incident.cause.z2m_down",
+    ]

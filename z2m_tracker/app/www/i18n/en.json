@@ -4350,5 +4350,6 @@
   "rules.warn.critical_silent": {
     "one": "{n} device is marked critical, but the Offline check does not notify, so it fails quietly.",
     "other": "{n} devices are marked critical, but the Offline check does not notify, so they fail quietly."
-  }
+  },
+  "incident.cause.network_down": "Likely cause: the {network} network went down"
 }

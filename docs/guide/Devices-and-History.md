@@ -319,6 +319,7 @@ The likely cause is the first of these that fits:
 | Likely cause | When |
 | --- | --- |
 | **Zigbee2MQTT or coordinator down** | Zigbee2MQTT went offline or restarted. |
+| **The … network went down** | The same on a network that isn't Zigbee2MQTT (ZHA, Matter, Wi-Fi, Z-Wave, Bluetooth): the whole network went offline. |
 | **Router … offline** | A router in the incident went down no later than devices that route through it (from the last routing scan), and at least one of them followed. |
 | **Network-wide drop (interference or coordinator)** | 3 or more devices dropped within a minute of the start, through 2 or more different routers. |
 | **Cause unknown** | None of the above. |
