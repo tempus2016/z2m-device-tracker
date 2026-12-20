@@ -8,6 +8,23 @@ The app runs its checks every minute. Everything it finds is listed on the **Hea
 
 The card at the top says how many problems need attention, how many are new since you last looked, and how many other devices are fine. The count matches the Health tab's badge. It also shows each network's score as a small ring with the change since last week. Press a ring for the four parts of the score and its 30-day trend.
 
+### Since you last looked
+
+Open Shepherd after six hours or more away and a note at the top of Health tells you what changed in between, for example: "Since Friday 18:40: 2 new problems, 1 cleared, Sim Plug Hall updated its firmware, 1 battery changed."
+
+It counts:
+
+- problems that started and are still open, and problems that cleared;
+- devices that updated their firmware;
+- batteries changed;
+- devices added, removed or renamed.
+
+Anything with a count of zero is left out. When nothing changed, there is no note.
+
+**Show** opens Activity for that time span, on every network. **Dismiss** hides the note; until then it stays, even after a reload.
+
+The "last looked" time is kept in each browser, so your phone and your laptop each get their own note. Shepherd looks back 30 days at most. It notes when each problem starts and ends from the version that added this, so a problem that was already open when you updated never counts as new.
+
 ### What changed before a bad day
 
 When a score went down, its ring also lists **What changed**: everything Shepherd recorded on that network in the 24 hours before the drop. Shepherd picks the most recent day in the last 7 days when the score fell and something was recorded, and the header gives the exact window. Without a fall it shows the last 24 hours.
@@ -75,6 +92,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `binding_lost` | Binding lost | Warning | A binding (to another device, a group, or the coordinator for reporting) disappeared and didn't come back within 10 minutes. After the coordinator's address changes, Reconfigure (or **Restore** on the warning) re-creates the reporting bindings to the new coordinator, and the warning then clears by itself. |
 | `binding_removed_target` | Bound to a removed device | Info | A binding still points at a device that was removed from Zigbee2MQTT. Zigbee2MQTT stops listing it, but it stays on the device, takes a slot in its binding table and sends commands to nobody. |
 | `single_point` | Single point of failure | Info | In the latest routing scan, it's a router that is the only path to the coordinator for other routers. |
+| `ghost_router` | Ghost router | Warning | A router that is not in the device list shows as a neighbour of your devices in 2 routing scans in a row. Usually one you removed that is still plugged in. One per router. Zigbee2MQTT and ZHA only. See [Ghost router](#ghost-router). |
 | `router_hopping` | Changes router often | Info | It's an end device whose parent router changed 3 or more times across the routing scans of the last 7 days. Scans it's missing from don't count. Routers aren't checked. |
 | `slow_router` | Router getting slower | Info | It's a router whose nightly reply time over the last 3 days is more than 3 times its median over the 14 days before, and above 150 ms. See [Ping](Devices-and-History.md#ping). |
 | `slow_commands` | Slow to respond | Info | Its typical reply to commands over the last 24 hours is above 1 s, or at least 3 times its usual over the 7 days before and above 300 ms. Needs 10 commands in the 24 hours. See [Commands](Devices-and-History.md#commands). |
@@ -87,12 +105,14 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `thread_single_border_router` | One border router | Info | A Thread network with Matter devices on it has a single border router. One per Matter network. Needs Home Assistant's Thread integration. |
 | `signal_dip` | Daily signal dip | Info | Average link quality across a network drops at least 25 % below that day's median in the same 1 to 4 hours on at least 4 of the last 7 days, and at least 30 % of its devices dip then too. One per network. |
 | `channel_overlap` | Zigbee channel overlaps Wi-Fi | Info | A Zigbee network's channel sits inside one of the 2.4 GHz Wi-Fi channels you entered (`wifi_channels`). One per network. Zigbee2MQTT and ZHA only. |
+| `sensor_disagree` | Sensors that disagree | Info | It reads a steady 1.0 °C or more above another device in the same Home Assistant area (5 % for humidity), over at least 7 of the last 14 days. One row per pair. See [Sensors that disagree](#sensors-that-disagree). |
 | `upgrade_worse` | Worse since the upgrade | Info | After a Zigbee2MQTT or coordinator firmware upgrade, the week after looks clearly worse than the week before, once at least 2 days of it have passed. Shown for 30 days. One per network. See [Effect of an upgrade](#effect-of-an-upgrade). |
 | `group_member_offline` | Group members offline | Info | A Zigbee2MQTT group has members that have been offline for longer than `offline_alert_minutes`. One per group, listing the offline members. |
 | `maintenance_due` | Maintenance overdue | Info | One of its [maintenance tasks](Devices-and-History.md#maintenance-tasks) is past its due date. |
 | `warranty_ending` | Warranty ending | Info | The warranty date in its asset details (**Notes** tab) is 30 days away or less. |
 | `replacement_silent` | Not heard from since replacing | Warning | It replaced another device with the [Replace wizard](Replacing-a-Device.md) and has sent nothing since: 10 minutes for a mains device, 4 hours for a battery one. Watched for 2 days after replacing. |
 | `reporting_config` | Reporting settings | Info | Its attribute reporting drains its battery, floods the mesh, or may never report a measurement. See [Reporting](Devices-and-History.md#reporting). |
+| `odd_behaviour` | Not like itself | Warning | The device is far from its own normal: 4 times its usual messages for 6 hours, a battery falling 4 times faster over the last week, or link quality that dropped by a third and stayed down for a day. Needs 7 days of history. See [Not like itself](#not-like-itself). |
 | `payload_changed` | Sends different data | Info | It stopped sending a value it always sent (often after a firmware update), and an automation or script uses that value's entity. Shown for 30 days. |
 | `naming` | Naming | Info | It's still named by its IEEE address (`0x…`), or, when a [naming pattern](Pairing-and-Moving-Devices.md) is set, its name doesn't follow it. |
 | `firmware_note` | Runs firmware you noted | Info | It runs a firmware version you wrote a firmware note about. See [Firmware updates](Firmware-Updates.md). |
@@ -125,7 +145,7 @@ A device with a problem also shows **Used by**: the Home Assistant automations, 
 
 ### With ZHA or Matter
 
-Many checks need what only Zigbee2MQTT provides: readings, firmware, bindings, commands, its own settings and health, and the broker. When Zigbee2MQTT is not one of your sources, **Settings → Checks** lists only the checks that can fire: Offline, Stopped reporting, Low battery, Battery running down, Weak signal, Signal dropping, Link quality stuck, Possible replacement, Network offline, Keeps dropping out, Battery draining fast, Single point of failure, Changes router often, Daily signal dip, Zigbee channel overlaps Wi-Fi, Maintenance overdue, Warranty ending, Naming, Rated poorly by others, Device joined and Device left. See [ZHA and Matter](ZHA-and-Matter.md).
+Many checks need what only Zigbee2MQTT provides: readings, firmware, bindings, commands, its own settings and health, and the broker. When Zigbee2MQTT is not one of your sources, **Settings → Checks** lists only the checks that can fire: Offline, Stopped reporting, Low battery, Battery running down, Weak signal, Signal dropping, Link quality stuck, Possible replacement, Network offline, Keeps dropping out, Battery draining fast, Single point of failure, Ghost router, Changes router often, Daily signal dip, Zigbee channel overlaps Wi-Fi, Maintenance overdue, Warranty ending, Naming, Rated poorly by others, Device joined and Device left. See [ZHA and Matter](ZHA-and-Matter.md).
 
 ## What to do about each
 
@@ -175,6 +195,26 @@ After an upgrade, the app reads up to 30 days of Home Assistant's long-term stat
 ### Impossible reading
 
 The device reported a value that can't be real: a temperature far outside your limits, a humidity or battery level below 0 or above 100 %, or humidity stuck at exactly 0 or 100 %. The problem shows the value, how many times in 24 hours, and the range of its other readings. It's often a failing battery or a bad contact. Battery values outside 0 to 100 % are never stored and never count towards battery estimates.
+
+### Sensors that disagree
+
+Two devices in the same Home Assistant area that both report temperature are compared hour by hour over the last 14 days. A draught, sunlight or a radiator moves the gap between them around through the day. A gap that stays the same size is an offset in one of the sensors.
+
+The row appears on the device that reads higher, for example "Reads 1.4 °C above Sim TRV Lounge. Steady for 14 days, so it is an offset, not a draught." It needs:
+
+- a mean gap of at least 1.0 °C (5 % for humidity),
+- a gap that barely moves: a standard deviation under 0.4 °C (2 % for humidity),
+- at least 7 days of history, with 72 or more hours in which both devices reported, the latest within 2 days.
+
+Shepherd keeps one average an hour per device for 14 days for this, so the first rows can appear a week after you install the version that has the check. A thermostat's `local_temperature` counts as its temperature. Devices without an area are not compared.
+
+Two buttons:
+
+- **Set calibration to −1.4** sends the correction to Zigbee2MQTT as the device's `temperature_calibration` option (`humidity_calibration` for humidity). The number on the button is what the option ends up as: the correction is added to any calibration already set, so a device at +0.5 that reads 1.4 °C high gets −0.9. When the device that reads high has no such option but the other one has, the other one is raised instead. After the change both devices start a fresh history, so the pair is compared again from new readings. The button is hidden when neither device has the option, which includes every ZHA, Matter and Wi-Fi device: correct those in their own integration.
+- **Not a problem** hides that pair for good, for two sensors that are meant to differ (one by a window, one on an outside wall).
+
+With three or more sensors in an area, a device appears in one row at a time, the largest gap first. The check only shows on the Health tab unless you set it to **Show and notify** on **Settings → Checks**.
+
 
 ### Weak signal and signal dropping
 
@@ -242,6 +282,16 @@ When you remove a device from Zigbee2MQTT, the switches and remotes bound to it 
 
 Other routers reach the coordinator only through this one. If it loses power, they and the battery devices behind them have to find another way in. A router placed between them and the rest of the mesh gives them a second path. **Map** on the problem opens the network map, where the same advice is listed. See [Advice](Network-Map.md#advice).
 
+### Ghost router
+
+A router you removed from Zigbee2MQTT keeps relaying for as long as it has power. Your other devices still list it as a neighbour and may send messages through it, but nothing watches it any more: if it fails or is unplugged later, the devices behind it drop off with no warning.
+
+After each routing scan, Shepherd looks for addresses in the scan that are not in your device list and are not the coordinator. One that shows in 2 scans in a row is reported, so a device you removed a few minutes ago isn't flagged while its neighbours still remember it. When Shepherd's history knows the address, the problem names the device and the day it was removed. Otherwise it says Shepherd has never seen the address on your network: a router paired to an earlier setup, or one that joined and was never listed.
+
+**Which devices** lists the devices that reported it as a neighbour, which tells you roughly where it is. Then unplug it, or choose **Pair it again** to open the [pairing helper](Pairing-and-Moving-Devices.md) and bring it back into the list. The problem clears when a later scan no longer shows the address, or as soon as it joins again.
+
+An address that only one device lists, and only as its child, is left out: that is usually a removed battery device its old router hasn't forgotten yet, and it relays nothing. With ZHA, **Pair it again** isn't offered; add the device from Home Assistant.
+
 ### Changes router often
 
 A battery device that keeps switching router usually has no single good link. **History** on the problem opens the device's **Timeline**, which lists its router in each scan and the one with the best link. A mains-powered router close to it gives it one steady route, or [move it](Pairing-and-Moving-Devices.md) to the router with the best link.
@@ -306,6 +356,20 @@ A light or plug that ignores one command in five usually has a weak link, or a r
 ### Reporting settings
 
 **Review settings** on the problem opens the device's **Reporting** section, with each setting that needs a change and the recommended values. **Use recommended** sends the fix to Zigbee2MQTT after you confirm. For a battery device, press its button just before you confirm. See [Reporting](Devices-and-History.md#reporting).
+
+### Not like itself
+
+Shepherd learns each device's own normal from the history it already keeps and tells you when the device moves sharply away from it and stays there. It looks at three things:
+
+- **Messages.** Every one of the last 6 full hours had at least 4 times the device's usual hourly rate (the median day of the last 14), at least 30 messages an hour, and more than its busiest 6 hours before. Example: "Sending 9 times its usual messages. Usually 40 an hour, 365 an hour for the last 9 h."
+- **Battery.** Over the last 7 days the battery fell at least 3% and at least 4 times faster than over the weeks before (up to 60 days, since the last battery change). One low reading does not count.
+- **Signal.** Link quality stepped down by at least 30% (and 20 points) and every hourly reading has stayed below the old level for 24 hours or more. A short dip is not reported.
+
+Nothing shows until the device has 7 days of history from before the change. If the new behaviour goes on for about a week, it becomes the device's normal and the message and signal rows clear on their own.
+
+The check never repeats another one. When [Chatty device](#chatty-device), [Battery draining fast](#battery-draining-fast), or [Weak signal or Signal dropping](#weak-signal-and-signal-dropping) already reports the same device, this check stays quiet for that measure. A device shows one row: messages first, then battery, then signal.
+
+What to do: open the device and look at the **Trends** tab (or **Battery**) for when the change began, then check what happened then: a firmware update, a changed reporting setting, an automation sending commands in a loop, or something moved or unplugged near it. It shows on Health only; switch its notification on in **Settings → Checks** if you want an alert.
 
 ### Sends different data
 

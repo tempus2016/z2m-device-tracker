@@ -163,6 +163,7 @@ Stored devices are for things you put away for part of the year, such as Christm
 | Option | Default | What it does |
 | --- | --- | --- |
 | `networkmap_hour` | `3` | Hour (0–23, local time) of the nightly routing scan. `-1` turns the nightly scan off; you can still run one by hand. |
+| `scan_after_change` | `true` | Run one routing scan 30 minutes after the mesh changes. See [Scan after a change](Network-Map.md#scan-after-a-change). |
 | `networkmap_timeout_minutes` | `60` | (Configuration tab only.) How long to wait for Zigbee2MQTT to finish a routing scan, 5–240 minutes. A network with 100 devices can take over 20 minutes. An answer that comes later is still saved. |
 | `wifi_channels` | empty | Your 2.4 GHz Wi-Fi channels, for example `1, 6`. Up to six channels from 1 to 14. Used to check your Zigbee channels for overlap. Also editable on **Network → Radio**. See [Zigbee channel and Wi-Fi](Network-Map.md#zigbee-channel-and-wi-fi). |
 

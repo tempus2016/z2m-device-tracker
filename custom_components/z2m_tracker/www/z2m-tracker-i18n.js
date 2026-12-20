@@ -148,6 +148,7 @@
   const suggested = (p) => { p.extra = p.suggested ? piece("issue.naming.suggested", { name: p.suggested }) : ""; };
   const ISSUE_VARS = {
     flapping: (p) => { p.what = list([p.outages ? piece("issue.flapping.outages", { n: p.outages }) : null, p.leaves ? piece("issue.flapping.leaves", { n: p.leaves }) : null].filter(Boolean)); },
+    ghost_router: (p) => { p.removed = day(String(p.removed || "").slice(0, 10)); },
     single_point: (p) => { p.extra = p.devices ? piece("issue.single_point.extra", { n: p.devices }) : ""; },
     late: (p) => { p.every = span(p.every); },
     late_learned: (p) => { p.every = span(p.every); p.longest = span(p.longest); },

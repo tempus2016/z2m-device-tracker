@@ -9,7 +9,7 @@
       : k === "costs" ? costsCard() || subEmpty("cash", "costs")
       : k === "community" ? communityCard() || subEmpty("account-group-outline", "community")
       : k === "review" ? reviewCard()
-      : modelsCard() || subEmpty("zigbee", "models");
+      : (modelsCard() || subEmpty("zigbee", "models")) + sparesCard();
     $("#view").innerHTML = `${subNav("upkeep")}${body}`;
   };
 
@@ -852,29 +852,85 @@
     else STOCK.timers.set(id, setTimeout(() => stockFlush(id), STOCK_WAIT_MS));
   };
   // Tap the count to type it: the number becomes a field. Enter or leaving the field saves, Escape cancels.
-  const stockEdit = (btn) => {
-    const type = btn.dataset.type, old = stockOf(type);
+  // o (the Spares card): old count, max, aria label and what saves the number, in place of the battery stock's.
+  const stockEdit = (btn, o = {}) => {
+    const type = btn.dataset.type, old = o.old ?? stockOf(type), max = o.max ?? MAX_STOCK;
+    const again = `[data-act="${btn.dataset.act}"][data-type="${CSS.escape(type)}"]`;
     const input = document.createElement("input");
-    Object.assign(input, { type: "number", inputMode: "numeric", min: "0", max: String(MAX_STOCK), step: "1", value: String(old), className: "field num qty-input" });
-    input.setAttribute("aria-label", t("shop.set_count_of", { type }));
+    Object.assign(input, { type: "number", inputMode: "numeric", min: "0", max: String(max), step: "1", value: String(old), className: "field num qty-input" });
+    input.setAttribute("aria-label", o.label ?? t("shop.set_count_of", { type }));
     let done = false;
     const finish = (save) => {
       if (done) return;
       done = true;
       const raw = input.value.trim(), n = Number(raw);
       if (!save || (raw !== "" && n === old)) { stockRedraw(); return; }
-      if (raw === "" || !Number.isInteger(n) || n < 0 || n > MAX_STOCK) { snack(t("shop.set_count_bad", { max: MAX_STOCK }), ERR_MS); stockRedraw(); return; }
-      stockChange(type, { count: n });
-      document.querySelector(`[data-act="stock-edit"][data-type="${CSS.escape(type)}"]`)?.focus({ preventScroll: true });
+      if (raw === "" || !Number.isInteger(n) || n < 0 || n > max) { snack(t("shop.set_count_bad", { max }), ERR_MS); stockRedraw(); return; }
+      if (o.save) o.save(n); else stockChange(type, { count: n });
+      document.querySelector(again)?.focus({ preventScroll: true });
     };
     input.addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); finish(true); }
-      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); finish(false); document.querySelector(`[data-act="stock-edit"][data-type="${CSS.escape(type)}"]`)?.focus({ preventScroll: true }); }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); finish(false); document.querySelector(again)?.focus({ preventScroll: true }); }
     });
     input.addEventListener("blur", () => finish(true));
     btn.replaceWith(input);
     input.focus();
     input.select();
+  };
+  // Spare devices on the shelf (state.data.device_spares, built by spares.py): rows per model with count,
+  // used (devices of that model) and hint (5 or more in use, none on the shelf, one offline).
+  // Each tap shows at once; the changes go to the app one after another, and load() keeps the
+  // shown counts over an older snapshot while any is on its way.
+  const MAX_SPARES = 99;
+  const SPARES = { busy: 0, chain: Promise.resolve() };
+  const spareRows = () => state.data?.device_spares?.rows || [];
+  // "<vendor> <model>" the way spares.py names a device's model.
+  const spareModelOf = (d) => (d && (d.model || d.model_id) ? [d.vendor || d.manufacturer, d.model || d.model_id].filter(Boolean).join(" ").replace(/\s+/g, " ").trim().slice(0, 80) : "");
+  const spareRow = (model) => { const want = String(model || "").toLowerCase(); return want ? spareRows().find((r) => r.model.toLowerCase() === want) : undefined; };
+  const spareOf = (model) => { const r = spareRow(model); return r && r.listed ? r.count : 0; };
+  const keepDirtySpares = (data) => { if (SPARES.busy && state.data?.device_spares) data.device_spares = state.data.device_spares; };
+  const spareSend = (body) => {
+    SPARES.busy += 1;
+    const sent = SPARES.chain.then(() => api("api/device_spares", body));
+    SPARES.chain = sent.catch((err) => { snack(err.message, ERR_MS); }).then(() => { SPARES.busy -= 1; if (!SPARES.busy) return load(); });
+    return sent;
+  };
+  const spareShow = (model, change) => {
+    const all = state.data.device_spares || { rows: [], models: [] };
+    state.data.device_spares = { ...all, rows: all.rows.map((r) => (r.model === model ? change(r) : r)).filter(Boolean) };
+    stockRedraw();
+  };
+  const spareChange = (model, { delta, count }) => {
+    const r = spareRow(model);
+    if (!r) return;
+    const next = Math.max(0, Math.min(MAX_SPARES, count !== undefined ? count : r.count + delta));
+    if (next === r.count && r.listed) return;
+    spareShow(r.model, (x) => ({ ...x, count: next, listed: true, hint: x.hint && next === 0 }));
+    spareSend(count !== undefined || !r.listed ? { model: r.model, count: next } : { model: r.model, delta: next - r.count }).catch(() => {});
+  };
+  const spareRemove = (model) => {
+    const r = spareRow(model);
+    if (!r) return;
+    spareShow(r.model, () => null);
+    spareSend({ model: r.model, remove: true }).catch(() => {});
+  };
+  const sparesCard = () => {
+    const sp = state.data.device_spares;
+    if (!sp || (!sp.rows.length && !sp.models.length)) return "";
+    const rows = sp.rows;
+    const total = rows.reduce((n, r) => n + r.count, 0), hints = rows.filter((r) => r.hint).length;
+    const sub = hints ? th("spares.subtitle_hint", { n: hints }) : rows.length ? th("spares.subtitle", { n: total }) : th("spares.subtitle_none");
+    const stepper = (r) => `<span class="qty-step" role="group" aria-label="${esc(t("spares.on_shelf_of", { model: r.model }))}"><button data-act="spare" data-type="${esc(r.model)}" data-delta="-1" aria-label="${esc(t("shop.one_less"))}" ${r.count ? "" : "disabled"}>${ic("minus", "s18")}</button><button class="qty-n" data-act="spare-edit" data-type="${esc(r.model)}" ${r.count ? "" : `style="color:var(--error-text)"`} aria-label="${esc(t("spares.set_count_of", { model: r.model }))}" title="${esc(t("spares.set_count"))}">${r.count}</button><button data-act="spare" data-type="${esc(r.model)}" data-delta="1" aria-label="${esc(t("shop.one_more"))}" ${r.count >= MAX_SPARES ? "disabled" : ""}>${ic("plus", "s18")}</button></span>`;
+    const usedBy = (r) => (r.used ? `<button class="link-btn" type="button" data-act="model-filter" data-q="${esc(r.model)}">${th("spares.used_by", { n: r.used })}</button>` : `<span class="muted">${th("spares.not_used")}</span>`);
+    return `<div class="card"><div class="card-header">${ic("archive-outline")}<div><h2 class="ch">${th("spares.title")}</h2><small>${sub}</small></div></div>
+      ${rows.length ? `<div class="table-wrap"><table class="dt stock"><thead><tr><th>${th("spares.col_model")}</th><th>${th("spares.col_shelf")}</th><th>${th("spares.col_used")}</th><th class="num"><span class="sr">${th("spares.remove")}</span></th></tr></thead><tbody>
+        ${rows.map((r) => `<tr><td class="type"><div>${esc(r.model)}</div>${r.hint ? `<div class="name-2"><span class="pill err" title="${esc(t("spares.hint_title", { used: r.used, n: r.offline }))}">${th("spares.none")}</span> ${th("spares.offline", { n: r.offline })}</div>` : ""}</td><td>${stepper(r)}</td><td>${usedBy(r)}</td><td class="num">${r.listed ? `<button class="icon-btn" data-act="spare-remove" data-type="${esc(r.model)}" title="${esc(t("spares.remove"))}" aria-label="${esc(t("spares.remove_of", { model: r.model }))}">${ic("delete")}</button>` : ""}</td></tr>`).join("")}
+      </tbody></table></div>` : ""}
+      <div class="models-note">${th("spares.note")}</div>
+      <div class="stock-add"><input class="field" id="spareModel" list="spareModels" placeholder="${esc(t("spares.add_placeholder"))}" aria-label="${esc(t("spares.col_model"))}" maxlength="80" autocomplete="off"><input class="field num" id="spareN" type="number" inputmode="numeric" min="0" max="${MAX_SPARES}" value="1" aria-label="${esc(t("shop.add_count"))}"><button class="btn" data-act="spare-add">${ic("plus", "s18")}${th("spares.add")}</button>
+        <datalist id="spareModels">${sp.models.map((x) => `<option value="${esc(x)}"></option>`).join("")}</datalist></div>
+    </div>`;
   };
   const shoppingCard = () => {
     const groups = state.data.battery_shopping || [];
@@ -916,19 +972,29 @@
 
   // Next battery: the device's own estimate, or its model's typical life (battery_est_source "model").
   const batMonth = (iso) => intl((l) => new Date(`${iso.slice(0, 7)}-15T12:00:00`).toLocaleDateString(l, { month: "short", year: "numeric" }));
-  const batDue = (m) => (m.battery_est_source === "model" && m.battery_model?.due ? m.battery_model.due : new Date(Date.now() + m.battery_estimate_days * 86400000).toISOString().slice(0, 10));
+  const batDue = (m) => (m.battery_est_source === "time" && m.battery_time?.due ? m.battery_time.due : m.battery_est_source === "model" && m.battery_model?.due ? m.battery_model.due : new Date(Date.now() + m.battery_estimate_days * 86400000).toISOString().slice(0, 10));
   const batLife = (bm) => { const lo = Math.max(1, Math.round(bm.low_days / 30.44)), hi = Math.max(1, Math.round(bm.high_days / 30.44)); return lo === hi ? t("battery.life_about", { n: lo }) : t("battery.life_range", { low: lo, high: hi }); };
-  const batFrom = (d) => { const m = d.metrics || {}; return d.battery_record?.unreliable ? `<span class="pill">${th("battery.unreliable_short")}</span>` : m.battery_est_source === "model" ? `<span class="pill" title="${esc(t("battery.based_on_value", { model: m.battery_model.model, type: m.battery_model.type, n: m.battery_model.devices, life: batLife(m.battery_model) }))}">${th("batlist.from_model", { n: m.battery_model.devices })}</span>` : m.battery_est_source === "device" ? `<span class="pill ok">${th("batlist.from_device")}</span>` : `<span class="pill">${th("batlist.no_match")}</span>`; };
+  // A level that can't be trusted (metrics.battery_trust, see battery_trust.py): the pill, and one line
+  // saying why and what the estimate is now based on (battery_time: how long the last battery lasted).
+  const batSpan = (n) => (n < 14 ? t("battery.span_days", { n }) : n < 60 ? t("battery.span_weeks", { n: Math.round(n / 7) }) : t("battery.span_months", { n: Math.round(n / 30.44) }));
+  const batTrustPill = (d) => (d.metrics?.battery_trust ? `<span class="pill warn">${th("battery.untrusted")}</span>` : "");
+  const batTrustLine = (d) => {
+    const m = d.metrics || {}, bt = m.battery_time, why = t(`battery.untrusted_why.${m.battery_trust.reason}`);
+    if (!bt) return `${why} ${t("battery.untrusted_none")}`;
+    const left = bt.days_left <= 0 ? t("battery.untrusted_due") : t("battery.untrusted_left", { span: batSpan(bt.days_left) });
+    return `${why} ${t(bt.from === "model" ? "battery.untrusted_model" : "battery.untrusted_device", { left })}`;
+  };
+  const batFrom = (d) => { const m = d.metrics || {}; return m.battery_trust ? (m.battery_time ? `<span class="pill">${th(m.battery_time.from === "model" ? "batlist.from_model_avg" : "batlist.from_last")}</span>` : `<span class="pill">${th("batlist.no_match")}</span>`) : d.battery_record?.unreliable ? `<span class="pill">${th("battery.unreliable_short")}</span>` : m.battery_est_source === "model" ? `<span class="pill" title="${esc(t("battery.based_on_value", { model: m.battery_model.model, type: m.battery_model.type, n: m.battery_model.devices, life: batLife(m.battery_model) }))}">${th("batlist.from_model", { n: m.battery_model.devices })}</span>` : m.battery_est_source === "device" ? `<span class="pill ok">${th("batlist.from_device")}</span>` : `<span class="pill">${th("batlist.no_match")}</span>`; };
   // Upkeep > Batteries: every battery device's next battery and where the date comes from.
   const nextBatteryCard = () => {
     const devs = state.data.devices.filter((d) => d.battery_record && d.status === "active" && !d.frozen);
     if (!devs.length) return "";
     const est = (d) => d.metrics?.battery_estimate_days;
     devs.sort((a, b) => (est(a) ?? Infinity) - (est(b) ?? Infinity) || collator.compare(nameOf(a) || a.ieee, nameOf(b) || b.ieee));
-    const due = (d) => { const m = d.metrics || {}; return m.battery_estimate_days == null ? `<span class="muted">${th("batlist.learning")}</span>` : m.battery_estimate_days <= 0 ? th("trends.now") : esc(batMonth(batDue(m))); };
+    const due = (d) => { const m = d.metrics || {}; return m.battery_estimate_days == null ? `<span class="muted">${th(m.battery_trust ? "battery.no_estimate_yet" : "batlist.learning")}</span>` : m.battery_estimate_days <= 0 ? th("trends.now") : esc(batMonth(batDue(m))); };
     return `<div class="card"><div class="card-header">${ic("battery")}<div><h2 class="ch">${th("batlist.title")}</h2><small>${th("batlist.subtitle")}</small></div></div>
       <div class="table-wrap"><table class="dt stock"><thead><tr><th>${th("batlist.col_device")}</th><th class="num">${th("devices.col.battery")}</th><th>${th("batlist.col_due")}</th><th>${th("batlist.col_from")}</th></tr></thead><tbody>
-        ${devs.map((d) => `<tr><td class="type"><a href="#${esc(d.ieee)}" data-open="${esc(d.ieee)}">${esc(nameOf(d) || d.ieee)}</a></td><td class="num tnum">${typeof d.battery === "number" ? `${Math.round(d.battery)} %` : "—"}</td><td>${due(d)}</td><td>${batFrom(d)}</td></tr>`).join("")}
+        ${devs.map((d) => `<tr><td class="type"><a href="#${esc(d.ieee)}" data-open="${esc(d.ieee)}">${esc(nameOf(d) || d.ieee)}</a>${d.metrics?.battery_trust ? ` ${batTrustPill(d)}<div class="name-2">${esc(batTrustLine(d))}</div>` : ""}</td><td class="num tnum">${typeof d.battery === "number" ? `${Math.round(d.battery)} %` : "—"}</td><td>${due(d)}</td><td>${batFrom(d)}</td></tr>`).join("")}
       </tbody></table></div></div>`;
   };
 
