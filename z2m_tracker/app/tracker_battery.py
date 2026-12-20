@@ -16,6 +16,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+import battery_trust
 from battery_model import model_estimate, model_key, model_table, with_model_estimate
 from community import record_model
 from costs import clean_battery_prices, running_costs
@@ -559,11 +560,67 @@ class BatteryMixin:
         found = record_model(record) or ("", "")
         return {**typical, **estimate, "model": found[1], "type": info["type"]}
 
-    def battery_estimate(self, record: dict, summary: dict, models: dict, today: date_cls) -> dict:
+    def battery_trust(self) -> dict[str, dict]:
+        """The battery devices whose level can't be trusted (see battery_trust.py), by id.
+
+        Devices marked unreliable by hand and rechargeable ones are left out: the first already get
+        no estimate, the second are charged, not run down. Call with the lock held.
+        """
+        with self.metrics.lock:
+            series = {ieee: [list(p) for p in data.get("bat") or []] for ieee, data in self.metrics.series.items()}
+        entries = []
+        for record in self.data["devices"].values():
+            if not self.is_battery_device(record):
+                continue
+            info = self.battery_summary(record)
+            if info["unreliable"] or info["rechargeable"]:
+                continue
+            found = record_model(record)
+            entries.append(
+                {
+                    "ieee": record["ieee"],
+                    "key": battery_trust.model_key(*found) if found else None,
+                    "points": series.get(record["ieee"]) or [],
+                    "changes": [day for day, _ in self._battery_changes(info["replacements"])],
+                }
+            )
+        flags = battery_trust.assess(entries)
+        # Metrics leaves the percentage estimate and drain out for these from now on.
+        self._battery_untrusted = frozenset(flags)
+        return flags
+
+    def no_battery_estimate(self, ieee: str) -> bool:
+        """True when the percentage gives no estimate: marked unreliable, or found not to be trusted."""
+        return self.battery_unreliable(ieee) or ieee in getattr(self, "_battery_untrusted", ())
+
+    def _battery_time_estimate(self, record: dict, summary: dict, flag: dict, today: date_cls) -> dict:
+        """The summary of a device whose level isn't trusted, with its time-based estimate if it has one."""
+
+        def day(value: Any) -> date_cls | None:
+            try:
+                return date_cls.fromisoformat(str(value or "")[:10])
+            except ValueError:
+                return None
+
+        estimate = None
+        if record.get("status") == STATUS_ACTIVE:
+            info = self.battery_summary(record)
+            start = day(info["last_replaced"]) or day(info["installed"])
+            known = start is not None
+            estimate = battery_trust.time_estimate(flag, start or day(record.get("first_seen")), today, known)
+        return battery_trust.with_time_estimate(summary, flag, estimate)
+
+    def battery_estimate(
+        self, record: dict, summary: dict, models: dict, today: date_cls, trust: dict | None = None
+    ) -> dict:
         """The metrics summary with `battery_est_source`, and the model's estimate filled in when the
-        device has none of its own yet. Call with the lock held."""
+        device has none of its own yet. A device in `trust` (from battery_trust) gets the time-based
+        estimate instead. Call with the lock held."""
         if not self.is_battery_device(record):
             return summary
+        flag = (trust or {}).get(record["ieee"])
+        if flag:
+            return self._battery_time_estimate(record, summary, flag, today)
         model = None
         if summary.get("battery_estimate_days") is None:
             model = self.model_battery_estimate(record, models, today)
@@ -637,7 +694,9 @@ class BatteryMixin:
                 reading = self._to_utc_iso(points[-1][0]) if points else None
         return reading is None or last_marked >= reading
 
-    def _battery_due(self, record: dict, days: int, now: float, models: dict, today: date_cls) -> tuple[bool, Any]:
+    def _battery_due(
+        self, record: dict, days: int, now: float, models: dict, today: date_cls, trust: dict | None = None
+    ) -> tuple[bool, Any]:
         """Whether a device needs a battery (or a charge) within `days` days, and its estimate.
 
         Active, not frozen, not marked replaced since its last reading, and: the estimate is within
@@ -649,7 +708,7 @@ class BatteryMixin:
         if self._replaced_since_reading(record):
             return False, None
         level = record.get("battery")
-        est = self.battery_estimate(record, self.metrics.summary(record["ieee"], now), models, today).get(
+        est = self.battery_estimate(record, self.metrics.summary(record["ieee"], now), models, today, trust).get(
             "battery_estimate_days"
         )
         due = (
@@ -679,8 +738,9 @@ class BatteryMixin:
         today = self._today()
         with self.lock:
             models = self.battery_models()
+            trust = self.battery_trust()
             for record in self.data["devices"].values():
-                due, est = self._battery_due(record, days, now, models, today)
+                due, est = self._battery_due(record, days, now, models, today, trust)
                 if not due:
                     continue
                 level = record.get("battery")
@@ -715,8 +775,9 @@ class BatteryMixin:
         out = []
         with self.lock:
             models = self.battery_models()
+            trust = self.battery_trust()
             for record in self.data["devices"].values():
-                due, est = self._battery_due(record, days, now, models, today)
+                due, est = self._battery_due(record, days, now, models, today, trust)
                 if not due or not self.battery_summary(record)["rechargeable"]:
                     continue
                 out.append(
