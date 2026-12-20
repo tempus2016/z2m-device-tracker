@@ -1589,6 +1589,12 @@
   "battery.next": "Next battery",
   "battery.next_about": "About {date}",
   "battery.based_on": "Based on",
+  "battery.cold.note": "Batteries give less in the cold. The estimate uses this device's own temperature over the last 7 days.",
+  "battery.cold.note_coin": "Coin cells give less in the cold. The estimate uses this device's own temperature over the last 7 days.",
+  "battery.cold.runs_low": "Runs low",
+  "battery.cold.temp": "Device temperature",
+  "battery.cold.temp_value": "{n} °C average",
+  "battery.cold.without": "Without the cold",
   "battery.based_on_value": "{n} of your {model} with {type} · typical life {life}",
   "battery.life_range": "{low} to {high} months",
   "battery.life_about": {

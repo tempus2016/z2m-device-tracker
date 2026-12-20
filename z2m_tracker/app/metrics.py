@@ -15,6 +15,7 @@ from datetime import time as clock_time
 from statistics import median
 from typing import Any
 
+import battery_cold
 import odd_behaviour
 import rhythm
 import sensor_disagree
@@ -272,6 +273,24 @@ class Metrics:
             store = (self.series.get(ieee) or {}).get("clim")
             if isinstance(store, dict) and store.pop(reading, None) is not None:
                 self.dirty = True
+
+    def add_battery_temp(self, ieee: str, value: Any, now: float | None = None) -> None:
+        """A battery device's own temperature: "btemp" [[day, sum, count]] for 30 days, read by the
+        cold-weather allowance on its battery estimate (battery_cold.py). Older files have no "btemp"."""
+        if not _finite(value):
+            return
+        with self.lock:
+            device = self.series.setdefault(ieee, {})
+            rows = device.get("btemp")
+            if not isinstance(rows, list):
+                rows = device["btemp"] = []
+            battery_cold.add(rows, float(value), now or time.time())
+            self.dirty = True
+
+    def battery_temp(self, ieee: str, now: float | None = None) -> float | None:
+        """The device's mean temperature over the last 7 days, or None without enough readings."""
+        with self.lock:
+            return battery_cold.mean_temp((self.series.get(ieee) or {}).get("btemp"), now or time.time())
 
     def rssi_summary(self, ieee: str, now: float) -> dict[str, Any]:
         """{"avg_24h", "avg_week" (the 7 days before today), "today", "hourly": [[hour, avg], ...]} in dBm."""

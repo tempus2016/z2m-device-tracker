@@ -415,7 +415,7 @@ class Tracker(
         at, summaries = self._summaries
         if 0 <= now - at < 90 and ieee in summaries:
             return summaries[ieee]
-        return self.metrics.summary(ieee, now)
+        return self.cold_adjusted(self.data["devices"].get(ieee), self.metrics.summary(ieee, now))
 
     @property
     def version(self) -> str:
@@ -1831,6 +1831,7 @@ class Tracker(
         # replayed on connect isn't a new reading.
         if not retained:
             self._note_climate(ieee, measured)
+            self._note_battery_temp(record, measured)
 
         # Which keys a device sends, and how often: Zigbee2MQTT's payloads only. ZHA's updates come in
         # pieces (signal from the device list, battery from its sensor), which would look like changes.
@@ -3115,6 +3116,8 @@ class Tracker(
                     summaries[record["ieee"]] = self.battery_estimate(
                         record, summaries[record["ieee"]], {}, today, battery_trust
                     )
+                # The low battery check reads the estimate with the cold allowed for (battery_cold.py).
+                summaries[record["ieee"]] = self.cold_adjusted(record, summaries[record["ieee"]])
                 protocol = sources.protocol_of(record.get("instance"))
                 if protocol in ("wifi", "zwave", "bluetooth"):
                     rssi = self.metrics.rssi_summary(record["ieee"], now)
