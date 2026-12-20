@@ -18,6 +18,7 @@ from group_history import clean as clean_group_history
 from group_history import clean_state as clean_group_state
 from mesh_score import clean as clean_mesh_scores
 from router_failures import clean as clean_router_failures
+from spares import clean_spares
 from storage import clean_groups
 from tracker_base import (
     ASSET_FIELDS,
@@ -133,6 +134,8 @@ class PersistenceMixin:
                     self.data["storage_groups"] = clean_groups(self.data["storage_groups"])
                 if "floorplan" in self.data:
                     self.data["floorplan"] = floorplan.clean(self.data["floorplan"])
+                if "device_spares" in self.data:
+                    self.data["device_spares"] = clean_spares(self.data["device_spares"])
             for record in self.data["devices"].values():
                 if _stamp_offline_since(record):
                     self.dirty = True
@@ -245,6 +248,8 @@ class PersistenceMixin:
             restored["firmware_notes"] = firmware_notes.clean_notes(restored["firmware_notes"])
         if "floorplan" in restored:
             restored["floorplan"] = floorplan.clean(restored["floorplan"])
+        if "device_spares" in restored:
+            restored["device_spares"] = clean_spares(restored["device_spares"])
         with self.lock:
             # A pause, held quiet-hours alerts and running escalations are about now, not about when
             # the backup was made. The published entities are kept so the next sync removes the ones

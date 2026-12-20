@@ -242,3 +242,13 @@ def version_gap(app: object, integration: object) -> str | None:
     if ours is None or theirs is None or ours == theirs:
         return None
     return "app_newer" if theirs > ours else "integration_newer"
+
+
+# "Shepherd connected" turns off when the app has not answered for this long: an app update or a
+# restart of a minute or two stays quiet.
+CONNECTED_LIMIT = 300
+
+
+def app_connected(answered_at: float | None, now: float, limit: float = CONNECTED_LIMIT) -> bool:
+    """Whether the app counts as connected: it answered a request within the limit (same clock for both)."""
+    return answered_at is not None and now - answered_at < limit

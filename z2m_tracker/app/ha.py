@@ -14,6 +14,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
+import coordinator_temp
 from matter import device_key as matter_key
 from zha import zha_ieee
 from zwave import device_key as zwave_key
@@ -293,6 +294,8 @@ class HomeAssistant:
         self.battery: dict[str, dict[str, Any]] = {}
         # IEEE -> {the rest of a Zigbee2MQTT entity's unique id after "<ieee>_" -> entity id}.
         self.entities: dict[str, dict[str, str]] = {}
+        # SMLIGHT coordinators with a temperature sensor (coordinator_temp.smlight_candidates).
+        self.coordinator_candidates: list[dict] = []
 
     @property
     def available(self) -> bool:
@@ -671,6 +674,7 @@ class HomeAssistant:
         self.device_ids = ieee_to_device
         self.areas = areas
         self.names = names
+        self.coordinator_candidates = coordinator_temp.smlight_candidates(devices, entities)
 
         # Zigbee2MQTT's discovery gives each entity the unique id "<ieee>_<object id>_<base topic>".
         z2m_entities: dict[str, dict[str, str]] = {}

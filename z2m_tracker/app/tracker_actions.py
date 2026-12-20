@@ -287,16 +287,22 @@ class ActionsMixin:
             self._changed(structural=True)
         return {"ok": ok, "error": error, "detail": raw}
 
-    def scan_networkmap(self, base_topic: str | None = None, timeout: float = 3600) -> dict:
+    def scan_networkmap(self, base_topic: str | None = None, timeout: float = 3600, cause: dict | None = None) -> dict:
+        """Ask Zigbee2MQTT for the network map. `cause` is the change an automatic scan follows
+        (scan_after_change.py); the scan record keeps it as `reason` and `trigger`."""
         topics = [base_topic] if base_topic else list(self.mqtt_topics)
         results = {}
         for topic in topics:
             with self.lock:
+                if cause:
+                    self._scan_cause[topic] = cause
                 self.data["networkmap"].setdefault(topic, {})["running_since"] = _now()
                 self._changed(structural=True)
             result = self.request(topic, "networkmap", {"type": "raw", "routes": False}, timeout=timeout)
             with self.lock:
                 self.data["networkmap"].setdefault(topic, {}).pop("running_since", None)
+                # The answer was taken in under this lock; one that comes after the time limit is a plain scan.
+                self._scan_cause.pop(topic, None)
                 if result is None:
                     self.data["networkmap"][topic].update({"scanned_at": _now(), "status": "timeout"})
                 self._changed(structural=True)

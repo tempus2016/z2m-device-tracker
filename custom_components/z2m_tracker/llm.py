@@ -12,10 +12,10 @@ from homeassistant.helpers import intent
 from homeassistant.helpers.llm import LLM_API_ASSIST, IntentTool, LLMContext, Tool, ToolAnnotations
 
 from .const import DOMAIN
-from .intents import INTENTS
-from .speech import INTENT_BATTERY_REPLACED
+from .intents import CHANGE_INTENTS, INTENTS
 
-# Everything stays inside Shepherd; only the battery change writes, and it deletes nothing.
+# Everything stays inside Shepherd. Three tools write (a battery change, a mute that ends by itself,
+# a line on the battery list); none deletes anything, and each tells the agent to ask the user first.
 _READ = ToolAnnotations(read_only=True, destructive=False, idempotent=True, open_world=False)
 _RECORD = ToolAnnotations(read_only=False, destructive=False, idempotent=False, open_world=False)
 
@@ -31,7 +31,7 @@ def async_get_tools(hass: HomeAssistant, llm_context: LLMContext, api_id: str) -
             handler,
             title=INTENTS[handler.intent_type][0],
             integration=DOMAIN,
-            annotations=_RECORD if handler.intent_type == INTENT_BATTERY_REPLACED else _READ,
+            annotations=_RECORD if handler.intent_type in CHANGE_INTENTS else _READ,
         )
         for handler in intent.async_get(hass)
         if handler.intent_type in INTENTS
