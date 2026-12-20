@@ -28,6 +28,7 @@ from .const import (
     STATUS_REMOVED,
     VERSION,
     VERSION_ISSUE,
+    app_connected,
     radio_name,
     repairs_on,
     repairs_wanted,
@@ -216,6 +217,8 @@ class Z2MTracker:
         self.data: dict[str, Any] = {"devices": {}, "events": [], "imported": None, "issues": []}
         self.base_topics: list[str] = []
         self.available = False
+        # When the app last answered a request (monotonic), for the "Shepherd connected" sensor.
+        self._answered_at: float | None = None
         self._version: str | None = None
         # The app's own version (as against its data version above), from /api/version.
         self.app_version: str | None = None
@@ -266,6 +269,8 @@ class Z2MTracker:
             async with self._session.request(
                 method, f"{self.app_url}{path}", json=body, timeout=timeout, headers=headers
             ) as response:
+                # Any answer counts, a refusal too: the app is running.
+                self._answered_at = time.monotonic()
                 if response.status == 403:
                     if self._manual_token:
                         raise TrackerAppError("The app refused the API token set in this integration's options")
@@ -333,6 +338,11 @@ class Z2MTracker:
                     self.available = False
                     self._notify()
                 return
+
+    @property
+    def connected(self) -> bool:
+        """False once the app has not answered for 5 minutes. Slower than `available`, which drops at the first miss."""
+        return app_connected(self._answered_at, time.monotonic())
 
     @property
     def live(self) -> bool:
