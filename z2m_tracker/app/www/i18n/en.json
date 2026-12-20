@@ -3920,5 +3920,23 @@
   "disagree.confirm_text": "This sets {option} to {value} on {name} in Zigbee2MQTT.",
   "disagree.confirm_added": "That is {offset} added to the calibration it has now, so the two sensors agree. Shepherd then compares them again from fresh readings.",
   "disagree.done": "Calibration set on {name}",
-  "disagree.failed": "Couldn't set the calibration: {error}"
+  "disagree.failed": "Couldn't set the calibration: {error}",
+  "costs.energy_title": "Electricity",
+  "costs.energy_subtitle": "Measured by the devices that meter their own use, from the last 30 days",
+  "costs.energy_col_device": "Device",
+  "costs.energy_col_measured": "Measured",
+  "costs.energy_col_cost": "Cost a year",
+  "costs.energy_kwh_year": "{n} kWh a year",
+  "costs.energy_waiting": "measuring, {n} of {min} days",
+  "costs.energy_total": "Total measured",
+  "costs.energy_none": "No device has reported an energy total yet. A metering plug shows here after 3 days.",
+  "costs.energy_no_meter": {
+    "one": "{n} mains device has no meter, so it has no figure. Shepherd does not guess.",
+    "other": "{n} mains devices have no meter, so they have no figure. Shepherd does not guess."
+  },
+  "costs.energy_note_price": "Priced at {price} a kWh. Change it in Settings → Battery brands.",
+  "costs.energy_note_no_price": "Set what a kWh costs you in Settings → Battery brands to see a cost.",
+  "costs.energy_price_title": "Electricity price",
+  "costs.energy_price_desc": "What one kWh costs you, like 0.29, for Upkeep → Costs. Leave empty if you don't know.",
+  "costs.energy_price_bad": "Enter a price from 0 to 100"
 }

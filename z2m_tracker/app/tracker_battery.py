@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 import battery_trust
+import energy_use
 from battery_model import model_estimate, model_key, model_table, with_model_estimate
 from community import record_model
 from costs import clean_battery_prices, running_costs
@@ -277,6 +278,7 @@ class BatteryMixin:
         """Device and battery spend (see costs.running_costs), plus the battery types in use for Settings."""
         now = time.time() if now is None else now
         items = []
+        metered = []
         types: set[str] = set()
         with self.lock:
             for record in self.data["devices"].values():
@@ -285,6 +287,15 @@ class BatteryMixin:
                 battery = self.is_battery_device(record)
                 info = self.battery_summary(record) if battery else {}
                 active = record["status"] == STATUS_ACTIVE
+                if active:
+                    metered.append(
+                        {
+                            "ieee": record["ieee"],
+                            "name": _display_name(record) or record["ieee"],
+                            "rows": self.metrics.energy_rows(record["ieee"]),
+                            "mains": not battery,
+                        }
+                    )
                 if battery and active and info.get("type"):
                     types.add(info["type"])
                 items.append(
@@ -307,6 +318,8 @@ class BatteryMixin:
             prices = clean_battery_prices(self.data.get("battery_prices"))
         out = running_costs(items, prices, self._today())
         out["types"] = sorted(types, key=str.casefold)
+        # Electricity: measured by the devices that meter themselves, priced with the energy_price option.
+        out["energy"] = energy_use.table(metered, self.options.get("energy_price"), now)
         return out
 
     def set_battery_info(self, ieee: str, values: dict) -> bool:

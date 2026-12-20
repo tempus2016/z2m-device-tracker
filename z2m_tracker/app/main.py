@@ -31,6 +31,7 @@ import alert_actions
 import bluetooth
 import daily_summary
 import disk_usage
+import energy_use
 import escalation
 import feedback
 import floorplan
@@ -184,6 +185,7 @@ DEFAULT_OPTIONS = {
     "impossible_temp_min": -30,
     "impossible_temp_max": 60,
     "humidity_stuck_hours": 6,
+    "energy_price": 0,
     "community_ratings_fetch": True,
     "saved_views": [],
     **outbound.DEFAULTS,
@@ -300,6 +302,7 @@ SETTINGS = {
     "impossible_temp_min": _int(-100, 100),
     "impossible_temp_max": _int(-100, 100),
     "humidity_stuck_hours": _int(1, 168),
+    "energy_price": energy_use.clean_price,
     "community_ratings_fetch": _bool,
     # Read on every Wi-Fi poll: a change counts from the next one, no restart.
     "wifi_integrations": wifi.clean_domains,
@@ -340,6 +343,11 @@ def load_options() -> dict:
     except ValueError as err:
         _LOGGER.warning("Ignoring battery_shop_url %r: %s", options.get("battery_shop_url"), err)
         options["battery_shop_url"] = ""
+    try:
+        options["energy_price"] = energy_use.clean_price(options.get("energy_price", 0))
+    except ValueError as err:
+        _LOGGER.warning("Ignoring energy_price %r: %s", options.get("energy_price"), err)
+        options["energy_price"] = 0
     outbound.clean_loaded(options)
     options["saved_views"] = saved_views.load_views(options.get("saved_views"))
     if not options.get("alert_on_join", True) and "joined" in options["notify_checks"]:

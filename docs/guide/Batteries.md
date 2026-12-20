@@ -138,3 +138,13 @@ Spare devices have their own list on **Upkeep → Models**. See [Spares](Replaci
 ## Battery costs
 
 **Upkeep → Costs** counts what your batteries cost over the last 12 months and estimates the next 12, from the price per battery type you set in **Settings → Battery brands → Battery prices**. Battery changes logged within 3 days of each other, such as one detected and then ticked, count as one change, both for battery life and for the last-12-months count. Types without a price are counted but not costed.
+
+### Electricity that devices measure themselves
+
+A metering plug reports how much energy has passed through it (the `energy` value in Zigbee2MQTT, a running total in kWh). Shepherd keeps the last total of each day for 40 days and shows, in **Upkeep → Costs → Electricity**, what each of these devices uses in a year, worked out from the last 30 days.
+
+- A figure shows once a device has 3 days of readings. Until then the row says how many days it has.
+- If the total drops (the plug was reset or re-paired), the use across that drop is unknown. Shepherd leaves that stretch out and carries on counting after it.
+- Set what one kWh costs you in **Settings → Battery brands → Electricity price** (the `energy_price` option) to see a cost a year. The currency mark is the one most of your device prices use. Shepherd does not read the price from Home Assistant's Energy dashboard.
+- Mains devices without a meter get no figure: Shepherd does not guess their use. The card says how many there are.
+- Only Zigbee2MQTT devices are measured this way.

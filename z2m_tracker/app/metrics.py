@@ -15,6 +15,7 @@ from datetime import time as clock_time
 from statistics import median
 from typing import Any
 
+import energy_use
 import odd_behaviour
 import rhythm
 import sensor_disagree
@@ -272,6 +273,23 @@ class Metrics:
             store = (self.series.get(ieee) or {}).get("clim")
             if isinstance(store, dict) and store.pop(reading, None) is not None:
                 self.dirty = True
+
+    def add_energy(self, ieee: str, total: Any, now: float | None = None) -> None:
+        """A metering device's energy total in kWh: "kwh" [[day, total, at]], the last total of each day
+        (see energy_use.py). Files from before it have no "kwh"."""
+        with self.lock:
+            device = self.series.setdefault(ieee, {})
+            rows = device.get("kwh")
+            if not isinstance(rows, list):
+                rows = []
+            if energy_use.add(rows, total, now or time.time()):
+                device["kwh"] = rows
+                self.dirty = True
+
+    def energy_rows(self, ieee: str) -> list[list[float]]:
+        """A clean copy of the device's daily energy totals."""
+        with self.lock:
+            return energy_use.clean((self.series.get(ieee) or {}).get("kwh"))
 
     def rssi_summary(self, ieee: str, now: float) -> dict[str, Any]:
         """{"avg_24h", "avg_week" (the 7 days before today), "today", "hourly": [[hour, avg], ...]} in dBm."""

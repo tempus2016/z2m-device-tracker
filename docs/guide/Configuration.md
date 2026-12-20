@@ -146,6 +146,7 @@ These set what the **Impossible reading** check accepts. They are in **Settings 
 | `battery_auto_detect` | `true` | Batteries → Detect battery changes | Records a battery change when a device's battery level jumps up by 25 points or more in a day. Off records changes only when you mark them with **Battery replaced**. |
 | `battery_confirm_detected` | `false` | Batteries → Ask before recording | A detected change waits in the **Battery** card on the device's page until you **Confirm** or **Dismiss** it. |
 | `battery_shop_url` | empty | Battery brands → Shop link | Store search address for the cart buttons in **Batteries to buy**, with `{type}` where the battery type goes, for example `https://www.amazon.co.uk/s?k={type}`. Any shop works. Empty hides the buttons. No affiliate tags are added. |
+| `energy_price` | `0` | Battery brands → Electricity price | What one kWh costs you, from 0 to 100 in your own currency, for example `0.29`. Prices the measured use of metering plugs in **Upkeep → Costs**. `0` shows kWh only. |
 
 See [Batteries](Batteries.md).
 

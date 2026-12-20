@@ -589,6 +589,13 @@
     "battery-prices"() {
       state.jumpPrices = true; go("settings");
     },
+    async "save-energy-price"() {
+      const el = $("#energyPrice");
+      const n = el.value.trim() === "" ? 0 : Number(el.value);
+      if (!Number.isFinite(n) || n < 0 || n > 100) { snack(t("costs.energy_price_bad")); el.focus(); return; }
+      await saveSettings({ energy_price: n });
+      load();
+    },
     async "save-shop-url"() { await saveSettings({ battery_shop_url: $("#shopUrl").value.trim() }); },
     async "save-naming"() { await saveSettings({ naming_pattern: $("#namePattern").value.trim() }); },
     async "test-notify"(b) { b.disabled = true; try { const r = await api("api/test-notification", {}); snack(r.channels.length ? t("snack.test_sent", { channels: r.channels.join(", ") }) : t("snack.all_off"), 4000); } catch (err) { snack(err.message, ERR_MS); } b.disabled = false; },
