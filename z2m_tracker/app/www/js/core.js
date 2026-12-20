@@ -21,7 +21,7 @@
     removed: { get label() { return t("status.removed"); }, c: "var(--disabled)" },
     frozen: { get label() { return t("status.frozen"); }, c: "var(--disabled)" },
   };
-  const KIND_ICON = { replacement_silent: "swap-horizontal", channel_overlap: "wifi", sensor_disagree: "thermometer", zwave_dropped: "signal", receiver_offline: "bluetooth", receiver_full: "bluetooth", single_receiver: "bluetooth", community_avoid: "thumb-down-outline", offline: "wifi-off", silent: "wifi-off", late: "history", frozen: "thermometer", stuck_measurement: "meter-electric", impossible_reading: "alert", weak_signal: "signal", signal_drop: "signal", lqi_stuck: "signal", battery_low: "battery-alert-variant-outline", battery_soon: "battery-alert-variant-outline", update: "chip", unidentified: "help-circle-outline", replacement: "link-variant",
+  const KIND_ICON = { odd_behaviour: "heart-pulse", replacement_silent: "swap-horizontal", channel_overlap: "wifi", sensor_disagree: "thermometer", zwave_dropped: "signal", receiver_offline: "bluetooth", receiver_full: "bluetooth", single_receiver: "bluetooth", community_avoid: "thumb-down-outline", offline: "wifi-off", silent: "wifi-off", late: "history", frozen: "thermometer", stuck_measurement: "meter-electric", impossible_reading: "alert", weak_signal: "signal", signal_drop: "signal", lqi_stuck: "signal", battery_low: "battery-alert-variant-outline", battery_soon: "battery-alert-variant-outline", update: "chip", unidentified: "help-circle-outline", replacement: "link-variant",
     flapping: "swap-horizontal", chatty: "signal", battery_drain: "battery-alert-variant-outline", binding_lost: "link-variant", binding_removed_target: "link-variant-off", single_point: "router-wireless", router_hopping: "swap-horizontal", coordinator_backup: "download", thread_split: "sitemap", thread_mesh_pieces: "lan-disconnect", thread_single_border_router: "router-wireless", z2m_memory: "chip", signal_dip: "signal", group_member_offline: "lightbulb", slow_router: "router-wireless", maintenance_due: "calendar-clock", upgrade_worse: "update", slow_commands: "history", missed_commands: "gesture-tap-button", reporting_config: "tune", naming: "pencil", stale_retained: "content-copy", retained_command: "alert", availability_mismatch: "swap-horizontal", payload_changed: "pencil", warranty_ending: "calendar-clock" };
   const EVENT_ICON = (k) => {
     if (k.startsWith("interview")) return k.endsWith("successful") ? ["check", "var(--success)"] : ["alert-circle", "var(--error)"];
@@ -30,7 +30,7 @@
       linked: ["link-variant", "var(--state-icon)"], replaced: ["swap-horizontal", "var(--state-icon)"], "replaced by": ["swap-horizontal", "var(--text-2)"], reconfigured: ["refresh", "var(--success)"], "reconfigure failed": ["refresh", "var(--error)"], "battery replaced": ["battery-sync", "var(--success)"], "battery change suggested": ["battery-sync", "var(--info)"], "maintenance done": ["calendar-clock", "var(--success)"], stored: ["archive-outline", "var(--text-2)"], unstored: ["archive-arrow-up-outline", "var(--success)"],
       "update available": ["chip", "var(--info)"], "routing scanned": ["sitemap", "var(--state-icon)"],
       "binding added": ["link-variant", "var(--success)"], "binding restored": ["link-variant", "var(--success)"], "binding removed": ["link-variant", "var(--error)"], unbound: ["link-variant", "var(--text-2)"], "binding change accepted": ["check", "var(--text-2)"],
-      "payload changed": ["pencil", "var(--warning)"], "reporting changed": ["tune", "var(--success)"], "reporting change failed": ["tune", "var(--error)"], "settings changed": ["cog", "var(--state-icon)"] })[k] || ["information-outline", "var(--text-2)"];
+      "payload changed": ["pencil", "var(--warning)"], "reporting changed": ["tune", "var(--success)"], "reporting change failed": ["tune", "var(--error)"], "settings changed": ["cog", "var(--state-icon)"], "install code added": ["link-variant", "var(--success)"] })[k] || ["information-outline", "var(--text-2)"];
   };
 
   const $ = (s) => document.querySelector(s);
@@ -207,6 +207,9 @@
     impossible_reading_no_range: (p) => { p.value = num1(p.value); p.unit = p.unit === "%" ? "%" : ` ${p.unit}`; },
     impossible_battery: (p) => { p.value = num1(p.value); },
     humidity_stuck: (p) => { p.cause = t(p.value === 100 ? "issue.humidity_stuck.cause_wet" : "issue.humidity_stuck.cause_dry"); p.value = num1(p.value); },
+    odd_messages: (p) => { p.factor = p.factor >= 10 ? Math.round(p.factor) : num1(p.factor); p.seconds = span(p.seconds); },
+    odd_battery: (p) => { p.factor = p.factor >= 10 ? Math.round(p.factor) : num1(p.factor); p.usual = num1(p.usual); p.dropped = num1(p.dropped); },
+    odd_signal: (p) => { p.seconds = span(p.seconds); },
     payload_changed: (p) => { p.lead = p.firmware ? t("issue.payload_changed.since", { version: p.firmware }) : ""; p.what = listOf([t("issue.payload_changed.gone", { keys: p.gone }), p.new ? t("issue.payload_changed.new", { keys: p.new }) : null].filter(Boolean)); },
     router_offline: (p) => { p.names = listOf([...(p.names || []), ...(p.more ? [t("issue.router_offline.more", { n: p.more })] : [])]); },
     power_loss: (p) => { p.names = listOf([...(p.names || []), ...(p.more ? [t("issue.router_offline.more", { n: p.more })] : [])]); },
@@ -300,7 +303,7 @@
     [/^Device left the network$/, "left"], [/^Zigbee2MQTT stopped \(coordinator or service offline\)$/, "z2m_stopped"], [/^Zigbee2MQTT is running again$/, "z2m_running"],
     [/^From (.+)$/, "moved_from", ["from"]], [/^Now on (.+)$/, "now_on", ["version"]], [/^Was up (\d+) h$/, "was_up", ["n"]],
     [/^(\d+) nodes, (\d+) links$/, "scan", ["nodes", "links"]], [/^(\d+) lost binding\(s\) dismissed$/, "bindings_dismissed", ["n"]],
-    [/^Rejoined while pairing was open only through (.+)$/, "repaired", ["via"]], [/^Replaces (.+)$/, "replaces", ["name"]], [/^Replaced by (.+)$/, "replaced_by", ["name"]],
+    [/^Rejoined while pairing was open only through (.+)$/, "repaired", ["via"]], [/^Replaces (.+)$/, "replaces", ["name"]], [/^Replaced by (.+)$/, "replaced_by", ["name"]], [/^Ends in (.{1,4})$/, "ends_in", ["tail"]],
   ];
   const eventDetail = (e) => {
     const d = e.detail || "";

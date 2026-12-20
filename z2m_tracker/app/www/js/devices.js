@@ -156,6 +156,11 @@
     const chart = ((i.kind === "weak_signal" || i.kind === "signal_drop") && d && (isWifi(d) || viaHa(d))) || i.kind === "signal_dip" || i.kind === "lqi_stuck";
     if (chart && d && !(state.open === i.ieee && state.moreTab === "trends")) out.push(`<button class="btn" data-act="open-tab" data-tab="trends" data-ieee="${esc(i.ieee)}">${th("more.tab.trends")}</button>`);
     if ((i.kind === "battery_soon" || i.kind === "battery_drain") && d && isBattery(d) && !(state.open === i.ieee && state.moreTab === "battery")) out.push(`<button class="btn" data-act="open-tab" data-tab="battery" data-ieee="${esc(i.ieee)}">${th("more.tab.battery")}</button>`);
+    // Odd behaviour points at the chart that shows the change.
+    if (i.kind === "odd_behaviour" && d) {
+      const tab = i.msg === "odd_battery" ? (isBattery(d) ? "battery" : "") : "trends";
+      if (tab && !(state.open === i.ieee && state.moreTab === tab)) out.push(`<button class="btn" data-act="open-tab" data-tab="${tab}" data-ieee="${esc(i.ieee)}">${th(`more.tab.${tab}`)}</button>`);
+    }
     if (i.kind === "reporting_config") out.push(`<button class="btn" data-act="open-reporting" data-ieee="${esc(i.ieee)}">${th("page.review_settings")}</button>`);
     if (i.kind === "community_avoid" && !(state.open === i.ieee && state.moreTab === "community")) out.push(`<button class="btn" data-act="cm-open" data-ieee="${esc(i.ieee)}">${th("more.tab.community")}</button>`);
     if (i.kind === "retained_command") out.push(`<button class="btn danger" data-act="retcmd-clear" data-ieee="${esc(i.ieee)}">${th("retcmd.clear")}</button>`);

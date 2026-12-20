@@ -131,6 +131,7 @@ RESTORE_KEYS = {
     "firmware_notes": list,
     "report_profile_defaults": dict,
     "mesh_scores": dict,
+    "router_failures": dict,
     "group_history": dict,
     "group_state": dict,
     "floorplan": dict,

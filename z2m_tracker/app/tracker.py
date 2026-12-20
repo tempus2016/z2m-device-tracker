@@ -503,6 +503,10 @@ class Tracker(
                         parsed = _loads(text)
                         if isinstance(parsed, dict):
                             self._handle_bridge_health(base_topic, parsed)
+                    elif rest == "bridge/logging":
+                        parsed = _loads(text)
+                        if isinstance(parsed, dict):
+                            self._handle_log(base_topic, parsed)
                     return
                 if rest.endswith("/availability"):
                     self._handle_availability(base_topic, rest[: -len("/availability")], text)
@@ -3485,6 +3489,8 @@ class Tracker(
             "single_points": {bt: self.single_points(bt) for bt in self.base_topics},
             "thread": self.thread_view if "matter" in self.base_topics else None,
             "router_placement": {bt: self.router_placement(bt, now) for bt in self.base_topics},
+            # Zigbee2MQTT networks only: the counts come from its log.
+            "router_failures": {bt: self.router_failures(bt) for bt in self.mqtt_topics},
             "floorplan": self.floorplan_payload(now),
         }
 

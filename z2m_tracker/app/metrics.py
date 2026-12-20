@@ -15,6 +15,7 @@ from datetime import time as clock_time
 from statistics import median
 from typing import Any
 
+import odd_behaviour
 import rhythm
 import sensor_disagree
 
@@ -739,6 +740,10 @@ class Metrics:
             drain = self._battery_drain(bat, now)
             if drain:
                 out["battery_drain"] = drain
+        # Sharp, lasting departures from the device's own normal (see odd_behaviour.py).
+        odd = odd_behaviour.find(msg, None if self.no_battery_estimate(ieee) else bat, lqi, now)
+        if odd:
+            out["odd"] = odd
         return out
 
     @staticmethod

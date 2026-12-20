@@ -318,6 +318,28 @@
       } catch (err) { snack(err.message, 5000); }
       b.disabled = false;
     },
+    async "pair-code"(b) {
+      const pc = (state.pairCode ||= {});
+      const net = $("#pairNet")?.value || state.pairNet;
+      const input = $("#pairCodeIn");
+      pc.value = input ? input.value : pc.value || "";
+      state.pairNet = net;
+      b.disabled = true;
+      try {
+        await api("api/pairing/install_code", { instance: net, code: pc.value, seconds: Number($("#pairSecs")?.value || 180), via: $("#pairVia")?.value || null });
+        state.pairCode = {};
+        snack(t("pair.code.added"), 5000);
+        await load();
+      } catch (err) {
+        clearTimeout(pairCodeTimer);
+        pc.error = err.message;
+        const el = $("#pairCodeHint"); if (el) el.innerHTML = pairCodeHint();
+        input?.focus();
+        b.disabled = false;
+        // The code may have been added while pairing failed to open: show what the network says now.
+        load();
+      }
+    },
     async "pair-stop"(b) { const net = b?.dataset.net || (state.move ? state.byIeee.get(state.move.target)?.instance : state.pairNet); try { await api("api/pairing", { instance: net, seconds: 0 }); snack(t("pair.closed")); await load(); } catch (err) { snack(err.message, ERR_MS); } },
     async "pair-save"(b) {
       const ieee = b.dataset.ieee, d = state.byIeee.get(ieee), box = b.closest(".pair-dev");
@@ -866,6 +888,38 @@
     "compare-open"(b) { $("#compareDlg").close(); openDevice(b.dataset.ieee); },
   });
 
+  // Install code pairing (Zigbee2MQTT networks only). The typed code lives in state.pairCode only while the
+  // dialog is open, so the live re-renders keep it; the server checks it (api/pairing/install_code).
+  const isZ2mNet = (net) => !!net && !(state.data?.ha_instances || ["zha", "matter"]).includes(net);
+  const pairCodeHint = () => {
+    const pc = state.pairCode || {};
+    if (pc.error) return `<div class="field-err">${esc(pc.error)}</div>`;
+    const h = pc.hint;
+    if (!h || h.code === "empty") return "";
+    const text = tx(`pair.code.${h.code}`, { length: h.length }, h.message);
+    return `<div class="${h.ok && h.code !== "hex_crc_bad" ? "field-hint" : "field-err"}">${esc(text)}</div>`;
+  };
+  const pairCodeSection = () => {
+    const pc = (state.pairCode ||= {});
+    return `<details class="used-by pair-code" id="pairCode"${pc.open ? " open" : ""}><summary>${ic("link-variant", "s18")}<span>${th("pair.code.summary")}</span>${ic("chevron-down", "s18 chev")}</summary>
+      <p>${th("pair.code.explain")}</p>
+      <div class="form"><label class="wide">${th("pair.code.label")}<input class="field mono" id="pairCodeIn" value="${esc(pc.value || "")}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="400" aria-describedby="pairCodeHint"></label>
+        <div class="wide" id="pairCodeHint" role="status">${pairCodeHint()}</div></div>
+      <p class="muted">${th("pair.code.secret")}</p>
+      <div class="more-actions"><button class="btn filled" data-act="pair-code">${ic("plus", "s18")}${th("pair.code.add")}</button></div></details>`;
+  };
+  let pairCodeTimer;
+  const checkPairCode = () => {
+    clearTimeout(pairCodeTimer);
+    pairCodeTimer = setTimeout(async () => {
+      const pc = (state.pairCode ||= {}), value = pc.value || "";
+      let hint = null;
+      if (value.trim()) { try { hint = await api("api/pairing/install_code", { check: true, code: value }); } catch (e) { hint = null; } }
+      if ((state.pairCode?.value || "") !== value) return;
+      pc.hint = hint;
+      const el = $("#pairCodeHint"); if (el) el.innerHTML = pairCodeHint();
+    }, 300);
+  };
   const renderPair = () => {
     const dlg = $("#pairDlg");
     const move = state.move ? state.byIeee.get(state.move.target) : null;
@@ -906,7 +960,8 @@
               ${keepOpen()}
               ${viaSelect(th("pair.through"), true)}</div>
              <div class="card-content muted">${th("pair.new_hint")}</div>
-             <div class="more-actions"><button class="btn filled" data-act="pair-start">${ic("plus", "s18")}${th("pair.start_pairing")}</button></div>`}
+             <div class="more-actions"><button class="btn filled" data-act="pair-start">${ic("plus", "s18")}${th("pair.start_pairing")}</button></div>
+             ${isZ2mNet(net) ? pairCodeSection() : ""}`}
         <div class="sub-h">${th("pair.joined")}</div>
         ${joined.length ? joined.map((d) => {
           const step = pairStep(d, session);
@@ -933,7 +988,15 @@
     clearInterval(pairTick);
     if (permit.on) pairTick = setInterval(() => { const el = $("#pairLeft"); if (!el) return; const l = Math.max(0, Math.round((new Date(permit.end) - Date.now()) / 1000)); el.textContent = fmtLeft(l); if (!l) { clearInterval(pairTick); load(); } }, 1000);
   };
-  $("#pairDlg").addEventListener("close", () => { clearInterval(pairTick); state.move = null; state.pairForm = {}; });
+  $("#pairDlg").addEventListener("close", () => { clearInterval(pairTick); clearTimeout(pairCodeTimer); state.move = null; state.pairForm = {}; state.pairCode = {}; });
+  $("#pairDlg").addEventListener("input", (e) => {
+    if (e.target.id !== "pairCodeIn") return;
+    const pc = (state.pairCode ||= {});
+    pc.value = e.target.value; pc.error = null;
+    checkPairCode();
+  });
+  // toggle doesn't bubble: caught on the way down.
+  $("#pairDlg").addEventListener("toggle", (e) => { if (e.target.id === "pairCode") (state.pairCode ||= {}).open = e.target.open; }, true);
   // Typed values survive the live re-renders; the name follows the area until it's edited by hand.
   $("#pairDlg").addEventListener("input", (e) => {
     const box = e.target.closest(".pair-dev");

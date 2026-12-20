@@ -18,6 +18,11 @@ from health import (
     HOP_DAYS,
 )
 from route_whatif import what_if
+from router_failures import attribute as attribute_failure
+from router_failures import parse as parse_failure
+from router_failures import record as record_failure
+from router_failures import saw_log
+from router_failures import summary as failure_summary
 from router_placement import rank_areas
 from tracker_base import (
     MAX_DETAIL,
@@ -107,6 +112,55 @@ class TopologyMixin:
             now, base_topic, "network", "Network", "routing scanned", f"{info['nodes']} nodes, {info['links']} links"
         )
         self._changed(structural=True)
+
+    # ------------------------------------------------------------ failed deliveries by router
+
+    def _latest_parents(self, base_topic: str) -> dict:
+        """Each device's parent in the latest stored scan ({ieee: [parent, lqi]}), or {} without one."""
+        scans = self.scans.get(base_topic) or []
+        return scans[-1].get("parents") or {} if scans else {}
+
+    def _handle_log(self, base_topic: str, entry: dict) -> None:
+        """One line of Zigbee2MQTT's log (bridge/logging): count it when it is a failed delivery.
+
+        Info-level logging sends a line for every message, so this stays cheap and only marks the
+        history changed when something was counted (see router_failures.py for what counts).
+        """
+        today = self._today()
+        store = self.data.setdefault("router_failures", {}).setdefault(base_topic, {})
+        if saw_log(store, today):
+            self._soft_change()
+        if str(entry.get("level") or "").lower() not in ("error", "warning", "warn"):
+            return
+        found = parse_failure(entry.get("message"))
+        if not found:
+            return
+        devices = self.data["devices"]
+        ieee = found["ieee"] if found["ieee"] in devices else self.names.get(base_topic, {}).get(found["name"] or "")
+        record = devices.get(ieee) if ieee else None
+        if not record or record.get("instance") != base_topic or record.get("type") == "Coordinator":
+            return
+        # A device that is switched off fails every ping; that says nothing about its router.
+        if record.get("availability") == "offline":
+            return
+        how, key = attribute_failure(ieee, self._latest_parents(base_topic))
+        if how == "via" and key not in devices:
+            how, key = "self", ieee
+        if record_failure(store, today, how, key):
+            self._soft_change()
+
+    def router_failures(self, base_topic: str) -> dict:
+        """Failed deliveries per router over the last 7 days (router_failures.summary)."""
+        devices = self.data["devices"]
+        store = (self.data.get("router_failures") or {}).get(base_topic)
+        parents = {
+            ieee: parent
+            for ieee, parent in self._latest_parents(base_topic).items()
+            if (devices.get(ieee) or {}).get("status") == STATUS_ACTIVE
+        }
+        names = {ieee: _display_name(r) for ieee, r in devices.items() if r.get("instance") == base_topic}
+        info = (self.data.get("bridges") or {}).get(base_topic, {}).get("info") or {}
+        return failure_summary(store, self._today(), parents, names, info.get("log_level"))
 
     # ------------------------------------------------------------ scan history
 
