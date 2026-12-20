@@ -263,6 +263,13 @@ CHECKS = [
         False,
     ),
     (
+        "sensor_disagree",
+        "Sensors that disagree",
+        "Two devices in the same area whose temperature or humidity readings have sat a steady distance "
+        "apart for at least 7 days: an offset in one of them, which a calibration value corrects.",
+        False,
+    ),
+    (
         "upgrade_worse",
         "Worse since the upgrade",
         "After a Zigbee2MQTT or coordinator firmware update, at least 2 days of the week after look clearly worse than the week before: more devices going offline or leaving, lower link quality, fewer messages or more parent router changes.",
@@ -297,6 +304,12 @@ CHECKS = [
         "reporting_config",
         "Reporting settings",
         "A device's attribute reporting is set to drain its battery, flood the mesh, or never report a measurement.",
+        False,
+    ),
+    (
+        "odd_behaviour",
+        "Not like itself",
+        "A device far from its own normal of the last 14 days: 4 times its usual messages, a battery falling 4 times faster, or link quality that dropped and stayed down for a day. Needs 7 days of history.",
         False,
     ),
     (
@@ -436,6 +449,7 @@ KIND_LABELS = {
     "thread_single_border_router": "One border router",
     "signal_dip": "Daily signal dip",
     "channel_overlap": "Zigbee channel overlaps Wi-Fi",
+    "sensor_disagree": "Sensors that disagree",
     "group_member_offline": "Group members offline",
     "maintenance_due": "Maintenance overdue",
     "warranty_ending": "Warranty ending",
@@ -447,6 +461,7 @@ KIND_LABELS = {
     "stale_retained": "Stale retained messages",
     "retained_command": "Retained command",
     "availability_mismatch": "Availability and messages disagree",
+    "odd_behaviour": "Not like itself",
     "payload_changed": "Sends different data",
     "community_avoid": "Rated poorly by others",
 }
@@ -894,6 +909,65 @@ def stuck_measurement_issue(record: dict, options: dict, now: float, skip: str |
     }
 
 
+# The checks that already report each odd measure: when one of them fires, odd behaviour says nothing.
+ODD_COVERED_BY = {
+    "messages": ("chatty",),
+    "battery": ("battery_drain",),
+    "signal": ("weak_signal", "signal_drop"),
+}
+
+
+def _times(factor: float) -> str:
+    return f"{factor:.0f}" if factor >= 10 or float(factor).is_integer() else f"{factor:.1f}"
+
+
+def odd_behaviour_issue(summary: dict, raised: set[str]) -> dict | None:
+    """The first odd measure (see odd_behaviour.py) no other check already reported, or None.
+
+    One row per device: messages first, then battery, then signal.
+    """
+    odd = summary.get("odd")
+    if not isinstance(odd, dict):
+        return None
+    for measure, covered in ODD_COVERED_BY.items():
+        found = odd.get(measure)
+        if not isinstance(found, dict) or raised.intersection(covered):
+            continue
+        if measure == "messages":
+            usual, rate = max(1, round(found["usual"])), round(found["rate"])
+            return {
+                "title": f"Sending {_times(found['factor'])} times its usual messages",
+                "detail": f"Usually {usual} an hour, {rate} an hour for the last {_span(found['seconds'])}.",
+                "msg": "odd_messages",
+                "params": {"factor": found["factor"], "usual": usual, "rate": rate, "seconds": found["seconds"]},
+            }
+        if measure == "battery":
+            return {
+                "title": f"Battery falling {_times(found['factor'])} times faster than usual",
+                "detail": (
+                    f"Usually about {found['usual_month']:g}% a month, {found['dropped']:g}% in the last "
+                    f"{found['days']} days."
+                ),
+                "msg": "odd_battery",
+                "params": {
+                    "factor": found["factor"],
+                    "usual": found["usual_month"],
+                    "dropped": found["dropped"],
+                    "n": found["days"],
+                },
+            }
+        return {
+            "title": "Signal dropped and stayed down",
+            "detail": (
+                f"Link quality usually {found['usual']}, {found['lqi']} for the last {_span(found['seconds'])}. "
+                "Something moved or was unplugged nearby."
+            ),
+            "msg": "odd_signal",
+            "params": {"usual": found["usual"], "lqi": found["lqi"], "seconds": found["seconds"]},
+        }
+    return None
+
+
 def mutes_of(record: dict) -> dict[str, str | None]:
     """Muted kinds as {kind: until_iso or None (forever)}; older records stored a plain list."""
     muted = record.get("muted") or {}
@@ -1005,9 +1079,13 @@ def device_issues(
     muted = set(active_mutes(record, now)) | set(options.get("disabled_checks") or [])
     critical = bool(record.get("critical"))
 
+    # Every kind a check raised, muted or not: the odd behaviour check stays out of their way.
+    raised: set[str] = set()
+
     def add(kind: str, severity: str, title: str, detail: str, msg: str = "", **params: Any) -> None:
         # title/detail stay English for notifications; msg + params let the sidebar translate them
         # (keys issue.<msg>.title and issue.<msg>.detail in www/i18n/*.json).
+        raised.add(kind)
         if kind in muted:
             return
         issue = {
@@ -1285,6 +1363,10 @@ def device_issues(
             parent=parent.get("name") if via else None,
             lqi=parent.get("lqi") if via else None,
         )
+
+    odd = odd_behaviour_issue(summary, raised)
+    if odd:
+        add("odd_behaviour", WARNING, odd["title"], odd["detail"], odd["msg"], **odd["params"])
 
     lost = [b for b in record.get("lost_bindings") or [] if (_age(b.get("lost_at"), now) or 0) >= BINDING_GRACE_SECONDS]
     if lost:

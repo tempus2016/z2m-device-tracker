@@ -215,6 +215,38 @@ class BackupHistory:
             )
         return out
 
+    def trim(self, before: float, apply: bool = True) -> dict:
+        """Delete copies saved before `before`, never the newest copy of a network. Only ever run on request.
+
+        With apply False nothing is deleted: the answer says what would go ({"count", "bytes"})."""
+        count = size = 0
+        with self.lock:
+            index = self._load()
+            for bt, entries in index.items():
+                old = [e for e in entries[:-1] if (ts := _ts(e.get("saved"))) is not None and ts < before]
+                for entry in old:
+                    path = self._file(bt, entry["id"])
+                    try:
+                        # lstat: a link put in the folder is never followed.
+                        size += os.lstat(path).st_size
+                    except OSError:
+                        pass
+                    if apply:
+                        try:
+                            os.remove(path)
+                        except OSError:
+                            pass
+                count += len(old)
+                if apply and old:
+                    gone = {e["id"] for e in old}
+                    entries[:] = [e for e in entries if e["id"] not in gone]
+            if apply and count:
+                try:
+                    self._save()
+                except OSError as err:
+                    _LOGGER.warning("Couldn't save the coordinator backup index: %s", err)
+        return {"count": count, "bytes": size}
+
     def path(self, bt: str, entry_id: str) -> str | None:
         """The stored copy's file, only for an id the index lists for that network."""
         with self.lock:

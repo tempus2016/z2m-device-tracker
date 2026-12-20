@@ -25,6 +25,7 @@ ZHA_UNUSED_CHECKS = frozenset(
         "frozen",
         "stuck_measurement",
         "impossible_reading",
+        "sensor_disagree",
         "unidentified",
         "update",
         "restart_required",
