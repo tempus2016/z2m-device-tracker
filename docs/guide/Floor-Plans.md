@@ -22,6 +22,18 @@ The shape of a dot is its role: a star for the coordinator, a diamond for a rout
 
 An offline device is grey in every mode. Colour is never the only sign: a dot that isn't fine shows its value next to its name, and every dot's tooltip gives the name, role, area and value. Tap a dot to open the device.
 
+### Coverage
+
+**Coverage** shades the whole image instead of only the dots: green where the signal is strong, amber where it is fair and red where a device would struggle. The dots keep their Signal colours on top.
+
+The shading is an estimate. Shepherd takes the current signal of each placed device and blends between them, giving nearer devices more weight. Link quality, Wi-Fi and Z-Wave readings are put on one scale first, with the same limits as **Signal**. Keep these limits in mind:
+
+- Shepherd does not know your walls, floors or furniture. A red patch means "the devices around here have a weak signal", not a measurement of that exact spot.
+- A spot far from every placed device stays unshaded rather than guessed. Place more devices to fill it in.
+- It needs at least 3 placed devices with a signal reading. Offline devices, devices with no reading yet and the coordinator are left out.
+
+The line under the plan names the devices nearest the strongest and the weakest area. The day slider works here too: a past day is shaded from that day's readings.
+
 **Weak spots** lists the Home Assistant areas with placed devices on this floor whose average signal is weak or fair, or that have offline devices, worst first. An offline device's last reading doesn't count towards the average. When [Where to add a router](Network-Map.md#where-to-add-a-router) has advice for one of those areas, it is shown under it.
 
 ## Going back in time
