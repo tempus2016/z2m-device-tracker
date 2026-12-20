@@ -98,6 +98,7 @@
     "rv-anon"() { const rv = rvState(); rv.anon = !rv.anon; render(); },
     "rv-copy"() { const rv = rvState(), r = rv.got[rv.period]?.r; if (r?.enough) fbCopy(rvText(r, rv.anon), "review.copied"); },
     "rv-image": () => rvImage(),
+    "rv-pdf": () => rvPdf(),
     async "cm-all"() { try { state.cmAll = await api("api/community"); render(); document.getElementById("cmSearch")?.focus(); } catch (err) { snack(err.message, ERR_MS); } },
     "model-filter": (b) => { state.query = b.dataset.q || ""; setChip("all"); go("devices"); },
     "log-more"() { state.logLimit = (state.logLimit || LOG_PAGE) + LOG_PAGE; renderActivity(); },
@@ -1398,17 +1399,7 @@
     const cells = [...Array(L.preset === "avery" ? L.start - 1 : 0).fill('<div class="lbl"></div>'), ...pickedList().map((ieee) => labelHtml(state.byIeee.get(ieee)))];
     const sheets = [];
     for (let i = 0; i < cells.length; i += per) sheets.push(`<div class="sheet">${cells.slice(i, i + per).join("")}</div>`);
-    const sheet = $("#printSheet");
-    sheet.className = L.preset;
-    sheet.hidden = false;
-    sheet.innerHTML = sheets.join("");
-    let page = $("#printPage");
-    if (!page) { page = document.createElement("style"); page.id = "printPage"; document.head.append(page); }
-    page.textContent = `@media print { @page { size: ${L.preset === "avery" ? "A4" : "62mm 29mm"}; margin: 0; } }`;
-    document.body.classList.add("printing-labels");
-    const done = () => { document.body.classList.remove("printing-labels"); sheet.innerHTML = ""; sheet.hidden = true; window.removeEventListener("afterprint", done); };
-    window.addEventListener("afterprint", done);
-    window.print();
+    printOut({ cls: L.preset, html: sheets.join(""), page: `size: ${L.preset === "avery" ? "A4" : "62mm 29mm"}; margin: 0;` });
   };
   SEL_ACTIONS.push(["labels-open", "labels.button", "printer", (n) => n > 0]);
   Object.assign(actions, {
