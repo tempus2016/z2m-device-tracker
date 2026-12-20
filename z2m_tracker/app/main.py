@@ -47,7 +47,7 @@ from battery_library import BatteryLibrary, clean_shop_url
 from broker_stats import FILTER as SYS_FILTER
 from broker_stats import BrokerStats
 from community import CommunityRatings
-from discovery import AVAILABILITY, Discovery
+from discovery import AVAILABILITY, Discovery, heartbeat_due
 from discovery import BASE as DISCOVERY_BASE
 from discovery import PREFIX as DISCOVERY_PREFIX
 from ha import HomeAssistant, plan_entity_ids
@@ -1844,7 +1844,7 @@ def fetch_community() -> None:
 
 def scheduler() -> None:
     global ha_changed_at, retained_next
-    last_save = last_metrics = last_ha = last_health = last_stuck_seed = 0.0
+    last_save = last_metrics = last_ha = last_health = last_stuck_seed = last_heartbeat = 0.0
     leftovers_due = False
     name_change = last_name_change()
     last_scan_day = last_ping_day = None
@@ -1853,6 +1853,11 @@ def scheduler() -> None:
         try:
             if stack == "z2m":
                 check_mqtt()
+                # From this thread, not the MQTT one: a stuck scheduler then shows in Home Assistant
+                # as "Shepherd running" going unavailable, though the broker connection is still up.
+                if mqtt_client is not None and heartbeat_due(last_heartbeat, now, mqtt_status.connected):
+                    last_heartbeat = now
+                    mqtt_client.publish(AVAILABILITY, "online", qos=1, retain=True)
             tracker.flush_health()
             # A save that fails (full disk) must not skip the checks and alerts below.
             if now - last_save >= SAVE_INTERVAL:

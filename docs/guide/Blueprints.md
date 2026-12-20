@@ -1,6 +1,6 @@
 # Blueprints
 
-Four ready-made automations. Each one imports with a click and is filled in with a form, so there is no YAML to write. They need the [integration](Integration-and-Card.md), in a version newer than 2.7.1: they use its Activity event entity and its actions that answer.
+Five ready-made automations. Each one imports with a click and is filled in with a form, so there is no YAML to write. They need the [integration](Integration-and-Card.md), in a version newer than 2.7.1: they use its Activity event entity and its actions that answer.
 
 To add one, press its **Import** link, then **Preview** and **Import blueprint**. Home Assistant then offers **Create automation**. You can make more than one automation from the same blueprint.
 
@@ -10,12 +10,13 @@ To add one, press its **Import** link, then **Preview** and **Import blueprint**
 | Batteries to a shopping list | Adds the batteries you will need soon to a to-do list of your choice. | [Import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftempus2016%2Fz2m-device-tracker%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fshepherd%2Fbattery_shopping_list.yaml) |
 | Digest | One message on the days you pick: what needs attention, what is offline, which batteries are due. | [Import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftempus2016%2Fz2m-device-tracker%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fshepherd%2Fweekly_digest.yaml) |
 | New device joined | Tells you when a device joins a network, so you can name it straight away. | [Import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftempus2016%2Fz2m-device-tracker%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fshepherd%2Fnew_device_joined.yaml) |
+| Tell me when Shepherd stops | Home Assistant tells you when the Shepherd app itself stops or hangs. | [Import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftempus2016%2Fz2m-device-tracker%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fshepherd%2Fshepherd_stopped.yaml) |
 
 The files are in the repository under [`blueprints/automation/shepherd`](https://github.com/tempus2016/z2m-device-tracker/tree/main/blueprints/automation/shepherd). After an update, use **Re-import blueprint** in Home Assistant's blueprint list to get the new version.
 
 ## Where the message goes
 
-Three of the blueprints have a **What to do** field. As they come, it shows a notification inside Home Assistant. To get the message on your phone, remove that action and add your phone's notify action, with `{{ title }}` as the title and `{{ message }}` as the message:
+Four of the blueprints have a **What to do** field. As they come, it shows a notification inside Home Assistant. To get the message on your phone, remove that action and add your phone's notify action, with `{{ title }}` as the title and `{{ message }}` as the message:
 
 ```yaml
 action: notify.mobile_app_your_phone
@@ -53,3 +54,21 @@ Sends on the days and at the time you pick: the number of devices that need atte
 ## New device joined
 
 Fires when a device joins a network or first appears in the device list. A new device does both within a few seconds, and you get one message for it. Tick **Rejoins its network** or **Is paired again** to hear about those as well. The actions can use `title`, `message`, `device`, `ieee` and `network`.
+
+## Tell me when Shepherd stops
+
+Shepherd can't tell you that it has stopped: a stopped app sends nothing. This blueprint makes Home Assistant do it. It watches two sensors and alerts when either is off or unavailable for longer than the wait:
+
+- **Running** (`binary_sensor.z2m_device_tracker_running`), which the app makes over MQTT. See [Is Shepherd running](Home-Assistant-Entities.md#is-shepherd-running).
+- **Connected** (`binary_sensor.z2m_device_tracker_connected`), from the [integration](Integration-and-Card.md).
+
+One of the two is enough. Take out the one you don't have: the app makes no Running sensor when it reads ZHA only or when **Home Assistant entities** is off, and Connected needs the integration. This blueprint works without the integration.
+
+| Field | Default | What it does |
+| --- | --- | --- |
+| Sensors to watch | Running and Connected | The sensors that say whether Shepherd is alive. |
+| Wait before alerting | 10 minutes | A sensor must be off or unavailable for this long, so an app update or a restart stays quiet. |
+| What to do | a notification | Can use `title` and `message`. |
+| Tell me when it runs again | on | Runs the same actions again when every watched sensor is back on, if that is within a day. |
+
+It also checks once after Home Assistant starts, after the same wait, so you hear about an app that did not come back after a reboot. Connected turns off 5 minutes after the app's last answer, so through that sensor alone the alert comes about 15 minutes after the app stops.

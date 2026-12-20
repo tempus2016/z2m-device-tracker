@@ -22,6 +22,45 @@ _LOGGER = logging.getLogger("z2m_tracker")
 PREFIX = "homeassistant"
 BASE = "z2m_tracker"
 AVAILABILITY = f"{BASE}/status"
+# The app says "online" on the status topic again this often, so Home Assistant can tell a live app
+# from a retained message left by one that died without the broker noticing.
+HEARTBEAT_SECONDS = 60
+# Home Assistant marks "Shepherd running" unavailable after this long without one.
+HEARTBEAT_EXPIRE = 300
+RUNNING_TOPIC = f"{PREFIX}/binary_sensor/{BASE}/app_running/config"
+
+
+def heartbeat_due(last: float, now: float, connected: bool) -> bool:
+    """Whether to say "online" again: connected, and a full interval since the last one (or a clock set back)."""
+    return connected and not 0 <= now - last < HEARTBEAT_SECONDS
+
+
+def running_entity(version: str) -> dict:
+    """The "Shepherd running" binary sensor, on a device of the app's own.
+
+    It reads the status topic as its state rather than as its availability: off the moment the broker
+    sends the last will or the app stops cleanly, and unavailable when no "online" came for 5 minutes
+    (the app hangs, or dies with the broker). An automation in Home Assistant can then tell you."""
+    return {
+        "device": {
+            "identifiers": [f"{BASE}_app"],
+            "name": "Shepherd app",
+            "manufacturer": "Shepherd",
+            "model": "App",
+            "sw_version": version,
+        },
+        "origin": {"name": "Shepherd", "sw_version": version},
+        "unique_id": f"{BASE}_app_running",
+        # The same fixed prefix as the integration's sensors, so the ID in the docs fits every install.
+        "default_entity_id": "binary_sensor.z2m_device_tracker_running",
+        "name": "Running",
+        "device_class": "running",
+        "entity_category": "diagnostic",
+        "state_topic": AVAILABILITY,
+        "payload_on": "online",
+        "payload_off": "offline",
+        "expire_after": HEARTBEAT_EXPIRE,
+    }
 
 
 class Discovery:
@@ -289,6 +328,7 @@ class Discovery:
             for issue in self.tracker.issues:
                 issues_by_device.setdefault(issue["ieee"], []).append(issue)
             if self.enabled:
+                desired[RUNNING_TOPIC] = json.dumps(running_entity(self.version), separators=(",", ":"))
                 for record in self.tracker.data["devices"].values():
                     if record.get("status") != "active" or record.get("type") == "Coordinator":
                         continue
