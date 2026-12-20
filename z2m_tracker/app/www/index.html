@@ -29,6 +29,7 @@
     <button data-act="scan" role="menuitem" tabindex="-1"><span data-i="sitemap"></span><span data-t="menu.run_scan">Run routing scan</span></button>
     <button data-act="import" role="menuitem" tabindex="-1"><span data-i="refresh"></span><span data-t="menu.import_history">Import history</span></button>
     <button data-act="pause" role="menuitem" tabindex="-1" id="pauseItem"><span data-i="bell-off"></span><span id="pauseLabel" data-t="pause.menu">Pause alerts</span></button>
+    <button data-act="setup-open" role="menuitem" tabindex="-1"><span data-i="checkbox-marked-outline"></span><span data-t="setup.menu">Setup guide</span></button>
     <button data-act="theme" role="menuitem" tabindex="-1"><span data-i="information-outline"></span><span id="themeLabel">Theme: Auto</span></button>
     <a href="https://tempus2016.github.io/z2m-device-tracker/" target="_blank" rel="noopener" role="menuitem" tabindex="-1"><span data-i="help-circle-outline"></span><span data-t="links.wiki">Guide</span></a>
     <a href="https://github.com/tempus2016/z2m-device-tracker" target="_blank" rel="noopener" role="menuitem" tabindex="-1"><span data-i="open-in-new"></span>GitHub</a>
@@ -57,6 +58,7 @@
     <div class="confirm-actions"><button class="btn" value="cancel" type="submit" data-t="common.cancel">Cancel</button><button class="btn" value="ok" type="submit" id="cOk"></button></div>
   </form>
 </dialog>
+<dialog class="more" id="setupDlg" aria-labelledby="setupTitle"></dialog>
 <dialog class="more wide" id="compareDlg" aria-labelledby="cmpTitle"></dialog>
 <div class="snack" id="snack" role="status"></div>
 
@@ -71,6 +73,7 @@
 <script src="js/device.js"></script>
 <script src="js/render.js"></script>
 <script src="js/actions.js"></script>
+<script src="js/setup.js"></script>
 <script src="js/boot.js"></script>
 </body>
 </html>

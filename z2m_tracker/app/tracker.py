@@ -3414,6 +3414,8 @@ class Tracker(PersistenceMixin, BatteryMixin, TopologyMixin, AlertsMixin, Action
             "permit": self.permit,
             "protocols": sorted({sources.protocol_of(bt) for bt in self.base_topics}),
             "ha_instances": list(sources.HA_INSTANCES),
+            # Only a new install that has not finished or skipped the setup guide (setup_guide.py).
+            **({"setup_guide": True} if self.data.get("setup_done") is False else {}),
             **({"wifi": {"choices": self.wifi_choices or []}} if "wifi" in self.base_topics else {}),
             **({"zwave": self.zwave_info or {}} if "zwave" in self.base_topics else {}),
             **(

@@ -119,6 +119,7 @@ RESTORE_KEYS = {
     "group_left": list,
     "storage_groups": list,
     "notify_offered": list,
+    "setup_done": bool,
     "ota_failures": dict,
     "ota_history": list,
     "ota_last_check": (str, int, float),

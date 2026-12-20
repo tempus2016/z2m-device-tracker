@@ -703,6 +703,7 @@
   .rep-foot { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--divider); flex-wrap: wrap; }
   .rep-foot .opt { margin-right: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-2); cursor: pointer; }
   .rep-foot .opt input { accent-color: var(--primary); width: 18px; height: 18px; margin: 0; }
+  .setup-notes { padding-top: 12px; } #setupStatus:empty { display: none; }
   .rep-steps .ln { cursor: default; } @media (hover: hover) and (pointer: fine) { .rep-steps .ln:hover { background: none; } }
 
   /* ------------------------------------------------------------ expected reporting for many devices */
