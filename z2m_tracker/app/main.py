@@ -41,6 +41,7 @@ import prometheus
 import review
 import saved_views
 import settings_file
+import setup_guide
 import since as since_last
 import sources as source_registry
 import standalone
@@ -353,6 +354,21 @@ def app_panel() -> str | None:
     (7066b6f6_z2m_tracker runs as 7066b6f6-z2m-tracker); None when that doesn't look like one."""
     slug = socket.gethostname().replace("-", "_").lower()
     return f"/app/{slug}" if re.fullmatch(r"[a-z0-9]+_z2m_tracker", slug) else None
+
+
+def decide_setup_guide(lost: bool = False) -> None:
+    """Once per install: a new one gets the setup guide, one already in use never does."""
+    with tracker.lock:
+        # A history file that could not be read is an install in use, however empty it looks now.
+        fresh = not lost and not setup_guide.already_set_up(
+            tracker.data["devices"].values(), tracker.data["events"], options, DEFAULT_OPTIONS, time.time()
+        )
+        done = setup_guide.decide(tracker.data.get("setup_done"), fresh)
+        if done is None:
+            return
+        tracker.data["setup_done"] = done
+        tracker._changed(structural=True)
+    _LOGGER.info("Setup guide: %s", "already set up, not shown" if done else "new install, shown on first open")
 
 
 def offer_new_notify_kinds() -> None:
@@ -2710,6 +2726,17 @@ def _post_alerts_resume(body: dict, ieee: str) -> tuple[int, dict]:
     return 200, {"ok": True, "resumed": resumed}
 
 
+@post("/api/setup_done")
+def _post_setup_done(body: dict, ieee: str) -> tuple[int, dict]:
+    """The setup guide was finished or skipped (done: false shows it again on the next load)."""
+    done = body.get("done") is not False
+    with tracker.lock:
+        if tracker.data.get("setup_done") is not done:
+            tracker.data["setup_done"] = done
+            tracker._changed(structural=True)
+    return 200, {"ok": True, "setup_done": done}
+
+
 @post("/api/test-notification")
 def _post_test_notification(body: dict, ieee: str) -> tuple[int, dict]:
     return 200, {"ok": True, "channels": alerts.test()}
@@ -3648,6 +3675,7 @@ def main() -> None:
     _LOGGER.info("Shepherd %s: %d devices loaded (%s), base topics: %s", VERSION, count, source, base_topics)
     if source in ("migrated", "backup"):
         tracker.save(force=True)
+    decide_setup_guide(lost=source in ("backup", "corrupt"))
     if source in ("backup", "corrupt"):
         threading.Thread(target=history_notice, args=(source,), name="history-notice", daemon=True).start()
     if STANDALONE:

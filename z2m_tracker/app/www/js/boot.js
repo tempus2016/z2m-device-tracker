@@ -353,6 +353,8 @@
     sinceCheck();
     const h = hashValue();
     if (IEEE_RE.test(h) && state.byIeee.has(h)) openDevice(h);
+    // A new install: the setup guide opens once, unless a device was asked for by link.
+    else if (state.data?.setup_guide && !document.querySelector("dialog[open]")) openSetup();
   })();
   // A hidden tab (a phone in a pocket, a wall tablet with the screen off) asks for nothing; coming back catches up.
   setInterval(() => { if (!document.hidden) poll(); }, 5000);

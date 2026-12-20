@@ -184,6 +184,7 @@
     if ($("#pairDlg").open) renderPair();
     if ($("#replaceDlg").open && state.replace?.step === 1) renderReplace();
     if ($("#bulkDlg").open && !state.bulk?.busy) renderBulk();
+    if ($("#setupDlg").open) refreshSetup();
     if (fk && (document.activeElement === document.body || !document.activeElement)) document.querySelector(fk)?.focus({ preventScroll: true });
   };
   // go("upkeep"), go("network/broker") or an old name such as go("map").
