@@ -306,6 +306,7 @@
       } catch (err) { snack(err.message, 5000); }
     },
     pair() { state.move = null; state.pairNet = state.pairNet || state.data.instances[0]; renderPair(); const dlg = $("#pairDlg"); if (!dlg.open) dlg.showModal(); },
+    "ghost-pair"(b) { state.pairNet = b.dataset.net || state.pairNet; actions.pair(); },
     move(b) { state.move = { target: b.dataset.ieee || state.open, via: b.dataset.via || null }; renderPair(); const dlg = $("#pairDlg"); if (!dlg.open) dlg.showModal(); },
     "pair-close"() { $("#pairDlg").close(); },
     async "pair-start"(b) {

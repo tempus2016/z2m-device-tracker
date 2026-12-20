@@ -2484,6 +2484,8 @@ class Tracker(
                 issue = self.pairing_open_issue(bt, now)
                 if issue:
                     out.append(issue)
+            if "ghost_router" not in disabled:
+                out.extend(self.ghost_router_issues(bt, now))
             growth = None if "z2m_memory" in disabled else self._memory_problem(bridge)
             if growth:
                 out.append(
