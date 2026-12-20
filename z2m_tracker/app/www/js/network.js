@@ -187,13 +187,15 @@
   // ------------------------------------------------------------ floor plan (Network > Floor plan)
   // The floors, their images and each device's spot are kept by the app (floorplan.py). A position is
   // a fraction of the image's width and height, so it holds at any size.
-  const PLAN = { floor: store.get("z2mt.planFloor"), by: ["health", "battery"].includes(store.get("z2mt.planBy")) ? store.get("z2mt.planBy") : "signal", edit: false, sel: null, html: "", imgs: new Map(), drag: null, dragged: false, nudge: null,
+  const PLAN = { floor: store.get("z2mt.planFloor"), by: ["health", "battery", "coverage"].includes(store.get("z2mt.planBy")) ? store.get("z2mt.planBy") : "signal", edit: false, sel: null, html: "", imgs: new Map(), drag: null, dragged: false, nudge: null,
     // The day slider: day = index into the timeline's days (null: today, live), tl = {floor, at, data} from
     // api/floorplan/timeline (fetched once per floor, so dragging the slider makes no requests), play = its timer.
     day: null, tl: null, tlBusy: false, play: null,
     // q = the search text for the "Not placed" list.
     q: "" };
   const PLAN_DAYS = 30;
+  // Coverage shades by signal, so it shares the Signal mode's dots, legend and weak spots.
+  const planBySignal = () => PLAN.by === "signal" || PLAN.by === "coverage";
   const planFloors = () => state.data.floorplan?.floors || [];
   const planFloor = () => planFloors().find((f) => f.id === PLAN.floor) || planFloors()[0] || null;
   const planDevs = () => state.data.devices.filter((d) => d.status !== "removed");
@@ -267,8 +269,9 @@
     return `<button type="button" class="pl-dot ${planRole(d)} ${tone.level}" data-plandot="${esc(d.ieee)}" style="left:${x * 100}%;top:${y * 100}%;--c:${tone.c}" title="${esc(label)}" aria-label="${esc(label)}"${PLAN.edit ? ` aria-pressed="${PLAN.sel === d.ieee}"` : ""}><i></i><span>${esc(name)}${quiet || !tone.short ? "" : ` ${esc(tone.short)}`}</span></button>`;
   };
   const planLegend = () => {
+    const by = planBySignal() ? "signal" : PLAN.by;
     const dot = (c, key) => `<span><i style="--c:var(--${c})"></i>${th(key)}</span>`;
-    return `<div class="pl-legend">${dot("success", `plan.legend.${PLAN.by}.strong`)}${dot("warning", `plan.legend.${PLAN.by}.fair`)}${dot("error", `plan.legend.${PLAN.by}.weak`)}${dot("disabled", "plan.legend.offline")}
+    return `<div class="pl-legend">${dot("success", `plan.legend.${by}.strong`)}${dot("warning", `plan.legend.${by}.fair`)}${dot("error", `plan.legend.${by}.weak`)}${dot("disabled", "plan.legend.offline")}
       <span><i class="coord" style="--c:var(--text)"></i>${th("type.Coordinator")}</span><span><i class="router" style="--c:var(--text-2)"></i>${th("type.Router")}</span><span><i style="--c:var(--text-2)"></i>${th("plan.end_device")}</span></div>`;
   };
   // The advice "Where to add a router" already gives for this area, if it gives any.
@@ -318,11 +321,11 @@
     }
     return out;
   };
-  const planBad = (a) => (!a ? 0 : PLAN.by === "signal" ? a.weak : PLAN.by === "battery" ? a.low : a.off + a.drop);
+  const planBad = (a) => (!a ? 0 : planBySignal() ? a.weak : PLAN.by === "battery" ? a.low : a.off + a.drop);
   const planAreaText = (a) => {
     const mean = (xs) => Math.round(xs.reduce((sum, x) => sum + x, 0) / xs.length);
     const parts = [];
-    if (a && PLAN.by === "signal") {
+    if (a && planBySignal()) {
       if (a.lqi.length) parts.push(t("plan.day.avg_lqi", { n: mean(a.lqi) }));
       if (a.dbm.length) parts.push(t("plan.day.avg_dbm", { n: mean(a.dbm) }));
       if (parts.length) parts.push(t("plan.day.weak", { n: a.weak }));
@@ -361,6 +364,60 @@
       <p class="pl-hint" id="plDayNote">${PLAN.day !== null ? th(PLAN.by === "health" ? "plan.day.note_health" : "plan.day.note") : ""}</p>`;
   };
   const planDotsHtml = (floor) => planDevs().filter((d) => floor.positions[d.ieee]).map((d) => planDot(d, floor.positions[d.ieee])).join("");
+  // ---- Coverage: the plan shaded by the signal estimated between the placed devices (coverage.js).
+  // Drawn one canvas pixel per grid cell and stretched by CSS, which smooths it and follows any resize.
+  const PLAN_COV = { long: 48, reach: 0.28, least: 3, alpha: 120 };
+  // A device's signal now, or on the slider's day, as 0..1 (null: no reading, offline or not joined yet).
+  const planCovValue = (d) => {
+    if (d.type === "Coordinator") return null;
+    const cut = isWifi(d) || d.instance === "zwave" ? dbmCut(d) || [-55, -67, -75] : null, tl = planTl();
+    if (PLAN.day !== null && tl) {
+      const joined = tl.joined?.[d.ieee];
+      if (joined && joined >= tl.days[PLAN.day] + 86400) return null;
+      return coverageNorm(tl.devices?.[d.ieee]?.s?.[PLAN.day], cut);
+    }
+    if (statusOf(d) !== "active") return null;
+    return coverageNorm(cut ? rssiOf(d) : lqiOf(d), cut);
+  };
+  const planCovPoints = (floor) => planDevs().flatMap((d) => {
+    const at = floor.positions[d.ieee], value = at ? planCovValue(d) : null;
+    return value === null ? [] : [{ x: at[0], y: at[1], value, name: planName(d) }];
+  });
+  // The caption under the plan and the canvas's text alternative say the same thing.
+  const planCovText = (floor) => {
+    const pts = planCovPoints(floor), ends = coverageEnds(pts);
+    if (pts.length < PLAN_COV.least) return { note: t("plan.cov.need"), label: t("plan.cov.need") };
+    const where = t("plan.cov.ends", { strong: ends.strong.name, weak: ends.weak.name });
+    return { note: `${t("plan.cov.note")} ${where}`, label: `${t("plan.cov.label")} ${where}` };
+  };
+  const planCovRgb = (el, token) => {
+    const ctx = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = getComputedStyle(el).getPropertyValue(token).trim() || "#888";
+    ctx.fillRect(0, 0, 1, 1);
+    return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+  };
+  const planCovDraw = () => {
+    if (PLAN.by !== "coverage") return;
+    const floor = planFloor(), canvas = $("#plCov"), img = $("#plStage img");
+    if (!floor || !canvas || !img) return;
+    const text = planCovText(floor);
+    canvas.setAttribute("aria-label", text.label);
+    if ($("#plCovNote")) $("#plCovNote").textContent = text.note;
+    // The grid follows the image's shape, so wait for the image the first time.
+    if (!img.naturalWidth) { img.addEventListener("load", planCovDraw, { once: true }); return; }
+    const [cols, rows] = coverageCells(img.naturalWidth, img.naturalHeight, PLAN_COV.long);
+    const grid = coverageGrid(planCovPoints(floor), cols, rows, PLAN_COV.reach, PLAN_COV.least);
+    // Setting the size also clears what was drawn.
+    canvas.width = cols; canvas.height = rows;
+    if (!grid) return;
+    const ctx = canvas.getContext("2d"), px = ctx.createImageData(cols, rows);
+    const [red, amber, green] = ["--error", "--warning", "--success"].map((k) => planCovRgb(canvas, k));
+    grid.forEach((line, r) => line.forEach((v, c) => {
+      if (v === null) return;
+      px.data.set([...coverageColour(v, red, amber, green), PLAN_COV.alpha], (r * cols + c) * 4);
+    }));
+    ctx.putImageData(px, 0, 0);
+  };
   // Moving the slider redraws only what a day changes, so the range input under the finger stays put.
   const planShowDay = () => {
     const floor = planFloor(), stage = $("#plStage");
@@ -368,6 +425,7 @@
     stage.querySelectorAll(".pl-dot").forEach((el) => el.remove());
     stage.insertAdjacentHTML("beforeend", planDotsHtml(floor));
     $("#plSpots").innerHTML = planSpotsHtml(floor);
+    planCovDraw();
     const range = $("#plDay"), label = planDayLabel();
     range.value = PLAN.day === null ? PLAN_DAYS : PLAN.day;
     range.setAttribute("aria-valuetext", label);
@@ -400,13 +458,14 @@
     const unplaced = devs.filter((d) => !planFloorOf(d.ieee)).sort((a, b) => collator.compare(a.area || "~", b.area || "~") || collator.compare(planName(a), planName(b)));
     const chip = (attr, k, on, label) => `<button class="chip" ${attr}="${esc(k)}" aria-pressed="${on}">${ic("check", "s18")}${label}</button>`;
     const sel = PLAN.edit && PLAN.sel ? state.byIeee.get(PLAN.sel) : null;
+    const cover = PLAN.by === "coverage" && floor.image ? planCovText(floor) : null;
     const bar = `<div class="pl-bar"><div class="chips" role="group" aria-label="${esc(t("plan.floor"))}"><span class="muted">${th("plan.floor")}</span>${floors.map((f) => chip("data-planfloor", f.id, f.id === floor.id, esc(f.name))).join("")}${floors.length < (state.data.floorplan?.max_floors || 10) ? `<button class="chip" data-act="plan-add">${th("plan.add_floor")}</button>` : ""}</div>
-      <div class="chips" role="group" aria-label="${esc(t("plan.colour_by"))}"><span class="muted">${th("plan.colour_by")}</span>${["signal", "health", "battery"].map((k) => chip("data-planby", k, PLAN.by === k, th(`plan.by.${k}`))).join("")}</div>
+      <div class="chips" role="group" aria-label="${esc(t("plan.colour_by"))}"><span class="muted">${th("plan.colour_by")}</span>${["signal", "coverage", "health", "battery"].map((k) => chip("data-planby", k, PLAN.by === k, th(`plan.by.${k}`))).join("")}</div>
       <span class="gap"></span><button class="btn ${PLAN.edit ? "filled" : "outlined"}" data-act="plan-edit" aria-pressed="${PLAN.edit}" ${floor.image && PLAN.day === null ? "" : "disabled"}>${ic(PLAN.edit ? "check" : "pencil", "s18")}${th(PLAN.edit ? "plan.done" : "plan.move")}</button></div>`;
     const tools = PLAN.edit ? `<div class="pl-tools"><button class="btn" data-act="plan-rename">${ic("pencil", "s18")}${th("plan.rename")}</button><button class="btn" data-act="plan-image">${ic("refresh", "s18")}${th("plan.replace_image")}</button><button class="btn danger" data-act="plan-delete">${ic("delete", "s18")}${th("plan.delete_floor")}</button>
       ${sel && planFloorOf(sel.ieee) ? `<button class="btn" data-act="plan-unplace">${ic("close", "s18")}${th("plan.unplace", { name: esc(planName(sel)) })}</button>` : ""}</div>` : "";
     const stage = floor.image
-      ? `<div class="pl-stage ${PLAN.edit ? "edit" : ""}" id="plStage" data-img="${esc(floor.id)}:${floor.image}" data-alt="${esc(t("plan.image_alt", { name: floor.name }))}">${planDotsHtml(floor)}</div>`
+      ? `<div class="pl-stage ${PLAN.edit ? "edit" : ""}" id="plStage" data-img="${esc(floor.id)}:${floor.image}" data-alt="${esc(t("plan.image_alt", { name: floor.name }))}">${cover ? `<canvas class="pl-cov" id="plCov" width="1" height="1" role="img" aria-label="${esc(cover.label)}"></canvas>` : ""}${planDotsHtml(floor)}</div>${cover ? `<p class="pl-hint pl-cov-note" id="plCovNote">${esc(cover.note)}</p>` : ""}`
       : `<div class="pl-stage"><div class="pl-noimg"><p>${th("plan.no_image")}</p><button class="btn filled" data-act="plan-image">${th("plan.upload_image")}</button> <button class="btn danger" data-act="plan-delete">${th("plan.delete_floor")}</button></div></div>`;
     const main = `<div class="card"><div class="card-header">${ic("map-marker-outline")}<div><h2 class="ch">${esc(floor.name)}</h2><small>${th("plan.placed", { n: placed.length })} · ${th("plan.unplaced", { n: unplaced.length })}</small></div></div>
       ${tools}${planLegend()}${stage}${planSlider(floor)}${PLAN.edit ? `<p class="pl-hint" id="plHelp">${th("plan.edit_help")}</p>` : ""}</div>`;
@@ -444,6 +503,7 @@
     $("#view").innerHTML = html;
     const stage = $("#plStage");
     if (stage) planImage(stage);
+    planCovDraw();
     if (focus) $(focus)?.focus({ preventScroll: true });
     if (caret) $("#plQ")?.setSelectionRange(...caret);
     planFetchTl();

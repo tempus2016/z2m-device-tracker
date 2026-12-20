@@ -50,9 +50,38 @@ Each row starts with a checkbox. On a phone the checkboxes are hidden to leave r
 - **Snooze 7 days** hides every problem the ticked devices show now.
 - **Set area** moves them all to one Home Assistant area. A device Home Assistant doesn't list is skipped and stays ticked.
 - **Store** puts them in storage (see [Stored devices](#stored-devices)).
-- **More** holds **Ignore problems** (hide every open problem for 1, 7 or 30 days, or for good), **Compare** (exactly two devices), **Print labels** and **Add to group**.
+- **More** holds **Ignore problems** (hide every open problem for 1, 7 or 30 days, or for good), **Compare** (exactly two devices), **Print labels**, **Add to group** and the actions below.
 
 Snooze, Set area, Store and Ignore problems each confirm with a message that has an **Undo** button.
+
+#### More actions for ticked devices
+
+The **More** menu also changes a setting on every ticked device at once:
+
+- **Stop ignoring** brings back every problem you had ignored on them.
+- **Mark critical** and **Not critical** turn **Critical device** on or off.
+- **Reporting profile** sets one profile for them all: the default for each device's type, Auto, Reports on change, Regular, Chatty or Off. Nothing is sent to the devices.
+- **Maintenance task** adds one of the suggested recurring tasks, such as **Test smoke alarm**. The list shows the tasks suggested for the ticked devices and how many devices each one suits.
+
+A device the action doesn't apply to is skipped, and the message at the end says how many were changed, how many were skipped and why: for example "Skipped 2: 1 removed from the network, 1 already set that way". A maintenance task goes only to the devices it suits, and not to one that already has a task with that name. Changed devices are unticked; skipped ones stay ticked.
+
+Shepherd changes the devices one after another, and shows how far it is when there are more than five. The message at the end has an **Undo** button for 10 seconds. Undo puts each device back to what it had before: its own reporting profile and custom interval, its critical mark, each ignored problem with the end time it had, and it removes the tasks it just added.
+
+**Unbind** on a device's Bindings card has the same **Undo**: it binds the same controls to the same light or group again. Removing a device and clearing retained messages can't be undone, so they have no Undo.
+
+## Jump to anything
+
+Press **Ctrl+K** (**Cmd+K** on a Mac) on any screen, or **/** when you are not typing in a field, to open a search over the whole of Shepherd. The magnifying glass beside the Settings button at the top opens the same search on a phone or tablet.
+
+It finds three kinds of thing:
+
+- **Devices**, by name, area, vendor, model or address. Opening one goes to its page.
+- **Pages**: every tab and the sections inside Network and Upkeep, plus the sections of Settings. The Settings sections are listed once you have opened Settings in that browser.
+- **Actions** from the menu: Run routing scan, Pause alerts, Export CSV, the theme, and Pair a new device.
+
+Every word you type has to match, in any order, and upper or lower case makes no difference. Names that start with what you typed come first. The best eight matches are shown.
+
+**Up** and **Down** move through the list, **Enter** opens the marked result and **Esc** closes the search and puts you back where you were.
 
 ## A device's page
 
@@ -65,6 +94,8 @@ If the device has a problem, the main one is next, with what it means and its ma
 **Devices** at the top left, Esc, or any of the main tabs takes you back to where you were in the list. The address in the browser links straight to the device, so you can bookmark it. On a phone the sections stack.
 
 The page's tabs are **Overview**, **Timeline**, **Messages**, **Community** and **Notes**.
+
+A tab only shows when it has something for this device: **Messages** is left out for devices that don't come from Zigbee2MQTT, **Battery** (side panel and pop-up) for mains devices, and **Community** for a device with no known model. **Overview**, **Timeline** and **Notes** are always there. When the tabs don't fit on one row, the last ones move into a **More** menu at the end of the row; the open tab always stays in the row. Shepherd remembers the tab you opened last in this browser and opens the next device on it, or on **Overview** when that device doesn't have the tab. A button elsewhere in the app that leads to one tab, such as **Notes**, still opens that tab.
 
 **Overview** shows the device's sections as cards side by side:
 

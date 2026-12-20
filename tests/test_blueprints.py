@@ -52,7 +52,7 @@ def used(value: object) -> set[str]:
 
 
 def test_there_are_blueprints() -> None:
-    assert len(FILES) == 4
+    assert len(FILES) == 5
 
 
 @pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)
