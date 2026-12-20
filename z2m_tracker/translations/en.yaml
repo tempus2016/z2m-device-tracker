@@ -77,6 +77,9 @@ configuration:
   networkmap_hour:
     name: Routing scan hour
     description: Hour of the nightly routing scan, or -1 to turn it off.
+  scan_after_change:
+    name: Scan after a change
+    description: Run one routing scan 30 minutes after a device joins, is moved or removed, or a router goes offline or comes back.
   networkmap_timeout_minutes:
     name: Routing scan time limit (minutes)
     description: How long to wait for Zigbee2MQTT to finish a routing scan. Raise it for large networks.
@@ -104,6 +107,9 @@ configuration:
   weak_signal_lqi:
     name: Weak signal below (link quality)
     description: Average link quality over 24 hours below which a Zigbee device is flagged as having a weak signal.
+  coordinator_hot_celsius:
+    name: Coordinator hot at (°C)
+    description: A coordinator that stays at or above this temperature for 3 hours is flagged. Needs a coordinator with a temperature sensor in Home Assistant.
   ota_window:
     name: Automatic update window
     description: Time window for automatic firmware updates, e.g. 02:00-05:00 (local time, may cross midnight). Empty turns automatic updates off. A failed update is retried once, the next night.
@@ -197,6 +203,9 @@ configuration:
   community_ratings_fetch:
     name: Fetch community ratings
     description: Download the newest community device ratings from GitHub once a day. Off uses the copy that comes with the app.
+  saved_views:
+    name: Saved views
+    description: The views saved on the Devices tab - a name with its search, filter, protocol and sort order. Add, rename and delete them on the Devices tab, not here.
   webhook_enabled:
     name: Send alerts to a webhook
     description: Post every alert as JSON to the webhook address. Easier to set in the app's Settings → Where alerts go.

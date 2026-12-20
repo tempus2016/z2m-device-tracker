@@ -66,6 +66,7 @@ DEVICE_CHECKS = [
     "retained_command",
     "availability_mismatch",
     "payload_changed",
+    "odd_behaviour",
     "community_avoid",
 ]
 

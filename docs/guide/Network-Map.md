@@ -26,6 +26,28 @@ Sleepy battery devices often miss a scan. That's normal; the advice lists them s
 
 The last 40 scans of each network are kept.
 
+### Scan after a change
+
+Zigbee2MQTT only. The nightly scan can be most of a day behind the mesh. With **Scan after a change** on (**Settings → Routing scan**, on by default), the app also runs one scan by itself after:
+
+- a device joins and finishes its interview,
+- a device is moved to another router with the **Move** action,
+- a router goes offline or comes back,
+- a device is removed.
+
+The scan runs 30 minutes after the last of these, so the devices have time to settle and several changes close together cost one scan. It never waits longer than 60 minutes after the first change.
+
+A scan adds radio traffic and wakes nothing up for free, so the app skips it when:
+
+- a scan finished in the last 20 minutes, or one is running,
+- pairing is open,
+- 4 scans after a change already ran on that network in the last 24 hours,
+- the nightly scan is off (**Schedule** set to **Off (manual only)**).
+
+A skipped scan is not run later; the next change starts a new wait.
+
+When the scan is done, the network's card on the map starts with a row such as **Scanned after Sim Plug Hall went offline**: *4 devices moved to another router, 1 has no route: Sim Motion Porch.* **Before and after** opens the [comparison](#comparing-scans) between that scan and the one before it. The row stays for three days, and the same line is in **Activity**. "Has no route" means the device had a parent in the scan before and has none now.
+
 ## The map's controls
 
 Above each map:
@@ -109,6 +131,21 @@ Under each map, the tracker suggests fixes based on the latest scan. Problems co
 | **Missing from the scan** | Active devices that weren't in the scan. |
 
 When nothing needs fixing, it says so. Advice that mentions a room uses the device's area in Home Assistant, so set areas on your devices to get the most out of it.
+
+## Failed deliveries by router
+
+Under the advice of a Zigbee2MQTT network, **Failed deliveries by router** lists the routers that lost the most messages in the last 7 days, worst first. Each line gives the router, how many deliveries failed and how many devices are behind it in the latest routing scan. The top router gets **Worst** once it has 10 or more failures; a router with fewer than 5 gets **Fine**. Select a name to open that device.
+
+Where the numbers come from:
+
+- Shepherd reads Zigbee2MQTT's own log, which Zigbee2MQTT publishes on the MQTT topic `<base topic>/bridge/logging`. It counts the error and warning lines that say a message could not be delivered: no reply from the next radio (`MAC no ack`, `Delivery failed`), no route (`No network route`) or a busy channel.
+- The log names the device a message was for, not the router that lost it. Shepherd puts each failure on the router that device was behind in the latest routing scan. If the device has changed router since that scan, the failure lands on the old one, so a fresh scan keeps the list honest.
+- When no route is known (no scan yet, or the device is a router talking to the mesh directly), the failure is listed against the device itself and the line says **Route not known**.
+- Plain timeouts are left out, because a sleeping battery device times out with no router at fault. So are failures for a device that Zigbee2MQTT already reports as offline.
+
+If the list says no log lines have reached Shepherd, set `advanced.log_level` to `info` or `warning` in Zigbee2MQTT's settings and restart Zigbee2MQTT. With the level at `error` the list still works, but leaves out failures Zigbee2MQTT only logs as warnings, and it tells you so.
+
+A router with many failures and several devices behind it is worth a look: move it, give it a neighbour, or check what sits next to it (a Wi-Fi access point or a USB 3 device are common causes). The counts are kept per day for 7 days. They are also in the app's data (`router_failures`), per network. ZHA, Matter and the other networks have no such log, so they have no list.
 
 ## What if a router goes
 

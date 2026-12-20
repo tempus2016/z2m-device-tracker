@@ -114,6 +114,7 @@ With `learn_rhythm` off, learned limits stop flagging anything. Gaps keep being 
 | `battery_alert_percent` | `15` | 0–100 | Low battery at | Battery level at or below which a device is flagged. |
 | `chatty_per_hour` | `1200` | 60–36000 | Chatty above | Messages an hour, averaged over 6 hours, above which a device is flagged as chatty. |
 | `weak_signal_lqi` | `30` | 1–255 | Weak signal below | Average link quality over 24 hours below which a Zigbee device is flagged as having a weak signal. |
+| `coordinator_hot_celsius` | `70` | 40–100 | Coordinator hot at | Temperature in °C at which a coordinator counts as hot. The **Coordinator running hot** check fires after 3 hours at or above it. |
 
 A device can have its own low battery level, frozen reading time and weak signal limit, under **Limits for this device** on its page. See [Devices and history](Devices-and-History.md).
 
@@ -162,6 +163,7 @@ Stored devices are for things you put away for part of the year, such as Christm
 | Option | Default | What it does |
 | --- | --- | --- |
 | `networkmap_hour` | `3` | Hour (0–23, local time) of the nightly routing scan. `-1` turns the nightly scan off; you can still run one by hand. |
+| `scan_after_change` | `true` | Run one routing scan 30 minutes after the mesh changes. See [Scan after a change](Network-Map.md#scan-after-a-change). |
 | `networkmap_timeout_minutes` | `60` | (Configuration tab only.) How long to wait for Zigbee2MQTT to finish a routing scan, 5–240 minutes. A network with 100 devices can take over 20 minutes. An answer that comes later is still saved. |
 | `wifi_channels` | empty | Your 2.4 GHz Wi-Fi channels, for example `1, 6`. Up to six channels from 1 to 14. Used to check your Zigbee channels for overlap. Also editable on **Network → Radio**. See [Zigbee channel and Wi-Fi](Network-Map.md#zigbee-channel-and-wi-fi). |
 

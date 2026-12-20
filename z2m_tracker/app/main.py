@@ -29,7 +29,10 @@ from zoneinfo import ZoneInfo
 
 import alert_actions
 import bluetooth
+import coordinator_temp
 import daily_summary
+import demo
+import disk_usage
 import escalation
 import feedback
 import floorplan
@@ -37,7 +40,10 @@ import outbound
 import paho.mqtt.client as mqtt
 import prometheus
 import review
+import saved_views
 import settings_file
+import setup_guide
+import since as since_last
 import sources as source_registry
 import standalone
 import wifi
@@ -51,6 +57,7 @@ from discovery import BASE as DISCOVERY_BASE
 from discovery import PREFIX as DISCOVERY_PREFIX
 from ha import HomeAssistant, plan_entity_ids
 from health import CHECKS, DEFAULT_NOTIFY, alert_title, event_title, mutes_of, nested, notify_kinds, offer_new_kinds
+from install_code import check_install_code
 from matter import MATTER_INSTANCE, MatterSource
 from metrics import Metrics
 from mqtt_status import NOTIFICATION_ID, NOTIFICATION_TITLE, MqttStatus, explain_error, explain_refusal, probe
@@ -91,6 +98,8 @@ OPTIONS_PATH = f"{DATA_DIR}/options.json"
 TOKEN_PATH = f"{DATA_DIR}/api_token"
 COMMUNITY_PATH = f"{DATA_DIR}/community_ratings.json"
 COMMUNITY_ID_PATH = f"{DATA_DIR}/community_id"
+STORAGE_SIZES_PATH = f"{DATA_DIR}/{disk_usage.SIZES_FILE}"
+STORAGE_SAMPLE_INTERVAL = 3600
 CONFIG_DIR = os.environ.get("HA_CONFIG_DIR") or "/homeassistant"
 MIGRATE_FROM = f"{CONFIG_DIR}/.storage/z2m_tracker"
 APP_DIR = Path(__file__).parent
@@ -105,6 +114,8 @@ HEALTH_INTERVAL = 60
 HA_REFRESH_INTERVAL = 6 * 3600
 # Newly watched readings are checked against HA's long-term statistics this often, over this many days.
 STUCK_SEED_INTERVAL = 600
+# The coordinator's temperature sensors are read from Home Assistant this often.
+COORDINATOR_TEMP_INTERVAL = 300
 # Wait this long after a registry change before re-reading, so a burst of changes
 # (a new device brings a dozen entities) costs one refresh.
 HA_CHANGE_DELAY = 5
@@ -143,6 +154,7 @@ DEFAULT_OPTIONS = {
     "battery_alert_percent": 15,
     "networkmap_hour": 3,
     "networkmap_timeout_minutes": 60,
+    "scan_after_change": True,
     "ha_entities": True,
     "weekly_summary": True,
     "summary_day": 0,
@@ -156,6 +168,7 @@ DEFAULT_OPTIONS = {
     "wifi_channels": "",
     "chatty_per_hour": 1200,
     "weak_signal_lqi": 30,
+    "coordinator_hot_celsius": coordinator_temp.DEFAULT_LIMIT,
     "ota_window": "",
     "ota_min_battery": 30,
     "battery_auto_detect": True,
@@ -178,6 +191,7 @@ DEFAULT_OPTIONS = {
     "impossible_temp_max": 60,
     "humidity_stuck_hours": 6,
     "community_ratings_fetch": True,
+    "saved_views": [],
     **outbound.DEFAULTS,
 }
 
@@ -260,6 +274,7 @@ SETTINGS = {
     "battery_alert_percent": _int(0, 100),
     "networkmap_hour": _int(-1, 23),
     "networkmap_timeout_minutes": _int(5, 240),
+    "scan_after_change": _bool,
     "ha_entities": _bool,
     "weekly_summary": _bool,
     "summary_day": _int(0, 6),
@@ -268,6 +283,7 @@ SETTINGS = {
     "wifi_channels": _wifi,
     "chatty_per_hour": _int(60, 36000),
     "weak_signal_lqi": _int(1, 255),
+    "coordinator_hot_celsius": _int(coordinator_temp.LIMIT_MIN, coordinator_temp.LIMIT_MAX),
     "disabled_checks": _kinds,
     "notify_checks": _kinds,
     "ota_window": _ota_window,
@@ -295,6 +311,8 @@ SETTINGS = {
     # Read on every Wi-Fi poll: a change counts from the next one, no restart.
     "wifi_integrations": wifi.clean_domains,
     "zwave_dropped_percent": _int(1, 100),
+    # The Devices tab's saved views (saved_views.py): they follow the user to every browser.
+    "saved_views": saved_views.clean_views,
     # Places alerts are posted to without Home Assistant (outbound.py). Their secrets never go back to the page.
     **outbound.VALIDATORS,
 }
@@ -330,6 +348,7 @@ def load_options() -> dict:
         _LOGGER.warning("Ignoring battery_shop_url %r: %s", options.get("battery_shop_url"), err)
         options["battery_shop_url"] = ""
     outbound.clean_loaded(options)
+    options["saved_views"] = saved_views.load_views(options.get("saved_views"))
     if not options.get("alert_on_join", True) and "joined" in options["notify_checks"]:
         options["notify_checks"] = [k for k in options["notify_checks"] if k != "joined"]
     return options
@@ -340,6 +359,21 @@ def app_panel() -> str | None:
     (7066b6f6_z2m_tracker runs as 7066b6f6-z2m-tracker); None when that doesn't look like one."""
     slug = socket.gethostname().replace("-", "_").lower()
     return f"/app/{slug}" if re.fullmatch(r"[a-z0-9]+_z2m_tracker", slug) else None
+
+
+def decide_setup_guide(lost: bool = False) -> None:
+    """Once per install: a new one gets the setup guide, one already in use never does."""
+    with tracker.lock:
+        # A history file that could not be read is an install in use, however empty it looks now.
+        fresh = not lost and not setup_guide.already_set_up(
+            tracker.data["devices"].values(), tracker.data["events"], options, DEFAULT_OPTIONS, time.time()
+        )
+        done = setup_guide.decide(tracker.data.get("setup_done"), fresh)
+        if done is None:
+            return
+        tracker.data["setup_done"] = done
+        tracker._changed(structural=True)
+    _LOGGER.info("Setup guide: %s", "already set up, not shown" if done else "new install, shown on first open")
 
 
 def offer_new_notify_kinds() -> None:
@@ -429,6 +463,7 @@ for _topic in base_topics:
     if _topic != _topic.strip():
         _LOGGER.warning("Base topic %r starts or ends with a space; it is used exactly as written", _topic)
 metrics = Metrics(METRICS_PATH)
+size_log = disk_usage.SizeLog(STORAGE_SIZES_PATH)
 tracker = Tracker(DATA_PATH, base_topics, CONFIG_DIR, local_timezone(), metrics, options, load_oui())
 HA_URL = ""
 if STANDALONE:
@@ -1196,12 +1231,20 @@ def networkmap_timeout() -> int:
     return min(max(minutes, 5), 240) * 60
 
 
-def run_networkmap(instance: str | None = None) -> bool:
+def run_networkmap(instance: str | None = None, causes: list[tuple[str, dict]] | None = None) -> bool:
+    """Start a routing scan on its own thread. False if one is running. `causes` lists the networks
+    to scan after a change, one after the other, each with the change that set it off."""
     if not scan_lock.acquire(blocking=False):
         return False
 
     def job() -> None:
         try:
+            for topic, cause in causes or []:
+                _LOGGER.info("Routing scan started (%s, after %s %s)", topic, cause.get("name"), cause.get("kind"))
+                result = tracker.scan_networkmap(topic, timeout=networkmap_timeout(), cause=cause)
+                _LOGGER.info("Routing scan finished: %s", result)
+            if causes:
+                return
             _LOGGER.info("Routing scan started (%s)", instance or "all networks")
             result = tracker.scan_networkmap(instance, timeout=networkmap_timeout())
             _LOGGER.info("Routing scan finished: %s", result)
@@ -1212,6 +1255,20 @@ def run_networkmap(instance: str | None = None) -> bool:
 
     threading.Thread(target=job, name="networkmap", daemon=True).start()
     return True
+
+
+def run_change_scans(now: float) -> None:
+    """Scan after a change: one routing scan 30 minutes after the mesh last changed (scan_after_change.py)."""
+    if stack != "z2m" or not mqtt_status.connected:
+        return
+    due = tracker.change_scans_due(
+        now,
+        enabled=bool(options.get("scan_after_change", True)),
+        scans_off=int(options.get("networkmap_hour", -1)) < 0,
+        running=scan_lock.locked(),
+    )
+    if due:
+        run_networkmap(causes=due)
 
 
 def run_router_pings() -> bool:
@@ -1532,6 +1589,11 @@ def replace_device(old_ieee: str, new_ieee: str, carry: dict) -> dict:
     linked = tracker.link_replacement(old_ieee, new_ieee, carried, new_name)
     tracker.mark_replaced(new_ieee)
     step("link", "Link both histories", linked, "Each logbook points to the other" if linked else "Couldn't link")
+    if linked:
+        # The new device came off the shelf: count it out of the spares (Upkeep > Models > Spares).
+        taken = tracker.take_spare(new_ieee)
+        if taken:
+            step("spare", "Spares", True, f"Took one {taken['model']} off the shelf. {taken['left']} left")
     if want["battery"]:
         threading.Thread(target=discovery.sync, daemon=True).start()
     _LOGGER.info("Replaced %s with %s: %s", old_ieee, new_ieee, ", ".join(carried) or "history only")
@@ -1656,7 +1718,40 @@ def feedback_report(body: dict) -> dict:
     )
 
 
-def settings_payload() -> dict:
+# ------------------------------------------------------------------ demo mode
+# The invented home the sidebar shows while demo mode is on (demo.py), or None. Memory only: after a
+# restart the page shows the real devices again. The real tracker never reads or writes it.
+_demo: list[demo.DemoSource | None] = [None]
+_demo_lock = threading.Lock()
+
+
+def demo_state() -> dict:
+    source = _demo[0]
+    return {"on": source is not None, "devices": source.device_count if source is not None else 0}
+
+
+def demo_set(on: bool) -> tuple[int, dict]:
+    """Turn demo mode on (build the invented home, which takes a few seconds) or off (drop it)."""
+    with _demo_lock:
+        source = _demo[0]
+        if on and source is None:
+            try:
+                _demo[0] = demo.start(tracker.local_tz)
+            except Exception:  # noqa: BLE001 - the page gets a plain message, the log the reason
+                _LOGGER.exception("Building the demo home failed")
+                return 500, {"ok": False, "error": "The demo home could not be built. The log says why."}
+            _LOGGER.info("Demo mode on: the page shows an invented home, the real devices are tracked as before")
+        elif not on and source is not None:
+            _demo[0] = None
+            source.close()
+            _LOGGER.info("Demo mode off")
+    return 200, {"ok": True, **demo_state()}
+
+
+def settings_payload(view: demo.DemoSource | None = None) -> dict:
+    """What /api/settings answers. `view` is the demo home when the page is showing it."""
+    tracker = view.tracker if view is not None else globals()["tracker"]
+    base_topics = view.base_topics if view is not None else globals()["base_topics"]
     with tracker.lock:
         now_ts = time.time()
         muted = [
@@ -1682,6 +1777,7 @@ def settings_payload() -> dict:
         "home_assistant": home_assistant.available,
         "stack": stack,
         "sources": sorted(SOURCES),
+        "demo": demo_state(),
     }
 
 
@@ -1725,6 +1821,7 @@ def apply_settings(changes: dict) -> dict:
         "battery_alert_percent",
         "chatty_per_hour",
         "weak_signal_lqi",
+        "coordinator_hot_celsius",
         "naming_pattern",
         "impossible_temp_min",
         "impossible_temp_max",
@@ -1750,6 +1847,7 @@ def refresh_home_assistant() -> None:
             tracker.ha_device_ids = dict(home_assistant.device_ids)
             tracker.ha_identify = dict(home_assistant.identify)
             tracker.ha_battery = dict(home_assistant.battery)
+            tracker.coordinator_candidates = list(home_assistant.coordinator_candidates)
             for ieee, found in home_assistant.entities.items():
                 tracker.ha_entities.setdefault(ieee, {}).update(found)
             for ieee, record in tracker.data["devices"].items():
@@ -1817,6 +1915,26 @@ def seed_stuck_history(wanted: dict[str, tuple[str, str]]) -> None:
     _LOGGER.info("Read long-term statistics for %d readings (%d had some)", len(wanted), len(stats))
 
 
+coordinator_temp_lock = threading.Lock()
+
+
+def read_states(entity_ids: list[str]) -> dict:
+    """entity id -> Home Assistant state (None when it can't be read)."""
+    return {entity_id: home_assistant._request("GET", f"/states/{entity_id}") for entity_id in entity_ids}
+
+
+def poll_coordinator_temps() -> None:
+    """Read each network's coordinator temperature sensors from Home Assistant (coordinator_temp.py)."""
+    if not coordinator_temp_lock.acquire(blocking=False):
+        return
+    try:
+        wanted = tracker.coordinator_temp_wanted()
+        ids = sorted({e for want in wanted.values() for e in (want["main"], want.get("radio")) if e})
+        tracker.record_coordinator_temps(wanted, read_states(ids))
+    finally:
+        coordinator_temp_lock.release()
+
+
 community_lock = threading.Lock()
 
 
@@ -1838,13 +1956,18 @@ def fetch_community() -> None:
 
 def scheduler() -> None:
     global ha_changed_at, retained_next
-    last_save = last_metrics = last_ha = last_health = last_stuck_seed = 0.0
+    last_save = last_metrics = last_ha = last_health = last_stuck_seed = last_coordinator_temp = 0.0
     leftovers_due = False
     name_change = last_name_change()
     last_scan_day = last_ping_day = None
+    last_storage = 0.0
     while not stop_event.wait(5):
         now = time.time()
         try:
+            if now - last_storage >= STORAGE_SAMPLE_INTERVAL:
+                # Only measures and notes the sizes (one point a day). Nothing is ever trimmed from here.
+                last_storage = now
+                size_log.record(disk_usage.measure(DATA_DIR), now)
             if stack == "z2m":
                 check_mqtt()
             tracker.flush_health()
@@ -1917,12 +2040,16 @@ def scheduler() -> None:
                     threading.Thread(
                         target=seed_stuck_history, args=(wanted,), name="ha-statistics", daemon=True
                     ).start()
+            if home_assistant.available and now - last_coordinator_temp >= COORDINATOR_TEMP_INTERVAL:
+                last_coordinator_temp = now
+                threading.Thread(target=poll_coordinator_temps, name="coordinator-temp", daemon=True).start()
             tracker.metrics.decay_rhythm()
             hour = int(options.get("networkmap_hour", -1))
             local = datetime.now(tracker.local_tz)
             if stack == "z2m" and hour >= 0 and local.hour == hour and last_scan_day != local.date():
                 last_scan_day = local.date()
                 run_networkmap()
+            run_change_scans(now)
             # Nightly router pings run the hour after the routing scan (04:00 when scans are off).
             ping_hour = (hour if hour >= 0 else 3) + 1
             if stack == "z2m" and local.hour == ping_hour % 24 and last_ping_day != local.date():
@@ -2478,6 +2605,75 @@ def _post_forget_undo(body: dict, ieee: str) -> tuple[int, dict]:
     return 200, tracker.restore_forgotten([str(i) for i in ieees[:5000]])
 
 
+@post(demo.POST_PATH)
+def _post_demo(body: dict, ieee: str) -> tuple[int, dict]:
+    return demo_set(body.get("demo_mode") is True)
+
+
+def storage_payload() -> dict:
+    """Settings > What Shepherd stores: sizes now and growth. Also notes today's sizes, once a day."""
+    sizes = disk_usage.measure(DATA_DIR)
+    return disk_usage.report(sizes, size_log.record(sizes, time.time()))
+
+
+def storage_plan(group: str) -> dict[int, dict]:
+    """What a trim of this group would delete, for each age on offer. Deletes nothing."""
+    now = time.time()
+    if group == "history":
+        with tracker.lock:
+            return disk_usage.plan_dated(tracker.data["events"], "time", now)
+    if group == "trends":
+        with metrics.lock:
+            return disk_usage.plan_series(metrics.series, now)
+    if group == "scans":
+        with tracker.lock:
+            return disk_usage.plan_dated([s for scans in tracker.scans.values() for s in scans], "at", now)
+    return {days: tracker.backup_history.trim(now - days * 86400, apply=False) for days in disk_usage.AGES}
+
+
+def storage_trim(group: str, days: int) -> dict:
+    """Delete one group's data older than `days`. Only ever called from the route below, on request."""
+    before = time.time() - days * 86400
+    if group == "history":
+        with tracker.lock:
+            done = disk_usage.trim_dated(tracker.data["events"], "time", before)
+            if done["count"]:
+                tracker._changed(structural=True)
+        tracker.save(force=True)
+    elif group == "trends":
+        with metrics.lock:
+            done = disk_usage.trim_series(metrics.series, before)
+            metrics.dirty = True
+        metrics.save(force=True)
+    elif group == "scans":
+        with tracker.lock:
+            done = {"count": 0, "bytes": 0}
+            for scans in tracker.scans.values():
+                part = disk_usage.trim_dated(scans, "at", before)
+                done = {key: done[key] + part[key] for key in done}
+            tracker._save_scans()
+    else:
+        done = tracker.backup_history.trim(before)
+    return done
+
+
+@post("/api/storage/trim")
+def _post_storage_trim(body: dict, ieee: str) -> tuple[int, dict]:
+    group, days = body.get("group"), body.get("days")
+    if not disk_usage.valid_trim(group, days):
+        return 400, {"ok": False, "error": "Unknown data group or age"}
+    try:
+        done = storage_trim(group, days)
+    except OSError as err:
+        _LOGGER.error("Trimming %s failed: %s", group, err)
+        return 500, {"ok": False, "error": "Couldn't write the trimmed data"}
+    if done["count"]:
+        # The drop is a one-off, not a trend: growth for this group starts again from today.
+        size_log.restart(group)
+    _LOGGER.info("Storage: deleted %s older than %d days on request (%d items)", group, days, done["count"])
+    return 200, {"ok": True, **done, "storage": storage_payload()}
+
+
 @post("/api/settings")
 def _post_settings(body: dict, ieee: str) -> tuple[int, dict]:
     result = apply_settings(body.get("changes") if isinstance(body.get("changes"), dict) else {})
@@ -2541,6 +2737,28 @@ def _post_settings_file_import(body: dict, ieee: str) -> tuple[int, dict]:
     }
 
 
+@post("/api/coordinator/temp_sensor")
+def _post_coordinator_temp_sensor(body: dict, ieee: str) -> tuple[int, dict]:
+    try:
+        entity_id = tracker.set_coordinator_sensor(str(body.get("net") or ""), body.get("entity_id"))
+    except ValueError as err:
+        return 400, {"ok": False, "error": str(err)}
+    # Show the reading now rather than at the next 5-minute round.
+    threading.Thread(target=poll_coordinator_temps, name="coordinator-temp", daemon=True).start()
+    return 200, {"ok": True, "entity_id": entity_id}
+
+
+@post("/api/coordinator/temp_sensors")
+def _post_coordinator_temp_sensors(body: dict, ieee: str) -> tuple[int, dict]:
+    """Home Assistant's temperature sensors, for the "Coordinator temperature sensor" pick list."""
+    if not home_assistant.available:
+        return 400, {"ok": False, "error": "Shepherd has no access to Home Assistant"}
+    states = home_assistant._request("GET", "/states")
+    if not isinstance(states, list):
+        return 400, {"ok": False, "error": "Home Assistant didn't answer. Try again."}
+    return 200, {"ok": True, "sensors": coordinator_temp.temperature_sensors(states)}
+
+
 @post("/api/alerts/pause")
 def _post_alerts_pause(body: dict, ieee: str) -> tuple[int, dict]:
     try:
@@ -2558,6 +2776,17 @@ def _post_alerts_resume(body: dict, ieee: str) -> tuple[int, dict]:
         # Send what is still wrong now rather than at the next health check.
         threading.Thread(target=alerts.check, name="alerts-resume", daemon=True).start()
     return 200, {"ok": True, "resumed": resumed}
+
+
+@post("/api/setup_done")
+def _post_setup_done(body: dict, ieee: str) -> tuple[int, dict]:
+    """The setup guide was finished or skipped (done: false shows it again on the next load)."""
+    done = body.get("done") is not False
+    with tracker.lock:
+        if tracker.data.get("setup_done") is not done:
+            tracker.data["setup_done"] = done
+            tracker._changed(structural=True)
+    return 200, {"ok": True, "setup_done": done}
 
 
 @post("/api/test-notification")
@@ -2598,6 +2827,14 @@ def _post_battery_prices(body: dict, ieee: str) -> tuple[int, dict]:
 @post("/api/battery_stock")
 def _post_battery_stock(body: dict, ieee: str) -> tuple[int, dict]:
     result = tracker.set_battery_stock(str(body.get("type") or ""), body.get("count"), body.get("delta"))
+    return 200 if result["ok"] else 400, result
+
+
+@post("/api/device_spares")
+def _post_device_spares(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.set_device_spare(
+        body.get("model"), body.get("count"), body.get("delta"), remove=body.get("remove") is True
+    )
     return 200 if result["ok"] else 400, result
 
 
@@ -2731,6 +2968,12 @@ def _post_advice_dismiss(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if ok else 404, {"ok": ok}
 
 
+@post("/api/disagree/calibrate")
+def _post_disagree_calibrate(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.calibrate_disagree(str(body.get("key") or ""))
+    return 200 if result["ok"] else 400, result
+
+
 @post("/api/pairing")
 def _post_pairing(body: dict, ieee: str) -> tuple[int, dict]:
     instance = body.get("instance") if body.get("instance") in mqtt_topics else (mqtt_topics or [""])[0]
@@ -2743,6 +2986,23 @@ def _post_pairing(body: dict, ieee: str) -> tuple[int, dict]:
     if result["ok"] and not body.get("seconds"):
         alerts.check()
     return 200 if result["ok"] else 502, result
+
+
+@post("/api/pairing/install_code")
+def _post_pairing_install_code(body: dict, ieee: str) -> tuple[int, dict]:
+    """Check an install code ("check": true, nothing is sent) or add it and open pairing."""
+    if body.get("check"):
+        checked = check_install_code(body.get("code"))
+        return 200, {k: checked[k] for k in ("ok", "code", "kind", "length", "message")}
+    instance = str(body.get("instance") or "")
+    if instance not in mqtt_topics:
+        return 400, {"ok": False, "error": "Install codes only work on a Zigbee2MQTT network"}
+    try:
+        seconds = int(body.get("seconds") or 180)
+    except (TypeError, ValueError):
+        seconds = 180
+    result = tracker.add_install_code(instance, body.get("code"), seconds, str(body.get("via") or "") or None)
+    return 200 if result["ok"] else (502 if result["added"] else 400), result
 
 
 @post("/api/ota")
@@ -2863,7 +3123,7 @@ WAIT_MAX_SECONDS = 25.0
 WAIT_STEP_SECONDS = 0.2
 
 
-def version_payload() -> dict:
+def version_payload(tracker: Tracker = tracker) -> dict:
     """What /api/version and /api/wait answer. `soft` counts the small changes that leave `version`
     alone (a reading, a last-seen time); `wait` tells the integration that /api/wait exists."""
     return {"version": tracker.version, "app": VERSION, "soft": tracker.soft_revision, "wait": True}
@@ -2955,8 +3215,7 @@ class Handler(BaseHTTPRequestHandler):
         # In plain Docker nothing has checked the caller: neither address proves anything there.
         if not STANDALONE and (client == INGRESS_PROXY or client in LOOPBACK):
             return True
-        auth = self.headers.get("Authorization") or ""
-        if auth.startswith("Bearer ") and hmac.compare_digest(auth[7:].strip().encode(), API_TOKEN.encode()):
+        if self._integration():
             # Only the integration holds the API token: a bug report says whether it is connected.
             _integration_seen[0] = time.time()
             return True
@@ -2967,6 +3226,22 @@ class Handler(BaseHTTPRequestHandler):
             return False
         self.send_error(403)
         return False
+
+    def _integration(self) -> bool:
+        """True when the caller sent the API token, which only the integration holds."""
+        auth = self.headers.get("Authorization") or ""
+        return auth.startswith("Bearer ") and hmac.compare_digest(auth[7:].strip().encode(), API_TOKEN.encode())
+
+    def _demo_view(self) -> demo.DemoSource | None:
+        """The demo home when this request is the page's and demo mode is on, else None.
+
+        The integration (summary sensors, cards, services) always gets the real tracker: the demo is
+        something to look at in the sidebar, it must not reach Home Assistant's entities."""
+        source = _demo[0]
+        if source is None or self._integration():
+            return None
+        source.tick(time.time())
+        return source
 
     def _login_page(self, status: int = 200, error: str = "") -> None:
         if not UI_PASSWORD:
@@ -3039,10 +3314,12 @@ class Handler(BaseHTTPRequestHandler):
             seconds = min(max(float(query.get("timeout", WAIT_MAX_SECONDS)), 0.0), WAIT_MAX_SECONDS)
         except ValueError:
             seconds = WAIT_MAX_SECONDS
+        view = self._demo_view()
+        tracker = view.tracker if view is not None else globals()["tracker"]
         deadline = time.monotonic() + seconds
         while tracker.version == asked and time.monotonic() < deadline and not stop_event.is_set():
             stop_event.wait(WAIT_STEP_SECONDS)
-        self._json(200, version_payload())
+        self._json(200, version_payload(tracker))
 
     def _gzip_ok(self) -> bool:
         accepted = (self.headers.get("Accept-Encoding") or "").lower()
@@ -3098,6 +3375,19 @@ class Handler(BaseHTTPRequestHandler):
         if not self._allowed():
             return
         path = self.path.split("?", 1)[0]
+        # Demo mode: the page's requests read the invented home. The three names below are the only
+        # way a route in this method reaches device data, so every route follows, also one added later.
+        view = self._demo_view()
+        if view is not None and demo.refuses_get(path):
+            self._json(409, {"ok": False, "error": demo.REFUSED})
+            return
+        fixed = view.fixed(path) if view is not None else None
+        if fixed is not None:
+            self._json(200, fixed)
+            return
+        tracker = view.tracker if view is not None else globals()["tracker"]
+        metrics = view.metrics if view is not None else globals()["metrics"]
+        base_topics = view.base_topics if view is not None else globals()["base_topics"]
         if STANDALONE and path.startswith("/config/") and HA_URL:
             # "Used by" links point at HA's own editor pages, which live on Home Assistant, not here.
             self._send(302, b"", "text/plain", {"Location": HA_URL + re.sub(r"[\r\n]", "", path)})
@@ -3135,17 +3425,23 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_error(404)
             else:
                 self._send(200, body, "application/json; charset=utf-8")
+        elif path == "/api/devices" and view is not None:
+            body = view.devices_json()
+            if self._gzip_ok():
+                self._send(200, gzip.compress(body, compresslevel=6), extra=GZIP_HEADERS)
+            else:
+                self._send(200, body, extra={"Vary": "Accept-Encoding"})
         elif path == "/api/devices":
             if self._gzip_ok():
                 self._send(200, tracker.snapshot_json(gzipped=True), extra=GZIP_HEADERS)
             else:
                 self._send(200, tracker.snapshot_json(), extra={"Vary": "Accept-Encoding"})
         elif path == "/api/settings":
-            self._json(200, settings_payload())
+            self._json(200, settings_payload(view))
         elif path == "/api/community":
             self._json(200, community.all_models())
         elif path == "/api/version":
-            self._json(200, version_payload())
+            self._json(200, version_payload(tracker))
         elif path == "/api/wait":
             self._wait()
         elif path == "/api/ota":
@@ -3170,6 +3466,13 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"error": "since and until must be epoch seconds, at most 7 days apart"})
             else:
                 self._json(200, tracker.changes(net, *(span or (None, None))))
+        elif path == "/api/since":
+            # What changed since this browser last had the page open; ts is epoch seconds (since.parse_ts).
+            ts = since_last.parse_ts(self._query().get("ts"), time.time())
+            if ts is None:
+                self._json(400, {"error": "ts must be epoch seconds, not in the future"})
+            else:
+                self._json(200, tracker.summary_since(ts))
         elif path == "/api/whatif":
             query = self._query()
             net = unquote_plus(query.get("net", ""))
@@ -3297,10 +3600,19 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(502, {"error": str(err)})
             else:
                 self._json(200, {"ready": found is not None, "leftovers": found or []})
+        elif path == "/api/storage":
+            self._json(200, storage_payload())
+        elif path == "/api/storage/plan":
+            group = self._query().get("group", "")
+            if group not in disk_usage.TRIMMABLE:
+                self._json(400, {"error": "Unknown data group"})
+            else:
+                self._json(200, {"group": group, "plans": {str(d): p for d, p in storage_plan(group).items()}})
         elif path == "/api/retained":
             self._json(200, tracker.retained_payload())
         elif path == "/api/broker":
-            self._json(200, broker_stats.snapshot(bool(options.get("broker_stats", True))))
+            # The demo home has no broker: the same answer as with broker statistics switched off.
+            self._json(200, broker_stats.snapshot(view is None and bool(options.get("broker_stats", True))))
         elif path == "/api/review":
             with tracker.lock:
                 result = review.build(tracker.data, self._query().get("period", "month"), time.time(), tracker.local_tz)
@@ -3326,6 +3638,12 @@ class Handler(BaseHTTPRequestHandler):
         if not self._allowed() or self._cross_site():
             return
         path = self.path.split("?", 1)[0]
+        # Demo mode: the page can change nothing. Decided here, before any route is looked at, so a
+        # route added later is refused too. Only the demo switch itself gets through. The integration
+        # (which sends the API token) never sees the demo and keeps working on the real tracker.
+        if _demo[0] is not None and not self._integration() and demo.refuses_post(path):
+            self._json(409, {"ok": False, "error": demo.REFUSED})
+            return
         if path == "/api/restore":
             try:
                 too_large = int(self.headers.get("Content-Length") or 0) > RESTORE_LIMIT
@@ -3409,6 +3727,7 @@ def main() -> None:
     _LOGGER.info("Shepherd %s: %d devices loaded (%s), base topics: %s", VERSION, count, source, base_topics)
     if source in ("migrated", "backup"):
         tracker.save(force=True)
+    decide_setup_guide(lost=source in ("backup", "corrupt"))
     if source in ("backup", "corrupt"):
         threading.Thread(target=history_notice, args=(source,), name="history-notice", daemon=True).start()
     if STANDALONE:
