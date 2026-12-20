@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import timezone
 
 from conftest import START, coordinator, send, z2m_device
@@ -129,6 +130,15 @@ def test_network_hours_cached_per_hour(tracker, clock):
     clock.advance(minutes=30)
     assert tracker.network_hours(clock.time()) is first
     clock.advance(minutes=30)
+    assert tracker.network_hours(clock.time())["zigbee2mqtt"]["devices"] == 9
+
+
+def test_restore_drops_the_hourly_cache(tracker, clock):
+    devices = _network(tracker)
+    payload = json.loads(tracker.backup())
+    assert tracker.network_hours(clock.time())["zigbee2mqtt"]["devices"] == 10
+    payload["metrics"].pop(devices[0])
+    assert tracker.restore(payload)["ok"]
     assert tracker.network_hours(clock.time())["zigbee2mqtt"]["devices"] == 9
 
 

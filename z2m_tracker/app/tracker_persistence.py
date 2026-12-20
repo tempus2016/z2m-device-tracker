@@ -278,6 +278,8 @@ class PersistenceMixin:
             with self.metrics.lock:
                 self.metrics.adopt(payload["metrics"])
                 self.metrics.dirty = True
+            # The hourly signal sums behind the daily dip check were worked out from the old series.
+            self._hours_at = None
         self._floorplan_restore_images(payload.get("floorplan_images"))
         self.save(force=True)
         self.metrics.save(force=True)
