@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.5.1
+
+A fix for ESPHome Bluetooth proxies that still showed twice after an ESPHome update. Update the app; the integration only changes its version number.
+
+### Fixed
+- An ESPHome Bluetooth proxy updated with ESPHome could still show twice under **Network → Bluetooth**, the old address offline with a false **Bluetooth receiver offline** alert. After an update a proxy can switch between its Bluetooth address and its Wi-Fi MAC, and Home Assistant keeps only the new one, so the 3.2.2 match never applied. Shepherd now also treats a gone receiver as the same proxy when a live one has the same name and an address from the same ESP32. Rows left over from earlier updates clear by themselves.
+
 ## 3.5.0
 
 A large release. Shepherd now watches for more kinds of trouble: a device that stops behaving like itself, two sensors in a room that disagree, a removed router that is still relaying, routers that fail to deliver, a coordinator that runs hot, and battery levels that can't be trusted. It runs a routing scan by itself after the mesh changes, names a likely cause for a daily signal dip, and allows for the cold in battery estimates. Working in it is quicker: one search box for everything, saved views, more bulk actions with Undo, a note on what changed since you last looked, and a setup guide on a new install. Home Assistant gets a sensor that turns off when Shepherd itself stops, four more Assist tools and three more dashboard cards. Update the app and the integration together.
