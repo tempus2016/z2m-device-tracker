@@ -340,6 +340,16 @@ def test_esphome_proxy_switching_source_on_one_chip_shows_once():
     assert bt.receiver_issues(out, [], NOW + 60 + bt.OFFLINE_AFTER, set()) == []
 
 
+def test_esphome_proxy_named_with_its_address_shows_once():
+    # Home Assistant's scanner names carry the address, so the two rows' names differ by it.
+    old, new = "F0:0D:CA:FE:00:82", "F0:0D:CA:FE:00:80"
+    first = bt.update_receivers({}, {old: {"name": f"sim-proxy-80 ({old})"}}, {}, set(), {}, NOW)
+    out = bt.update_receivers(first, {new: {"name": f"sim-proxy-80 ({new})"}}, {}, set(), {}, NOW + 60)
+    assert list(out) == [new]
+    assert bt._name_key("Sim Proxy (f0-0d-ca-fe-00-80)") == "sim proxy"
+    assert bt._name_key("Sim Proxy (kitchen)") == "sim proxy (kitchen)"
+
+
 def test_same_name_on_another_chip_still_reported():
     # Next chip's block (E8) or a different name: not the same proxy.
     first = bt.update_receivers(
