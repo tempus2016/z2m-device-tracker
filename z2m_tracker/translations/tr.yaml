@@ -1,0 +1,241 @@
+configuration:
+  zigbee2mqtt:
+    name: Zigbee2MQTT
+    description: Zigbee2MQTT ağlarınızı (aşağıdaki temel konular) MQTT üzerinden okur. Varsayılan olarak açıktır.
+  zha:
+    name: ZHA (beta)
+    description: Home Assistant'ın ZHA entegrasyonunu okur. Zigbee2MQTT ile birlikte açık olabilir; her biri ayrı bir ağ olarak görünür. Değiştirdikten sonra uygulamayı yeniden başlatın.
+  matter:
+    name: Matter (beta)
+    description: Home Assistant'ın Matter entegrasyonunu okur. Matter cihazları, Zigbee cihazlarınızın yanında ayrı bir ağ olarak görünür. Değiştirdikten sonra uygulamayı yeniden başlatın.
+  wifi:
+    name: Wi-Fi ve diğer cihazlar (beta)
+    description: Aşağıda seçilen Home Assistant entegrasyonlarının cihazlarını okur (başlangıç olarak ESPHome ve Shelly). Salt okunur. Değiştirdikten sonra uygulamayı yeniden başlatın.
+  wifi_integrations:
+    name: Wi-Fi entegrasyonları
+    description: Wi-Fi açıkken cihazları okunan entegrasyonlar. ESPHome, Shelly ve WLED cihazları ayrıca sinyali, yeniden başlatmaları ve IP adresini de gösterir. Uygulamanın Ayarlar bölümünden değiştirmek daha kolaydır.
+  zwave:
+    name: Z-Wave (beta)
+    description: Home Assistant'ın Z-Wave JS entegrasyonunu okur. Z-Wave düğümleri ayrı bir ağ olarak görünür. Salt okunur. Değiştirdikten sonra uygulamayı yeniden başlatın.
+  zwave_dropped_percent:
+    name: Z-Wave kayıp komutlar (%)
+    description: Bir Z-Wave düğümü kendisine gönderilen komutların bu oranını veya daha fazlasını kaybettiğinde uyarır. En az 20 komut gerekir.
+  bluetooth:
+    name: Bluetooth (beta)
+    description: Home Assistant'taki Bluetooth cihazlarını (BTHome, Xiaomi BLE, SwitchBot ve diğerleri) ve onları duyan alıcıları okur. Salt okunur. Değiştirdikten sonra uygulamayı yeniden başlatın.
+  zigbee_stack:
+    name: Zigbee yığını (eski)
+    description: Yerini Zigbee2MQTT ve ZHA anahtarları aldı. ZHA olarak ayarlanmış eski bir kurulum, siz bir anahtarı değiştirene kadar yalnızca ZHA okumaya devam eder.
+  base_topics:
+    name: Zigbee2MQTT temel konuları
+    description: İzlenecek her Zigbee2MQTT örneğinin MQTT temel konusu.
+  z2m_panels:
+    name: Zigbee2MQTT uygulama bağlantıları
+    description: Her Zigbee2MQTT uygulamasına bağlantılar, base_topic=app_slug biçiminde, örn. zigbee2mqtt=45df7312_zigbee2mqtt. Slug, uygulamanın URL'sinde bulunur.
+  alerts_enabled:
+    name: Uyarılar
+    description: Uyarılar için ana anahtar.
+  persistent_notifications:
+    name: Home Assistant bildirimleri
+    description: Uyarıları Home Assistant bildirimleri olarak gösterir.
+  fire_events:
+    name: Olay tetikle
+    description: Otomasyonlar için z2m_tracker_alert olaylarını tetikler.
+  ha_repairs:
+    name: Sorunları HA Onarımlar bölümünde göster
+    description: Entegrasyon yüklüyken sorunları Ayarlar > Onarımlar altında listeler; örneğin çevrimdışı kritik cihazlar, çevrimdışı ağlar ve koordinatör yedekleme sorunları. Her biri düzeltildiğinde kendiliğinden kapanır.
+  notify_service:
+    name: Bildirim hizmeti
+    description: Uyarıları ayrıca bir bildirim hizmetine gönderir, örn. notify.mobile_app_phone.
+  alert_actions:
+    name: Telefon uyarılarındaki düğmeler
+    description: Bildirim hizmetine gönderilen uyarılara 24 saat sessize al, Ping ve Pil değiştirildi düğmelerini ekler; uyarıya dokunulduğunda cihazı Shepherd'da açar.
+  alert_on_join:
+    name: Katılımda uyar
+    description: Yeni bir cihaz katıldığında uyarır.
+  disabled_checks:
+    name: Devre dışı kontroller
+    description: Tamamen kapatılacak sağlık kontrolleri.
+  notify_checks:
+    name: Uyarı gönderen kontroller
+    description: Uyarı gönderen sağlık kontrolleri.
+  offline_alert_minutes:
+    name: Çevrimdışı uyarı gecikmesi (dakika)
+    description: Uyarı gönderilmeden önce bir cihazın ne kadar süre çevrimdışı kalması gerektiği.
+  critical_offline_minutes:
+    name: Kritik cihaz çevrimdışı gecikmesi (dakika)
+    description: Bilgi sekmesinde Kritik cihaz olarak işaretlenen cihazlar için aynı ayar.
+  alert_repeat_hours:
+    name: Tekrarlanan uyarıları beklet (saat)
+    description: Düşük pil, zayıf sinyal veya sinyal düşüşü uyarısı temizlendikten sonra aynı uyarının yeniden gönderilebilmesi için geçmesi gereken süre. 0 her seferinde gönderir.
+  frozen_alert_hours:
+    name: Donmuş okuma gecikmesi (saat)
+    description: Bir sensör okumasının donmuş sayılması için ne kadar süre aynı kalması gerektiği.
+  battery_alert_percent:
+    name: Düşük pil seviyesi (%)
+    description: Düşük pil uyarısı için pil seviyesi.
+  networkmap_hour:
+    name: Yönlendirme taraması saati
+    description: Gece yapılan yönlendirme taramasının saati; kapatmak için -1.
+  scan_after_change:
+    name: Değişiklikten sonra tara
+    description: Bir cihaz katıldıktan, taşındıktan veya kaldırıldıktan ya da bir yönlendirici çevrimdışı olduktan veya geri geldikten 30 dakika sonra bir yönlendirme taraması çalıştırır.
+  networkmap_timeout_minutes:
+    name: Yönlendirme taraması süre sınırı (dakika)
+    description: Zigbee2MQTT'nin bir yönlendirme taramasını bitirmesi için ne kadar bekleneceği. Büyük ağlar için artırın.
+  ha_entities:
+    name: İzleyici sensörleri
+    description: MQTT discovery ile her Zigbee2MQTT cihazına izleyici sensörleri ekler.
+  weekly_summary:
+    name: Haftalık özet
+    description: Haftalık özet bildirimi gönderir.
+  summary_day:
+    name: Özet günü
+    description: Haftalık özetin gönderileceği gün (0 = Pazartesi).
+  summary_hour:
+    name: Özet saati
+    description: Haftalık ve günlük özetlerin gönderileceği saat.
+  daily_summary:
+    name: Günlük özet
+    description: Bildirilecek bir şey olan günlerde, her gün özet saatinde kısa bir özet gönderir.
+  wifi_channels:
+    name: Wi-Fi kanalları
+    description: 2.4 GHz Wi-Fi kanallarınız, örn. 1, 6; radyo kanalı kontrolünde kullanılır.
+  chatty_per_hour:
+    name: Geveze eşiği (saatte mesaj)
+    description: Bir cihazın geveze olarak işaretleneceği saatlik mesaj sayısı (6 saatin ortalaması).
+  weak_signal_lqi:
+    name: Zayıf sinyal sınırı (bağlantı kalitesi)
+    description: Bir Zigbee cihazının zayıf sinyalli olarak işaretleneceği, 24 saatlik ortalama bağlantı kalitesi alt sınırı.
+  coordinator_hot_celsius:
+    name: Koordinatör sıcak eşiği (°C)
+    description: 3 saat boyunca bu sıcaklıkta veya üzerinde kalan bir koordinatör işaretlenir. Home Assistant'ta sıcaklık sensörü olan bir koordinatör gerekir.
+  ota_window:
+    name: Otomatik güncelleme aralığı
+    description: Otomatik ürün yazılımı güncellemeleri için zaman aralığı, örn. 02:00-05:00 (yerel saat, gece yarısını geçebilir). Boş bırakmak otomatik güncellemeleri kapatır. Başarısız bir güncelleme ertesi gece bir kez yeniden denenir.
+  ota_min_battery:
+    name: Güncellemeler için minimum pil (%)
+    description: Bu seviyenin altındaki pilli cihazlar otomatik ve toplu güncellemelerde atlanır. Yine de güncelle, bunu tek bir cihaz için geçersiz kılar.
+  battery_auto_detect:
+    name: Pil değişimlerini algıla
+    description: Bir cihazın pil seviyesi 25 puan veya daha fazla yükseldiğinde pil değişimi kaydeder. Kapalıyken değişimler yalnızca siz işaretlediğinizde kaydedilir.
+  battery_confirm_detected:
+    name: Algılanan değişimi kaydetmeden önce sor
+    description: Algılanan bir pil değişimi, siz onaylayana veya yok sayana kadar cihazın sayfasında bekler.
+  quiet_hours:
+    name: Sessiz saatler
+    description: Sessiz saatlerde uyarıları bekletir ve bittiklerinde tek bir özet gönderir.
+  learn_rhythm:
+    name: Her cihazın ritmini öğren
+    description: Her cihazın Raporlamayı durdurdu sınırını, haftanın zamanına göre ne sıklıkla raporladığına bakarak ayarlar. Kapalıyken öğrenilen sınırlar hiçbir şeyi işaretlemez; boşluklar kaydedilmeye devam eder.
+  expected_outages:
+    name: Beklenen kesintiler
+    description: Bir ağ, çoğu gün çevrimdışı olduğu saatte çevrimdışı olursa (örneğin gece yeniden başlatması) uyarı vermez.
+  storage_auto_resume:
+    name: Depolanan cihazlar kendiliğinden geri gelir
+    description: Depolanan bir cihaz, bir süre uzak kaldıktan sonra yeniden çevrimiçi olur olmaz tekrar kontrol edilir. Kapalıyken siz geri getirene kadar depoda kalır.
+  quiet_start:
+    name: Sessiz saatler başlangıcı
+    description: Uygulamanın saat diliminde sessiz saatlerin başlangıcı, SS:DD biçiminde.
+  quiet_end:
+    name: Sessiz saatler bitişi
+    description: Sessiz saatlerin bitişi, SS:DD biçiminde. Aralık gece yarısını geçebilir.
+  escalate_enabled:
+    name: Yanıtsız uyarıları üst seviyeye taşı
+    description: Kimse bir sorunu zamanında sessize almaz, pinglemez veya düzeltmezse, uyarısını ikinci bir bildirim hizmetine yeniden gönderir. Her sorun bir kez üst seviyeye taşınır.
+  escalate_hours:
+    name: Üst seviyeye taşıma süresi (saat)
+    description: Bir uyarının üst seviyeye taşınmadan önce ne kadar süre yanıtsız kalabileceği.
+  escalate_service:
+    name: Üst seviye bildirim hizmeti
+    description: İkinci bildirim hizmeti, örn. notify.mobile_app_partner_phone.
+  escalate_critical_only:
+    name: Yalnızca kritik cihazları üst seviyeye taşı
+    description: Yalnızca Kritik cihaz olarak işaretlenen cihazların uyarılarını üst seviyeye taşır.
+  naming_pattern:
+    name: Adlandırma şablonu
+    description: Süslü parantez içindeki öğelerden oluşan cihaz adı şablonu - area, type, model ve n (adları benzersiz tutan bir sayı). Eşleştirme sırasında yeni cihazların adını doldurur ve Adlandırma kontrolünü yönetir. Boş bırakmak bunu kapatır.
+  battery_shop_url:
+    name: Pil mağazası bağlantısı
+    description: Pil türünün yerine geçecek {type} içeren mağaza arama adresi, örn. https://www.amazon.co.uk/s?k={type}. Satın almanız gereken her pile bir sepet düğmesi ekler. Boş bırakmak düğmeleri gizler.
+  energy_price:
+    name: Elektrik fiyatı (kWh başına)
+    description: Bir kWh'nin size maliyeti, kendi para biriminizde, örn. 0.29. Ölçüm yapan prizlerin ölçülen tüketimini Bakım → Maliyetler bölümünde fiyatlandırır. 0 yalnızca kWh gösterir.
+  retained_autoclear:
+    name: Yeniden adlandırmadan sonra eski kalıcı konuları temizle
+    description: Bir cihaz yeniden adlandırıldıktan sonra, aracının hâlâ eski adı altında tuttuğu kalıcı mesajları siler. Kapalıyken bunlar temizlemeniz için Ağ → Aracı altında listelenir.
+  broker_stats:
+    name: Aracı istatistiklerini oku
+    description: Ağ → Aracı altında istemcileri, kalıcı mesajları, düşen mesajları, çalışma süresini ve mesaj hızlarını göstermek için Mosquitto'nun $SYS/broker/# konularına abone olur.
+  impossible_temp_min:
+    name: İnanılabilir en düşük sıcaklık (°C)
+    description: Bunun altındaki bir sıcaklık imkânsız okuma sayılır.
+  impossible_temp_max:
+    name: İnanılabilir en yüksek sıcaklık (°C)
+    description: Bunun üstündeki bir sıcaklık imkânsız okuma sayılır.
+  humidity_stuck_hours:
+    name: Takılı kalmış nem gecikmesi (saat)
+    description: Nemin takılı kalmış sayılması için tam olarak 0 veya %100'de ne kadar süre kalması gerektiği.
+  stuck_measurement_enabled:
+    name: Takılı kalmış ölçümleri kontrol et
+    description: Eskiden değişen ama cihaz raporlamaya devam ederken günlerdir aynı değeri okuyan güç, enerji, akım, gerilim veya sıcaklığı işaretler.
+  stuck_measurement_days:
+    name: Takılı kalmış ölçüm gecikmesi (gün)
+    description: Böyle bir okumanın takılı kalmış sayılması için kaç gün boyunca tek bir değerde kalması gerektiği.
+  mqtt_host:
+    name: MQTT aracısı adresi
+    description: Mosquitto broker uygulaması değilse MQTT aracınız. Boş bırakılırsa Home Assistant'ın sunduğu aracı kullanılır.
+  mqtt_port:
+    name: MQTT aracısı portu
+    description: O aracının portu. Genellikle 1883, TLS ile 8883.
+  mqtt_user:
+    name: MQTT kullanıcı adı
+    description: O aracı için oturum açma bilgisi. Anonim bağlantılara izin veriyorsa boş bırakın.
+  mqtt_password:
+    name: MQTT parolası
+    description: O aracının parolası.
+  mqtt_ssl:
+    name: TLS üzerinden MQTT
+    description: O aracıya TLS üzerinden bağlanır.
+  mqtt_ssl_verify:
+    name: TLS sertifikasını kontrol et
+    description: Aracının TLS sertifikasını kontrol eder. Kendinden imzalı bir sertifika için kapatın.
+  metrics_token:
+    name: Prometheus metrik belirteci
+    description: Prometheus metriklerini 9099 portunda sunmak için 16 veya daha fazla karakterli bir belirteç ayarlayın. Boş bırakılırsa kapalı kalır.
+  community_ratings_fetch:
+    name: Topluluk puanlarını getir
+    description: En yeni topluluk cihaz puanlarını günde bir kez GitHub'dan indirir. Kapalıyken uygulamayla gelen kopya kullanılır.
+  saved_views:
+    name: Kayıtlı görünümler
+    description: Cihazlar sekmesinde kaydedilen görünümler - arama, filtre, protokol ve sıralama düzeniyle birlikte bir ad. Bunları burada değil, Cihazlar sekmesinde ekleyin, yeniden adlandırın ve silin.
+  webhook_enabled:
+    name: Uyarıları bir webhook'a gönder
+    description: Her uyarıyı JSON olarak webhook adresine gönderir. Uygulamanın Ayarlar → Uyarıların gideceği yer bölümünden ayarlamak daha kolaydır.
+  webhook_url:
+    name: Webhook adresi
+    description: Uyarıların gönderildiği http veya https adresi. Adres çoğu zaman tek başına kimlik bilgisi olduğu için gizlidir.
+  webhook_secret:
+    name: Webhook gizli anahtarı
+    description: Alıcının kimin çağırdığını kontrol edebilmesi için her gönderimle X-Shepherd-Secret başlığında gönderilir. İsteğe bağlı.
+  ntfy_enabled:
+    name: Uyarıları ntfy'ye gönder
+    description: Her uyarıyı bir ntfy konusunda yayınlar.
+  ntfy_url:
+    name: ntfy sunucusu
+    description: ntfy sunucusu, https://ntfy.sh veya kendi sunucunuz.
+  ntfy_topic:
+    name: ntfy konusu
+    description: Uyarıların yayınlandığı konu. En fazla 64 harf, rakam, - ve _.
+  ntfy_token:
+    name: ntfy erişim belirteci
+    description: Korumalı bir konu için erişim belirteci. İsteğe bağlı.
+  telegram_enabled:
+    name: Uyarıları Telegram'a gönder
+    description: Her uyarıyı botunuzdan bir Telegram mesajı olarak gönderir.
+  telegram_chat_id:
+    name: Telegram sohbet kimliği
+    description: Botun yazdığı sohbet. Bir sayı (grup için negatif) veya @mychannel gibi bir kanal adı.
+  telegram_token:
+    name: Telegram bot belirteci
+    description: BotFather'ın botunuza verdiği belirteç.
