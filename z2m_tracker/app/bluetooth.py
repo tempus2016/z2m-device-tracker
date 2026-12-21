@@ -69,6 +69,8 @@ FORGET_AFTER = 14 * 86400
 MAX_ADVERTS = 5000
 _MAC_RE = re.compile(r"^[0-9A-F]{2}(:[0-9A-F]{2}){5}$")
 _ADAPTER_RE = re.compile(r"^hci\d+$")
+# Home Assistant names a receiver "<adapter> (<address>)", so a proxy's name changes with its address.
+_NAME_ADDRESS_RE = re.compile(r"\s*\((?:[0-9a-f]{2}[:-]?){5}[0-9a-f]{2}\)\s*$", re.IGNORECASE)
 
 
 def _address(value: Any) -> str | None:
@@ -362,7 +364,8 @@ def update_receivers(
 
 
 def _name_key(name: Any) -> str:
-    return str(name).strip().casefold() if name else ""
+    """A receiver name to compare, without the address Home Assistant adds at the end."""
+    return _NAME_ADDRESS_RE.sub("", str(name)).strip().casefold() if name else ""
 
 
 def _chip(source: str) -> str | None:
