@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated": "2026-12-15T02:36:23Z",
+ "updated": "2026-12-21T16:07:37Z",
  "source": "https://github.com/tempus2016/z2m-device-tracker/issues?q=label%3Arating",
  "licence": "CC0-1.0",
  "min_reports": 5,
@@ -37,32 +37,40 @@
   "aqara|mccgq11lm": {
    "vendor": "Aqara",
    "model": "MCCGQ11LM",
-   "reports": 2,
+   "reports": 3,
    "counts": {
-    "recommend": 2,
+    "recommend": 3,
     "ok": 0,
     "avoid": 0
    },
    "verdict": null,
    "tags": {
-    "pairs_easily": 2,
-    "long_battery": 2,
-    "fast_response": 2,
-    "stable": 1
+    "pairs_easily": 3,
+    "long_battery": 3,
+    "stable": 2,
+    "fast_response": 2
    },
    "stats": {
-    "samples": 2,
+    "samples": 3,
     "uptime": 100.0,
     "dropouts_per_month": 0.0,
-    "lqi": 102.0,
+    "lqi": 100.0,
     "battery_months": null
    },
-   "best_firmware": null,
+   "best_firmware": "3000-0001",
    "adapters": [
     "ZStack3x0"
    ],
-   "comments": [],
-   "latest": "2026-11-23"
+   "comments": [
+    {
+     "verdict": "recommend",
+     "text": "Если долго не срабатывает может заснуть , пробудить получается только с кнопки.\nЕсли пользоваться постоянно к примеру входная дверь работает без нареканий",
+     "firmware": "3000-0001",
+     "adapter": "ZStack3x0",
+     "date": "2026-12-16"
+    }
+   ],
+   "latest": "2026-12-16"
   },
   "aqara|pss04d": {
    "vendor": "Aqara",
@@ -223,6 +231,37 @@
    "comments": [],
    "latest": "2026-11-26"
   },
+  "aqara|srtsa01": {
+   "vendor": "Aqara",
+   "model": "SRTS-A01",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "stable": 1,
+    "long_battery": 1,
+    "fast_response": 1,
+    "accurate": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 0.0,
+    "lqi": 115.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ZStack3x0"
+   ],
+   "comments": [],
+   "latest": "2026-12-16"
+  },
   "aqara|wsdcgq11lm": {
    "vendor": "Aqara",
    "model": "WSDCGQ11LM",
@@ -252,6 +291,35 @@
    ],
    "comments": [],
    "latest": "2026-12-13"
+  },
+  "aqara|wxkg02lmrev2": {
+   "vendor": "Aqara",
+   "model": "WXKG02LM_rev2",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "stable": 1,
+    "fast_response": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 0.0,
+    "lqi": 118.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ZStack3x0"
+   ],
+   "comments": [],
+   "latest": "2026-12-16"
   },
   "aqara|wxkg06lm": {
    "vendor": "Aqara",
@@ -842,6 +910,36 @@
    "comments": [],
    "latest": "2026-12-12"
   },
+  "ikea|e2112": {
+   "vendor": "IKEA",
+   "model": "E2112",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "stable": 1,
+    "long_battery": 1,
+    "fast_response": 1,
+    "hard_to_pair": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": null,
+    "lqi": 127.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "EmberZNet"
+   ],
+   "comments": [],
+   "latest": "2026-12-20"
+  },
   "ikea|e2201": {
    "vendor": "IKEA",
    "model": "E2201",
@@ -1128,6 +1226,34 @@
    "comments": [],
    "latest": "2026-11-21"
   },
+  "linptech|meshes1zblinpsensoroccupyhb01": {
+   "vendor": "Linptech",
+   "model": "Mesh: ES1ZB, linp.sensor_occupy.hb01",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "stable": 1,
+    "fast_response": 1,
+    "accurate": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": null,
+    "lqi": null,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [],
+   "comments": [],
+   "latest": "2026-12-20"
+  },
   "meian|sw02": {
    "vendor": "Meian",
    "model": "SW02",
@@ -1185,6 +1311,42 @@
    ],
    "comments": [],
    "latest": "2026-11-25"
+  },
+  "moes|bht002": {
+   "vendor": "Moes",
+   "model": "BHT-002",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "poor_router": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": 0.0,
+    "lqi": 55.0,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [
+    "ZStack3x0"
+   ],
+   "comments": [
+    {
+     "verdict": "recommend",
+     "text": "Устанавливается в подразетник, очень слабый сигнал, Но сеть держит стабильно Не отваливается",
+     "firmware": "Zigbee module: 1.0.10, MCU module: 1.0.0",
+     "adapter": "ZStack3x0",
+     "date": "2026-12-16"
+    }
+   ],
+   "latest": "2026-12-16"
   },
   "moes|bht002bht006": {
    "vendor": "Moes",
@@ -1468,6 +1630,62 @@
     }
    ],
    "latest": "2026-12-12"
+  },
+  "shelly|shellyblugatewaygen3": {
+   "vendor": "Shelly",
+   "model": "Shelly BLU Gateway Gen3",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "stable": 1,
+    "fast_response": 1,
+    "accurate": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": null,
+    "lqi": null,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [],
+   "comments": [],
+   "latest": "2026-12-20"
+  },
+  "shelly|shellyircontrollergen4": {
+   "vendor": "Shelly",
+   "model": "Shelly IR Controller Gen4",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "stable": 1,
+    "fast_response": 1,
+    "accurate": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 44.42,
+    "dropouts_per_month": null,
+    "lqi": null,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [],
+   "comments": [],
+   "latest": "2026-12-20"
   },
   "shelly|shellyoutdoorplugsgen3": {
    "vendor": "Shelly",
@@ -1986,29 +2204,37 @@
   "sonoff|zbminil2": {
    "vendor": "SONOFF",
    "model": "ZBMINIL2",
-   "reports": 1,
+   "reports": 2,
    "counts": {
     "recommend": 1,
-    "ok": 0,
+    "ok": 1,
     "avoid": 0
    },
    "verdict": null,
    "tags": {
-    "pairs_easily": 1,
-    "stable": 1
+    "pairs_easily": 2,
+    "stable": 2
    },
    "stats": {
-    "samples": 1,
+    "samples": 2,
     "uptime": 100.0,
     "dropouts_per_month": 0.0,
-    "lqi": 109.0,
+    "lqi": 137.0,
     "battery_months": null
    },
    "best_firmware": null,
    "adapters": [
-    "EmberZNet"
+    "EmberZNet",
+    "ZStack3x0"
    ],
    "comments": [
+    {
+     "verdict": "ok",
+     "text": "As a no neutral relay switch it serves a purpose. It is an end device so no router. Started my zigbee lighting with a number of these as they can be fitted behind a light switch but I am progressively replacing them with Shelly 1pm mini gen4 instead.",
+     "firmware": "1.1.2",
+     "adapter": "ZStack3x0",
+     "date": "2026-12-21"
+    },
     {
      "verdict": "recommend",
      "text": "These are good, but the only issue is that they will not join groups in Z2M.  This is not great as I like to group my lights in Z2M to cut down on traffic.  They can also be slow to respond if placed inside metal back-boxes behind a light switch.",
@@ -2017,7 +2243,7 @@
      "date": "2026-11-29"
     }
    ],
-   "latest": "2026-11-29"
+   "latest": "2026-12-21"
   },
   "sonoff|zbminir2": {
    "vendor": "SONOFF",
@@ -2273,6 +2499,35 @@
    "comments": [],
    "latest": "2026-11-21"
   },
+  "wallecube|w150": {
+   "vendor": "WalleCube",
+   "model": "W150",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "stable": 1,
+    "long_battery": 1,
+    "fast_response": 1,
+    "accurate": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": null,
+    "lqi": null,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [],
+   "comments": [],
+   "latest": "2026-12-20"
+  },
   "wled|foss": {
    "vendor": "WLED",
    "model": "FOSS",
@@ -2388,6 +2643,35 @@
    ],
    "comments": [],
    "latest": "2026-12-08"
+  },
+  "xiaomi|t700": {
+   "vendor": "Xiaomi",
+   "model": "T700",
+   "reports": 1,
+   "counts": {
+    "recommend": 1,
+    "ok": 0,
+    "avoid": 0
+   },
+   "verdict": null,
+   "tags": {
+    "pairs_easily": 1,
+    "stable": 1,
+    "long_battery": 1,
+    "fast_response": 1,
+    "accurate": 1
+   },
+   "stats": {
+    "samples": 1,
+    "uptime": 100.0,
+    "dropouts_per_month": null,
+    "lqi": null,
+    "battery_months": null
+   },
+   "best_firmware": null,
+   "adapters": [],
+   "comments": [],
+   "latest": "2026-12-20"
   },
   "xiaomi|wsdcgq01lm": {
    "vendor": "Xiaomi",
