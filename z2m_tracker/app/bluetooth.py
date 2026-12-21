@@ -335,7 +335,23 @@ def update_receivers(
         return {(k, row[k]) for k in ("ha_device_id", "wifi_key") if row.get(k)}
 
     live = set().union(*(identity(r) for s, r in out.items() if s in current))
-    for source in [s for s, r in out.items() if s not in current and identity(r) & live]:
+    # Home Assistant does not always link a proxy to its own device: an ESPHome proxy can switch its
+    # source between its Wi-Fi MAC and its Bluetooth address (two apart on one ESP32) and HA keeps only
+    # the newest. A gone row with the same name as a live proxy and an address on the same chip is that
+    # proxy too.
+    chips = {
+        (name, _chip(s))
+        for s, r in out.items()
+        if s in current and r.get("type") == "proxy"
+        for name in (_name_key(r.get("name")), _name_key((scanners or {}).get(s, {}).get("name")))
+        if name and _chip(s)
+    }
+
+    def same_chip(source: str, row: dict) -> bool:
+        chip = _chip(source)
+        return bool(chip) and row.get("type") == "proxy" and (_name_key(row.get("name")), chip) in chips
+
+    for source in [s for s, r in out.items() if s not in current and (identity(r) & live or same_chip(s, r))]:
         del out[source]
     # Forget a receiver gone for FORGET_AFTER.
     for source in [s for s, r in out.items() if r.get("online") is False]:
@@ -343,6 +359,19 @@ def update_receivers(
         if since and now - since > FORGET_AFTER:
             del out[source]
     return out
+
+
+def _name_key(name: Any) -> str:
+    return str(name).strip().casefold() if name else ""
+
+
+def _chip(source: str) -> str | None:
+    """The ESP32 a proxy address belongs to: its first five bytes and the last byte's block of four
+    (Wi-Fi MAC = base, Bluetooth = base + 2), or None for something that is not an address."""
+    address = _address(source)
+    if not address:
+        return None
+    return f"{address[:14]}{int(address[15:], 16) // 4}"
 
 
 def proxy_owners(registry: list[dict]) -> dict[str, dict]:
