@@ -1,0 +1,632 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Shepherd",
+        "description": "Her Zigbee2MQTT cihazının geçmişini kaydeden Shepherd uygulamasına bağlanır. Uygulama Ayarlar → Uygulamalar → Uygulama mağazası üzerinden ayrı olarak kurulur ve bu entegrasyonun çalışması için uygulamanın çalışıyor olması gerekir. Özet sensörlerini ve z2m-tracker-card kartını ekler. Uygulama yüklendiğinde uygulama URL'si otomatik olarak doldurulur. Home Assistant Container kullanıyorsanız bunun yerine uygulamanın Docker imajını çalıştırın ve adresini ile API belirtecini girin.",
+        "data": {
+          "app_url": "Uygulama URL'si",
+          "token": "API belirteci"
+        },
+        "data_description": {
+          "token": "Yalnızca sade Docker'daki uygulama (Home Assistant Container) içindir: uygulamanın kapsayıcısındaki /data/api_token içeriği. Uygulama mağazasından kurulduysa boş bırakın."
+        }
+      },
+      "reconfigure": {
+        "title": "Shepherd",
+        "description": "Shepherd uygulamasının adresini veya API belirtecini değiştirin. Herhangi bir şey kaydedilmeden önce uygulama doğrulanır.",
+        "data": {
+          "app_url": "Uygulama URL'si",
+          "token": "API belirteci"
+        },
+        "data_description": {
+          "token": "Yalnızca sade Docker'daki uygulama (Home Assistant Container) içindir: uygulamanın kapsayıcısındaki /data/api_token içeriği. Uygulama mağazasından kurulduysa boş bırakın."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Shepherd zaten kurulu.",
+      "reconfigure_successful": "Yeni adres kaydedildi ve entegrasyon yeniden yüklendi."
+    },
+    "error": {
+      "invalid_url": "http://local-z2m-tracker:8099 gibi kullanıcı adı veya parola içermeyen bir http:// ya da https:// adresi girin.",
+      "cannot_connect": "Uygulama bu adresten yanıt vermedi. Shepherd uygulamasının çalıştığından ve adresin doğru olduğundan emin olun.",
+      "invalid_auth": "Uygulama API belirtecini reddetti. Sade Docker kurulumunda uygulama kapsayıcısındaki /data/api_token içeriğini kullanın; aksi hâlde belirteci boş bırakın."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Shepherd",
+        "data": {
+          "app_url": "Uygulama URL'si",
+          "token": "API belirteci",
+          "repairs": "Sorunları Ayarlar > Onarımlar bölümünde göster",
+          "calendar_todo": "Pil ve bakım takvimleri ile yapılacaklar listeleri"
+        },
+        "data_description": {
+          "token": "Yalnızca sade Docker'daki uygulama (Home Assistant Container) içindir: uygulamanın kapsayıcısındaki /data/api_token içeriği. Uygulama mağazasından kurulduysa boş bırakın.",
+          "repairs": "Uygulamanın uyarılarını ve bildirim verecek şekilde ayarlanan kontrolleri yansıtır. Sorun giderildiğinde her biri kendiliğinden temizlenir. Uygulama ayarlarında uyarılar veya HA Onarımlarında sorunları göster kapalıysa hiçbir şey görünmez.",
+          "calendar_todo": "Herhangi bir entegrasyon sağladığı sürece Home Assistant kenar çubuğuna Takvim ve Yapılacaklar ekler. Bunu kapattıktan sonra (başka bir entegrasyon kullanmıyorsa) kenar çubuğundan kaldırmak için Home Assistant'ı yeniden başlatın. Listeleri tutup kenar çubuğu öğelerini gizlemek için kenar çubuğunun üstündeki Home Assistant başlığına uzun basın."
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "http://local-z2m-tracker:8099 gibi kullanıcı adı veya parola içermeyen bir http:// ya da https:// adresi girin.",
+      "cannot_connect": "Uygulama bu adresten yanıt vermedi. Shepherd uygulamasının çalıştığından ve adresin doğru olduğundan emin olun.",
+      "invalid_auth": "Uygulama API belirtecini reddetti. Sade Docker kurulumunda uygulama kapsayıcısındaki /data/api_token içeriğini kullanın; aksi hâlde belirteci boş bırakın."
+    }
+  },
+  "services": {
+    "import_history": {
+      "name": "Geçmişi içe aktar",
+      "description": "Uygulamadan Z2M veritabanlarını, yapılandırma yedeklerini, günlükleri ve Home Assistant kayıt defterlerini cihaz ve adlar için yeniden tarayıp geçmişle birleştirmesini ister."
+    },
+    "battery_replaced": {
+      "name": "Pil değiştirildi",
+      "description": "Bir Zigbee cihazı için pil değişimini kaydeder. Cihazı takip ediyorsa Battery Notes'u da günceller.",
+      "fields": {
+        "device_id": {
+          "name": "Cihaz",
+          "description": "Zigbee2MQTT cihazı. Adına göre seçin."
+        },
+        "ieee": {
+          "name": "IEEE adresi",
+          "description": "Cihaz yerine kullanın, örneğin 0x00158d0001a2b3c4."
+        },
+        "date": {
+          "name": "Tarih",
+          "description": "Pilin ne zaman değiştirildiği. Bugün için boş bırakın."
+        },
+        "battery_type": {
+          "name": "Pil türü",
+          "description": "Bu cihaz için pil türünü kaydeder, örneğin CR2032. Mevcut türü korumak için boş bırakın."
+        },
+        "brand": {
+          "name": "Marka",
+          "description": "Yeni pilin markası, örneğin Panasonic. Her markanın ne kadar dayandığını karşılaştırmak için kullanılır."
+        }
+      }
+    },
+    "mute_device": {
+      "name": "Cihazı sessize al",
+      "description": "İzleyicinin bir Zigbee cihazındaki sorunları bildirmesini durdurur.",
+      "fields": {
+        "device_id": {
+          "name": "Cihaz",
+          "description": "Zigbee2MQTT cihazı. Adına göre seçin."
+        },
+        "ieee": {
+          "name": "IEEE adresi",
+          "description": "Cihaz yerine kullanın, örneğin 0x00158d0001a2b3c4."
+        },
+        "checks": {
+          "name": "Kontroller",
+          "description": "Hangi kontrollerin sessize alınacağı. Tümünü sessize almak için boş bırakın."
+        },
+        "duration": {
+          "name": "Süre",
+          "description": "Ne kadar süre sessize alınacağı. Uygulamada sesi tekrar açana kadar sessize almak için boş bırakın."
+        }
+      }
+    },
+    "run_network_scan": {
+      "name": "Ağ taraması çalıştır",
+      "description": "Zigbee2MQTT'de bir yönlendirme taraması (ağ haritası) başlatır. Arka planda çalışır ve birkaç dakika sürebilir.",
+      "fields": {
+        "base_topic": {
+          "name": "Temel konu (base topic)",
+          "description": "Taranacak Zigbee2MQTT ağı, örneğin zigbee2mqtt. Tüm ağları taramak için boş bırakın."
+        }
+      }
+    },
+    "reconfigure": {
+      "name": "Yeniden yapılandır",
+      "description": "Zigbee2MQTT'den bir cihazı yeniden yapılandırmasını ister. Bu işlem raporlama bağlamalarını yeniden oluşturur. Pilli cihazları önce uyandırın.",
+      "fields": {
+        "device_id": {
+          "name": "Cihaz",
+          "description": "Zigbee2MQTT cihazı. Adına göre seçin."
+        },
+        "ieee": {
+          "name": "IEEE adresi",
+          "description": "Cihaz yerine kullanın, örneğin 0x00158d0001a2b3c4."
+        }
+      }
+    },
+    "ota_update": {
+      "name": "Aygıt yazılımı güncellemesi",
+      "description": "Bir aygıt yazılımı (OTA) güncellemesi başlatır. Güncellemesi bulunan tüm cihazları güncellemek için cihazı boş bırakın.",
+      "fields": {
+        "device_id": {
+          "name": "Cihaz",
+          "description": "Zigbee2MQTT cihazı. Güncellemesi olan tüm cihazları güncellemek için boş bırakın."
+        },
+        "ieee": {
+          "name": "IEEE adresi",
+          "description": "Cihaz yerine kullanın, örneğin 0x00158d0001a2b3c4."
+        }
+      }
+    },
+    "pause_alerts": {
+      "name": "Uyarıları duraklat",
+      "description": "Örneğin Zigbee2MQTT bakımı sırasında izleyicinin bir süreliğine uyarı göndermesini durdurur. Sağlık ekranı sorunları listelemeye devam eder. Duraklatma bittiğinde hâlâ süren sorunlar bir kez gönderilir.",
+      "fields": {
+        "minutes": {
+          "name": "Dakika",
+          "description": "Ne kadar süre duraklatılacağı. Siz devam ettirene kadar duraklatmak için boş bırakın."
+        }
+      }
+    },
+    "resume_alerts": {
+      "name": "Uyarıları sürdür",
+      "description": "Duraklatmayı şimdi sonlandırır. Duraklatma sırasında bulunan ve hâlâ devam eden sorunlar gönderilir."
+    },
+    "add_note": {
+      "name": "Not ekle",
+      "description": "İzleyicideki bir Zigbee cihazının notuna yeni bir satır ekler.",
+      "fields": {
+        "device_id": {
+          "name": "Cihaz",
+          "description": "Zigbee2MQTT cihazı. Adına göre seçin."
+        },
+        "ieee": {
+          "name": "IEEE adresi",
+          "description": "Cihaz yerine kullanın, örneğin 0x00158d0001a2b3c4."
+        },
+        "text": {
+          "name": "Metin",
+          "description": "Eklenecek metin. Mevcut notun ardından yeni bir satıra eklenir."
+        }
+      }
+    },
+    "get_issues": {
+      "name": "Sorunları al",
+      "description": "İlgilenilmesi gereken cihazları döndürür: cihaz, alan, ağ, sorun ve ayrıntı. Yanıtı bir betikte, şablonda veya Assist ile kullanabilirsiniz.",
+      "fields": {
+        "severity": {
+          "name": "Önem düzeyi",
+          "description": "Uyarılar ilgi gerektirir. Bilgi öğeleri göz atmaya değerdir."
+        }
+      }
+    },
+    "get_devices": {
+      "name": "Cihazları al",
+      "description": "İzlenen cihazları döndürür: ad, alan, ağ, model, çevrimiçi durumu, son görülme zamanı ve pil düzeyi.",
+      "fields": {
+        "state": {
+          "name": "Hangi cihazlar",
+          "description": "Bir ağdaki tüm cihazlar, yalnızca çevrimiçi ya da çevrimdışı olanlar veya kaldırılanlar."
+        },
+        "area": {
+          "name": "Alan",
+          "description": "Yalnızca bu alandaki cihazlar."
+        },
+        "network": {
+          "name": "Ağ",
+          "description": "Yalnızca bu ağdaki cihazlar; uygulamadaki adıyla (ör. Main) veya temel konusuyla (base topic)."
+        }
+      }
+    },
+    "get_batteries_due": {
+      "name": "Yaklaşan pil değişimlerini al",
+      "description": "Yakında pil değişimi gereken cihazları, her pil türünden kaç adet gerektiğini, stoktaki yedekleri ve satın alınması gereken miktarı döndürür.",
+      "fields": {
+        "days": {
+          "name": "Süre içinde",
+          "description": "Pili bu kadar gün içinde bitecek cihazları dahil eder. Zaten düşük olan bir pil her zaman sayılır."
+        }
+      }
+    },
+    "store_device": {
+      "name": "Cihazı depoya kaldır",
+      "description": "Bir cihazı veya bir depolama grubundaki her cihazı depolanmış olarak işaretler. Depolanmış cihaz sağlık kontrolüne girmez ve çevrimdışı kaldığı süre aleyhine sayılmaz.",
+      "fields": {
+        "device_id": {
+          "name": "Cihaz",
+          "description": "Cihaz. Adına göre seçin."
+        },
+        "ieee": {
+          "name": "IEEE adresi",
+          "description": "Cihaz yerine kullanın, örneğin 0x00158d0001a2b3c4."
+        },
+        "group": {
+          "name": "Depolama grubu",
+          "description": "Cihaz yerine kullanın: uygulamada Ayarlar → Depolanmış cihazlar altındaki bir depolama grubunun adı, örneğin Noel ışıkları."
+        }
+      }
+    },
+    "resume_device": {
+      "name": "Cihazı tekrar izle",
+      "description": "Depolanmış bir cihazı veya bir depolama grubundaki her cihazı yeniden izlemeye başlar.",
+      "fields": {
+        "device_id": {
+          "name": "Cihaz",
+          "description": "Cihaz. Adına göre seçin."
+        },
+        "ieee": {
+          "name": "IEEE adresi",
+          "description": "Cihaz yerine kullanın, örneğin 0x00158d0001a2b3c4."
+        },
+        "group": {
+          "name": "Depolama grubu",
+          "description": "Cihaz yerine kullanın: uygulamada Ayarlar → Depolanmış cihazlar altındaki bir depolama grubunun adı, örneğin Noel ışıkları."
+        }
+      }
+    },
+    "set_critical": {
+      "name": "Kritik olarak işaretle",
+      "description": "Bir cihazı kritik olarak işaretler veya işareti kaldırır. Kritik bir cihaz daha çabuk çevrimdışı bildirilir ve uyarıları yüksek önceliklidir.",
+      "fields": {
+        "device_id": {
+          "name": "Cihaz",
+          "description": "Cihaz. Adına göre seçin."
+        },
+        "ieee": {
+          "name": "IEEE adresi",
+          "description": "Cihaz yerine kullanın, örneğin 0x00158d0001a2b3c4."
+        },
+        "critical": {
+          "name": "Kritik",
+          "description": "Açık cihazı kritik olarak işaretler. Kapalı işareti kaldırır."
+        }
+      }
+    },
+    "forget_device": {
+      "name": "Cihazı unut",
+      "description": "Ağından kaldırılmış bir cihazın geçmişini siler. Bu işlem geri alınamaz. Hâlâ bir ağda olan cihaz reddedilir.",
+      "fields": {
+        "device_id": {
+          "name": "Cihaz",
+          "description": "Cihaz. Adına göre seçin."
+        },
+        "ieee": {
+          "name": "IEEE adresi",
+          "description": "Kaldırılan bir cihaz genellikle Home Assistant'tan da çıkmıştır; bu nedenle adresini buraya girin, örneğin 0x00158d0001a2b3c4."
+        }
+      }
+    },
+    "adjust_battery_stock": {
+      "name": "Pil stoğunu düzenle",
+      "description": "Bir türden kaç yedek piliniz olduğunu ayarlar veya sayıya ekleme/çıkarma yapar. Yeni sayıyı döndürür.",
+      "fields": {
+        "battery_type": {
+          "name": "Pil türü",
+          "description": "Uygulamada göründüğü şekliyle tür, örneğin CR2032."
+        },
+        "count": {
+          "name": "Sayıyı şuna ayarla",
+          "description": "Yeni yedek sayısı. Bunu veya Değişim alanını kullanın, ikisini birden değil."
+        },
+        "change": {
+          "name": "Şu kadar değiştir",
+          "description": "Bu kadar yedek ekleyin veya negatif bir sayıyla eksiltin. Sayı asla sıfırın altına düşmez."
+        }
+      }
+    },
+    "get_device_report": {
+      "name": "Cihaz raporunu al",
+      "description": "Tek bir cihazın temel bilgilerini, sinyal ve pil değerlerini, kesintilerini, açık sorunlarını ve son olaylarını döndürür. Hata raporu veya bir cihaza yakından bakmak içindir. Notlarını veya varlık ayrıntılarını asla içermez.",
+      "fields": {
+        "device_id": {
+          "name": "Cihaz",
+          "description": "Cihaz. Adına göre seçin."
+        },
+        "ieee": {
+          "name": "IEEE adresi",
+          "description": "Cihaz yerine kullanın, örneğin 0x00158d0001a2b3c4."
+        },
+        "redact": {
+          "name": "Kişisel bilgileri gizle",
+          "description": "Raporun herkese açık paylaşılabilmesi için adı, adresleri, alanı, ağı ve sorunlar ile olayların serbest metinlerini gizler. Kendi kullanımınız için kapatın."
+        }
+      }
+    }
+  },
+  "issues": {
+    "device_issue": {
+      "title": "{radio}: {name} - {title}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{name}: {title}",
+            "description": "{detail}\n\nBir çözüm seçin. Sessize almak izleyicinin bu kontrolü yalnızca bu cihaz için bildirmesini durdurur.\n\n[Shepherd'da aç]({panel})",
+            "menu_options": {
+              "restore_binding": "Bağlamayı geri yükle",
+              "bindings_removed": "Bağlama bilerek kaldırıldı",
+              "battery_replaced": "Pil bugün değiştirildi",
+              "reconfigure": "Cihazı yeniden yapılandır",
+              "install_update": "Aygıt yazılımı güncellemesini yükle",
+              "mute_day": "Bu kontrolü 24 saat sessize al",
+              "mute_forever": "Ben açana kadar bu kontrolü sessize al"
+            }
+          },
+          "restore_binding": {
+            "title": "Bağlamayı geri yükle",
+            "description": "Zigbee2MQTT'den {name} üzerinde şu bağlamaları yeniden oluşturmasını ister:\n\n{bindings}\n\nPille çalışıyorsa önce uyandırın (örneğin düğmesine basarak), ardından Gönder'i seçin. Bu işlem bağlama başına bir dakika kadar sürebilir."
+          }
+        },
+        "abort": {
+          "not_loaded": "Shepherd yüklü değil.",
+          "app_error": "Çözüm başarısız oldu: {error}"
+        }
+      }
+    },
+    "network_issue": {
+      "title": "{radio}: {name} - {title}",
+      "description": "{detail}\n\n[Shepherd'ı aç]({panel})"
+    },
+    "critical_offline": {
+      "title": "{name} çevrimdışı (kritik cihaz)",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{name} çevrimdışı",
+            "description": "{detail}\n\n{name}, Shepherd'da kritik cihaz olarak işaretlenmiş. Gücünü ve üzerinden haberleştiği yönlendiriciyi kontrol edin. Cihaz tekrar çevrimiçi olduğunda bu onarım kendiliğinden kapanır. Sessize almak izleyicinin çevrimdışı olarak bildirmesini durdurur.\n\n[Shepherd'da aç]({panel})",
+            "menu_options": {
+              "mute_day": "Bu kontrolü 24 saat sessize al",
+              "mute_forever": "Ben açana kadar bu kontrolü sessize al"
+            }
+          }
+        },
+        "abort": {
+          "not_loaded": "Shepherd yüklü değil.",
+          "app_error": "Çözüm başarısız oldu: {error}"
+        }
+      }
+    },
+    "network_offline": {
+      "title": "Ağ çevrimdışı: {name}",
+      "description": "{detail}\n\nAğ geri geldiğinde bu onarım kendiliğinden kapanır.\n\n[Shepherd'ı aç]({panel})"
+    },
+    "coordinator_backup": {
+      "title": "Koordinatör yedeği sorunu: {name}",
+      "description": "{detail}\n\nZigbee2MQTT sağlıklı bir koordinatör yedeği yazdığında bu onarım kendiliğinden kapanır.\n\n[Shepherd'ı aç]({panel})"
+    },
+    "version_app_newer": {
+      "title": "Shepherd: entegrasyonu güncelleyin",
+      "description": "Shepherd uygulaması {app} sürümünde, entegrasyon ise {integration} sürümünde. İkisi de aynı sürümde olana kadar kartlar, sensörler ve eylemler yeni özellikleri kaçırabilir veya çalışmayı durdurabilir.\n\nHACS üzerinden Shepherd'ı güncelleyin, ardından Home Assistant'ı yeniden başlatın."
+    },
+    "version_integration_newer": {
+      "title": "Shepherd: uygulamayı güncelleyin",
+      "description": "Shepherd entegrasyonu {integration} sürümünde, uygulama ise {app} sürümünde. İkisi de aynı sürümde olana kadar kartlar, sensörler ve eylemler yeni özellikleri kaçırabilir veya çalışmayı durdurabilir.\n\nAyarlar > Uygulamalar altından Shepherd uygulamasını güncelleyin. Sade Docker kullanıyorsanız yeni imajı çekip kapsayıcıyı yeniden başlatın."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "problem": {
+        "name": "Sorun"
+      },
+      "connected": {
+        "name": "Bağlı"
+      },
+      "network": {
+        "name": "{network} ağı"
+      }
+    },
+    "calendar": {
+      "batteries": {
+        "name": "Zigbee pilleri"
+      },
+      "maintenance": {
+        "name": "Zigbee bakımı"
+      }
+    },
+    "event": {
+      "activity": {
+        "name": "Etkinlik",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "added": "Eklendi",
+              "joined": "Katıldı",
+              "rejoined": "Yeniden katıldı",
+              "re_paired": "Yeniden eşleştirildi",
+              "left": "Ağdan ayrıldı",
+              "removed": "Kaldırıldı",
+              "offline": "Çevrimdışı oldu",
+              "online": "Tekrar çevrimiçi oldu",
+              "renamed": "Yeniden adlandırıldı",
+              "moved": "Taşındı",
+              "replaced": "Değiştirildi",
+              "replaced_by": "Başka bir cihazla değiştirildi",
+              "linked": "Bağlandı",
+              "rebooted": "Yeniden başlatıldı",
+              "stored": "Depolandı",
+              "unstored": "Depodan çıkarıldı",
+              "battery_replaced": "Pil değiştirildi",
+              "battery_change_suggested": "Pil değişimi önerildi",
+              "update_available": "Güncelleme mevcut",
+              "firmware_update_started": "Aygıt yazılımı güncellemesi başladı",
+              "firmware_updated": "Aygıt yazılımı güncellendi",
+              "firmware_update_failed": "Aygıt yazılımı güncellemesi başarısız",
+              "coordinator_firmware_updated": "Koordinatör aygıt yazılımı güncellendi",
+              "reconfigured": "Yeniden yapılandırıldı",
+              "reconfigure_failed": "Yeniden yapılandırma başarısız",
+              "model_changed": "Model değişti",
+              "payload_changed": "Veri yükü değişti",
+              "binding_added": "Bağlama eklendi",
+              "binding_removed": "Bağlama kaldırıldı",
+              "binding_restored": "Bağlama geri yüklendi",
+              "binding_restore_failed": "Bağlama geri yüklenemedi",
+              "binding_restore_requested": "Bağlama geri yükleme istendi",
+              "binding_change_accepted": "Bağlama değişikliği kabul edildi",
+              "unbound": "Bağlama çözüldü",
+              "bound_to_removed_device": "Kaldırılmış bir cihaza bağlı",
+              "bindings_cleared": "Bağlamalar temizlendi",
+              "clearing_bindings_failed": "Bağlamalar temizlenemedi",
+              "reporting_changed": "Raporlama değişti",
+              "reporting_change_failed": "Raporlama değiştirilemedi",
+              "maintenance_done": "Bakım tamamlandı",
+              "network_online": "Ağ çevrimiçi",
+              "network_offline": "Ağ çevrimdışı",
+              "zigbee2mqtt_restarted": "Zigbee2MQTT yeniden başlatıldı",
+              "zigbee2mqtt_updated": "Zigbee2MQTT güncellendi",
+              "routing_scanned": "Yönlendirme tarandı",
+              "install_code_added": "Kurulum kodu eklendi",
+              "touchlink_reset": "Touchlink sıfırlandı",
+              "settings_changed": "Ayarlar değişti",
+              "device_list_held": "Cihaz listesi bekletildi",
+              "other": "Diğer"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "active_devices": {
+        "name": "Etkin cihazlar"
+      },
+      "offline_devices": {
+        "name": "Çevrimdışı cihazlar"
+      },
+      "removed_devices": {
+        "name": "Kaldırılan cihazlar"
+      },
+      "last_event": {
+        "name": "Son olay"
+      },
+      "issues": {
+        "name": "Sorunlar"
+      },
+      "next_battery_due": {
+        "name": "Sonraki pil değişimi"
+      },
+      "batteries_due": {
+        "name": "Değişmesi gereken piller"
+      },
+      "battery_stock": {
+        "name": "Pil stoğu {type}"
+      }
+    },
+    "todo": {
+      "batteries": {
+        "name": "Zigbee pilleri"
+      },
+      "maintenance": {
+        "name": "Zigbee bakımı"
+      }
+    }
+  },
+  "selector": {
+    "check": {
+      "options": {
+        "offline": "Çevrimdışı",
+        "silent": "Yanıt alınamıyor",
+        "late": "Raporlamayı durdurdu",
+        "frozen": "Ölçüm değişmiyor",
+        "stuck_measurement": "Ölçüm takılı kaldı",
+        "impossible_reading": "Olanaksız ölçüm",
+        "battery_low": "Düşük pil",
+        "battery_soon": "Pil azalıyor",
+        "battery_drain": "Pil hızla tükeniyor",
+        "weak_signal": "Zayıf sinyal",
+        "signal_drop": "Sinyal düşüyor",
+        "lqi_stuck": "Bağlantı kalitesi takılı kaldı",
+        "unidentified": "Hiç tanımlanmadı",
+        "update": "Aygıt yazılımı güncellemesi var",
+        "replacement": "Olası değişim",
+        "flapping": "Sık sık kopuyor",
+        "chatty": "Aşırı mesaj gönderen cihaz",
+        "binding_lost": "Bağlama kayboldu",
+        "binding_removed_target": "Kaldırılmış bir cihaza bağlı",
+        "single_point": "Tek arıza noktası",
+        "router_hopping": "Sık yönlendirici değiştiriyor",
+        "slow_router": "Yönlendirici yavaşlıyor",
+        "maintenance_due": "Bakım süresi geçti",
+        "reboots": "Sık yeniden başlıyor",
+        "reconnects": "Sık yeniden bağlanıyor",
+        "zwave_dropped": "Komutları düşürüyor",
+        "single_receiver": "Yalnızca tek alıcı tarafından duyuluyor",
+        "warranty_ending": "Garanti bitiyor",
+        "replacement_silent": "Değişimden beri yanıt yok",
+        "slow_commands": "Komutlara yavaş yanıt veriyor",
+        "missed_commands": "Komutları kaçırıyor",
+        "reporting_config": "Raporlama ayarları",
+        "naming": "Ad şablona uymuyor",
+        "firmware_note": "Not ettiğiniz aygıt yazılımını çalıştırıyor",
+        "retained_command": "Saklanan komut",
+        "availability_mismatch": "Erişilebilirlik ile mesajlar uyuşmuyor",
+        "payload_changed": "Farklı veri gönderiyor",
+        "odd_behaviour": "Olağan dışı davranış",
+        "community_avoid": "Topluluk tarafından düşük puanlı"
+      }
+    },
+    "severity": {
+      "options": {
+        "warning": "Uyarılar",
+        "info": "Bilgi",
+        "all": "Her ikisi"
+      }
+    },
+    "device_state": {
+      "options": {
+        "all": "Ağdaki tümü",
+        "online": "Çevrimiçi",
+        "offline": "Çevrimdışı",
+        "removed": "Kaldırılanlar"
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Shepherd yüklü değil."
+    },
+    "app_unreachable": {
+      "message": "Shepherd uygulamasına ulaşılamıyor."
+    },
+    "app_error": {
+      "message": "Shepherd uygulaması hata döndürdü: {error}"
+    },
+    "no_device": {
+      "message": "Bir cihaz seçin veya bir IEEE adresi girin."
+    },
+    "unknown_device_id": {
+      "message": "Home Assistant'ta {device} kimlikli bir cihaz yok."
+    },
+    "not_zigbee": {
+      "message": "{device} bir Zigbee2MQTT cihazı değil."
+    },
+    "bad_ieee": {
+      "message": "{ieee} geçerli bir IEEE adresi değil. 0x00158d0001a2b3c4 biçiminde olmalıdır."
+    },
+    "unknown_ieee": {
+      "message": "İzleyicide {ieee} cihazı yok."
+    },
+    "not_active": {
+      "message": "{name} artık Zigbee2MQTT içinde değil."
+    },
+    "no_update": {
+      "message": "{name} için kullanılabilir aygıt yazılımı güncellemesi yok."
+    },
+    "unknown_base_topic": {
+      "message": "{base_topic} temel konusuna sahip Zigbee2MQTT ağı yok. Bilinenler: {known}."
+    },
+    "note_too_long": {
+      "message": "Not {limit} karakterden uzun olur. Önce uygulamada kısaltın."
+    },
+    "unknown_group": {
+      "message": "{group} adında bir depolama grubu yok. Bilinen gruplar: {known}."
+    },
+    "device_or_group": {
+      "message": "Ya bir cihaz ya da bir depolama grubu seçin."
+    },
+    "not_removed": {
+      "message": "{name} hâlâ bir ağda. Eylemden yalnızca kaldırılmış bir cihaz unutulabilir; bunun yerine uygulamada unutun."
+    },
+    "count_or_change": {
+      "message": "Ya ayarlanacak bir sayı ya da yapılacak bir değişim girin."
+    }
+  },
+  "system_health": {
+    "info": {
+      "app_reachable": "Uygulama erişilebilir",
+      "app_version": "Uygulama sürümü",
+      "integration_version": "Entegrasyon sürümü",
+      "live_updates": "Uygulamadan canlı güncellemeler",
+      "seconds_since_update": "Son güncellemeden geçen saniye",
+      "devices": "İzlenen cihazlar",
+      "networks": "Ağlar"
+    }
+  }
+}
