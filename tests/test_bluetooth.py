@@ -331,6 +331,30 @@ def test_unlinked_new_address_keeps_old_until_forgotten(tracker):
     assert bt.receiver_issues(tracker.data["bt_receivers"], [], later, set()) == []
 
 
+def test_esphome_proxy_switching_source_on_one_chip_shows_once():
+    # HA links neither address to the proxy's device; the source moves from the Bluetooth address
+    # (base + 2) to the Wi-Fi MAC (base) after an ESPHome update.
+    first = bt.update_receivers({}, {"F0:0D:CA:FE:00:E6": {"name": "sim-proxy-e4"}}, {}, set(), {}, NOW)
+    out = bt.update_receivers(first, {"F0:0D:CA:FE:00:E4": {"name": "Sim-Proxy-E4"}}, {}, set(), {}, NOW + 60)
+    assert list(out) == ["F0:0D:CA:FE:00:E4"]
+    assert bt.receiver_issues(out, [], NOW + 60 + bt.OFFLINE_AFTER, set()) == []
+
+
+def test_same_name_on_another_chip_still_reported():
+    # Next chip's block (E8) or a different name: not the same proxy.
+    first = bt.update_receivers(
+        {},
+        {"F0:0D:CA:FE:00:E6": {"name": "sim-proxy"}, "F0:0D:CA:FE:00:F2": {"name": "sim-other"}},
+        {},
+        set(),
+        {},
+        NOW,
+    )
+    live = {"F0:0D:CA:FE:00:E8": {"name": "sim-proxy"}, "F0:0D:CA:FE:00:F0": {"name": "sim-third"}}
+    out = bt.update_receivers(first, live, {}, set(), {}, NOW + 60)
+    assert out["F0:0D:CA:FE:00:E6"]["online"] is False and out["F0:0D:CA:FE:00:F2"]["online"] is False
+
+
 def test_forget_receiver_only_offline(tracker):
     tracker.data["bt_receivers"] = {
         "rx1": {"name": "Sim Hall Proxy", "type": "proxy", "online": True, "since": "x"},
