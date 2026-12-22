@@ -354,9 +354,10 @@ class SnapshotMixin:
     def _snapshot_lists(self, now: float) -> dict:
         # The Upkeep lists are about the networks in use, not frozen devices.
         live = [r for r in self.data["devices"].values() if not self.is_frozen(r)]
+        shopping, charging = self.battery_lists(60, now)
         return {
-            "battery_shopping": self.battery_shopping(60, now),
-            "battery_charging": self.battery_charging(60, now),
+            "battery_shopping": shopping,
+            "battery_charging": charging,
             "model_reliability": model_reliability(live, self.data["events"], now),
             "device_ages": device_ages(live, self.data["events"], self._today()),
             "community": self.community.snapshot(live, bool(self.options.get("community_ratings_fetch", True)))
