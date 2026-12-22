@@ -11,13 +11,27 @@
         "data_description": {
           "token": "Csak sima Dockerben futó app esetén (Home Assistant Container): az app konténerében lévő /data/api_token tartalma. Hagyd üresen, ha az app az alkalmazásboltból van telepítve."
         }
+      },
+      "reconfigure": {
+        "title": "Shepherd",
+        "description": "Módosítsd a Shepherd app címét vagy az API-tokenjét. Mentés előtt megkérdezzük az appot.",
+        "data": {
+          "app_url": "App URL",
+          "token": "API-token"
+        },
+        "data_description": {
+          "token": "Csak sima Dockerben futó app esetén (Home Assistant Container): az app konténerében lévő /data/api_token tartalma. Hagyd üresen, ha az appot az alkalmazásboltból telepítetted."
+        }
       }
     },
     "abort": {
-      "single_instance_allowed": "A Shepherd már be van állítva."
+      "single_instance_allowed": "A Shepherd már be van állítva.",
+      "reconfigure_successful": "Az új cím mentve, az integráció újratöltve."
     },
     "error": {
-      "invalid_url": "Adj meg egy http:// vagy https:// címet felhasználónév és jelszó nélkül, pl. http://local-z2m-tracker:8099."
+      "invalid_url": "Adj meg egy http:// vagy https:// címet felhasználónév és jelszó nélkül, pl. http://local-z2m-tracker:8099.",
+      "cannot_connect": "Az app nem válaszolt ezen a címen. Ellenőrizd, hogy a Shepherd app el van-e indítva, és helyes-e a cím.",
+      "invalid_auth": "Az app elutasította az API-tokent. Sima Dockerben az app konténerében lévő /data/api_token tartalmát használd; egyébként hagyd üresen a tokent."
     }
   },
   "options": {
@@ -38,7 +52,9 @@
       }
     },
     "error": {
-      "invalid_url": "Adj meg egy http:// vagy https:// címet felhasználónév és jelszó nélkül, pl. http://local-z2m-tracker:8099."
+      "invalid_url": "Adj meg egy http:// vagy https:// címet felhasználónév és jelszó nélkül, pl. http://local-z2m-tracker:8099.",
+      "cannot_connect": "Az app nem válaszolt ezen a címen. Ellenőrizd, hogy a Shepherd app el van-e indítva, és helyes-e a cím.",
+      "invalid_auth": "Az app elutasította az API-tokent. Sima Dockerben az app konténerében lévő /data/api_token tartalmát használd; egyébként hagyd üresen a tokent."
     }
   },
   "services": {
@@ -163,6 +179,148 @@
           "description": "A hozzáadandó szöveg. Új sorba kerül a meglévő jegyzet után."
         }
       }
+    },
+    "get_issues": {
+      "name": "Problémák lekérése",
+      "description": "A figyelmet igénylő eszközökkel válaszol: eszköz, terület, hálózat, probléma és részletek. A választ szkriptben, sablonban vagy az Assisttel használhatod.",
+      "fields": {
+        "severity": {
+          "name": "Súlyosság",
+          "description": "A figyelmeztetések figyelmet igényelnek. Az információs elemekre érdemes ránézni."
+        }
+      }
+    },
+    "get_devices": {
+      "name": "Eszközök lekérése",
+      "description": "A követett eszközökkel válaszol: név, terület, hálózat, modell, online-e, mikor látták utoljára, és az elem töltöttsége.",
+      "fields": {
+        "state": {
+          "name": "Mely eszközök",
+          "description": "Egy hálózat összes eszköze, csak az online vagy az offline eszközök, vagy az eltávolítottak."
+        },
+        "area": {
+          "name": "Terület",
+          "description": "Csak az ezen a területen lévő eszközök."
+        },
+        "network": {
+          "name": "Hálózat",
+          "description": "Csak az ezen a hálózaton lévő eszközök, az appban használt neve (például Fő) vagy az alaptémája alapján."
+        }
+      }
+    },
+    "get_batteries_due": {
+      "name": "Esedékes elemek lekérése",
+      "description": "Azokkal az eszközökkel válaszol, amelyekbe hamarosan elem kell, továbbá hogy ehhez elemtípusonként hány darab szükséges, mennyi tartalék van készleten, és mennyit kell még venni.",
+      "fields": {
+        "days": {
+          "name": "Ezen belül",
+          "description": "Az eszköz akkor számít, ha az eleme ennyi napon belül esedékes. A már alacsony töltöttségű elem mindig számít."
+        }
+      }
+    },
+    "store_device": {
+      "name": "Eszköz elrakása",
+      "description": "Elrakottként jelöl meg egy eszközt vagy egy tárolási csoport minden eszközét. Az elrakott eszközön nem futnak állapotellenőrzések, és az offline töltött ideje nem számít a terhére.",
+      "fields": {
+        "device_id": {
+          "name": "Eszköz",
+          "description": "Az eszköz. Név szerint válaszd ki."
+        },
+        "ieee": {
+          "name": "IEEE-cím",
+          "description": "Eszköz helyett használható, pl. 0x00158d0001a2b3c4."
+        },
+        "group": {
+          "name": "Tárolási csoport",
+          "description": "Eszköz helyett használható: egy tárolási csoport neve az app Beállítások → Elrakott eszközök részéből, például Karácsonyi fények."
+        }
+      }
+    },
+    "resume_device": {
+      "name": "Eszköz visszahozása",
+      "description": "Újra figyelni kezd egy elrakott eszközt vagy egy tárolási csoport minden eszközét.",
+      "fields": {
+        "device_id": {
+          "name": "Eszköz",
+          "description": "Az eszköz. Név szerint válaszd ki."
+        },
+        "ieee": {
+          "name": "IEEE-cím",
+          "description": "Eszköz helyett használható, pl. 0x00158d0001a2b3c4."
+        },
+        "group": {
+          "name": "Tárolási csoport",
+          "description": "Eszköz helyett használható: egy tárolási csoport neve az app Beállítások → Elrakott eszközök részéből, például Karácsonyi fények."
+        }
+      }
+    },
+    "set_critical": {
+      "name": "Kritikus beállítása",
+      "description": "Kritikusként jelöl meg egy eszközt, vagy törli a jelölést. A kritikus eszközt hamarabb jelentjük offline-ként, és a riasztásai magas prioritásúak.",
+      "fields": {
+        "device_id": {
+          "name": "Eszköz",
+          "description": "Az eszköz. Név szerint válaszd ki."
+        },
+        "ieee": {
+          "name": "IEEE-cím",
+          "description": "Eszköz helyett használható, pl. 0x00158d0001a2b3c4."
+        },
+        "critical": {
+          "name": "Kritikus",
+          "description": "Bekapcsolva kritikusként jelöli meg az eszközt. Kikapcsolva törli a jelölést."
+        }
+      }
+    },
+    "forget_device": {
+      "name": "Eszköz elfelejtése",
+      "description": "Törli egy a hálózatából eltávolított eszköz előzményeit. Ez nem vonható vissza. A még hálózaton lévő eszközt elutasítjuk.",
+      "fields": {
+        "device_id": {
+          "name": "Eszköz",
+          "description": "Az eszköz. Név szerint válaszd ki."
+        },
+        "ieee": {
+          "name": "IEEE-cím",
+          "description": "Az eltávolított eszköz általában a Home Assistantból is eltűnt, ezért itt add meg a címét, pl. 0x00158d0001a2b3c4."
+        }
+      }
+    },
+    "adjust_battery_stock": {
+      "name": "Elemkészlet módosítása",
+      "description": "Megadja, hány tartalék elemed van egy típusból, vagy hozzáad a darabszámhoz, illetve elvesz belőle. Az új darabszámmal válaszol.",
+      "fields": {
+        "battery_type": {
+          "name": "Elemtípus",
+          "description": "A típus úgy, ahogy az app mutatja, pl. CR2032."
+        },
+        "count": {
+          "name": "Darabszám beállítása erre",
+          "description": "A tartalékok új száma. Ezt vagy a Módosítást használd, ne mindkettőt."
+        },
+        "change": {
+          "name": "Módosítás ennyivel",
+          "description": "Ennyi tartalékot ad hozzá, negatív számmal pedig elvesz. A darabszám soha nem megy nulla alá."
+        }
+      }
+    },
+    "get_device_report": {
+      "name": "Eszközjelentés lekérése",
+      "description": "Egy eszköz adataival, jel- és elemértékeivel, kieséseivel, nyitott problémáival és legutóbbi eseményeivel válaszol. Hibajelentéshez, vagy ha közelebbről megnéznél egy eszközt. A jegyzetét és a nyilvántartási adatait soha nem tartalmazza.",
+      "fields": {
+        "device_id": {
+          "name": "Eszköz",
+          "description": "Az eszköz. Név szerint válaszd ki."
+        },
+        "ieee": {
+          "name": "IEEE-cím",
+          "description": "Eszköz helyett használható, pl. 0x00158d0001a2b3c4."
+        },
+        "redact": {
+          "name": "Személyes adatok elrejtése",
+          "description": "Elrejti a nevet, a címeket, a területet, a hálózatot, valamint a problémák és események szabad szövegét, így a jelentés nyilvánosan közzétehető. Saját használatra kapcsold ki."
+        }
+      }
     }
   },
   "issues": {
@@ -217,18 +375,128 @@
         }
       }
     },
+    "network_offline": {
+      "title": "Hálózat offline: {name}",
+      "description": "{detail}\n\nEz a javítás magától lezárul, amikor a hálózat visszatér.\n\n[A Shepherd megnyitása]({panel})"
+    },
     "coordinator_backup": {
       "title": "Koordinátor-mentési probléma: {name}",
       "description": "{detail}\n\nEz a javítás magától lezárul, amikor a Zigbee2MQTT ír egy jó koordinátor-mentést.\n\n[A Shepherd megnyitása]({panel})"
+    },
+    "version_app_newer": {
+      "title": "Shepherd: frissítsd az integrációt",
+      "description": "A Shepherd app verziója {app}, az integrációé {integration}. A kártyákból, szenzorokból és műveletekből hiányozhatnak új funkciók, vagy leállhatnak, amíg a kettő nem azonos kiadású.\n\nFrissítsd a Shepherdet a HACS-ben, majd indítsd újra a Home Assistantot."
+    },
+    "version_integration_newer": {
+      "title": "Shepherd: frissítsd az appot",
+      "description": "A Shepherd integráció verziója {integration}, az appé {app}. A kártyákból, szenzorokból és műveletekből hiányozhatnak új funkciók, vagy leállhatnak, amíg a kettő nem azonos kiadású.\n\nFrissítsd a Shepherd appot a Beállítások > Alkalmazások alatt. Sima Docker esetén töltsd le az új képfájlt, és indítsd újra a konténert."
     }
   },
   "entity": {
+    "binary_sensor": {
+      "problem": {
+        "name": "Probléma"
+      },
+      "connected": {
+        "name": "Csatlakoztatva"
+      },
+      "network": {
+        "name": "{network} hálózat"
+      }
+    },
     "calendar": {
       "batteries": {
         "name": "Zigbee-elemek"
       },
       "maintenance": {
         "name": "Zigbee-karbantartás"
+      }
+    },
+    "event": {
+      "activity": {
+        "name": "Események",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "added": "Hozzáadva",
+              "joined": "Csatlakozott",
+              "rejoined": "Újracsatlakozott",
+              "re_paired": "Újra párosítva",
+              "left": "Elhagyta a hálózatot",
+              "removed": "Eltávolítva",
+              "offline": "Offline lett",
+              "online": "Újra online",
+              "renamed": "Átnevezve",
+              "moved": "Áthelyezve",
+              "replaced": "Lecserélve",
+              "replaced_by": "Másik eszköz váltotta fel",
+              "linked": "Összekapcsolva",
+              "rebooted": "Újraindult",
+              "stored": "Elrakva",
+              "unstored": "Visszahozva",
+              "battery_replaced": "Elem kicserélve",
+              "battery_change_suggested": "Elemcsere javasolt",
+              "update_available": "Frissítés érhető el",
+              "firmware_update_started": "Firmware-frissítés elindult",
+              "firmware_updated": "Firmware frissítve",
+              "firmware_update_failed": "Firmware-frissítés sikertelen",
+              "coordinator_firmware_updated": "Koordinátor firmware-e frissítve",
+              "reconfigured": "Újrakonfigurálva",
+              "reconfigure_failed": "Újrakonfigurálás sikertelen",
+              "model_changed": "Modell megváltozott",
+              "payload_changed": "Adattartalom megváltozott",
+              "binding_added": "Kötés hozzáadva",
+              "binding_removed": "Kötés eltávolítva",
+              "binding_restored": "Kötés visszaállítva",
+              "binding_restore_failed": "Kötés visszaállítása sikertelen",
+              "binding_restore_requested": "Kötés visszaállítása kérve",
+              "binding_change_accepted": "Kötés változása elfogadva",
+              "unbound": "Kötés bontva",
+              "bound_to_removed_device": "Eltávolított eszközhöz kötve",
+              "bindings_cleared": "Kötések törölve",
+              "clearing_bindings_failed": "Kötések törlése sikertelen",
+              "reporting_changed": "Jelentés megváltozott",
+              "reporting_change_failed": "Jelentés módosítása sikertelen",
+              "maintenance_done": "Karbantartás elvégezve",
+              "network_online": "Hálózat online",
+              "network_offline": "Hálózat offline",
+              "zigbee2mqtt_restarted": "Zigbee2MQTT újraindult",
+              "zigbee2mqtt_updated": "Zigbee2MQTT frissítve",
+              "routing_scanned": "Útvonalak felmérve",
+              "install_code_added": "Telepítőkód hozzáadva",
+              "touchlink_reset": "Touchlink-visszaállítás",
+              "settings_changed": "Beállítások módosítva",
+              "device_list_held": "Eszközlista visszatartva",
+              "other": "Egyéb"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "active_devices": {
+        "name": "Aktív eszközök"
+      },
+      "offline_devices": {
+        "name": "Offline eszközök"
+      },
+      "removed_devices": {
+        "name": "Eltávolított eszközök"
+      },
+      "last_event": {
+        "name": "Utolsó esemény"
+      },
+      "issues": {
+        "name": "Problémák"
+      },
+      "next_battery_due": {
+        "name": "Következő esedékes elem"
+      },
+      "batteries_due": {
+        "name": "Esedékes elemek"
+      },
+      "battery_stock": {
+        "name": "Elemkészlet {type}"
       }
     },
     "todo": {
@@ -247,6 +515,7 @@
         "silent": "Nem jelentkezik",
         "late": "Abbahagyta a jelentést",
         "frozen": "Befagyott érték",
+        "stuck_measurement": "Beragadt mérés",
         "impossible_reading": "Lehetetlen érték",
         "battery_low": "Alacsony töltöttség",
         "battery_soon": "Merülő elem",
@@ -260,11 +529,17 @@
         "flapping": "Ki-be esik",
         "chatty": "Túl beszédes eszköz",
         "binding_lost": "Elveszett kötés",
+        "binding_removed_target": "Eltávolított eszközhöz kötve",
         "single_point": "Egyetlen meghibásodási pont",
         "router_hopping": "Gyakran vált routert",
         "slow_router": "Lassuló router",
         "maintenance_due": "Esedékes karbantartás",
+        "reboots": "Sokat indul újra",
+        "reconnects": "Sokat csatlakozik újra",
+        "zwave_dropped": "Parancsokat veszít",
+        "single_receiver": "Csak egy vevő hallja",
         "warranty_ending": "Lejáró garancia",
+        "replacement_silent": "A csere óta nem jelentkezett",
         "slow_commands": "Lassan válaszol",
         "missed_commands": "Kihagy parancsokat",
         "reporting_config": "Jelentési beállítások",
@@ -273,7 +548,23 @@
         "retained_command": "Megőrzött parancs",
         "availability_mismatch": "Elérhetőségi ellentmondás",
         "payload_changed": "Más adatokat küld",
+        "odd_behaviour": "Szokatlanul viselkedik",
         "community_avoid": "Mások rosszul értékelik"
+      }
+    },
+    "severity": {
+      "options": {
+        "warning": "Figyelmeztetések",
+        "info": "Információ",
+        "all": "Mindkettő"
+      }
+    },
+    "device_state": {
+      "options": {
+        "all": "Egy hálózat összes eszköze",
+        "online": "Online",
+        "offline": "Offline",
+        "removed": "Eltávolítva"
       }
     }
   },
@@ -313,6 +604,29 @@
     },
     "note_too_long": {
       "message": "A jegyzet hosszabb lenne {limit} karakternél. Előbb rövidítsd le az appban."
+    },
+    "unknown_group": {
+      "message": "Nincs {group} nevű tárolási csoport. Ismert csoportok: {known}."
+    },
+    "device_or_group": {
+      "message": "Válassz egy eszközt vagy egy tárolási csoportot, de ne mindkettőt."
+    },
+    "not_removed": {
+      "message": "{name} még hálózaton van. Műveletből csak eltávolított eszköz felejthető el; ezt inkább az appban felejtsd el."
+    },
+    "count_or_change": {
+      "message": "Add meg vagy a beállítandó darabszámot, vagy a módosítás mértékét."
+    }
+  },
+  "system_health": {
+    "info": {
+      "app_reachable": "Az app elérhető",
+      "app_version": "App verziója",
+      "integration_version": "Integráció verziója",
+      "live_updates": "Élő frissítések az apptól",
+      "seconds_since_update": "Az utolsó frissítés óta eltelt másodpercek",
+      "devices": "Követett eszközök",
+      "networks": "Hálózatok"
     }
   }
 }

@@ -5,12 +5,33 @@
         "title": "Shepherd",
         "description": "Si collega all'app Shepherd, che registra la cronologia di ogni dispositivo Zigbee2MQTT. Aggiunge sensori di riepilogo e la z2m-tracker-card. L'URL dell'app viene compilato automaticamente quando l'app è installata.",
         "data": {
-          "app_url": "URL dell'app"
+          "app_url": "URL dell'app",
+          "token": "Token API"
+        },
+        "data_description": {
+          "token": "Solo per l'app in Docker semplice (Home Assistant Container): il contenuto di /data/api_token nel container dell'app. Lascia vuoto quando l'app è installata dallo store delle app."
+        }
+      },
+      "reconfigure": {
+        "title": "Shepherd",
+        "description": "Cambia l'indirizzo dell'app Shepherd, o il suo token API. L'app viene interrogata prima di salvare qualsiasi cosa.",
+        "data": {
+          "app_url": "URL dell'app",
+          "token": "Token API"
+        },
+        "data_description": {
+          "token": "Solo per l'app in Docker semplice (Home Assistant Container): il contenuto di /data/api_token nel container dell'app. Lascia vuoto quando l'app è installata dallo store delle app."
         }
       }
     },
     "abort": {
-      "single_instance_allowed": "Shepherd è già configurato."
+      "single_instance_allowed": "Shepherd è già configurato.",
+      "reconfigure_successful": "Il nuovo indirizzo è stato salvato e l'integrazione è stata ricaricata."
+    },
+    "error": {
+      "invalid_url": "Inserisci un indirizzo http:// o https:// senza nome utente né password, come http://local-z2m-tracker:8099.",
+      "cannot_connect": "L'app non ha risposto a quell'indirizzo. Controlla che l'app Shepherd sia avviata e che l'indirizzo sia corretto.",
+      "invalid_auth": "L'app ha rifiutato il token API. In Docker semplice usa il contenuto di /data/api_token dal container dell'app; altrimenti lascia vuoto il token."
     }
   },
   "options": {
@@ -19,12 +40,21 @@
         "title": "Shepherd",
         "data": {
           "app_url": "URL dell'app",
-          "repairs": "Mostra i problemi in Impostazioni > Riparazioni"
+          "token": "Token API",
+          "repairs": "Mostra i problemi in Impostazioni > Riparazioni",
+          "calendar_todo": "Calendari ed elenchi di cose da fare per batterie e manutenzione"
         },
         "data_description": {
-          "repairs": "Riporta gli avvisi dell'app e i controlli impostati per notificare. Ognuno si cancella da solo quando il problema è risolto."
+          "token": "Solo per l'app in Docker semplice (Home Assistant Container): il contenuto di /data/api_token nel container dell'app. Lascia vuoto quando l'app è installata dallo store delle app.",
+          "repairs": "Riporta gli avvisi dell'app e i controlli impostati per notificare. Ognuno si cancella da solo quando il problema è risolto.",
+          "calendar_todo": "Home Assistant aggiunge Calendario e Elenchi di cose da fare alla barra laterale finché un'integrazione li fornisce. Dopo aver disattivato questa opzione, riavvia Home Assistant per toglierli dalla barra laterale (a meno che un'altra integrazione li usi ancora). Per mantenere gli elenchi ma nascondere le voci della barra laterale, tieni premuto il titolo Home Assistant in cima alla barra laterale."
         }
       }
+    },
+    "error": {
+      "invalid_url": "Inserisci un indirizzo http:// o https:// senza nome utente né password, come http://local-z2m-tracker:8099.",
+      "cannot_connect": "L'app non ha risposto a quell'indirizzo. Controlla che l'app Shepherd sia avviata e che l'indirizzo sia corretto.",
+      "invalid_auth": "L'app ha rifiutato il token API. In Docker semplice usa il contenuto di /data/api_token dal container dell'app; altrimenti lascia vuoto il token."
     }
   },
   "services": {
@@ -51,6 +81,10 @@
         "battery_type": {
           "name": "Tipo di batteria",
           "description": "Salva il tipo di batteria per questo dispositivo, ad esempio CR2032. Lascia vuoto per mantenere quello attuale."
+        },
+        "brand": {
+          "name": "Marca",
+          "description": "La marca della nuova batteria, ad esempio Panasonic. Serve a confrontare la durata di ogni marca."
         }
       }
     },
@@ -114,6 +148,20 @@
         }
       }
     },
+    "pause_alerts": {
+      "name": "Sospendi avvisi",
+      "description": "Impedisce per un po' al tracker di inviare avvisi, ad esempio durante lavori su Zigbee2MQTT. Salute continua a elencare i problemi. Al termine della sospensione, i problemi ancora presenti vengono inviati una volta.",
+      "fields": {
+        "minutes": {
+          "name": "Minuti",
+          "description": "Per quanto tempo sospendere. Lascia vuoto per sospendere finché non li riprendi."
+        }
+      }
+    },
+    "resume_alerts": {
+      "name": "Riprendi avvisi",
+      "description": "Termina subito una sospensione. I problemi rilevati durante la sospensione e ancora presenti vengono inviati."
+    },
     "add_note": {
       "name": "Aggiungi nota",
       "description": "Aggiunge una riga alla nota di un dispositivo Zigbee nel tracker.",
@@ -129,6 +177,148 @@
         "text": {
           "name": "Testo",
           "description": "Il testo da aggiungere. Va su una nuova riga dopo la nota esistente."
+        }
+      }
+    },
+    "get_issues": {
+      "name": "Ottieni problemi",
+      "description": "Risponde con i dispositivi che richiedono attenzione: dispositivo, area, rete, problema e dettaglio. Usa la risposta in uno script, in un template o con Assist.",
+      "fields": {
+        "severity": {
+          "name": "Gravità",
+          "description": "Gli avvisi richiedono attenzione. Le voci informative meritano un'occhiata."
+        }
+      }
+    },
+    "get_devices": {
+      "name": "Ottieni dispositivi",
+      "description": "Risponde con i dispositivi monitorati: nome, area, rete, modello, se ciascuno è online, l'ora dell'ultimo contatto e il livello della batteria.",
+      "fields": {
+        "state": {
+          "name": "Quali dispositivi",
+          "description": "Tutti i dispositivi su una rete, solo quelli online o offline, oppure quelli rimossi."
+        },
+        "area": {
+          "name": "Area",
+          "description": "Solo i dispositivi in quest'area."
+        },
+        "network": {
+          "name": "Rete",
+          "description": "Solo i dispositivi su questa rete, indicata con il suo nome nell'app (come Principale) o con il suo topic di base."
+        }
+      }
+    },
+    "get_batteries_due": {
+      "name": "Ottieni batterie in scadenza",
+      "description": "Risponde con i dispositivi a cui presto servirà una batteria, quante batterie di ogni tipo occorrono, le scorte disponibili e cosa resta da comprare.",
+      "fields": {
+        "days": {
+          "name": "Entro",
+          "description": "Conta un dispositivo quando la sua batteria è in scadenza entro questo numero di giorni. Una batteria già scarica conta sempre."
+        }
+      }
+    },
+    "store_device": {
+      "name": "Riponi dispositivo",
+      "description": "Contrassegna come riposto un dispositivo, o tutti i dispositivi di un gruppo di dispositivi riposti. Un dispositivo riposto non riceve controlli di salute e il tempo che passa offline non gli viene conteggiato.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Il dispositivo. Sceglilo per nome."
+        },
+        "ieee": {
+          "name": "Indirizzo IEEE",
+          "description": "Da usare al posto di un dispositivo, ad esempio 0x00158d0001a2b3c4."
+        },
+        "group": {
+          "name": "Gruppo di dispositivi riposti",
+          "description": "Da usare al posto di un dispositivo: il nome di un gruppo da Impostazioni → Dispositivi riposti nell'app, come Luci di Natale."
+        }
+      }
+    },
+    "resume_device": {
+      "name": "Rimetti in uso dispositivo",
+      "description": "Riprende il monitoraggio di un dispositivo riposto, o di tutti i dispositivi di un gruppo di dispositivi riposti.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Il dispositivo. Sceglilo per nome."
+        },
+        "ieee": {
+          "name": "Indirizzo IEEE",
+          "description": "Da usare al posto di un dispositivo, ad esempio 0x00158d0001a2b3c4."
+        },
+        "group": {
+          "name": "Gruppo di dispositivi riposti",
+          "description": "Da usare al posto di un dispositivo: il nome di un gruppo da Impostazioni → Dispositivi riposti nell'app, come Luci di Natale."
+        }
+      }
+    },
+    "set_critical": {
+      "name": "Imposta come critico",
+      "description": "Contrassegna un dispositivo come critico, o rimuove il contrassegno. Un dispositivo critico viene segnalato offline prima e i suoi avvisi hanno priorità alta.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Il dispositivo. Sceglilo per nome."
+        },
+        "ieee": {
+          "name": "Indirizzo IEEE",
+          "description": "Da usare al posto di un dispositivo, ad esempio 0x00158d0001a2b3c4."
+        },
+        "critical": {
+          "name": "Critico",
+          "description": "Attivo contrassegna il dispositivo come critico. Disattivato rimuove il contrassegno."
+        }
+      }
+    },
+    "forget_device": {
+      "name": "Dimentica dispositivo",
+      "description": "Elimina la cronologia di un dispositivo che è stato rimosso dalla sua rete. L'operazione non può essere annullata. Un dispositivo ancora su una rete viene rifiutato.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Il dispositivo. Sceglilo per nome."
+        },
+        "ieee": {
+          "name": "Indirizzo IEEE",
+          "description": "Di solito un dispositivo rimosso non è più nemmeno in Home Assistant, quindi indica qui il suo indirizzo, ad esempio 0x00158d0001a2b3c4."
+        }
+      }
+    },
+    "adjust_battery_stock": {
+      "name": "Modifica scorta di batterie",
+      "description": "Imposta quante batterie di scorta di un tipo hai, oppure aggiunge o toglie dal conteggio. Risponde con il nuovo conteggio.",
+      "fields": {
+        "battery_type": {
+          "name": "Tipo di batteria",
+          "description": "Il tipo così come lo mostra l'app, ad esempio CR2032."
+        },
+        "count": {
+          "name": "Imposta il conteggio a",
+          "description": "Il nuovo numero di batterie di scorta. Usa questo campo oppure Varia di, non entrambi."
+        },
+        "change": {
+          "name": "Varia di",
+          "description": "Aggiunge questo numero di batterie di scorta, oppure ne toglie alcune con un numero negativo. Il conteggio non scende mai sotto zero."
+        }
+      }
+    },
+    "get_device_report": {
+      "name": "Ottieni rapporto del dispositivo",
+      "description": "Risponde con i dati di un dispositivo, i valori di segnale e batteria, le interruzioni, i problemi aperti e gli ultimi eventi. Per una segnalazione di bug, o per esaminare da vicino un dispositivo. Non include mai la sua nota né i dettagli di acquisto.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Il dispositivo. Sceglilo per nome."
+        },
+        "ieee": {
+          "name": "Indirizzo IEEE",
+          "description": "Da usare al posto di un dispositivo, ad esempio 0x00158d0001a2b3c4."
+        },
+        "redact": {
+          "name": "Nascondi i dati personali",
+          "description": "Nasconde il nome, gli indirizzi, l'area, la rete e il testo libero di problemi ed eventi, così il rapporto può essere pubblicato. Disattiva per uso personale."
         }
       }
     }
@@ -165,17 +355,156 @@
     "network_issue": {
       "title": "{radio}: {name} - {title}",
       "description": "{detail}\n\n[Apri Shepherd]({panel})"
+    },
+    "critical_offline": {
+      "title": "{name} è offline (dispositivo critico)",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{name} è offline",
+            "description": "{detail}\n\n{name} è contrassegnato come dispositivo critico in Shepherd. Controlla la sua alimentazione e il router tramite cui comunica. Questa riparazione si chiude da sola quando torna online. Silenziare impedisce al tracker di segnalarlo come offline.\n\n[Apri in Shepherd]({panel})",
+            "menu_options": {
+              "mute_day": "Silenzia questo controllo per 24 ore",
+              "mute_forever": "Silenzia questo controllo finché non lo riattivo"
+            }
+          }
+        },
+        "abort": {
+          "not_loaded": "Shepherd non è caricato.",
+          "app_error": "La soluzione non ha funzionato: {error}"
+        }
+      }
+    },
+    "network_offline": {
+      "title": "Rete offline: {name}",
+      "description": "{detail}\n\nQuesta riparazione si chiude da sola quando la rete torna attiva.\n\n[Apri Shepherd]({panel})"
+    },
+    "coordinator_backup": {
+      "title": "Problema di backup del coordinatore: {name}",
+      "description": "{detail}\n\nQuesta riparazione si chiude da sola quando Zigbee2MQTT scrive un backup del coordinatore valido.\n\n[Apri Shepherd]({panel})"
+    },
+    "version_app_newer": {
+      "title": "Shepherd: aggiorna l'integrazione",
+      "description": "L'app Shepherd è alla {app} e l'integrazione alla {integration}. Schede, sensori e azioni possono non avere le nuove funzioni o smettere di funzionare finché entrambe non sono alla stessa versione.\n\nAggiorna Shepherd in HACS, poi riavvia Home Assistant."
+    },
+    "version_integration_newer": {
+      "title": "Shepherd: aggiorna l'app",
+      "description": "L'integrazione Shepherd è alla {integration} e l'app alla {app}. Schede, sensori e azioni possono non avere le nuove funzioni o smettere di funzionare finché entrambe non sono alla stessa versione.\n\nAggiorna l'app Shepherd in Impostazioni > App. Con Docker semplice, scarica la nuova immagine e riavvia il container."
     }
   },
   "entity": {
+    "binary_sensor": {
+      "problem": {
+        "name": "Problema"
+      },
+      "connected": {
+        "name": "Connesso"
+      },
+      "network": {
+        "name": "Rete {network}"
+      }
+    },
     "calendar": {
       "batteries": {
         "name": "Batterie Zigbee"
+      },
+      "maintenance": {
+        "name": "Manutenzione Zigbee"
+      }
+    },
+    "event": {
+      "activity": {
+        "name": "Attività",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "added": "Aggiunto",
+              "joined": "Unito alla rete",
+              "rejoined": "Rientrato nella rete",
+              "re_paired": "Associato di nuovo",
+              "left": "Ha lasciato la rete",
+              "removed": "Rimosso",
+              "offline": "Andato offline",
+              "online": "Tornato online",
+              "renamed": "Rinominato",
+              "moved": "Spostato",
+              "replaced": "Sostituito",
+              "replaced_by": "Sostituito da un altro dispositivo",
+              "linked": "Collegato",
+              "rebooted": "Riavviato",
+              "stored": "Riposto",
+              "unstored": "Rimesso in uso",
+              "battery_replaced": "Batteria sostituita",
+              "battery_change_suggested": "Cambio batteria suggerito",
+              "update_available": "Aggiornamento disponibile",
+              "firmware_update_started": "Aggiornamento firmware avviato",
+              "firmware_updated": "Firmware aggiornato",
+              "firmware_update_failed": "Aggiornamento firmware non riuscito",
+              "coordinator_firmware_updated": "Firmware del coordinatore aggiornato",
+              "reconfigured": "Riconfigurato",
+              "reconfigure_failed": "Riconfigurazione non riuscita",
+              "model_changed": "Modello cambiato",
+              "payload_changed": "Payload cambiato",
+              "binding_added": "Binding aggiunto",
+              "binding_removed": "Binding rimosso",
+              "binding_restored": "Binding ripristinato",
+              "binding_restore_failed": "Ripristino del binding non riuscito",
+              "binding_restore_requested": "Ripristino del binding richiesto",
+              "binding_change_accepted": "Modifica del binding accettata",
+              "unbound": "Binding rimosso dal dispositivo",
+              "bound_to_removed_device": "Binding verso un dispositivo rimosso",
+              "bindings_cleared": "Binding cancellati",
+              "clearing_bindings_failed": "Cancellazione dei binding non riuscita",
+              "reporting_changed": "Report modificati",
+              "reporting_change_failed": "Modifica dei report non riuscita",
+              "maintenance_done": "Manutenzione eseguita",
+              "network_online": "Rete online",
+              "network_offline": "Rete offline",
+              "zigbee2mqtt_restarted": "Zigbee2MQTT riavviato",
+              "zigbee2mqtt_updated": "Zigbee2MQTT aggiornato",
+              "routing_scanned": "Scansione routing eseguita",
+              "install_code_added": "Install code aggiunto",
+              "touchlink_reset": "Reset Touchlink",
+              "settings_changed": "Impostazioni modificate",
+              "device_list_held": "Elenco dispositivi trattenuto",
+              "other": "Altro"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "active_devices": {
+        "name": "Dispositivi attivi"
+      },
+      "offline_devices": {
+        "name": "Dispositivi offline"
+      },
+      "removed_devices": {
+        "name": "Dispositivi rimossi"
+      },
+      "last_event": {
+        "name": "Ultimo evento"
+      },
+      "issues": {
+        "name": "Problemi"
+      },
+      "next_battery_due": {
+        "name": "Prossima batteria in scadenza"
+      },
+      "batteries_due": {
+        "name": "Batterie in scadenza"
+      },
+      "battery_stock": {
+        "name": "Scorta di batterie {type}"
       }
     },
     "todo": {
       "batteries": {
         "name": "Batterie Zigbee"
+      },
+      "maintenance": {
+        "name": "Manutenzione Zigbee"
       }
     }
   },
@@ -184,19 +513,58 @@
       "options": {
         "offline": "Offline",
         "silent": "Silenzioso",
+        "late": "Ha smesso di inviare report",
         "frozen": "Lettura bloccata",
+        "stuck_measurement": "Misura bloccata",
+        "impossible_reading": "Lettura impossibile",
         "battery_low": "Batteria scarica",
         "battery_soon": "Batteria in esaurimento",
         "battery_drain": "Batteria in rapido calo",
         "weak_signal": "Segnale debole",
         "signal_drop": "Segnale in calo",
+        "lqi_stuck": "Qualità del collegamento bloccata",
         "unidentified": "Non identificato",
         "update": "Aggiornamento firmware",
         "replacement": "Possibile sostituzione",
         "flapping": "Instabile",
         "chatty": "Dispositivo loquace",
         "binding_lost": "Binding perso",
-        "single_point": "Singolo punto di guasto"
+        "binding_removed_target": "Binding verso un dispositivo rimosso",
+        "single_point": "Singolo punto di guasto",
+        "router_hopping": "Cambia spesso router",
+        "slow_router": "Router sempre più lento",
+        "maintenance_due": "Manutenzione scaduta",
+        "reboots": "Si riavvia spesso",
+        "reconnects": "Si riconnette spesso",
+        "zwave_dropped": "Perde comandi",
+        "single_receiver": "Sentito da un solo ricevitore",
+        "warranty_ending": "Garanzia in scadenza",
+        "replacement_silent": "Silenzioso dalla sostituzione",
+        "slow_commands": "Lento a rispondere",
+        "missed_commands": "Perde comandi",
+        "reporting_config": "Impostazioni di report",
+        "naming": "Il nome non segue lo schema",
+        "firmware_note": "Usa un firmware che hai annotato",
+        "retained_command": "Comando retained",
+        "availability_mismatch": "Disponibilità e messaggi non concordano",
+        "payload_changed": "Invia dati diversi",
+        "odd_behaviour": "Comportamento insolito",
+        "community_avoid": "Valutato male da altri"
+      }
+    },
+    "severity": {
+      "options": {
+        "warning": "Avvisi",
+        "info": "Info",
+        "all": "Entrambi"
+      }
+    },
+    "device_state": {
+      "options": {
+        "all": "Tutti su una rete",
+        "online": "Online",
+        "offline": "Offline",
+        "removed": "Rimossi"
       }
     }
   },
@@ -236,6 +604,29 @@
     },
     "note_too_long": {
       "message": "La nota supererebbe i {limit} caratteri. Prima accorciala nell'app."
+    },
+    "unknown_group": {
+      "message": "Non esiste un gruppo di dispositivi riposti chiamato {group}. Gruppi noti: {known}."
+    },
+    "device_or_group": {
+      "message": "Scegli un dispositivo oppure un gruppo di dispositivi riposti."
+    },
+    "not_removed": {
+      "message": "{name} è ancora su una rete. Da un'azione si può dimenticare solo un dispositivo rimosso; dimenticalo invece dall'app."
+    },
+    "count_or_change": {
+      "message": "Indica un conteggio da impostare oppure una variazione da applicare."
+    }
+  },
+  "system_health": {
+    "info": {
+      "app_reachable": "App raggiungibile",
+      "app_version": "Versione dell'app",
+      "integration_version": "Versione dell'integrazione",
+      "live_updates": "Aggiornamenti in diretta dall'app",
+      "seconds_since_update": "Secondi dall'ultimo aggiornamento",
+      "devices": "Dispositivi monitorati",
+      "networks": "Reti"
     }
   }
 }

@@ -1,4 +1,31 @@
 configuration:
+  zigbee2mqtt:
+    name: Zigbee2MQTT
+    description: Lee tus redes de Zigbee2MQTT (los topics base de abajo) por MQTT. Activado de forma predeterminada.
+  zha:
+    name: ZHA (beta)
+    description: Lee la integración ZHA de Home Assistant. Puede estar activado junto con Zigbee2MQTT; cada uno aparece como su propia red. Reinicia la aplicación después de cambiarlo.
+  matter:
+    name: Matter (beta)
+    description: Lee la integración Matter de Home Assistant. Los dispositivos Matter aparecen como su propia red junto a las de Zigbee. Reinicia la aplicación después de cambiarlo.
+  wifi:
+    name: Wi-Fi y otros dispositivos (beta)
+    description: Lee los dispositivos de las integraciones de Home Assistant elegidas abajo (ESPHome y Shelly para empezar). Solo lectura. Reinicia la aplicación después de cambiarlo.
+  wifi_integrations:
+    name: Integraciones Wi-Fi
+    description: Las integraciones cuyos dispositivos se leen cuando Wi-Fi está activado. Los dispositivos ESPHome, Shelly y WLED muestran además la señal, los reinicios y la dirección IP. Es más fácil cambiarlo en los Ajustes de la aplicación.
+  zwave:
+    name: Z-Wave (beta)
+    description: Lee la integración Z-Wave JS de Home Assistant. Los nodos Z-Wave aparecen como su propia red. Solo lectura. Reinicia la aplicación después de cambiarlo.
+  zwave_dropped_percent:
+    name: Comandos Z-Wave perdidos (%)
+    description: Avisa cuando un nodo Z-Wave pierde esta proporción de los comandos que se le envían, o más. Necesita al menos 20 comandos.
+  bluetooth:
+    name: Bluetooth (beta)
+    description: Lee los dispositivos Bluetooth que tiene Home Assistant (BTHome, Xiaomi BLE, SwitchBot y otros) y los receptores que los oyen. Solo lectura. Reinicia la aplicación después de cambiarlo.
+  zigbee_stack:
+    name: Pila Zigbee (antiguo)
+    description: Sustituido por los interruptores Zigbee2MQTT y ZHA. Una instalación antigua configurada en ZHA sigue leyendo solo ZHA hasta que cambies un interruptor.
   base_topics:
     name: Topics base de Zigbee2MQTT
     description: Topic base MQTT de cada instancia de Zigbee2MQTT que se va a seguir.
@@ -14,9 +41,15 @@ configuration:
   fire_events:
     name: Lanzar eventos
     description: Lanza eventos z2m_tracker_alert para las automatizaciones.
+  ha_repairs:
+    name: Mostrar problemas en Reparaciones de HA
+    description: Con la integración instalada, lista los problemas en Configuración > Reparaciones, como dispositivos críticos sin conexión, redes sin conexión y problemas con la copia de seguridad del coordinador. Cada uno se cierra solo cuando se soluciona.
   notify_service:
     name: Servicio de notificación
     description: También envía las alertas a un servicio de notificación, p. ej., notify.mobile_app_phone.
+  alert_actions:
+    name: Botones en las alertas del teléfono
+    description: Añade los botones Silenciar 24 h, Ping y Batería cambiada a las alertas enviadas al servicio de notificación, y abre el dispositivo en Shepherd al tocar la alerta.
   alert_on_join:
     name: Alertar al unirse
     description: Avisa cuando se une un dispositivo nuevo.
@@ -29,6 +62,12 @@ configuration:
   offline_alert_minutes:
     name: Retardo de alerta sin conexión (minutos)
     description: Cuánto tiempo debe estar un dispositivo sin conexión antes de una alerta.
+  critical_offline_minutes:
+    name: Retardo sin conexión de dispositivo crítico (minutos)
+    description: Lo mismo para los dispositivos marcados como Dispositivo crítico en su pestaña Info.
+  alert_repeat_hours:
+    name: Retener alertas repetidas (horas)
+    description: Después de que se resuelva una alerta de batería baja, señal débil o señal en descenso, cuánto tiempo debe pasar antes de poder enviar la misma de nuevo. 0 la envía siempre.
   frozen_alert_hours:
     name: Retardo de lectura congelada (horas)
     description: Cuánto tiempo debe mantenerse igual la lectura de un sensor para considerarse congelada.
@@ -38,6 +77,12 @@ configuration:
   networkmap_hour:
     name: Hora del escaneo de rutas
     description: Hora del escaneo de rutas nocturno, o -1 para desactivarlo.
+  scan_after_change:
+    name: Escanear tras un cambio
+    description: Ejecuta un escaneo de rutas 30 minutos después de que un dispositivo se una, se mueva o se elimine, o de que un router se quede sin conexión o vuelva.
+  networkmap_timeout_minutes:
+    name: Tiempo límite del escaneo de rutas (minutos)
+    description: Cuánto esperar a que Zigbee2MQTT termine un escaneo de rutas. Auméntalo en redes grandes.
   ha_entities:
     name: Sensores del tracker
     description: Añade sensores del tracker a cada dispositivo de Zigbee2MQTT mediante MQTT discovery.
@@ -50,15 +95,147 @@ configuration:
   summary_hour:
     name: Hora del resumen
     description: Hora de envío del resumen semanal.
+  daily_summary:
+    name: Resumen diario
+    description: Envía un resumen corto cada día a la hora del resumen, los días en que hay algo que contar.
   wifi_channels:
     name: Canales Wi-Fi
     description: Tus canales Wi-Fi de 2,4 GHz, p. ej., 1, 6, que se usan para comprobar los canales de radio.
   chatty_per_hour:
     name: Umbral de dispositivo hablador (mensajes por hora)
     description: Mensajes por hora (de media en 6 horas) a partir de los cuales un dispositivo se señala como hablador.
+  weak_signal_lqi:
+    name: Señal débil por debajo de (calidad de enlace)
+    description: Calidad de enlace media en 24 horas por debajo de la cual un dispositivo Zigbee se señala como con señal débil.
+  coordinator_hot_celsius:
+    name: Coordinador caliente a partir de (°C)
+    description: Se señala un coordinador que permanece a esta temperatura o por encima durante 3 horas. Necesita un coordinador con sensor de temperatura en Home Assistant.
   ota_window:
     name: Franja de actualización automática
     description: Franja horaria para las actualizaciones automáticas de firmware, p. ej., 02:00-05:00 (hora local, puede pasar de medianoche). Si se deja vacía, se desactivan las actualizaciones automáticas. Una actualización fallida se reintenta una vez, la noche siguiente.
   ota_min_battery:
     name: Batería mínima para actualizar (%)
     description: Las actualizaciones automáticas y masivas omiten los dispositivos a pilas por debajo de este nivel. Actualizar de todos modos lo ignora para un dispositivo.
+  battery_auto_detect:
+    name: Detectar cambios de batería
+    description: Registra un cambio de batería cuando el nivel de batería de un dispositivo sube de golpe 25 puntos o más. Desactivado, solo registra los cambios que marques tú.
+  battery_confirm_detected:
+    name: Preguntar antes de registrar un cambio detectado
+    description: Un cambio de batería detectado espera en la página del dispositivo hasta que lo confirmes o lo descartes.
+  quiet_hours:
+    name: Horas de silencio
+    description: Retiene las alertas durante las horas de silencio y envía un resumen cuando terminan.
+  learn_rhythm:
+    name: Aprender el ritmo de cada dispositivo
+    description: Fija el límite de Dejó de informar de cada dispositivo según la frecuencia con la que informa, por momento de la semana. Desactivado, los límites aprendidos no señalan nada; los intervalos se siguen registrando.
+  expected_outages:
+    name: Caídas previstas
+    description: No alerta cuando una red se queda sin conexión a la hora a la que lo hace casi todos los días, como un reinicio nocturno.
+  storage_auto_resume:
+    name: Los dispositivos guardados vuelven solos
+    description: Un dispositivo guardado se vuelve a comprobar en cuanto está en línea de nuevo tras haber estado ausente. Desactivado, sigue guardado hasta que lo recuperes.
+  quiet_start:
+    name: Inicio de las horas de silencio
+    description: Inicio de las horas de silencio en la zona horaria de la aplicación, como HH:MM.
+  quiet_end:
+    name: Fin de las horas de silencio
+    description: Fin de las horas de silencio, como HH:MM. La franja puede cruzar la medianoche.
+  escalate_enabled:
+    name: Escalar alertas sin respuesta
+    description: Si nadie silencia, hace ping o soluciona un problema a tiempo, envía su alerta de nuevo a un segundo servicio de notificación. Cada problema se escala una vez.
+  escalate_hours:
+    name: Escalar tras (horas)
+    description: Cuánto tiempo puede estar una alerta sin respuesta antes de escalarse.
+  escalate_service:
+    name: Servicio de notificación de escalado
+    description: El segundo servicio de notificación, p. ej., notify.mobile_app_partner_phone.
+  escalate_critical_only:
+    name: Escalar solo dispositivos críticos
+    description: Escala solo las alertas de los dispositivos marcados como Dispositivo crítico.
+  naming_pattern:
+    name: Patrón de nombres
+    description: Patrón para los nombres de los dispositivos, formado por variables entre llaves - area, type, model y n (un número que mantiene los nombres únicos). Rellena el nombre de los dispositivos nuevos al emparejar y rige la comprobación Nombres. Vacío lo desactiva.
+  battery_shop_url:
+    name: Enlace a la tienda de pilas
+    description: Dirección de búsqueda de la tienda con {type} donde va el tipo de pila, p. ej., https://www.amazon.co.uk/s?k={type}. Añade un botón de carrito a cada pila que necesitas comprar. Vacío oculta los botones.
+  energy_price:
+    name: Precio de la electricidad (por kWh)
+    description: Lo que te cuesta un kWh, en tu propia moneda, p. ej., 0.29. Pone precio al consumo medido de los enchufes con medidor en Mantenimiento → Costes. 0 muestra solo los kWh.
+  retained_autoclear:
+    name: Borrar los topics retenidos antiguos tras renombrar
+    description: Después de renombrar un dispositivo, elimina los mensajes retenidos que el broker aún conserva bajo su nombre antiguo. Desactivado, los lista en Red → Broker para que los borres tú.
+  broker_stats:
+    name: Leer las estadísticas del broker
+    description: Se suscribe a los topics $SYS/broker/# de Mosquitto para mostrar clientes, mensajes retenidos, mensajes descartados, tiempo en marcha y ritmo de mensajes en Red → Broker.
+  impossible_temp_min:
+    name: Temperatura creíble más baja (°C)
+    description: Una temperatura por debajo de esta cuenta como lectura imposible.
+  impossible_temp_max:
+    name: Temperatura creíble más alta (°C)
+    description: Una temperatura por encima de esta cuenta como lectura imposible.
+  humidity_stuck_hours:
+    name: Retardo de humedad atascada (horas)
+    description: Cuánto tiempo debe permanecer la humedad exactamente en 0 o 100 % para considerarse atascada.
+  stuck_measurement_enabled:
+    name: Comprobar mediciones atascadas
+    description: Señala la potencia, energía, corriente, tensión o temperatura que antes cambiaba pero lleva días marcando el mismo valor mientras el dispositivo sigue informando.
+  stuck_measurement_days:
+    name: Retardo de medición atascada (días)
+    description: Cuántos días debe mantener una lectura así un mismo valor para considerarse atascada.
+  mqtt_host:
+    name: Dirección del broker MQTT
+    description: Tu broker MQTT, si no es la aplicación Mosquitto broker. Vacío usa el broker que ofrece Home Assistant.
+  mqtt_port:
+    name: Puerto del broker MQTT
+    description: Puerto de ese broker. Normalmente 1883, o 8883 con TLS.
+  mqtt_user:
+    name: Usuario de MQTT
+    description: Usuario para ese broker. Déjalo vacío si admite conexiones anónimas.
+  mqtt_password:
+    name: Contraseña de MQTT
+    description: Contraseña para ese broker.
+  mqtt_ssl:
+    name: MQTT sobre TLS
+    description: Conecta con ese broker mediante TLS.
+  mqtt_ssl_verify:
+    name: Comprobar el certificado TLS
+    description: Comprueba el certificado TLS del broker. Desactívalo para un certificado autofirmado.
+  metrics_token:
+    name: Token de métricas de Prometheus
+    description: Fija un token de 16 caracteres o más para servir métricas de Prometheus en el puerto 9099. Vacío lo mantiene desactivado.
+  community_ratings_fetch:
+    name: Descargar las valoraciones de la comunidad
+    description: Descarga de GitHub una vez al día las valoraciones de dispositivos más recientes de la comunidad. Desactivado, usa la copia que viene con la aplicación.
+  saved_views:
+    name: Vistas guardadas
+    description: Las vistas guardadas en la pestaña Dispositivos - un nombre con su búsqueda, filtro, protocolo, orden y Lista o Habitaciones. Añádelas, renómbralas y elimínalas en la pestaña Dispositivos, no aquí.
+  webhook_enabled:
+    name: Enviar alertas a un webhook
+    description: Envía cada alerta como JSON a la dirección del webhook. Es más fácil configurarlo en Ajustes → A dónde van las alertas, en la aplicación.
+  webhook_url:
+    name: Dirección del webhook
+    description: La dirección http o https a la que se envían las alertas. Oculta, porque la dirección suele ser toda la credencial.
+  webhook_secret:
+    name: Secreto del webhook
+    description: Se envía con cada petición en la cabecera X-Shepherd-Secret, para que el receptor pueda comprobar quién llama. Opcional.
+  ntfy_enabled:
+    name: Enviar alertas a ntfy
+    description: Publica cada alerta en un topic de ntfy.
+  ntfy_url:
+    name: Servidor ntfy
+    description: El servidor ntfy, https://ntfy.sh o el tuyo.
+  ntfy_topic:
+    name: Topic de ntfy
+    description: El topic en el que se publican las alertas. Hasta 64 letras, dígitos, - y _.
+  ntfy_token:
+    name: Token de acceso de ntfy
+    description: Token de acceso para un topic protegido. Opcional.
+  telegram_enabled:
+    name: Enviar alertas a Telegram
+    description: Envía cada alerta como un mensaje de Telegram desde tu bot.
+  telegram_chat_id:
+    name: ID de chat de Telegram
+    description: El chat en el que escribe el bot. Un número (negativo para un grupo) o un nombre de canal como @mychannel.
+  telegram_token:
+    name: Token del bot de Telegram
+    description: El token que BotFather dio a tu bot.

@@ -8,6 +8,21 @@ configuration:
   matter:
     name: Matter (béta)
     description: A Home Assistant Matter integrációjának olvasása. A Matter-eszközök külön hálózatként jelennek meg a Zigbee-hálózataid mellett. Módosítás után indítsd újra az appot.
+  wifi:
+    name: Wi-Fi és egyéb eszközök (béta)
+    description: Az alább kiválasztott Home Assistant integrációk eszközeinek beolvasása (kezdetben ESPHome és Shelly). Csak olvasás. Módosítás után indítsd újra az appot.
+  wifi_integrations:
+    name: Wi-Fi-integrációk
+    description: Azok az integrációk, amelyek eszközeit beolvassuk, ha a Wi-Fi be van kapcsolva. Az ESPHome-, Shelly- és WLED-eszközök jelet, újraindulásokat és IP-címet is mutatnak. Egyszerűbb az app Beállításaiban módosítani.
+  zwave:
+    name: Z-Wave (béta)
+    description: A Home Assistant Z-Wave JS integrációjának beolvasása. A Z-Wave-csomópontok saját hálózatként jelennek meg. Csak olvasás. Módosítás után indítsd újra az appot.
+  zwave_dropped_percent:
+    name: Elveszett Z-Wave-parancsok (%)
+    description: Figyelmeztetés, ha egy Z-Wave-csomópont a neki küldött parancsok ekkora vagy nagyobb hányadát elveszíti. Legalább 20 parancs kell hozzá.
+  bluetooth:
+    name: Bluetooth (béta)
+    description: A Home Assistant Bluetooth-eszközeinek (BTHome, Xiaomi BLE, SwitchBot és mások) és az őket halló vevőknek a beolvasása. Csak olvasás. Módosítás után indítsd újra az appot.
   zigbee_stack:
     name: Zigbee-stack (régi)
     description: Helyette a Zigbee2MQTT és a ZHA kapcsoló szolgál. Egy ZHA-ra állított régebbi telepítés csak a ZHA-t olvassa, amíg valamelyik kapcsolót meg nem változtatod.
@@ -50,6 +65,9 @@ configuration:
   critical_offline_minutes:
     name: Kritikus eszköz offline késleltetése (perc)
     description: Ugyanez az Adatok fülükön Kritikus eszköznek jelölt eszközökre.
+  alert_repeat_hours:
+    name: Ismétlődő riasztások visszatartása (óra)
+    description: Miután egy alacsony töltöttségre, gyenge jelre vagy jelcsökkenésre vonatkozó riasztás megszűnt, mennyi idő múlva küldhető el újra ugyanaz. 0 esetén minden alkalommal elküldjük.
   frozen_alert_hours:
     name: Befagyott érték késleltetése (óra)
     description: Mennyi ideig kell egy mért értéknek változatlannak maradnia, hogy befagyottnak számítson.
@@ -59,6 +77,9 @@ configuration:
   networkmap_hour:
     name: Útvonal-felmérés órája
     description: Az éjszakai útvonal-felmérés órája, vagy -1 a kikapcsoláshoz.
+  scan_after_change:
+    name: Felmérés változás után
+    description: Egy útvonal-felmérés futtatása 30 perccel azután, hogy egy eszköz csatlakozik, áthelyezik vagy eltávolítják, illetve egy router offline lesz vagy visszatér.
   networkmap_timeout_minutes:
     name: Útvonal-felmérés időkorlátja (perc)
     description: Meddig várjon, hogy a Zigbee2MQTT befejezze az útvonal-felmérést. Nagy hálózatoknál növeld.
@@ -83,6 +104,12 @@ configuration:
   chatty_per_hour:
     name: Beszédességi küszöb (üzenet óránként)
     description: Óránkénti üzenetszám (6 órára átlagolva), amely fölött egy eszköz beszédesnek számít.
+  weak_signal_lqi:
+    name: Gyenge jel ez alatt (kapcsolatminőség)
+    description: Az a 24 órás átlagos kapcsolatminőség, amely alatt egy Zigbee-eszközt gyenge jelűként jelölünk meg.
+  coordinator_hot_celsius:
+    name: A koordinátor forró ettől (°C)
+    description: Megjelöljük azt a koordinátort, amely 3 órán át ezen a hőmérsékleten vagy fölötte marad. Olyan koordinátor kell hozzá, amelynek van hőmérséklet-érzékelője a Home Assistantban.
   ota_window:
     name: Automatikus frissítés időablaka
     description: Az automatikus firmware-frissítések időablaka, pl. 02:00-05:00 (helyi idő, átnyúlhat éjfélen). Üresen az automatikus frissítés kikapcsol. A sikertelen frissítést a következő éjjel még egyszer megpróbálja.
@@ -104,6 +131,9 @@ configuration:
   expected_outages:
     name: Várt kiesések
     description: Ne riasszon, ha egy hálózat abban az időpontban megy offline, amikor a legtöbb napon szokott, pl. éjszakai újraindításkor.
+  storage_auto_resume:
+    name: Az elrakott eszközök maguktól térjenek vissza
+    description: Az elrakott eszközt újra ellenőrizzük, amint a távollét után ismét online lesz. Kikapcsolva elrakva marad, amíg vissza nem hozod.
   quiet_start:
     name: Csendes órák kezdete
     description: A csendes órák kezdete az app időzónájában, ÓÓ:PP formában.
@@ -128,6 +158,9 @@ configuration:
   battery_shop_url:
     name: Elembolt-link
     description: Bolti keresési cím, ahol {type} az elemtípus helye, pl. https://www.emag.ro/search/{type}. Kosár gombot tesz minden megvásárolandó elem mellé. Üresen a gombok rejtve maradnak.
+  energy_price:
+    name: Villamos energia ára (kWh-nként)
+    description: Mennyibe kerül neked egy kWh a saját pénznemedben, pl. 0.29. Ezzel árazzuk be a fogyasztásmérős dugaljak mért fogyasztását a Karbantartás → Költségek alatt. 0 esetén csak kWh látszik.
   retained_autoclear:
     name: Régi megőrzött témák törlése átnevezés után
     description: Egy eszköz átnevezése után törli a megőrzött üzeneteket, amelyeket a bróker még a régi neve alatt tárol. Kikapcsolva a Hálózat → Bróker alatt listázza őket, hogy te töröld.
@@ -143,6 +176,12 @@ configuration:
   humidity_stuck_hours:
     name: Beragadt páratartalom késleltetése (óra)
     description: Mennyi ideig kell a páratartalomnak pontosan 0 vagy 100%-on maradnia, hogy beragadtnak számítson.
+  stuck_measurement_enabled:
+    name: Beragadt mérések ellenőrzése
+    description: Megjelöli azt a teljesítményt, energiát, áramerősséget, feszültséget vagy hőmérsékletet, amely korábban változott, de napok óta ugyanazt az értéket mutatja, miközben az eszköz továbbra is jelent.
+  stuck_measurement_days:
+    name: Beragadt mérés késleltetése (nap)
+    description: Hány napig kell egy ilyen mérésnek egyetlen értéken állnia, mielőtt beragadtnak számít.
   mqtt_host:
     name: MQTT-bróker címe
     description: Az MQTT-brókered, ha nem a Mosquitto bróker app. Üresen a Home Assistant által felkínált brókert használja.
@@ -167,3 +206,36 @@ configuration:
   community_ratings_fetch:
     name: Közösségi értékelések letöltése
     description: Naponta egyszer letölti a legújabb közösségi eszközértékeléseket a GitHubról. Kikapcsolva az apphoz mellékelt példányt használja.
+  saved_views:
+    name: Mentett nézetek
+    description: Az Eszközök fülön mentett nézetek - egy név a hozzá tartozó kereséssel, szűrővel, protokollal, rendezéssel és a Lista vagy Szobák móddal. Az Eszközök fülön add hozzá, nevezd át és töröld őket, ne itt.
+  webhook_enabled:
+    name: Riasztások küldése webhookra
+    description: Minden riasztás elküldése JSON formátumban a webhook címére. Egyszerűbb az appban, a Beállítások → Hová menjenek a riasztások alatt megadni.
+  webhook_url:
+    name: Webhook címe
+    description: Az a http vagy https cím, ahová a riasztásokat küldjük. Rejtett, mert a cím gyakran maga a teljes hitelesítő adat.
+  webhook_secret:
+    name: Webhook titkos kulcsa
+    description: Minden küldéssel együtt megy az X-Shepherd-Secret fejlécben, így a fogadó ellenőrizheti, ki hívja. Nem kötelező.
+  ntfy_enabled:
+    name: Riasztások küldése az ntfy-ra
+    description: Minden riasztás közzététele egy ntfy-témában.
+  ntfy_url:
+    name: ntfy-szerver
+    description: "Az ntfy-szerver: https://ntfy.sh vagy a sajátod."
+  ntfy_topic:
+    name: ntfy-téma
+    description: A téma, ahol a riasztások megjelennek. Legfeljebb 64 betű, számjegy, - és _.
+  ntfy_token:
+    name: ntfy hozzáférési token
+    description: Hozzáférési token védett témához. Nem kötelező.
+  telegram_enabled:
+    name: Riasztások küldése Telegramra
+    description: Minden riasztás elküldése Telegram-üzenetként a botodtól.
+  telegram_chat_id:
+    name: Telegram csevegésazonosító
+    description: A csevegés, ahová a bot ír. Egy szám (csoportnál negatív) vagy egy csatornanév, például @mychannel.
+  telegram_token:
+    name: Telegram bot token
+    description: A token, amelyet a BotFather adott a botodnak.

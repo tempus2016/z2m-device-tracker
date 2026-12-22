@@ -5,12 +5,33 @@
         "title": "Shepherd",
         "description": "连接到 Shepherd 应用，该应用会记录每个 Zigbee2MQTT 设备的历史。添加摘要传感器和 z2m-tracker-card 卡片。安装应用后，应用 URL 会自动填写。",
         "data": {
-          "app_url": "应用 URL"
+          "app_url": "应用 URL",
+          "token": "API 令牌"
+        },
+        "data_description": {
+          "token": "仅用于以普通 Docker 运行的应用（Home Assistant Container）：应用容器中 /data/api_token 的内容。应用从应用商店安装时请留空。"
+        }
+      },
+      "reconfigure": {
+        "title": "Shepherd",
+        "description": "更改 Shepherd 应用的地址或其 API 令牌。保存前会先向应用确认。",
+        "data": {
+          "app_url": "应用 URL",
+          "token": "API 令牌"
+        },
+        "data_description": {
+          "token": "仅用于以普通 Docker 运行的应用（Home Assistant Container）：应用容器中 /data/api_token 的内容。应用从应用商店安装时请留空。"
         }
       }
     },
     "abort": {
-      "single_instance_allowed": "Shepherd 已设置。"
+      "single_instance_allowed": "Shepherd 已设置。",
+      "reconfigure_successful": "新地址已保存，集成已重新加载。"
+    },
+    "error": {
+      "invalid_url": "请输入不含用户名或密码的 http:// 或 https:// 地址，例如 http://local-z2m-tracker:8099。",
+      "cannot_connect": "应用在该地址没有应答。请检查 Shepherd 应用是否已启动以及地址是否正确。",
+      "invalid_auth": "应用拒绝了 API 令牌。在普通 Docker 中，请使用应用容器中 /data/api_token 的内容；否则请将令牌留空。"
     }
   },
   "options": {
@@ -19,12 +40,21 @@
         "title": "Shepherd",
         "data": {
           "app_url": "应用 URL",
-          "repairs": "在“设置 > 修复”中显示问题"
+          "token": "API 令牌",
+          "repairs": "在“设置 > 修复”中显示问题",
+          "calendar_todo": "电池和维护的日历与待办事项列表"
         },
         "data_description": {
-          "repairs": "同步显示应用的警告以及设为通知的检查项。问题解决后会自动清除。"
+          "token": "仅用于以普通 Docker 运行的应用（Home Assistant Container）：应用容器中 /data/api_token 的内容。应用从应用商店安装时请留空。",
+          "repairs": "同步显示应用的警告以及设为通知的检查项。问题解决后会自动清除。",
+          "calendar_todo": "只要有任何集成提供日历和待办事项，Home Assistant 就会把它们添加到侧边栏。关闭此项后，请重启 Home Assistant 以将它们从侧边栏移除（除非仍有其他集成使用它们）。要保留列表但隐藏侧边栏项目，请长按侧边栏顶部的 Home Assistant 标题。"
         }
       }
+    },
+    "error": {
+      "invalid_url": "请输入不含用户名或密码的 http:// 或 https:// 地址，例如 http://local-z2m-tracker:8099。",
+      "cannot_connect": "应用在该地址没有应答。请检查 Shepherd 应用是否已启动以及地址是否正确。",
+      "invalid_auth": "应用拒绝了 API 令牌。在普通 Docker 中，请使用应用容器中 /data/api_token 的内容；否则请将令牌留空。"
     }
   },
   "services": {
@@ -51,6 +81,10 @@
         "battery_type": {
           "name": "电池类型",
           "description": "保存此设备的电池类型，例如 CR2032。留空则保留当前类型。"
+        },
+        "brand": {
+          "name": "品牌",
+          "description": "新电池的品牌，例如 Panasonic。用于比较各品牌的使用时长。"
         }
       }
     },
@@ -114,6 +148,20 @@
         }
       }
     },
+    "pause_alerts": {
+      "name": "暂停警报",
+      "description": "让追踪器暂时停止发送警报，例如在维护 Zigbee2MQTT 期间。“健康”仍会列出问题。暂停结束时，仍然存在的问题会发送一次。",
+      "fields": {
+        "minutes": {
+          "name": "分钟",
+          "description": "暂停多久。留空则暂停到你恢复为止。"
+        }
+      }
+    },
+    "resume_alerts": {
+      "name": "恢复警报",
+      "description": "立即结束暂停。暂停期间发现且仍然存在的问题会被发送。"
+    },
     "add_note": {
       "name": "添加备注",
       "description": "在追踪器中为 Zigbee 设备的备注添加一行。",
@@ -129,6 +177,148 @@
         "text": {
           "name": "文本",
           "description": "要添加的文本。会另起一行添加在现有备注之后。"
+        }
+      }
+    },
+    "get_issues": {
+      "name": "获取问题",
+      "description": "返回需要关注的设备：设备、区域、网络、问题和详情。可在脚本、模板中或配合 Assist 使用返回结果。",
+      "fields": {
+        "severity": {
+          "name": "严重程度",
+          "description": "警告需要关注。信息项值得一看。"
+        }
+      }
+    },
+    "get_devices": {
+      "name": "获取设备",
+      "description": "返回被追踪的设备：名称、区域、网络、型号、是否在线、最后在线时间和电量。",
+      "fields": {
+        "state": {
+          "name": "哪些设备",
+          "description": "某个网络上的所有设备、仅在线或离线的设备，或已移除的设备。"
+        },
+        "area": {
+          "name": "区域",
+          "description": "仅此区域中的设备。"
+        },
+        "network": {
+          "name": "网络",
+          "description": "仅此网络上的设备，按它在应用中的名称（例如 Main）或其基础主题指定。"
+        }
+      }
+    },
+    "get_batteries_due": {
+      "name": "获取到期电池",
+      "description": "返回很快需要电池的设备、各电池类型所需的数量、库存备用数量以及还需购买的数量。",
+      "fields": {
+        "days": {
+          "name": "多少天内",
+          "description": "电池在这么多天内到期的设备会被计入。电量已经偏低的电池始终计入。"
+        }
+      }
+    },
+    "store_device": {
+      "name": "收纳设备",
+      "description": "将一台设备或某个收纳分组中的所有设备标记为已收纳。已收纳的设备不做健康检查，其离线时间也不计入统计。",
+      "fields": {
+        "device_id": {
+          "name": "设备",
+          "description": "设备。按名称选择。"
+        },
+        "ieee": {
+          "name": "IEEE 地址",
+          "description": "用来代替设备，例如 0x00158d0001a2b3c4。"
+        },
+        "group": {
+          "name": "收纳分组",
+          "description": "用来代替设备：应用中“设置 → 已收纳的设备”里某个收纳分组的名称，例如圣诞彩灯。"
+        }
+      }
+    },
+    "resume_device": {
+      "name": "取回设备",
+      "description": "重新开始监视一台已收纳的设备，或某个收纳分组中的所有设备。",
+      "fields": {
+        "device_id": {
+          "name": "设备",
+          "description": "设备。按名称选择。"
+        },
+        "ieee": {
+          "name": "IEEE 地址",
+          "description": "用来代替设备，例如 0x00158d0001a2b3c4。"
+        },
+        "group": {
+          "name": "收纳分组",
+          "description": "用来代替设备：应用中“设置 → 已收纳的设备”里某个收纳分组的名称，例如圣诞彩灯。"
+        }
+      }
+    },
+    "set_critical": {
+      "name": "设置关键标记",
+      "description": "将设备标记为关键，或清除该标记。关键设备会更早被报告为离线，其警报为高优先级。",
+      "fields": {
+        "device_id": {
+          "name": "设备",
+          "description": "设备。按名称选择。"
+        },
+        "ieee": {
+          "name": "IEEE 地址",
+          "description": "用来代替设备，例如 0x00158d0001a2b3c4。"
+        },
+        "critical": {
+          "name": "关键",
+          "description": "开启即将设备标记为关键。关闭即清除该标记。"
+        }
+      }
+    },
+    "forget_device": {
+      "name": "遗忘设备",
+      "description": "删除已从其网络移除的设备的历史。此操作无法撤销。仍在网络上的设备会被拒绝。",
+      "fields": {
+        "device_id": {
+          "name": "设备",
+          "description": "设备。按名称选择。"
+        },
+        "ieee": {
+          "name": "IEEE 地址",
+          "description": "已移除的设备通常也已离开 Home Assistant，所以请在这里填写它的地址，例如 0x00158d0001a2b3c4。"
+        }
+      }
+    },
+    "adjust_battery_stock": {
+      "name": "调整电池库存",
+      "description": "设置你拥有的某种类型备用电池的数量，或在现有数量上增减。返回新的数量。",
+      "fields": {
+        "battery_type": {
+          "name": "电池类型",
+          "description": "应用中显示的类型，例如 CR2032。"
+        },
+        "count": {
+          "name": "将数量设为",
+          "description": "新的备用数量。使用此项或“变化量”，不要两者都用。"
+        },
+        "change": {
+          "name": "变化量",
+          "description": "增加这么多备用电池，或用负数减少。数量不会低于零。"
+        }
+      }
+    },
+    "get_device_report": {
+      "name": "获取设备报告",
+      "description": "返回一台设备的基本信息、信号和电池数据、中断记录、未解决的问题和最新事件。用于错误报告，或仔细查看某台设备。绝不包含其备注或资产详情。",
+      "fields": {
+        "device_id": {
+          "name": "设备",
+          "description": "设备。按名称选择。"
+        },
+        "ieee": {
+          "name": "IEEE 地址",
+          "description": "用来代替设备，例如 0x00158d0001a2b3c4。"
+        },
+        "redact": {
+          "name": "隐藏个人信息",
+          "description": "隐藏名称、地址、区域、网络以及问题和事件中的自由文本，这样报告就可以公开发布。自己使用时请关闭。"
         }
       }
     }
@@ -165,17 +355,156 @@
     "network_issue": {
       "title": "{radio}：{name} - {title}",
       "description": "{detail}\n\n[打开 Zigbee 追踪器]({panel})"
+    },
+    "critical_offline": {
+      "title": "{name} 已离线（关键设备）",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{name} 已离线",
+            "description": "{detail}\n\n{name} 在 Shepherd 中被标记为关键设备。请检查它的供电以及它所经由的路由器。它重新上线后，此修复项会自行关闭。静音会让追踪器不再将其标记为离线。\n\n[在 Shepherd 中打开]({panel})",
+            "menu_options": {
+              "mute_day": "将此检查静音 24 小时",
+              "mute_forever": "将此检查静音，直到我取消静音"
+            }
+          }
+        },
+        "abort": {
+          "not_loaded": "Shepherd 未加载。",
+          "app_error": "修复未成功：{error}"
+        }
+      }
+    },
+    "network_offline": {
+      "title": "网络离线：{name}",
+      "description": "{detail}\n\n网络恢复后，此修复项会自行关闭。\n\n[打开 Shepherd]({panel})"
+    },
+    "coordinator_backup": {
+      "title": "协调器备份问题：{name}",
+      "description": "{detail}\n\nZigbee2MQTT 写入一份完好的协调器备份后，此修复项会自行关闭。\n\n[打开 Shepherd]({panel})"
+    },
+    "version_app_newer": {
+      "title": "Shepherd：请更新集成",
+      "description": "Shepherd 应用的版本是 {app}，集成的版本是 {integration}。在两者版本一致之前，卡片、传感器和动作可能缺少新功能或停止工作。\n\n请在 HACS 中更新 Shepherd，然后重启 Home Assistant。"
+    },
+    "version_integration_newer": {
+      "title": "Shepherd：请更新应用",
+      "description": "Shepherd 集成的版本是 {integration}，应用的版本是 {app}。在两者版本一致之前，卡片、传感器和动作可能缺少新功能或停止工作。\n\n请在“设置 > 应用”下更新 Shepherd 应用。使用普通 Docker 时，请拉取新镜像并重新启动容器。"
     }
   },
   "entity": {
+    "binary_sensor": {
+      "problem": {
+        "name": "问题"
+      },
+      "connected": {
+        "name": "已连接"
+      },
+      "network": {
+        "name": "{network} 网络"
+      }
+    },
     "calendar": {
       "batteries": {
         "name": "Zigbee 电池"
+      },
+      "maintenance": {
+        "name": "Zigbee 维护"
+      }
+    },
+    "event": {
+      "activity": {
+        "name": "活动",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "added": "已添加",
+              "joined": "已加入",
+              "rejoined": "已重新加入",
+              "re_paired": "已重新配对",
+              "left": "已离开网络",
+              "removed": "已移除",
+              "offline": "已离线",
+              "online": "已恢复在线",
+              "renamed": "已重命名",
+              "moved": "已转移",
+              "replaced": "已替换",
+              "replaced_by": "已被另一台设备替换",
+              "linked": "已关联",
+              "rebooted": "已重启",
+              "stored": "已收纳",
+              "unstored": "已取回",
+              "battery_replaced": "已更换电池",
+              "battery_change_suggested": "建议更换电池",
+              "update_available": "有可用更新",
+              "firmware_update_started": "固件更新已开始",
+              "firmware_updated": "固件已更新",
+              "firmware_update_failed": "固件更新失败",
+              "coordinator_firmware_updated": "协调器固件已更新",
+              "reconfigured": "已重新配置",
+              "reconfigure_failed": "重新配置失败",
+              "model_changed": "型号已更改",
+              "payload_changed": "负载已更改",
+              "binding_added": "已添加绑定",
+              "binding_removed": "已移除绑定",
+              "binding_restored": "已恢复绑定",
+              "binding_restore_failed": "恢复绑定失败",
+              "binding_restore_requested": "已请求恢复绑定",
+              "binding_change_accepted": "绑定更改已接受",
+              "unbound": "已解除绑定",
+              "bound_to_removed_device": "绑定到已移除的设备",
+              "bindings_cleared": "绑定已清除",
+              "clearing_bindings_failed": "清除绑定失败",
+              "reporting_changed": "上报已更改",
+              "reporting_change_failed": "上报更改失败",
+              "maintenance_done": "维护已完成",
+              "network_online": "网络在线",
+              "network_offline": "网络离线",
+              "zigbee2mqtt_restarted": "Zigbee2MQTT 已重启",
+              "zigbee2mqtt_updated": "Zigbee2MQTT 已更新",
+              "routing_scanned": "已完成路由扫描",
+              "install_code_added": "已添加安装码",
+              "touchlink_reset": "Touchlink 重置",
+              "settings_changed": "设置已更改",
+              "device_list_held": "设备列表已暂存",
+              "other": "其他"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "active_devices": {
+        "name": "活跃设备"
+      },
+      "offline_devices": {
+        "name": "离线设备"
+      },
+      "removed_devices": {
+        "name": "已移除的设备"
+      },
+      "last_event": {
+        "name": "最后事件"
+      },
+      "issues": {
+        "name": "问题"
+      },
+      "next_battery_due": {
+        "name": "下一块到期电池"
+      },
+      "batteries_due": {
+        "name": "到期电池"
+      },
+      "battery_stock": {
+        "name": "电池库存 {type}"
       }
     },
     "todo": {
       "batteries": {
         "name": "Zigbee 电池"
+      },
+      "maintenance": {
+        "name": "Zigbee 维护"
       }
     }
   },
@@ -184,19 +513,58 @@
       "options": {
         "offline": "离线",
         "silent": "长时间无消息",
+        "late": "停止上报",
         "frozen": "读数冻结",
+        "stuck_measurement": "测量值不变",
+        "impossible_reading": "不可能的读数",
         "battery_low": "电量低",
         "battery_soon": "电量即将耗尽",
         "battery_drain": "耗电过快",
         "weak_signal": "信号弱",
         "signal_drop": "信号下降",
+        "lqi_stuck": "链路质量不变",
         "unidentified": "未识别",
         "update": "固件更新",
         "replacement": "可能是替换设备",
         "flapping": "频繁掉线",
         "chatty": "消息过多",
         "binding_lost": "绑定丢失",
-        "single_point": "单点故障"
+        "binding_removed_target": "绑定到已移除的设备",
+        "single_point": "单点故障",
+        "router_hopping": "经常更换路由器",
+        "slow_router": "路由器越来越慢",
+        "maintenance_due": "维护已逾期",
+        "reboots": "频繁重启",
+        "reconnects": "频繁重连",
+        "zwave_dropped": "丢失命令",
+        "single_receiver": "只有一个接收器能收到",
+        "warranty_ending": "保修即将到期",
+        "replacement_silent": "替换后一直无消息",
+        "slow_commands": "响应缓慢",
+        "missed_commands": "漏掉命令",
+        "reporting_config": "上报设置",
+        "naming": "名称不符合规则",
+        "firmware_note": "运行着你备注过的固件",
+        "retained_command": "保留的命令",
+        "availability_mismatch": "可用性与消息不一致",
+        "payload_changed": "发送的数据不同了",
+        "odd_behaviour": "表现异常",
+        "community_avoid": "他人评价不佳"
+      }
+    },
+    "severity": {
+      "options": {
+        "warning": "警告",
+        "info": "信息",
+        "all": "两者"
+      }
+    },
+    "device_state": {
+      "options": {
+        "all": "某个网络上的全部",
+        "online": "在线",
+        "offline": "离线",
+        "removed": "已移除"
       }
     }
   },
@@ -236,6 +604,29 @@
     },
     "note_too_long": {
       "message": "备注将超过 {limit} 个字符。请先在应用中缩短。"
+    },
+    "unknown_group": {
+      "message": "没有名为 {group} 的收纳分组。已知分组：{known}。"
+    },
+    "device_or_group": {
+      "message": "请选择一台设备或一个收纳分组，二者选一。"
+    },
+    "not_removed": {
+      "message": "{name} 仍在某个网络上。动作只能遗忘已移除的设备；请改在应用中遗忘它。"
+    },
+    "count_or_change": {
+      "message": "请给出要设置的数量或要做的变化量，二者选一。"
+    }
+  },
+  "system_health": {
+    "info": {
+      "app_reachable": "应用可访问",
+      "app_version": "应用版本",
+      "integration_version": "集成版本",
+      "live_updates": "来自应用的实时更新",
+      "seconds_since_update": "距上次更新的秒数",
+      "devices": "追踪的设备",
+      "networks": "网络"
     }
   }
 }

@@ -1,4 +1,31 @@
 configuration:
+  zigbee2mqtt:
+    name: Zigbee2MQTT
+    description: 通过 MQTT 读取你的 Zigbee2MQTT 网络（下方的基础主题）。默认开启。
+  zha:
+    name: ZHA（测试版）
+    description: 读取 Home Assistant 的 ZHA 集成。可以与 Zigbee2MQTT 同时开启；各自显示为独立的网络。更改后请重启应用。
+  matter:
+    name: Matter（测试版）
+    description: 读取 Home Assistant 的 Matter 集成。Matter 设备会作为独立的网络显示在你的 Zigbee 网络旁边。更改后请重启应用。
+  wifi:
+    name: Wi-Fi 和其他设备（测试版）
+    description: 读取下方所选 Home Assistant 集成的设备（最初为 ESPHome 和 Shelly）。只读。更改后请重启应用。
+  wifi_integrations:
+    name: Wi-Fi 集成
+    description: 开启 Wi-Fi 时读取其设备的集成。ESPHome、Shelly 和 WLED 设备还会显示信号、重启次数和 IP 地址。在应用的“设置”中更改更方便。
+  zwave:
+    name: Z-Wave（测试版）
+    description: 读取 Home Assistant 的 Z-Wave JS 集成。Z-Wave 节点显示为独立的网络。只读。更改后请重启应用。
+  zwave_dropped_percent:
+    name: Z-Wave 丢失命令 (%)
+    description: Z-Wave 节点丢失发给它的命令达到或超过这一比例时发出警告。至少需要 20 条命令。
+  bluetooth:
+    name: Bluetooth（测试版）
+    description: 读取 Home Assistant 中的 Bluetooth 设备（BTHome、Xiaomi BLE、SwitchBot 等）以及接收它们的接收器。只读。更改后请重启应用。
+  zigbee_stack:
+    name: Zigbee 协议栈（旧）
+    description: 已被 Zigbee2MQTT 和 ZHA 开关取代。设为 ZHA 的旧安装会继续只读取 ZHA，直到你更改某个开关。
   base_topics:
     name: Zigbee2MQTT 基础主题
     description: 要追踪的每个 Zigbee2MQTT 实例的 MQTT 基础主题。
@@ -14,9 +41,15 @@ configuration:
   fire_events:
     name: 触发事件
     description: 触发 z2m_tracker_alert 事件，供自动化使用。
+  ha_repairs:
+    name: 在 HA 的“修复”中显示问题
+    description: 安装集成后，在“设置 > 修复”中列出问题，例如关键设备离线、网络离线和协调器备份问题。问题解决后各项会自行关闭。
   notify_service:
     name: 通知服务
     description: 同时将警报发送到通知服务，例如 notify.mobile_app_phone。
+  alert_actions:
+    name: 手机警报上的按钮
+    description: 为发送到通知服务的警报添加“静音 24 小时”、“Ping”和“已更换电池”按钮，并在点按警报时在 Shepherd 中打开该设备。
   alert_on_join:
     name: 加入时警报
     description: 有新设备加入时发出警报。
@@ -29,6 +62,12 @@ configuration:
   offline_alert_minutes:
     name: 离线警报延迟（分钟）
     description: 设备离线多久后发出警报。
+  critical_offline_minutes:
+    name: 关键设备离线延迟（分钟）
+    description: 同上，用于在“信息”标签页上标记为“关键设备”的设备。
+  alert_repeat_hours:
+    name: 重复警报的间隔（小时）
+    description: 电量低、信号弱或信号下降警报解除后，多久之后才可以再次发送同一警报。0 表示每次都发送。
   frozen_alert_hours:
     name: 读数冻结延迟（小时）
     description: 传感器读数保持不变多久后视为冻结。
@@ -38,6 +77,12 @@ configuration:
   networkmap_hour:
     name: 路由扫描时间
     description: 每晚路由扫描的小时，设为 -1 则关闭。
+  scan_after_change:
+    name: 变化后扫描
+    description: 设备加入、被移动或被移除，或者路由器离线或恢复后 30 分钟运行一次路由扫描。
+  networkmap_timeout_minutes:
+    name: 路由扫描时限（分钟）
+    description: 等待 Zigbee2MQTT 完成路由扫描的最长时间。大型网络请调高。
   ha_entities:
     name: 追踪器传感器
     description: 通过 MQTT 发现为每个 Zigbee2MQTT 设备添加追踪器传感器。
@@ -50,15 +95,147 @@ configuration:
   summary_hour:
     name: 摘要时间
     description: 发送每周摘要的小时。
+  daily_summary:
+    name: 每日摘要
+    description: 在有内容可报告的日子，每天在摘要发送时刻发送一条简短摘要。
   wifi_channels:
     name: Wi-Fi 信道
     description: 你的 2.4 GHz Wi-Fi 信道，例如 1、6，用于无线信道检查。
   chatty_per_hour:
     name: 消息过多阈值（每小时消息数）
     description: 每小时消息数（6 小时平均），超过后设备被标记为消息过多。
+  weak_signal_lqi:
+    name: 信号弱的界限（链路质量）
+    description: 24 小时平均链路质量低于此值时，Zigbee 设备会被标记为信号弱。
+  coordinator_hot_celsius:
+    name: 协调器过热温度 (°C)
+    description: 协调器保持在此温度或更高达 3 小时就会被标记。需要协调器在 Home Assistant 中有温度传感器。
   ota_window:
     name: 自动更新时段
     description: 自动固件更新的时间段，例如 02:00-05:00（本地时间，可跨越午夜）。留空则关闭自动更新。失败的更新会在第二天晚上重试一次。
   ota_min_battery:
     name: 更新所需最低电量（%）
     description: 低于此电量的电池设备在自动更新和批量更新时会被跳过。“仍然更新”可对单个设备忽略此限制。
+  battery_auto_detect:
+    name: 检测电池更换
+    description: 设备电量上跳 25 个百分点或更多时，记录一次电池更换。关闭后只在你标记时才记录。
+  battery_confirm_detected:
+    name: 记录检测到的更换前先询问
+    description: 检测到的电池更换会留在设备页面上，等你确认或忽略。
+  quiet_hours:
+    name: 静默时段
+    description: 静默时段内暂存警报，结束时发送一条摘要。
+  learn_rhythm:
+    name: 学习每台设备的节奏
+    description: 根据每台设备在一周各时段的上报频率，设定它的“停止上报”限值。关闭后学习到的限值不再标记任何内容；间隔仍会继续记录。
+  expected_outages:
+    name: 预期内的中断
+    description: 网络在大多数日子都会离线的时间离线时不发出警报，例如夜间重启。
+  storage_auto_resume:
+    name: 已收纳的设备自动回归
+    description: 已收纳的设备在离开一段时间后一旦重新上线，就会再次接受检查。关闭后它会一直保持收纳状态，直到你将其取回。
+  quiet_start:
+    name: 静默时段开始
+    description: 静默时段的开始时间，采用应用的时区，格式为 HH:MM。
+  quiet_end:
+    name: 静默时段结束
+    description: 静默时段的结束时间，格式为 HH:MM。时段可以跨越午夜。
+  escalate_enabled:
+    name: 升级无人处理的警报
+    description: 如果没有人及时静音、回应或解决问题，就把它的警报再发送到第二个通知服务。每个问题只升级一次。
+  escalate_hours:
+    name: 多久后升级（小时）
+    description: 警报无人处理多久后升级。
+  escalate_service:
+    name: 升级通知服务
+    description: 第二个通知服务，例如 notify.mobile_app_partner_phone。
+  escalate_critical_only:
+    name: 仅升级关键设备
+    description: 只升级标记为“关键设备”的设备的警报。
+  naming_pattern:
+    name: 命名规则
+    description: 设备名称的规则，由花括号中的占位符组成 - area、type、model 和 n（用于保持名称唯一的编号）。配对时为新设备填入名称，并作为“命名”检查的依据。留空即关闭。
+  battery_shop_url:
+    name: 电池商店链接
+    description: 商店搜索地址，用 {type} 表示电池类型的位置，例如 https://www.amazon.co.uk/s?k={type}。会在每种需要购买的电池旁添加购物车按钮。留空则隐藏按钮。
+  energy_price:
+    name: 电价（每 kWh）
+    description: 你每 kWh 的电价，以你自己的货币计，例如 0.29。用于在“维护 → 成本”中为计量插座测得的用电计价。0 表示只显示 kWh。
+  retained_autoclear:
+    name: 重命名后清除旧的保留主题
+    description: 设备重命名后，删除代理仍保留在其旧名称下的保留消息。关闭后会将它们列在“网络 → 代理”中，由你来清除。
+  broker_stats:
+    name: 读取代理统计
+    description: 订阅 Mosquitto 的 $SYS/broker/# 主题，以便在“网络 → 代理”中显示客户端、保留消息、丢弃的消息、运行时间和消息速率。
+  impossible_temp_min:
+    name: 可信的最低温度 (°C)
+    description: 低于此值的温度视为不可能的读数。
+  impossible_temp_max:
+    name: 可信的最高温度 (°C)
+    description: 高于此值的温度视为不可能的读数。
+  humidity_stuck_hours:
+    name: 湿度不变延迟（小时）
+    description: 湿度必须恰好保持在 0 或 100% 多久才视为不变。
+  stuck_measurement_enabled:
+    name: 检查不变的测量值
+    description: 标记以前会变化、但在设备仍在上报的情况下连续数天读数相同的功率、电能、电流、电压或温度。
+  stuck_measurement_days:
+    name: 测量值不变延迟（天）
+    description: 这类读数必须保持同一个值多少天才视为不变。
+  mqtt_host:
+    name: MQTT 代理地址
+    description: 你的 MQTT 代理（如果不是 Mosquitto broker 应用）。留空则使用 Home Assistant 提供的代理。
+  mqtt_port:
+    name: MQTT 代理端口
+    description: 该代理的端口。通常为 1883，使用 TLS 时为 8883。
+  mqtt_user:
+    name: MQTT 用户名
+    description: 该代理的登录名。如果它允许匿名连接，请留空。
+  mqtt_password:
+    name: MQTT 密码
+    description: 该代理的密码。
+  mqtt_ssl:
+    name: 通过 TLS 连接 MQTT
+    description: 通过 TLS 连接该代理。
+  mqtt_ssl_verify:
+    name: 检查 TLS 证书
+    description: 检查代理的 TLS 证书。使用自签名证书时请关闭。
+  metrics_token:
+    name: Prometheus 指标令牌
+    description: 设置一个 16 个字符或更长的令牌，即可在端口 9099 上提供 Prometheus 指标。留空则保持关闭。
+  community_ratings_fetch:
+    name: 获取社区评分
+    description: 每天从 GitHub 下载一次最新的社区设备评分。关闭后使用应用自带的副本。
+  saved_views:
+    name: 已保存的视图
+    description: 在“设备”标签页上保存的视图 - 一个名称及其搜索、筛选、协议、排序方式以及“列表”或“房间”。请在“设备”标签页上添加、重命名和删除它们，不要在这里操作。
+  webhook_enabled:
+    name: 将警报发送到 webhook
+    description: 将每条警报以 JSON 形式 POST 到 webhook 地址。在应用的“设置 → 警报发到哪里”中设置更方便。
+  webhook_url:
+    name: Webhook 地址
+    description: 警报 POST 到的 http 或 https 地址。已隐藏，因为这个地址往往本身就是完整的凭据。
+  webhook_secret:
+    name: Webhook 密钥
+    description: 每次 POST 时在 X-Shepherd-Secret 标头中发送，接收方可借此核实调用者。可选。
+  ntfy_enabled:
+    name: 将警报发送到 ntfy
+    description: 将每条警报发布到一个 ntfy 主题。
+  ntfy_url:
+    name: ntfy 服务器
+    description: ntfy 服务器，https://ntfy.sh 或你自己的服务器。
+  ntfy_topic:
+    name: ntfy 主题
+    description: 警报发布到的主题。最多 64 个字母、数字、- 和 _。
+  ntfy_token:
+    name: ntfy 访问令牌
+    description: 受保护主题的访问令牌。可选。
+  telegram_enabled:
+    name: 将警报发送到 Telegram
+    description: 由你的机器人将每条警报作为 Telegram 消息发送。
+  telegram_chat_id:
+    name: Telegram 聊天 ID
+    description: 机器人发消息的聊天。一个数字（群组为负数）或类似 @mychannel 的频道名称。
+  telegram_token:
+    name: Telegram 机器人令牌
+    description: BotFather 给你的机器人的令牌。
