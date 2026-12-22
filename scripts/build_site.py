@@ -55,6 +55,11 @@ TITLE = "Shepherd"
 RATINGS_TITLE = "Device ratings"
 TRANSLATIONS_TITLE = "Translations"
 TRANSLATE_URL = f"{REPO_URL}/blob/main/CONTRIBUTING.md#translations"
+REVIEW_URL = f"{REPO_URL}/blob/main/CONTRIBUTING.md#reviewing-a-machine-translation"
+# Keys filled by machine and not yet checked by a person, written by scripts/i18n_fill.py:
+# a JSON list of keys per language, one folder per set of language files (same order).
+MACHINE_RECORDS = "z2m_tracker/app/www/i18n/machine"
+MACHINE_FOLDERS = ("", "options", "integration")
 # The three sets of language files: (label, folder from the repo root, suffix, plural forms).
 TRANSLATION_AREAS = (
     ("Sidebar and cards", "z2m_tracker/app/www/i18n", ".json", True),
@@ -653,6 +658,38 @@ def count_keys(english: dict, other: dict, plurals: bool = False) -> tuple[int, 
     return total, missing
 
 
+def machine_keys(root: Path, sub: str, code: str) -> list[str]:
+    """The language's record of machine-filled keys for one set; empty when there is none."""
+    path = root / MACHINE_RECORDS / sub / f"{code}.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [key for key in data if isinstance(key, str)] if isinstance(data, list) else []
+
+
+def count_machine(english: dict, other: dict, keys: list[str], plurals: bool = False) -> int:
+    """How many of the translated keys are in the machine record, counted the way count_keys counts.
+
+    Record keys are named with dots. With `plurals` the files are flat (a sidebar key has dots
+    in its own name) and a plural object counts once for each English form.
+    """
+    count = 0
+    for key in set(keys):
+        en: object = english
+        tr: object = other
+        for part in [key] if plurals else key.split("."):
+            en = en.get(part) if isinstance(en, dict) else None
+            tr = tr.get(part) if isinstance(tr, dict) else None
+        if en is None or tr is None:
+            continue
+        if plurals and _is_plural(en):
+            count += len(en)
+        elif not isinstance(en, dict):
+            count += 1
+    return count
+
+
 def percent(done: int, total: int) -> int:
     """A whole percentage, rounded down so 100 means nothing is missing."""
     return done * 100 // total if total else 100
@@ -677,7 +714,9 @@ def translation_progress(root: Path = ROOT) -> list[dict]:
     for code in codes:
         areas = []
         name = code
-        for (label, folder, suffix, plurals), source in zip(TRANSLATION_AREAS, english, strict=True):
+        for (label, folder, suffix, plurals), source, sub in zip(
+            TRANSLATION_AREAS, english, MACHINE_FOLDERS, strict=True
+        ):
             path = root / folder / f"{code}{suffix}"
             data = _language_file(path) if path.exists() else {}
             if folder.endswith("i18n") and isinstance(data.get("language.name"), str):
@@ -691,6 +730,7 @@ def translation_progress(root: Path = ROOT) -> list[dict]:
                     "total": total,
                     "done": total - len(missing),
                     "missing": missing,
+                    "machine": count_machine(source, data, machine_keys(root, sub, code), plurals),
                 }
             )
         languages.append(
@@ -700,13 +740,27 @@ def translation_progress(root: Path = ROOT) -> list[dict]:
                 "areas": areas,
                 "total": sum(a["total"] for a in areas),
                 "done": sum(a["done"] for a in areas),
+                "machine": sum(a["machine"] for a in areas),
             }
         )
     return sorted(languages, key=lambda lang: (-lang["done"] / (lang["total"] or 1), lang["name"].lower()))
 
 
-def _progress(label: str, done: int, total: int, strong: bool = False) -> str:
+def _progress(label: str, done: int, total: int, strong: bool = False, machine: int = 0) -> str:
+    """One bar. With machine-filled keys it has two parts: checked (solid) and to review (striped)."""
     share = percent(done, total)
+    if machine and total:
+        checked = done - machine
+        solid, striped = checked * 100 / total, machine * 100 / total
+        said = f"{html.escape(label)}: {share}% translated, {machine:,} of {done:,} filled by machine and to review"
+        return (
+            f'<div class="tr-row{" overall" if strong else ""}"><span class="tr-label">{html.escape(label)}</span>'
+            f'<div class="tr-bar" role="img" aria-label="{said}">'
+            f'<span class="tr-solid" style="width:{solid:.2f}%"></span>'
+            f'<span class="tr-machine" style="width:{striped:.2f}%"></span></div>'
+            f'<span class="tr-num"><b>{share}%</b> <span class="muted">{done:,} of {total:,}</span></span>'
+            f'<span class="tr-split muted">{checked:,} checked · {machine:,} by machine, to review</span></div>'
+        )
     return (
         f'<div class="tr-row{" overall" if strong else ""}"><span class="tr-label">{html.escape(label)}</span>'
         f'<progress max="{total or 1}" value="{done if total else 1}" aria-label="{html.escape(label)}: {share}% translated">{share}%</progress>'
@@ -716,10 +770,10 @@ def _progress(label: str, done: int, total: int, strong: bool = False) -> str:
 
 def language_card(lang: dict) -> str:
     code, name = html.escape(lang["code"]), html.escape(lang["name"])
-    rows = _progress("Overall", lang["done"], lang["total"], strong=True)
+    rows = _progress("Overall", lang["done"], lang["total"], strong=True, machine=lang.get("machine", 0))
     lists = []
     for area in lang["areas"]:
-        rows += _progress(area["label"], area["done"], area["total"])
+        rows += _progress(area["label"], area["done"], area["total"], machine=area.get("machine", 0))
         missing = area["missing"]
         if not missing:
             continue
@@ -756,12 +810,15 @@ def translations_page(languages: list[dict], nav: list) -> str:
 <div class="cta">
   <p><strong>Want to help?</strong> Open the list under a language to see which keys are missing, add them to that language's files and open a pull request. Fixes to existing text and new languages are welcome too. <a href="{TRANSLATE_URL}" rel="noopener">How to translate Shepherd</a> has the steps.</p>
 </div>
+<p class="tr-legend"><span><i class="tr-solid"></i>Translated by a person, or checked</span><span><i class="tr-machine"></i>Filled by machine, to review</span></p>
+<p><strong>How to review.</strong> Striped text was translated by machine so nothing shows in English, and it may read oddly. If you speak the language, read it in the app, fix what is wrong in the language file and mark the keys you checked. <a href="{REVIEW_URL}" rel="noopener">Reviewing a machine translation</a> has the steps.</p>
 <div class="langs">{cards}</div>
 <h2 id="about"><a class="anchor" href="#about">About the numbers</a></h2>
 <ul>
 <li>A key counts as translated when the language file has it. A value that is the same as the English one still counts, because many are meant to be the same (names, units, short labels). So a file copied from English shows as 100%.</li>
 <li><strong>Sidebar and cards</strong> is the app's sidebar and the dashboard cards, <strong>App options</strong> is the app's Configuration tab in Home Assistant, and <strong>Integration</strong> is its setup, options, actions and entity names. Overall is all keys together, so the sidebar counts most.</li>
 <li>Nested keys are counted one by one and named with dots. A plural text counts once for each English form (<code>one</code>, <code>other</code>); a language that has the key is counted in full, whichever plural forms it uses.</li>
+<li>A key filled by machine counts as translated. It stays striped until someone marks it as checked, even when its text has been edited.</li>
 <li>Percentages are rounded down, so 100% means nothing is missing. Each list shows the first {MISSING_SHOWN} missing keys, in the order of the English file.</li>
 <li>The page is made from the language files in the repository each time this site is rebuilt.</li>
 </ul>

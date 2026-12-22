@@ -317,6 +317,8 @@ The sidebar uses the language in your Home Assistant profile. To use a different
 
 Dates, times and "2 days ago" follow the same language.
 
+Some text in a language may have been translated by machine and not yet checked by someone who speaks it. While the language in use has any, a line under the picker says so and links to the [Translations](https://tempus2016.github.io/z2m-device-tracker/translations.html) page, which shows how much waits for a check and how to help.
+
 The sidebar comes in English, Čeština (Czech), Deutsch (German), Español (Spanish), Français (French), Italiano (Italian), Magyar (Hungarian), Nederlands (Dutch), Polski (Polish), Português (Brasil) (Brazilian Portuguese), Русский (Russian), Svenska (Swedish), Türkçe (Turkish) and 简体中文 (Simplified Chinese). The picker shows each language by its own name. A regional language picks the closest one: Portuguese (Portugal), for example, uses Brazilian Portuguese. If your language isn't there, the sidebar stays in English.
 
 The translations are machine-made, so corrections from native speakers are welcome. New text shows in English until a translation adds it.
