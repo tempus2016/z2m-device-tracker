@@ -413,6 +413,7 @@ def test_translation_files_are_kept_gzipped(tmp_path):
     (folder / "not a language.json").write_bytes(b"{}")
     scope = _main_functions(
         "www_bytes",
+        "_machine_count",
         "i18n_file",
         "i18n_bytes",
         gzip=gzip,
