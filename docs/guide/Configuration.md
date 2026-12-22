@@ -2,11 +2,21 @@
 
 Most settings live in the app's **Settings**, behind the gear at the top of the sidebar. The firmware update options are under **Upkeep → Updates**. Changes there take effect straight away and are saved back to the app's configuration, so the two always match.
 
-On a wide screen, Settings lists its sections down the left. On a phone it opens as a list of its sections: tap one to open it, and the arrow at the top (or the phone's Back) returns to the list. The search box at the top narrows the page to the settings that mention what you type; a word from a section's heading shows that whole section. Settings that depend on a switch stay hidden until it is on.
+On a wide screen, Settings lists its sections down the left. On a phone it opens as a list of its sections: tap one to open it, and the arrow at the top (or the phone's Back) returns to the list. Settings that depend on a switch stay hidden until it is on.
 
 Some options can only be set on the app's **Configuration** tab (**Settings → Apps → Shepherd → Configuration**): the [sources](#sources), `base_topics`, `z2m_panels`, `alert_actions`, `alert_on_join`, `networkmap_timeout_minutes`, `expected_outages`, the [MQTT broker](#mqtt-broker) options and `metrics_token`. Restart the app after changing any of them.
 
 With the Docker image, the options live in `/data/options.json` instead. Edit the file and restart the container. See [Installation](Installation.md#home-assistant-container-docker).
+
+## Finding, checking and resetting a setting
+
+The search box at the top of **Settings** filters as you type, by a setting's name and description; a word from a section's heading shows that whole section. The words it found are highlighted, sections with no match are hidden, and a count such as "3 of 138 settings" shows how much is left. **Esc** empties the box. When nothing matches, **Clear search** brings everything back.
+
+A setting that differs from its default carries a **Changed** mark with the default under it, for example "Default: 24 h". The **Changed** chip beside the search box shows how many there are and, when selected, lists only those.
+
+Each setting has a reset arrow at the end of its row. It is grey while the setting is at its default. Select it to put that one setting back; **Undo** in the message that follows restores what you had. A row with two fields, such as the quiet hours times or the temperature range, resets both. A setting that a [settings file](#settings-from-a-file) decides can't be reset here.
+
+Things you fill in yourself have no default to go back to, so they get no mark and no reset: the notify services, Wi-Fi channels, the energy price, the ntfy topic, the Telegram chat ID, the webhook address and the secrets, and the lists you build (ignored problems, storage groups, battery brands and prices). The same goes for the [settings that stay in your browser](#settings-that-stay-in-your-browser).
 
 ## Sources
 
