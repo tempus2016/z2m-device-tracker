@@ -241,7 +241,7 @@
   };
   const updateWhatIf = (bt, scroll = false) => {
     const box = document.getElementById(`whatif-${bt}`);
-    if (box) { box.innerHTML = whatifHtml(bt); box.hidden = !MAP.whatif[bt]; if (scroll && MAP.whatif[bt]) box.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+    if (box) { box.innerHTML = whatifHtml(bt); box.hidden = !MAP.whatif[bt]; if (scroll && MAP.whatif[bt]) box.scrollIntoView({ block: "nearest", behavior: glide() }); }
     MAP.sims[bt]?.whatif?.();
   };
 
@@ -481,7 +481,8 @@
       alpha *= 0.985;
     };
     const tick = () => {
-      step();
+      // Reduced motion: no drifting nodes. The layout is worked out in one go and drawn once.
+      if (calmMotion()) { for (let i = 0; i < 600 && alpha > 0.01; i++) step(); } else step();
       draw();
       if (alpha > 0.01 && !stopped) raf = requestAnimationFrame(tick); else { raf = null; savePos(); if (fitPending) { fitPending = false; fit(); } }
     };

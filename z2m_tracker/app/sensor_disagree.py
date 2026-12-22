@@ -16,6 +16,8 @@ import math
 from statistics import fmean, pstdev
 from typing import Any
 
+from series_check import plain
+
 KEEP_HOURS = 14 * 24
 WINDOW_DAYS = 14
 # The gap has to be seen across at least this many days, in at least this many hours both reported in,
@@ -70,8 +72,10 @@ def hourly(rows: Any, now: float) -> dict[int, float]:
     if not isinstance(rows, list):
         return out
     cutoff = now - WINDOW_DAYS * 86400
+    # Rows the app wrote itself need no check one by one.
+    checked = plain(rows, 3, exact=True)
     for row in rows:
-        if not isinstance(row, list) or len(row) != 3 or not all(_finite(v) for v in row):
+        if not checked and (not isinstance(row, list) or len(row) != 3 or not all(_finite(v) for v in row)):
             continue
         hour, total, count = row
         if count <= 0 or hour < cutoff or hour > now:
@@ -80,16 +84,25 @@ def hourly(rows: Any, now: float) -> dict[int, float]:
     return out
 
 
-def gap(a_rows: Any, b_rows: Any, now: float) -> dict | None:
-    """How far a reads above b over the hours both reported in:
-    {"mean", "spread", "pairs", "days"}, or None without enough shared history."""
-    a, b = hourly(a_rows, now), hourly(b_rows, now)
-    shared = sorted(set(a) & set(b))
+def _shared(a: dict[int, float], b: dict[int, float], now: float) -> tuple[list[int], float] | None:
+    """The hours both series hold, oldest first, and the days they span; None without enough of them."""
+    shared = sorted(a.keys() & b.keys())
     if len(shared) < MIN_PAIRS or now - shared[-1] > FRESH_HOURS * 3600:
         return None
     days = (shared[-1] - shared[0]) / 86400
     if days < MIN_DAYS:
         return None
+    return shared, days
+
+
+def gap(a_rows: Any, b_rows: Any, now: float) -> dict | None:
+    """How far a reads above b over the hours both reported in:
+    {"mean", "spread", "pairs", "days"}, or None without enough shared history."""
+    a, b = hourly(a_rows, now), hourly(b_rows, now)
+    both = _shared(a, b, now)
+    if both is None:
+        return None
+    shared, days = both
     gaps = [a[hour] - b[hour] for hour in shared]
     return {"mean": fmean(gaps), "spread": pstdev(gaps), "pairs": len(shared), "days": min(WINDOW_DAYS, round(days))}
 
@@ -116,18 +129,38 @@ def find(sensors: list[dict], now: float, skip: set[str] | frozenset[str] = froz
         members.sort(key=lambda s: s["ieee"])
         for reading, (min_gap, max_spread, unit, _option) in READINGS.items():
             having = [s for s in members if s["clim"].get(reading)]
+            # Each sensor's hours are worked out once, not once for every other sensor in the area.
+            if len(having) < 2:
+                continue
+            series = [hourly(s["clim"][reading], now) for s in having]
             candidates = []
             for index, a in enumerate(having):
-                for b in having[index + 1 :]:
+                a_hours = series[index]
+                for other, b in enumerate(having[index + 1 :], index + 1):
                     key = pair_key(reading, a["ieee"], b["ieee"])
                     if key in skip:
                         continue
-                    result = gap(a["clim"][reading], b["clim"][reading], now)
-                    if result is None or result["spread"] >= max_spread:
+                    b_hours = series[other]
+                    both = _shared(a_hours, b_hours, now)
+                    if both is None:
                         continue
-                    size = round(abs(result["mean"]), 1)
+                    shared, days = both
+                    gaps = [a_hours[hour] - b_hours[hour] for hour in shared]
+                    mean = fmean(gaps)
+                    # The size is the cheap half of the test: the spread is only worked out for a gap
+                    # big enough to report.
+                    size = round(abs(mean), 1)
                     if size < min_gap:
                         continue
+                    spread = pstdev(gaps)
+                    if spread >= max_spread:
+                        continue
+                    result = {
+                        "mean": mean,
+                        "spread": spread,
+                        "pairs": len(shared),
+                        "days": min(WINDOW_DAYS, round(days)),
+                    }
                     high, low = (a, b) if result["mean"] > 0 else (b, a)
                     candidates.append(
                         {

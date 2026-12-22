@@ -895,7 +895,7 @@
         <div class="ota-head"><div class="text"><div class="t1">${avail ? th("ota.available_n", { n: avail }) : th("ota.all_up_to_date")}</div><div class="t2">${checked} · ${sched}</div></div>
           <button class="btn outlined ${chk.running ? "busy" : ""}" data-act="ota-check-all" ${chk.running ? "disabled" : ""}>${ic("refresh", "s18")}${th(chk.running ? "ota.checking_short" : "ota.check_now")}</button>
           <button class="btn filled" data-act="ota-update-all" ${ready ? "" : "disabled"}>${ic("download", "s18")}${th("ota.update_all")}</button></div>
-        ${list.length ? `<div class="table-wrap"><table class="dt ota"><thead><tr><th class="ic-cell"><span class="sr">${th("devices.col.type")}</span></th><th>${th("ota.col.device")}</th><th>${term("firmware", th("ota.col.installed"))}</th><th>${th("ota.col.available")}</th><th>${th("ota.col.power")}</th><th>${th("ota.col.status")}</th><th><span class="sr">${th("ota.col.actions")}</span></th></tr></thead><tbody>${rows}</tbody></table></div>`
+        ${list.length ? `<div class="table-wrap"><table class="dt ota"><thead><tr><th scope="col" class="ic-cell"><span class="sr">${th("devices.col.type")}</span></th><th scope="col">${th("ota.col.device")}</th><th scope="col">${term("firmware", th("ota.col.installed"))}</th><th scope="col">${th("ota.col.available")}</th><th scope="col">${th("ota.col.power")}</th><th scope="col">${th("ota.col.status")}</th><th scope="col"><span class="sr">${th("ota.col.actions")}</span></th></tr></thead><tbody>${rows}</tbody></table></div>`
           : emptyState("check", th("ota.nothing"), th("ota.nothing_text"))}
       </div>
       ${firmwareNotesCard()}
@@ -1039,11 +1039,11 @@
     const [a, b] = pickedList().slice(0, 2).map((ieee) => state.byIeee.get(ieee));
     if (!a || !b) { if (dlg.open) dlg.close(); return; }
     const cell = (v, bad) => `<td class="${bad ? "worse" : ""}">${esc(v)}${bad ? `<span class="sr"> ${th("compare.worse")}</span>` : ""}</td>`;
-    const head = (d) => `<th><a href="#${esc(d.ieee)}" data-act="compare-open" data-ieee="${esc(d.ieee)}">${esc(nameOf(d) || d.ieee)}</a></th>`;
+    const head = (d) => `<th scope="col"><a href="#${esc(d.ieee)}" data-act="compare-open" data-ieee="${esc(d.ieee)}">${esc(nameOf(d) || d.ieee)}</a></th>`;
     const rows = compareRows(a, b).map(([label, [x, y], [wx, wy]]) => `<tr><td>${th(label)}</td>${cell(x, wx)}${cell(y, wy)}</tr>`).join("");
     dlg.innerHTML = `
       <div class="more-head"><button class="icon-btn" data-act="compare-close" aria-label="${esc(t("common.close"))}">${ic("close")}</button><div class="titles"><h2 id="cmpTitle">${th("compare.title")}</h2></div></div>
-      <div class="more-body"><div class="table-wrap"><table class="dt cmp"><thead><tr><th><span class="sr">${th("compare.measure")}</span></th>${head(a)}${head(b)}</tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="more-body"><div class="table-wrap"><table class="dt cmp"><thead><tr><th scope="col"><span class="sr">${th("compare.measure")}</span></th>${head(a)}${head(b)}</tr></thead><tbody>${rows}</tbody></table></div>
         <div class="cmp-note">${th("compare.note")}</div></div>
       <div class="rep-foot"><button class="btn" data-act="compare-close">${th("common.close")}</button></div>`;
   };

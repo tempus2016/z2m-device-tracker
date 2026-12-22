@@ -382,7 +382,7 @@
       eRows ? th(e.price ? "costs.energy_note_price" : "costs.energy_note_no_price", { price: esc(money(e.price)) }) : "",
     ].filter(Boolean).map((x) => `<p>${x}</p>`).join("");
     const energy = !e ? "" : `<div class="card-content"><b>${th("costs.energy_title")}</b><br><small class="muted">${th("costs.energy_subtitle")}</small></div>
-      ${eRows ? `<div class="table-wrap"><table class="dt stock"><thead><tr><th>${th("costs.energy_col_device")}</th><th class="num">${th("costs.energy_col_measured")}</th><th class="num">${th("costs.energy_col_cost")}</th></tr></thead><tbody>${eRows}</tbody></table></div>` : `<div class="card-content muted">${th("costs.energy_none")}</div>`}
+      ${eRows ? `<div class="table-wrap"><table class="dt stock"><thead><tr><th scope="col">${th("costs.energy_col_device")}</th><th scope="col" class="num">${th("costs.energy_col_measured")}</th><th scope="col" class="num">${th("costs.energy_col_cost")}</th></tr></thead><tbody>${eRows}</tbody></table></div>` : `<div class="card-content muted">${th("costs.energy_none")}</div>`}
       ${eNotes ? `<div class="card-content muted costs-notes">${eNotes}</div>` : ""}`;
     return `<div class="card"><div class="card-header">${ic("cash")}<div><h2 class="ch">${th("costs.title")}</h2><small>${th("costs.subtitle")}</small></div></div>
       <div class="info-grid">
@@ -390,7 +390,7 @@
         ${cell("costs.last_12m", money(c.battery_last_12m), t("costs.n_batteries", { n: c.battery_last_count }))}
         ${cell("costs.next_12m", money(c.battery_next_12m), t("costs.n_batteries", { n: Math.round(c.battery_next_count) }))}
       </div>
-      ${rows ? `<div class="table-wrap"><table class="dt stock"><thead><tr><th>${th("costs.col_model")}</th><th class="num">${th("costs.col_devices")}</th><th class="num">${th("costs.col_per_year")}</th><th class="num">${th("costs.col_cost_year")}</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="card-content muted">${th("costs.no_models")}</div>`}
+      ${rows ? `<div class="table-wrap"><table class="dt stock"><thead><tr><th scope="col">${th("costs.col_model")}</th><th scope="col" class="num">${th("costs.col_devices")}</th><th scope="col" class="num">${th("costs.col_per_year")}</th><th scope="col" class="num">${th("costs.col_cost_year")}</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="card-content muted">${th("costs.no_models")}</div>`}
       <div class="card-content muted costs-notes">${notes}</div>
       ${energy}
       <div class="card-actions"><button class="btn" data-act="battery-prices">${ic("pencil", "s18")}${th("costs.edit_prices")}</button></div></div>`;
@@ -588,7 +588,7 @@
   // app.css. It shows what the screen shows, with the same rows (review.py caps the ranked lists). `networks`
   // are the names of the networks counted and `made` the date for the foot.
   const rvPrintHtml = (r, anon, networks, made) => {
-    const table = (head, rows) => `<table><thead><tr>${head.map((h, i) => `<th${i ? ' class="n"' : ""}>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((c, i) => `<td${i ? ' class="n"' : ""}>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    const table = (head, rows) => `<table><thead><tr>${head.map((h, i) => `<th scope="col"${i ? ' class="n"' : ""}>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((c, i) => `<td${i ? ' class="n"' : ""}>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
     const part = (title, body, note = "") => `<section><h2>${esc(title)}</h2>${body}${note ? `<p class="note">${esc(note)}</p>` : ""}</section>`;
     const months = r.score?.months || [], b = r.batteries, happened = rvHappened(r, anon);
     const rank = (key, list) => (list.length ? part(t(key), table([t("review.pdf_device"), t("review.pdf_online"), t("review.pdf_dropouts"), t("review.pdf_batteries")], list.map((d) => [rvName(d, anon), `${rvPct(d.online)} %`, d.dropouts, d.batteries || 0]))) : "");
@@ -878,7 +878,7 @@
       return `<tr data-open="${esc(x.ieee)}" tabindex="0"><td class="type"><div class="name">${esc((d && nameOf(d)) || x.name)}</div><div class="name-2">${esc(t(x.source === "bought" ? "age.bought" : "age.first_seen", { date: ageSince(x.since) }))}</div></td><td class="num">${esc(ageText(x.age_days))}</td><td class="mono">${esc(x.firmware ?? "—")}</td><td>${x.stale ? `<span class="pill warn">${th("age.not_updated")}</span> ` : ""}${fw(x)}</td></tr>`;
     }).join("");
     return `<div class="card"><div class="card-header">${ic("history")}<div><h2 class="ch">${th("age.title")}</h2><small>${stale ? th("age.n_stale", { n: stale }) : th("age.subtitle", { n: all.length })}</small></div></div>
-      <div class="table-wrap"><table class="dt stock ages"><thead><tr><th>${th("age.col_device")}</th><th class="num">${th("age.col_age")}</th><th>${th("age.col_firmware")}</th><th>${th("age.col_changed")}</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="table-wrap"><table class="dt stock ages"><thead><tr><th scope="col">${th("age.col_device")}</th><th scope="col" class="num">${th("age.col_age")}</th><th scope="col">${th("age.col_firmware")}</th><th scope="col">${th("age.col_changed")}</th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="models-note">${th("age.note")}</div>
       ${shown.length < all.length ? `<div class="card-actions"><button class="btn" data-act="ages-all">${th("models.show_all", { n: all.length })}</button></div>` : ""}</div>`;
   };
@@ -1019,7 +1019,7 @@
     const stepper = (r) => `<span class="qty-step" role="group" aria-label="${esc(t("spares.on_shelf_of", { model: r.model }))}"><button data-act="spare" data-type="${esc(r.model)}" data-delta="-1" aria-label="${esc(t("shop.one_less"))}" ${r.count ? "" : "disabled"}>${ic("minus", "s18")}</button><button class="qty-n" data-act="spare-edit" data-type="${esc(r.model)}" ${r.count ? "" : `style="color:var(--error-text)"`} aria-label="${esc(t("spares.set_count_of", { model: r.model }))}" title="${esc(t("spares.set_count"))}">${r.count}</button><button data-act="spare" data-type="${esc(r.model)}" data-delta="1" aria-label="${esc(t("shop.one_more"))}" ${r.count >= MAX_SPARES ? "disabled" : ""}>${ic("plus", "s18")}</button></span>`;
     const usedBy = (r) => (r.used ? `<button class="link-btn" type="button" data-act="model-filter" data-q="${esc(r.model)}">${th("spares.used_by", { n: r.used })}</button>` : `<span class="muted">${th("spares.not_used")}</span>`);
     return `<div class="card"><div class="card-header">${ic("archive-outline")}<div><h2 class="ch">${th("spares.title")}</h2><small>${sub}</small></div></div>
-      ${rows.length ? `<div class="table-wrap"><table class="dt stock"><thead><tr><th>${th("spares.col_model")}</th><th>${th("spares.col_shelf")}</th><th>${th("spares.col_used")}</th><th class="num"><span class="sr">${th("spares.remove")}</span></th></tr></thead><tbody>
+      ${rows.length ? `<div class="table-wrap"><table class="dt stock"><thead><tr><th scope="col">${th("spares.col_model")}</th><th scope="col">${th("spares.col_shelf")}</th><th scope="col">${th("spares.col_used")}</th><th scope="col" class="num"><span class="sr">${th("spares.remove")}</span></th></tr></thead><tbody>
         ${rows.map((r) => `<tr><td class="type"><div>${esc(r.model)}</div>${r.hint ? `<div class="name-2"><span class="pill err" title="${esc(t("spares.hint_title", { used: r.used, n: r.offline }))}">${th("spares.none")}</span> ${th("spares.offline", { n: r.offline })}</div>` : ""}</td><td>${stepper(r)}</td><td>${usedBy(r)}</td><td class="num">${r.listed ? `<button class="icon-btn" data-act="spare-remove" data-type="${esc(r.model)}" title="${esc(t("spares.remove"))}" aria-label="${esc(t("spares.remove_of", { model: r.model }))}">${ic("delete")}</button>` : ""}</td></tr>`).join("")}
       </tbody></table></div>` : ""}
       <div class="models-note">${th("spares.note")}</div>
@@ -1046,7 +1046,7 @@
     const devs = (g) => (g ? `<div class="name-2">${g.devices.map((x) => `<a href="#${esc(x.ieee)}" data-open="${esc(x.ieee)}">${esc(x.name)}</a> (${esc(facts(x))})`).join(" · ")}</div>` : "");
     const types = [...new Set(["CR2032", "CR2450", "CR2477", "CR1632", "CR123A", "AAA", "AA", ...state.data.devices.map((d) => d.battery_record?.type).filter(Boolean)])].filter((x) => !rows.some((r) => r.type.toLowerCase() === x.toLowerCase()));
     return `<div class="card"><div class="card-header">${ic("battery-alert-variant-outline")}<div><h2 class="ch">${th("shop.title")}</h2><small>${sub}</small></div></div>
-      ${rows.length ? `<div class="table-wrap"><table class="dt stock"><thead><tr><th>${th("shop.col_type")}</th><th>${th("shop.col_stock")}</th><th class="num">${th("shop.col_need")}</th><th class="num"><span class="sr">${th("shop.col_buy")}</span></th></tr></thead><tbody>
+      ${rows.length ? `<div class="table-wrap"><table class="dt stock"><thead><tr><th scope="col">${th("shop.col_type")}</th><th scope="col">${th("shop.col_stock")}</th><th scope="col" class="num">${th("shop.col_need")}</th><th scope="col" class="num"><span class="sr">${th("shop.col_buy")}</span></th></tr></thead><tbody>
         ${rows.map((r) => `<tr><td class="type"><div>${esc(r.g ? btype(r.g) : r.type)}</div>${devs(r.g)}</td><td>${stepper(r)}</td><td class="num">${r.need}</td><td class="num">${r.g && unknown(r.g) ? `<span class="pill">${th("shop.set_type")}</span>` : r.buy ? `<span class="buy-cell"><span class="pill warn">${th("shop.buy", { n: r.buy })}</span>${r.g && !unknown(r.g) && shopLink(r.type) ? `<a class="icon-btn" href="${esc(shopLink(r.type))}" target="_blank" rel="noopener" title="${esc(t("shop.search", { type: r.type }))}" aria-label="${esc(t("shop.search", { type: r.type }))}">${ic("cart-outline")}</a>` : ""}</span>` : `<span class="pill ok">${th("shop.enough")}</span>`}</td></tr>`).join("")}
       </tbody></table></div>` : ""}
       <div class="stock-add"><input class="field" id="stockType" list="stockTypes" placeholder="${esc(t("shop.add_placeholder"))}" aria-label="${esc(t("battery.type"))}" maxlength="40" autocomplete="off"><input class="field num" id="stockN" type="number" inputmode="numeric" min="1" max="999" value="1" aria-label="${esc(t("shop.add_count"))}"><button class="btn" data-act="stock-add">${ic("plus", "s18")}${th("shop.add")}</button>
@@ -1060,7 +1060,7 @@
     if (!rows.length) return "";
     const facts = (x) => [x.battery !== null && x.battery !== undefined ? `${Math.round(x.battery)} %` : t("shop.low"), x.days !== null && x.days !== undefined ? t("shop.about_days", { n: Math.max(0, Math.round(x.days)) }) : null].filter(Boolean).join(", ");
     return `<div class="card"><div class="card-header">${ic("battery-sync")}<div><h2 class="ch">${th("charge.title")}</h2><small>${th("charge.subtitle", { n: rows.length })}</small></div></div>
-      <div class="table-wrap"><table class="dt stock"><thead><tr><th>${th("batlist.col_device")}</th><th>${th("charge.col_state")}</th></tr></thead><tbody>
+      <div class="table-wrap"><table class="dt stock"><thead><tr><th scope="col">${th("batlist.col_device")}</th><th scope="col">${th("charge.col_state")}</th></tr></thead><tbody>
         ${rows.map((x) => { const d = state.byIeee.get(x.ieee); return `<tr><td class="type"><a href="#${esc(x.ieee)}" data-open="${esc(x.ieee)}">${esc((d && nameOf(d)) || x.name)}</a></td><td>${esc(facts(x))}</td></tr>`; }).join("")}
       </tbody></table></div></div>`;
   };
@@ -1088,7 +1088,7 @@
     devs.sort((a, b) => (est(a) ?? Infinity) - (est(b) ?? Infinity) || collator.compare(nameOf(a) || a.ieee, nameOf(b) || b.ieee));
     const due = (d) => { const m = d.metrics || {}; return m.battery_estimate_days == null ? `<span class="muted">${th(m.battery_trust ? "battery.no_estimate_yet" : "batlist.learning")}</span>` : m.battery_estimate_days <= 0 ? th("trends.now") : esc(batMonth(batDue(m))); };
     return `<div class="card"><div class="card-header">${ic("battery")}<div><h2 class="ch">${th("batlist.title")}</h2><small>${th("batlist.subtitle")}</small></div></div>
-      <div class="table-wrap"><table class="dt stock"><thead><tr><th>${th("batlist.col_device")}</th><th class="num">${th("devices.col.battery")}</th><th>${th("batlist.col_due")}</th><th>${th("batlist.col_from")}</th></tr></thead><tbody>
+      <div class="table-wrap"><table class="dt stock"><thead><tr><th scope="col">${th("batlist.col_device")}</th><th scope="col" class="num">${th("devices.col.battery")}</th><th scope="col">${th("batlist.col_due")}</th><th scope="col">${th("batlist.col_from")}</th></tr></thead><tbody>
         ${devs.map((d) => `<tr><td class="type"><a href="#${esc(d.ieee)}" data-open="${esc(d.ieee)}">${esc(nameOf(d) || d.ieee)}</a>${d.metrics?.battery_trust ? ` ${batTrustPill(d)}<div class="name-2">${esc(batTrustLine(d))}</div>` : ""}</td><td class="num tnum">${typeof d.battery === "number" ? `${Math.round(d.battery)} %` : "—"}</td><td>${due(d)}</td><td>${batFrom(d)}</td></tr>`).join("")}
       </tbody></table></div></div>`;
   };
@@ -1167,7 +1167,7 @@
     const row = (x) => `<div class="row"><span class="state-ic warn">${ic("content-copy")}</span><div class="text"><div class="t1 mono">${esc(x.topic)}</div><div class="t2"><span translate="no" class="mono">${esc(x.payload)}</span> · ${retWhy(x)}</div></div>
       <div class="acts"><button class="btn danger" data-act="ret-clear" data-topic="${esc(x.topic)}">${th("ret.clear")}</button></div></div>`;
     const body = !n ? (r.ready ? emptyState("check", th("ret.none"), `<p>${th("ret.none_text")}</p>`) : "")
-      : `<div class="chips" style="padding:0 16px 8px">${chip("all", n)}${RET_REASONS.filter((k) => c[k]).map((k) => chip(k, c[k])).join("")}</div>${rows.map(row).join("")}`;
+      : `<div class="chips" role="group" aria-label="${esc(t("ret.title"))}" style="padding:0 16px 8px">${chip("all", n)}${RET_REASONS.filter((k) => c[k]).map((k) => chip(k, c[k])).join("")}</div>${rows.map(row).join("")}`;
     return `<div class="card"><div class="card-header">${ic("content-copy")}<div><h2 class="ch">${th("ret.title")}${n ? ` <span class="badge warn">${n}</span>` : ""}</h2><small>${th("ret.subtitle")}</small></div></div>
       <p class="tnote">${esc(status)}${r.truncated ? ` ${th("ret.truncated")}` : ""}</p>
       ${body}

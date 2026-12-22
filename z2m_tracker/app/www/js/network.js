@@ -29,7 +29,7 @@
   const zwRoute = (d) => { const r = d.zwave?.route; return r == null ? null : r.length ? t("zwave.via", { nodes: r.join(" → ") }) : t("zwave.direct"); };
   const zwRtt = (ms) => (ms == null ? null : ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`);
   const zwLimit = () => state.settings?.settings?.zwave_dropped_percent ?? 5;
-  const zwTag = (d) => { const s = d.zwave?.status || "unknown"; return `<span class="pill"${s === "dead" ? ' style="color:var(--error)"' : ""}>${th(`zwave.status.${s}`)}</span>`; };
+  const zwTag = (d) => { const s = d.zwave?.status || "unknown"; return `<span class="pill"${s === "dead" ? ' style="color:var(--error-text)"' : ""}>${th(`zwave.status.${s}`)}</span>`; };
   const zwaveNodesCard = () => {
     const devs = state.data.devices.filter((d) => d.instance === "zwave" && d.status === "active");
     if (!devs.length) return subEmpty("router-wireless", "zwave");
@@ -41,14 +41,14 @@
       return `<tr data-open="${esc(d.ieee)}" tabindex="0"><td><div class="name">${esc(nameOf(d) || t("devices.unnamed"))}</div><div class="cell-sub">${esc([z.node_id == null ? null : t("zwave.node", { id: z.node_id }), t(typeof d.battery === "number" ? "zwave.battery" : "zwave.mains")].filter(Boolean).join(" · "))}</div></td>
         <td class="cell-sub hide-sm">${route == null ? dash : esc(route)}</td>
         <td>${r == null ? dash : `${dbmBars(r, ZWAVE_DBM)} <span class="tnum">${Math.round(r)} dBm</span>`}</td>
-        <td class="num"${bad ? ' style="color:var(--error)"' : ""}>${z.dropped_pct == null ? dash : `${esc(z.dropped_pct)} %`}</td>
+        <td class="num"${bad ? ' style="color:var(--error-text)"' : ""}>${z.dropped_pct == null ? dash : `${esc(z.dropped_pct)} %`}</td>
         <td class="num hide-md">${z.rtt == null ? dash : esc(zwRtt(z.rtt))}</td>
         <td class="num hide-sm">${typeof d.battery === "number" ? `${Math.round(d.battery)} %` : dash}</td>
         <td>${zwTag(d)}</td></tr>`;
     }).join("");
     const sub = [info.controller ? esc(t("zwave.controller", { name: info.controller })) : null, th(info.statistics === false ? "zwave.no_stats" : "zwave.card_sub")].filter(Boolean).join(" · ");
     return `<div class="card"><div class="card-header">${ic("router-wireless")}<div><h2 class="ch">${th("zwave.card_title")}</h2><small>${sub}</small></div></div>
-      <div class="table-wrap"><table class="dt"><thead><tr><th>${th("zwave.col.node")}</th><th class="hide-sm">${th("zwave.col.route")}</th><th>${term("rssi", th("wifi.col.signal"))}</th><th class="num">${th("zwave.col.dropped")}</th><th class="num hide-md">${th("zwave.col.rtt")}</th><th class="num hide-sm">${th("devices.col.battery")}</th><th>${th("zwave.col.status")}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+      <div class="table-wrap"><table class="dt"><thead><tr><th scope="col">${th("zwave.col.node")}</th><th scope="col" class="hide-sm">${th("zwave.col.route")}</th><th scope="col">${term("rssi", th("wifi.col.signal"))}</th><th scope="col" class="num">${th("zwave.col.dropped")}</th><th scope="col" class="num hide-md">${th("zwave.col.rtt")}</th><th scope="col" class="num hide-sm">${th("devices.col.battery")}</th><th scope="col">${th("zwave.col.status")}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
   };
   // A Z-Wave node's page: its status, route, signal, reply time and dropped commands in place of link quality.
   const zwaveCard = (d) => {
@@ -60,7 +60,7 @@
       [term("rssi", th("wifi.col.signal"), ...termDbm(r, ZWAVE_DBM)), r == null ? none : `${dbmBars(r, ZWAVE_DBM)} <span class="tnum">${Math.round(r)} dBm</span>`],
       [th("zwave.col.rtt"), z.rtt == null ? none : esc(zwRtt(z.rtt))],
       [th("zwave.col.dropped"), z.dropped_pct == null ? none : esc(t("zwave.dropped_of", { pct: z.dropped_pct, dropped: z.commands_dropped_tx, total: z.commands_tx + z.commands_dropped_tx }))],
-      d.software_build_id || d.update_available ? [th("page.connection.firmware"), `${esc(d.software_build_id || "")}${d.update_available ? `${d.software_build_id ? " · " : ""}<span style="color:var(--info)">${th("page.connection.update")}</span>` : ""}`] : null,
+      d.software_build_id || d.update_available ? [th("page.connection.firmware"), `${esc(d.software_build_id || "")}${d.update_available ? `${d.software_build_id ? " · " : ""}<span style="color:var(--primary-text)">${th("page.connection.update")}</span>` : ""}`] : null,
     ].filter(Boolean);
     return `<div class="kv">${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>`;
   };
@@ -91,10 +91,10 @@
       return `<tr data-open="${esc(d.ieee)}" tabindex="0"><td><div class="name">${esc(nameOf(d) || t("devices.unnamed"))}</div></td>
         <td class="cell-sub hide-sm">${esc(d.area || "—")}</td><td class="cell-sub hide-sm">${esc(best ? best.name : "—")}</td>
         <td>${r == null ? `<span class="muted small">${th("bt.no_signal")}</span>` : `${dbmBars(r, BT_DBM)} <span class="tnum">${Math.round(r)} dBm</span>`}</td>
-        <td class="cell-sub"${off ? ' style="color:var(--error)"' : ""}>${esc(off ? `${t("wifi.offline")} · ${relTime(d.availability_since)}` : relTime(d.last_seen))}</td></tr>`;
+        <td class="cell-sub"${off ? ' style="color:var(--error-text)"' : ""}>${esc(off ? `${t("wifi.offline")} · ${relTime(d.availability_since)}` : relTime(d.last_seen))}</td></tr>`;
     }).join("");
     return `<div class="card"><div class="card-header">${ic("bluetooth")}<div><h2 class="ch">${th("bt.devices_title")}</h2><small>${th("bt.devices_sub")}</small></div></div>
-      <div class="table-wrap"><table class="dt"><thead><tr><th>${th("devices.col.name")}</th><th class="hide-sm">${th("devices.col.area")}</th><th class="hide-sm">${th("bt.col.receiver")}</th><th>${term("rssi", th("wifi.col.signal"))}</th><th>${th("wifi.col.last_seen")}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+      <div class="table-wrap"><table class="dt"><thead><tr><th scope="col">${th("devices.col.name")}</th><th scope="col" class="hide-sm">${th("devices.col.area")}</th><th scope="col" class="hide-sm">${th("bt.col.receiver")}</th><th scope="col">${term("rssi", th("wifi.col.signal"))}</th><th scope="col">${th("wifi.col.last_seen")}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
   };
   // A Bluetooth device's page: which receivers heard it best this week, with the share of time and average signal.
   const heardByCard = (d) => {
@@ -103,7 +103,7 @@
     const list = rows.map((h) => {
       const r = rx.get(h.source), off = r?.online === false;
       const value = [t("bt.share", { pct: Math.round(h.share * 100) }), h.avg == null ? null : `${h.avg} dBm`].filter(Boolean).join(" · ");
-      return `<div><span>${esc(h.name)}${off ? ` <span class="muted small" style="color:var(--error)">${th("bt.offline")}</span>` : ""}</span><b class="tnum">${esc(value)}</b></div>`;
+      return `<div><span>${esc(h.name)}${off ? ` <span class="muted small" style="color:var(--error-text)">${th("bt.offline")}</span>` : ""}</span><b class="tnum">${esc(value)}</b></div>`;
     }).join("");
     const onlyOff = rows.length > 1 && rows.slice(1).every((h) => rx.get(h.source)?.online !== false) && rx.get(rows[0]?.source)?.online === false;
     const facts = [d.mac ? [th("bt.address"), `<span class="mono">${esc(d.mac)}</span>`] : null, d.integration ? [th("wifi.col.integration"), esc(d.integration)] : null].filter(Boolean)
@@ -126,11 +126,11 @@
         <td class="cell-sub hide-sm">${esc(d.area || "—")}</td><td class="cell-sub hide-sm">${esc(d.integration ? title(d.integration) : "—")}</td>
         <td>${r == null ? `<span class="muted small">${noSignalHint(d)}</span>` : `${dbmBars(r)} <span class="tnum">${Math.round(r)} dBm</span>`}</td>
         <td class="cell-sub hide-md mono">${esc(d.ip || "—")}</td>
-        <td class="num hide-md"${many ? ' style="color:var(--error)"' : ""}>${WIFI_EXTRAS.includes(d.integration) ? esc(d.reboots_week ?? 0) : '<span class="muted">—</span>'}</td>
-        <td class="cell-sub"${off ? ' style="color:var(--error)"' : ""}>${esc(off ? `${t("wifi.offline")} · ${relTime(d.availability_since)}` : relTime(d.last_seen))}</td></tr>`;
+        <td class="num hide-md"${many ? ' style="color:var(--error-text)"' : ""}>${WIFI_EXTRAS.includes(d.integration) ? esc(d.reboots_week ?? 0) : '<span class="muted">—</span>'}</td>
+        <td class="cell-sub"${off ? ' style="color:var(--error-text)"' : ""}>${esc(off ? `${t("wifi.offline")} · ${relTime(d.availability_since)}` : relTime(d.last_seen))}</td></tr>`;
     }).join("");
     return `${chips}<div class="card"><div class="card-header">${ic("wifi")}<div><h2 class="ch">${th("wifi.card_title")}</h2><small>${th("wifi.card_sub")}</small></div></div>
-      <div class="table-wrap"><table class="dt"><thead><tr><th>${th("devices.col.name")}</th><th class="hide-sm">${th("devices.col.area")}</th><th class="hide-sm">${th("wifi.col.integration")}</th><th>${term("rssi", th("wifi.col.signal"))}</th><th class="hide-md">${th("wifi.col.ip")}</th><th class="num hide-md">${th("wifi.col.reboots")}</th><th>${th("wifi.col.last_seen")}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+      <div class="table-wrap"><table class="dt"><thead><tr><th scope="col">${th("devices.col.name")}</th><th scope="col" class="hide-sm">${th("devices.col.area")}</th><th scope="col" class="hide-sm">${th("wifi.col.integration")}</th><th scope="col">${term("rssi", th("wifi.col.signal"))}</th><th scope="col" class="hide-md">${th("wifi.col.ip")}</th><th scope="col" class="num hide-md">${th("wifi.col.reboots")}</th><th scope="col">${th("wifi.col.last_seen")}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
   };
   // Network > Bindings: every Zigbee2MQTT device that can control others, what it is bound to and what else
   // it could control (the device page's rows), plus one card naming the devices that only report.

@@ -452,6 +452,11 @@
   "mesh.short_up": "Up {n}",
   "mesh.short_down": "Down {n}",
   "mesh.aria_net": "{name}: score {score} out of 100",
+  "mesh.aria_score": "score {score} out of 100",
+  "a11y.filters": "Filters",
+  "a11y.range": "Time range",
+  "a11y.bind_what": "What to bind",
+  "a11y.title": "{page} · {app}",
   "mesh.online": "{online} of {n} online",
   "mesh.problems": {
     "one": "{n} problem",
