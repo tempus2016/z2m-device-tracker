@@ -139,6 +139,44 @@ def test_graphic_contrast_is_3_to_1(theme, pair):
     assert ratio >= 3, f"{pair[0]} on {pair[1]} in the {theme} theme is {ratio:.2f}:1"
 
 
+# Anything that turns grey under the mouse (background: var(--hover)) must keep its secondary text at 4.5:1.
+# --text-2 on the light hover grey is 4.4:1, so those rules swap it for --hover-text-2.
+HOVER_BASES = ("--card", "--bg")
+
+
+def _on_hover(fg: str, base: str, tokens) -> float:
+    bg = _over(_rgba(tokens["--hover"]), _colour(base, tokens))
+    a, b = _luminance(_colour(fg, tokens)), _luminance(bg)
+    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+
+
+@pytest.mark.parametrize("theme", THEMES)
+@pytest.mark.parametrize("base", HOVER_BASES)
+@pytest.mark.parametrize("fg", ("--text", "--hover-text-2", "--primary-text"))
+def test_text_on_a_hovered_row_is_aa(theme, base, fg):
+    ratio = _on_hover(fg, base, THEMES[theme])
+    assert ratio >= 4.5, f"{fg} on a hovered row over {base} in the {theme} theme is {ratio:.2f}:1"
+
+
+def test_plain_secondary_text_fails_on_light_hover():
+    """The reason --hover-text-2 exists. If this starts passing, the token can go."""
+    assert _on_hover("--text-2", "--card", LIGHT) < 4.5
+
+
+def test_every_hover_background_swaps_secondary_text():
+    swap = re.search(r":is\(([^{}]+)\):hover \{ --text-2: var\(--hover-text-2\); \}", CSS)
+    assert swap, "the rule that sets --text-2 on hovered rows is gone"
+    covered = {s.strip() for s in swap[1].split(",")}
+    missing = []
+    for m in re.finditer(r"([^{};]+)\{([^{}]*)\}", CSS):
+        if "background: var(--hover)" not in m[2]:
+            continue
+        for part in (p.strip() for p in m[1].split(",")):
+            if part.endswith(":hover") and part[: -len(":hover")] not in covered:
+                missing.append(part)
+    assert not missing, f"add these to the :is(...) list that sets --text-2 on hover: {missing}"
+
+
 def test_both_dark_blocks_match():
     """The system-dark block and the picked-dark block must set the same values."""
     auto = _block(':root:not([data-theme="light"]) {')
@@ -288,3 +326,28 @@ def test_reduced_motion_is_respected():
     for path in sorted((WWW / "js").glob("*.js")):
         text = path.read_text(encoding="utf-8")
         assert 'behavior: "smooth"' not in text.replace('calmMotion() ? "auto" : "smooth"', ""), path.name
+
+
+# ---------------------------------------------------------------- target size (WCAG 2.5.8)
+def test_small_text_controls_get_a_24px_pointer_area():
+    area = '{ content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 24px); height: max(100%, 24px); transform: translate(-50%, -50%); }'
+    rule = next((m[1] for m in re.finditer(r"([^{};]+)\{([^{}]*)\}", CSS) if area[1:-1].strip() == m[2].strip()), None)
+    assert rule, "the 24px pointer-area rule is gone"
+    parts = [p.strip() for p in rule.split("*/")[-1].split(",")]
+    for selector in (".term::before", ".ib-link::before", ".link-btn::before", ".dt td > a[data-open]::before"):
+        assert selector in parts
+    # The area is placed against its own control.
+    holder = next(
+        m[1]
+        for m in re.finditer(r"([^{};]+)\{([^{}]*)\}", CSS)
+        if m[2].strip() == "position: relative;" and ".link-btn" in m[1]
+    )
+    assert {p.strip() + "::before" for p in holder.split("*/")[-1].split(",")} == set(parts)
+
+
+def test_bulk_dialog_tick_boxes_have_labels():
+    """Each tick box sits in a label that fills its cell, and the device name is a label for it."""
+    boot = (WWW / "js" / "boot.js").read_text(encoding="utf-8")
+    assert '<td class="cb"><label><input type="checkbox" id="bulkPick${i}"' in boot
+    assert '<label class="name" for="bulkPick${i}">' in boot
+    assert re.search(r"\.dt\.bulk \.cb label \{[^}]*height: 44px; padding-left: 24px;", CSS)
