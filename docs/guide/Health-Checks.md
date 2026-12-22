@@ -485,7 +485,7 @@ A [ghost router](#ghost-router) is in no device list, so on its row **Snooze 7 d
 
 In a house with more than one person, a problem can carry a name, so nobody wonders whether someone is already on it.
 
-- **Give to…** on a problem (in its ⋮ menu when the row has other actions) asks for a name and, if you want one, a reminder: tomorrow, in 3 days or in a week.
+- **Give to…** on a problem (in its ⋮ menu) asks for a name and, if you want one, a reminder: tomorrow, in 3 days or in a week.
 - The row then shows **Sam is on it**, and **reminder on Monday** when a reminder is set.
 - **Change who has it** picks another person or reminder. **Done: clear the name** takes the name off.
 

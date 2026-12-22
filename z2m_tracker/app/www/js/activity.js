@@ -52,8 +52,10 @@
       const who = e.ieee === "network" ? t("net.network", { name: netLabel(e.instance) }) : e.name && !IEEE_RE.test(e.name) ? e.name : nameOf(d) || e.ieee;
       const [icon, color] = EVENT_ICON(e.kind);
       const tag = d ? "button" : "div";
+      // A network's own event already names the network on its first line.
+      const sub = [e.detail ? eventDetail(e) : null, e.ieee === "network" ? null : t("net.network", { name: netLabel(e.instance) }), d?.area].filter(Boolean).join(" · ");
       return `<${tag} class="log${d ? " open-btn" : ""}" ${d ? `type="button" data-open="${esc(e.ieee)}"` : ""}><span class="state-ic" style="color:${color}">${ic(icon)}</span>
-        <span class="text"><span class="t1"><b>${esc(who)}</b> ${esc(eventKind(netKind(e)))}${e.detail ? ` · ${esc(eventDetail(e))}` : ""}</span><span class="t2">${th("net.network", { name: esc(netLabel(e.instance)) })}${d?.area ? ` · ${esc(d.area)}` : ""}</span></span>
+        <span class="text"><span class="t1"><b>${esc(who)}</b> ${esc(eventKind(netKind(e)))}</span>${sub ? `<span class="t2">${esc(sub)}</span>` : ""}</span>
         <time datetime="${esc(e.time)}">${esc(fmtTime(e.time))}</time></${tag}>`;
     }).join("")).join("")}${events.length < all.length ? `<div class="row-actions" style="justify-content:center;padding-top:12px"><button class="btn outlined" data-act="log-more">${th("activity.show_more", { n: Math.min(LOG_PAGE, all.length - events.length) })}</button></div>` : ""}</div>`;
   };

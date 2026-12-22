@@ -215,7 +215,9 @@
   mark.set-hit { background: color-mix(in srgb, var(--warning) 35%, transparent); color: inherit; border-radius: 3px; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; }
   /* Saved views: a row of chips above the search, each with a small edit button joined to it. */
-  .views { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; min-width: 0; }
+  .views { display: flex; gap: 8px; align-items: center; min-width: 0; flex: 1 1 100%; order: -1; }
+  /* With nothing saved yet, Save this view sits beside List and Rooms instead of on a row of its own. */
+  .views.none { flex: 0 1 auto; order: 2; }
   .views-h { flex: none; font-size: 12px; color: var(--text-2); }
   .views .chips { flex: 1 1 auto; }
   .view { display: inline-flex; flex: none; max-width: 100%; }
@@ -513,6 +515,7 @@
   .info-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--divider); }
   .info-grid > div { padding: 12px 16px; border-left: 1px solid var(--divider); min-width: 0; }
   .info-grid > div:first-child { border-left: 0; }
+  .info-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .info-grid small { display: block; font-size: 12px; color: var(--text-2); }
   .info-grid b { font-weight: 400; font-size: 16px; }
   .costs-notes { border-top: 1px solid var(--divider); padding-top: 12px; }
@@ -536,6 +539,7 @@
   .more-tabs .tab-more { flex: none; }
   .more-tabs .tab-more > .tab { gap: 2px; padding-right: 8px; }
   .more-tabs .tab-more .menu { min-width: 180px; }
+  #pairDlg .more-body, #labelsDlg .more-body { padding-top: 12px; }
   .more-body { overflow: auto; overscroll-behavior: contain; flex: 1; min-height: 200px; }
   /* Device page: one device, full width (Settings > Device details > Full page). */
   .device-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -773,6 +777,7 @@
   .confirm-body .facts { padding: 10px 12px; border-radius: 8px; background: var(--sec-bg); font-size: 13px; margin-bottom: 12px; }
   .confirm-body label { display: grid; gap: 4px; font-size: 12px; color: var(--text-2); margin-bottom: 12px; }
   .confirm-body .field { width: 100%; }
+  .confirm-body .form { padding: 0; margin-bottom: 12px; } .confirm-body .form label, .confirm-body .form p { margin: 0; }
   .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px 16px; }
 
   /* ------------------------------------------------------------ replacement wizard */
@@ -839,7 +844,7 @@
   .dt.bulk input:disabled { cursor: default; }
   .dt.bulk .name { max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
   .dt.bulk td.new { font-weight: 500; color: var(--primary-text); }
-  .dt.bulk tr.skip td { color: var(--text-2); }
+  .dt.bulk tr.no-change td { color: var(--text-2); }
   /* Ticked devices (Devices list): row checkboxes and the selection bar that docks at the bottom. */
   .dt .pick-cell { width: 40px; padding: 0 0 0 8px; }
   .dt .pick-cell + .ic-cell { padding-left: 4px; }
@@ -896,7 +901,7 @@
   table.dt.fit-tight { min-width: 0; }
   table.dt.fit-tight th, table.dt.fit-tight td { padding-left: 8px; padding-right: 8px; }
   table.dt.fit-tight .name, table.dt.fit-tight .name-2 { max-width: 220px; }
-  .tools-right { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+  .tools-right { display: flex; gap: 8px; align-items: center; margin-left: auto; order: 3; }
   .chip.toggle .mdi { display: block; }
   .dt tr.grp td { height: 40px; background: var(--sec-bg); color: var(--pill-text); font-weight: 500; cursor: default; }
   .dt tr.grp td span { font-weight: 400; margin-left: 6px; }
@@ -1277,12 +1282,22 @@
   .ib-rest { display: flex; justify-content: center; padding: 12px 16px; border-top: 1px solid var(--divider); }
   .inbox-row > .disc { margin-top: 2px; }
   .ib-name { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 16px; }
-  .ib-name small { display: inline; font-size: 12px; color: var(--text-2); }
   .ib-link { appearance: none; border: 0; background: none; padding: 0; font: inherit; color: var(--text); cursor: pointer; text-align: left; }
   @media (hover: hover) { .ib-link:hover { text-decoration: underline; text-underline-offset: 3px; } }
   .ib-title { color: var(--ct); font-weight: 500; }
   .ib-why { color: var(--text-2); font-size: 12.5px; display: grid; gap: 2px; margin-top: 2px; }
-  .ib-why .used-by summary { padding: 0; }
+  /* One quiet line under the problem: where it is, what uses it, how many more. An opened list takes the full width. */
+  .ib-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 4px; font-size: 13px; line-height: 20px; color: var(--text-2); }
+  .ib-meta > * { min-width: 0; }
+  .ib-meta .used-by { font-size: inherit; }
+  .ib-meta .used-by summary { display: flex; min-height: 24px; gap: 4px; }
+  .ib-meta .used-by[open], .ib-meta .also-list { flex: 1 1 100%; }
+  .ib-meta .more-chip { margin-top: 0; }
+  /* An opened "+1 more": each problem's text takes the full width with its buttons under it. */
+  .ib-meta .also-list { margin-top: 4px; padding: 0 0 0 12px; border-bottom: 0; border-left: 2px solid var(--divider); }
+  .ib-meta .also { flex-wrap: wrap; gap: 0 8px; padding: 4px 0; }
+  .ib-meta .also-t { flex: 1 1 100%; }
+  .ib-meta .also .acts { justify-content: flex-start; margin-left: -12px; }
   .ib-owner { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; font-size: 12.5px; color: var(--text-2); }
   .ib-owner .pill { flex: initial; height: auto; min-height: 22px; padding: 3px 8px; line-height: 1.3; white-space: normal; overflow-wrap: anywhere; }
   .who-list { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: -4px 0 12px; }
@@ -1337,8 +1352,15 @@
     .df-list .text { flex-basis: calc(100% - 40px); }
     .df-list .acts { flex: 1 1 100%; justify-content: flex-start; padding-left: 40px; }
     .inbox-row > .disc { width: 32px; height: 32px; } .inbox-row > .disc .mdi { width: 18px; height: 18px; }
-    .ib-acts { grid-column: 2; margin-left: -12px; flex-wrap: wrap; }
-    .ib-menu { right: auto; left: 0; }
+    /* The menu sits at the end of the name's line and the button under the text, in line with it. */
+    .inbox-row { grid-template-columns: 32px minmax(0, 1fr) 40px; }
+    .inbox-row > .ib-text { grid-column: 2 / -1; grid-row: 1; }
+    .inbox-row:has(> .ib-acts .ib-more) .ib-name { padding-right: 40px; }
+    .inbox-row > .ib-acts { display: contents; }
+    .inbox-row > .ib-acts > .btn { grid-column: 2; grid-row: 2; justify-self: start; margin-top: 4px; }
+    .inbox-row > .ib-acts > .ib-more { grid-column: 3; grid-row: 1; margin: -8px -4px 0 0; }
+    .inbox-row .ib-menu { max-width: calc(100vw - 48px); }
+    .todo .ib-menu { right: auto; left: 0; }
     /* On the device page the menu hangs off the row of buttons, so it can't run off the right edge. */
     .todo-acts, .todo-also .acts { position: relative; }
     .todo .ib-more { position: static; }
@@ -1460,9 +1482,6 @@
   @media (max-width: 600px) {
     /* One mesh score takes the whole row instead of half of it, so its name is not cut short. */
     .score-strip > :only-child { grid-column: 1 / -1; }
-    /* The row's menu hangs off the row of buttons, so it can't run off the right edge. */
-    .ib-acts { position: relative; gap: 8px; }
-    .inbox-row .ib-more { position: static; }
     .sel-bar, .rhythm-acts { gap: 8px; }
     /* A name with no spaces wraps inside its cell; the other columns stay on the screen. */
     .dt.stock td.type { overflow-wrap: anywhere; }
@@ -1561,7 +1580,9 @@
   /* Paper has nothing to tap: printed labels and the printed review show plain words. */
   @media print { .term { text-decoration: none; cursor: auto; } .term-ic, .term-pop { display: none !important; } }
   /* Devices > Rooms: one card per Home Assistant area, three across, two on a tablet, one on a phone. */
-  .chips.dev-mode { margin-bottom: 12px; }
+  .chips.dev-mode { order: 1; }
+  /* Search and filters on one line, then how the list is shown with the buttons at the end. */
+  @media (min-width: 601px) { .tools:has(> .tools-right)::after { content: ""; flex: 1 1 100%; } }
   .rooms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
   .split .rooms { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
   @media (max-width: 960px) { .rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -1636,4 +1657,99 @@
     .chip[aria-pressed="true"], .mode-seg button[aria-pressed="true"], .palette .pl-item[aria-selected="true"], .tab-sheet button[aria-current="page"], .set-nav [aria-current="true"], .dt tbody tr[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
     .tab[aria-selected="true"]::after { forced-color-adjust: none; background: Highlight; }
     .search input:focus-visible, .field:focus-visible, .pl-dot:focus-visible { outline: 2px solid Highlight; }
+  }
+
+  /* ------------------------------------------------------------ phone layout: one left edge, no stranded controls */
+  @media (max-width: 600px) {
+    /* A card's icon stays by its title when the text below runs to several lines. */
+    .card-header > .mdi:first-child { align-self: flex-start; margin-top: 3px; }
+    /* Tables line up with the card's title. */
+    .dt.stock th, .dt.stock td { padding-left: 4px; padding-right: 4px; }
+    .dt.stock td.type { width: 40%; }
+    .dt.stock th:first-child, .dt.stock td:first-child { padding-left: 16px; }
+    .dt.stock th:last-child, .dt.stock td:last-child { padding-right: 16px; }
+    .info-grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* Activity: what happened, then the detail, with the time by the first line. */
+    .log { align-items: flex-start; gap: 12px; padding-block: 8px; }
+    .log .state-ic { width: 32px; height: 32px; flex: none; }
+    .log time { line-height: 20px; }
+    /* Devices: filters, then the buttons, then List or Rooms with Save this view at the end. */
+    .tools-right { order: 1; }
+    .chips.dev-mode { order: 2; flex: 0 1 auto; }
+    .views.none { order: 3; margin-left: auto; }
+    /* A last tile on its own takes the whole row. */
+    .facts > div:last-child:nth-child(odd), .rv-tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+    /* Review: the four share buttons as an even block. */
+    .rv-share { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1 1 100%; }
+    .rv-share > * { justify-content: center; min-width: 0; height: auto; min-height: 36px; white-space: normal; }
+    /* Floor plan: one line per choice that scrolls sideways, then the button. */
+    .pl-bar .chips { flex: 1 1 100%; flex-wrap: nowrap; align-items: center; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+    .pl-bar .chips > * { flex: none; }
+    .pl-bar > .gap { display: none; }
+    /* A 360 px screen: battery names break between words, and a long tag wraps to make room. */
+    .dt.stock td.type { min-width: 72px; }
+    .dt.stock td:last-child :is(.pill, .badge) { height: auto; white-space: normal; text-align: center; }
+    .dt.stock.next td.type { width: 32%; }
+    .dt.stock.next td:last-child .pill { white-space: nowrap; padding-inline: 6px; }
+    /* Device age: name and age on one line, firmware and its last change under them. */
+    .dt.stock.ages, .dt.ages tbody { display: block; }
+    .dt.ages thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .dt.ages tr { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--divider); }
+    .dt.stock.ages td, .dt.stock.ages td:first-child, .dt.stock.ages td:last-child { display: block; padding: 0; border: 0; min-width: 0; width: auto; }
+    .dt.stock.ages td.type { flex: 1 1 calc(100% - 88px); }
+    .dt.ages td.num { align-self: start; white-space: nowrap; }
+    .dt.ages td.mono { flex: 1 1 auto; white-space: normal; overflow-wrap: anywhere; color: var(--text-2); }
+    .dt.ages td.mono::before { content: attr(data-l) " "; font-family: var(--font, inherit); }
+    .dt.ages td:last-child { text-align: end; font-size: 12px; }
+    .phone-line { flex-wrap: wrap; }
+    .pl-bar .chips > .muted { width: 72px; font-size: 14px; }
+    /* A row's button goes under its text, in line with it, instead of squeezing the text. */
+    .adv:has(> .btn), .row.has-members { flex-wrap: wrap; row-gap: 4px; }
+    .adv:has(> .btn) > .text, .row.has-members > .text { flex: 1 1 calc(100% - 60px); }
+    .adv > .btn { margin-left: 38px; }
+    .row.has-members { align-items: flex-start; border-bottom: 0; padding-bottom: 4px; }
+    .row.has-members > .badge { margin-left: 56px; align-self: center; }
+    .row.has-members > .text + .btn { margin-left: 44px; }
+    .members { padding-left: 72px; }
+    .todo-also .acts { margin-left: -12px; }
+    /* All networks: the four figures side by side. */
+    .net .kv.tight { grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); gap: 8px; }
+    .net .kvr { flex-direction: column-reverse; justify-content: flex-end; align-items: flex-start; gap: 0; }
+    .net .kvr span { font-size: 12px; overflow-wrap: anywhere; } .net .kvr b { font-size: 18px; margin: 0; text-align: left; }
+    /* Settings: a number always sits under its text, whatever its unit. */
+    .set-row:has(> .text .t2):has(> .ctl input[type="number"]) > .ctl { flex: 1 1 100%; }
+    /* The map's help and its button share a line while the help is closed. */
+    .alert:has(> .map-help:not([open])) > .map-help { flex: 1 1 auto; }
+    .alert:has(> .map-help:not([open])) > .btn { margin-left: 0; }
+    .alert:has(> .map-help:not([open])) > .mdi { align-self: center; }
+    /* A drop-down goes under its text too, and the version links wrap instead of running off the card. */
+    .set-row:has(> .text .t2):has(> .ctl select) > .ctl { flex: 1 1 100%; }
+    .set-row:has(> .text .t2):has(> .ctl > .btn ~ .btn) > .ctl { flex: 1 1 100%; flex-wrap: wrap; margin-left: -12px; }
+    .set-row.links > .ctl { flex: 1 1 100%; flex-wrap: wrap; row-gap: 4px; margin-left: -12px; }
+    /* Overnight updates: the two times share the row with the switch. */
+    .set-row.ota-row > .ctl { flex: 1 1 100%; min-width: 0; }
+    .ota-time { flex: 1; min-width: 0; }
+    .ota-time .field { flex: 1 1 0; width: auto; min-width: 0; padding-inline: 8px; }
+    /* A long ID moves to its own line rather than breaking up beside its label. */
+    .kv > div:has(> b.mono) { flex-wrap: wrap; row-gap: 2px; }
+    .kv > div > b.mono { margin-left: auto; }
+    /* Both version numbers of an update stay on one line. */
+    .ota-hist .ln > .mono { display: inline-block; white-space: nowrap; }
+    /* The status dot stays by its words. */
+    .facts dd:has(> .fact-st) { flex-wrap: nowrap; align-items: baseline; }
+    /* Short fields that belong together sit side by side. */
+    #mtForm, #assetForm { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* A text button on its own line starts at the card's text edge. */
+    .row-actions > .btn:first-child:not(.filled):not(.outlined) { margin-left: -12px; }
+    .page-sec .more-actions { padding: 8px 16px; }
+    /* Feedback: the four buttons as an even block. */
+    .fb .row-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fb .row-actions > .spacer { display: none; }
+    .fb .row-actions > .btn { justify-content: center; margin-left: 0; min-width: 0; }
+    /* Dialogs: the line under the title shows in full, and the content starts clear of it, at one edge. */
+    dialog .more-head small { white-space: normal; }
+    .rep-intro { padding-inline: 16px; }
+    /* Bulk reporting: the reason a device is left out wraps, so the names keep their room. */
+    .dt.bulk tr.no-change td.num:last-child { white-space: normal; width: 84px; font-size: 12px; }
+    .dt.bulk td:last-child, .dt.bulk th:last-child { padding-right: 16px; }
   }
