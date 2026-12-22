@@ -22,7 +22,9 @@ Actions (one per shared fix, in this order, so an issue belongs to one action on
 Which actions are shown
 -----------------------
 - Fewer than MIN_ISSUES problems: none, the list is short enough.
-- An action must clear MIN_FIXES problems or more, or hold the single most severe issue.
+- An action must clear MIN_FIXES problems or more, or hold an issue as severe as the worst one. Two
+  issues can be equally severe (two devices offline), so the test is the rank and not which of them
+  comes first in the list: a router that is down is listed whether or not a lone offline device is too.
 - Ranked by problems cleared, then by how severe the worst issue in it is; at most MAX_ACTIONS.
 - A plan of one action that clears one problem is not shown: it adds nothing.
 
@@ -105,8 +107,18 @@ def _s(n: int) -> str:
     return "" if n == 1 else "s"
 
 
-def _action(kind: str, ident: str, title: str, why: str, issues: list[dict], target: dict, **params: Any) -> dict:
-    names = _names(issues)
+def _action(
+    kind: str,
+    ident: str,
+    title: str,
+    why: str,
+    issues: list[dict],
+    target: dict,
+    named: list[dict] | None = None,
+    **params: Any,
+) -> dict:
+    """One action. `named` is the issues whose names the page lists, when not all of `issues`."""
+    names = _names(issues if named is None else named)
     return {
         "id": f"{kind}:{ident}",
         "kind": kind,
@@ -192,6 +204,8 @@ def _candidates(issues: list[dict], batteries: dict[str, dict]) -> list[dict]:
                     f"{'is' if n == 1 else 'are'} offline too: {_text(_names(kids))}. Check its power first.",
                     [lead, *kids],
                     {"view": "network/map", "net": lead.get("instance"), "ieee": lead.get("ieee")},
+                    # The page says "N devices connect through it: names": the router is not one of them.
+                    named=kids,
                     name=name,
                     n=n,
                 )
@@ -304,13 +318,13 @@ def build(issues: list[dict] | None, batteries: dict[str, dict] | None = None) -
     rows = _rows(every)
     if len(rows) < MIN_ISSUES:
         return None
-    worst = min((i for i in every if i.get("kind") != "update"), key=_rank)["key"]
+    worst = min(_rank(i) for i in every if i.get("kind") != "update")
     # The update action needs to know which devices have an update waiting, so it gets the full list.
     found = _candidates(every, batteries or {})
     for action in found:
         cleared = set(action["keys"])
         action["fixes"] = sum(1 for warnings in rows.values() if warnings <= cleared)
-    found = [a for a in found if a["fixes"] >= MIN_FIXES or (a["fixes"] and worst in a["keys"])]
+    found = [a for a in found if a["fixes"] >= MIN_FIXES or (a["fixes"] and a["_rank"] <= worst)]
     found.sort(key=lambda a: (-a["fixes"], a["_rank"], -len(a["keys"]), a["id"]))
     actions = found[:MAX_ACTIONS]
     # One action that clears one problem adds nothing to the list below it.

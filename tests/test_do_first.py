@@ -57,7 +57,9 @@ def test_totals_count_health_rows():
     cells, router = out["actions"]
     assert router["kind"] == "router" and router["fixes"] == 1 and len(router["keys"]) == 5
     assert router["title"] == "Get Sim landing bulb back on"
-    assert router["params"]["n"] == 4 and router["params"]["more"] == 2
+    # The names are the four devices behind it, not the router itself: three shown, one more.
+    assert router["params"]["n"] == 4 and router["params"]["more"] == 1
+    assert router["params"]["names"] == ["Sim sensor 0", "Sim sensor 1", "Sim sensor 2"]
     assert router["target"] == {"view": "network/map", "net": "zigbee2mqtt", "ieee": "0xr1"}
     assert "_rank" not in router
     # 0xa still has a weak signal after the battery change, so its row is not cleared.
@@ -86,6 +88,20 @@ def test_one_problem_action_only_with_the_most_severe():
     # The router is the worst problem, so it is listed although it clears one row.
     out = do_first.build([*router_outage(2), *issues], batteries)
     assert [(a["id"], a["fixes"]) for a in out["actions"]] == [("batteries:AA", 2), ("router:0xr1", 1)]
+
+
+def test_router_outage_is_listed_beside_an_equally_severe_lone_device():
+    # Seen on a running app: a bulb offline on its own came first in the issue list, and the router
+    # with three devices behind it was left out of the card because the bulb "was" the worst issue.
+    batteries = {"0xa": {"type": "AA"}, "0xb": {"type": "AA"}}
+    lone = issue("offline", "0xo", "Sim bedroom bulb")
+    want = [("batteries:AA", 2), ("router:0xr1", 1)]
+    for issues in ([lone, *router_outage(3), *low("0xa", "0xb")], [*router_outage(3), lone, *low("0xa", "0xb")]):
+        out = do_first.build(issues, batteries)
+        assert [(a["id"], a["fixes"]) for a in out["actions"]] == want
+        assert out["total"] == 4 and out["cleared"] == 3
+    # Without the batteries the router is one action that clears one row: still left out.
+    assert do_first.build([lone, *router_outage(3), *weak(2)]) is None
 
 
 def test_network_down_takes_its_offline_devices():

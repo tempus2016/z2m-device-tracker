@@ -21,7 +21,7 @@ An action is one fix that several problems share:
 
 Problems are counted the way the card at the top and the tab's badge count them: one per row in the list. A device with several warnings is one problem, and a router with the devices behind it is one problem too, so the "of 11" in the heading is the same 11 the top card shows. An action's "fixes N" counts the rows it clears completely.
 
-An action is listed when it clears two problems or more, or when it holds the most severe problem on the page. The most problems cleared comes first. When the best plan is a single action that clears one problem, the card is left out. The problems an action covers stay in the list below, with all their buttons.
+An action is listed when it clears two problems or more, or when it holds a problem as severe as the worst one on the page. The most problems cleared comes first. When the best plan is a single action that clears one problem, the card is left out. The problems an action covers stay in the list below, with all their buttons.
 
 ### Grouped by cause
 
