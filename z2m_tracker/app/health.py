@@ -21,7 +21,7 @@ from reporting import audit as reporting_audit
 from reporting import findings as reporting_findings
 from reporting import sending as reporting_sending
 from reporting import summary_text as reporting_summary
-from storage import is_stored
+from storage import is_resting
 from stuck import DEFAULT_DAYS as STUCK_DEFAULT_DAYS
 from stuck import stuck as stuck_readings
 
@@ -555,6 +555,14 @@ def _span_near(seconds: float) -> str:
     return f"{int(seconds / 86400 + 0.5)} days"
 
 
+def on_duty_since(record: dict) -> float:
+    """When the device last came back from being off duty (off_duty.py), 0 if it never was."""
+    try:
+        return datetime.fromisoformat(record["on_duty_since"]).timestamp()
+    except (KeyError, TypeError, ValueError):
+        return 0.0
+
+
 def late_deadline(record: dict, started: float, every: Any = None) -> float | None:
     """When an active device with a report interval counts as late, or None if it has no interval.
 
@@ -570,7 +578,8 @@ def late_deadline(record: dict, started: float, every: Any = None) -> float | No
         seen = datetime.fromisoformat(record["last_seen"]).timestamp()
     except (KeyError, TypeError, ValueError):
         seen = started
-    return max(seen, started) + every
+    # Nor does the time it was off duty count.
+    return max(seen, started, on_duty_since(record)) + every
 
 
 # Zigbee2MQTT's own availability defaults, in minutes: active = mains/router devices it pings,
@@ -1097,8 +1106,8 @@ def device_issues(
 ) -> list[dict[str, Any]]:
     ieee = record["ieee"]
     issues: list[dict[str, Any]] = []
-    if record.get("type") == "Coordinator" or record.get("status") != "active" or is_stored(record):
-        # Stored devices (put away for the season) get no checks at all.
+    if record.get("type") == "Coordinator" or record.get("status") != "active" or is_resting(record):
+        # Stored devices (put away for the season) and those off duty get no checks at all.
         return issues
     muted = set(active_mutes(record, now)) | set(options.get("disabled_checks") or [])
     critical = bool(record.get("critical"))
@@ -1163,7 +1172,7 @@ def device_issues(
             add("offline", WARNING, "Offline", f"Unavailable for {_span(age)}.", "offline", seconds=int(age))
     elif record.get("availability") is None:
         age = _age(record.get("last_seen"), now)
-        if age is not None and age > 2 * 86400:
+        if age is not None and min(age, now - on_duty_since(record)) > 2 * 86400:
             add("silent", WARNING, "Not heard from", f"No messages for {_span(age)}.", "silent", seconds=int(age))
 
     # summary["report_every"] is the limit from the reporting profile; 0 means none.
@@ -1702,7 +1711,7 @@ def group_router_outages(issues: list[dict], devices: dict[str, dict], options: 
 
     def down(ieee: str) -> bool:
         record = devices.get(ieee) or {}
-        if record.get("type") != "Router" or record.get("status") != "active" or is_stored(record):
+        if record.get("type") != "Router" or record.get("status") != "active" or is_resting(record):
             return False
         if "offline" in active_mutes(record, now):
             return False
@@ -1767,7 +1776,7 @@ def group_power_loss(issues: list[dict], devices: dict[str, dict], options: dict
     batteries_up: dict[str, int] = {}
     for ieee, record in devices.items():
         area = record.get("area")
-        if not area or record.get("status") != "active" or record.get("type") == "Coordinator" or is_stored(record):
+        if not area or record.get("status") != "active" or record.get("type") == "Coordinator" or is_resting(record):
             continue
         if record.get("availability") != "offline":
             if is_battery(record) and record.get("availability") is not None:

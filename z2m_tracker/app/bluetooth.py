@@ -38,6 +38,7 @@ from ha_devices import (
     has_connection,
     owner_entries,
     pick_devices,
+    source_ids,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -640,6 +641,7 @@ class BluetoothSource(HaDeviceSource):
         self._mark(True)
         now = time.time()
         keyed = [d for d in devices if bt_key(d)]
+        self.tracker.set_source_ids(BLUETOOTH_INSTANCE, source_ids(devices, bt_key))
         self._wanted = {a for a in (address_of(d) for d in keyed) if a}
         self.adverts = {a: v for a, v in self.adverts.items() if a in self._wanted}
         entries = device_entries(keyed, KEY_PREFIX, CONNECTION)

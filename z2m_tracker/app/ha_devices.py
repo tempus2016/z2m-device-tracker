@@ -174,6 +174,18 @@ def pick_devices(
     return out
 
 
+def source_ids(devices: list[dict], key_of: Callable[[dict], str | None]) -> dict[str, str]:
+    """Home Assistant device id to tracker key, a merged device's other copies ("_also") included."""
+    return {
+        copy["id"]: key
+        for device in devices
+        for key in [key_of(device)]
+        if key
+        for copy in [device, *device.get("_also", [])]
+        if copy.get("id")
+    }
+
+
 def _is_boot(entity: dict, attrs: dict) -> bool:
     # Home Assistant 2026.12 gave boot times their own class, "uptime": the time the device last
     # restarted, whatever the entity is called. Older cores use a timestamp sensor named for it.

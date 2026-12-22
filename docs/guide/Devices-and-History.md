@@ -13,7 +13,7 @@ The filter chips narrow the list. **All**, **Needs attention**, **Offline** and 
 | Filter | Shows |
 | --- | --- |
 | **All** | Every device still on a network the app listens to. |
-| **Needs attention** | Devices that are offline, unidentified or have a warning. Stored devices are left out. |
+| **Needs attention** | Devices that are offline, unidentified or have a warning. Stored devices and those [off duty](#devices-off-on-purpose) are left out. |
 | **Offline** | Devices their network reports as unavailable. |
 | **Battery** | Devices that report a battery level. |
 | **Never identified** | Devices that joined but whose interview never completed. |
@@ -187,6 +187,16 @@ A stored device keeps its history and its Home Assistant entities, but no check 
 **Settings → Stored devices** also lists every device in storage now, each with **Bring back**.
 
 With **Come back by themselves** on (`storage_auto_resume`, the default), a stored device is checked again by itself once it's online after being away: plug the lights back in and they're watched again. A device stored while it's still online must go offline first, so storing lights before you take them down doesn't undo itself. Devices whose availability isn't tracked never come back by themselves. Turn the option off to keep devices stored until you bring them back.
+
+## Devices off on purpose
+
+[Off Duty](https://github.com/tempus2016/off-duty) is an integration for Home Assistant that knows when a device is meant to be off: its plug is switched off, it is out of season, or the house is on holiday. When it is installed, Shepherd asks it once a minute, and there is nothing to set up.
+
+While a device is off duty, no check runs on it: no problem on Health and no alert, also when it is critical. Going offline is not counted as an outage, so its uptime stays right. The list shows **Off duty** instead of **Offline**, and the device's page says since when and why.
+
+Once it is back on duty, Shepherd watches it again. A device that then stays offline alerts after the usual time, counted from that moment. A device Off Duty has set to must stay on is watched as normal.
+
+This works for every device Shepherd can link to its Home Assistant device: Zigbee, Matter, Z-Wave, Wi-Fi and Bluetooth.
 
 ## Expected reporting
 

@@ -73,11 +73,11 @@
     const devs = data.devices.filter((d) => d.type !== "Coordinator" && d.status !== "removed" && !d.frozen && !d.stored);
     // The same rows Health opens on ("Needs attention"), worst first.
     const rows = healthRows(ownIssues(data.issues || [])).filter((g) => g[0].severity === "warning").map((g, n) => [g[0], n]).sort((a, b) => issueRank(a[0]) - issueRank(b[0]) || a[1] - b[1]).map((x) => x[0]);
-    const fine = devs.filter((d) => statusOf(d) === "active" && !warnings(d).length).length;
+    const fine = devs.filter((d) => ["active", "offduty"].includes(statusOf(d)) && !warnings(d).length).length;
     const instances = data.instances || [], z2m = instances.filter((bt) => /^zigbee2mqtt/.test(bt)).length;
     const nets = instances.map((bt) => {
       const own = devs.filter((d) => d.instance === bt);
-      return { bt, count: own.length, offline: own.filter((d) => statusOf(d) !== "active").length, down: (data.issues || []).some((i) => SEVERE_KINDS.has(i.kind) && isNetIssue(i) && i.instance === bt) };
+      return { bt, count: own.length, offline: own.filter((d) => !["active", "offduty"].includes(statusOf(d))).length, down: (data.issues || []).some((i) => SEVERE_KINDS.has(i.kind) && isNetIssue(i) && i.instance === bt) };
     });
     // The battery predicted to run out first, where the forecast has one.
     let next = null;

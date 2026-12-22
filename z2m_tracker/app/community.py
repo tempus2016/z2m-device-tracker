@@ -28,6 +28,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 from health import INFO, KIND_LABELS, active_mutes
+from storage import is_resting
 
 _LOGGER = logging.getLogger("z2m_tracker")
 
@@ -567,7 +568,7 @@ def community_issues(records: list[dict], ratings: CommunityRatings, options: di
         return []
     issues = []
     for record in records:
-        if record.get("status") != "active" or record.get("type") == "Coordinator" or record.get("stored"):
+        if record.get("status") != "active" or record.get("type") == "Coordinator" or is_resting(record):
             continue
         entry = ratings.lookup(record)
         if not entry or entry.get("verdict") != "avoid":

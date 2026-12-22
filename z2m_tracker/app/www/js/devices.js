@@ -150,7 +150,7 @@
   const roomItem = (d) => {
     const st = statusOf(d), gone = st === "removed" || st === "frozen";
     const lines = gone ? [] : warnings(d).map((i) => ({ kind: i.kind, level: severe(i, d) ? "bad" : "warn", label: issueLabel(i) + (i.kind === "battery_low" && typeof d.battery === "number" ? ` ${Math.round(d.battery)} %` : "") }));
-    if (!gone && !d.stored && st !== "active" && !lines.some((l) => l.level === "bad")) lines.unshift({ kind: st === "offline" ? "offline" : "unidentified", level: "bad", label: STATUS[st].label });
+    if (!gone && !d.stored && st !== "active" && st !== "offduty" && !lines.some((l) => l.level === "bad")) lines.unshift({ kind: st === "offline" ? "offline" : "unidentified", level: "bad", label: STATUS[st].label });
     return { ieee: d.ieee, name: nameOf(d) || t("devices.unnamed"), area: d.area, lines, gone, update: !gone && (d.issues || []).some((i) => i.kind === "update" && i.severity !== "warning") };
   };
   const roomsHtml = (list) => {

@@ -675,7 +675,7 @@ def apply_settings(changes: dict) -> dict:
 def scheduler() -> None:
     global ha_changed_at, retained_next
     last_save = last_metrics = last_ha = last_health = last_stuck_seed = last_coordinator_temp = 0.0
-    last_heartbeat = 0.0
+    last_heartbeat = last_off_duty = 0.0
     leftovers_due = False
     name_change = last_name_change()
     last_scan_day = last_ping_day = None
@@ -722,6 +722,10 @@ def scheduler() -> None:
                     refresh_leftovers()
                 except Exception as err:  # noqa: BLE001 - optional, try again next refresh
                     _LOGGER.warning("Checking for leftover devices in Home Assistant failed: %s", err)
+            if home_assistant.available and now - last_off_duty >= HEALTH_INTERVAL:
+                # Before the checks, so a device that was just switched off on purpose raises nothing.
+                last_off_duty = now
+                refresh_off_duty()
             if now - last_health >= HEALTH_INTERVAL or tracker.late_due(now):
                 alerts.check()
                 if stack == "z2m":
@@ -984,6 +988,7 @@ from app_jobs import (  # noqa: E402
     refresh_entity_usage,
     refresh_home_assistant,
     refresh_leftovers,
+    refresh_off_duty,
     run_change_scans,
     run_networkmap,
     run_router_pings,

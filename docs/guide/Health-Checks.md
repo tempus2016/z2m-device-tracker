@@ -82,7 +82,7 @@ Each problem has a severity:
 - **Warning**: something is wrong now. Warnings count towards the integration's **Issues** sensor and the device's **Needs attention** entity.
 - **Info**: worth knowing, nothing broken yet.
 
-Checks skip the coordinator, removed devices, [stored devices](Devices-and-History.md#stored-devices) and [devices not listened to](Devices-and-History.md#devices-not-listened-to).
+Checks skip the coordinator, removed devices, [stored devices](Devices-and-History.md#stored-devices), devices [off on purpose](Devices-and-History.md#devices-off-on-purpose) and [devices not listened to](Devices-and-History.md#devices-not-listened-to).
 
 ## The checks
 

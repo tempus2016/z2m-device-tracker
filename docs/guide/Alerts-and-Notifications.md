@@ -45,6 +45,7 @@ Tokens, the webhook's secret and its full address never show in the card: a webh
 - Problems that already exist when the app first starts don't alert. The same goes for existing problems when you turn a check's alerts on: you're only told about new ones.
 - [Ignored](Health-Checks.md) problems don't alert. Nor do problems you snooze with **Snooze 7 days** in a Health row's ⋮ menu, while the snooze lasts.
 - [Stored devices](Devices-and-History.md) get no checks, so they never alert.
+- Devices that are [off on purpose](Devices-and-History.md#devices-off-on-purpose), as the Off Duty integration says, get no checks either while they are off.
 - **Send alerts** off stops everything, including the weekly and daily summaries. Your other choices are kept. With the integration, Settings → Repairs in Home Assistant stays empty too.
 - While alerts are [paused](#pause-alerts), or during [quiet hours](#quiet-hours), alerts are held and sent later, or not at all.
 - When a router goes offline, or a room loses power, the devices affected don't alert on their own. See [Router outages and power cuts](#router-outages-and-power-cuts).

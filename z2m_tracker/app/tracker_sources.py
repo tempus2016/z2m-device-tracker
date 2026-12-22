@@ -13,13 +13,18 @@ from typing import Any
 import bluetooth as bt_source
 import wifi_detail
 from tracker_base import (
+    MAX_OUTAGES,
     MAX_REBOOTS,
     _finite,
+    _iso_ts,
     _now,
     _stack_of,
 )
 
 _LOGGER = logging.getLogger("z2m_tracker")
+
+# A device that went offline up to this long before Off Duty noticed did so because it was switched off.
+OFF_DUTY_MARGIN = 300
 
 
 class SourcesMixin:
@@ -98,6 +103,58 @@ class SourcesMixin:
                     changed = True
             if changed:
                 self._changed(structural=True)
+
+    def set_source_ids(self, instance: str, ids: dict[str, str]) -> None:
+        """Which Home Assistant device each device of a network is, for a network read from HA's registries."""
+        with self.lock:
+            self.ha_source_ids[instance] = ids
+
+    def set_off_duty(self, marks: dict[str, dict], complete: bool = True) -> int:
+        """Mark the devices Off Duty has off on purpose (off_duty.parse), by Home Assistant device id.
+
+        A device whose mark is gone is watched again, unless the answer wasn't complete. Returns how
+        many devices changed."""
+        changed = 0
+        with self.lock:
+            devices = self.data["devices"]
+            wanted = {ieee: marks[ha_id] for ieee, ha_id in self.ha_device_ids.items() if ha_id in marks}
+            for ids in self.ha_source_ids.values():
+                wanted.update({key: marks[ha_id] for ha_id, key in ids.items() if ha_id in marks})
+            for ieee, record in devices.items():
+                mark, before = wanted.get(ieee), record.get("off_duty")
+                if record.get("type") == "Coordinator" or mark == before or (mark is None and not complete):
+                    continue
+                changed += 1
+                if mark is None:
+                    self._back_on_duty(record)
+                    continue
+                record["off_duty"] = mark
+                if before is None:
+                    # It often goes offline just before Off Duty's answer is read: that is no outage either.
+                    outages = record.get("outages") or []
+                    if outages and not outages[-1].get("end"):
+                        start = _iso_ts(outages[-1].get("start"))
+                        if start >= _iso_ts(mark["since"]) - OFF_DUTY_MARGIN:
+                            outages.pop()
+                        else:
+                            outages[-1]["end"] = max(mark["since"], outages[-1]["start"], key=_iso_ts)
+            if changed:
+                self._changed(structural=True)
+        if changed:
+            self._health_changed()
+        return changed
+
+    def _back_on_duty(self, record: dict) -> None:
+        """Watch a device again. It counts as offline, late or silent from now, not from when it was
+        meant to be off."""
+        now = _now()
+        del record["off_duty"]
+        record["on_duty_since"] = now
+        if record.get("availability") == "offline":
+            record["availability_since"] = now
+            outages = record.setdefault("outages", [])
+            outages.append({"start": now, "end": None})
+            del outages[: max(0, len(outages) - MAX_OUTAGES)]
 
     def set_zwave(self, ieee: str, detail: dict, rssi: Any = None, update: bool | None = None) -> None:
         """A Z-Wave node's status, route, reply time and dropped commands (record["zwave"]), its signal

@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from storage import is_stored
+from storage import is_resting
 
 MAX_SPARE_MODEL = 80
 MAX_SPARE_COUNT = 99
@@ -88,7 +88,7 @@ def spare_rows(spares: dict, records: list[dict]) -> dict:
             continue
         entry = used.setdefault(name.casefold(), {"model": name, "used": 0, "offline": 0})
         entry["used"] += 1
-        if record.get("availability") == "offline" and not is_stored(record):
+        if record.get("availability") == "offline" and not is_resting(record):
             entry["offline"] += 1
 
     def hint(count: int, entry: dict) -> bool:

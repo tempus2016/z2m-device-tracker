@@ -721,6 +721,10 @@ class HomeAssistant:
                 battery.setdefault(ieee, {})["type" if key == "battery_type" else "last_replaced"] = state["state"]
         self.battery = battery
 
+    def render(self, template: str) -> Any:
+        """A template's result, parsed when it is JSON. None when Home Assistant doesn't answer."""
+        return self._request("POST", "/template", {"template": template})
+
     def watch(
         self,
         on_change: Callable[[], None],
