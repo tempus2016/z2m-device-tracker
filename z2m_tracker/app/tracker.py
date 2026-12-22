@@ -194,6 +194,7 @@ from tracker_base import (
     warranty_end,
 )
 from tracker_battery import BatteryMixin
+from tracker_delta import DELTA_LOG, DeltaMixin, age_share, join_parts
 from tracker_disagree import DisagreeMixin
 from tracker_persistence import PersistenceMixin
 from tracker_replace import ReplaceMixin
@@ -257,6 +258,7 @@ class Tracker(
     ReplaceMixin,
     FloorplanMixin,
     DisagreeMixin,
+    DeltaMixin,
 ):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
 
@@ -297,6 +299,23 @@ class Tracker(
         self.defer_health = False
         self._health_pending = False
         self._snapshot: list | None = None
+        # One build of the page data at a time: a second request waits for it and takes its result.
+        # Never taken with `lock` held (the build takes `lock` in turns).
+        self._build_lock = threading.Lock()
+        # The page data's clock-bound figures (a device's metrics summary and its headline strip) are
+        # worked out again when the device's series changes, and otherwise at most this many seconds
+        # after they were last worked out (half of it for some devices, see tracker_delta.age_share).
+        # Everything else in the page data is built anew every time. 0 (the default): no figure is
+        # kept past the clock reading it was worked out at. The app sets 60.
+        self.figure_seconds = 0.0
+        # ieee -> (when, metrics revision, (dBm, limit, learned), strip) for _strip().
+        self._strips: dict[str, tuple[float, tuple[int, int], tuple, dict]] = {}
+        # The last build in parts and the differences between the builds before it (tracker_delta.py).
+        self._delta_lock = threading.Lock()
+        self._delta_parts: tuple[dict[str, str], dict[str, str]] | None = None
+        self._delta_log: deque = deque(maxlen=DELTA_LOG)
+        self._delta_seq = 0
+        self._delta_floor = 0
         # Each device's metrics summary from the last health check, for the entities published after it.
         self._summaries: tuple[float, dict[str, dict]] = (0.0, {})
         self.boot_id = uuid.uuid4().hex[:8]
@@ -3691,18 +3710,48 @@ class Tracker(
 
     def snapshot_json(self, gzipped: bool = False) -> bytes:
         """The page's data. gzipped=True gives it compressed (about a tenth of the size)."""
-        now = time.time()
-        entry = self._snapshot
-        if not (entry and entry[1] == self.revision and 0 <= now - entry[0] < self.snapshot_seconds):
-            entry = [now, self.revision, self._build_snapshot(now), None]
-            # Only kept when nothing changed while it was built.
-            if self.snapshot_seconds and entry[1] == self.revision:
-                self._snapshot = entry
+        return self.snapshot_with_token(gzipped)[0]
+
+    def snapshot_with_token(self, gzipped: bool = False) -> tuple[bytes, str]:
+        """snapshot_json() and the token that names this build of it (see delta_json)."""
+        entry = self._current_snapshot()
         if not gzipped:
-            return entry[2]
+            return entry[2], entry[4]
         if entry[3] is None:
             entry[3] = gzip.compress(entry[2], compresslevel=5)
-        return entry[3]
+        return entry[3], entry[4]
+
+    def _snapshot_fresh(self, entry: list | None, now: float) -> bool:
+        return bool(entry and entry[1] == self.revision and 0 <= now - entry[0] < self.snapshot_seconds)
+
+    def _current_snapshot(self) -> list:
+        """The page data as [time, revision, body, gzipped body or None, token]: the stored one
+        while it is good (snapshot_seconds), else a new build."""
+        entry = self._snapshot
+        if self._snapshot_fresh(entry, time.time()):
+            return entry
+        with self._build_lock:
+            now = time.time()
+            entry = self._snapshot
+            if self._snapshot_fresh(entry, now):
+                # Built by another request while this one waited.
+                return entry
+            revision = self.revision
+            devices, sections = self._build_parts(now)
+            entry = [now, revision, join_parts(devices, sections), None, self._delta_commit(devices, sections)]
+            # Only kept when nothing changed while it was built.
+            if self.snapshot_seconds and revision == self.revision:
+                self._snapshot = entry
+        return entry
+
+    def figure_age(self, ieee: str) -> float:
+        """How old a kept figure of this device may be in the page data (see figure_seconds)."""
+        return self.figure_seconds * age_share(ieee) if self.figure_seconds > 0 else 0.0
+
+    def page_summary(self, ieee: str, now: float) -> dict:
+        """The device's metrics summary for the page data."""
+        age = self.figure_age(ieee)
+        return self.metrics.summary(ieee, now, age) if age else self.metrics.summary(ieee, now)
 
     def _strip(self, record: dict, protocol: str | None, learned: bool, now: float) -> dict:
         """The device page's headline strip (device_strip.py): a week of signal and of reports, each
@@ -3712,7 +3761,27 @@ class Tracker(
         )
         dbm = dbm_limit is not None
         limit = dbm_limit if dbm else max(1, limit_of(record, self.options, "weak_lqi") or DEFAULT_WEAK_LQI)
-        signal, messages = self.metrics.strip_rows(record["ieee"], dbm)
+        ieee = record["ieee"]
+        # Kept like the summary (figure_seconds): until the device's series, its limit or what was
+        # learned changes, or the kept one is too old.
+        key = (dbm, limit, learned)
+        rev = self.metrics.rev_of(ieee)
+        kept = self._strips.get(ieee)
+        if (
+            kept
+            and kept[1] == rev
+            and kept[2] == key
+            and (kept[0] == now or 0 <= now - kept[0] <= self.figure_age(ieee))
+        ):
+            return kept[3]
+        signal, messages = self.metrics.strip_rows(ieee, dbm)
+        strip = self._strip_build(signal, messages, now, dbm, limit, learned)
+        if len(self._strips) > 4 * len(self.data["devices"]) + 64:
+            self._strips.clear()
+        self._strips[ieee] = (now, rev, key, strip)
+        return strip
+
+    def _strip_build(self, signal: list, messages: list, now: float, dbm: bool, limit: Any, learned: bool) -> dict:
         return device_strip.build(
             signal,
             messages,
@@ -3725,9 +3794,14 @@ class Tracker(
         )
 
     def _build_snapshot(self, now: float) -> bytes:
-        """The page's data, built in turns with the lock rather than in one long hold: a message
-        that arrives meanwhile waits for one device or one section, not for the whole build. Each
-        part is encoded while its turn lasts, so nothing changes under it afterwards."""
+        """The page's data at `now`, built outright: nothing stored is used and nothing is noted."""
+        return join_parts(*self._build_parts(now))
+
+    def _build_parts(self, now: float) -> tuple[dict[str, str], dict[str, str]]:
+        """The page's data as JSON text per device and per top-level key, built in turns with the
+        lock rather than in one long hold: a message that arrives meanwhile waits for one device or
+        one section, not for the whole build. Each part is encoded while its turn lasts, so nothing
+        changes under it afterwards."""
         self.flush_health()
         with self.lock:
             self.expire_commands(now)
@@ -3741,7 +3815,7 @@ class Tracker(
             battery_trust = self.battery_trust()
             binding_views = self.binding_views()
         today = self._today()
-        devices: list[str] = []
+        devices: dict[str, str] = {}
         for ieee in ieees:
             with self.lock:
                 record = self.data["devices"].get(ieee)
@@ -3749,16 +3823,16 @@ class Tracker(
                     item = self._snapshot_device(
                         record, now, issues_by_device, suggestions, battery_models, today, binding_views, battery_trust
                     )
-                    devices.append(_dumps(item, ensure_ascii=False))
+                    devices[ieee] = _dumps(item, ensure_ascii=False)
             _give_way()
-        sections: list[str] = []
+        sections: dict[str, str] = {}
         for build in (self._snapshot_state, self._snapshot_lists, self._snapshot_rest):
             with self.lock:
-                sections.append(_dumps(build(now), ensure_ascii=False)[1:-1])
+                for name, value in build(now).items():
+                    sections[name] = _dumps(value, ensure_ascii=False)
             _give_way()
-        sections.append(f'"version":{json.dumps(version)}')
-        body = '{"devices":[' + ",".join(devices) + "]," + ",".join(part for part in sections if part) + "}"
-        return body.encode("utf-8")
+        sections["version"] = json.dumps(version)
+        return devices, sections
 
     def _snapshot_device(
         self,
@@ -3782,7 +3856,7 @@ class Tracker(
         item.pop("reporting_sent", None)
         item.pop("stuck_watch", None)
         item["metrics"] = self.battery_estimate(
-            record, self.metrics.summary(ieee, now), battery_models or {}, today or self._today(), battery_trust
+            record, self.page_summary(ieee, now), battery_models or {}, today or self._today(), battery_trust
         )
         item["uptime_30d"] = uptime(record, now)
         item["oui_vendor"] = self._oui_vendor(ieee)

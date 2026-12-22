@@ -52,6 +52,7 @@ REFUSED = "Not available in demo mode"
 GET_PATHS = frozenset(
     {
         "/api/devices",
+        "/api/delta",
         "/api/settings",
         "/api/community",
         "/api/version",

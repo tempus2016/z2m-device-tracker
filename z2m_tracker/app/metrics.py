@@ -118,10 +118,14 @@ class Metrics:
         # Every change to the series sets `dirty`, and that moves `_rev` on: a summary worked out at one
         # revision is good until the next (see summary()). Both are read and written under the lock.
         self._rev = 0
+        # A change known to touch one device's series only (_touch) is noted for that device; every
+        # other change moves `_wide_rev`, which ends what is kept for all of them.
+        self._wide_rev = 0
+        self._dev_rev: dict[str, int] = {}
         self._dirty = False
         # {ieee: (now, revision, no battery estimate, the device's series, summary)}: the last summary
         # worked out per device.
-        self._summaries: dict[str, tuple[float, int, bool, dict, dict[str, Any]]] = {}
+        self._summaries: dict[str, tuple[float, tuple[int, int], bool, dict, dict[str, Any]]] = {}
         # {ieee: (what it was worked out from, rhythm.describe's answer)}, see _describe().
         self._described: dict[str, tuple[tuple, dict[str, Any]]] = {}
         self.local_tz: tzinfo = timezone.utc  # the Tracker sets its own; rhythm slots are local time
@@ -140,6 +144,18 @@ class Metrics:
         self._dirty = value
         if value:
             self._rev += 1
+            self._wide_rev = self._rev
+
+    def _touch(self, ieee: str) -> None:
+        """`dirty` for a change to this one device's series. Call with the lock held."""
+        self._dirty = True
+        self._rev += 1
+        self._dev_rev[ieee] = self._rev
+
+    def rev_of(self, ieee: str) -> tuple[int, int]:
+        """Moves on whenever the device's series may have changed."""
+        with self.lock:
+            return self._wide_rev, self._dev_rev.get(ieee, 0)
 
     def load(self) -> None:
         if not os.path.exists(self.path):
@@ -157,6 +173,7 @@ class Metrics:
         with self.lock:
             self.series = series if isinstance(series, dict) else {}
             self._rev += 1
+            self._wide_rev = self._rev
             self._summaries.clear()
             self._described.clear()
             for device in self.series.values():
@@ -235,7 +252,7 @@ class Metrics:
                     points.pop(0)
             self._add_daily_lqi(device["lqid"], now, float(value))
             self._add_lqi_run(device, now, float(value))
-            self.dirty = True
+            self._touch(ieee)
 
     def add_rssi(self, ieee: str, value: Any, now: float | None = None) -> None:
         """A Wi-Fi signal reading in dBm: "rssi_h" [[hour, sum, count]] for 14 days, "rssi_d"
@@ -261,7 +278,7 @@ class Metrics:
                 while points and points[0][0] < cutoff:
                     points.pop(0)
             self._add_daily_lqi(device.setdefault("rssi_d", []), now, value)
-            self.dirty = True
+            self._touch(ieee)
 
     def add_climate(self, ieee: str, reading: str, value: Any, now: float | None = None) -> None:
         """A temperature or humidity reading: "clim" {reading: [[hour, sum, count]]} for 14 days, read by
@@ -277,7 +294,7 @@ class Metrics:
             if not isinstance(rows, list):
                 rows = store[reading] = []
             sensor_disagree.add(rows, float(value), now or time.time())
-            self.dirty = True
+            self._touch(ieee)
 
     def climate(self, ieee: str) -> dict[str, list]:
         """A copy of the device's hourly temperature and humidity rows: {reading: [[hour, sum, count]]}."""
@@ -308,7 +325,7 @@ class Metrics:
                 rows = []
             if energy_use.add(rows, total, now or time.time()):
                 device["kwh"] = rows
-                self.dirty = True
+                self._touch(ieee)
 
     def energy_rows(self, ieee: str) -> list[list[float]]:
         """A clean copy of the device's daily energy totals."""
@@ -326,7 +343,7 @@ class Metrics:
             if not isinstance(rows, list):
                 rows = device["btemp"] = []
             battery_cold.add(rows, float(value), now or time.time())
-            self.dirty = True
+            self._touch(ieee)
 
     def battery_temp(self, ieee: str, now: float | None = None) -> float | None:
         """The device's mean temperature over the last 7 days, or None without enough readings."""
@@ -461,7 +478,7 @@ class Metrics:
                     points.pop(0)
             if real:
                 self._file_gap(ieee, device, now, limit)
-            self.dirty = True
+            self._touch(ieee)
 
     def _file_gap(self, ieee: str, device: dict, now: float, limit: int | None) -> None:
         last = device.get("rhythm_last")
@@ -628,7 +645,7 @@ class Metrics:
                 cutoff = day - BATTERY_KEEP_DAYS * 86400
                 while points and points[0][0] < cutoff:
                     points.pop(0)
-            self.dirty = True
+            self._touch(ieee)
         return replaced_from
 
     def add_ping(self, ieee: str, ms: float | None, now: float | None = None) -> None:
@@ -649,7 +666,7 @@ class Metrics:
                 cutoff = day - PING_KEEP_DAYS * 86400
                 while points and points[0][0] <= cutoff:
                     points.pop(0)
-            self.dirty = True
+            self._touch(ieee)
 
     def add_command(self, ieee: str, ms: float | None, now: float | None = None) -> None:
         """Record one command: its reply time in ms, or None when no state message came back in time."""
@@ -682,7 +699,7 @@ class Metrics:
                     slot = random.randrange(entry[1] - entry[2])
                     if slot < CMD_SAMPLES_PER_HOUR:
                         samples[slot] = value
-            self.dirty = True
+            self._touch(ieee)
 
     @staticmethod
     def command_stats(points: list[list], now: float) -> dict[str, Any]:
@@ -753,23 +770,26 @@ class Metrics:
 
     # ---------------------------------------------------------------- summary
 
-    def summary(self, ieee: str, now: float | None = None) -> dict[str, Any]:
+    def summary(self, ieee: str, now: float | None = None, max_age: float = 0.0) -> dict[str, Any]:
         """The device's figures at `now`. One build of the page data asks for the same device at the
-        same moment several times: the answer is kept until the clock or any series moves on."""
+        same moment several times: the answer is kept until the clock or the device's series moves on.
+
+        max_age: the page data takes figures worked out up to this many seconds before `now`, as long
+        as the device's series has not changed since (Tracker.figure_seconds)."""
         now = now or time.time()
         no_estimate = bool(self.no_battery_estimate(ieee))
         with self.lock:
             data = self.series.get(ieee)
             kept = self._summaries.get(ieee)
+            rev = (self._wide_rev, self._dev_rev.get(ieee, 0))
             if (
                 kept is not None
-                and kept[0] == now
-                and kept[1] == self._rev
+                and (kept[0] == now or 0 <= now - kept[0] <= max_age)
+                and kept[1] == rev
                 and kept[2] == no_estimate
                 and kept[3] is data
             ):
                 return dict(kept[4])
-            rev = self._rev
         out = self._summary(ieee, now, no_estimate)
         with self.lock:
             if data is not None and self.series.get(ieee) is data:

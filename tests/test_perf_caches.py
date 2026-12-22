@@ -68,7 +68,7 @@ class Home:
             patch.setattr(
                 Metrics,
                 "summary",
-                lambda self, ieee, now=None: self._summary(
+                lambda self, ieee, now=None, max_age=0.0: self._summary(
                     ieee, now or metrics_module.time.time(), bool(self.no_battery_estimate(ieee))
                 ),
             )
@@ -80,6 +80,7 @@ class Home:
             out = self.output()
         metrics._summaries.clear()
         metrics._described.clear()
+        self.tracker._strips.clear()
         return out
 
     def check(self) -> bytes:
@@ -105,6 +106,8 @@ def home(tmp_path_factory):
             tmp_path_factory.mktemp("home"), made.rows, DAYS, NOW, clock_holder, made.rng
         )
         made.tracker.boot_id = "boot"
+        # These tests compare clock reading by clock reading; figures kept for a minute are test_delta.py's.
+        made.tracker.figure_seconds = 0
         yield made
 
 
@@ -244,14 +247,25 @@ def test_summary_is_kept_only_for_the_same_moment_and_state(tmp_path):
     metrics.summary("a", NOW + 1)
     assert len(calls) == 2
     metrics.summary("a", NOW + 1)
+    # Another device's report leaves this one's summary good; its own ends it.
     metrics.add_message("b", NOW)
     metrics.summary("a", NOW + 1)
+    assert len(calls) == 2
+    # The page data takes one up to max_age old, but never one from before the device's own report.
+    metrics.summary("a", NOW + 31, 30)
+    assert len(calls) == 2
+    metrics.summary("a", NOW + 32, 30)
     assert len(calls) == 3
+    metrics.add_message("a", NOW)
+    metrics.summary("a", NOW + 33, 30)
+    assert len(calls) == 4
+    metrics.summary("a", NOW + 1)
+    assert len(calls) == 5
     # The battery estimate is the Tracker's call: a change of mind is seen at once.
     assert "battery_estimate_days" in metrics.summary("a", NOW + 1)
     metrics.no_battery_estimate = lambda ieee: True
     assert "battery_estimate_days" not in metrics.summary("a", NOW + 1)
-    assert len(calls) == 4
+    assert len(calls) == 6
     # A restored backup replaces everything.
     metrics.adopt({"a": {"msg": [[NOW - 3600, 2]]}})
     assert metrics.summary("a", NOW + 1)["msg_24h"] == 2
