@@ -50,6 +50,8 @@
       try { await api("api/coordinator/temp_sensor", { net: b.dataset.bt, entity_id: b.closest(".coord-temp-pick").querySelector("select").value }); state.tempPick = null; snack(t("common.saved"), 1600); setTimeout(load, 1500); }
       catch (err) { snack(err.message, ERR_MS); }
     },
+    // Open or close a cause group on Health; the choice is remembered, and focus stays on the header.
+    "health-group": (b) => { const key = b.dataset.group; hgToggle(key, b.getAttribute("aria-expanded") === "true"); renderHealth(); document.querySelector(`.ib-fold[data-group="${CSS.escape(key)}"]`)?.focus(); },
     "toggle-group": (b) => { const g = state.openGroups; if (!g.delete(b.dataset.ieee)) g.add(b.dataset.ieee); render(); },
     "toggle-score": (b) => { const o = state.openScores, bt = b.dataset.bt; if (!o.delete(bt)) { o.add(bt); delete CHG[bt]; } render(); },
     "changes-copy": (b) => fbCopy(changesText(b.dataset.bt), "changes.copied"),

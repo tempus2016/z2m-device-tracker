@@ -330,3 +330,35 @@ def test_translations_page_is_built_and_linked(site):
     assert text.count('<article class="lang"') == len(list((ROOT / "z2m_tracker/app/www/i18n").glob("*.json"))) - 1
     assert '<a href="translations.html" aria-current="page">Translations</a>' in text
     assert 'href="translations.html"' in (site / "index.html").read_text(encoding="utf-8")
+
+
+def test_machine_filled_keys_show_as_a_second_striped_part(tmp_path):
+    _language_tree(tmp_path)
+    sidebar = tmp_path / "z2m_tracker/app/www/i18n"
+    en = json.loads((sidebar / "en.json").read_text())
+    en["n"] = {"one": "{n} sheep", "other": "{n} sheep"}
+    (sidebar / "en.json").write_text(json.dumps(en))
+    (sidebar / "xx.json").write_text(json.dumps({"language.name": "Simlang", "a": "A", "n": {"other": "{n} sim"}}))
+    machine = tmp_path / build_site.MACHINE_RECORDS
+    (machine / "options").mkdir(parents=True)
+    # "n" counts once per English form; "c" is not in the file and "nope" not in English: neither counts.
+    (machine / "xx.json").write_text(json.dumps(["n", "c", "nope"]))
+    (machine / "options" / "xx.json").write_text(json.dumps(["configuration.x.name"]))
+    languages = {lang["code"]: lang for lang in build_site.translation_progress(tmp_path)}
+    assert [a["machine"] for a in languages["xx"]["areas"]] == [2, 1, 0]
+    assert (languages["xx"]["machine"], languages["xx"]["done"], languages["xx"]["total"]) == (3, 7, 9)
+    assert languages["yy"]["machine"] == 0
+    # A record is never taken for a language.
+    assert set(languages) == {"xx", "yy"}
+    html = build_site.translations_page(list(languages.values()), build_site.sidebar())
+    assert html.count('<div class="tr-bar"') == 3
+    assert (
+        '<span class="tr-solid" style="width:44.44%"></span><span class="tr-machine" style="width:33.33%"></span>'
+        in html
+    )
+    assert "4 checked · 3 by machine, to review" in html
+    assert 'aria-label="Overall: 77% translated, 3 of 7 filled by machine and to review"' in html
+    assert build_site.REVIEW_URL in html and "Filled by machine, to review" in html
+    assert "reviewing-a-machine-translation" in build_site.REVIEW_URL
+    contributing = (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
+    assert "### Reviewing a machine translation" in contributing

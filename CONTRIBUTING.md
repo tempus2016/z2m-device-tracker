@@ -134,6 +134,43 @@ times and "2 days ago" come from the browser's `Intl` support, so they need no s
 `tests/test_translations.py` checks every file against English: no unknown keys, the same
 placeholders, and valid plural forms. A missing key is fine.
 
+### Reviewing a machine translation
+
+Text nobody had translated yet is filled by machine, so the app does not fall back to English
+half way down a page. Those keys are listed per language in a record, and the
+[Translations](https://tempus2016.github.io/z2m-device-tracker/translations.html) page shows them
+striped as "to review". The app's Settings, Language shows a short note while the language
+in use has any.
+
+| Set | Record of machine-filled keys |
+|---|---|
+| Sidebar and cards | `z2m_tracker/app/www/i18n/machine/<lang>.json` |
+| App options | `z2m_tracker/app/www/i18n/machine/options/<lang>.json` |
+| Integration | `z2m_tracker/app/www/i18n/machine/integration/<lang>.json` |
+
+If you speak the language, you can check as many or as few as you like:
+
+1. Open the record for your language to see which keys wait for a check, or run
+   `python scripts/i18n_fill.py status` for the numbers.
+2. Read the string in the language file and fix it there if it is wrong or reads oddly.
+   Keep every `{placeholder}`.
+3. Mark the keys you checked, changed or not:
+   `python scripts/i18n_fill.py reviewed <lang> <key> [<key> ...]`
+   (`reviewed <lang> --all` when you went through the whole language, `--set options` or
+   `--set integration` to name one set).
+4. Open a pull request with the language file and the record.
+
+Editing a string does not take it out of the record by itself; step 3 does. Don't edit a
+record by hand: the tests want it sorted, without duplicates, and only with keys the language
+file has. No Python to hand? Say in the pull request which keys you checked and a maintainer
+runs the command.
+
+Maintainers fill gaps with the same script (standard library only):
+`export <lang> [--set sidebar|options|integration] [--chunk N --index I] [--out file]` writes the
+missing strings as `{key: english}`, and `import <lang> <file> [--set ...]` merges the
+translated file, refuses strings with changed placeholders, a wrong plural shape, added HTML or
+no text, and adds the rest to the record.
+
 Home Assistant notifications, the weekly summary and alert events stay in English. So do names
 and data that come from Zigbee2MQTT, such as models, binding clusters and history sources, and
 the names of the sensors the app adds to each device through MQTT discovery.
