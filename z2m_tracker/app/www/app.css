@@ -1469,3 +1469,33 @@
   .pl-file { display: block; margin-top: 12px; } .pl-file input { display: block; margin-top: 6px; max-width: 100%; }
   @media (max-width: 900px) { .pl-grid { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 600px) { .pl-time { padding: 0 8px 4px; gap: 4px; } .pl-stage { margin: 0 8px 12px; } .pl-dot.strong span, .pl-dot.none span { display: none; } .pl-dot span { max-width: 84px; } }
+  /* Devices > Rooms: one card per Home Assistant area, three across, two on a tablet, one on a phone. */
+  .chips.dev-mode { margin-bottom: 12px; }
+  .rooms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .split .rooms { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+  @media (max-width: 960px) { .rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { .rooms { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
+  .room h3 { margin: 0; font: inherit; }
+  .room ul { list-style: none; margin: 0; padding: 0; }
+  .room-h { appearance: none; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 12px 12px 8px 16px; text-align: left; }
+  .room-h:focus-visible { outline-offset: -2px; border-radius: 12px; }
+  @media (hover: hover) and (pointer: fine) { .room-h:hover, .room-l.open-btn:hover, .room-dev:hover { background: var(--hover); } }
+  .room-name { font-size: 16px; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+  .room-n { font-size: 14px; white-space: nowrap; margin-right: auto; }
+  .room-h .chev { flex: none; color: var(--text-2); }
+  .room-h[aria-expanded="true"] .chev { transform: rotate(180deg); }
+  .room-dot { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; position: relative; color: var(--disabled); }
+  .room-dot::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: currentColor; opacity: 0.14; }
+  .room-dot .mdi { position: relative; width: 16px; height: 16px; }
+  .room-dot.bad { color: var(--error); } .room-dot.warn { color: var(--warning); } .room-dot.ok { color: var(--success); }
+  .room .room-lines { padding-bottom: 10px; }
+  .room-l { display: flex; align-items: flex-start; gap: 10px; padding: 6px 16px 6px 19px; font-size: 14px; line-height: 20px; border-radius: 0; }
+  .room-l > .mdi { flex: none; margin-top: 1px; color: var(--text-2); }
+  .room-l > span { min-width: 0; overflow-wrap: anywhere; }
+  .room-l b { font-weight: 500; }
+  .room-l.bad > .mdi { color: var(--error); } .room-l.warn > .mdi { color: var(--warning); }
+  .room-l.open-btn:focus-visible, .room-dev:focus-visible { outline-offset: -2px; }
+  .room .room-devs { border-top: 1px solid var(--divider); padding: 4px 0; }
+  .room-dev { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 6px 16px 6px 24px; font-size: 14px; border-radius: 0; }
+  .room-dev .st { min-width: 0; } .room-dev .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .room-dev .muted { flex: none; max-width: 50%; text-align: right; font-size: 12px; }
