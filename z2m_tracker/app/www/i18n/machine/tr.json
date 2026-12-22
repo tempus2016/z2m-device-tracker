@@ -1,4 +1,8 @@
 [
+"a11y.bind_what",
+"a11y.filters",
+"a11y.range",
+"a11y.title",
 "card.editor.only_problems",
 "card.editor.only_problems_help",
 "card.editor.plan",
@@ -85,6 +89,9 @@
 "issue.weak_signal_dbm.title.simple",
 "issue.weak_signal_zwave.detail.simple",
 "issue.weak_signal_zwave.title.simple",
+"lazy.failed",
+"lazy.failed_text",
+"mesh.aria_score",
 "mode.advanced",
 "mode.device_note",
 "mode.device_show",
