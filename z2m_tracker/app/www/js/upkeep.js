@@ -875,7 +875,7 @@
     const fw = (x) => (x.firmware_changed ? esc(relTime(x.firmware_changed)) : `<span class="muted">${th("age.fw_not_seen")}</span>`);
     const rows = shown.map((x) => {
       const d = state.byIeee.get(x.ieee);
-      return `<tr data-open="${esc(x.ieee)}" tabindex="0"><td class="type"><div class="name">${esc((d && nameOf(d)) || x.name)}</div><div class="name-2">${esc(t(x.source === "bought" ? "age.bought" : "age.first_seen", { date: ageSince(x.since) }))}</div></td><td class="num">${esc(ageText(x.age_days))}</td><td class="mono">${esc(x.firmware ?? "—")}</td><td>${x.stale ? `<span class="pill warn">${th("age.not_updated")}</span> ` : ""}${fw(x)}</td></tr>`;
+      return `<tr data-open="${esc(x.ieee)}" tabindex="0"><td class="type"><div class="name">${esc((d && nameOf(d)) || x.name)}</div><div class="name-2">${esc(t(x.source === "bought" ? "age.bought" : "age.first_seen", { date: ageSince(x.since) }))}</div></td><td class="num">${esc(ageText(x.age_days))}</td><td class="mono" data-l="${esc(t("age.col_firmware"))}">${esc(x.firmware ?? "—")}</td><td>${x.stale ? `<span class="pill warn">${th("age.not_updated")}</span> ` : ""}${fw(x)}</td></tr>`;
     }).join("");
     return `<div class="card"><div class="card-header">${ic("history")}<div><h2 class="ch">${th("age.title")}</h2><small>${stale ? th("age.n_stale", { n: stale }) : th("age.subtitle", { n: all.length })}</small></div></div>
       <div class="table-wrap"><table class="dt stock ages"><thead><tr><th scope="col">${th("age.col_device")}</th><th scope="col" class="num">${th("age.col_age")}</th><th scope="col">${th("age.col_firmware")}</th><th scope="col">${th("age.col_changed")}</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -1088,7 +1088,7 @@
     devs.sort((a, b) => (est(a) ?? Infinity) - (est(b) ?? Infinity) || collator.compare(nameOf(a) || a.ieee, nameOf(b) || b.ieee));
     const due = (d) => { const m = d.metrics || {}; return m.battery_estimate_days == null ? `<span class="muted">${th(m.battery_trust ? "battery.no_estimate_yet" : "batlist.learning")}</span>` : m.battery_estimate_days <= 0 ? th("trends.now") : esc(batMonth(batDue(m))); };
     return `<div class="card"><div class="card-header">${ic("battery")}<div><h2 class="ch">${th("batlist.title")}</h2><small>${th("batlist.subtitle")}</small></div></div>
-      <div class="table-wrap"><table class="dt stock"><thead><tr><th scope="col">${th("batlist.col_device")}</th><th scope="col" class="num">${th("devices.col.battery")}</th><th scope="col">${th("batlist.col_due")}</th><th scope="col">${th("batlist.col_from")}</th></tr></thead><tbody>
+      <div class="table-wrap"><table class="dt stock next"><thead><tr><th scope="col">${th("batlist.col_device")}</th><th scope="col" class="num">${th("devices.col.battery")}</th><th scope="col">${th("batlist.col_due")}</th><th scope="col">${th("batlist.col_from")}</th></tr></thead><tbody>
         ${devs.map((d) => `<tr><td class="type"><a href="#${esc(d.ieee)}" data-open="${esc(d.ieee)}">${esc(nameOf(d) || d.ieee)}</a>${d.metrics?.battery_trust ? ` ${batTrustPill(d)}<div class="name-2">${esc(batTrustLine(d))}</div>` : ""}</td><td class="num tnum">${typeof d.battery === "number" ? `${Math.round(d.battery)} %` : "—"}</td><td>${due(d)}</td><td>${batFrom(d)}</td></tr>`).join("")}
       </tbody></table></div></div>`;
   };
@@ -1216,7 +1216,7 @@
     const sub = [b.version ? esc(b.version) : null, b.seen_at ? esc(t("broker.updated", { when: relTime(b.seen_at, true) })) : null].filter(Boolean).join(" · ");
     return `<div class="card">${head(sub || th("broker.subtitle"))}
       ${b.state === "stale" ? `<p class="tnote">${th("broker.stale")}</p>` : ""}
-      <div class="info-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">${cell("broker.clients", b.clients !== undefined ? fmtNum(b.clients) : null)}${cell("broker.retained", b.retained !== undefined ? fmtNum(b.retained) : null)}${cell("broker.dropped_24h", fmtNum(b.dropped_24h || 0), b.dropped_24h > 0)}${cell("broker.uptime", b.uptime !== undefined ? esc(fmtUptime(b.uptime)) : null)}</div>
+      <div class="info-grid four">${cell("broker.clients", b.clients !== undefined ? fmtNum(b.clients) : null)}${cell("broker.retained", b.retained !== undefined ? fmtNum(b.retained) : null)}${cell("broker.dropped_24h", fmtNum(b.dropped_24h || 0), b.dropped_24h > 0)}${cell("broker.uptime", b.uptime !== undefined ? esc(fmtUptime(b.uptime)) : null)}</div>
       <div class="sub-h">${th("broker.chart_title")}${b.received_1min !== undefined ? ` · ${th("broker.now", { n: esc(fmtNum(b.received_1min)) })}` : ""}</div>
       ${vals.length ? `<div class="ping-bars" role="group" aria-label="${esc(t("broker.chart_title"))}" ${hoverAttrs("broker", { bars: true, p: hov })}>${bars}</div>
       <div class="chart-axis"><span>${esc(fmtTick(slots[0], 86400))}</span><span>${esc(fmtTick(slots[23], 86400))}</span></div>` : `<p class="tnote">${th("broker.chart_empty")}</p>`}

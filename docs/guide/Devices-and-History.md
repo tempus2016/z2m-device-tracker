@@ -45,7 +45,7 @@ The search box, the filter chips and the protocol filter work as in the list: th
 
 A view is a search, a filter, a protocol, a sort order and **List** or **Rooms** saved under a name, for lists you come back to: batteries upstairs, routers with the weakest signal first, everything offline.
 
-Set the list up the way you want it, click **Save this view** above the search box and give it a name. The view appears as a chip under **Your views**, with the number of devices it lists right now. Click the chip to apply it. Click it again to clear the search and filters. The chip is marked while the list shows exactly what the view saved, so changing a filter by hand unmarks it.
+Set the list up the way you want it, click **Save this view** beside **List** and **Rooms** (after your first view it moves to the row of views above the search box) and give it a name. The view appears as a chip under **Your views**, with the number of devices it lists right now. Click the chip to apply it. Click it again to clear the search and filters. The chip is marked while the list shows exactly what the view saved, so changing a filter by hand unmarks it.
 
 The **⋮** button beside a view renames or deletes it. To change what a view shows, set the list up again and save it under the same name: that replaces the view.
 
