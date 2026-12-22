@@ -18,6 +18,7 @@ import random
 import re
 import threading
 import types
+from datetime import datetime, timezone
 from pathlib import Path
 
 import demo
@@ -408,6 +409,160 @@ def test_disagreeing_pairs_match_the_pair_by_pair_way():
     assert sensor_disagree.find(copy.deepcopy(sensors), NOW) == expected
     skip = frozenset({expected[0]["key"]})
     assert sensor_disagree.find(copy.deepcopy(sensors), NOW, skip) == one_by_one(skip)
+
+
+def test_disagreeing_pairs_match_with_no_shortcut_taken(monkeypatch):
+    """find() leaves a pair out early when two sensors' own means are too close, and settles most
+    spreads from a quick sum. With both shortcuts off (every pair compared hour by hour, the exact
+    spread for every gap) the answer is the same, also for sensors with missing, short and old history."""
+    rng = random.Random(11)
+    hour = int(NOW // 3600 * 3600)
+    sensors = []
+    for n in range(36):
+        offset = rng.choice([0.0, 0.0, 0.94, 0.95, 0.96, 1.3, 2.2, -1.6])
+        noise = rng.choice([0.0, 0.05, 0.39, 0.4, 0.41, 0.7])
+        shape = rng.choice(["full", "full", "holes", "short", "old"])
+        first = rng.choice([60, 150, 200]) if shape == "short" else 330
+        last = rng.choice([47, 48, 49, 60]) if shape == "old" else 0
+        clim = {}
+        for reading, scale in (("temperature", 1.0), ("humidity", 5.0)):
+            rows = []
+            for back in range(first, last - 1, -1):
+                if shape == "holes" and rng.random() < 0.2:
+                    continue
+                count = rng.randint(1, 3)
+                value = (20 + offset + rng.uniform(-noise, noise) + (0.5 if back % 24 < 6 else 0)) * scale
+                rows.append([hour - back * 3600, round(value * count, 3), count])
+            clim[reading] = rows
+        sensors.append({"ieee": f"s{n:02d}", "area": ("Hall", "Attic", "Porch")[n % 3], "clim": clim})
+
+    exact_spreads = []
+    real_pstdev = sensor_disagree.pstdev
+    monkeypatch.setattr(sensor_disagree, "pstdev", lambda gaps: exact_spreads.append(1) or real_pstdev(gaps))
+    for now in (NOW, NOW + 47 * 3600, NOW + 49 * 3600):
+        fast = sensor_disagree.find(copy.deepcopy(sensors), now)
+        quick_count = len(exact_spreads)
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(sensor_disagree, "_steady", lambda gaps, mean, max_spread: None)
+            patch.setattr(sensor_disagree, "_PLAIN_SIZE", -1.0)
+            slow = sensor_disagree.find(copy.deepcopy(sensors), now)
+        assert fast == slow
+        if now == NOW:
+            assert len(fast) >= 4
+            # The quick sum settled most pairs: the exact spread was worked out for few more than those reported.
+            assert quick_count < (len(exact_spreads) - quick_count) / 3
+        skip = frozenset(row["key"] for row in fast[:2])
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(sensor_disagree, "_steady", lambda gaps, mean, max_spread: None)
+            patch.setattr(sensor_disagree, "_PLAIN_SIZE", -1.0)
+            slow = sensor_disagree.find(copy.deepcopy(sensors), now, skip)
+        assert sensor_disagree.find(copy.deepcopy(sensors), now, skip) == slow
+        exact_spreads.clear()
+
+
+def test_quick_spread_never_decides_a_gap_near_the_limit():
+    """_steady() only answers when the quick sum is clear of the limit; at the limit it says "work it out"."""
+    limit = 0.4
+    steady = [1.0 + limit * 0.5 * (-1) ** n for n in range(200)]
+    loose = [1.0 + limit * 2 * (-1) ** n for n in range(200)]
+    edge = [1.0 + limit * (-1) ** n for n in range(200)]
+    for gaps, expected in ((steady, True), (loose, False), (edge, None)):
+        mean = sensor_disagree.fmean(gaps)
+        assert sensor_disagree._steady(gaps, mean, limit) is expected
+    huge = [1e200, -1e200] * 50
+    assert sensor_disagree._steady(huge, 0.0, limit) is None
+    assert sensor_disagree._steady([float("nan")] * 80, float("nan"), limit) is None
+
+
+def test_battery_trust_reasons_are_kept_until_readings_or_changes_move(tracker, monkeypatch):
+    """Why a battery level isn't trusted is kept per device (Tracker.battery_trust). A new reading,
+    a recorded battery change, restored series and a device that is gone each end what was kept:
+    the kept answer always equals the one worked out from nothing."""
+    import battery_trust
+    from conftest import START, send, z2m_device
+
+    day = 86400
+    today = int(START // day * day)
+    names = {f"0xf00dcafe000000{i:02x}": f"Sim Remote {i}" for i in range(1, 5)}
+    a, b, c, d = names
+    send(tracker, "bridge/devices", [z2m_device(ieee, name) for ieee, name in names.items()])
+
+    def flat(first_ago: int, last_ago: int) -> list[list[float]]:
+        return [[today - n * day, 100.0] for n in range(first_ago, last_ago - 1, -1)]
+
+    def ago(days: int) -> str:
+        return datetime.fromtimestamp(START - days * day, timezone.utc).date().isoformat()
+
+    for ieee in (a, b, c, d):
+        tracker.metrics.series.setdefault(ieee, {})["bat"] = flat(200, 1)
+        send(tracker, names[ieee], {"battery": 100})
+    for days in (200, 40):
+        tracker.add_battery_replacement(a, ago(days), "Manual")
+
+    worked_out = []
+    real_reason = battery_trust.reason
+    monkeypatch.setattr(
+        battery_trust, "reason", lambda points, changes: worked_out.append(1) or real_reason(points, changes)
+    )
+
+    def reasons(flags: dict) -> dict:
+        return {ieee: flag["reason"] for ieee, flag in flags.items()}
+
+    def kept() -> dict:
+        with tracker.lock:
+            return reasons(tracker.battery_trust())
+
+    def both() -> dict:
+        """The kept answer, checked against the one worked out with nothing kept."""
+        with tracker.lock:
+            first = tracker.battery_trust()
+            tracker._trust_reasons = {}
+            fresh = tracker.battery_trust()
+        assert first == fresh
+        return reasons(first)
+
+    assert both() == {a: "cliff"}
+    worked_out.clear()
+    assert kept() == {a: "cliff"}
+    assert worked_out == []  # nothing changed: nothing worked out again
+
+    # A recorded battery change ends a battery that sat at 100 %: b is flagged, and with two of
+    # the model flagged the others take the model's flag.
+    tracker.add_battery_replacement(b, ago(30), "Manual")
+    assert kept() == {a: "cliff", b: "cliff", c: "model", d: "model"}
+    assert len(worked_out) == 1  # b only
+    assert both() == {a: "cliff", b: "cliff", c: "model", d: "model"}
+
+    # A reading: c's battery falls straight to 5 % (today's point is changed in place).
+    send(tracker, names[c], {"battery": 5})
+    worked_out.clear()
+    assert kept() == {a: "cliff", b: "cliff", c: "cliff", d: "model"}
+    assert len(worked_out) == 1  # c only
+    assert both() == {a: "cliff", b: "cliff", c: "cliff", d: "model"}
+
+    # Series taken from a backup (Metrics.adopt): every kept answer ends.
+    series = copy.deepcopy(tracker.metrics.series)
+    series[a]["bat"] = [[today - 3 * day, 80.0], [today - 2 * day, 78.0]]
+    tracker.metrics.adopt(series)
+    worked_out.clear()
+    assert kept() == {a: "model", b: "cliff", c: "cliff", d: "model"}
+    assert len(worked_out) == 4
+    assert both() == {a: "model", b: "cliff", c: "cliff", d: "model"}
+
+    # A device that is gone keeps nothing behind, and the model's flag goes with it.
+    with tracker.lock:
+        tracker.data["devices"].pop(b)
+    assert kept() == {c: "cliff"}
+    assert b not in tracker._trust_reasons
+    assert both() == {c: "cliff"}
+
+
+def test_battery_lists_are_the_two_lists(home):
+    """The page data works the shopping and the charging list out in one pass (battery_lists)."""
+    now = home.clock.now
+    shopping, charging = home.tracker.battery_lists(60, now)
+    assert shopping and shopping == home.tracker.battery_shopping(60, now)
+    assert charging == home.tracker.battery_charging(60, now)
 
 
 def _main_functions(*names: str, **scope) -> dict:
