@@ -1671,6 +1671,19 @@ def replace_device(old_ieee: str, new_ieee: str, carry: dict) -> dict:
     return {"ok": all(s["ok"] for s in steps), "steps": steps, "started": started}
 
 
+def _machine_count(code: str) -> int:
+    """How many of the language's sidebar strings were filled by machine and wait for a check.
+
+    The records in i18n/machine/ are written by scripts/i18n_fill.py. They are never served
+    and never listed as languages: only this count reaches the browser.
+    """
+    try:
+        keys = json.loads((I18N_DIR / "machine" / f"{code}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return 0
+    return len(keys) if isinstance(keys, list) else 0
+
+
 def i18n_file(name: str) -> bytes | None:
     """Sidebar translation file www/i18n/<name>.json; "index" lists the available languages."""
     if name == "index":
@@ -1682,7 +1695,7 @@ def i18n_file(name: str) -> bytes | None:
                 label = json.loads(path.read_text(encoding="utf-8")).get("language.name") or path.stem
             except (OSError, ValueError, AttributeError):
                 continue
-            languages.append({"code": path.stem, "name": label})
+            languages.append({"code": path.stem, "name": label, "machine": _machine_count(path.stem)})
         return json.dumps({"languages": languages}).encode("utf-8")
     # Looked up among the files that exist, so the requested name never becomes a file path.
     files = {path.stem: path for path in I18N_DIR.glob("*.json") if LANG_RE.match(path.stem)}
