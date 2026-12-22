@@ -159,6 +159,17 @@ Some devices report battery levels that jump around, and the app counts a jump o
 
 Update the app. Before 2.7.0 a history import could bring a forgotten device back. Now an import skips forgotten devices. A forgotten device that joins the network again is tracked as normal.
 
+## Accessibility
+
+The sidebar app is built to meet WCAG 2.2 level AA.
+
+- **Keyboard.** Every action works without a mouse. Tab and Shift+Tab move between controls, and the first Tab stop is **Skip to content**. Left and Right arrows move along the tabs and the sections under them, Up and Down move through a menu. Enter opens the device on the focused row. Escape closes a menu, a help box, a dialog or the open device, and focus goes back to the button or row that opened it. In the wall view, Tab reaches **Leave wall view** and Escape leaves it too.
+- **Screen readers.** Buttons that only show an icon have a name, tables have header cells, and the page title names the tab or the device that is open. A state shown by colour also has an icon or a word, such as "Not working: Garage". The network map and the charts have a text summary, and the same facts are in the lists next to them. Short messages, a lost connection and a finished scan are announced.
+- **Contrast.** Text is at least 4.5 to 1 against its background in the light and the dark theme, also on tinted alert rows and pills. The focus ring is at least 3 to 1. Windows High Contrast (forced colours) keeps the focus ring and marks the chosen tab and filter with an outline.
+- **Less motion.** With "reduce motion" turned on in your system, transitions and spinners stop, scrolling jumps instead of gliding, and the network map is drawn settled instead of drifting into place.
+
+Found something you can't reach, read or see? Report it as a bug with **Settings → Help & feedback**, and say which screen reader, browser or setting you use.
+
 ## Still stuck
 
 Use **Settings → Help & feedback** in the app. Choose **Report a bug** or **Request a feature** and fill in the form. The app adds your versions, setup and recent warnings, with device names, IEEE addresses, e-mail addresses, tokens and phone notify services taken out. Turn off **Include my setup** or **Include recent app warnings** to leave them out. **Search issues** checks whether someone has reported it already. **Open on GitHub** opens the filled-in issue in a new tab; nothing is sent until you post it there, and you need a GitHub account. If the text is too long for a link, use **Copy as Markdown** and paste it into a [new issue](https://github.com/tempus2016/z2m-device-tracker/issues/new/choose).

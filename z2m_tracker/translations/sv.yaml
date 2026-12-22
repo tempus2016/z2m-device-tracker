@@ -1,4 +1,31 @@
 configuration:
+  zigbee2mqtt:
+    name: Zigbee2MQTT
+    description: Läs dina Zigbee2MQTT-nätverk (bastopics nedan) via MQTT. På som standard.
+  zha:
+    name: ZHA (beta)
+    description: Läs Home Assistants ZHA-integration. Kan vara på samtidigt som Zigbee2MQTT; var och en visas som sitt eget nätverk. Starta om appen efter en ändring.
+  matter:
+    name: Matter (beta)
+    description: Läs Home Assistants Matter-integration. Matter-enheter visas som ett eget nätverk bredvid dina Zigbee-nätverk. Starta om appen efter en ändring.
+  wifi:
+    name: Wi-Fi och andra enheter (beta)
+    description: Läs enheterna från de Home Assistant-integrationer som väljs nedan (ESPHome och Shelly till att börja med). Endast läsning. Starta om appen efter en ändring.
+  wifi_integrations:
+    name: Wi-Fi-integrationer
+    description: Integrationerna vars enheter läses när Wi-Fi är på. Enheter från ESPHome, Shelly och WLED visar även signal, omstarter och IP-adress. Enklare att ändra i appens Inställningar.
+  zwave:
+    name: Z-Wave (beta)
+    description: Läs Home Assistants integration Z-Wave JS. Z-Wave-noder visas som ett eget nätverk. Endast läsning. Starta om appen efter en ändring.
+  zwave_dropped_percent:
+    name: Tappade Z-Wave-kommandon (%)
+    description: Varna när en Z-Wave-nod tappar den här andelen av kommandona som skickas till den, eller mer. Kräver minst 20 kommandon.
+  bluetooth:
+    name: Bluetooth (beta)
+    description: Läs de Bluetooth-enheter som Home Assistant har (BTHome, Xiaomi BLE, SwitchBot och andra) och mottagarna som hör dem. Endast läsning. Starta om appen efter en ändring.
+  zigbee_stack:
+    name: Zigbee-stack (gammal)
+    description: Ersatt av reglagen Zigbee2MQTT och ZHA. En äldre installation inställd på ZHA fortsätter läsa enbart ZHA tills du ändrar ett reglage.
   base_topics:
     name: Zigbee2MQTT-bastopics
     description: MQTT-bastopic för varje Zigbee2MQTT-instans som ska följas.
@@ -14,9 +41,15 @@ configuration:
   fire_events:
     name: Utlös händelser
     description: Utlös z2m_tracker_alert-händelser för automationer.
+  ha_repairs:
+    name: Visa problem i HA Reparationer
+    description: Med integrationen installerad listas problem i Inställningar > Reparationer, till exempel kritiska enheter offline, nätverk offline och problem med koordinatorbackup. Vart och ett stängs av sig självt när det är åtgärdat.
   notify_service:
     name: Aviseringstjänst
     description: Skicka även larm till en aviseringstjänst, t.ex. notify.mobile_app_phone.
+  alert_actions:
+    name: Knappar på telefonlarm
+    description: Lägg till knapparna Ignorera 24 h, Pinga och Batteri bytt på larm som skickas till aviseringstjänsten, och öppna enheten i Shepherd när man trycker på larmet.
   alert_on_join:
     name: Larma vid anslutning
     description: Larma när en ny enhet ansluter.
@@ -29,6 +62,12 @@ configuration:
   offline_alert_minutes:
     name: Fördröjning för offlinelarm (minuter)
     description: Hur länge en enhet måste vara offline innan ett larm skickas.
+  critical_offline_minutes:
+    name: Fördröjning för kritisk enhet offline (minuter)
+    description: Samma sak för enheter markerade som Kritisk enhet på sin flik Info.
+  alert_repeat_hours:
+    name: Håll tillbaka upprepade larm (timmar)
+    description: När ett larm om låg batterinivå, svag signal eller sjunkande signal har upphört, hur länge det dröjer innan samma larm får skickas igen. 0 skickar det varje gång.
   frozen_alert_hours:
     name: Fördröjning för fryst värde (timmar)
     description: Hur länge ett sensorvärde måste vara oförändrat innan det räknas som fryst.
@@ -38,6 +77,12 @@ configuration:
   networkmap_hour:
     name: Timme för routingskanning
     description: Timme för den nattliga routingskanningen, eller -1 för att stänga av den.
+  scan_after_change:
+    name: Skanna efter en ändring
+    description: Kör en routingskanning 30 minuter efter att en enhet ansluter, flyttas eller tas bort, eller att en router går offline eller kommer tillbaka.
+  networkmap_timeout_minutes:
+    name: Tidsgräns för routingskanning (minuter)
+    description: Hur länge appen väntar på att Zigbee2MQTT ska slutföra en routingskanning. Höj den för stora nätverk.
   ha_entities:
     name: Trackersensorer
     description: Lägg till trackersensorer på varje Zigbee2MQTT-enhet via MQTT discovery.
@@ -50,15 +95,147 @@ configuration:
   summary_hour:
     name: Timme för sammanfattning
     description: Timme då veckosammanfattningen skickas.
+  daily_summary:
+    name: Daglig sammanfattning
+    description: Skicka en kort sammanfattning varje dag vid timmen för sammanfattning, de dagar det finns något att rapportera.
   wifi_channels:
     name: Wi-Fi-kanaler
     description: Dina Wi-Fi-kanaler på 2,4 GHz, t.ex. 1, 6, används för kontrollen av radiokanaler.
   chatty_per_hour:
     name: Pratsamhetsgräns (meddelanden i timmen)
     description: Meddelanden i timmen (i genomsnitt över 6 timmar) över vilket en enhet flaggas som pratsam.
+  weak_signal_lqi:
+    name: Svag signal under (länkkvalitet)
+    description: Genomsnittlig länkkvalitet över 24 timmar under vilken en Zigbee-enhet flaggas för svag signal.
+  coordinator_hot_celsius:
+    name: Koordinator varm vid (°C)
+    description: En koordinator som ligger på eller över den här temperaturen i 3 timmar flaggas. Kräver en koordinator med en temperatursensor i Home Assistant.
   ota_window:
     name: Fönster för automatiska uppdateringar
     description: Tidsfönster för automatiska firmwareuppdateringar, t.ex. 02:00-05:00 (lokal tid, får passera midnatt). Tomt stänger av automatiska uppdateringar. En misslyckad uppdatering provas en gång till nästa natt.
   ota_min_battery:
     name: Lägsta batterinivå för uppdateringar (%)
     description: Batterienheter under den här nivån hoppas över vid automatiska uppdateringar och massuppdateringar. Uppdatera ändå åsidosätter det för en enhet.
+  battery_auto_detect:
+    name: Upptäck batteribyten
+    description: Registrera ett batteribyte när en enhets batterinivå hoppar upp med 25 enheter eller mer. Av registrerar byten bara när du markerar dem.
+  battery_confirm_detected:
+    name: Fråga innan ett upptäckt byte registreras
+    description: Ett upptäckt batteribyte väntar på enhetens sida tills du bekräftar eller avfärdar det.
+  quiet_hours:
+    name: Tysta timmar
+    description: Håll tillbaka larm under tysta timmar och skicka en sammanfattning när de är slut.
+  learn_rhythm:
+    name: Lär in varje enhets rytm
+    description: Sätt varje enhets gräns för Slutat rapportera utifrån hur ofta den rapporterar, per tid i veckan. Av hindrar inlärda gränser från att flagga något; mellanrum fortsätter registreras.
+  expected_outages:
+    name: Väntade avbrott
+    description: Larma inte när ett nätverk går offline vid den tid det gör det de flesta dagar, till exempel en nattlig omstart.
+  storage_auto_resume:
+    name: Förvarade enheter kommer tillbaka av sig själva
+    description: En förvarad enhet kontrolleras igen så snart den är online igen efter att ha varit borta. Av håller den förvarad tills du tar tillbaka den.
+  quiet_start:
+    name: Tysta timmar börjar
+    description: Början på tysta timmar i appens tidszon, som HH:MM.
+  quiet_end:
+    name: Tysta timmar slutar
+    description: Slutet på tysta timmar, som HH:MM. Perioden kan gå över midnatt.
+  escalate_enabled:
+    name: Eskalera obesvarade larm
+    description: Om ingen ignorerar, pingar eller åtgärdar ett problem i tid skickas larmet igen till en andra aviseringstjänst. Varje problem eskaleras en gång.
+  escalate_hours:
+    name: Eskalera efter (timmar)
+    description: Hur länge ett larm kan vara obesvarat innan det eskaleras.
+  escalate_service:
+    name: Aviseringstjänst för eskalering
+    description: Den andra aviseringstjänsten, t.ex. notify.mobile_app_partner_phone.
+  escalate_critical_only:
+    name: Eskalera endast kritiska enheter
+    description: Eskalera bara larm för enheter markerade som Kritisk enhet.
+  naming_pattern:
+    name: Namnmönster
+    description: Mönster för enhetsnamn, byggt av variabler inom klammerparenteser - area, type, model och n (ett nummer som håller namnen unika). Fyller i namnet på nya enheter vid parning och styr kontrollen Namngivning. Tomt stänger av det.
+  battery_shop_url:
+    name: Länk till batteributik
+    description: Butikens sökadress med {type} där batteritypen ska stå, t.ex. https://www.amazon.co.uk/s?k={type}. Lägger till en kundvagnsknapp vid varje batteri du behöver köpa. Tomt döljer knapparna.
+  energy_price:
+    name: Elpris (per kWh)
+    description: Vad en kWh kostar dig, i din egen valuta, t.ex. 0.29. Prissätter den uppmätta förbrukningen för kontakter med elmätning i Underhåll → Kostnader. 0 visar bara kWh.
+  retained_autoclear:
+    name: Rensa gamla kvarhållna topics efter ett namnbyte
+    description: När en enhet har bytt namn raderas de kvarhållna meddelanden som brokern fortfarande sparar under det gamla namnet. Av listar dem på Nätverk → Broker så att du kan rensa dem.
+  broker_stats:
+    name: Läs brokerstatistik
+    description: Prenumerera på Mosquittos $SYS/broker/#-topics för att visa klienter, kvarhållna meddelanden, tappade meddelanden, drifttid och meddelandetakt på Nätverk → Broker.
+  impossible_temp_min:
+    name: Lägsta trovärdiga temperatur (°C)
+    description: En temperatur under detta räknas som ett omöjligt värde.
+  impossible_temp_max:
+    name: Högsta trovärdiga temperatur (°C)
+    description: En temperatur över detta räknas som ett omöjligt värde.
+  humidity_stuck_hours:
+    name: Fördröjning för fast luftfuktighet (timmar)
+    description: Hur länge luftfuktigheten måste ligga på exakt 0 eller 100 % innan den räknas som fast.
+  stuck_measurement_enabled:
+    name: Kontrollera mätvärden som fastnat
+    description: Flagga effekt, energi, ström, spänning eller temperatur som tidigare ändrades men har visat samma värde i flera dagar medan enheten fortsätter rapportera.
+  stuck_measurement_days:
+    name: Fördröjning för fast mätvärde (dagar)
+    description: Hur många dagar ett sådant värde måste stå still innan det räknas som fast.
+  mqtt_host:
+    name: MQTT-brokerns adress
+    description: Din MQTT-broker, om det inte är appen Mosquitto broker. Tomt använder den broker som Home Assistant erbjuder.
+  mqtt_port:
+    name: MQTT-brokerns port
+    description: Port för den brokern. Oftast 1883, eller 8883 med TLS.
+  mqtt_user:
+    name: MQTT-användarnamn
+    description: Inloggning för den brokern. Lämna tomt om den tillåter anonyma anslutningar.
+  mqtt_password:
+    name: MQTT-lösenord
+    description: Lösenord för den brokern.
+  mqtt_ssl:
+    name: MQTT över TLS
+    description: Anslut till den brokern över TLS.
+  mqtt_ssl_verify:
+    name: Kontrollera TLS-certifikat
+    description: Kontrollera brokerns TLS-certifikat. Stäng av för ett självsignerat certifikat.
+  metrics_token:
+    name: Token för Prometheus-mätvärden
+    description: Ange en token på 16 tecken eller fler för att erbjuda Prometheus-mätvärden på port 9099. Tomt håller det avstängt.
+  community_ratings_fetch:
+    name: Hämta communitybetyg
+    description: Ladda ner de senaste communitybetygen för enheter från GitHub en gång per dag. Av använder kopian som följer med appen.
+  saved_views:
+    name: Sparade vyer
+    description: Vyerna som sparats på fliken Enheter - ett namn med sin sökning, sitt filter, protokoll, sin sortering och Lista eller Rum. Lägg till, byt namn på och ta bort dem på fliken Enheter, inte här.
+  webhook_enabled:
+    name: Skicka larm till en webhook
+    description: Skicka varje larm som JSON till webhook-adressen. Enklare att ställa in i appens Inställningar → Vart larmen skickas.
+  webhook_url:
+    name: Webhook-adress
+    description: Den http- eller https-adress som larm skickas till. Dold, eftersom adressen ofta är hela autentiseringsuppgiften.
+  webhook_secret:
+    name: Webhook-hemlighet
+    description: Skickas med varje anrop i headern X-Shepherd-Secret, så att mottagaren kan kontrollera vem som anropar. Valfritt.
+  ntfy_enabled:
+    name: Skicka larm till ntfy
+    description: Publicera varje larm till en ntfy-topic.
+  ntfy_url:
+    name: ntfy-server
+    description: ntfy-servern, https://ntfy.sh eller din egen.
+  ntfy_topic:
+    name: ntfy-topic
+    description: Den topic som larm publiceras till. Upp till 64 bokstäver, siffror, - och _.
+  ntfy_token:
+    name: Åtkomsttoken för ntfy
+    description: Åtkomsttoken för en skyddad topic. Valfritt.
+  telegram_enabled:
+    name: Skicka larm till Telegram
+    description: Skicka varje larm som ett Telegram-meddelande från din bot.
+  telegram_chat_id:
+    name: Chatt-ID för Telegram
+    description: Chatten som boten skriver till. Ett nummer (negativt för en grupp) eller ett kanalnamn som @mychannel.
+  telegram_token:
+    name: Bot-token för Telegram
+    description: Den token som BotFather gav din bot.

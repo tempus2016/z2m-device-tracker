@@ -5,12 +5,33 @@
         "title": "Shepherd",
         "description": "Ansluter till appen Shepherd, som registrerar historiken för varje Zigbee2MQTT-enhet. Lägger till sammanfattningssensorer och z2m-tracker-card. Appens URL fylls i automatiskt när appen är installerad.",
         "data": {
-          "app_url": "Appens URL"
+          "app_url": "Appens URL",
+          "token": "API-token"
+        },
+        "data_description": {
+          "token": "Endast för appen i ren Docker (Home Assistant Container): innehållet i /data/api_token i appens container. Lämna tomt när appen är installerad från appbutiken."
+        }
+      },
+      "reconfigure": {
+        "title": "Shepherd",
+        "description": "Ändra adressen till appen Shepherd, eller dess API-token. Appen tillfrågas innan något sparas.",
+        "data": {
+          "app_url": "Appens URL",
+          "token": "API-token"
+        },
+        "data_description": {
+          "token": "Endast för appen i ren Docker (Home Assistant Container): innehållet i /data/api_token i appens container. Lämna tomt när appen är installerad från appbutiken."
         }
       }
     },
     "abort": {
-      "single_instance_allowed": "Shepherd är redan konfigurerad."
+      "single_instance_allowed": "Shepherd är redan konfigurerad.",
+      "reconfigure_successful": "Den nya adressen sparades och integrationen lästes in på nytt."
+    },
+    "error": {
+      "invalid_url": "Ange en http://- eller https://-adress utan användarnamn eller lösenord, som http://local-z2m-tracker:8099.",
+      "cannot_connect": "Appen svarade inte på den adressen. Kontrollera att appen Shepherd är startad och att adressen stämmer.",
+      "invalid_auth": "Appen avvisade API-token. I ren Docker använder du innehållet i /data/api_token från appens container; lämna annars token tom."
     }
   },
   "options": {
@@ -19,12 +40,21 @@
         "title": "Shepherd",
         "data": {
           "app_url": "Appens URL",
-          "repairs": "Visa problem i Inställningar > Reparationer"
+          "token": "API-token",
+          "repairs": "Visa problem i Inställningar > Reparationer",
+          "calendar_todo": "Kalendrar och att göra-listor för batterier och underhåll"
         },
         "data_description": {
-          "repairs": "Speglar appens varningar och de kontroller som är inställda på att avisera. Var och en försvinner av sig själv när problemet är löst."
+          "token": "Endast för appen i ren Docker (Home Assistant Container): innehållet i /data/api_token i appens container. Lämna tomt när appen är installerad från appbutiken.",
+          "repairs": "Speglar appens varningar och de kontroller som är inställda på att avisera. Var och en försvinner av sig själv när problemet är löst.",
+          "calendar_todo": "Home Assistant lägger till Kalender och Att göra i sidofältet så länge någon integration tillhandahåller dem. När du har stängt av detta, starta om Home Assistant för att ta bort dem från sidofältet (om inte en annan integration fortfarande använder dem). Om du vill behålla listorna men dölja posterna i sidofältet, tryck länge på titeln Home Assistant högst upp i sidofältet."
         }
       }
+    },
+    "error": {
+      "invalid_url": "Ange en http://- eller https://-adress utan användarnamn eller lösenord, som http://local-z2m-tracker:8099.",
+      "cannot_connect": "Appen svarade inte på den adressen. Kontrollera att appen Shepherd är startad och att adressen stämmer.",
+      "invalid_auth": "Appen avvisade API-token. I ren Docker använder du innehållet i /data/api_token från appens container; lämna annars token tom."
     }
   },
   "services": {
@@ -51,6 +81,10 @@
         "battery_type": {
           "name": "Batterityp",
           "description": "Sparar batteritypen för den här enheten, till exempel CR2032. Lämna tomt för att behålla den nuvarande."
+        },
+        "brand": {
+          "name": "Märke",
+          "description": "Det nya batteriets märke, till exempel Panasonic. Används för att jämföra hur länge varje märke håller."
         }
       }
     },
@@ -114,6 +148,20 @@
         }
       }
     },
+    "pause_alerts": {
+      "name": "Pausa larm",
+      "description": "Få trackern att sluta skicka larm en stund, till exempel under arbete med Zigbee2MQTT. Hälsa listar fortfarande problem. När pausen är slut skickas de problem som finns kvar en gång.",
+      "fields": {
+        "minutes": {
+          "name": "Minuter",
+          "description": "Hur länge pausen ska vara. Lämna tomt för att pausa tills du återupptar."
+        }
+      }
+    },
+    "resume_alerts": {
+      "name": "Återuppta larm",
+      "description": "Avsluta en paus nu. Problem som hittades under pausen och som finns kvar skickas."
+    },
     "add_note": {
       "name": "Lägg till anteckning",
       "description": "Lägg till en rad i en Zigbee-enhets anteckning i trackern.",
@@ -129,6 +177,148 @@
         "text": {
           "name": "Text",
           "description": "Texten som ska läggas till. Den hamnar på en ny rad efter den befintliga anteckningen."
+        }
+      }
+    },
+    "get_issues": {
+      "name": "Hämta problem",
+      "description": "Svarar med de enheter som behöver åtgärd: enhet, område, nätverk, problem och detaljer. Använd svaret i ett skript, en mall eller med Assist.",
+      "fields": {
+        "severity": {
+          "name": "Allvarlighetsgrad",
+          "description": "Varningar behöver åtgärd. Infoposter är värda en titt."
+        }
+      }
+    },
+    "get_devices": {
+      "name": "Hämta enheter",
+      "description": "Svarar med de bevakade enheterna: namn, område, nätverk, modell, om var och en är online, när den senast sågs och batterinivå.",
+      "fields": {
+        "state": {
+          "name": "Vilka enheter",
+          "description": "Alla enheter i ett nätverk, bara de som är online eller offline, eller de borttagna."
+        },
+        "area": {
+          "name": "Område",
+          "description": "Endast enheter i det här området."
+        },
+        "network": {
+          "name": "Nätverk",
+          "description": "Endast enheter i det här nätverket, efter dess namn i appen (till exempel Huvud) eller dess bastopic."
+        }
+      }
+    },
+    "get_batteries_due": {
+      "name": "Hämta batterier att byta",
+      "description": "Svarar med de enheter som snart behöver ett batteri, hur många av varje batterityp det kräver, reserverna i lager och vad som återstår att köpa.",
+      "fields": {
+        "days": {
+          "name": "Inom",
+          "description": "Räkna en enhet när dess batteri behöver bytas inom så här många dagar. Ett batteri som redan är lågt räknas alltid."
+        }
+      }
+    },
+    "store_device": {
+      "name": "Förvara enhet",
+      "description": "Markera en enhet, eller varje enhet i en förvaringsgrupp, som förvarad. En förvarad enhet får inga hälsokontroller och dess tid offline räknas inte emot den.",
+      "fields": {
+        "device_id": {
+          "name": "Enhet",
+          "description": "Enheten. Välj den efter namn."
+        },
+        "ieee": {
+          "name": "IEEE-adress",
+          "description": "Använd i stället för en enhet, till exempel 0x00158d0001a2b3c4."
+        },
+        "group": {
+          "name": "Förvaringsgrupp",
+          "description": "Använd i stället för en enhet: namnet på en förvaringsgrupp från Inställningar → Förvarade enheter i appen, till exempel Julbelysning."
+        }
+      }
+    },
+    "resume_device": {
+      "name": "Ta tillbaka enhet",
+      "description": "Börja bevaka en förvarad enhet, eller varje enhet i en förvaringsgrupp, igen.",
+      "fields": {
+        "device_id": {
+          "name": "Enhet",
+          "description": "Enheten. Välj den efter namn."
+        },
+        "ieee": {
+          "name": "IEEE-adress",
+          "description": "Använd i stället för en enhet, till exempel 0x00158d0001a2b3c4."
+        },
+        "group": {
+          "name": "Förvaringsgrupp",
+          "description": "Använd i stället för en enhet: namnet på en förvaringsgrupp från Inställningar → Förvarade enheter i appen, till exempel Julbelysning."
+        }
+      }
+    },
+    "set_critical": {
+      "name": "Ange kritisk",
+      "description": "Markera en enhet som kritisk, eller ta bort markeringen. En kritisk enhet rapporteras som offline tidigare och dess larm har hög prioritet.",
+      "fields": {
+        "device_id": {
+          "name": "Enhet",
+          "description": "Enheten. Välj den efter namn."
+        },
+        "ieee": {
+          "name": "IEEE-adress",
+          "description": "Använd i stället för en enhet, till exempel 0x00158d0001a2b3c4."
+        },
+        "critical": {
+          "name": "Kritisk",
+          "description": "På markerar enheten som kritisk. Av tar bort markeringen."
+        }
+      }
+    },
+    "forget_device": {
+      "name": "Glöm enhet",
+      "description": "Radera historiken för en enhet som har tagits bort från sitt nätverk. Detta kan inte ångras. En enhet som fortfarande finns i ett nätverk nekas.",
+      "fields": {
+        "device_id": {
+          "name": "Enhet",
+          "description": "Enheten. Välj den efter namn."
+        },
+        "ieee": {
+          "name": "IEEE-adress",
+          "description": "En borttagen enhet har oftast lämnat Home Assistant också, så ange dess adress här, till exempel 0x00158d0001a2b3c4."
+        }
+      }
+    },
+    "adjust_battery_stock": {
+      "name": "Justera batterilager",
+      "description": "Ange hur många reservbatterier av en typ du har, eller lägg till eller dra ifrån antalet. Svarar med det nya antalet.",
+      "fields": {
+        "battery_type": {
+          "name": "Batterityp",
+          "description": "Typen så som appen visar den, till exempel CR2032."
+        },
+        "count": {
+          "name": "Sätt antalet till",
+          "description": "Det nya antalet reserver. Använd detta eller Ändra, inte båda."
+        },
+        "change": {
+          "name": "Ändra med",
+          "description": "Lägg till så här många reserver, eller ta bort några med ett negativt tal. Antalet går aldrig under noll."
+        }
+      }
+    },
+    "get_device_report": {
+      "name": "Hämta enhetsrapport",
+      "description": "Svarar med en enhets uppgifter, signal- och batterisiffror, avbrott, öppna problem och senaste händelser. För en buggrapport, eller en närmare titt på en enhet. Innehåller aldrig dess anteckning eller tillgångsuppgifter.",
+      "fields": {
+        "device_id": {
+          "name": "Enhet",
+          "description": "Enheten. Välj den efter namn."
+        },
+        "ieee": {
+          "name": "IEEE-adress",
+          "description": "Använd i stället för en enhet, till exempel 0x00158d0001a2b3c4."
+        },
+        "redact": {
+          "name": "Dölj personuppgifter",
+          "description": "Döljer namn, adresser, område, nätverk och fritexten i problem och händelser, så att rapporten kan publiceras offentligt. Stäng av för eget bruk."
         }
       }
     }
@@ -165,17 +355,156 @@
     "network_issue": {
       "title": "{radio}: {name} - {title}",
       "description": "{detail}\n\n[Öppna Shepherd]({panel})"
+    },
+    "critical_offline": {
+      "title": "{name} är offline (kritisk enhet)",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{name} är offline",
+            "description": "{detail}\n\n{name} är markerad som en kritisk enhet i Shepherd. Kontrollera dess ström och routern den pratar genom. Den här reparationen stängs av sig själv när den är online igen. Att tysta den gör att trackern slutar flagga den som offline.\n\n[Öppna i Shepherd]({panel})",
+            "menu_options": {
+              "mute_day": "Tysta den här kontrollen i 24 timmar",
+              "mute_forever": "Tysta den här kontrollen tills jag slår på den igen"
+            }
+          }
+        },
+        "abort": {
+          "not_loaded": "Shepherd är inte inläst.",
+          "app_error": "Åtgärden fungerade inte: {error}"
+        }
+      }
+    },
+    "network_offline": {
+      "title": "Nätverk offline: {name}",
+      "description": "{detail}\n\nDen här reparationen stängs av sig själv när nätverket är tillbaka.\n\n[Öppna Shepherd]({panel})"
+    },
+    "coordinator_backup": {
+      "title": "Problem med koordinatorbackup: {name}",
+      "description": "{detail}\n\nDen här reparationen stängs av sig själv när Zigbee2MQTT skriver en bra koordinatorbackup.\n\n[Öppna Shepherd]({panel})"
+    },
+    "version_app_newer": {
+      "title": "Shepherd: uppdatera integrationen",
+      "description": "Appen Shepherd har version {app} och integrationen {integration}. Kort, sensorer och åtgärder kan sakna nya funktioner eller sluta fungera tills båda har samma version.\n\nUppdatera Shepherd i HACS och starta sedan om Home Assistant."
+    },
+    "version_integration_newer": {
+      "title": "Shepherd: uppdatera appen",
+      "description": "Integrationen Shepherd har version {integration} och appen {app}. Kort, sensorer och åtgärder kan sakna nya funktioner eller sluta fungera tills båda har samma version.\n\nUppdatera appen Shepherd under Inställningar > Appar. Med ren Docker hämtar du den nya imagen och startar containern igen."
     }
   },
   "entity": {
+    "binary_sensor": {
+      "problem": {
+        "name": "Problem"
+      },
+      "connected": {
+        "name": "Ansluten"
+      },
+      "network": {
+        "name": "Nätverket {network}"
+      }
+    },
     "calendar": {
       "batteries": {
         "name": "Zigbee-batterier"
+      },
+      "maintenance": {
+        "name": "Zigbee-underhåll"
+      }
+    },
+    "event": {
+      "activity": {
+        "name": "Aktivitet",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "added": "Tillagd",
+              "joined": "Ansluten",
+              "rejoined": "Återansluten",
+              "re_paired": "Parad igen",
+              "left": "Lämnade nätverket",
+              "removed": "Borttagen",
+              "offline": "Gick offline",
+              "online": "Kom tillbaka online",
+              "renamed": "Bytte namn",
+              "moved": "Flyttad",
+              "replaced": "Ersatt",
+              "replaced_by": "Ersatt av en annan enhet",
+              "linked": "Länkad",
+              "rebooted": "Startade om",
+              "stored": "Förvarad",
+              "unstored": "Tillbaka från förvaring",
+              "battery_replaced": "Batteri bytt",
+              "battery_change_suggested": "Batteribyte föreslaget",
+              "update_available": "Uppdatering tillgänglig",
+              "firmware_update_started": "Firmwareuppdatering startad",
+              "firmware_updated": "Firmware uppdaterad",
+              "firmware_update_failed": "Firmwareuppdatering misslyckades",
+              "coordinator_firmware_updated": "Koordinatorns firmware uppdaterad",
+              "reconfigured": "Omkonfigurerad",
+              "reconfigure_failed": "Omkonfiguration misslyckades",
+              "model_changed": "Modell ändrad",
+              "payload_changed": "Data ändrade",
+              "binding_added": "Bindning tillagd",
+              "binding_removed": "Bindning borttagen",
+              "binding_restored": "Bindning återställd",
+              "binding_restore_failed": "Återställning av bindning misslyckades",
+              "binding_restore_requested": "Återställning av bindning begärd",
+              "binding_change_accepted": "Bindningsändring godtagen",
+              "unbound": "Bindning borttagen",
+              "bound_to_removed_device": "Bunden till en borttagen enhet",
+              "bindings_cleared": "Bindningar rensade",
+              "clearing_bindings_failed": "Rensning av bindningar misslyckades",
+              "reporting_changed": "Rapportering ändrad",
+              "reporting_change_failed": "Ändring av rapportering misslyckades",
+              "maintenance_done": "Underhåll utfört",
+              "network_online": "Nätverk online",
+              "network_offline": "Nätverk offline",
+              "zigbee2mqtt_restarted": "Zigbee2MQTT startade om",
+              "zigbee2mqtt_updated": "Zigbee2MQTT uppdaterat",
+              "routing_scanned": "Routing skannad",
+              "install_code_added": "Installationskod tillagd",
+              "touchlink_reset": "Touchlink-återställning",
+              "settings_changed": "Inställningar ändrade",
+              "device_list_held": "Enhetslistan hölls tillbaka",
+              "other": "Annat"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "active_devices": {
+        "name": "Aktiva enheter"
+      },
+      "offline_devices": {
+        "name": "Enheter offline"
+      },
+      "removed_devices": {
+        "name": "Borttagna enheter"
+      },
+      "last_event": {
+        "name": "Senaste händelse"
+      },
+      "issues": {
+        "name": "Problem"
+      },
+      "next_battery_due": {
+        "name": "Nästa batteribyte"
+      },
+      "batteries_due": {
+        "name": "Batterier att byta"
+      },
+      "battery_stock": {
+        "name": "Batterilager {type}"
       }
     },
     "todo": {
       "batteries": {
         "name": "Zigbee-batterier"
+      },
+      "maintenance": {
+        "name": "Zigbee-underhåll"
       }
     }
   },
@@ -184,19 +513,58 @@
       "options": {
         "offline": "Offline",
         "silent": "Inte hörts av",
+        "late": "Slutat rapportera",
         "frozen": "Fryst värde",
+        "stuck_measurement": "Mätvärdet har fastnat",
+        "impossible_reading": "Omöjligt värde",
         "battery_low": "Låg batterinivå",
         "battery_soon": "Batteriet tar slut",
         "battery_drain": "Batteriet laddas ur snabbt",
         "weak_signal": "Svag signal",
         "signal_drop": "Signalen sjunker",
+        "lqi_stuck": "Länkkvaliteten har fastnat",
         "unidentified": "Oidentifierad",
         "update": "Firmwareuppdatering",
         "replacement": "Möjlig ersättare",
         "flapping": "Fladdrar",
         "chatty": "Pratsam enhet",
         "binding_lost": "Bindning förlorad",
-        "single_point": "Enskild felpunkt"
+        "binding_removed_target": "Bunden till en borttagen enhet",
+        "single_point": "Enskild felpunkt",
+        "router_hopping": "Byter router ofta",
+        "slow_router": "Routern blir långsammare",
+        "maintenance_due": "Underhåll försenat",
+        "reboots": "Startar om ofta",
+        "reconnects": "Återansluter ofta",
+        "zwave_dropped": "Tappar kommandon",
+        "single_receiver": "Hörs bara av en mottagare",
+        "warranty_ending": "Garantin går ut",
+        "replacement_silent": "Inte hörts av sedan bytet",
+        "slow_commands": "Svarar långsamt",
+        "missed_commands": "Missar kommandon",
+        "reporting_config": "Rapporteringsinställningar",
+        "naming": "Namnet följer inte mönstret",
+        "firmware_note": "Kör firmware som du antecknat om",
+        "retained_command": "Kvarhållet kommando",
+        "availability_mismatch": "Tillgänglighet och meddelanden stämmer inte",
+        "payload_changed": "Skickar andra data",
+        "odd_behaviour": "Inte sig lik",
+        "community_avoid": "Lågt betyg av andra"
+      }
+    },
+    "severity": {
+      "options": {
+        "warning": "Varningar",
+        "info": "Info",
+        "all": "Båda"
+      }
+    },
+    "device_state": {
+      "options": {
+        "all": "Alla i ett nätverk",
+        "online": "Online",
+        "offline": "Offline",
+        "removed": "Borttagna"
       }
     }
   },
@@ -236,6 +604,29 @@
     },
     "note_too_long": {
       "message": "Anteckningen skulle bli längre än {limit} tecken. Korta den i appen först."
+    },
+    "unknown_group": {
+      "message": "Det finns ingen förvaringsgrupp som heter {group}. Kända grupper: {known}."
+    },
+    "device_or_group": {
+      "message": "Välj antingen en enhet eller en förvaringsgrupp."
+    },
+    "not_removed": {
+      "message": "{name} finns fortfarande i ett nätverk. Bara en borttagen enhet kan glömmas från en åtgärd; glöm den i appen i stället."
+    },
+    "count_or_change": {
+      "message": "Ange antingen ett antal att sätta eller en ändring att göra."
+    }
+  },
+  "system_health": {
+    "info": {
+      "app_reachable": "Appen nåbar",
+      "app_version": "Appversion",
+      "integration_version": "Integrationsversion",
+      "live_updates": "Liveuppdateringar från appen",
+      "seconds_since_update": "Sekunder sedan senaste uppdatering",
+      "devices": "Bevakade enheter",
+      "networks": "Nätverk"
     }
   }
 }

@@ -1,4 +1,31 @@
 configuration:
+  zigbee2mqtt:
+    name: Zigbee2MQTT
+    description: Číst vaše sítě Zigbee2MQTT (základní témata níže) přes MQTT. Ve výchozím stavu zapnuto.
+  zha:
+    name: ZHA (beta)
+    description: Číst integraci ZHA v Home Assistant. Může být zapnuto společně se Zigbee2MQTT; každé se zobrazí jako samostatná síť. Po změně aplikaci restartujte.
+  matter:
+    name: Matter (beta)
+    description: Číst integraci Matter v Home Assistant. Zařízení Matter se zobrazí jako samostatná síť vedle vašich sítí Zigbee. Po změně aplikaci restartujte.
+  wifi:
+    name: Wi-Fi a další zařízení (beta)
+    description: Číst zařízení integrací Home Assistant vybraných níže (pro začátek ESPHome a Shelly). Jen pro čtení. Po změně aplikaci restartujte.
+  wifi_integrations:
+    name: Integrace Wi-Fi
+    description: Integrace, jejichž zařízení se čtou, když je Wi-Fi zapnuté. Zařízení ESPHome, Shelly a WLED ukazují také signál, restarty a IP adresu. Snáze se mění v Nastavení aplikace.
+  zwave:
+    name: Z-Wave (beta)
+    description: Číst integraci Z-Wave JS v Home Assistant. Uzly Z-Wave se zobrazí jako samostatná síť. Jen pro čtení. Po změně aplikaci restartujte.
+  zwave_dropped_percent:
+    name: Zahozené příkazy Z-Wave (%)
+    description: Varovat, když uzel Z-Wave zahodí tento nebo větší podíl příkazů, které mu byly odeslány. Vyžaduje aspoň 20 příkazů.
+  bluetooth:
+    name: Bluetooth (beta)
+    description: Číst zařízení Bluetooth, která má Home Assistant (BTHome, Xiaomi BLE, SwitchBot a další), a přijímače, které je slyší. Jen pro čtení. Po změně aplikaci restartujte.
+  zigbee_stack:
+    name: Zigbee stack (staré)
+    description: Nahrazeno přepínači Zigbee2MQTT a ZHA. Starší instalace nastavená na ZHA čte dál jen ZHA, dokud některý přepínač nezměníte.
   base_topics:
     name: Základní témata Zigbee2MQTT
     description: Základní téma MQTT každé instance Zigbee2MQTT, kterou chcete sledovat.
@@ -14,9 +41,15 @@ configuration:
   fire_events:
     name: Vyvolávat události
     description: Vyvolávat události z2m_tracker_alert pro automatizace.
+  ha_repairs:
+    name: Zobrazovat problémy v Opravách HA
+    description: Je-li nainstalována integrace, vypisovat problémy v Nastavení > Opravy, například kritická zařízení offline, sítě offline a problémy se zálohou koordinátoru. Každý se po vyřešení sám zavře.
   notify_service:
     name: Služba oznámení
     description: Posílat upozornění také do služby oznámení, např. notify.mobile_app_phone.
+  alert_actions:
+    name: Tlačítka v upozorněních na telefonu
+    description: Přidat k upozorněním posílaným do služby oznámení tlačítka Ztlumit na 24 h, Ping a Baterie vyměněna a po klepnutí na upozornění otevřít zařízení v aplikaci Shepherd.
   alert_on_join:
     name: Upozornit na připojení
     description: Upozornit, když se připojí nové zařízení.
@@ -29,6 +62,12 @@ configuration:
   offline_alert_minutes:
     name: Prodleva upozornění offline (minuty)
     description: Jak dlouho musí být zařízení offline, než přijde upozornění.
+  critical_offline_minutes:
+    name: Prodleva offline kritického zařízení (minuty)
+    description: Totéž pro zařízení označená jako Kritické zařízení na kartě Info.
+  alert_repeat_hours:
+    name: Zadržet opakovaná upozornění (hodiny)
+    description: Jak dlouho po vyřešení upozornění na slabou baterii, slabý signál nebo pokles signálu smí být stejné odesláno znovu. 0 ho posílá pokaždé.
   frozen_alert_hours:
     name: Prodleva zamrzlé hodnoty (hodiny)
     description: Jak dlouho musí hodnota senzoru zůstat stejná, než se považuje za zamrzlou.
@@ -38,6 +77,12 @@ configuration:
   networkmap_hour:
     name: Hodina skenování směrování
     description: Hodina nočního skenování směrování, nebo -1 pro vypnutí.
+  scan_after_change:
+    name: Skenovat po změně
+    description: Spustit jedno skenování směrování 30 minut poté, co se zařízení připojí, přesune nebo odebere, nebo router přejde do stavu offline či se vrátí.
+  networkmap_timeout_minutes:
+    name: Časový limit skenování směrování (minuty)
+    description: Jak dlouho čekat, než Zigbee2MQTT dokončí skenování směrování. U velkých sítí hodnotu zvyšte.
   ha_entities:
     name: Senzory trackeru
     description: Přidat senzory trackeru ke každému zařízení Zigbee2MQTT přes MQTT discovery.
@@ -50,15 +95,147 @@ configuration:
   summary_hour:
     name: Hodina souhrnu
     description: Hodina odeslání týdenního souhrnu.
+  daily_summary:
+    name: Denní souhrn
+    description: Posílat krátký souhrn každý den v hodinu souhrnu, ve dnech, kdy je co hlásit.
   wifi_channels:
     name: Kanály Wi-Fi
     description: Vaše kanály Wi-Fi 2,4 GHz, např. 1, 6, pro kontrolu rádiového kanálu.
   chatty_per_hour:
     name: Práh upovídanosti (zpráv za hodinu)
     description: Počet zpráv za hodinu (průměr za 6 hodin), nad kterým se zařízení označí jako upovídané.
+  weak_signal_lqi:
+    name: Slabý signál pod (kvalita spojení)
+    description: Průměrná kvalita spojení za 24 hodin, pod kterou se zařízení Zigbee označí jako zařízení se slabým signálem.
+  coordinator_hot_celsius:
+    name: Koordinátor horký od (°C)
+    description: Koordinátor, který na této teplotě nebo nad ní zůstane 3 hodiny, se označí. Vyžaduje koordinátor se senzorem teploty v Home Assistant.
   ota_window:
     name: Okno automatických aktualizací
     description: Časové okno pro automatické aktualizace firmwaru, např. 02:00-05:00 (místní čas, může přesahovat půlnoc). Prázdné vypne automatické aktualizace. Neúspěšná aktualizace se zopakuje jednou, další noc.
   ota_min_battery:
     name: Minimální baterie pro aktualizace (%)
     description: Bateriová zařízení pod touto úrovní se při automatických a hromadných aktualizacích přeskočí. Volba Přesto aktualizovat to pro jedno zařízení obejde.
+  battery_auto_detect:
+    name: Detekovat výměny baterií
+    description: Zaznamenat výměnu baterie, když úroveň baterie zařízení vyskočí o 25 bodů nebo více. Při vypnutí se výměny zaznamenají, jen když je označíte.
+  battery_confirm_detected:
+    name: Zeptat se před záznamem detekované výměny
+    description: Detekovaná výměna baterie čeká na stránce zařízení, dokud ji nepotvrdíte nebo nezamítnete.
+  quiet_hours:
+    name: Klidové hodiny
+    description: Během klidových hodin upozornění zadržet a po jejich skončení poslat jeden souhrn.
+  learn_rhythm:
+    name: Učit se rytmus každého zařízení
+    description: Nastavit limit kontroly Přestalo hlásit u každého zařízení podle toho, jak často hlásí, podle doby v týdnu. Při vypnutí naučené limity nic neoznačují; rozestupy se zaznamenávají dál.
+  expected_outages:
+    name: Očekávané výpadky
+    description: Neupozorňovat, když síť přejde do stavu offline v době, kdy to dělá většinu dní, například při nočním restartu.
+  storage_auto_resume:
+    name: Uskladněná zařízení se vracejí sama
+    description: Uskladněné zařízení se začne znovu kontrolovat, jakmile je po odmlce zpět online. Při vypnutí zůstane uskladněné, dokud ho nevrátíte.
+  quiet_start:
+    name: Začátek klidových hodin
+    description: Začátek klidových hodin v časovém pásmu aplikace, ve tvaru HH:MM.
+  quiet_end:
+    name: Konec klidových hodin
+    description: Konec klidových hodin ve tvaru HH:MM. Okno může přecházet přes půlnoc.
+  escalate_enabled:
+    name: Eskalovat upozornění bez reakce
+    description: Pokud nikdo problém včas neztlumí, neodešle ping ani ho neopraví, poslat jeho upozornění znovu do druhé služby oznámení. Každý problém se eskaluje jednou.
+  escalate_hours:
+    name: Eskalovat po (hodiny)
+    description: Jak dlouho může upozornění zůstat bez reakce, než se eskaluje.
+  escalate_service:
+    name: Služba oznámení pro eskalaci
+    description: Druhá služba oznámení, např. notify.mobile_app_partner_phone.
+  escalate_critical_only:
+    name: Eskalovat jen kritická zařízení
+    description: Eskalovat jen upozornění pro zařízení označená jako Kritické zařízení.
+  naming_pattern:
+    name: Vzor pojmenování
+    description: Vzor názvů zařízení sestavený z tokenů ve složených závorkách - area, type, model a n (číslo, které zajišťuje jedinečnost názvů). Vyplňuje název nových zařízení při párování a řídí kontrolu Pojmenování. Prázdné ho vypne.
+  battery_shop_url:
+    name: Odkaz na obchod s bateriemi
+    description: Adresa hledání v obchodě s {type} na místě typu baterie, např. https://www.amazon.co.uk/s?k={type}. Přidá tlačítko košíku ke každé baterii, kterou potřebujete koupit. Prázdné tlačítka skryje.
+  energy_price:
+    name: Cena elektřiny (za kWh)
+    description: Kolik vás stojí jedna kWh ve vaší měně, např. 0.29. Oceňuje změřenou spotřebu měřicích zásuvek v Údržba → Náklady. 0 zobrazí jen kWh.
+  retained_autoclear:
+    name: Po přejmenování vymazat stará uchovaná témata
+    description: Po přejmenování zařízení smazat uchované (retained) zprávy, které broker stále drží pod jeho starým názvem. Při vypnutí jsou uvedeny v Síť → Broker a vymažete je sami.
+  broker_stats:
+    name: Číst statistiky brokeru
+    description: Přihlásit se k odběru témat $SYS/broker/# Mosquitto a v Síť → Broker zobrazit klienty, uchované zprávy, zahozené zprávy, dobu provozu a počty zpráv.
+  impossible_temp_min:
+    name: Nejnižší věrohodná teplota (°C)
+    description: Teplota pod touto hodnotou se počítá jako nemožná hodnota.
+  impossible_temp_max:
+    name: Nejvyšší věrohodná teplota (°C)
+    description: Teplota nad touto hodnotou se počítá jako nemožná hodnota.
+  humidity_stuck_hours:
+    name: Prodleva zamrzlé vlhkosti (hodiny)
+    description: Jak dlouho musí vlhkost zůstat přesně na 0 nebo 100 %, než se považuje za zamrzlou.
+  stuck_measurement_enabled:
+    name: Kontrolovat zamrzlá měření
+    description: Označit výkon, energii, proud, napětí nebo teplotu, které se dříve měnily, ale už několik dní ukazují stejnou hodnotu, přestože zařízení dál hlásí.
+  stuck_measurement_days:
+    name: Prodleva zamrzlého měření (dny)
+    description: Kolik dní musí taková hodnota zůstat stejná, než se považuje za zamrzlou.
+  mqtt_host:
+    name: Adresa brokeru MQTT
+    description: Váš broker MQTT, pokud to není aplikace Mosquitto broker. Prázdné použije broker, který nabízí Home Assistant.
+  mqtt_port:
+    name: Port brokeru MQTT
+    description: Port tohoto brokeru. Obvykle 1883, nebo 8883 s TLS.
+  mqtt_user:
+    name: Uživatelské jméno MQTT
+    description: Přihlašovací jméno k tomuto brokeru. Nechte prázdné, pokud povoluje anonymní připojení.
+  mqtt_password:
+    name: Heslo MQTT
+    description: Heslo k tomuto brokeru.
+  mqtt_ssl:
+    name: MQTT přes TLS
+    description: Připojit se k tomuto brokeru přes TLS.
+  mqtt_ssl_verify:
+    name: Ověřovat certifikát TLS
+    description: Ověřovat certifikát TLS brokeru. U certifikátu podepsaného sebou samým vypněte.
+  metrics_token:
+    name: Token metrik Prometheus
+    description: Nastavte token o 16 nebo více znacích a metriky Prometheus se budou poskytovat na portu 9099. Prázdné je nechá vypnuté.
+  community_ratings_fetch:
+    name: Stahovat hodnocení komunity
+    description: Jednou denně stáhnout z GitHubu nejnovější hodnocení zařízení od komunity. Při vypnutí se použije kopie dodaná s aplikací.
+  saved_views:
+    name: Uložené pohledy
+    description: Pohledy uložené na kartě Zařízení - název s hledáním, filtrem, protokolem, řazením a volbou Seznam nebo Místnosti. Přidávejte, přejmenovávejte a mažte je na kartě Zařízení, ne zde.
+  webhook_enabled:
+    name: Posílat upozornění na webhook
+    description: Poslat každé upozornění jako JSON na adresu webhooku. Snáze se nastavuje v aplikaci v Nastavení → Kam chodí upozornění.
+  webhook_url:
+    name: Adresa webhooku
+    description: Adresa http nebo https, na kterou se upozornění posílají. Skrytá, protože adresa bývá celým přístupovým údajem.
+  webhook_secret:
+    name: Tajný klíč webhooku
+    description: Posílá se s každým požadavkem v hlavičce X-Shepherd-Secret, aby příjemce mohl ověřit, kdo volá. Volitelné.
+  ntfy_enabled:
+    name: Posílat upozornění do ntfy
+    description: Publikovat každé upozornění do tématu ntfy.
+  ntfy_url:
+    name: Server ntfy
+    description: Server ntfy, https://ntfy.sh nebo váš vlastní.
+  ntfy_topic:
+    name: Téma ntfy
+    description: Téma, do kterého se upozornění publikují. Až 64 písmen, číslic, - a _.
+  ntfy_token:
+    name: Přístupový token ntfy
+    description: Přístupový token pro chráněné téma. Volitelné.
+  telegram_enabled:
+    name: Posílat upozornění do Telegramu
+    description: Poslat každé upozornění jako zprávu Telegram od vašeho bota.
+  telegram_chat_id:
+    name: ID chatu Telegram
+    description: Chat, do kterého bot píše. Číslo (záporné pro skupinu) nebo název kanálu jako @mychannel.
+  telegram_token:
+    name: Token bota Telegram
+    description: Token, který vašemu botovi dal BotFather.

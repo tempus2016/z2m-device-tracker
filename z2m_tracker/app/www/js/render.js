@@ -131,7 +131,7 @@
     all.forEach((c) => c.setAttribute("aria-current", String(c === cur)));
   };
   window.addEventListener("scroll", () => requestAnimationFrame(markSetNav), { passive: true });
-  document.addEventListener("click", (e) => { const j = e.target.closest?.("[data-jump]"); const to = j && document.getElementById(j.dataset.jump); if (to && setPhone() && state.view === "settings" && $("#view").classList.contains("set-idx")) { openSetSec(Number(j.dataset.jump.slice(4))); return; } if (to) window.scrollTo({ top: to.getBoundingClientRect().top + window.scrollY - $(".toolbar").offsetHeight - 8, behavior: "smooth" }); });
+  document.addEventListener("click", (e) => { const j = e.target.closest?.("[data-jump]"); const to = j && document.getElementById(j.dataset.jump); if (to && setPhone() && state.view === "settings" && $("#view").classList.contains("set-idx")) { openSetSec(Number(j.dataset.jump.slice(4))); return; } if (to) window.scrollTo({ top: to.getBoundingClientRect().top + window.scrollY - $(".toolbar").offsetHeight - 8, behavior: glide() }); });
 
   // A refresh redraws the view. Remember which control had keyboard focus so it can be focused again,
   // instead of focus dropping to the top of the page every minute.
@@ -188,7 +188,8 @@
     if ($("#replaceDlg").open && state.replace?.step === 1) renderReplace();
     if ($("#bulkDlg").open && !state.bulk?.busy) renderBulk();
     if ($("#setupDlg").open) refreshSetup();
-    if (fk && (document.activeElement === document.body || !document.activeElement)) document.querySelector(fk)?.focus({ preventScroll: true });
+    // The view's own control first: a button there can share its key with one in the toolbar.
+    if (fk && (document.activeElement === document.body || !document.activeElement)) ($("#view").querySelector(fk) || document.querySelector(fk))?.focus({ preventScroll: true });
   };
   // go("upkeep"), go("network/broker") or an old name such as go("map").
   const go = (to) => {
@@ -215,5 +216,14 @@
     document.querySelectorAll(".toolbar .tab[data-view]").forEach((x) => { const on = x.dataset.view === owner; x.setAttribute("aria-selected", String(on)); x.tabIndex = on || (!owner && x.dataset.view === "health") ? 0 : -1; });
     $("#settingsBtn").setAttribute("aria-pressed", String(state.view === "settings" && !page));
     $("#view").setAttribute("aria-labelledby", owner ? `tab-${owner}` : "settingsBtn");
+    syncTitle();
+  };
+  // The browser tab and a screen reader's page name follow what is shown: the open device, or the tab and its section.
+  const syncTitle = () => {
+    const v = state.view === "updates" ? "upkeep" : state.view, sub = state.view === "updates" ? "updates" : state.sub[v];
+    const dev = state.open && state.byIeee?.get(state.open);
+    const where = dev ? nameOf(dev) || dev.ieee : SUBS[v] && subsOf(v).includes(sub) ? `${t(`tabs.${v}`)}: ${t(sub === "updates" ? "tabs.updates" : `sub.${sub}`)}` : t(`tabs.${v}`);
+    const title = t("a11y.title", { page: where, app: t("app.title") });
+    if (document.title !== title) document.title = title;
   };
 

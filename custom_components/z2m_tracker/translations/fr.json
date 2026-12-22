@@ -5,12 +5,33 @@
         "title": "Shepherd",
         "description": "Se connecte à l'application Shepherd, qui enregistre l'historique de chaque appareil Zigbee2MQTT. Ajoute des capteurs de synthèse et la carte z2m-tracker-card. L'URL de l'application est renseignée automatiquement quand l'application est installée.",
         "data": {
-          "app_url": "URL de l'application"
+          "app_url": "URL de l'application",
+          "token": "Jeton d'API"
+        },
+        "data_description": {
+          "token": "Uniquement pour l'application en Docker simple (Home Assistant Container) : le contenu de /data/api_token dans le conteneur de l'application. Laissez vide lorsque l'application est installée depuis la boutique d'applications."
+        }
+      },
+      "reconfigure": {
+        "title": "Shepherd",
+        "description": "Modifiez l'adresse de l'application Shepherd, ou son jeton d'API. L'application est interrogée avant tout enregistrement.",
+        "data": {
+          "app_url": "URL de l'application",
+          "token": "Jeton d'API"
+        },
+        "data_description": {
+          "token": "Uniquement pour l'application en Docker simple (Home Assistant Container) : le contenu de /data/api_token dans le conteneur de l'application. Laissez vide lorsque l'application est installée depuis la boutique d'applications."
         }
       }
     },
     "abort": {
-      "single_instance_allowed": "Shepherd est déjà configuré."
+      "single_instance_allowed": "Shepherd est déjà configuré.",
+      "reconfigure_successful": "La nouvelle adresse a été enregistrée et l'intégration rechargée."
+    },
+    "error": {
+      "invalid_url": "Saisissez une adresse http:// ou https:// sans nom d'utilisateur ni mot de passe, comme http://local-z2m-tracker:8099.",
+      "cannot_connect": "L'application n'a pas répondu à cette adresse. Vérifiez que l'application Shepherd est démarrée et que l'adresse est correcte.",
+      "invalid_auth": "L'application a refusé le jeton d'API. En Docker simple, utilisez le contenu de /data/api_token du conteneur de l'application ; sinon, laissez le jeton vide."
     }
   },
   "options": {
@@ -19,12 +40,21 @@
         "title": "Shepherd",
         "data": {
           "app_url": "URL de l'application",
-          "repairs": "Afficher les problèmes dans Paramètres > Réparations"
+          "token": "Jeton d'API",
+          "repairs": "Afficher les problèmes dans Paramètres > Réparations",
+          "calendar_todo": "Calendriers et listes de tâches pour les batteries et l'entretien"
         },
         "data_description": {
-          "repairs": "Reprend les avertissements de l'application et les vérifications réglées pour notifier. Chacun disparaît de lui-même une fois le problème résolu."
+          "token": "Uniquement pour l'application en Docker simple (Home Assistant Container) : le contenu de /data/api_token dans le conteneur de l'application. Laissez vide lorsque l'application est installée depuis la boutique d'applications.",
+          "repairs": "Reprend les avertissements de l'application et les vérifications réglées pour notifier. Chacun disparaît de lui-même une fois le problème résolu.",
+          "calendar_todo": "Home Assistant ajoute Calendrier et Listes de tâches à la barre latérale tant qu'une intégration les fournit. Après avoir désactivé cette option, redémarrez Home Assistant pour les retirer de la barre latérale (sauf si une autre intégration les utilise encore). Pour garder les listes mais masquer les éléments de la barre latérale, faites un appui long sur le titre Home Assistant en haut de la barre latérale."
         }
       }
+    },
+    "error": {
+      "invalid_url": "Saisissez une adresse http:// ou https:// sans nom d'utilisateur ni mot de passe, comme http://local-z2m-tracker:8099.",
+      "cannot_connect": "L'application n'a pas répondu à cette adresse. Vérifiez que l'application Shepherd est démarrée et que l'adresse est correcte.",
+      "invalid_auth": "L'application a refusé le jeton d'API. En Docker simple, utilisez le contenu de /data/api_token du conteneur de l'application ; sinon, laissez le jeton vide."
     }
   },
   "services": {
@@ -51,6 +81,10 @@
         "battery_type": {
           "name": "Type de batterie",
           "description": "Enregistre le type de batterie de cet appareil, par exemple CR2032. Laissez vide pour garder le type actuel."
+        },
+        "brand": {
+          "name": "Marque",
+          "description": "La marque de la nouvelle batterie, par exemple Panasonic. Sert à comparer la durée de vie de chaque marque."
         }
       }
     },
@@ -114,6 +148,20 @@
         }
       }
     },
+    "pause_alerts": {
+      "name": "Suspendre les alertes",
+      "description": "Empêche le tracker d'envoyer des alertes pendant un moment, par exemple pendant des travaux sur Zigbee2MQTT. Santé liste toujours les problèmes. À la fin de la pause, les problèmes toujours présents sont envoyés une fois.",
+      "fields": {
+        "minutes": {
+          "name": "Minutes",
+          "description": "Durée de la pause. Laissez vide pour suspendre jusqu'à ce que vous repreniez."
+        }
+      }
+    },
+    "resume_alerts": {
+      "name": "Reprendre les alertes",
+      "description": "Met fin à une pause immédiatement. Les problèmes détectés pendant la pause et toujours présents sont envoyés."
+    },
     "add_note": {
       "name": "Ajouter une note",
       "description": "Ajoute une ligne à la note d'un appareil Zigbee dans le tracker.",
@@ -129,6 +177,148 @@
         "text": {
           "name": "Texte",
           "description": "Le texte à ajouter. Il est placé sur une nouvelle ligne après la note existante."
+        }
+      }
+    },
+    "get_issues": {
+      "name": "Obtenir les problèmes",
+      "description": "Répond avec les appareils à traiter : appareil, pièce, réseau, problème et détail. Utilisez la réponse dans un script, un modèle ou avec Assist.",
+      "fields": {
+        "severity": {
+          "name": "Gravité",
+          "description": "Les avertissements sont à traiter. Les éléments d'information sont à examiner."
+        }
+      }
+    },
+    "get_devices": {
+      "name": "Obtenir les appareils",
+      "description": "Répond avec les appareils suivis : nom, pièce, réseau, modèle, si chacun est en ligne, l'heure à laquelle il a été vu pour la dernière fois et son niveau de batterie.",
+      "fields": {
+        "state": {
+          "name": "Quels appareils",
+          "description": "Tous les appareils d'un réseau, uniquement ceux en ligne ou hors ligne, ou ceux qui ont été supprimés."
+        },
+        "area": {
+          "name": "Pièce",
+          "description": "Uniquement les appareils de cette pièce."
+        },
+        "network": {
+          "name": "Réseau",
+          "description": "Uniquement les appareils de ce réseau, par son nom dans l'application (comme Principal) ou son topic de base."
+        }
+      }
+    },
+    "get_batteries_due": {
+      "name": "Obtenir les batteries à changer",
+      "description": "Répond avec les appareils qui auront bientôt besoin d'une batterie, le nombre nécessaire pour chaque type de batterie, les rechanges en stock et ce qu'il reste à acheter.",
+      "fields": {
+        "days": {
+          "name": "Dans un délai de",
+          "description": "Compte un appareil lorsque sa batterie est à changer dans ce nombre de jours. Une batterie déjà faible compte toujours."
+        }
+      }
+    },
+    "store_device": {
+      "name": "Ranger l'appareil",
+      "description": "Marque un appareil, ou tous les appareils d'un groupe de rangement, comme rangé. Un appareil rangé ne reçoit aucune vérification de santé et son temps hors ligne ne lui est pas compté.",
+      "fields": {
+        "device_id": {
+          "name": "Appareil",
+          "description": "L'appareil. Choisissez-le par son nom."
+        },
+        "ieee": {
+          "name": "Adresse IEEE",
+          "description": "À utiliser à la place d'un appareil, par exemple 0x00158d0001a2b3c4."
+        },
+        "group": {
+          "name": "Groupe de rangement",
+          "description": "À utiliser à la place d'un appareil : le nom d'un groupe de rangement de Paramètres → Appareils rangés dans l'application, comme Guirlandes de Noël."
+        }
+      }
+    },
+    "resume_device": {
+      "name": "Ressortir l'appareil",
+      "description": "Reprend la surveillance d'un appareil rangé, ou de tous les appareils d'un groupe de rangement.",
+      "fields": {
+        "device_id": {
+          "name": "Appareil",
+          "description": "L'appareil. Choisissez-le par son nom."
+        },
+        "ieee": {
+          "name": "Adresse IEEE",
+          "description": "À utiliser à la place d'un appareil, par exemple 0x00158d0001a2b3c4."
+        },
+        "group": {
+          "name": "Groupe de rangement",
+          "description": "À utiliser à la place d'un appareil : le nom d'un groupe de rangement de Paramètres → Appareils rangés dans l'application, comme Guirlandes de Noël."
+        }
+      }
+    },
+    "set_critical": {
+      "name": "Définir comme critique",
+      "description": "Marque un appareil comme critique, ou retire cette marque. Un appareil critique est signalé hors ligne plus tôt et ses alertes sont prioritaires.",
+      "fields": {
+        "device_id": {
+          "name": "Appareil",
+          "description": "L'appareil. Choisissez-le par son nom."
+        },
+        "ieee": {
+          "name": "Adresse IEEE",
+          "description": "À utiliser à la place d'un appareil, par exemple 0x00158d0001a2b3c4."
+        },
+        "critical": {
+          "name": "Critique",
+          "description": "Activé marque l'appareil comme critique. Désactivé retire la marque."
+        }
+      }
+    },
+    "forget_device": {
+      "name": "Oublier l'appareil",
+      "description": "Efface l'historique d'un appareil qui a été supprimé de son réseau. Cette action est irréversible. Un appareil encore présent sur un réseau est refusé.",
+      "fields": {
+        "device_id": {
+          "name": "Appareil",
+          "description": "L'appareil. Choisissez-le par son nom."
+        },
+        "ieee": {
+          "name": "Adresse IEEE",
+          "description": "Un appareil supprimé a généralement aussi quitté Home Assistant, indiquez donc son adresse ici, par exemple 0x00158d0001a2b3c4."
+        }
+      }
+    },
+    "adjust_battery_stock": {
+      "name": "Ajuster le stock de batteries",
+      "description": "Définit le nombre de batteries de rechange d'un type que vous possédez, ou ajoute ou retire du décompte. Répond avec le nouveau décompte.",
+      "fields": {
+        "battery_type": {
+          "name": "Type de batterie",
+          "description": "Le type tel que l'application l'affiche, par exemple CR2032."
+        },
+        "count": {
+          "name": "Fixer le nombre à",
+          "description": "Le nouveau nombre de rechanges. Utilisez ceci ou Modifier de, pas les deux."
+        },
+        "change": {
+          "name": "Modifier de",
+          "description": "Ajoute ce nombre de rechanges, ou en retire avec un nombre négatif. Le décompte ne descend jamais sous zéro."
+        }
+      }
+    },
+    "get_device_report": {
+      "name": "Obtenir le rapport d'un appareil",
+      "description": "Répond avec les informations d'un appareil, ses chiffres de signal et de batterie, ses coupures, ses problèmes ouverts et ses derniers événements. Pour un rapport de bug, ou pour examiner un appareil de près. N'inclut jamais sa note ni ses informations d'inventaire.",
+      "fields": {
+        "device_id": {
+          "name": "Appareil",
+          "description": "L'appareil. Choisissez-le par son nom."
+        },
+        "ieee": {
+          "name": "Adresse IEEE",
+          "description": "À utiliser à la place d'un appareil, par exemple 0x00158d0001a2b3c4."
+        },
+        "redact": {
+          "name": "Masquer les informations personnelles",
+          "description": "Masque le nom, les adresses, la pièce, le réseau et le texte libre des problèmes et des événements, pour que le rapport puisse être publié. Désactivez pour votre propre usage."
         }
       }
     }
@@ -165,17 +355,156 @@
     "network_issue": {
       "title": "{radio} : {name} - {title}",
       "description": "{detail}\n\n[Ouvrir Shepherd]({panel})"
+    },
+    "critical_offline": {
+      "title": "{name} est hors ligne (appareil critique)",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{name} est hors ligne",
+            "description": "{detail}\n\n{name} est marqué comme appareil critique dans Shepherd. Vérifiez son alimentation et le routeur par lequel il passe. Cette réparation se ferme d'elle-même lorsqu'il revient en ligne. La mise en sourdine empêche le tracker de le signaler comme hors ligne.\n\n[Ouvrir dans Shepherd]({panel})",
+            "menu_options": {
+              "mute_day": "Mettre cette vérification en sourdine pendant 24 heures",
+              "mute_forever": "Mettre cette vérification en sourdine jusqu'à ce que je la réactive"
+            }
+          }
+        },
+        "abort": {
+          "not_loaded": "Shepherd n'est pas chargé.",
+          "app_error": "La correction n'a pas fonctionné : {error}"
+        }
+      }
+    },
+    "network_offline": {
+      "title": "Réseau hors ligne : {name}",
+      "description": "{detail}\n\nCette réparation se ferme d'elle-même lorsque le réseau est revenu.\n\n[Ouvrir Shepherd]({panel})"
+    },
+    "coordinator_backup": {
+      "title": "Problème de sauvegarde du coordinateur : {name}",
+      "description": "{detail}\n\nCette réparation se ferme d'elle-même lorsque Zigbee2MQTT écrit une sauvegarde du coordinateur correcte.\n\n[Ouvrir Shepherd]({panel})"
+    },
+    "version_app_newer": {
+      "title": "Shepherd : mettez à jour l'intégration",
+      "description": "L'application Shepherd est en version {app} et l'intégration en version {integration}. Les cartes, capteurs et actions peuvent ne pas avoir les nouvelles fonctionnalités ou cesser de fonctionner tant que les deux ne sont pas sur la même version.\n\nMettez à jour Shepherd dans HACS, puis redémarrez Home Assistant."
+    },
+    "version_integration_newer": {
+      "title": "Shepherd : mettez à jour l'application",
+      "description": "L'intégration Shepherd est en version {integration} et l'application en version {app}. Les cartes, capteurs et actions peuvent ne pas avoir les nouvelles fonctionnalités ou cesser de fonctionner tant que les deux ne sont pas sur la même version.\n\nMettez à jour l'application Shepherd dans Paramètres > Applications. Avec Docker simple, récupérez la nouvelle image et redémarrez le conteneur."
     }
   },
   "entity": {
+    "binary_sensor": {
+      "problem": {
+        "name": "Problème"
+      },
+      "connected": {
+        "name": "Connecté"
+      },
+      "network": {
+        "name": "Réseau {network}"
+      }
+    },
     "calendar": {
       "batteries": {
         "name": "Batteries Zigbee"
+      },
+      "maintenance": {
+        "name": "Entretien Zigbee"
+      }
+    },
+    "event": {
+      "activity": {
+        "name": "Activité",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "added": "Ajouté",
+              "joined": "A rejoint le réseau",
+              "rejoined": "A rejoint à nouveau",
+              "re_paired": "Réappairé",
+              "left": "A quitté le réseau",
+              "removed": "Supprimé",
+              "offline": "Passé hors ligne",
+              "online": "Revenu en ligne",
+              "renamed": "Renommé",
+              "moved": "Déplacé",
+              "replaced": "Remplacé",
+              "replaced_by": "Remplacé par un autre appareil",
+              "linked": "Lié",
+              "rebooted": "Redémarré",
+              "stored": "Rangé",
+              "unstored": "Ressorti",
+              "battery_replaced": "Batterie remplacée",
+              "battery_change_suggested": "Changement de batterie suggéré",
+              "update_available": "Mise à jour disponible",
+              "firmware_update_started": "Mise à jour du firmware démarrée",
+              "firmware_updated": "Firmware mis à jour",
+              "firmware_update_failed": "Échec de la mise à jour du firmware",
+              "coordinator_firmware_updated": "Firmware du coordinateur mis à jour",
+              "reconfigured": "Reconfiguré",
+              "reconfigure_failed": "Échec de la reconfiguration",
+              "model_changed": "Modèle modifié",
+              "payload_changed": "Données modifiées",
+              "binding_added": "Liaison ajoutée",
+              "binding_removed": "Liaison supprimée",
+              "binding_restored": "Liaison restaurée",
+              "binding_restore_failed": "Échec de la restauration de la liaison",
+              "binding_restore_requested": "Restauration de la liaison demandée",
+              "binding_change_accepted": "Modification de la liaison acceptée",
+              "unbound": "Délié",
+              "bound_to_removed_device": "Lié à un appareil supprimé",
+              "bindings_cleared": "Liaisons effacées",
+              "clearing_bindings_failed": "Échec de l'effacement des liaisons",
+              "reporting_changed": "Rapports modifiés",
+              "reporting_change_failed": "Échec de la modification des rapports",
+              "maintenance_done": "Entretien effectué",
+              "network_online": "Réseau en ligne",
+              "network_offline": "Réseau hors ligne",
+              "zigbee2mqtt_restarted": "Zigbee2MQTT redémarré",
+              "zigbee2mqtt_updated": "Zigbee2MQTT mis à jour",
+              "routing_scanned": "Routage analysé",
+              "install_code_added": "Code d'installation ajouté",
+              "touchlink_reset": "Réinitialisation Touchlink",
+              "settings_changed": "Paramètres modifiés",
+              "device_list_held": "Liste des appareils retenue",
+              "other": "Autre"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "active_devices": {
+        "name": "Appareils actifs"
+      },
+      "offline_devices": {
+        "name": "Appareils hors ligne"
+      },
+      "removed_devices": {
+        "name": "Appareils supprimés"
+      },
+      "last_event": {
+        "name": "Dernier événement"
+      },
+      "issues": {
+        "name": "Problèmes"
+      },
+      "next_battery_due": {
+        "name": "Prochaine batterie à changer"
+      },
+      "batteries_due": {
+        "name": "Batteries à changer"
+      },
+      "battery_stock": {
+        "name": "Stock de batteries {type}"
       }
     },
     "todo": {
       "batteries": {
         "name": "Batteries Zigbee"
+      },
+      "maintenance": {
+        "name": "Entretien Zigbee"
       }
     }
   },
@@ -184,19 +513,58 @@
       "options": {
         "offline": "Hors ligne",
         "silent": "Sans nouvelles",
+        "late": "N'envoie plus de rapports",
         "frozen": "Valeur figée",
+        "stuck_measurement": "Mesure figée",
+        "impossible_reading": "Valeur impossible",
         "battery_low": "Batterie faible",
         "battery_soon": "Batterie bientôt vide",
         "battery_drain": "Batterie qui se vide vite",
         "weak_signal": "Signal faible",
         "signal_drop": "Signal en baisse",
+        "lqi_stuck": "Qualité de liaison figée",
         "unidentified": "Non identifié",
         "update": "Mise à jour du firmware",
         "replacement": "Remplacement possible",
         "flapping": "Instable",
         "chatty": "Appareil bavard",
         "binding_lost": "Liaison perdue",
-        "single_point": "Point de défaillance unique"
+        "binding_removed_target": "Lié à un appareil supprimé",
+        "single_point": "Point de défaillance unique",
+        "router_hopping": "Change souvent de routeur",
+        "slow_router": "Routeur de plus en plus lent",
+        "maintenance_due": "Entretien en retard",
+        "reboots": "Redémarre souvent",
+        "reconnects": "Se reconnecte souvent",
+        "zwave_dropped": "Perd des commandes",
+        "single_receiver": "Capté par un seul récepteur",
+        "warranty_ending": "Fin de garantie proche",
+        "replacement_silent": "Sans nouvelles depuis le remplacement",
+        "slow_commands": "Lent à répondre",
+        "missed_commands": "Manque des commandes",
+        "reporting_config": "Paramètres de rapport",
+        "naming": "Le nom ne suit pas le modèle",
+        "firmware_note": "Utilise un firmware que vous avez annoté",
+        "retained_command": "Commande conservée",
+        "availability_mismatch": "Disponibilité et messages en désaccord",
+        "payload_changed": "Envoie des données différentes",
+        "odd_behaviour": "Comportement inhabituel",
+        "community_avoid": "Mal noté par les autres"
+      }
+    },
+    "severity": {
+      "options": {
+        "warning": "Avertissements",
+        "info": "Infos",
+        "all": "Les deux"
+      }
+    },
+    "device_state": {
+      "options": {
+        "all": "Tous ceux d'un réseau",
+        "online": "En ligne",
+        "offline": "Hors ligne",
+        "removed": "Supprimés"
       }
     }
   },
@@ -236,6 +604,29 @@
     },
     "note_too_long": {
       "message": "La note dépasserait {limit} caractères. Raccourcissez-la d'abord dans l'application."
+    },
+    "unknown_group": {
+      "message": "Il n'existe aucun groupe de rangement nommé {group}. Groupes connus : {known}."
+    },
+    "device_or_group": {
+      "message": "Choisissez soit un appareil, soit un groupe de rangement."
+    },
+    "not_removed": {
+      "message": "{name} est encore sur un réseau. Seul un appareil supprimé peut être oublié depuis une action ; oubliez-le plutôt dans l'application."
+    },
+    "count_or_change": {
+      "message": "Indiquez soit un nombre à fixer, soit une modification à apporter."
+    }
+  },
+  "system_health": {
+    "info": {
+      "app_reachable": "Application joignable",
+      "app_version": "Version de l'application",
+      "integration_version": "Version de l'intégration",
+      "live_updates": "Mises à jour en direct depuis l'application",
+      "seconds_since_update": "Secondes depuis la dernière mise à jour",
+      "devices": "Appareils suivis",
+      "networks": "Réseaux"
     }
   }
 }
