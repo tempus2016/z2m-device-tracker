@@ -330,7 +330,7 @@
         "step": {
           "init": {
             "title": "{name}：{title}",
-            "description": "{detail}\n\n请选择修复方式。静音只会让追踪器不再标记此设备的这项检查。\n\n[在 Zigbee 追踪器中打开]({panel})",
+            "description": "{detail}\n\n请选择修复方式。静音只会让追踪器不再标记此设备的这项检查。\n\n[在 Shepherd 中打开]({panel})",
             "menu_options": {
               "restore_binding": "恢复绑定",
               "bindings_removed": "绑定是有意移除的",
@@ -354,7 +354,7 @@
     },
     "network_issue": {
       "title": "{radio}：{name} - {title}",
-      "description": "{detail}\n\n[打开 Zigbee 追踪器]({panel})"
+      "description": "{detail}\n\n[打开 Shepherd]({panel})"
     },
     "critical_offline": {
       "title": "{name} 已离线（关键设备）",

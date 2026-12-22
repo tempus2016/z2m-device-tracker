@@ -1,6 +1,6 @@
 {
   "language.name": "简体中文",
-  "app.title": "Zigbee 追踪器",
+  "app.title": "Shepherd",
   "app.skip": "跳到内容",
   "app.connection": "与追踪器的连接",
   "app.connecting": "正在连接",
@@ -145,6 +145,8 @@
   "common.scanning": "正在扫描…",
   "common.scanning_lower": "正在扫描…",
   "common.loading": "正在加载…",
+  "lazy.failed": "无法加载此页面",
+  "lazy.failed_text": "Shepherd 的一部分内容未能送达。请检查与 Home Assistant 的连接，然后重试。",
   "net.main": "主",
   "net.network": "{name} 网络",
   "status.active": "活跃",
@@ -448,6 +450,11 @@
   "mesh.short_up": "上升 {n}",
   "mesh.short_down": "下降 {n}",
   "mesh.aria_net": "{name}：评分 {score}（满分 100）",
+  "mesh.aria_score": "评分 {score}（满分 100）",
+  "a11y.filters": "筛选",
+  "a11y.range": "时间范围",
+  "a11y.bind_what": "要绑定的内容",
+  "a11y.title": "{page} · {app}",
   "mesh.online": "{n} 台中 {online} 台在线",
   "mesh.problems": {
     "one": "{n} 个问题",
@@ -2857,7 +2864,7 @@
     "other": "还有 {n} 个事件未显示"
   },
   "devices.show_all": "显示全部 {n} 台设备",
-  "card.unreachable": "无法连接 Zigbee 追踪器应用",
+  "card.unreachable": "无法连接 Shepherd 应用",
   "card.loading": "正在加载…",
   "card.more": "还有 {n} 个",
   "card.nothing": "没有需要关注的内容。",
@@ -2872,7 +2879,7 @@
     "other": "用于 {n} 个预计 60 天内电量不足的设备"
   },
   "card.summary.unknown_type": "未知类型",
-  "card.summary.open": "打开 Zigbee 追踪器",
+  "card.summary.open": "打开 Shepherd",
   "card.battery.title": "电池",
   "card.battery.days_left": {
     "other": "剩余约 {n} 天"
