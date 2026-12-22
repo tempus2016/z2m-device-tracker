@@ -21,7 +21,7 @@ An action is one fix that several problems share:
 
 Problems are counted the way the card at the top and the tab's badge count them: one per row in the list. A device with several warnings is one problem, and a router with the devices behind it is one problem too, so the "of 11" in the heading is the same 11 the top card shows. An action's "fixes N" counts the rows it clears completely.
 
-An action is listed when it clears two problems or more, or when it holds the most severe problem on the page. The most problems cleared comes first. When the best plan is a single action that clears one problem, the card is left out. The problems an action covers stay in the list below, with all their buttons.
+An action is listed when it clears two problems or more, or when it holds a problem as severe as the worst one on the page. The most problems cleared comes first. When the best plan is a single action that clears one problem, the card is left out. The problems an action covers stay in the list below, with all their buttons.
 
 ### Grouped by cause
 
@@ -485,7 +485,7 @@ A [ghost router](#ghost-router) is in no device list, so on its row **Snooze 7 d
 
 In a house with more than one person, a problem can carry a name, so nobody wonders whether someone is already on it.
 
-- **Give to…** on a problem (in its ⋮ menu when the row has other actions) asks for a name and, if you want one, a reminder: tomorrow, in 3 days or in a week.
+- **Give to…** on a problem (in its ⋮ menu) asks for a name and, if you want one, a reminder: tomorrow, in 3 days or in a week.
 - The row then shows **Sam is on it**, and **reminder on Monday** when a reminder is set.
 - **Change who has it** picks another person or reminder. **Done: clear the name** takes the name off.
 
