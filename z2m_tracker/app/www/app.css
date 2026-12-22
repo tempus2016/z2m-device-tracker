@@ -250,9 +250,9 @@
   @media (hover: hover) and (pointer: fine) { .dt tbody tr:hover { background: var(--hover); } }
   .dt tbody tr:last-child td { border-bottom: 0; }
   .dt tbody tr.removed td { color: var(--text-2); }
-  /* A row or room card a background refresh just changed (devices.js patchDevices). */
+  /* A row, room card or Health problem a background refresh just changed (devices.js patchList). */
   @keyframes row-new { from { background-color: color-mix(in srgb, var(--primary) 14%, transparent); } }
-  @media (prefers-reduced-motion: no-preference) { .dt tbody tr.row-new, .room.row-new { animation: row-new 1.6s ease-out; } }
+  @media (prefers-reduced-motion: no-preference) { .dt tbody tr.row-new, .room.row-new, .inbox-row.row-new { animation: row-new 1.6s ease-out; } }
   table.dt.stock { min-width: 0; }
   .dt.stock tbody tr { cursor: default; }
   @media (hover: hover) and (pointer: fine) { .dt.stock tbody tr:hover { background: none; } }
