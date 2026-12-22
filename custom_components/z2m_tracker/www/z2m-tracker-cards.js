@@ -1,5 +1,5 @@
 // /config/custom_components/z2m_tracker/www/z2m-tracker-cards.js
-// Battery, health, network, single-device, mesh score, incidents and batteries due cards for the
+// Battery, health, network, single-device, mesh score, incidents, batteries due and floor plan cards for the
 // Shepherd app. All of them read the same z2m_tracker/subscribe websocket data, fetched once and shared.
 (() => {
   const IEEE_RE = /^0x[0-9a-f]{16}$/i;
@@ -709,6 +709,168 @@
   Z2MTrackerDueCard.defaults = { max_items: 6, days: 60 };
   Z2MTrackerDueCard.titleKey = "card.due.title";
 
+  // ------------------------------------------------------------ floor plan
+
+  // The plans' images, fetched through Home Assistant with the user's sign-in (an <img> can't send
+  // it) and kept as object URLs: "<floor id>:<revision>" -> { url } | { loading } | { failedAt }.
+  const PLAN_IMAGES = new Map();
+  const PLAN_RETRY_MS = 60000;
+  const planImage = (floor) => {
+    const key = `${floor.id}:${floor.image}`;
+    const have = PLAN_IMAGES.get(key);
+    if (have && (have.url || have.loading || Date.now() - have.failedAt < PLAN_RETRY_MS)) return have;
+    const hass = STORE.hass;
+    if (!hass) return {};
+    const path = `/api/z2m_tracker/floorplan/${encodeURIComponent(floor.id)}?v=${encodeURIComponent(floor.image)}`;
+    const token = hass.auth?.data?.access_token;
+    const asked = hass.fetchWithAuth ? hass.fetchWithAuth(path) : fetch(path, { credentials: "same-origin", headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    const entry = { loading: true };
+    PLAN_IMAGES.set(key, entry);
+    asked
+      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); })
+      .then((blob) => {
+        // An older revision of the same floor is no longer drawn by anything.
+        for (const [k, v] of PLAN_IMAGES) if (k !== key && k.startsWith(`${floor.id}:`)) { if (v.url) URL.revokeObjectURL(v.url); PLAN_IMAGES.delete(k); }
+        PLAN_IMAGES.set(key, { url: URL.createObjectURL(blob) });
+      })
+      .catch(() => { PLAN_IMAGES.set(key, { failedAt: Date.now() }); })
+      .finally(notify);
+    return entry;
+  };
+  // "off" (offline), "look" (an open problem) or "ok", and the short line the tooltip shows.
+  const planState = (d) => {
+    if (d.availability === "offline") return ["off", T("card.network.offline")];
+    const issues = d.issues || [];
+    if (!issues.length) return ["ok", T("card.health.fine")];
+    const i18n = I18N();
+    const titles = issues.slice(0, 2).map((i) => (i18n ? i18n.issueTitle(i) : i.title) || (i18n ? i18n.issueLabel(i) : i.label)).filter(Boolean);
+    return ["look", titles.join(" · ") || T("card.health.look")];
+  };
+
+  class Z2MTrackerFloorplanCard extends Z2MBaseCard {
+    static getConfigElement() { return editor("z2m-tracker-floorplan-card"); }
+    static getStubConfig() { return { show_legend: true }; }
+    getCardSize() { return 6; }
+    getGridOptions() { return { columns: 12, min_columns: 6, rows: "auto" }; }
+
+    _floor() {
+      const floors = Array.isArray(STORE.data?.floorplans) ? STORE.data.floorplans : [];
+      const want = String(this._config?.plan || "").trim();
+      if (want) return floors.find((f) => f.id === want || f.name === want) || null;
+      // Without a plan set: the first one that has an image.
+      return floors.find((f) => f.image) || floors[0] || null;
+    }
+
+    _render() {
+      const floor = this._floor();
+      const title = this._config?.title || floor?.name || T("card.floorplan.title");
+      const body = this._shell(title, `
+        .head small { display: block; font-size: 12px; line-height: 1.3; color: var(--secondary-text-color); }
+        .plan { position: relative; margin: 0 16px 8px; line-height: 0; }
+        .plan img { display: block; width: 100%; height: auto; border-radius: 8px; }
+        .pt { position: absolute; width: 32px; height: 32px; margin: -16px 0 0 -16px; padding: 0; border: 0; border-radius: 50%; background: none; font: inherit; cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+        .pt:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
+        .pt:hover .mark, .pt.on .mark { transform: scale(1.25); }
+        .mark { position: relative; box-sizing: border-box; flex: none; display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: var(--c); border: 2px solid var(--card-background-color, #fff); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
+        /* Not colour alone: a filled dot is fine, a ring needs a look, a cross is offline. */
+        .look .mark { background: var(--card-background-color, #fff); border: 4px solid var(--c); }
+        .off .mark::before, .off .mark::after { content: ""; position: absolute; left: 1px; right: 1px; top: 5px; height: 2px; border-radius: 1px; background: var(--card-background-color, #fff); transform: rotate(45deg); }
+        .off .mark::after { transform: rotate(-45deg); }
+        .nm { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); max-width: 96px; padding: 0 4px; border-radius: 4px; font-size: 11px; line-height: 16px; color: var(--primary-text-color); background: color-mix(in srgb, var(--card-background-color, #fff) 82%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+        /* Near a side edge the name grows inwards, so it stays on the plan. */
+        .pt.nl .nm { left: 4px; transform: none; }
+        .pt.nr .nm { left: auto; right: 4px; transform: none; }
+        .tip { position: absolute; z-index: 2; box-sizing: border-box; max-width: min(240px, 80%); padding: 6px 10px; border-radius: 8px; line-height: 1.35; background: var(--card-background-color, #fff); border: 1px solid var(--divider-color, rgba(0,0,0,.12)); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); pointer-events: none; transform: translate(-50%, calc(-100% - 16px)); }
+        .tip.low { transform: translate(-50%, 16px); }
+        .tip.left { transform: translate(-12px, calc(-100% - 16px)); }
+        .tip.left.low { transform: translate(-12px, 16px); }
+        .tip.right { transform: translate(calc(-100% + 12px), calc(-100% - 16px)); }
+        .tip.right.low { transform: translate(calc(-100% + 12px), 16px); }
+        .tip b { display: block; font-size: 13px; font-weight: 500; color: var(--primary-text-color); overflow-wrap: anywhere; }
+        .tip span { display: block; font-size: 12px; color: var(--secondary-text-color); overflow-wrap: anywhere; }
+        .tip[hidden] { display: none; }
+        .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 4px 16px 16px; font-size: 13px; color: var(--secondary-text-color); }
+        .legend span { display: inline-flex; align-items: center; gap: 6px; }
+        .legend .mark { width: 14px; height: 14px; box-shadow: none; border-color: transparent; }
+        .legend .look .mark { border: 3px solid var(--c); }
+        .legend .off .mark::before, .legend .off .mark::after { left: 0; right: 0; top: 4px; }
+      `);
+      if (!body) return;
+      if (!this._wired) {
+        this._wired = true;
+        // Hover with a mouse and keyboard focus show the tooltip; so does a first tap.
+        this._root.addEventListener("pointerover", (e) => { const pt = e.target.closest?.("[data-pt]"); if (pt && e.pointerType === "mouse") this._tipFor(pt.dataset.pt, "hover"); });
+        this._root.addEventListener("pointerout", (e) => { const pt = e.target.closest?.("[data-pt]"); if (pt && !pt.contains(e.relatedTarget) && this._tip?.by === "hover") this._tipFor(null); });
+        this._root.addEventListener("focusin", (e) => { const pt = e.target.closest?.("[data-pt]"); if (pt && this._tip?.ieee !== pt.dataset.pt) this._tipFor(pt.dataset.pt, "focus"); });
+        this._root.addEventListener("focusout", (e) => { if (!this._drawing && e.target.closest?.("[data-pt]") && this._tip && this._tip.by !== "hover") this._tipFor(null); });
+        this._root.addEventListener("keydown", (e) => { if (e.key === "Escape" && this._tip) this._tipFor(null); });
+      }
+      const sub = this._config?.title && floor?.name && this._config.title !== floor.name ? floor.name : T("card.floorplan.sub");
+      const head = `<div class="head"><h2>${esc(title)}<small>${esc(sub)}</small></h2></div>`;
+      const empty = (key) => { this._points = new Map(); body.innerHTML = `${head}<div class="empty">${esc(T(key))}</div>`; };
+      if (!floor) return empty(String(this._config?.plan || "").trim() ? "card.floorplan.missing" : "card.floorplan.none");
+      if (!floor.image) return empty("card.floorplan.no_image");
+      const image = planImage(floor);
+      if (!image.url) return empty(image.failedAt ? "card.floorplan.image_failed" : "card.loading");
+
+      const byIeee = new Map((STORE.data.devices || []).filter((d) => d.status !== "removed").map((d) => [d.ieee, d]));
+      const points = Object.entries(floor.positions || {})
+        .filter(([ieee, xy]) => byIeee.has(ieee) && Array.isArray(xy) && isNum(xy[0]) && isNum(xy[1]))
+        .map(([ieee, xy]) => { const d = byIeee.get(ieee); const [state, text] = planState(d); return { ieee, x: Math.min(1, Math.max(0, xy[0])), y: Math.min(1, Math.max(0, xy[1])), name: nameOf(d), state, text }; });
+      this._points = new Map(points.map((p) => [p.ieee, p]));
+      const count = (state) => points.filter((p) => p.state === state).length;
+      const tone = { ok: C_OK, look: C_WARN, off: C_BAD };
+      const shown = this._config?.only_problems ? points.filter((p) => p.state !== "ok") : points;
+      // Fine ones first, so a dot that needs a look is never under one that doesn't.
+      const order = { ok: 0, look: 1, off: 2 };
+      const dots = [...shown].sort((a, b) => order[a.state] - order[b.state]).map((p) => `<button type="button" class="pt ${p.state}${p.x < 0.15 ? " nl" : p.x > 0.85 ? " nr" : ""}" data-pt="${esc(p.ieee)}" style="left:${(p.x * 100).toFixed(2)}%;top:${(p.y * 100).toFixed(2)}%;--c:${tone[p.state]}" aria-label="${esc(T("card.floorplan.dot", { name: p.name, status: p.text }))}"><span class="mark"></span>${this._config?.show_names ? `<span class="nm" aria-hidden="true">${esc(p.name)}</span>` : ""}</button>`).join("");
+      const part = (state, key) => `<span class="${state}" style="--c:${tone[state]}"><i class="mark"></i>${esc(T(key, { n: count(state) }))}</span>`;
+      const legend = this._config?.show_legend === false ? `<div class="pad"></div>` : points.length
+        ? `<div class="legend">${part("ok", "card.floorplan.fine")}${count("look") ? part("look", "card.floorplan.look") : ""}${count("off") ? part("off", "card.floorplan.offline") : ""}</div>`
+        : `<div class="empty">${esc(T("card.floorplan.empty"))}</div>`;
+      const focused = this._root.activeElement?.dataset?.pt;
+      const tip = this._tip;
+      // Some browsers send a focusout for the dot this replaces: that one must not close the tooltip.
+      this._drawing = true;
+      body.innerHTML = `${head}
+        <div class="plan" role="group" aria-label="${esc(title)}"><img src="${esc(image.url)}" alt="" draggable="false">${dots}<div class="tip" role="tooltip" hidden></div></div>
+        ${legend}`;
+      this._drawing = false;
+      this._tip = tip;
+      // The data arrives while a tooltip is open or a dot has the focus: keep both.
+      if (focused) [...this._root.querySelectorAll("[data-pt]")].find((el) => el.dataset.pt === focused)?.focus();
+      if (this._tip) this._tipFor(this._tip.ieee, this._tip.by);
+    }
+
+    _tipFor(ieee, by) {
+      const p = ieee ? this._points?.get(ieee) : null;
+      const tip = this._root?.querySelector(".tip");
+      this._tip = p ? { ieee, by } : null;
+      if (!tip) return;
+      this._root.querySelectorAll(".pt.on").forEach((el) => el.classList.remove("on"));
+      const dot = p ? [...this._root.querySelectorAll("[data-pt]")].find((el) => el.dataset.pt === ieee) : null;
+      // No dot: nothing asked for, or the device is no longer drawn.
+      if (!dot) { tip.hidden = true; this._tip = null; return; }
+      dot.classList.add("on");
+      tip.innerHTML = `<b>${esc(p.name)}</b><span>${esc(p.text)}</span>`;
+      tip.className = `tip${p.x < 0.3 ? " left" : p.x > 0.7 ? " right" : ""}${p.y < 0.3 ? " low" : ""}`;
+      tip.style.left = `${(p.x * 100).toFixed(2)}%`;
+      tip.style.top = `${(p.y * 100).toFixed(2)}%`;
+      tip.hidden = false;
+    }
+
+    _click(e) {
+      const pt = e.target.closest?.("[data-pt]");
+      if (!pt) { if (this._tip) this._tipFor(null); return super._click(e); }
+      const ieee = pt.dataset.pt;
+      // Enter or Space (a click with no pointer), a click after a mouse hover, or a second tap: open the device.
+      if (e.detail === 0 || (this._tip?.ieee === ieee && this._tip.by !== "focus")) { this._tipFor(null); go(`${this._panel}/${encodeURIComponent(ieee)}`); return; }
+      this._tipFor(ieee, "tap");
+    }
+  }
+  Z2MTrackerFloorplanCard.defaults = { show_legend: true, show_names: false, only_problems: false };
+  Z2MTrackerFloorplanCard.titleKey = "card.floorplan.title";
+
   // ------------------------------------------------------------- register
 
   const CARDS = [
@@ -719,6 +881,7 @@
     ["z2m-tracker-score-card", Z2MTrackerScoreCard, "Shepherd mesh score", "A network's score out of 100 as one big number, with what pulls it down most."],
     ["z2m-tracker-incidents-card", Z2MTrackerIncidentsCard, "Shepherd incidents", "The latest incidents: what happened, how long ago and whether it is over."],
     ["z2m-tracker-due-card", Z2MTrackerDueCard, "Shepherd batteries due", "The devices that need a battery soonest, with level and days left."],
+    ["z2m-tracker-floorplan-card", Z2MTrackerFloorplanCard, "Shepherd floor plan", "A floor plan from the app with a dot for each device: fine, needs a look or offline."],
   ];
   // What the editors' file needs from this one.
   window.Z2MTrackerCards = { STORE, T, nameOf, netLabel, types: CARDS.map((c) => c[0]) };

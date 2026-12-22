@@ -2,11 +2,21 @@
 
 Most settings live in the app's **Settings**, behind the gear at the top of the sidebar. The firmware update options are under **Upkeep → Updates**. Changes there take effect straight away and are saved back to the app's configuration, so the two always match.
 
-On a wide screen, Settings lists its sections down the left. On a phone it opens as a list of its sections: tap one to open it, and the arrow at the top (or the phone's Back) returns to the list. The search box at the top narrows the page to the settings that mention what you type; a word from a section's heading shows that whole section. Settings that depend on a switch stay hidden until it is on.
+On a wide screen, Settings lists its sections down the left. On a phone it opens as a list of its sections: tap one to open it, and the arrow at the top (or the phone's Back) returns to the list. Settings that depend on a switch stay hidden until it is on.
 
 Some options can only be set on the app's **Configuration** tab (**Settings → Apps → Shepherd → Configuration**): the [sources](#sources), `base_topics`, `z2m_panels`, `alert_actions`, `alert_on_join`, `networkmap_timeout_minutes`, `expected_outages`, the [MQTT broker](#mqtt-broker) options and `metrics_token`. Restart the app after changing any of them.
 
 With the Docker image, the options live in `/data/options.json` instead. Edit the file and restart the container. See [Installation](Installation.md#home-assistant-container-docker).
+
+## Finding, checking and resetting a setting
+
+The search box at the top of **Settings** filters as you type, by a setting's name and description; a word from a section's heading shows that whole section. The words it found are highlighted, sections with no match are hidden, and a count such as "3 of 138 settings" shows how much is left. **Esc** empties the box. When nothing matches, **Clear search** brings everything back.
+
+A setting that differs from its default carries a **Changed** mark with the default under it, for example "Default: 24 h". The **Changed** chip beside the search box shows how many there are and, when selected, lists only those.
+
+Each setting has a reset arrow at the end of its row. It is grey while the setting is at its default. Select it to put that one setting back; **Undo** in the message that follows restores what you had. A row with two fields, such as the quiet hours times or the temperature range, resets both. A setting that a [settings file](#settings-from-a-file) decides can't be reset here.
+
+Things you fill in yourself have no default to go back to, so they get no mark and no reset: the notify services, Wi-Fi channels, the energy price, the ntfy topic, the Telegram chat ID, the webhook address and the secrets, and the lists you build (ignored problems, storage groups, battery brands and prices). The same goes for the [settings that stay in your browser](#settings-that-stay-in-your-browser).
 
 ## Sources
 
@@ -299,6 +309,22 @@ The file has the same format as [Settings only](Backup-and-Data.md#settings-only
 - **Removing the file unlocks the settings.** After the next restart they go back to what was saved before the file was there.
 - Device details and battery stock in the file are not loaded at start. Use **Import** for those. App options (MQTT login, sources) can't be set here either: they stay in the app's **Configuration** tab.
 
+## Simple and Advanced mode
+
+Shepherd has two modes. **Simple** shows the main pages and describes problems in plain words, with what to do about each one. **Advanced** shows every page. Nothing is removed in either mode: Simple only shows less.
+
+Switch with **Simple | Advanced** in the toolbar, with **Switch to Simple mode** in the **More options** menu (on a phone the toolbar has no room for the switch), or under **Settings > Appearance & data > Mode**. The app keeps the choice, so it is the same in every browser. A new install starts in Simple. An install that was already in use stays in Advanced.
+
+In Simple mode:
+
+- **Network** shows **Map** and **Floor plan** (and **Thread**, or the signal list, for the networks that have them). Coordinator, Broker, Radio, Groups and Bindings are hidden.
+- **Upkeep** shows **Batteries**, **Updates**, **Maintenance** and **Review**. Models, Costs and Community are hidden.
+- The most common problems (a device that has stopped responding or gone quiet, a weak or worsening connection, a low battery, a waiting update, a device that others depend on) get a plain title and one line of advice. The other checks keep their usual text.
+- A device's page leaves out the Messages tab, bindings, reporting settings and message traffic. **Show them** at the bottom of the page brings them back for that device.
+- **Jump to anything** does not list the hidden pages. It offers **Switch to Advanced mode** instead.
+
+A link or a button that points at a hidden page still opens it, so nothing breaks: the page shows until you leave it.
+
 ## Settings that stay in your browser
 
 These are in **Settings → Appearance & data** but are stored per browser, not in the app:
@@ -306,6 +332,7 @@ These are in **Settings → Appearance & data** but are stored per browser, not 
 - **Theme**.
 - **Language**: see below.
 - **Device details**: open a device as a **Full page** (the default), in a **Side panel** next to the list, or in a **Pop-up dialog**.
+- **Show help on technical words** (on by default): words such as LQI, router and binding get a dotted underline where they are used as a label. Tap one, or rest the mouse on it, for a one-line meaning. The [Glossary](Glossary.md) lists them all.
 
 The Map also remembers, per browser, whether you last used the Graph or the Rooms layout, and your view options.
 

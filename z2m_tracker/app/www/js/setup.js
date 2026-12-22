@@ -33,7 +33,7 @@
     const notes = [];
     (d.instances || []).filter((bt) => B[bt]?.state === "offline").forEach((bt) => notes.push(setupNote("warning", "alert", th("setup.found.offline", { name: esc(netLabel(bt)) }))));
     if (!devs.length) notes.push(setupNote("info", "information-outline", `${th("setup.found.no_devices")} <a href="${TROUBLE_GUIDE}" target="_blank" rel="noopener">${th("setup.found.troubleshooting")}</a>`));
-    return `<p class="rep-intro">${th("setup.found.intro")}</p>${rows}${notes.length ? `<div class="alerts setup-notes">${notes.join("")}</div>` : ""}`;
+    return `<p class="rep-intro">${th("setup.found.intro")}</p>${rows}${notes.length ? `<div class="alerts setup-notes">${notes.join("")}</div>` : ""}${isSimple() ? `<p class="rep-intro">${th("mode.setup_note")}</p>` : ""}`;
   };
   const setupMatters = (s) => {
     const all = setupDevices().map((d) => ({ d, rank: setupRank(d), name: nameOf(d) || d.ieee })).sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
