@@ -430,7 +430,10 @@ def test_translation_files_are_kept_gzipped(tmp_path):
     (folder / "en.json").write_bytes(text + b" ")
     assert gzip.decompress(scope["i18n_bytes"]("en")[1]) == text + b" "
     raw, packed = scope["i18n_bytes"]("index")
-    assert json.loads(raw) == {"languages": [{"code": "en", "name": "English"}]} and gzip.decompress(packed) == raw
+    assert (
+        json.loads(raw) == {"languages": [{"code": "en", "name": "English", "machine": 0}]}
+        and gzip.decompress(packed) == raw
+    )
     assert scope["i18n_bytes"]("zz") is None
     assert scope["i18n_bytes"]("../en") is None
 
