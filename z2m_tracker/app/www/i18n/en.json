@@ -2224,6 +2224,8 @@
   "settings.language": "Language",
   "settings.language_desc": "Automatic follows your Home Assistant profile. Saved in this browser.",
   "settings.language_auto": "Automatic ({code})",
+  "settings.language_machine": "Parts of this translation were made by machine.",
+  "settings.language_machine_help": "Help check it.",
   "settings.theme": "Theme",
   "settings.theme_desc": "Saved in this browser",
   "settings.import_desc": "Re-scan Z2M databases, backups, logs and HA registries for old devices and names",

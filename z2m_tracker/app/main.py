@@ -1671,6 +1671,19 @@ def replace_device(old_ieee: str, new_ieee: str, carry: dict) -> dict:
     return {"ok": all(s["ok"] for s in steps), "steps": steps, "started": started}
 
 
+def _machine_count(code: str) -> int:
+    """How many of the language's sidebar strings were filled by machine and wait for a check.
+
+    The records in i18n/machine/ are written by scripts/i18n_fill.py. They are never served
+    and never listed as languages: only this count reaches the browser.
+    """
+    try:
+        keys = json.loads((I18N_DIR / "machine" / f"{code}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return 0
+    return len(keys) if isinstance(keys, list) else 0
+
+
 def i18n_file(name: str) -> bytes | None:
     """Sidebar translation file www/i18n/<name>.json; "index" lists the available languages."""
     if name == "index":
@@ -1682,7 +1695,7 @@ def i18n_file(name: str) -> bytes | None:
                 label = json.loads(path.read_text(encoding="utf-8")).get("language.name") or path.stem
             except (OSError, ValueError, AttributeError):
                 continue
-            languages.append({"code": path.stem, "name": label})
+            languages.append({"code": path.stem, "name": label, "machine": _machine_count(path.stem)})
         return json.dumps({"languages": languages}).encode("utf-8")
     # Looked up among the files that exist, so the requested name never becomes a file path.
     files = {path.stem: path for path in I18N_DIR.glob("*.json") if LANG_RE.match(path.stem)}
@@ -2329,6 +2342,21 @@ def www_bytes(path: Path) -> tuple[bytes, bytes]:
         raw = path.read_bytes()
         cached = _files[path] = (stamp, raw, gzip.compress(raw, compresslevel=6))
     return cached[1], cached[2]
+
+
+def i18n_bytes(name: str) -> tuple[bytes, bytes] | None:
+    """A sidebar translation file (see i18n_file) plain and gzipped. The language files are the
+    biggest download of a first page load, so their gzipped copy is kept like an asset's."""
+    if name == "index":
+        raw = i18n_file(name)
+        return raw, gzip.compress(raw, compresslevel=6)
+    # Looked up among the files that exist, so the requested name never becomes a file path.
+    files = {path.stem: path for path in I18N_DIR.glob("*.json") if LANG_RE.match(path.stem)}
+    path = files.get(name)
+    try:
+        return www_bytes(path) if path else None
+    except OSError:
+        return None
 
 
 def page_with_nonce(nonce: str) -> bytes:
@@ -3587,11 +3615,13 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self.send_error(404)
         elif path.startswith("/i18n/") and path.endswith(".json"):
-            body = i18n_file(path[len("/i18n/") : -len(".json")])
-            if body is None:
+            found = i18n_bytes(path[len("/i18n/") : -len(".json")])
+            if found is None:
                 self.send_error(404)
+            elif self._gzip_ok():
+                self._send(200, found[1], "application/json; charset=utf-8", GZIP_HEADERS)
             else:
-                self._send(200, body, "application/json; charset=utf-8")
+                self._send(200, found[0], "application/json; charset=utf-8", {"Vary": "Accept-Encoding"})
         elif path == "/api/devices" and view is not None:
             body = view.devices_json()
             if self._gzip_ok():

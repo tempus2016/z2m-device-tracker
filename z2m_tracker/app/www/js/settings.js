@@ -5,6 +5,8 @@
   // Settings card: what Shepherd stores on disk by kind, how fast each grows, and Trim… where a trim is safe.
   // The sizes come from api/storage after the page is drawn, so only this card's body is redrawn.
   const fmtSize = (n) => { const a = Math.abs(n); return a < 1024 ? `${Math.round(n)} B` : a < 1048576 ? `${(n / 1024).toFixed(a < 10240 ? 1 : 0)} KB` : a < 1073741824 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(2)} GB`; };
+  // One muted line under the language picker when the language in use has machine-filled text (count from i18n/index.json).
+  const machineNote = () => ((I18N.langs.find((l) => l.code === I18N.code) || {}).machine > 0 ? `<div class="t2" id="langMachine">${th("settings.language_machine")} <a href="${TRANSLATIONS_PAGE}#lang-${encodeURIComponent(I18N.code)}" target="_blank" rel="noopener">${th("settings.language_machine_help")}</a></div>` : "");
   const diskGrowth = (g) => (g == null ? th("disk.no_growth") : Math.abs(g) < 1024 ? th("disk.steady") : th(g > 0 ? "disk.grows" : "disk.shrinks", { size: esc(fmtSize(Math.abs(g))) }));
   const diskBody = () => {
     const D = state.disk;
@@ -513,7 +515,7 @@
         ${sw("community_ratings_fetch", s.community_ratings_fetch !== false, t("settings.community_fetch"), th("settings.community_fetch_desc"))}
       </div>
       <div class="card"><div class="card-header"><h2 class="ch">${th("settings.appearance")}</h2></div>
-        <div class="set-row"><div class="text"><div class="t1">${th("settings.language")}</div><div class="t2">${th("settings.language_desc")}</div></div><div class="ctl"><select class="field" id="langSel" aria-label="${esc(t("settings.language"))}"><option value="auto" ${I18N.pref === "auto" ? "selected" : ""}>${th("settings.language_auto", { code: esc(I18N.auto) })}</option>${I18N.langs.map((l) => `<option value="${esc(l.code)}" ${I18N.pref === l.code ? "selected" : ""}>${esc(l.name || l.code)}</option>`).join("")}</select></div></div>
+        <div class="set-row"><div class="text"><div class="t1">${th("settings.language")}</div><div class="t2">${th("settings.language_desc")}</div>${machineNote()}</div><div class="ctl"><select class="field" id="langSel" aria-label="${esc(t("settings.language"))}"><option value="auto" ${I18N.pref === "auto" ? "selected" : ""}>${th("settings.language_auto", { code: esc(I18N.auto) })}</option>${I18N.langs.map((l) => `<option value="${esc(l.code)}" ${I18N.pref === l.code ? "selected" : ""}>${esc(l.name || l.code)}</option>`).join("")}</select></div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("settings.theme")}</div><div class="t2">${th("settings.theme_desc")}</div></div><div class="ctl"><select class="field" id="themeSel" aria-label="${esc(t("settings.theme"))}">${THEMES.map((x) => `<option value="${x}" ${theme === x ? "selected" : ""}>${th(`theme.${x}`)}</option>`).join("")}</select></div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("demo.title")}</div><div class="t2">${th("demo.desc")}</div></div><div class="ctl"><label class="switch"><input type="checkbox" data-demo ${S.demo?.on ? "checked" : ""} aria-label="${esc(t("demo.title"))}"><span class="track"></span><span class="thumb"></span></label></div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("menu.import_history")}</div><div class="t2">${th("settings.import_desc")}</div></div><div class="ctl"><button class="btn" data-act="import">${th("common.import")}</button></div></div>
