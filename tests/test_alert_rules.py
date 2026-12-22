@@ -304,6 +304,18 @@ def test_mutes_and_a_pause_show_in_the_last_sentence():
 
 
 @needs_node
+def test_ignored_ghost_routers_on_one_network_count_one_each():
+    ghost = {"ieee": "network:zigbee2mqtt", "kind": "ghost_router", "until": None}
+    muted = [
+        {"ieee": "0xf00dcafe00000001", "kind": "offline"},
+        {"ieee": "0xf00dcafe00000001", "kind": "battery_low"},
+        {**ghost, "key": "ghost_router:zigbee2mqtt:0xf00dcafe000000aa"},
+        {**ghost, "key": "ghost_router:zigbee2mqtt:0xf00dcafe000000ab"},
+    ]
+    assert line(build(payload(muted=muted)), "now")["text"].startswith("Muted now: 3 devices.")
+
+
+@needs_node
 def test_summaries():
     def text(**settings):
         return line(build(payload(settings)), "summary")["text"]
