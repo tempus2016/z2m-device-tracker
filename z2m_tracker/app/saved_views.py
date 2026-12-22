@@ -1,4 +1,4 @@
-"""Saved views of the Devices tab: a named search, filter, protocol and sort order.
+"""Saved views of the Devices tab: a named search, filter, protocol, sort order and List or Rooms.
 
 Kept in the app's options as `saved_views` (a setting like any other, saved through /api/settings),
 so the views follow the user to every browser and travel in the settings file.
@@ -6,10 +6,10 @@ so the views follow the user to every browser and travel in the settings file.
 One view, with only its name required:
 
     {"name": "Upstairs batteries", "query": "upstairs", "filter": "battery",
-     "protocol": "zigbee", "sort": "battery", "dir": "asc"}
+     "protocol": "zigbee", "sort": "battery", "dir": "asc", "mode": "rooms"}
 
 A key that is left out means "as the list starts": no search, the All filter, every protocol, the
-list's own sort order. A filter, protocol or sort this version doesn't know (a view saved by a newer
+list's own sort order, and List or Rooms as the page is. A filter, protocol or sort this version doesn't know (a view saved by a newer
 or older Shepherd) is left out of the view and not an error, so the view still loads and still
 applies the rest. Wrong types and names or searches that are too long are errors.
 """
@@ -28,8 +28,10 @@ PROTOCOLS = frozenset({"zigbee", "matter", "wifi", "zwave", "bluetooth"})
 # The Devices table's sortable columns (keyFns in www/js/core.js).
 SORTS = frozenset({"name", "area", "model", "status", "battery", "signal", "last_seen"})
 DIRS = frozenset({"asc", "desc"})
+# List or Rooms (VIEW_MODES in www/js/devices.js).
+MODES = frozenset({"list", "rooms"})
 
-_CHOICES = (("filter", FILTERS), ("protocol", PROTOCOLS), ("sort", SORTS))
+_CHOICES = (("filter", FILTERS), ("protocol", PROTOCOLS), ("sort", SORTS), ("mode", MODES))
 
 
 def _text(value: Any, what: str, limit: int) -> str:

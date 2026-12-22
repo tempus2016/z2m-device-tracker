@@ -42,6 +42,7 @@ import paho.mqtt.client as mqtt
 import prometheus
 import review
 import saved_views
+import settings_defaults
 import settings_file
 import setup_guide
 import since as since_last
@@ -1833,6 +1834,8 @@ def settings_payload(view: demo.DemoSource | None = None) -> dict:
         networkmap = dict(tracker.data.get("networkmap") or {})
     return {
         "settings": {key: options.get(key) for key in SETTINGS if key not in outbound.SECRETS},
+        # What each setting is when nothing has changed it: the page marks the ones that differ.
+        "defaults": settings_defaults.shown(DEFAULT_OPTIONS, SETTINGS),
         "outbound": places.status(),
         # The settings file read at start: which settings it locks and what it ignored. No values.
         "settings_file": managed_settings,

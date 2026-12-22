@@ -16,6 +16,7 @@ from .const import (
     VERSION,
     card_detail,
     card_device,
+    card_floorplans,
     card_incidents,
     card_scores,
     view_changes,
@@ -60,6 +61,9 @@ def _payload(tracker, connection: websocket_api.ActiveConnection, view: str | No
         # For the score and incidents cards, cut down: no trend, no device or event lists.
         "mesh_scores": card_scores(tracker.data.get("mesh_scores")),
         "incidents": card_incidents(tracker.data.get("incidents")),
+        # For the floor plan card: each floor's name, image revision and device positions. The image
+        # itself comes from the integration's own view (floorplan.py), never from the app's address.
+        "floorplans": card_floorplans(tracker.data.get("floorplan"), tracker.data["devices"]),
     }
     if view == "cards":
         # The same for every user: none of the admin-only fields are in it.
