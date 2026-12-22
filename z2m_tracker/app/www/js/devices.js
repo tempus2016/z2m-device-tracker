@@ -56,7 +56,7 @@
   const viewsHtml = (all) => {
     const views = savedViews();
     const chip = (v) => `<span class="view"><button class="chip" data-act="view-apply" data-name="${esc(v.name)}" aria-pressed="${viewOn(v)}">${ic("check", "s18")}<span class="view-name">${esc(v.name)}</span> <span class="n">${viewCount(v, all)}</span></button><button class="chip view-edit" data-act="view-edit" data-name="${esc(v.name)}" aria-label="${esc(t("views.edit", { name: v.name }))}" title="${esc(t("views.edit", { name: v.name }))}">${ic("dots-vertical", "s18")}</button></span>`;
-    return `<div class="views">${views.length ? `<span class="views-h">${th("views.title")}</span>` : ""}<div class="chips" role="group" aria-label="${esc(t("views.title"))}">${views.map(chip).join("")}<button class="chip view-save" data-act="view-save">${ic("plus", "s18")}${th("views.save")}</button></div></div>`;
+    return `<div class="views${views.length ? "" : " none"}">${views.length ? `<span class="views-h">${th("views.title")}</span>` : ""}<div class="chips" role="group" aria-label="${esc(t("views.title"))}">${views.map(chip).join("")}<button class="chip view-save" data-act="view-save">${ic("plus", "s18")}${th("views.save")}</button></div></div>`;
   };
   // The views arrive with the settings, which the Settings tab also reads. Asked for once; a failure leaves the row empty.
   const loadViews = async () => {
@@ -316,14 +316,14 @@
       count: `<div class="count-line" style="margin:8px 4px 0;text-align:right">${th("devices.count", { shown: list.length, n: all.length })}</div>`,
     } };
     const page = (p, rows, sel, selClass = selOn()) => `
-      ${p.views}
       <div class="tools">
+        ${p.views}
         <label class="search">${ic("magnify")}<input id="q" type="search" placeholder="${esc(t("devices.search"))}" value="${esc(state.query)}" autocomplete="off" spellcheck="false" aria-label="${esc(t("devices.search"))}"></label>
         ${p.chips}
+        ${hasAreas() ? `<div class="chips dev-mode" role="group" aria-label="${esc(t("rooms.switch"))}">${[["list", "sort-alphabetical-ascending"], ["rooms", "door"]].map(([m, icon]) => `<button class="chip toggle" data-act="dev-mode" data-mode="${m}" aria-pressed="${devMode() === m}">${ic(icon, "s18")}${th(`rooms.mode.${m}`)}</button>`).join("")}</div>` : ""}
         ${p.right}
       </div>
       <div class="${pane ? "split" : ""}"><div class="split-list">
-      ${hasAreas() ? `<div class="chips dev-mode" role="group" aria-label="${esc(t("rooms.switch"))}">${[["list", "sort-alphabetical-ascending"], ["rooms", "door"]].map(([m, icon]) => `<button class="chip toggle" data-act="dev-mode" data-mode="${m}" aria-pressed="${devMode() === m}">${ic(icon, "s18")}${th(`rooms.mode.${m}`)}</button>`).join("")}</div>` : ""}
       ${state.chip === "removed" && gone.length ? `<div class="card forget-bar"><span class="muted">${th("forget.all_hint")}</span><button class="btn danger" data-act="forget-removed">${ic("delete-sweep", "s18")}${th("forget.all", { n: gone.length })}</button></div>` : ""}
       ${rooms && list.length ? `<div class="rooms">${rows}</div>` : `<div class="card">
         <div class="table-wrap">${list.length ? `<table class="dt ${pane ? "compact" : ""}${selClass ? " sel-on" : ""}"><thead><tr><th scope="col" class="pick-cell"><label class="tick"><input type="checkbox" id="pickAll" aria-label="${esc(t("select.all"))}"></label></th><th scope="col" class="ic-cell"><span class="sr">${th("devices.col.type")}</span></th>${col("name", "devices.col.name")}${col("area", "devices.col.area", "hide-sm col-area")}${col("model", "devices.col.model", "hide-md col-model")}${col("status", "devices.col.status", "col-status")}${col("battery", "devices.col.battery", "num hide-sm")}${col("signal", "devices.col.signal", "num hide-md")}${col("last_seen", "devices.col.last_seen", "hide-md col-seen")}</tr></thead><tbody>${rows}</tbody></table>`
