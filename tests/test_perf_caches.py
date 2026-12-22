@@ -12,10 +12,12 @@ import ast
 import copy
 import gzip
 import importlib.util
+import itertools
 import json
 import random
 import re
 import threading
+import types
 from pathlib import Path
 
 import demo
@@ -201,6 +203,25 @@ def test_rhythm_follows_every_change_to_the_table(home):
     metrics.forget_rhythm(ieee)
     assert metrics.rhythm(ieee, now + 100, now)["gaps"] == 0
     both(now + 100, now)
+
+
+def test_a_build_works_each_device_out_once_while_the_clock_runs(home):
+    """The real clock moves during a build: every section must ask about the build's own moment, or
+    nothing kept is ever used."""
+    metrics = home.tracker.metrics
+    calls = []
+    ticks = itertools.count()
+    ticking = types.SimpleNamespace(time=lambda: home.clock.now + next(ticks) * 0.001)
+    worked_out = metrics._summary
+    with pytest.MonkeyPatch.context() as patch:
+        for module in demo._clock_modules():
+            if hasattr(module, "time"):
+                patch.setattr(module, "time", ticking)
+        patch.setattr(metrics, "_summary", lambda ieee, now, flag: calls.append(ieee) or worked_out(ieee, now, flag))
+        home.tracker._snapshot = None
+        home.tracker.snapshot_json()
+    assert len(calls) >= DEVICES
+    assert len(calls) == len(set(calls))
 
 
 def test_summary_is_kept_only_for_the_same_moment_and_state(tmp_path):
