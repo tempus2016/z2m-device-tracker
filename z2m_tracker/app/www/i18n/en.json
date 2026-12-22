@@ -4400,5 +4400,34 @@
     "one": "{n} device is marked critical, but the Offline check does not notify, so it fails quietly.",
     "other": "{n} devices are marked critical, but the Offline check does not notify, so they fail quietly."
   },
-  "incident.cause.network_down": "Likely cause: the {network} network went down"
+  "incident.cause.network_down": "Likely cause: the {network} network went down",
+  "strip.title": "At a glance",
+  "strip.battery.label": "Battery, 90 days",
+  "strip.battery.left": "About {span} left",
+  "strip.battery.charge_in": "Needs charging in about {span}",
+  "strip.battery.charge_now": "Needs charging now",
+  "strip.signal.label": "Signal, 7 days",
+  "strip.signal.lqi": "of 255",
+  "strip.signal.learning": "Not enough history yet",
+  "strip.signal.steady": "Steady",
+  "strip.signal.lower": "Lower than earlier this week",
+  "strip.signal.higher": "Better than earlier this week",
+  "strip.signal.fell": "Fell on {day}, below the limit since",
+  "strip.signal.fell_today": "Fell below the limit today",
+  "strip.signal.weak": {
+    "one": "Weak for {n} day",
+    "other": "Weak for {n} days"
+  },
+  "strip.signal.weak_week": "Weak all week",
+  "strip.reports.label": "Reports per day, 7 days",
+  "strip.reports.today": "today",
+  "strip.reports.today_usual": "today, usually {n}",
+  "strip.reports.learning": "Still learning its rhythm",
+  "strip.reports.as_usual": "As usual",
+  "strip.reports.fewer": "A little fewer than usual",
+  "strip.reports.far_fewer": "Far fewer than usual",
+  "strip.reports.more": "A little more than usual",
+  "strip.reports.far_more": "Far more than usual",
+  "strip.reports.quiet": "Quiet since {day}",
+  "strip.reports.quiet_today": "Quiet today"
 }

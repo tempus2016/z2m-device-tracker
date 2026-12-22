@@ -101,6 +101,16 @@ Open a device and it gets its own full-width page. The top shows its name, area,
 
 If the device has a problem, the main one is next, with what it means and its main action. A low battery shows **Battery replaced** straight away, a frozen reading shows **Reconfigure**. Any other problems are listed under it, each with its own actions.
 
+### At a glance
+
+Under the header, above the tabs, up to three small tiles answer "how is this device doing" before you open anything:
+
+- **Battery, 90 days**: the level now, its line over 90 days and the estimate ("About 3 weeks left"). A rechargeable device says "Needs charging in about 3 weeks". Mains devices have no battery tile.
+- **Signal, 7 days**: the average now (link quality for Zigbee and Thread, dBm for Wi-Fi, Bluetooth and Z-Wave), its line over the week with the weak signal limit as a dashed line, and one sentence: "Steady", "Lower than earlier this week", "Fell on Friday, below the limit since", "Weak for 3 days". The limit is the device's own when it has one (see [Limits for one device](#limits-for-one-device)).
+- **Reports per day, 7 days**: today's count so far, a bar for each of the last 7 days (today's is paler, the day isn't over) and, once the device's [rhythm is learned](#learned-rhythm), its usual count as a dashed line with one sentence: "As usual", "A little fewer than usual", "Quiet since Tuesday". The usual count is the middle value of its complete days over the last two weeks. A day counts as quiet under a quarter of that.
+
+A number turns red or amber only when Shepherd already lists that problem for the device (low battery, weak signal, offline or not heard from, chatty). A tile with nothing recorded yet is left out, and a device with no tiles has no strip. Click a tile to jump to its card on the page (its tab in the side panel and pop-up). On a phone the tiles stack.
+
 **Devices** at the top left, Esc, or any of the main tabs takes you back to where you were in the list. The address in the browser links straight to the device, so you can bookmark it. On a phone the sections stack.
 
 The page's tabs are **Overview**, **Timeline**, **Messages**, **Community** and **Notes**.

@@ -539,6 +539,37 @@
   .facts .sdot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--success)); flex: none; }
   .facts .tone-ok .sdot { background: var(--success); } .facts .tone-muted .sdot { background: var(--disabled); }
   .facts [class*="tone-"]:not(.tone-ok):not(.tone-muted) .fact-st, .facts .colored .tnum { color: var(--ct); font-weight: 500; }
+  /* Headline strip: up to three trend tiles under the device header. Each tile is a button. */
+  .strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-top: 1px solid var(--divider); }
+  .hs { appearance: none; border: 0; border-left: 1px solid var(--divider); background: none; margin: 0; padding: 12px 16px; min-width: 0; display: grid; gap: 2px; text-align: left; font: inherit; color: var(--text); cursor: pointer; }
+  .hs:first-child { border-left: 0; }
+  .hs:hover { background: var(--hover); }
+  .hs:focus-visible { outline-offset: -2px; }
+  .hs-l, .hs-s { color: var(--text-2); font-size: 12px; overflow-wrap: anywhere; }
+  .hs-s { color: var(--text); font-size: 13px; }
+  .hs-v { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: 22px; line-height: 1.3; }
+  .hs-v b { font-weight: 400; }
+  .hs-v small { color: var(--text-2); font-size: 12px; }
+  .hs-warn { --c: var(--warning); --ct: var(--warning-text); } .hs-bad { --c: var(--error); --ct: var(--error-text); }
+  .hs-warn .hs-v b, .hs-bad .hs-v b { color: var(--ct); font-weight: 500; }
+  .hs-chart { display: block; width: 100%; max-width: 360px; height: 44px; margin: 4px 0; overflow: visible; }
+  .hs-line { fill: none; stroke: var(--c, var(--primary)); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .hs-dot, .hs-bar { fill: var(--c, var(--primary)); }
+  .hs-bar.now { fill-opacity: 0.45; }
+  .hs-lim { stroke: var(--text-2); stroke-width: 1; stroke-dasharray: 4 3; }
+  /* Narrow (a phone, the side pane, the sheet): tiles stack, each with its chart beside the words. */
+  :is(.pane, dialog.more) .strip { grid-auto-flow: row; flex: none; }
+  :is(.pane, dialog.more) .hs { grid-template-columns: minmax(0, 1fr) 120px; column-gap: 12px; border-left: 0; padding: 10px 16px; }
+  :is(.pane, dialog.more) .hs + .hs { border-top: 1px solid var(--divider); }
+  :is(.pane, dialog.more) .hs > * { grid-column: 1; }
+  :is(.pane, dialog.more) .hs > .hs-chart { grid-column: 2; grid-row: 1 / span 3; align-self: center; margin: 0; }
+  @media (max-width: 600px) {
+    .strip { grid-auto-flow: row; }
+    .hs { grid-template-columns: minmax(0, 1fr) 120px; column-gap: 12px; border-left: 0; padding: 10px 12px; }
+    .hs + .hs { border-top: 1px solid var(--divider); }
+    .hs > * { grid-column: 1; }
+    .hs > .hs-chart { grid-column: 2; grid-row: 1 / span 3; align-self: center; margin: 0; }
+  }
   .lqi-bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 14px; }
   .lqi-bars i { width: 3px; border-radius: 1px; background: var(--disabled); }
   .lqi-bars i.on { background: var(--text-2); }
