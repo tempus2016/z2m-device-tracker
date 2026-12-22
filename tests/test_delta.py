@@ -261,3 +261,50 @@ def test_the_page_decides_which_rows_to_redraw():
 def test_a_background_refresh_patches_the_devices_list():
     render = (ROOT / "z2m_tracker/app/www/js/render.js").read_text(encoding="utf-8")
     assert "renderDevices(false, background)" in render
+
+
+# Health's list: group headers, problem rows and "show all" lines are all rows; a part that is not
+# shown is left out of parts.
+HEALTH_CASES = r"""
+const out = [];
+const row = (id, html, sig = "") => ({ id, html, sig });
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const parts = { status: "2 problems", week: "quiet" };
+const base = { key: "k", parts, rows: [row("group offline true", "h1"), row("row a", "a", "s"), row("row b", "b", "s"), row("group tidy false", "h2")] };
+const next = (rows, p = parts) => ({ key: "k", parts: p, rows });
+// A duration ticked over on one problem: replace it, no highlight.
+out.push(same(rowsPatch(base, next([base.rows[0], row("row a", "a later", "s"), base.rows[2], base.rows[3]])), { parts: [], rows: [1], flash: [] }));
+// A header's count and a score changed.
+out.push(same(rowsPatch(base, next([row("group offline true", "h1 new"), ...base.rows.slice(1)], { ...parts, status: "3 problems" })), { parts: ["status"], rows: [0], flash: [] }));
+// A group was closed or opened, a problem went away, came, or changed places: draw in full.
+out.push(rowsPatch(base, next([row("group offline false", "h1"), base.rows[3]])) === null);
+out.push(rowsPatch(base, next([...base.rows.slice(0, 3), row("group tidy true", "h2")])) === null);
+out.push(rowsPatch(base, next([base.rows[0], base.rows[1], base.rows[3]])) === null);
+out.push(rowsPatch(base, next([base.rows[0], base.rows[2], base.rows[1], base.rows[3]])) === null);
+out.push(rowsPatch(base, next([base.rows[0], base.rows[1], row("row c", "b", "s"), base.rows[3]])) === null);
+// A part came (the "do these first" card), went, or was swapped for another: draw in full.
+out.push(rowsPatch(base, next(base.rows, { ...parts, dofirst: "1 action" })) === null);
+out.push(rowsPatch(base, next(base.rows, { status: "2 problems" })) === null);
+out.push(rowsPatch(base, next(base.rows, { status: "2 problems", inc: "power" })) === null);
+console.log(JSON.stringify(out));
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_the_page_decides_which_health_rows_to_redraw():
+    devices = (ROOT / "z2m_tracker/app/www/js/devices.js").read_text(encoding="utf-8")
+    source = devices.split("// rows-patch:start")[1].split("// rows-patch:end")[0]
+    done = subprocess.run(["node", "-e", source + HEALTH_CASES], capture_output=True, text=True, check=True)
+    results = json.loads(done.stdout)
+    assert len(results) == 10 and all(results)
+
+
+def test_a_background_refresh_patches_health():
+    render = (ROOT / "z2m_tracker/app/www/js/render.js").read_text(encoding="utf-8")
+    assert "renderHealth(background)" in render
+    health = (ROOT / "z2m_tracker/app/www/js/health.js").read_text(encoding="utf-8")
+    # Health uses the Devices helper, not a copy of it.
+    assert "patchList(healthDrawn, now" in health and "const rowsPatch" not in health
+    # A click on a group or "show all" always draws in full.
+    actions = (ROOT / "z2m_tracker/app/www/js/actions.js").read_text(encoding="utf-8")
+    assert "renderHealth(true)" not in actions

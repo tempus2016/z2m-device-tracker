@@ -131,7 +131,27 @@
     return `<section class="card do-first" aria-labelledby="doFirstH"><div class="side-h"><span class="state-ic warn">${ic("checkbox-marked-outline")}</span><h2 id="doFirstH">${th("dofirst.title")}<small>${th("dofirst.count", { n: list.length, cleared: df.cleared, total: df.total })}</small></h2></div>
       <ol class="df-list">${list.map(step).join("")}</ol></section>`;
   };
-  const renderHealth = () => {
+  // Health as last drawn, for rowsPatch (devices.js): { key, parts, rows, grid }. The rows are the children
+  // of the problems card in order: a group's header, its problem rows, its "show all" line. grid is the
+  // element they were drawn into, so a page drawn again by anything else is never patched.
+  let healthDrawn = null;
+  const HEALTH_PARTS = { since: "#view > .since-banner", status: "#view > .status-card", inc: "#view > .inc-banner", dofirst: "#view .health-main > .do-first", week: "#weekH", recent: "#recentH", elsewhere: "#elseH" };
+  const healthPartEl = (n) => { const el = document.querySelector(HEALTH_PARTS[n]); return el && el.matches("h2") ? el.closest("section") : el; };
+  // Replace only the problem rows and small parts that changed. false: draw in full.
+  const patchHealth = (now) => {
+    const grid = document.querySelector("#view > .health-grid");
+    if (!healthDrawn || !grid || healthDrawn.grid !== grid) return false;
+    const done = patchList(healthDrawn, now, { box: grid.querySelector(".health-main > .inbox"), partEl: healthPartEl,
+      rowKey: (el) => el.dataset.row || el.dataset.group || el.className,
+      // A row with its menu open waits for a later refresh, so the menu is never closed or moved.
+      skip: (el) => !!el.querySelector("details.ib-more[open]") });
+    if (!done) return false;
+    healthDrawn = { ...done.drawn, grid };
+    return true;
+  };
+  // patch: a background refresh. When the groups, their order and the problems in them are the ones on
+  // screen, only the rows and parts whose markup changed are replaced; anything else is drawn in full.
+  const renderHealth = (patch = false) => {
     const issues = state.data.issues || [];
     const o = state.data.options || {};
     const nm = state.data.networkmap || {};
@@ -177,7 +197,7 @@
       ? [`<button class="btn" data-act="assign" data-key="${esc(i.key)}">${th("assign.change")}</button>`, `<button class="btn" data-act="assign-done" data-key="${esc(i.key)}">${th("assign.done")}</button>`]
       : [`<button class="btn" data-act="assign" data-key="${esc(i.key)}">${th("assign.give")}</button>`]);
     const toneOf = (i, d) => (i.severity !== "warning" ? "info" : severe(i, d) || i.kind === "battery_low" ? "bad" : "warn");
-    const row = ({ tone, icon, name, open, sub, title, detail, why, extra = "", acts, label, own = "" }) => `<div class="inbox-row tone-${tone}">
+    const row = ({ key, tone, icon, name, open, sub, title, detail, why, extra = "", acts, label, own = "" }) => `<div class="inbox-row tone-${tone}" data-row="${esc(key)}">
         <span class="disc">${ic(icon)}</span>
         <div class="ib-text">
           <div class="ib-name">${open ? `<button type="button" class="ib-link open-btn" data-open="${esc(open)}">${name}</button>` : `<span>${name}</span>`}${sub ? `<small>${sub}</small>` : ""}</div>
@@ -225,7 +245,7 @@
           if (open && devs.length) extra = `<div class="group-list">${devs.map(dev).join("")}</div>`;
         }
         if (panel) acts.push(`<a class="btn" href="${esc(panel)}" target="_top">${th("health.open_z2m")}</a>`);
-        return row({ tone: toneOf(i), icon, name: esc(issueName(i)), title: esc(issueTitle(i)), detail: esc(issueDetail(i)), why, extra: i.kind === "ghost_router" ? ghostList(i) : extra, acts: [...acts, ...ownerActs(i)], own: ownerLine(i), label: issueName(i) });
+        return row({ key: i.key, tone: toneOf(i), icon, name: esc(issueName(i)), title: esc(issueTitle(i)), detail: esc(issueDetail(i)), why, extra: i.kind === "ghost_router" ? ghostList(i) : extra, acts: [...acts, ...ownerActs(i)], own: ownerLine(i), label: issueName(i) });
       }
       const kids = i.devices?.length || i.power_devices?.length ? issues.filter((x) => x.behind === i.ieee && nestedIssue(x, keys)) : [];
       if (i.power_area || kids.length) {
@@ -235,11 +255,11 @@
         const head = i.power_area
           ? { icon: "power-plug", name: th("issue.power_loss.title", { area: esc(i.power_area) }), title: esc(issueLabel(i)), detail: esc(issueDetail(i)) }
           : { icon: "router-wireless", name: esc(i.name), open: i.ieee, title: esc(issueTitle(i)), detail: esc(t("health.behind", { n: kids.length, duration: issueVars(i).duration })) };
-        return row({ tone: "bad", ...head, sub: esc([d?.area, multi ? netLabel(i.instance) : null].filter(Boolean).join(" · ")), why: usedBy(d), extra: alsoList(i.ieee, rest) + (open ? `<div class="group-list">${all.map(kid).join("")}</div>` : ""), acts: [toggle, ...(i.power_area ? [] : issueActionList(i)), ...ownerActs(i)], own: ownerLine(i), label: i.name });
+        return row({ key: i.key, tone: "bad", ...head, sub: esc([d?.area, multi ? netLabel(i.instance) : null].filter(Boolean).join(" · ")), why: usedBy(d), extra: alsoList(i.ieee, rest) + (open ? `<div class="group-list">${all.map(kid).join("")}</div>` : ""), acts: [toggle, ...(i.power_area ? [] : issueActionList(i)), ...ownerActs(i)], own: ownerLine(i), label: i.name });
       }
       const off = i.kind === "offline" && d;
       const cause = off ? offlineCause(d) : null;
-      return row({ tone: toneOf(i, d), icon: d ? kindIcon(d) : KIND_ICON[i.kind] || "alert", name: `${esc(issueName(i))}${i.critical ? ` ${critTag()}` : ""}`, open: i.ieee,
+      return row({ key: i.key, tone: toneOf(i, d), icon: d ? kindIcon(d) : KIND_ICON[i.kind] || "alert", name: `${esc(issueName(i))}${i.critical ? ` ${critTag()}` : ""}`, open: i.ieee,
         sub: esc([d?.area, multi ? netLabel(i.instance) : null].filter(Boolean).join(" · ")), title: esc(issueTitle(i)), detail: esc(issueDetail(i)),
         why: [cause ? `<span>${esc(cause)}</span>` : "", usedBy(d)].filter(Boolean).join(""), extra: alsoList(i.ieee, rest, off && nearlyFlat(d) ? new Set(["battery_low"]) : undefined),
         acts: [...(off ? offlineActs(d) : []), ...issueActionList(i), ...ownerActs(i)], own: ownerLine(i), label: issueName(i) });
@@ -263,14 +283,21 @@
     const byGroup = new Map(HG_GROUPS.map(([k]) => [k, []]));
     for (const g of [...fresh, ...ongoing, ...netWarn, ...info]) (byGroup.get(kindGroup[g[0].kind]) || byGroup.get("other")).push(g);
     const rowName = (g) => (g[0].power_area ? t("issue.power_loss.title", { area: g[0].power_area }) : issueName(g[0]));
+    // What a person would call a change to a problem row; "offline for 6 minutes" a minute later is not one.
+    const rowSig = (g) => { const i = g[0], a = owned[i.key]; return [i.kind, i.severity, toneOf(i, state.byIeee.get(i.ieee)), rowName(g), issueTitle(i), a ? `${a.who} ${!!a.due}` : "", g.length].join("\n"); };
+    // One entry per element in the problems card: { id, html, sig } (see rowsPatch).
     const grp = ([key, icon]) => {
       const list = byGroup.get(key);
-      if (!list.length) return "";
+      if (!list.length) return [];
       const open = key in saved ? saved[key] === true : list.some((g) => g[0].severity === "warning");
       const names = [...new Set(list.map(rowName).filter(Boolean))], more = names.length - 3;
       const shown = state.ibAll.has(key) ? list : list.slice(0, IB_LIMIT);
-      return `<button type="button" class="ib-group ib-fold" data-act="health-group" data-group="${key}" aria-expanded="${open}">${ic(open ? "chevron-down" : "chevron-right", "s18")}${ic(icon, "s18")}<b>${th(`dofirst.group.${key}`)}</b><span class="badge">${list.length}</span><span class="ib-names">${esc(more > 0 ? t("changes.names_more", { names: names.slice(0, 3).join(", "), n: more }) : names.join(", "))}</span></button>
-        ${open ? `${shown.map(item).join("")}${shown.length < list.length ? `<div class="ib-rest"><button class="btn outlined" data-act="ib-all" data-group="${key}">${th("health.show_all", { n: list.length })}</button></div>` : ""}` : ""}`;
+      const headHtml = `<button type="button" class="ib-group ib-fold" data-act="health-group" data-group="${key}" aria-expanded="${open}">${ic(open ? "chevron-down" : "chevron-right", "s18")}${ic(icon, "s18")}<b>${th(`dofirst.group.${key}`)}</b><span class="badge">${list.length}</span><span class="ib-names">${esc(more > 0 ? t("changes.names_more", { names: names.slice(0, 3).join(", "), n: more }) : names.join(", "))}</span></button>`;
+      const out = [{ id: `group ${key} ${open}`, html: headHtml, sig: "" }];
+      if (!open) return out;
+      for (const g of shown) out.push({ id: `row ${g[0].key}`, html: item(g), sig: rowSig(g) });
+      if (shown.length < list.length) out.push({ id: `rest ${key}`, html: `<div class="ib-rest"><button class="btn outlined" data-act="ib-all" data-group="${key}">${th("health.show_all", { n: list.length })}</button></div>`, sig: "" });
+      return out;
     };
     const head = warn.length
       ? { tone: warn.some((g) => severe(g[0])) ? "bad" : "warn", t1: th("health.problems", { n: warn.length }), t2: [fresh.length ? t("health.new_since", { n: fresh.length }) : null, t("health.fine", { n: fine })].filter(Boolean).join(" ") }
@@ -279,32 +306,43 @@
     // An open power-loss incident leads the page: it explains several of the offline rows below.
     const powerIncs = (Array.isArray(state.data.incidents) ? state.data.incidents : []).filter((x) => x.ongoing && x.cause === "power_loss" && x.power);
     const week = weekLines();
-    $("#view").innerHTML = `${sinceBanner()}
-      <section class="card status-card tone-${head.tone}">
+    // The parts are built apart from the page around them, so a refresh can replace just those. A part that
+    // isn't shown is left out of the list: one that comes or goes means a full draw.
+    const parts = Object.fromEntries(Object.entries({ since: sinceBanner(), status: `<section class="card status-card tone-${head.tone}">
         <div class="status-top"><span class="disc">${ic(head.tone === "ok" ? "check" : "heart-pulse")}</span>
           <div class="text"><h2>${head.t1}</h2><p>${esc(head.t2)}</p></div></div>
         ${nets.length ? `<div class="score-strip">${nets.map((bt) => scoreChip(bt, nets.length > 1)).join("")}</div>${nets.filter((bt) => state.openScores.has(bt)).map((bt) => scoreMore(bt, nets.length > 1)).join("")}` : ""}
-      </section>
-      ${powerIncs.length ? `<div class="card inc-banner">${powerIncs.map((x) => `<div class="row"><span class="state-ic bad">${ic("power-plug")}</span>
+      </section>`, inc: powerIncs.length ? `<div class="card inc-banner">${powerIncs.map((x) => `<div class="row"><span class="state-ic bad">${ic("power-plug")}</span>
         <div class="text"><div class="t1">${th("incident.power_open", { area: esc(x.power.area) })}</div><div class="t2">${th("incident.power_open_text", { n: x.power.n, seconds: x.power.seconds, time: esc(fmtTime(x.start)), area: esc(x.power.area) })}</div></div>
-        <div class="acts"><button class="btn" data-act="open-incident" data-inc="${esc(x.id)}">${th("common.open")}</button></div></div>`).join("")}</div>` : ""}
-      <div class="health-grid">
-        <div class="health-main">
-          ${doFirstCard()}
-          ${own.length ? `<section class="card inbox" aria-label="${esc(t(warn.length ? "health.needs_attention" : "health.worth_a_look"))}">${HG_GROUPS.map(grp).join("")}</section>` : ""}
-          ${!own.length ? `<div class="card">${emptyState("check", th("health.all_clear"), th("health.all_clear_text"))}</div>` : ""}
-        </div>
-        <div class="health-side">
-          <section class="card side-card" aria-labelledby="weekH"><div class="side-h"><h2 id="weekH">${th("week.title")}</h2></div>
-            ${week.length ? `<ul class="ledger">${week.map(([icon, text]) => `<li><div class="ledger-row">${ic(icon, "s20")}<span>${esc(text)}</span></div></li>`).join("")}</ul>` : `<p class="side-empty">${th("week.quiet")}</p>`}</section>
-          ${recentCard()}
-          <section class="card side-card" aria-labelledby="elseH"><div class="side-h"><h2 id="elseH">${th("health.elsewhere")}</h2></div>${elsewhere()}
+        <div class="acts"><button class="btn" data-act="open-incident" data-inc="${esc(x.id)}">${th("common.open")}</button></div></div>`).join("")}</div>` : "", dofirst: doFirstCard(),
+      week: `<section class="card side-card" aria-labelledby="weekH"><div class="side-h"><h2 id="weekH">${th("week.title")}</h2></div>
+            ${week.length ? `<ul class="ledger">${week.map(([icon, text]) => `<li><div class="ledger-row">${ic(icon, "s20")}<span>${esc(text)}</span></div></li>`).join("")}</ul>` : `<p class="side-empty">${th("week.quiet")}</p>`}</section>`, recent: recentCard(),
+      elsewhere: `<section class="card side-card" aria-labelledby="elseH"><div class="side-h"><h2 id="elseH">${th("health.elsewhere")}</h2></div>${elsewhere()}
             <div class="kv-mini"><div><small>${th("health.alerts")}</small><span>${o.alerts_enabled === false ? th("health.alerts_off") : esc([o.persistent_notifications ? t("health.ha_notifications") : null, o.notify_service || null].filter(Boolean).join(", ")) || th("health.event_only")}</span></div>
               <div><small>${th("health.routing_scan")}</small><span>${esc(scans)}</span></div></div>
             <div class="card-actions"><button class="btn" data-view="settings">${th("health.alert_settings")}</button>${renames ? `<button class="btn" data-act="naming-bulk">${ic("pencil", "s18")}${th("naming.bulk", { n: renames })}</button>` : ""}<button class="btn ${running ? "busy" : ""}" data-act="scan" ${running ? "disabled" : ""}>${ic(running ? "refresh" : "sitemap", "s18")}${running ? th("common.scanning") : th("menu.run_scan")}</button></div>
-          </section>
+          </section>` }).filter(([, html]) => html));
+    const page = (p, rows) => `${p.since || ""}
+      ${p.status || ""}
+      ${p.inc || ""}
+      <div class="health-grid">
+        <div class="health-main">
+          ${p.dofirst || ""}
+          ${own.length ? `<section class="card inbox" aria-label="${esc(t(warn.length ? "health.needs_attention" : "health.worth_a_look"))}">${rows}</section>` : ""}
+          ${!own.length ? `<div class="card">${emptyState("check", th("health.all_clear"), th("health.all_clear_text"))}</div>` : ""}
+        </div>
+        <div class="health-side">
+          ${p.week || ""}
+          ${p.recent || ""}
+          ${p.elsewhere || ""}
         </div>
       </div>`;
+    const rows = HG_GROUPS.flatMap(grp);
+    // The key is the page with its parts and rows left out. With no problems there are no rows to patch.
+    const now = { key: page({}, ""), parts, rows };
+    if (patch && own.length && patchHealth(now)) return;
+    $("#view").innerHTML = page(parts, rows.map((r) => r.html).join(""));
+    healthDrawn = own.length ? { ...now, grid: document.querySelector("#view > .health-grid") } : null;
   };
 
   // Score per network (state.data.mesh_scores, see mesh_score.py): one strip of small rings in Health's status

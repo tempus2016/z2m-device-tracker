@@ -218,20 +218,38 @@
     const to = at < 0 ? null : [fresh, ...fresh.querySelectorAll("*")][at];
     if (to && to.tagName === a.tagName) to.focus({ preventScroll: true });
   };
+  // Replace in place what rowsPatch says changed in a list that is on screen (Devices here, Health in
+  // health.js). box: the element whose children are the rows; partEl(name): the element a part was drawn
+  // as; rowKey(el): what a row element stands for, which must match its replacement; skip(el): leave this
+  // one alone for now (an open menu), a later refresh replaces it. Returns null when it can't be done
+  // safely and nothing was touched, else { todo, drawn }: what rowsPatch found, and the list as it is
+  // on screen now (now, with what was skipped left as it was).
+  const patchList = (was, now, { box, partEl, rowKey, skip = () => false }) => {
+    const todo = rowsPatch(was, now);
+    if (!todo || !box || box.children.length !== now.rows.length) return null;
+    const parts = todo.parts.map((n) => [partEl(n), htmlToNodes(now.parts[n]), n]);
+    const rows = htmlToNodes(todo.rows.map((i) => now.rows[i].html).join(""));
+    if (parts.some(([old, fresh]) => !old || fresh.length !== 1) || rows.length !== todo.rows.length) return null;
+    if (todo.rows.some((i, n) => rowKey(box.children[i]) !== rowKey(rows[n]))) return null;
+    const drawn = { ...now, parts: { ...now.parts }, rows: now.rows.slice() };
+    parts.forEach(([old, fresh, n]) => { if (skip(old)) drawn.parts[n] = was.parts[n]; else swapKeep(old, fresh[0]); });
+    todo.rows.forEach((i, n) => {
+      if (skip(box.children[i])) { drawn.rows[i] = was.rows[i]; return; }
+      if (todo.flash.includes(i)) rows[n].classList.add("row-new");
+      swapKeep(box.children[i], rows[n]);
+    });
+    return { todo, drawn };
+  };
   // Redraw only what changed since the last draw. false: it can't be done safely, the caller draws in full.
   const patchDevices = (now) => {
-    const todo = rowsPatch(devDrawn, now), view = $("#view"), box = devRowsBox();
-    if (!todo || !box || !view.querySelector("#q") || box.children.length !== now.rows.length) return false;
-    const parts = todo.parts.map((n) => [view.querySelector(DEV_PARTS[n]), htmlToNodes(now.parts[n])]);
-    const rows = htmlToNodes(todo.rows.map((i) => now.rows[i].html).join(""));
-    if (parts.some(([old, fresh]) => !old || fresh.length !== 1) || rows.length !== todo.rows.length) return false;
-    const key = (el) => el.dataset.open || el.querySelector("[data-room]")?.dataset.room || "";
-    if (todo.rows.some((i, n) => key(box.children[i]) !== key(rows[n]))) return false;
-    parts.forEach(([old, fresh]) => swapKeep(old, fresh[0]));
-    todo.rows.forEach((i, n) => { if (todo.flash.includes(i)) rows[n].classList.add("row-new"); swapKeep(box.children[i], rows[n]); });
+    const view = $("#view"), box = devRowsBox();
+    if (!view.querySelector("#q")) return false;
+    const done = patchList(devDrawn, now, { box, partEl: (n) => view.querySelector(DEV_PARTS[n]), rowKey: (el) => el.dataset.open || el.querySelector("[data-room]")?.dataset.room || "" });
+    if (!done) return false;
+    const { todo } = done;
     // The selection bar is only touched when it changed, so its More menu stays open.
     if (devDrawn.sel !== now.sel) syncPicks();
-    devDrawn = now;
+    devDrawn = done.drawn;
     // A longer name can push the table past its box: only then is it measured again.
     const wrap = box.closest(".table-wrap");
     if (todo.rows.length && wrap && wrap.scrollWidth > wrap.clientWidth + 1) fitDevTable();
