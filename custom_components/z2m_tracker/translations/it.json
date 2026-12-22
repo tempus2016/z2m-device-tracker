@@ -47,7 +47,7 @@
         "data_description": {
           "token": "Solo per l'app in Docker semplice (Home Assistant Container): il contenuto di /data/api_token nel container dell'app. Lascia vuoto quando l'app è installata dallo store delle app.",
           "repairs": "Riporta gli avvisi dell'app e i controlli impostati per notificare. Ognuno si cancella da solo quando il problema è risolto.",
-          "calendar_todo": "Home Assistant aggiunge Calendario e Elenchi di cose da fare alla barra laterale finché un'integrazione li fornisce. Dopo aver disattivato questa opzione, riavvia Home Assistant per toglierli dalla barra laterale (a meno che un'altra integrazione li usi ancora). Per mantenere gli elenchi ma nascondere le voci della barra laterale, tieni premuto il titolo Home Assistant in cima alla barra laterale."
+          "calendar_todo": "Home Assistant aggiunge Calendario ed Elenchi di cose da fare alla barra laterale finché un'integrazione li fornisce. Dopo aver disattivato questa opzione, riavvia Home Assistant per toglierli dalla barra laterale (a meno che un'altra integrazione li usi ancora). Per mantenere gli elenchi ma nascondere le voci della barra laterale, tieni premuto il titolo Home Assistant in cima alla barra laterale."
         }
       }
     },

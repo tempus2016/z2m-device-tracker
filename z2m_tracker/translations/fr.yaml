@@ -24,7 +24,7 @@ configuration:
     name: Bluetooth (bêta)
     description: Lire les appareils Bluetooth connus de Home Assistant (BTHome, Xiaomi BLE, SwitchBot et autres) et les récepteurs qui les captent. Lecture seule. Redémarrez l'application après modification.
   zigbee_stack:
-    name: Pile Zigbee (ancien)
+    name: Pile Zigbee (ancienne option)
     description: Remplacé par les interrupteurs Zigbee2MQTT et ZHA. Une ancienne installation réglée sur ZHA continue de lire uniquement ZHA jusqu'à ce que vous changiez un interrupteur.
   base_topics:
     name: Topics de base Zigbee2MQTT
@@ -49,7 +49,7 @@ configuration:
     description: Envoyer aussi les alertes à un service de notification, par ex. notify.mobile_app_phone.
   alert_actions:
     name: Boutons sur les alertes du téléphone
-    description: Ajoute les boutons Sourdine 24 h, Ping et Batterie remplacée aux alertes envoyées au service de notification, et ouvre l'appareil dans Shepherd lorsque l'alerte est touchée.
+    description: Ajoute les boutons Sourdine 24 h, Ping et Batterie remplacée aux alertes envoyées au service de notification, et ouvre l'appareil dans Shepherd lorsque vous touchez l'alerte.
   alert_on_join:
     name: Alerte à l'appairage
     description: Alerter quand un nouvel appareil rejoint le réseau.
@@ -142,7 +142,7 @@ configuration:
     description: Fin des heures calmes, au format HH:MM. La plage peut passer minuit.
   escalate_enabled:
     name: Faire remonter les alertes sans réponse
-    description: Si personne ne met en sourdine, ne teste ou ne corrige un problème à temps, renvoyer son alerte à un second service de notification. Chaque problème ne remonte qu'une fois.
+    description: Si personne ne met en sourdine, ne lance un ping ou ne corrige un problème à temps, renvoyer son alerte à un second service de notification. Chaque problème ne remonte qu'une fois.
   escalate_hours:
     name: Faire remonter après (heures)
     description: Durée pendant laquelle une alerte peut rester sans réponse avant de remonter.
@@ -154,7 +154,7 @@ configuration:
     description: Ne faire remonter que les alertes des appareils marqués Appareil critique.
   naming_pattern:
     name: Modèle de nommage
-    description: Modèle pour les noms d'appareils, construit à partir de jetons entre accolades - area, type, model et n (un numéro qui garde les noms uniques). Propose le nom des nouveaux appareils lors de l'appairage et sert à la vérification Nommage. Vide pour désactiver.
+    description: Modèle pour les noms d'appareils, construit à partir de variables entre accolades - area, type, model et n (un numéro qui garantit des noms uniques). Propose le nom des nouveaux appareils lors de l'appairage et sert à la vérification Nommage. Vide pour désactiver.
   battery_shop_url:
     name: Lien de la boutique de batteries
     description: Adresse de recherche de la boutique avec {type} à l'emplacement du type de batterie, par ex. https://www.amazon.co.uk/s?k={type}. Ajoute un bouton panier à chaque batterie à acheter. Vide pour masquer les boutons.

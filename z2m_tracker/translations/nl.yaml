@@ -19,7 +19,7 @@ configuration:
     description: Leest de Z-Wave JS-integratie van Home Assistant. Z-Wave-nodes verschijnen als eigen netwerk. Alleen-lezen. Herstart de app na een wijziging.
   zwave_dropped_percent:
     name: Verloren Z-Wave-opdrachten (%)
-    description: Waarschuwt wanneer een Z-Wave-node dit deel van de ernaar gestuurde opdrachten of meer laat vallen. Vereist minstens 20 opdrachten.
+    description: Waarschuwt wanneer een Z-Wave-node dit deel van de ernaar gestuurde opdrachten of meer verliest. Vereist minstens 20 opdrachten.
   bluetooth:
     name: Bluetooth (bèta)
     description: Leest de Bluetooth-apparaten die Home Assistant heeft (BTHome, Xiaomi BLE, SwitchBot en andere) en de ontvangers die ze horen. Alleen-lezen. Herstart de app na een wijziging.
@@ -42,7 +42,7 @@ configuration:
     name: Events afvuren
     description: z2m_tracker_alert-events afvuren voor automatiseringen.
   ha_repairs:
-    name: Problemen tonen in HA Reparaties
+    name: Problemen tonen bij Reparaties in HA
     description: Toont, als de integratie geïnstalleerd is, problemen bij Instellingen > Reparaties, zoals kritieke apparaten offline, offline netwerken en problemen met de coördinator-back-up. Elk item sluit vanzelf als het opgelost is.
   notify_service:
     name: Notify-dienst
@@ -214,7 +214,7 @@ configuration:
     description: Stuurt elke waarschuwing als JSON naar het webhookadres. Makkelijker in te stellen in de app bij Instellingen → Waar waarschuwingen naartoe gaan.
   webhook_url:
     name: Webhookadres
-    description: Het http- of https-adres waar waarschuwingen naartoe gestuurd worden. Verborgen, omdat het adres vaak de hele inloggegevens is.
+    description: Het http- of https-adres waar waarschuwingen naartoe gestuurd worden. Verborgen, omdat het adres vaak zelf het geheim is.
   webhook_secret:
     name: Webhookgeheim
     description: Wordt bij elk bericht meegestuurd in de header X-Shepherd-Secret, zodat de ontvanger kan controleren wie er aanroept. Optioneel.

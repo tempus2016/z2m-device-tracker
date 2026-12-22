@@ -97,7 +97,7 @@ configuration:
     description: Timme då veckosammanfattningen skickas.
   daily_summary:
     name: Daglig sammanfattning
-    description: Skicka en kort sammanfattning varje dag vid timmen för sammanfattning, de dagar det finns något att rapportera.
+    description: Skicka en kort sammanfattning varje dag vid klockslaget för sammanfattning, de dagar det finns något att rapportera.
   wifi_channels:
     name: Wi-Fi-kanaler
     description: Dina Wi-Fi-kanaler på 2,4 GHz, t.ex. 1, 6, används för kontrollen av radiokanaler.
@@ -118,7 +118,7 @@ configuration:
     description: Batterienheter under den här nivån hoppas över vid automatiska uppdateringar och massuppdateringar. Uppdatera ändå åsidosätter det för en enhet.
   battery_auto_detect:
     name: Upptäck batteribyten
-    description: Registrera ett batteribyte när en enhets batterinivå hoppar upp med 25 enheter eller mer. Av registrerar byten bara när du markerar dem.
+    description: Registrera ett batteribyte när en enhets batterinivå hoppar upp med 25 procentenheter eller mer. Av registrerar byten bara när du markerar dem.
   battery_confirm_detected:
     name: Fråga innan ett upptäckt byte registreras
     description: Ett upptäckt batteribyte väntar på enhetens sida tills du bekräftar eller avfärdar det.

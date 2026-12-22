@@ -132,8 +132,8 @@ configuration:
     name: Caídas previstas
     description: No alerta cuando una red se queda sin conexión a la hora a la que lo hace casi todos los días, como un reinicio nocturno.
   storage_auto_resume:
-    name: Los dispositivos guardados vuelven solos
-    description: Un dispositivo guardado se vuelve a comprobar en cuanto está en línea de nuevo tras haber estado ausente. Desactivado, sigue guardado hasta que lo recuperes.
+    name: Los dispositivos almacenados vuelven solos
+    description: Un dispositivo almacenado se vuelve a comprobar en cuanto está en línea de nuevo tras haber estado ausente. Desactivado, sigue almacenado hasta que lo recuperes.
   quiet_start:
     name: Inicio de las horas de silencio
     description: Inicio de las horas de silencio en la zona horaria de la aplicación, como HH:MM.

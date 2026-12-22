@@ -24,7 +24,7 @@ configuration:
     name: Bluetooth (beta)
     description: Odczytuj urządzenia Bluetooth, które ma Home Assistant (BTHome, Xiaomi BLE, SwitchBot i inne), oraz odbiorniki, które je słyszą. Tylko do odczytu. Po zmianie uruchom aplikację ponownie.
   zigbee_stack:
-    name: Stos Zigbee (stare)
+    name: Stos Zigbee (stara opcja)
     description: Zastąpione przełącznikami Zigbee2MQTT i ZHA. Starsza instalacja ustawiona na ZHA odczytuje tylko ZHA, dopóki nie zmienisz któregoś przełącznika.
   base_topics:
     name: Tematy bazowe Zigbee2MQTT
@@ -43,7 +43,7 @@ configuration:
     description: Wywołuj zdarzenia z2m_tracker_alert dla automatyzacji.
   ha_repairs:
     name: Pokazuj problemy w Naprawach HA
-    description: Gdy integracja jest zainstalowana, pokazuje problemy w Ustawienia > Naprawy, takie jak krytyczne urządzenia offline, sieci offline i problemy z kopią zapasową koordynatora. Każdy zamyka się sam po naprawieniu.
+    description: Gdy integracja jest zainstalowana, pokazuje problemy w sekcji Ustawienia > Naprawy, takie jak krytyczne urządzenia offline, sieci offline i problemy z kopią zapasową koordynatora. Każdy zamyka się sam po naprawieniu.
   notify_service:
     name: Usługa powiadomień
     description: Wysyłaj alerty także do usługi powiadomień, np. notify.mobile_app_phone.
@@ -160,13 +160,13 @@ configuration:
     description: Adres wyszukiwania w sklepie z {type} w miejscu typu baterii, np. https://www.amazon.co.uk/s?k={type}. Dodaje przycisk koszyka do każdej baterii, którą trzeba kupić. Puste ukrywa przyciski.
   energy_price:
     name: Cena energii elektrycznej (za kWh)
-    description: Ile kosztuje cię jedna kWh, w twojej walucie, np. 0.29. Służy do wyceny zmierzonego zużycia wtyczek z pomiarem w Konserwacja → Koszty. 0 pokazuje tylko kWh.
+    description: Ile kosztuje cię jedna kWh, w twojej walucie, np. 0.29. Służy do wyceny zmierzonego zużycia wtyczek z pomiarem w widoku Konserwacja → Koszty. 0 pokazuje tylko kWh.
   retained_autoclear:
     name: Usuwaj stare zachowane tematy po zmianie nazwy
-    description: Po zmianie nazwy urządzenia usuwa zachowane wiadomości, które broker nadal przechowuje pod starą nazwą. Po wyłączeniu są wymienione w Sieć → Broker, gdzie możesz je usunąć.
+    description: Po zmianie nazwy urządzenia usuwa zachowane wiadomości, które broker nadal przechowuje pod starą nazwą. Po wyłączeniu są wymienione w widoku Sieć → Broker, gdzie możesz je usunąć.
   broker_stats:
     name: Odczytuj statystyki brokera
-    description: Subskrybuje tematy $SYS/broker/# Mosquitto, aby pokazać klientów, zachowane wiadomości, odrzucone wiadomości, czas działania i natężenie wiadomości w Sieć → Broker.
+    description: Subskrybuje tematy $SYS/broker/# Mosquitto, aby pokazać klientów, zachowane wiadomości, odrzucone wiadomości, czas działania i natężenie wiadomości w widoku Sieć → Broker.
   impossible_temp_min:
     name: Najniższa wiarygodna temperatura (°C)
     description: Temperatura poniżej tej wartości liczy się jako niemożliwy odczyt.
@@ -211,7 +211,7 @@ configuration:
     description: Widoki zapisane na karcie Urządzenia - nazwa z wyszukiwaniem, filtrem, protokołem, sortowaniem oraz układem Lista lub Pokoje. Dodawaj je, zmieniaj ich nazwy i usuwaj na karcie Urządzenia, nie tutaj.
   webhook_enabled:
     name: Wysyłaj alerty do webhooka
-    description: Wysyła każdy alert jako JSON na adres webhooka. Łatwiej ustawić to w aplikacji w Ustawienia → Dokąd trafiają alerty.
+    description: Wysyła każdy alert jako JSON na adres webhooka. Łatwiej ustawić to w aplikacji, w sekcji Ustawienia → Dokąd trafiają alerty.
   webhook_url:
     name: Adres webhooka
     description: Adres http lub https, na który wysyłane są alerty. Ukryty, bo adres często jest całym poświadczeniem.
@@ -231,7 +231,7 @@ configuration:
     name: Token dostępu ntfy
     description: Token dostępu do chronionego tematu. Opcjonalny.
   telegram_enabled:
-    name: Wysyłaj alerty do Telegram
+    name: Wysyłaj alerty na Telegram
     description: Wysyła każdy alert jako wiadomość Telegram od twojego bota.
   telegram_chat_id:
     name: ID czatu Telegram

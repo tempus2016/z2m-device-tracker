@@ -18,7 +18,7 @@ configuration:
     name: Z-Wave（测试版）
     description: 读取 Home Assistant 的 Z-Wave JS 集成。Z-Wave 节点显示为独立的网络。只读。更改后请重启应用。
   zwave_dropped_percent:
-    name: Z-Wave 丢失命令 (%)
+    name: Z-Wave 丢失命令（%）
     description: Z-Wave 节点丢失发给它的命令达到或超过这一比例时发出警告。至少需要 20 条命令。
   bluetooth:
     name: Bluetooth（测试版）
@@ -49,7 +49,7 @@ configuration:
     description: 同时将警报发送到通知服务，例如 notify.mobile_app_phone。
   alert_actions:
     name: 手机警报上的按钮
-    description: 为发送到通知服务的警报添加“静音 24 小时”、“Ping”和“已更换电池”按钮，并在点按警报时在 Shepherd 中打开该设备。
+    description: 为发送到通知服务的警报添加 Mute 24 h（静音 24 小时）、Ping 和 Battery replaced（已更换电池）按钮，并在点按警报时在 Shepherd 中打开该设备。
   alert_on_join:
     name: 加入时警报
     description: 有新设备加入时发出警报。
@@ -64,7 +64,7 @@ configuration:
     description: 设备离线多久后发出警报。
   critical_offline_minutes:
     name: 关键设备离线延迟（分钟）
-    description: 同上，用于在“信息”标签页上标记为“关键设备”的设备。
+    description: 同上，用于在“信息”选项卡上标记为“关键设备”的设备。
   alert_repeat_hours:
     name: 重复警报的间隔（小时）
     description: 电量低、信号弱或信号下降警报解除后，多久之后才可以再次发送同一警报。0 表示每次都发送。
@@ -108,7 +108,7 @@ configuration:
     name: 信号弱的界限（链路质量）
     description: 24 小时平均链路质量低于此值时，Zigbee 设备会被标记为信号弱。
   coordinator_hot_celsius:
-    name: 协调器过热温度 (°C)
+    name: 协调器过热温度（°C）
     description: 协调器保持在此温度或更高达 3 小时就会被标记。需要协调器在 Home Assistant 中有温度传感器。
   ota_window:
     name: 自动更新时段
@@ -126,8 +126,8 @@ configuration:
     name: 静默时段
     description: 静默时段内暂存警报，结束时发送一条摘要。
   learn_rhythm:
-    name: 学习每台设备的节奏
-    description: 根据每台设备在一周各时段的上报频率，设定它的“停止上报”限值。关闭后学习到的限值不再标记任何内容；间隔仍会继续记录。
+    name: 学习每个设备的节奏
+    description: 根据每个设备在一周各时段的上报频率，设定它的“停止上报”限值。关闭后学习到的限值不再标记任何内容；间隔仍会继续记录。
   expected_outages:
     name: 预期内的中断
     description: 网络在大多数日子都会离线的时间离线时不发出警报，例如夜间重启。
@@ -142,7 +142,7 @@ configuration:
     description: 静默时段的结束时间，格式为 HH:MM。时段可以跨越午夜。
   escalate_enabled:
     name: 升级无人处理的警报
-    description: 如果没有人及时静音、回应或解决问题，就把它的警报再发送到第二个通知服务。每个问题只升级一次。
+    description: 如果没有人及时将警报静音、Ping 设备或解决问题，就把它的警报再发送到第二个通知服务。每个问题只升级一次。
   escalate_hours:
     name: 多久后升级（小时）
     description: 警报无人处理多久后升级。
@@ -154,13 +154,13 @@ configuration:
     description: 只升级标记为“关键设备”的设备的警报。
   naming_pattern:
     name: 命名规则
-    description: 设备名称的规则，由花括号中的占位符组成 - area、type、model 和 n（用于保持名称唯一的编号）。配对时为新设备填入名称，并作为“命名”检查的依据。留空即关闭。
+    description: 设备名称的规则，由花括号中的占位符组成：area、type、model 和 n（用于保持名称唯一的编号）。配对时为新设备填入名称，并作为“命名”检查的依据。留空即关闭。
   battery_shop_url:
     name: 电池商店链接
     description: 商店搜索地址，用 {type} 表示电池类型的位置，例如 https://www.amazon.co.uk/s?k={type}。会在每种需要购买的电池旁添加购物车按钮。留空则隐藏按钮。
   energy_price:
     name: 电价（每 kWh）
-    description: 你每 kWh 的电价，以你自己的货币计，例如 0.29。用于在“维护 → 成本”中为计量插座测得的用电计价。0 表示只显示 kWh。
+    description: 你每 kWh 的电价，以你自己的货币计，例如 0.29。用于在“日常维护 → 成本”中为计量插座测得的用电计价。0 表示只显示 kWh。
   retained_autoclear:
     name: 重命名后清除旧的保留主题
     description: 设备重命名后，删除代理仍保留在其旧名称下的保留消息。关闭后会将它们列在“网络 → 代理”中，由你来清除。
@@ -168,10 +168,10 @@ configuration:
     name: 读取代理统计
     description: 订阅 Mosquitto 的 $SYS/broker/# 主题，以便在“网络 → 代理”中显示客户端、保留消息、丢弃的消息、运行时间和消息速率。
   impossible_temp_min:
-    name: 可信的最低温度 (°C)
+    name: 可信的最低温度（°C）
     description: 低于此值的温度视为不可能的读数。
   impossible_temp_max:
-    name: 可信的最高温度 (°C)
+    name: 可信的最高温度（°C）
     description: 高于此值的温度视为不可能的读数。
   humidity_stuck_hours:
     name: 湿度不变延迟（小时）
@@ -208,7 +208,7 @@ configuration:
     description: 每天从 GitHub 下载一次最新的社区设备评分。关闭后使用应用自带的副本。
   saved_views:
     name: 已保存的视图
-    description: 在“设备”标签页上保存的视图 - 一个名称及其搜索、筛选、协议、排序方式以及“列表”或“房间”。请在“设备”标签页上添加、重命名和删除它们，不要在这里操作。
+    description: 在“设备”选项卡上保存的视图：一个名称及其搜索、筛选、协议、排序方式以及“列表”或“房间”。请在“设备”选项卡上添加、重命名和删除它们，不要在这里操作。
   webhook_enabled:
     name: 将警报发送到 webhook
     description: 将每条警报以 JSON 形式 POST 到 webhook 地址。在应用的“设置 → 警报发到哪里”中设置更方便。

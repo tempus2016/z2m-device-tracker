@@ -182,7 +182,7 @@
     },
     "get_issues": {
       "name": "Obtenir les problèmes",
-      "description": "Répond avec les appareils à traiter : appareil, pièce, réseau, problème et détail. Utilisez la réponse dans un script, un modèle ou avec Assist.",
+      "description": "Renvoie les appareils à traiter : appareil, pièce, réseau, problème et détail. Utilisez la réponse dans un script, un modèle ou avec Assist.",
       "fields": {
         "severity": {
           "name": "Gravité",
@@ -192,7 +192,7 @@
     },
     "get_devices": {
       "name": "Obtenir les appareils",
-      "description": "Répond avec les appareils suivis : nom, pièce, réseau, modèle, si chacun est en ligne, l'heure à laquelle il a été vu pour la dernière fois et son niveau de batterie.",
+      "description": "Renvoie les appareils suivis : nom, pièce, réseau, modèle, si chacun est en ligne, l'heure à laquelle il a été vu pour la dernière fois et son niveau de batterie.",
       "fields": {
         "state": {
           "name": "Quels appareils",
@@ -210,7 +210,7 @@
     },
     "get_batteries_due": {
       "name": "Obtenir les batteries à changer",
-      "description": "Répond avec les appareils qui auront bientôt besoin d'une batterie, le nombre nécessaire pour chaque type de batterie, les rechanges en stock et ce qu'il reste à acheter.",
+      "description": "Renvoie les appareils qui auront bientôt besoin d'une batterie, le nombre nécessaire pour chaque type de batterie, les rechanges en stock et ce qu'il reste à acheter.",
       "fields": {
         "days": {
           "name": "Dans un délai de",
@@ -288,7 +288,7 @@
     },
     "adjust_battery_stock": {
       "name": "Ajuster le stock de batteries",
-      "description": "Définit le nombre de batteries de rechange d'un type que vous possédez, ou ajoute ou retire du décompte. Répond avec le nouveau décompte.",
+      "description": "Définit le nombre de batteries de rechange d'un type que vous possédez, ou en ajoute ou en retire. Renvoie le nouveau nombre.",
       "fields": {
         "battery_type": {
           "name": "Type de batterie",
@@ -300,13 +300,13 @@
         },
         "change": {
           "name": "Modifier de",
-          "description": "Ajoute ce nombre de rechanges, ou en retire avec un nombre négatif. Le décompte ne descend jamais sous zéro."
+          "description": "Ajoute ce nombre de rechanges, ou en retire avec un nombre négatif. Le nombre ne descend jamais sous zéro."
         }
       }
     },
     "get_device_report": {
       "name": "Obtenir le rapport d'un appareil",
-      "description": "Répond avec les informations d'un appareil, ses chiffres de signal et de batterie, ses coupures, ses problèmes ouverts et ses derniers événements. Pour un rapport de bug, ou pour examiner un appareil de près. N'inclut jamais sa note ni ses informations d'inventaire.",
+      "description": "Renvoie les informations d'un appareil, ses chiffres de signal et de batterie, ses coupures, ses problèmes ouverts et ses derniers événements. Pour un rapport de bug, ou pour examiner un appareil de près. N'inclut jamais sa note ni ses informations d'inventaire.",
       "fields": {
         "device_id": {
           "name": "Appareil",
@@ -420,7 +420,7 @@
             "state": {
               "added": "Ajouté",
               "joined": "A rejoint le réseau",
-              "rejoined": "A rejoint à nouveau",
+              "rejoined": "Reconnecté",
               "re_paired": "Réappairé",
               "left": "A quitté le réseau",
               "removed": "Supprimé",
@@ -541,7 +541,7 @@
         "warranty_ending": "Fin de garantie proche",
         "replacement_silent": "Sans nouvelles depuis le remplacement",
         "slow_commands": "Lent à répondre",
-        "missed_commands": "Manque des commandes",
+        "missed_commands": "Commandes sans réponse",
         "reporting_config": "Paramètres de rapport",
         "naming": "Le nom ne suit pas le modèle",
         "firmware_note": "Utilise un firmware que vous avez annoté",

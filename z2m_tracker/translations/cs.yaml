@@ -67,7 +67,7 @@ configuration:
     description: Totéž pro zařízení označená jako Kritické zařízení na kartě Info.
   alert_repeat_hours:
     name: Zadržet opakovaná upozornění (hodiny)
-    description: Jak dlouho po vyřešení upozornění na slabou baterii, slabý signál nebo pokles signálu smí být stejné odesláno znovu. 0 ho posílá pokaždé.
+    description: Jak dlouho po vyřešení upozornění na slabou baterii, slabý signál nebo pokles signálu smí být stejné odesláno znovu. Při 0 se posílá pokaždé.
   frozen_alert_hours:
     name: Prodleva zamrzlé hodnoty (hodiny)
     description: Jak dlouho musí hodnota senzoru zůstat stejná, než se považuje za zamrzlou.
@@ -127,7 +127,7 @@ configuration:
     description: Během klidových hodin upozornění zadržet a po jejich skončení poslat jeden souhrn.
   learn_rhythm:
     name: Učit se rytmus každého zařízení
-    description: Nastavit limit kontroly Přestalo hlásit u každého zařízení podle toho, jak často hlásí, podle doby v týdnu. Při vypnutí naučené limity nic neoznačují; rozestupy se zaznamenávají dál.
+    description: Nastavit limit kontroly Přestalo hlásit u každého zařízení podle toho, jak často hlásí, podle doby v týdnu. Při vypnutí naučené limity nic neoznačují; intervaly mezi hlášeními se zaznamenávají dál.
   expected_outages:
     name: Očekávané výpadky
     description: Neupozorňovat, když síť přejde do stavu offline v době, kdy to dělá většinu dní, například při nočním restartu.
@@ -154,7 +154,7 @@ configuration:
     description: Eskalovat jen upozornění pro zařízení označená jako Kritické zařízení.
   naming_pattern:
     name: Vzor pojmenování
-    description: Vzor názvů zařízení sestavený z tokenů ve složených závorkách - area, type, model a n (číslo, které zajišťuje jedinečnost názvů). Vyplňuje název nových zařízení při párování a řídí kontrolu Pojmenování. Prázdné ho vypne.
+    description: Vzor názvů zařízení sestavený z tokenů ve složených závorkách – area, type, model a n (číslo, které zajišťuje jedinečnost názvů). Vyplňuje název nových zařízení při párování a řídí kontrolu Pojmenování. Prázdné ho vypne.
   battery_shop_url:
     name: Odkaz na obchod s bateriemi
     description: Adresa hledání v obchodě s {type} na místě typu baterie, např. https://www.amazon.co.uk/s?k={type}. Přidá tlačítko košíku ke každé baterii, kterou potřebujete koupit. Prázdné tlačítka skryje.
@@ -199,7 +199,7 @@ configuration:
     description: Připojit se k tomuto brokeru přes TLS.
   mqtt_ssl_verify:
     name: Ověřovat certifikát TLS
-    description: Ověřovat certifikát TLS brokeru. U certifikátu podepsaného sebou samým vypněte.
+    description: Ověřovat certifikát TLS brokeru. U certifikátu s vlastním podpisem (self-signed) vypněte.
   metrics_token:
     name: Token metrik Prometheus
     description: Nastavte token o 16 nebo více znacích a metriky Prometheus se budou poskytovat na portu 9099. Prázdné je nechá vypnuté.
@@ -208,10 +208,10 @@ configuration:
     description: Jednou denně stáhnout z GitHubu nejnovější hodnocení zařízení od komunity. Při vypnutí se použije kopie dodaná s aplikací.
   saved_views:
     name: Uložené pohledy
-    description: Pohledy uložené na kartě Zařízení - název s hledáním, filtrem, protokolem, řazením a volbou Seznam nebo Místnosti. Přidávejte, přejmenovávejte a mažte je na kartě Zařízení, ne zde.
+    description: Pohledy uložené na kartě Zařízení – název s hledáním, filtrem, protokolem, řazením a volbou Seznam nebo Místnosti. Přidávejte, přejmenovávejte a mažte je na kartě Zařízení, ne zde.
   webhook_enabled:
     name: Posílat upozornění na webhook
-    description: Poslat každé upozornění jako JSON na adresu webhooku. Snáze se nastavuje v aplikaci v Nastavení → Kam chodí upozornění.
+    description: Posílat každé upozornění jako JSON na adresu webhooku. Snáze se nastavuje v aplikaci v Nastavení → Kam chodí upozornění.
   webhook_url:
     name: Adresa webhooku
     description: Adresa http nebo https, na kterou se upozornění posílají. Skrytá, protože adresa bývá celým přístupovým údajem.
@@ -232,7 +232,7 @@ configuration:
     description: Přístupový token pro chráněné téma. Volitelné.
   telegram_enabled:
     name: Posílat upozornění do Telegramu
-    description: Poslat každé upozornění jako zprávu Telegram od vašeho bota.
+    description: Posílat každé upozornění jako zprávu v Telegramu od vašeho bota.
   telegram_chat_id:
     name: ID chatu Telegram
     description: Chat, do kterého bot píše. Číslo (záporné pro skupinu) nebo název kanálu jako @mychannel.

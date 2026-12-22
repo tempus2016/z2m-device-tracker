@@ -49,7 +49,7 @@ configuration:
     description: Também enviar alertas para um serviço de notificação, ex. notify.mobile_app_phone.
   alert_actions:
     name: Botões nos alertas do celular
-    description: Adiciona os botões Silenciar 24 h, Ping e Bateria trocada aos alertas enviados ao serviço notify, e abre o dispositivo no Shepherd quando o alerta é tocado.
+    description: Adiciona os botões Mute 24 h, Ping e Battery replaced aos alertas enviados ao serviço notify, e abre o dispositivo no Shepherd quando o alerta é tocado.
   alert_on_join:
     name: Alertar ao entrar
     description: Alertar quando um novo dispositivo entrar.
@@ -64,7 +64,7 @@ configuration:
     description: Quanto tempo um dispositivo precisa ficar offline antes de um alerta.
   critical_offline_minutes:
     name: Atraso de offline para dispositivo crítico (minutos)
-    description: O mesmo para dispositivos marcados como Dispositivo crítico na aba Informações deles.
+    description: O mesmo para dispositivos marcados como Dispositivo crítico na aba Info deles.
   alert_repeat_hours:
     name: Segurar alertas repetidos (horas)
     description: Depois que um alerta de bateria baixa, sinal fraco ou queda de sinal é resolvido, quanto tempo até que o mesmo possa ser enviado de novo. 0 envia todas as vezes.
@@ -160,7 +160,7 @@ configuration:
     description: "Endereço de pesquisa da loja com {type} no lugar do tipo de bateria, ex.: https://www.amazon.co.uk/s?k={type}. Adiciona um botão de carrinho a cada bateria que você precisa comprar. Vazio oculta os botões."
   energy_price:
     name: Preço da eletricidade (por kWh)
-    description: "Quanto um kWh custa para você, na sua moeda, ex.: 0.29. Calcula o custo do consumo medido pelas tomadas com medição em Manutenção → Custos. 0 mostra só kWh."
+    description: "Quanto um kWh custa para você, na sua moeda, ex.: 0.29. Calcula o custo do consumo medido pelas tomadas com medição em Cuidados → Custos. 0 mostra só kWh."
   retained_autoclear:
     name: Limpar tópicos retidos antigos após renomear
     description: Depois que um dispositivo é renomeado, exclui as mensagens retidas que o broker ainda guarda sob o nome antigo. Desativado, elas são listadas em Rede → Broker para você limpar.

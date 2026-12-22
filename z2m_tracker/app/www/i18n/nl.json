@@ -23,8 +23,8 @@
   "wall.exit": "Wandweergave verlaten",
   "wall.all_good": "Alles in orde",
   "wall.need": {
-    "one": "{n} ding heeft je nodig",
-    "other": "{n} dingen hebben je nodig"
+    "one": "{n} ding vraagt je aandacht",
+    "other": "{n} dingen vragen je aandacht"
   },
   "wall.fine": {
     "one": "{fine} van {n} apparaat is in orde",
@@ -56,7 +56,7 @@
   "menu.run_scan": "Routeringsscan starten",
   "menu.import_history": "Geschiedenis importeren",
   "menu.theme": "Thema: {theme}",
-  "setup.menu": "Installatiehulp",
+  "setup.menu": "Instelhulp",
   "setup.title": "Welkom bij Shepherd",
   "setup.subtitle": "3 korte stappen. Sla ze gerust over; alles staat later bij Instellingen.",
   "setup.step.found": "Wat ik heb gevonden",
@@ -85,7 +85,7 @@
   "setup.alerts.test": "Test versturen",
   "setup.alerts.no_ha": "Home Assistant is niet verbonden, dus er is geen notify-dienst om te kiezen.",
   "setup.alerts.no_settings": "De instellingen konden niet geladen worden. Stel dit later in bij Instellingen.",
-  "setup.alerts.others": "Andere doelen (ntfy, Telegram, een webhook) staan bij Instellingen, onder Meldingen.",
+  "setup.alerts.others": "Andere bestemmingen (ntfy, Telegram, een webhook) staan bij Instellingen, onder Meldingen.",
   "pause.menu": "Waarschuwingen pauzeren",
   "pause.menu_resume": "Waarschuwingen hervatten",
   "pause.title": "Waarschuwingen pauzeren",
@@ -153,7 +153,7 @@
   "status.offline": "Offline",
   "status.ghost": "Niet geïdentificeerd",
   "status.removed": "Verwijderd",
-  "status.frozen": "Niet naar geluisterd",
+  "status.frozen": "Niet beluisterd",
   "time.never": "Nooit",
   "time.never_inline": "nooit",
   "time.just_now": "Zojuist",
@@ -499,8 +499,8 @@
   "changes.firmware": "{name} firmware {from} → {to}",
   "changes.firmware_to": "{name} firmware bijgewerkt naar {to}",
   "changes.why_router": {
-    "one": "Een router. 1 apparaat loopt erdoorheen; {dropped} daarvan viel hierna weg",
-    "other": "Een router. {n} apparaten lopen erdoorheen; {dropped} daarvan vielen hierna weg"
+    "one": "Een router. 1 apparaat verbindt via deze router; {dropped} daarvan viel hierna weg",
+    "other": "Een router. {n} apparaten verbinden via deze router; {dropped} daarvan vielen hierna weg"
   },
   "changes.why_router_noscan": "Een router. Er is geen eerdere routeringsscan die toont wat erdoorheen liep",
   "changes.why_network": {
@@ -697,7 +697,7 @@
   },
   "issue.update.title": "Firmware-update beschikbaar",
   "issue.update.detail": "{installed} → {latest}",
-  "issue.firmware_note.title": "Draait firmware waarbij je een notitie hebt",
+  "issue.firmware_note.title": "Draait firmware met een notitie van jou",
   "issue.firmware_note.detail": "Je notitie bij {version}: ‘{text}’",
   "issue.flapping.title": "Valt steeds weg",
   "issue.flapping.detail": "In de afgelopen 24 u is het {what}. Meestal een zwakke of instabiele verbinding, een haperende voeding of een router in de buurt die steeds herstart.",
@@ -838,13 +838,13 @@
   "dip.no_router": "Geen router in de laatste routeringsscan",
   "check.offline.label": "Offline",
   "check.offline.description": "Z2M meldt het apparaat langer dan de offline-drempel als niet beschikbaar.",
-  "check.offline.description_zha": "ZHA heeft het apparaat als niet beschikbaar gemarkeerd, en dat blijft zo voor langer dan de vertraging van de offline-waarschuwing.",
+  "check.offline.description_zha": "ZHA heeft het apparaat als niet beschikbaar gemarkeerd, en dat blijft langer zo dan de vertraging van de offline-waarschuwing.",
   "check.silent.label": "Niets van gehoord",
   "check.silent.description": "Al 2 dagen geen berichten van een apparaat zonder beschikbaarheidsrapportage.",
   "check.replacement_silent.label": "Niets gehoord sinds vervanging",
   "check.replacement_silent.description": "Een apparaat dat met de wizard Vervangen een ander verving, heeft sindsdien niets gestuurd: 10 minuten voor een apparaat op netstroom, 4 uur voor een batterijapparaat.",
   "check.late.label": "Rapporteert niet meer",
-  "check.late.description": "Geen berichten voor langer dan het rapportageprofiel van het apparaat toestaat, gekozen op de pagina van het apparaat of via de standaard voor het type.",
+  "check.late.description": "Langer geen berichten dan het rapportageprofiel van het apparaat toestaat, gekozen op de pagina van het apparaat of via de standaard voor het type.",
   "check.frozen.label": "Bevroren meting",
   "check.frozen.description": "Temperatuur, luchtvochtigheid, luchtdruk of luchtkwaliteit verandert niet terwijl het apparaat blijft rapporteren.",
   "check.impossible_reading.label": "Onmogelijke meting",
@@ -1075,7 +1075,7 @@
     "one": "{n} apparaat uit Home Assistant verwijderd",
     "other": "{n} apparaten uit Home Assistant verwijderd"
   },
-  "leftover.partly": "{n} verwijderd. {missed} konden niet verwijderd worden, zie het applogboek.",
+  "leftover.partly": "{n} verwijderd. {missed} konden niet verwijderd worden, zie het log van de app.",
   "leftover.none": "Niets achtergebleven in Home Assistant",
   "leftover.not_ready": "Er wordt nog gewacht op de apparatenlijst van Zigbee2MQTT. Probeer het over een minuut opnieuw.",
   "map.help": "Sleep stippen om ze te verplaatsen, sleep de achtergrond om te schuiven en scrol om te zoomen. Klik op een groep in de legenda om alleen die apparaten te tonen. Doorgetrokken lijnen tonen welke router elk batterijapparaat gebruikt, stippellijnen verbinden routers. De kleur geeft de linkkwaliteit aan.",
@@ -1246,7 +1246,7 @@
   "whatif.rejoin": "Gaat een nieuwe bovenliggende router zoeken",
   "whatif.rejoin_note": "Batterijapparaten beantwoorden de routeringsscan niet, dus die kan niet tonen welke andere routers ze horen. Ze kiezen de sterkste binnen bereik wanneer hun bovenliggende router wegvalt.",
   "whatif.move_row": "{device} → {to} (LQI {lqi})",
-  "whatif.reason.child": "verbindt erdoorheen",
+  "whatif.reason.child": "verbindt via deze router",
   "whatif.reason.behind": "de router ervan is ook afgesneden",
   "whatif.reason.cut_off": "router zonder andere route naar de coördinator",
   "whatif.note": "Uit de routeringsscan van {when}. Het mesh-netwerk kiest zijn eigen routes, dus dit is de waarschijnlijke uitkomst, geen belofte. Slapende batterijapparaten die in de scan ontbreken, zijn niet meegeteld.",
@@ -1285,14 +1285,14 @@
     "other": "{n} apparaten met problemen hebben geen ruimte in Home Assistant en tellen dus niet mee."
   },
   "place.note": "Beoordeeld op basis van de laatste routeringsscan, routerwissels in de afgelopen 7 dagen en uitval in de afgelopen 24 uur. Een apparaat zonder reserveroute telt het zwaarst.",
-  "fail.title": "Mislukte afleveringen per router",
+  "fail.title": "Niet-afgeleverde berichten per router",
   "fail.worst": "Slechtst",
   "fail.fine": "In orde",
   "fail.count": "{n} mislukt in {days} dagen",
   "fail.behind": "{n} apparaten erachter",
   "fail.behind_one": "1 apparaat erachter",
   "fail.route_unknown": "Route onbekend, dus bij het apparaat zelf geteld",
-  "fail.none": "Geen mislukte afleveringen in de afgelopen {days} dagen.",
+  "fail.none": "Geen niet-afgeleverde berichten in de afgelopen {days} dagen.",
   "fail.no_log": "In de afgelopen {days} dagen hebben geen logregels van Zigbee2MQTT Shepherd bereikt, dus er valt niets te tellen. Zigbee2MQTT publiceert zijn log op {topic}. Zet in de instellingen van Zigbee2MQTT {setting} op info of warning en herstart het.",
   "fail.partial": "Het logniveau van Zigbee2MQTT is {level}, dus sommige fouten ontbreken in het log. Zet {setting} op info of warning om ze allemaal te tellen.",
   "fail.note": "Geteld uit de afleverfouten in het log van Zigbee2MQTT (geen antwoord, geen route). Elke fout wordt toegewezen aan de router waar het apparaat in de laatste routeringsscan achter zat; het log noemt de router niet. Time-outs en apparaten die offline zijn, worden niet meegeteld.",
@@ -1812,7 +1812,7 @@
   "asset.forget": "Apparaat vergeten",
   "asset.sources": "Bronnen: {sources}",
   "warranty.title": "Garanties",
-  "warranty.subtitle": "Verlopen in de komende 60 dagen, of verlopen in de afgelopen 90",
+  "warranty.subtitle": "Verloopt in de komende 60 dagen, of verliep in de afgelopen 90",
   "warranty.n_ending": {
     "one": "{n} garantie verloopt",
     "other": "{n} garanties verlopen"
@@ -2050,7 +2050,7 @@
   "pair.step.successful": "Geïdentificeerd",
   "pair.step.failed": "Interview mislukt",
   "pair.code.summary": "Dit apparaat heeft een installatiecode nodig",
-  "pair.code.explain": "Sommige sloten, meters en thermostaten verbinden alleen met de installatiecode die erop gedrukt staat of in hun QR-code zit.",
+  "pair.code.explain": "Sommige sloten, meters en thermostaten koppelen alleen met de installatiecode die erop gedrukt staat of in hun QR-code zit.",
   "pair.code.label": "Installatiecode of de tekst uit de QR-code",
   "pair.code.add": "Code toevoegen en koppelen openen",
   "pair.code.added": "Installatiecode toegevoegd. Koppelen staat open: zet het apparaat nu in koppelmodus.",
@@ -2127,7 +2127,7 @@
   "settings.ha_notifications_desc": "Verschijnt in het meldingenpaneel en verdwijnt vanzelf als het is opgelost",
   "settings.automation_event": "Automatiseringsevent",
   "settings.automation_event_desc": "Vuurt {event} af voor je automatiseringen",
-  "settings.ha_repairs": "Problemen tonen in HA Reparaties",
+  "settings.ha_repairs": "Problemen tonen bij Reparaties in HA",
   "settings.ha_repairs_desc": "Kritieke apparaten offline, offline netwerken, problemen met de coördinator-back-up en andere waarschuwingen, bij Instellingen → Reparaties. Elk item sluit vanzelf als het opgelost is. Vereist de integratie.",
   "settings.mobile": "Mobiele meldingen",
   "settings.mobile_desc": "Notify-dienst, bijv. {example}",
@@ -2239,7 +2239,7 @@
   "settings.language_desc": "Automatisch volgt je Home Assistant-profiel. Opgeslagen in deze browser.",
   "settings.language_auto": "Automatisch ({code})",
   "settings.language_machine": "Delen van deze vertaling zijn door een machine gemaakt.",
-  "settings.language_machine_help": "Help ze na te kijken.",
+  "settings.language_machine_help": "Help mee met nakijken.",
   "settings.theme": "Thema",
   "settings.theme_desc": "Opgeslagen in deze browser",
   "settings.import_desc": "Z2M-databases, back-ups, logs en HA-registers opnieuw doorzoeken op oude apparaten en namen",
@@ -2257,8 +2257,8 @@
   "settings_file.g_routes": "Waar waarschuwingen naartoe gaan",
   "settings_file.n_settings": "{n} gewijzigd",
   "settings_file.n_limits": {
-    "one": "{n} apparaat, gekoppeld op IEEE",
-    "other": "{n} apparaten, gekoppeld op IEEE"
+    "one": "{n} apparaat, herkend aan IEEE",
+    "other": "{n} apparaten, herkend aan IEEE"
   },
   "settings_file.n_battery": {
     "one": "{n} apparaat, voorraadaantallen: {stock}",
@@ -2281,10 +2281,10 @@
   "settings_file.done": "Instellingen geïmporteerd",
   "settings_file.done_skipped": "Instellingen geïmporteerd. {n} apparaten die niet op dit netwerk zitten, zijn overgeslagen.",
   "managed.title": "Instellingenbestand",
-  "managed.none": "Geen instellingenbestand. Wil je instellingen vanuit een bestand zetten, plaats er dan een op {path}. Shepherd leest het alleen bij het starten.",
+  "managed.none": "Geen instellingenbestand. Wil je instellingen uit een bestand laden, plaats er dan een op {path}. Shepherd leest het alleen bij het starten.",
   "managed.count": {
-    "one": "{n} instelling wordt gezet vanuit {path}.",
-    "other": "{n} instellingen worden gezet vanuit {path}."
+    "one": "{n} instelling komt uit {path}.",
+    "other": "{n} instellingen komen uit {path}."
   },
   "managed.read_at_start": "Het bestand wordt alleen gelezen wanneer Shepherd start: herstart Shepherd nadat je het hebt gewijzigd.",
   "managed.error": "Het bestand op {path} is genegeerd: {error}.",
@@ -2633,7 +2633,7 @@
   "maint.removed": "Taak verwijderd",
   "maint.marked": "Als gedaan gemarkeerd: {title}",
   "maint.need_title": "Geef de taak een titel",
-  "maint.range": "Herhaal elke 1 dag tot 10 jaar",
+  "maint.range": "Kies een herhaling van 1 dag tot 10 jaar",
   "maint.n_overdue": {
     "one": "{n} te laat",
     "other": "{n} te laat"
@@ -2647,7 +2647,7 @@
   "maint.s.smoke_vacuum": "Openingen van rookmelder stofzuigen",
   "maint.s.leak_test": "Lekkagesensor testen met een vochtige doek",
   "maint.s.leak_clean": "Contacten van lekkagesensor schoonmaken",
-  "maint.s.door_magnet": "Uitlijning van magneet van deursensor controleren",
+  "maint.s.door_magnet": "Uitlijning van de deursensormagneet controleren",
   "maint.s.motion_lens": "Lens van bewegingssensor afvegen",
   "maint.s.motion_test": "Looptest van bewegingssensor",
   "maint.s.thermostat": "Radiatorkraan controleren op vastzitten",
@@ -2734,7 +2734,7 @@
   },
   "models.uptime": "{n}% beschikbaar",
   "models.dropouts": {
-    "one": "{n} uitval per maand per apparaat",
+    "one": "{n} keer uitval per maand per apparaat",
     "other": "{n} keer uitval per maand per apparaat"
   },
   "models.no_dropouts": "geen uitval",
@@ -2777,7 +2777,7 @@
   "check.slow_commands.description": "Opdrachten aan het apparaat (van Home Assistant of automatiseringen) worden over de afgelopen 24 uur pas na meer dan 1 s beantwoord, of 3 keer trager dan normaal. Vereist minstens 10 opdrachten.",
   "issue.label.missed_commands": "Mist opdrachten",
   "issue.missed_commands.title": "Mist opdrachten",
-  "issue.missed_commands.detail": "{missed} van {n} opdrachten in de afgelopen 24 u kregen binnen 10 s geen antwoord ({percent}%). Meestal een zwakke verbinding of een router die berichten laat vallen.",
+  "issue.missed_commands.detail": "{missed} van {n} opdrachten in de afgelopen 24 u kregen binnen 10 s geen antwoord ({percent}%). Meestal een zwakke verbinding of een router die berichten kwijtraakt.",
   "check.missed_commands.label": "Mist opdrachten",
   "check.missed_commands.description": "Minstens 20% van de opdrachten die in de afgelopen 24 uur naar het apparaat zijn gestuurd, kreeg binnen 10 s geen antwoord. Vereist minstens 10 opdrachten.",
   "cmd.title": "Opdrachten",
@@ -2809,8 +2809,8 @@
   "issue.naming_pattern.detail": "Volgt {pattern} niet.{extra}",
   "issue.naming.suggested": " Voorstel: {name}.",
   "check.naming.label": "Naamgeving",
-  "check.naming.description": "Een apparaat dat nog zijn IEEE-adres (0x…) als naam heeft, of, als er een naampatroon is ingesteld, een naam die het niet volgt.",
-  "check.firmware_note.label": "Draait firmware waarbij je een notitie hebt",
+  "check.naming.description": "Een apparaat dat nog zijn IEEE-adres (0x…) als naam heeft, of, als er een naampatroon is ingesteld, een naam die daar niet aan voldoet.",
+  "check.firmware_note.label": "Draait firmware met een notitie van jou",
   "check.firmware_note.description": "Een apparaat draait een firmwareversie waarover je op het tabblad Updates een firmwarenotitie hebt geschreven.",
   "naming.bulk": "Hernoemen naar patroon ({n})",
   "naming.bulk_title": {
@@ -2835,7 +2835,7 @@
   "ping.replied": "Antwoord na {ms} ms",
   "ping.no_reply": "Geen antwoord binnen {s} s",
   "ping.chart_title": "Nachtelijke antwoordtijd, afgelopen 14 dagen",
-  "ping.chart_empty": "De eerste nachtelijke ping loopt in het uur na de routeringsscan.",
+  "ping.chart_empty": "De eerste nachtelijke ping draait in het uur na de routeringsscan.",
   "ping.bar_none": "geen antwoord",
   "shop.subtitle_buy": "Koop {total} voor de komende 60 dagen",
   "shop.subtitle_enough": "Je voorraad dekt de komende 60 dagen",
@@ -3022,7 +3022,7 @@
   "issue.upgrade_worse.title": "Slechter sinds de upgrade",
   "issue.upgrade_worse.detail": "Sinds {what} ({date}): {list}. Gezondheid → Coördinatoren toont de volledige vergelijking.",
   "check.upgrade_worse.label": "Slechter sinds de upgrade",
-  "check.upgrade_worse.description": "Na een update van Zigbee2MQTT of van de coördinatorfirmware zien minstens 2 dagen van de week erna er duidelijk slechter uit dan de week ervoor: meer apparaten die offline gaan of vertrekken, lagere linkkwaliteit, minder berichten of meer wissels van bovenliggende router.",
+  "check.upgrade_worse.description": "Na een update van Zigbee2MQTT of van de coördinatorfirmware zien minstens 2 dagen van de week erna er duidelijk slechter uit dan de week ervoor: meer apparaten die offline gaan of het netwerk verlaten, lagere linkkwaliteit, minder berichten of meer wissels van bovenliggende router.",
   "upgrade.title": "Na de laatste upgrade",
   "upgrade.change_z2m": "Zigbee2MQTT {from} → {to}",
   "upgrade.change_firmware": "Coördinatorfirmware {from} → {to}",
@@ -3050,7 +3050,7 @@
   "upgrade.metric.offline_per_day": "Apparaten die offline gaan per dag",
   "upgrade.metric.lqi": "Gemiddelde linkkwaliteit",
   "upgrade.metric.msg_per_hour": "Berichten per uur",
-  "upgrade.metric.leaves_per_day": "Apparaten die vertrekken per dag",
+  "upgrade.metric.leaves_per_day": "Apparaten die het netwerk verlaten per dag",
   "upgrade.metric.parent_changes_per_scan": "Wissels van bovenliggende router per routeringsscan",
   "upgrade.issue_metric": "{metric} {before} → {after}",
   "upgrade.earlier": "Eerdere upgrades",
@@ -3061,7 +3061,7 @@
   "upgrade.verdict_no_before": "niet genoeg geschiedenis ervoor",
   "upgrade.verdict_no_data": "Niets te vergelijken: de gegevens voor deze meetwaarden zijn niet aan beide kanten vastgelegd.",
   "upgrade.verdict_none": "niets te vergelijken",
-  "upgrade.alert": "Het netwerk ziet er slechter uit sinds deze upgrade. Komt het binnen een paar dagen niet tot rust, kijk dan in de release-opmerkingen naar bekende problemen, of ga terug naar de vorige versie.",
+  "upgrade.alert": "Het netwerk ziet er slechter uit sinds deze upgrade. Komt het binnen een paar dagen niet tot rust, kijk dan in de releasenotes naar bekende problemen, of ga terug naar de vorige versie.",
   "issue.label.reporting_config": "Rapportage-instellingen",
   "issue.reporting_config.title": "Rapportage-instellingen",
   "issue.reporting_config.detail": {
@@ -3157,7 +3157,7 @@
   "nets.problems": "Problemen",
   "nets.same_name_title": "Zelfde naam op twee netwerken:",
   "nets.same_name": "{name} zit op {nets}. Home Assistant geeft de tweede entiteit-ID's die eindigen op {suffix}.",
-  "nets.rename_one": "Een hernoemen",
+  "nets.rename_one": "Eén hernoemen",
   "ghist.show": "Geschiedenis",
   "ghist.hide": "Geschiedenis verbergen",
   "ghist.no_changes": "geen wijzigingen sinds {date}",
@@ -3363,8 +3363,8 @@
   "fwnote.on_version": "{name} (op {version})",
   "fwnote.update_offered": "{name} (update aangeboden)",
   "fwnote.left_out": "Overgeslagen bij Alles updaten en de nachtelijke updates.",
-  "fwnote.device_runs": "Draait firmware waarbij je een notitie hebt. Je notitie bij {version}: ‘{text}’",
-  "fwnote.device_offered": "De aangeboden update is een versie waarbij je een notitie hebt. Je notitie bij {version}: ‘{text}’ Hij wordt bij Alles updaten overgeslagen.",
+  "fwnote.device_runs": "Draait firmware met een notitie van jou. Je notitie bij {version}: ‘{text}’",
+  "fwnote.device_offered": "De aangeboden update is een versie met een notitie van jou. Je notitie bij {version}: ‘{text}’ Hij wordt bij Alles updaten overgeslagen.",
   "fwnote.notes": "Notities",
   "issue.label.stale_retained": "Verouderde retained berichten",
   "issue.stale_retained.title": "Verouderde retained berichten",
@@ -3456,7 +3456,7 @@
   "broker.clients": "Clients",
   "broker.retained": "Retained",
   "broker.dropped_24h": "Verloren (24 u)",
-  "broker.uptime": "Actief sinds",
+  "broker.uptime": "Uptime",
   "broker.uptime_dh": "{d} d {h} u",
   "broker.chart_title": "Berichten per minuut, afgelopen 24 u",
   "broker.now": "nu {n}",
@@ -3470,7 +3470,7 @@
     "one": "1 bericht verloren om {time}.",
     "other": "{n} berichten verloren om {time}."
   },
-  "broker.drop_text": "Mosquitto laat berichten vallen wanneer de wachtrij van een client vol is (max_queued_messages) of wanneer het geheugen tekortkomt. Het zegt niet welke client.",
+  "broker.drop_text": "Mosquitto gooit berichten weg wanneer de wachtrij van een client vol is (max_queued_messages) of wanneer het geheugen opraakt. Het zegt niet welke client.",
   "fine.dropped": {
     "one": "1 bericht verloren vandaag",
     "other": "{n} berichten verloren vandaag"
@@ -3665,8 +3665,8 @@
   "health.ghost_pair": "Opnieuw koppelen",
   "health.snoozed": "7 dagen uitgesteld. Het komt terug als het dan nog niet klopt.",
   "health.behind": {
-    "one": "{duration} offline · 1 apparaat loopt erdoorheen",
-    "other": "{duration} offline · {n} apparaten lopen erdoorheen"
+    "one": "{duration} offline · 1 apparaat verbindt via deze router",
+    "other": "{duration} offline · {n} apparaten verbinden via deze router"
   },
   "health.backup_how": "Zo maak je een back-up",
   "health.elsewhere": "Elders",
@@ -3754,7 +3754,7 @@
   "feedback.include_logs_desc": "De laatste waarschuwingen en fouten van de app. Apparaatnamen, IEEE-adressen en tokens worden eruit gehaald.",
   "feedback.preview": "Toegevoegd aan de melding",
   "feedback.preview_empty": "Niets: opstelling en log staan uit.",
-  "feedback.log_heading": "Recent applogboek",
+  "feedback.log_heading": "Recent app-log",
   "feedback.clear": "Wissen",
   "feedback.search": "Issues zoeken",
   "feedback.copy": "Kopiëren als Markdown",
@@ -3879,7 +3879,7 @@
   "page.connection.free_memory": "Vrij geheugen",
   "page.connection.memory_falling": "Daalt",
   "page.connection.memory_falling_title": "Het laagste vrije geheugen van de afgelopen 7 dagen ligt minstens 25% onder dat van de 7 dagen ervoor. Dit kan een geheugenlek zijn; het kan ook een nieuwe functie zijn die meer geheugen gebruikt.",
-  "page.connection.loop_time": "Lustijd",
+  "page.connection.loop_time": "Loop-tijd",
   "page.connection.reset_reason": "Reden van laatste herstart",
   "page.connection.reasons_30d": "Redenen van herstarts, afgelopen 30 dagen: {list}.",
   "page.connection.reason_count": "{reason} {n}",
@@ -3911,15 +3911,15 @@
   "issue.network_offline_wifi.detail": "Al {duration} niet gelezen. Shepherd kan Home Assistant niet bereiken om de Wi-Fi-apparaten te lezen.",
   "issue.network_offline_zwave.title": "Z-Wave offline",
   "issue.network_offline_zwave.detail": "Al {duration} niet gelezen. Controleer de app Z-Wave JS en de Z-Wave-integratie van Home Assistant.",
-  "issue.label.zwave_dropped": "Laat opdrachten vallen",
-  "issue.zwave_dropped.title": "Laat opdrachten vallen",
-  "issue.zwave_dropped.detail": "Laat {pct}% van de opdrachten vallen: {dropped} van {total} sinds Z-Wave JS gestart is. Meestal een zwakke of lange route naar de controller.",
+  "issue.label.zwave_dropped": "Verliest opdrachten",
+  "issue.zwave_dropped.title": "Verliest opdrachten",
+  "issue.zwave_dropped.detail": "Verliest {pct}% van de opdrachten: {dropped} van {total} sinds Z-Wave JS gestart is. Meestal een zwakke of lange route naar de controller.",
   "issue.update_zwave.title": "Firmware-update beschikbaar",
   "issue.update_zwave.detail": "Home Assistant heeft een firmware-update voor deze Z-Wave-node. Installeer hem via de pagina van het apparaat in Home Assistant.",
   "issue.weak_signal_zwave.title": "Zwak signaal",
   "issue.weak_signal_zwave.detail": "Gemiddeld Z-Wave-signaal {dbm} dBm over de afgelopen 24 uur.",
-  "check.zwave_dropped.label": "Laat opdrachten vallen",
-  "check.zwave_dropped.description": "Een Z-Wave-node heeft 5% of meer van de ernaar gestuurde opdrachten laten vallen sinds Z-Wave JS gestart is. Vereist minstens 20 opdrachten.",
+  "check.zwave_dropped.label": "Verliest opdrachten",
+  "check.zwave_dropped.description": "Bij een Z-Wave-node is 5% of meer van de ernaar gestuurde opdrachten verloren gegaan sinds Z-Wave JS gestart is. Vereist minstens 20 opdrachten.",
   "health.show_nodes": "Nodes tonen",
   "devices.protocol.zwave": "Z-Wave",
   "sub.empty_zwave": "Nog geen Z-Wave-nodes",
@@ -4085,7 +4085,7 @@
   "outbound.telegram_chat": "Telegram-chat-ID",
   "outbound.telegram_chat_desc": "De chat waarin de bot schrijft: een getal (negatief voor een groep) of een kanaalnaam zoals @mychannel. Stuur de bot eerst een bericht, anders kan hij je niet schrijven.",
   "outbound.webhook_url": "Webhookadres",
-  "outbound.webhook_url_desc": "Shepherd stuurt hier voor elke waarschuwing een JSON-POST naartoe. Na het opslaan wordt alleen de host getoond, omdat het adres vaak de hele inloggegevens is.",
+  "outbound.webhook_url_desc": "Shepherd stuurt hier voor elke waarschuwing een JSON-POST naartoe. Na het opslaan wordt alleen de host getoond, omdat het adres vaak zelf het geheim is.",
   "outbound.webhook_secret": "Webhookgeheim",
   "outbound.webhook_secret_desc": "Optioneel. Wordt meegestuurd in de header {header}, zodat de ontvanger kan controleren wie er aanroept.",
   "outbound.note": "Dezelfde waarschuwingen als Home Assistant krijgt, na dezelfde regels: controles die op melden staan, stille uren, pauze en genegeerde apparaten. Overzichten en geëscaleerde waarschuwingen gaan ook naar deze bestemmingen. Tokens en geheimen worden nooit naar deze pagina teruggestuurd.",
@@ -4206,7 +4206,7 @@
   "issue.network_offline_bluetooth.title": "Bluetooth-apparaten niet te lezen",
   "issue.network_offline_bluetooth.detail": "Al {duration} niet gelezen. Shepherd kan Home Assistant niet bereiken om de Bluetooth-apparaten te lezen.",
   "check.receiver_offline.label": "Bluetooth-ontvanger offline",
-  "check.receiver_offline.description": "Een Bluetooth-adapter of -proxy stopt 5 minuten. Noemt de apparaten die alleen hij hoorde.",
+  "check.receiver_offline.description": "Een Bluetooth-adapter of -proxy valt 5 minuten uit. Noemt de apparaten die alleen hij hoorde.",
   "check.receiver_full.label": "Ontvanger zonder vrije verbindingen",
   "check.receiver_full.description": "Een Bluetooth-ontvanger heeft al een uur geen vrije verbindingsslots. Apparaten die een verbinding nodig hebben, kunnen uitvallen.",
   "check.single_receiver.label": "Door maar één ontvanger gehoord",
@@ -4215,7 +4215,7 @@
     "one": " {n} apparaat dat alleen hij hoorde, is stilgevallen: {names}.",
     "other": " {n} apparaten die alleen hij hoorde, zijn stilgevallen: {names}."
   },
-  "palette.title": "Spring naar alles",
+  "palette.title": "Snel ergens naartoe",
   "palette.placeholder": "Zoek apparaten, pagina's en acties",
   "palette.results": "Resultaten",
   "palette.none": "Niets komt overeen met ‘{query}’.",
@@ -4223,7 +4223,7 @@
     "one": "{n} resultaat",
     "other": "{n} resultaten"
   },
-  "palette.keys": "Omhoog en Omlaag om te bewegen, Enter om te openen, Esc om te sluiten.",
+  "palette.keys": "Omhoog en Omlaag om te navigeren, Enter om te openen, Esc om te sluiten.",
   "palette.page": "Pagina",
   "palette.action": "Actie",
   "disk.title": "Wat Shepherd opslaat",
@@ -4248,7 +4248,7 @@
     "one": "{n} dag",
     "other": "{n} dagen"
   },
-  "disk.about.history": "Verwijdert oude gebeurtenissen uit het activiteitenlog. Apparaten, hun instellingen en hun batterijgegevens blijven. Activiteit, storingstellingen en betrouwbaarheidscijfers gaan maar zo ver terug als wat er overblijft.",
+  "disk.about.history": "Verwijdert oude gebeurtenissen uit het activiteitenlog. Apparaten, hun instellingen en hun batterijgegevens blijven. Activiteit, aantallen storingen en betrouwbaarheidscijfers gaan maar zo ver terug als wat er overblijft.",
   "disk.about.trends": "Verwijdert oude metingen van signaal, berichten, batterij, pings en opdrachten. Grafieken en batterijschattingen gaan maar zo ver terug als wat er overblijft.",
   "disk.about.scans": "Verwijdert oude routeringsscans. De geschiedenis van bovenliggende routers en voor-en-na-vergelijkingen gaan maar zo ver terug als wat er overblijft.",
   "disk.about.backups": "Verwijdert oude bewaarde kopieën van de coördinator-back-up. De nieuwste kopie van elk netwerk blijft altijd.",
@@ -4421,8 +4421,8 @@
     "other": "{n} kritieke apparaten"
   },
   "rules.critical_silent": {
-    "one": "{n} kritiek apparaat: geen bericht als het offline gaat, omdat de controle Offline niet meldt.",
-    "other": "{n} kritieke apparaten: geen bericht als er een offline gaat, omdat de controle Offline niet meldt."
+    "one": "{n} kritiek apparaat: geen bericht als het offline gaat, omdat de controle Offline geen melding stuurt.",
+    "other": "{n} kritieke apparaten: geen bericht als er een offline gaat, omdat de controle Offline geen melding stuurt."
   },
   "rules.others_head": "Elk ander apparaat",
   "rules.all_head": "Elk apparaat",
@@ -4476,7 +4476,7 @@
   "rules.warn.nowhere": "Waarschuwingen staan aan maar hebben geen bestemming: geen notify-dienst, geen Home Assistant-melding, geen andere bestemming en geen automatiseringsevent.",
   "rules.warn.event_only": "Er is geen notify-dienst, Home Assistant-melding of andere bestemming ingesteld. Waarschuwingen vuren alleen het automatiseringsevent af, dus je krijgt alleen een bericht als een automatisering er een stuurt.",
   "rules.warn.ha_only": "Er is geen notify-dienst of andere bestemming ingesteld. Waarschuwingen verschijnen alleen als meldingen binnen Home Assistant, niet op een telefoon.",
-  "rules.warn.no_ha": "Home Assistant is nu niet bereikbaar, dus berichten die erlangs gaan, worden niet verstuurd.",
+  "rules.warn.no_ha": "Home Assistant is nu niet bereikbaar, dus berichten die via Home Assistant gaan, worden niet verstuurd.",
   "rules.warn.quiet_same": "Stille uren staan aan, maar beginnen en eindigen op hetzelfde tijdstip, dus er wordt niets vastgehouden.",
   "rules.warn.quiet_long": "Stille uren beslaan {hours} uur van de dag. De meeste waarschuwingen komen pas binnen in het overzicht van {to}.",
   "rules.warn.escalate_no_service": "Escalatie staat aan, maar Versturen naar is leeg, dus er escaleert niets.",
@@ -4484,8 +4484,8 @@
   "rules.warn.escalate_no_critical": "Escalatie geldt alleen voor kritieke apparaten, en er is geen apparaat als kritiek gemarkeerd, dus er escaleert niets.",
   "rules.warn.critical_not_sooner": "Kritieke apparaten waarschuwen niet eerder dan de rest: hun vertraging is niet korter dan de vertraging van de offline-waarschuwing.",
   "rules.warn.critical_silent": {
-    "one": "{n} apparaat is als kritiek gemarkeerd, maar de controle Offline meldt niet, dus het valt stilletjes uit.",
-    "other": "{n} apparaten zijn als kritiek gemarkeerd, maar de controle Offline meldt niet, dus ze vallen stilletjes uit."
+    "one": "{n} apparaat is als kritiek gemarkeerd, maar de controle Offline stuurt geen melding, dus het valt stilletjes uit.",
+    "other": "{n} apparaten zijn als kritiek gemarkeerd, maar de controle Offline stuurt geen melding, dus ze vallen stilletjes uit."
   },
   "incident.cause.network_down": "Waarschijnlijke oorzaak: het netwerk {network} viel uit",
   "strip.title": "In één oogopslag",
@@ -4558,7 +4558,7 @@
   "term.retained.title": "Retained bericht",
   "term.retained.text": "Een bericht dat de MQTT-broker bewaart en aan elke nieuwe abonnee geeft. Een oud bericht kan een verwijderd apparaat eruit laten zien alsof het er nog is.",
   "term.matter.title": "Matter",
-  "term.matter.text": "Een smarthomestandaard die tussen fabrikanten werkt. Matter-apparaten verbinden via Wi-Fi, Ethernet of Thread.",
+  "term.matter.text": "Een smarthomestandaard die bij verschillende fabrikanten werkt. Matter-apparaten verbinden via Wi-Fi, Ethernet of Thread.",
   "term.thread.title": "Thread",
   "term.thread.text": "Een zuinig mesh-netwerk dat veel Matter-apparaten gebruiken. Het deelt de 2,4 GHz-band met Zigbee en Wi-Fi.",
   "term.border_router.title": "Border router",
@@ -4632,10 +4632,10 @@
     "one": "{n} apparaat ({names}) kan alleen via dit apparaat verbinden. Haal je de stekker eruit, dan werkt dat apparaat niet meer. Zet er nog een stekker of lamp bij in de buurt.",
     "other": "{n} apparaten ({names}) kunnen alleen via dit apparaat verbinden. Haal je de stekker eruit, dan werken ze niet meer. Zet er nog een stekker of lamp bij in de buurt."
   },
-  "issue.router_offline.title.simple": "Staat uit, en andere zijn meegegaan",
+  "issue.router_offline.title.simple": "Staat uit, en andere zijn mee uitgevallen",
   "issue.router_offline.detail.simple": {
-    "one": "1 apparaat dat erdoorheen verbindt, is ook gestopt: {names}. Steek de stekker er weer in of zet het aan.",
-    "other": "{n} apparaten die erdoorheen verbinden, zijn ook gestopt: {names}. Steek de stekker er weer in of zet het aan."
+    "one": "1 apparaat dat via dit apparaat verbindt, werkt ook niet meer: {names}. Steek de stekker er weer in of zet het aan.",
+    "other": "{n} apparaten die via dit apparaat verbinden, werken ook niet meer: {names}. Steek de stekker er weer in of zet het aan."
   },
   "dofirst.title": "Doe dit eerst",
   "dofirst.count": {
@@ -4653,8 +4653,8 @@
   "dofirst.network.why_none": "Van dit netwerk wordt niets gehoord tot het terug is.",
   "dofirst.router.title": "Zet {name} weer aan",
   "dofirst.router.why": {
-    "one": "1 apparaat verbindt erdoorheen en is ook offline: {names}. Controleer eerst de stroom.",
-    "other": "{n} apparaten verbinden erdoorheen en zijn ook offline: {names}. Controleer eerst de stroom."
+    "one": "1 apparaat verbindt via deze router en is ook offline: {names}. Controleer eerst de stroom.",
+    "other": "{n} apparaten verbinden via deze router en zijn ook offline: {names}. Controleer eerst de stroom."
   },
   "dofirst.power.title": "Controleer de stroom in {area}",
   "dofirst.power.why": "{n} apparaten op netstroom gingen daar tegelijk offline: {names}.",
