@@ -4351,5 +4351,56 @@
     "one": "{n} device is marked critical, but the Offline check does not notify, so it fails quietly.",
     "other": "{n} devices are marked critical, but the Offline check does not notify, so they fail quietly."
   },
-  "incident.cause.network_down": "Likely cause: the {network} network went down"
+  "incident.cause.network_down": "Likely cause: the {network} network went down",
+  "dofirst.title": "Do these first",
+  "dofirst.count": {
+    "one": "1 action clears {cleared} of {total} problems",
+    "other": "{n} actions clear {cleared} of {total} problems"
+  },
+  "dofirst.fixes": "fixes {n}",
+  "dofirst.battery_list": "Battery list",
+  "dofirst.stock": "You have {n} in stock.",
+  "dofirst.network.title": "Get the {network} network back online",
+  "dofirst.network.why": {
+    "one": "1 device on it is offline too. Start it and it comes back.",
+    "other": "{n} devices on it are offline too. Start it and they come back."
+  },
+  "dofirst.network.why_none": "Nothing on this network is heard until it is back.",
+  "dofirst.router.title": "Get {name} back on",
+  "dofirst.router.why": {
+    "one": "1 device connects through it and is offline too: {names}. Check its power first.",
+    "other": "{n} devices connect through it and are offline too: {names}. Check its power first."
+  },
+  "dofirst.power.title": "Check the power in {area}",
+  "dofirst.power.why": "{n} mains devices there went offline together: {names}.",
+  "dofirst.batteries.title": {
+    "one": "Change 1 battery ({type})",
+    "other": "Change {n} batteries ({type})"
+  },
+  "dofirst.batteries.title_any": {
+    "one": "Change 1 battery",
+    "other": "Change {n} batteries"
+  },
+  "dofirst.batteries.why": "{names}.",
+  "dofirst.charge.title": {
+    "one": "Charge 1 device",
+    "other": "Charge {n} devices"
+  },
+  "dofirst.charge.why": "{names}.",
+  "dofirst.update.title": {
+    "one": "Update {name}",
+    "other": "Update {n} devices"
+  },
+  "dofirst.update.why": {
+    "one": "It runs a firmware you noted a fault on, and an update is waiting.",
+    "other": "They run a firmware you noted a fault on, and updates are waiting: {names}."
+  },
+  "dofirst.group.offline": "Offline",
+  "dofirst.group.signal": "Signal and range",
+  "dofirst.group.batteries": "Batteries",
+  "dofirst.group.readings": "Readings",
+  "dofirst.group.updates": "Updates",
+  "dofirst.group.settings": "Settings worth a look",
+  "dofirst.group.tidy": "Tidy-up",
+  "dofirst.group.other": "Other"
 }

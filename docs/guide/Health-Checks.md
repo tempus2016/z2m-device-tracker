@@ -8,6 +8,23 @@ The app runs its checks every minute. Everything it finds is listed on the **Hea
 
 The card at the top says how many problems need attention, how many are new since you last looked, and how many other devices are fine. The count matches the Health tab's badge. It also shows each network's score as a small ring with the change since last week. Press a ring for the four parts of the score and its 30-day trend.
 
+### Do these first
+
+With four or more problems, a **Do these first** card sits above the list. It names up to three actions that clear the most problems, with a line of why, a "fixes N" count and a button to the place where you make the fix. Its heading says how much they cover, for example "3 actions clear 7 of 11 problems".
+
+An action is one fix that several problems share:
+
+- a router that is offline with the devices that connect through it, or a likely power loss in one area
+- a network that is down, with the devices on it
+- low batteries of the same type, with how many you have in stock if you keep a count on **Upkeep > Batteries** (rechargeable devices are one "charge" action)
+- devices that run a firmware you wrote a note about and have an update waiting
+
+An action is listed when it clears two problems or more, or when it holds the most severe problem on the page. The most problems cleared comes first. The problems an action covers stay in the list below, with all their buttons.
+
+### Grouped by cause
+
+The list is grouped by cause: **Offline**, **Signal and range**, **Batteries**, **Readings**, **Updates**, **Settings worth a look**, **Tidy-up** and **Other**. Each heading shows a count and the first few names. Press a heading to open or close its group. A group with a problem in it starts open, a group with only things worth a look starts closed, and your browser remembers what you opened or closed. In a group, new problems come first.
+
 ### Since you last looked
 
 Open Shepherd after six hours or more away and a note at the top of Health tells you what changed in between, for example: "Since Friday 18:40: 2 new problems, 1 cleared, Sim Plug Hall updated its firmware, 1 battery changed."

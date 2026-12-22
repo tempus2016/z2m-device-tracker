@@ -1201,6 +1201,21 @@
   .ib-group span { color: var(--text-2); font-weight: 400; }
   .inbox-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 16px; align-items: start; padding: 12px 8px 12px 16px; border-top: 1px solid var(--divider); }
   .ib-group + .inbox-row { border-top: 0; }
+  button.ib-fold { width: 100%; min-height: 48px; padding: 8px 16px; border: 0; border-top: 1px solid var(--divider); background: none; font: inherit; font-size: 14px; color: var(--text); text-align: left; cursor: pointer; }
+  button.ib-fold:hover { background: var(--hover); }
+  button.ib-fold b { font-weight: 500; flex: none; }
+  button.ib-fold .badge { color: var(--text); font-weight: 500; flex: none; }
+  button.ib-fold .ib-names { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  button.ib-fold[aria-expanded="true"] + .inbox-row { border-top: 0; }
+  .do-first .side-h h2 small { display: block; font-size: 14px; font-weight: 400; color: var(--text-2); }
+  .do-first .side-h { padding-bottom: 8px; }
+  .df-list { list-style: none; margin: 0; padding: 0; }
+  .df-list .row { min-height: 0; padding: 12px 16px; border-bottom: 0; border-top: 1px solid var(--divider); flex-wrap: wrap; gap: 8px 16px; }
+  .df-list .text { flex: 1 1 220px; }
+  .df-list .t1 { font-weight: 500; overflow-wrap: anywhere; }
+  .df-list .t2 { overflow-wrap: anywhere; }
+  .df-list .acts { align-items: center; gap: 8px; }
+  .df-step { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; align-self: flex-start; background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning-text); font-weight: 500; font-variant-numeric: tabular-nums; }
   .ib-rest { display: flex; justify-content: center; padding: 12px 16px; border-top: 1px solid var(--divider); }
   .inbox-row > .disc { margin-top: 2px; }
   .ib-name { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 16px; }
@@ -1259,6 +1274,10 @@
   @media (max-width: 600px) {
     .score-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1 1 100%; margin: 0 -8px -4px; }
     .inbox-row { grid-template-columns: 32px minmax(0, 1fr); padding: 12px; gap: 4px 12px; }
+    button.ib-fold { padding: 8px 12px; }
+    .df-list .row { padding: 12px; gap: 8px 12px; }
+    .df-list .text { flex-basis: calc(100% - 40px); }
+    .df-list .acts { flex: 1 1 100%; justify-content: flex-start; padding-left: 40px; }
     .inbox-row > .disc { width: 32px; height: 32px; } .inbox-row > .disc .mdi { width: 18px; height: 18px; }
     .ib-acts { grid-column: 2; margin-left: -12px; flex-wrap: wrap; }
     .ib-menu { right: auto; left: 0; }
