@@ -135,7 +135,7 @@
 
   // A refresh redraws the view. Remember which control had keyboard focus so it can be focused again,
   // instead of focus dropping to the top of the page every minute.
-  const FOCUS_ATTRS = ["data-open", "data-act", "data-ieee", "data-view", "data-sub", "data-chip", "data-sort", "data-kind", "data-tab", "data-carry", "data-bt", "data-net", "data-type", "data-delta", "data-jump", "data-bulk", "data-n", "data-mode", "data-inc", "data-ep", "data-cluster", "data-attribute"];
+  const FOCUS_ATTRS = ["data-open", "data-act", "data-ieee", "data-view", "data-sub", "data-chip", "data-sort", "data-kind", "data-tab", "data-carry", "data-bt", "data-net", "data-type", "data-delta", "data-jump", "data-bulk", "data-n", "data-mode", "data-inc", "data-ep", "data-cluster", "data-attribute", "data-term"];
   const focusKey = (el) => {
     if (!el || el === document.body || el === document.documentElement) return null;
     if (el.id) return `#${CSS.escape(el.id)}`;
@@ -150,6 +150,7 @@
     return !!a && $("#view").contains(a) && !a.closest("#pane") && a.id !== "q" && (a.tagName === "TEXTAREA" || a.tagName === "SELECT" || (a.tagName === "INPUT" && !["checkbox", "radio", "button"].includes(a.type)));
   };
   const render = (background = false) => {
+    wallMode();
     if (!state.data) return;
     const fk = focusKey(document.activeElement);
     const keepView = background && state.view !== "devices" && typingInView();
@@ -177,6 +178,7 @@
     else if (state.view === "network") renderNetwork();
     else if (state.view === "upkeep") renderUpkeep();
     else if (state.view === "updates") renderUpdates();
+    else if (state.view === "wall") renderWall();
     if (!onMap() && MAP.rendered) { Object.values(MAP.sims).forEach((x) => x.stop()); MAP.sims = {}; MAP.rendered = null; }
     if (state.view === "settings" && !state.settingsShown) { state.settingsShown = true; renderSettings(); }
     if (state.view !== "settings") state.settingsShown = false;
@@ -203,7 +205,7 @@
 
   // ------------------------------------------------------------ phone "More" sheet
   // Four tabs. Updates is a section of Upkeep, Activity opens from Health, Settings from the gear.
-  const TAB_OF = { updates: "upkeep", activity: "health", settings: null };
+  const TAB_OF = { updates: "upkeep", activity: "health", settings: null, wall: null };
   const tabOf = (view) => (view in TAB_OF ? TAB_OF[view] : view);
   const syncTabs = () => {
     const page = Boolean(state.open && usePage());

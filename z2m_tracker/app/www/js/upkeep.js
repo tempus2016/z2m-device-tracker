@@ -20,7 +20,7 @@
   const coordDetails = (info) => {
     const c = info.connection, serial = !c || c.mode === "usb" || c.mode === "serial";
     const fe = info.frontend;
-    return [[th("coord.adapter"), info.adapter ? ADAPTERS[info.adapter] || info.adapter : null], [th("coord.ieee"), info.coordinator_ieee, true], [th("coord.ext_pan"), info.extended_pan_id, true],
+    return [[th("coord.adapter"), info.adapter ? ADAPTERS[info.adapter] || info.adapter : null], [term("ieee", th("coord.ieee")), info.coordinator_ieee, true], [term("pan_id", th("coord.ext_pan")), info.extended_pan_id, true],
       [th("coord.libraries"), [info.herdsman ? t("coord.herdsman", { version: info.herdsman }) : null, info.converters ? t("coord.converters", { version: info.converters }) : null].filter(Boolean).join(" · ")],
       [th("coord.serial"), serial ? [info.baudrate ? t("coord.baud", { n: info.baudrate }) : null, info.rtscts != null ? t(info.rtscts ? "coord.flow_on" : "coord.flow_off") : null].filter(Boolean).join(" · ") : null],
       [th("coord.log_level"), info.log_level], [th("coord.mqtt_server"), info.mqtt_server], [th("coord.frontend"), fe ? fe.url || t("coord.frontend_port", { port: fe.port }) : null]]
@@ -70,7 +70,7 @@
       const upgIssue = (state.data.issues || []).some((i) => i.kind === "upgrade_worse" && i.instance === bt);
       const open = state.openCoords.has(bt) !== (!online || memIssue || upgIssue);
       const pickTemp = coordTempPick(bt, b);
-      const more = [...[[th("coord.connection"), coordConnection(info.connection)], [th("coord.channel_pan"), info.channel ? `${info.channel} / ${info.pan_id ?? "?"}` : null],
+      const more = [...[[th("coord.connection"), coordConnection(info.connection)], [term("channel", th("coord.channel_pan")), info.channel ? `${info.channel} / ${info.pan_id ?? "?"}` : null],
         [th("coord.running_for"), h.uptime_sec ? span(h.uptime_sec) : null], [th("coord.memory"), h.memory_mb ? t("coord.memory_mb", { n: Math.round(h.memory_mb) }) : null],
         [th("coord.mqtt"), h.mqtt_published != null ? t("coord.mqtt_value", { sent: compactNum(h.mqtt_published), received: compactNum(h.mqtt_received ?? 0) }) : null],
         [th("coord.last_outage"), last ? (last.end ? t("coord.outage_for", { date: fmtDate(last.start), duration: span((new Date(last.end) - new Date(last.start)) / 1000) }) : t("coord.outage_ongoing", { date: fmtDate(last.start) })) : t("coord.none_recorded")]]
@@ -193,7 +193,7 @@
     const wifiBands = r.wifi.map((n) => `<rect x="${x(wf(n) - 11).toFixed(1)}" y="18" width="${(x(wf(n) + 11) - x(wf(n) - 11)).toFixed(1)}" height="54" rx="6" fill="var(--warning)" fill-opacity="0.18" stroke="var(--warning)" stroke-opacity="0.5"/><text x="${x(wf(n)).toFixed(1)}" y="14" text-anchor="middle">${th("radio.wifi_n", { n: esc(n) })}</text>`).join("");
     const clear = new Set(r.clear || []);
     const ticks = [...Array(16).keys()].map((i) => { const c = 11 + i, used = r.networks.filter((n) => n.channel === c), hit = used.some((n) => n.overlaps?.length); return `<line x1="${x(zf(c)).toFixed(1)}" x2="${x(zf(c)).toFixed(1)}" y1="${used.length ? 24 : 62}" y2="72" stroke="${hit ? "var(--warning)" : used.length ? "var(--primary)" : clear.has(c) ? "var(--success)" : "var(--divider)"}" stroke-width="${used.length ? 4 : 2}" stroke-linecap="round"/><text x="${x(zf(c)).toFixed(1)}" y="88" text-anchor="middle" ${used.length ? 'class="on"' : ""}>${c}</text>${used.length ? `<text x="${x(zf(c)).toFixed(1)}" y="104" text-anchor="middle" class="on">${esc(used.map((n) => netLabel(n.topic)).join(" + "))}</text>` : ""}`; }).join("");
-    return `<div class="card"><div class="card-header">${ic("signal")}<div><h2 class="ch">${th("radio.title")}</h2><small>${th("radio.subtitle", { zigbee: esc([...new Set(r.networks.map((n) => n.channel))].join(", ")), wifi: r.wifi.length ? esc(r.wifi.join(", ")) : th("radio.not_set") })}</small></div></div>
+    return `<div class="card"><div class="card-header">${ic("signal")}<div><h2 class="ch">${term("channel", th("radio.title"))}</h2><small>${th("radio.subtitle", { zigbee: esc([...new Set(r.networks.map((n) => n.channel))].join(", ")), wifi: r.wifi.length ? esc(r.wifi.join(", ")) : th("radio.not_set") })}</small></div></div>
       <div class="chart-wrap"><svg class="spectrum" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t("radio.chart"))}">${wifiBands}${ticks}<text x="10" y="118" class="axis">2400 MHz</text><text x="${W - 10}" y="118" text-anchor="end" class="axis">2485 MHz</text></svg></div>
       <div class="kv">${radioRows(r)}</div>
       <div class="set-row"><div class="text"><div class="t1">${th("settings.wifi")}</div><div class="t2">${th("settings.wifi_desc")}</div></div><div class="ctl"><input class="field" aria-label="${esc(t("settings.wifi"))}" autocomplete="off" style="width:120px" value="${esc(r.wifi.join(", "))}" placeholder="${esc(t("settings.wifi_placeholder"))}" inputmode="numeric"><button class="btn" data-act="save-wifi">${th("common.save")}</button></div></div>
@@ -1199,7 +1199,7 @@
     if (!b || b.state === "waiting") return `<div class="card">${head(th("broker.subtitle"))}<p class="tnote">${th("broker.waiting")}</p></div>`;
     if (b.state === "off") return `<div class="card">${head(th("broker.subtitle"))}<p class="tnote">${th("broker.off")}</p><div class="card-actions"><button class="btn" data-view="settings">${th("broker.open_settings")}</button></div></div>`;
     if (b.state === "none") return `<div class="card">${head(th("broker.subtitle"))}<p class="tnote">${th("broker.none")}</p></div>`;
-    const cell = (label, value, bad = false) => `<div><small>${th(label)}</small><b${bad ? ' style="color:var(--error-text)"' : ""}>${value ?? "–"}</b></div>`;
+    const cell = (label, value, bad = false) => `<div><small>${label === "broker.retained" ? term("retained", th(label)) : th(label)}</small><b${bad ? ' style="color:var(--error-text)"' : ""}>${value ?? "–"}</b></div>`;
     const hours = b.hours || [];
     const now = Math.floor(Date.now() / 3600000) * 3600;
     const slots = Array.from({ length: 24 }, (_, i) => now - (23 - i) * 3600);

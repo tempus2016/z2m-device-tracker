@@ -988,6 +988,14 @@ class Metrics:
                 "bat": [list(p) for p in data.get("bat", [])],
             }
 
+    def strip_rows(self, ieee: str, dbm: bool = False) -> tuple[list, list]:
+        """Copies of the hourly series behind the device page's headline strip (device_strip.py):
+        signal [[hour, sum, count], ...] (dBm readings when dbm, else LQI) and messages [[hour, n], ...]."""
+        with self.lock:
+            data = self.series.get(ieee) or {}
+            signal = [list(p) for p in data.get("rssi_h" if dbm else "lqi", []) if isinstance(p, list)]
+            return signal, [list(p) for p in data.get("msg", []) if isinstance(p, list)]
+
     def history(self, ieee: str, range_key: str, now: float | None = None) -> dict[str, Any] | None:
         """LQI and battery series for the device pane's long-range charts. None for an unknown range."""
         days = HISTORY_RANGES.get(range_key)

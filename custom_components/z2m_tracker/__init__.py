@@ -32,6 +32,7 @@ from .const import (
     URL_BASE,
     VERSION,
 )
+from .floorplan import Z2MTrackerFloorplanView
 from .intents import async_setup_assist
 from .services import async_register_services, async_require_admin
 from .tracker import TrackerAppError, Z2MTracker
@@ -72,6 +73,7 @@ async def _async_register_frontend(hass: HomeAssistant) -> None:
     add_extra_js_url(hass, f"{URL_BASE}/{CARD_FILE}?v={VERSION}")
     add_extra_js_url(hass, f"{URL_BASE}/{CARDS_FILE}?v={VERSION}")
     async_register_websocket_commands(hass)
+    hass.http.register_view(Z2MTrackerFloorplanView())
     hass.data[f"{DOMAIN}_frontend"] = True
 
 
