@@ -186,7 +186,7 @@
     if (keepView) { /* the next redraw catches up */ }
     else if (waitPart) partWait(waitPart);
     else if (state.view === "devices") { if (!(usePane() && state.editing && $("#pane")?.contains(document.activeElement))) renderDevices(false, background); }
-    else if (state.view === "health") renderHealth();
+    else if (state.view === "health") renderHealth(background);
     else if (state.view === "activity") renderActivity();
     else if (state.view === "network") renderNetwork();
     else if (state.view === "upkeep") renderUpkeep();
