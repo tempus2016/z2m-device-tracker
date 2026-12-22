@@ -395,6 +395,9 @@
   // A sub-tab Simple hides is left for the first one it keeps (a click on the tab itself, or the switch to Simple).
   const calmSub = (view) => { if (simpleHides(view, state.sub[view])) { state.sub[view] = SUBS[view].find((k) => !SIMPLE_HIDES[view].has(k)); store.set(`z2mt.sub.${view}`, state.sub[view]); } };
 
+  // Scrolling that glides, unless the system asks for less motion.
+  const calmMotion = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const glide = () => (calmMotion() ? "auto" : "smooth");
   const TOUCH = () => window.matchMedia?.("(pointer: coarse)").matches;
   const PHONE = () => window.matchMedia?.("(max-width: 600px)").matches;
   const usePane = () => state.layout === "pane" && window.innerWidth >= 1100;
