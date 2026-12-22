@@ -9,6 +9,7 @@ import os
 import random
 import threading
 import time
+from bisect import bisect_left
 from collections.abc import Callable, Iterable
 from datetime import datetime, timedelta, timezone, tzinfo
 from datetime import time as clock_time
@@ -73,6 +74,20 @@ def _finite(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
+# A summary is kept while the clock moves on (see Metrics._steady_until). What it compares the clock
+# with, per series: every "newer than now - span" test in _summary, odd_behaviour and the battery fit.
+STEADY_LQI_SPANS = (86400, 7 * 86400, 8 * 86400, odd_behaviour.WINDOW_DAYS * 86400)
+STEADY_BAT_SPANS = (
+    odd_behaviour.BATTERY_RECENT_DAYS * 86400,
+    DRAIN_RECENT_DAYS * 86400,
+    (odd_behaviour.BATTERY_RECENT_DAYS + odd_behaviour.BATTERY_BASE_DAYS) * 86400,
+    120 * 86400,
+)
+_STAMPS = {int, float}
+# Seconds kept clear of every moment a test could turn: far more than any rounding in the sums.
+STEADY_MARGIN = 0.01
+
+
 def _median(values: list[float]) -> float:
     ordered = sorted(values)
     mid = len(ordered) // 2
@@ -126,6 +141,12 @@ class Metrics:
         # {ieee: (now, revision, no battery estimate, the device's series, summary)}: the last summary
         # worked out per device.
         self._summaries: dict[str, tuple[float, tuple[int, int], bool, dict, dict[str, Any]]] = {}
+        # {ieee: (revision, the device's series, no battery estimate, worked out at, good until,
+        #         summary, what the message rate needs)}: a summary that stays right while the clock
+        # runs, see _steady_until().
+        self._steady: dict[str, tuple[tuple[int, int], dict, bool, float, float, dict[str, Any], tuple | None]] = {}
+        # {ieee: (revision, the stored rows, the copy)}, see climate().
+        self._climates: dict[str, tuple[tuple[int, int], dict, dict[str, list]]] = {}
         # {ieee: (what it was worked out from, rhythm.describe's answer)}, see _describe().
         self._described: dict[str, tuple[tuple, dict[str, Any]]] = {}
         self.local_tz: tzinfo = timezone.utc  # the Tracker sets its own; rhythm slots are local time
@@ -175,6 +196,8 @@ class Metrics:
             self._rev += 1
             self._wide_rev = self._rev
             self._summaries.clear()
+            self._steady.clear()
+            self._climates.clear()
             self._described.clear()
             for device in self.series.values():
                 if not isinstance(device, dict):
@@ -216,6 +239,8 @@ class Metrics:
         with self.lock:
             series = self.series.pop(ieee, None)
             self._summaries.pop(ieee, None)
+            self._steady.pop(ieee, None)
+            self._climates.pop(ieee, None)
             self._described.pop(ieee, None)
             if series is not None:
                 self.dirty = True
@@ -297,16 +322,25 @@ class Metrics:
             self._touch(ieee)
 
     def climate(self, ieee: str) -> dict[str, list]:
-        """A copy of the device's hourly temperature and humidity rows: {reading: [[hour, sum, count]]}."""
+        """A copy of the device's hourly temperature and humidity rows: {reading: [[hour, sum, count]]}.
+
+        The copy is kept until the device's series changes, and every caller gets the same one: it is
+        for reading only."""
         with self.lock:
             store = (self.series.get(ieee) or {}).get("clim")
             if not isinstance(store, dict):
                 return {}
-            return {
+            rev = (self._wide_rev, self._dev_rev.get(ieee, 0))
+            kept = self._climates.get(ieee)
+            if kept is not None and kept[0] == rev and kept[1] is store:
+                return kept[2]
+            out = {
                 key: [list(r) for r in rows if isinstance(r, list)]
                 for key, rows in store.items()
                 if isinstance(rows, list)
             }
+            self._climates[ieee] = (rev, store, out)
+            return out
 
     def clear_climate(self, ieee: str, reading: str) -> None:
         """Forget a reading's hourly rows: after its calibration changes the old ones no longer compare."""
@@ -790,13 +824,100 @@ class Metrics:
                 and kept[3] is data
             ):
                 return dict(kept[4])
-        out = self._summary(ieee, now, no_estimate)
+            steady = self._steady.get(ieee)
+        hit = (
+            steady is not None
+            and steady[0] == rev
+            and steady[1] is data
+            and steady[2] == no_estimate
+            and steady[3] <= now < steady[4]
+        )
+        if hit:
+            # Worked out earlier, and nothing in it can have turned since: only the message rate
+            # counts the minutes of the running hour.
+            out = dict(steady[5])
+            if steady[6] is not None:
+                out["msg_rate_6h"] = self._msg_rate(*steady[6], now)
+        else:
+            out = self._summary(ieee, now, no_estimate)
         with self.lock:
             if data is not None and self.series.get(ieee) is data:
                 self._summaries[ieee] = (now, rev, no_estimate, data, out)
+                if not hit:
+                    self._keep_steady(ieee, data, rev, no_estimate, now, out)
             else:
                 self._summaries.pop(ieee, None)
+                self._steady.pop(ieee, None)
         return dict(out)
+
+    @staticmethod
+    def _msg_rate(hour_now: int, first: float, total: float, now: float) -> float:
+        """Messages an hour over the last 6 hours, as _summary works it out."""
+        covered = (hour_now - max(first, hour_now - 5 * 3600)) / 3600 + max(0.25, (now - hour_now) / 3600)
+        return round(total / covered, 1)
+
+    def _keep_steady(
+        self, ieee: str, data: dict, rev: tuple[int, int], no_estimate: bool, now: float, out: dict[str, Any]
+    ) -> None:
+        """Keep a summary just worked out for as long as it stays right. Called with the lock held."""
+        self._steady.pop(ieee, None)
+        # Only when the series is still the one the summary was worked out from.
+        if (self._wide_rev, self._dev_rev.get(ieee, 0)) != rev:
+            return
+        try:
+            until = self._steady_until(data, out, now)
+            rate = None
+            if "msg_rate_6h" in out:
+                hour_now = int(now // 3600 * 3600)
+                recent = [(hour, n) for hour, n in data["msg"] if hour > hour_now - 6 * 3600]
+                rate = (hour_now, recent[0][0], sum(n for _, n in recent))
+                if self._msg_rate(*rate, now) != out["msg_rate_6h"]:
+                    return
+        except (TypeError, ValueError, KeyError, IndexError, OverflowError):
+            return
+        if until > now:
+            self._steady[ieee] = (rev, data, no_estimate, now, until, out, rate)
+
+    @staticmethod
+    def _steady_until(data: dict, out: dict[str, Any], now: float) -> float:
+        """The moment up to which a summary worked out at `now` stays the same, bar its message rate;
+        `now` itself when it can't be kept.
+
+        A summary reads the clock in three ways. As the hour and the day it is in: those hold until
+        the next full hour. As "is this row newer than now - span": that turns when the clock passes
+        row + span, so the first such moment still ahead ends it. And as a count of seconds in what
+        it says (a stuck link quality, an odd message rate or signal): those are never kept."""
+        if "lqi_stuck" in out:
+            return now
+        odd = out.get("odd")
+        if odd and ("messages" in odd or "signal" in odd):
+            return now
+        until = float(int(now // 3600 * 3600) + 3600)
+        turns = []
+        # The message counts are only ever compared with the hour the clock is in.
+        for rows, spans in ((data.get("lqi", []), STEADY_LQI_SPANS), (data.get("bat", []), STEADY_BAT_SPANS)):
+            if not rows:
+                continue
+            stamps = [p[0] for p in rows]
+            # Times the app wrote itself only: with anything else the summary is worked out every time.
+            if not set(map(type, stamps)) <= _STAMPS or not all(map(math.isfinite, stamps)):
+                return now
+            turns.append((sorted(stamps), spans))
+        run = data.get("lqi_run")
+        since = run.get("since") if isinstance(run, dict) else None
+        if _finite(since):
+            turns.append(([since], (STUCK_SECONDS,)))
+        for stamps, spans in turns:
+            for span in spans:
+                # The first row whose moment (row + span) is not clearly past.
+                at = bisect_left(stamps, now - STEADY_MARGIN - span)
+                if at == len(stamps):
+                    continue
+                turn = stamps[at] + span
+                if turn < now + STEADY_MARGIN:
+                    return now
+                until = min(until, turn - STEADY_MARGIN)
+        return until
 
     def _summary(self, ieee: str, now: float, no_estimate: bool) -> dict[str, Any]:
         with self.lock:

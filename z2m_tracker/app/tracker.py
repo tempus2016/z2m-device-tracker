@@ -147,6 +147,9 @@ class Tracker(
         self.figure_seconds = 0.0
         # ieee -> (when, metrics revision, (dBm, limit, learned), strip) for _strip().
         self._strips: dict[str, tuple[float, tuple[int, int], tuple, dict]] = {}
+        # {ieee: (mark, JSON text)}: each device's entry in the page data as last encoded
+        # (see SnapshotMixin._device_text). An entry is replaced whole, never changed.
+        self._texts: dict[str, tuple[bytes, str]] = {}
         # The last build in parts and the differences between the builds before it (tracker_delta.py).
         self._delta_lock = threading.Lock()
         self._delta_parts: tuple[dict[str, str], dict[str, str]] | None = None
