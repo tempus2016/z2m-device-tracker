@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.5.2
+
+Shepherd now speaks Turkish, and the fix for ESPHome Bluetooth proxies that showed twice after an update works on a real Home Assistant. Update the app and the integration together.
+
+### Added
+- **Turkish.** The sidebar, the dashboard cards, the app options and the integration are translated into Turkish. Pick **Türkçe** under **Settings → Language**. Thanks to @aktastarik for the integration translation.
+
+### Fixed
+- An ESPHome Bluetooth proxy could still show twice under **Network → Bluetooth** after an ESPHome update, with a false **Bluetooth receiver offline** alert. The 3.5.1 fix matched the old and new address by name, but Home Assistant puts the address at the end of a proxy's name, so the names never matched. Names are now compared without that address. Rows left over from earlier updates clear by themselves.
+
+### Changed
+- The battery library is updated from Battery Notes (2,426 devices).
+- The community ratings list is updated (86 models).
+
 ## 3.5.1
 
 A fix for ESPHome Bluetooth proxies that still showed twice after an ESPHome update. Update the app; the integration only changes its version number.
