@@ -1157,7 +1157,7 @@
     fadeEdges();
   };
   // The hash holds the open device (#0x…) or, with none open, the tab (#devices, #network/broker). Health is the bare URL.
-  const VIEWS = ["health", "devices", "network", "upkeep", "updates", "activity", "settings"];
+  const VIEWS = ["health", "devices", "network", "upkeep", "updates", "activity", "settings", "wall"];
   const SUBS = { network: ["map", "plan", "coordinator", "broker", "radio", "groups", "bindings", "thread"], upkeep: ["batteries", "updates", "maintenance", "models", "costs", "community", "review"] };
   // Sections that only exist with Zigbee2MQTT: its coordinator info, the MQTT broker and Zigbee2MQTT groups.
   const Z2M_ONLY_SUBS = new Set(["coordinator", "broker", "groups", "bindings", "updates"]);
@@ -1198,7 +1198,7 @@
   };
   const syncHash = (push = false) => {
     const raw = state.open || (state.view !== "health" ? viewHash() : "");
-    const h = state.open ? encodeURIComponent(state.open) : raw + filterQuery();
+    const h = state.open ? encodeURIComponent(state.open) : raw + filterQuery() + wallQuery();
     const url = h ? `#${h}` : location.pathname + location.search;
     if (push && !histNav && hashValue() !== raw) history.pushState({ z2mt: 1 }, "", url); else history.replaceState(history.state, "", url);
   };
