@@ -50,6 +50,33 @@ A change to a health check or to what the tracker stores should come with a test
 that can be a pure function, such as a health check or a piece of history bookkeeping, should
 be, so it can be tested without MQTT.
 
+## Load test
+
+`scripts/loadtest.py` measures the app with a big network, with no MQTT broker and no Home
+Assistant. It builds a tracker in a temporary folder, feeds it invented Zigbee2MQTT devices
+(three in ten are routers) through the same call every MQTT message takes, replays 14 days of
+their reports, then prints the size of the page data, the time to build it, the time of a
+health checks pass, of saving and loading the files and of handling 1,000 state messages, the
+memory used, and the size of the sidebar's own files.
+
+```bash
+uv run --no-project --python 3.15 --with paho-mqtt==2.2.0 --with PyYAML==6.0.4 --with websocket-client==1.9.2 python scripts/loadtest.py --devices 50 300 1000
+```
+
+- `--days 3` replays less history (faster, smaller files); `--runs 7` is how often each step
+  is timed, and the median is shown.
+- `--profile` lists the functions each step spends its time in.
+- `--http` also starts the app itself on port 8099, on the data just built, and times the
+  page's requests. The app is given a broker address nobody listens on and makes no outside
+  request.
+- `--json` prints everything as JSON, to compare two runs.
+
+The same arguments always build the same network, so run it before and after a change that
+should make something faster and put both sets of numbers in the pull request. The replay
+of 1,000 devices takes a few minutes. The times depend on the machine: compare runs made on
+the same one. It does not measure the browser: how long the page takes to draw needs a real
+one.
+
 ## Trying a change
 
 - **The app** needs a Home Assistant with the Supervisor (Home Assistant OS or Supervised).
