@@ -116,7 +116,17 @@
   // ------------------------------------------------------------ render
   // Horizontal scrollers (filter chips, section tabs) fade at an edge that has more to scroll to.
   const fadeEdge = (el) => { el.classList.toggle("fade-l", el.scrollLeft > 1); el.classList.toggle("fade-r", el.scrollLeft + el.clientWidth < el.scrollWidth - 1); };
-  const fadeEdges = () => document.querySelectorAll(".chips, .sub-tabs").forEach(fadeEdge);
+  // A newly drawn scroller starts at its left end: bring the picked tab or chip into sight first.
+  const showPicked = (el) => {
+    if (el._shown) return;
+    el._shown = true;
+    const on = el.scrollWidth > el.clientWidth + 1 && el.querySelector('[aria-selected="true"], [aria-pressed="true"]');
+    if (!on) return;
+    const box = el.getBoundingClientRect(), r = on.getBoundingClientRect(), pad = 40;
+    if (r.right > box.right - pad) el.scrollLeft += r.right - box.right + pad;
+    else if (r.left < box.left + pad) el.scrollLeft -= box.left + pad - r.left;
+  };
+  const fadeEdges = () => document.querySelectorAll(".chips, .sub-tabs").forEach((el) => { showPicked(el); fadeEdge(el); });
   document.addEventListener("scroll", (e) => { if (e.target instanceof Element && e.target.matches(".chips, .sub-tabs")) fadeEdge(e.target); }, true);
   window.addEventListener("resize", () => requestAnimationFrame(() => { fadeEdges(); fitTabs(); }));
   // Settings: the side list marks the section at the top of the screen.
