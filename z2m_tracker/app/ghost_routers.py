@@ -5,6 +5,9 @@ listing it. A routing scan shows it in one of two ways: as the end of a link wit
 Zigbee2MQTT's raw map does: nodes come from its own device list, links from the neighbour tables), or
 as a node entry the device list doesn't have. Both are handled.
 
+A router that lost its power can stay in its old neighbours' tables for days or longer, with LQI 0 on
+every entry: nobody hears it, so it relays nothing. An address whose every entry says 0 is left out.
+
 An address counts once it has shown in SCANS_NEEDED scans in a row: a device removed minutes ago is
 still in its neighbours' tables. Pure functions; the tracker stores what track() returns with the scan.
 """
@@ -37,13 +40,24 @@ def _end(link: dict, side: str) -> str | None:
     return _ieee(nested.get("ieeeAddr") if isinstance(nested, dict) else link.get(f"{side}IeeeAddr"))
 
 
+def _silent(link: dict) -> bool:
+    """The link says LQI 0: an old entry for something its owner no longer hears. A missing or
+    unreadable LQI says nothing either way."""
+    lqi = link.get("lqi", link.get("linkquality"))
+    return isinstance(lqi, (int, float)) and not isinstance(lqi, bool) and lqi == 0
+
+
 def strangers(value: Any, known: set[str]) -> dict[str, list[str]]:
     """Addresses in a network map that are not in `known` (the device list plus the coordinator) and
     look like routers, each with the known devices that list it as a neighbour.
 
     An end device that was removed can stay in its old parent's table for days without relaying
     anything, so an address only one device lists, and only as its child, is left out. So is a node
-    the map itself calls an end device or the coordinator."""
+    the map itself calls an end device or the coordinator.
+
+    An address that every known device lists at LQI 0 is left out too, whatever type the map gives it:
+    it has no power. One link above 0, or without a readable LQI, is enough to keep it, and then the
+    devices that list it at 0 are named as well."""
     if not isinstance(value, dict):
         return {}
     node_type: dict[str, str] = {}
@@ -52,6 +66,7 @@ def strangers(value: Any, known: set[str]) -> dict[str, list[str]]:
         if ieee and ieee not in known:
             node_type[ieee] = str(node.get("type") or "")
     seen_by: dict[str, set[str]] = {}
+    heard: set[str] = set()
     router: set[str] = {ieee for ieee, kind in node_type.items() if kind == "Router"}
     for link in value.get("links") or []:
         if not isinstance(link, dict):
@@ -63,11 +78,13 @@ def strangers(value: Any, known: set[str]) -> dict[str, list[str]]:
             if unknown in known or other not in known:
                 continue
             seen_by.setdefault(unknown, set()).add(other)
+            if not _silent(link):
+                heard.add(unknown)
             if not (is_child and link.get("relationship") == _CHILD):
                 router.add(unknown)
     found = {}
     for ieee in sorted(seen_by):
-        if node_type.get(ieee) in ("EndDevice", "Coordinator"):
+        if ieee not in heard or node_type.get(ieee) in ("EndDevice", "Coordinator"):
             continue
         if ieee in router or len(seen_by[ieee]) > 1:
             found[ieee] = sorted(seen_by[ieee])

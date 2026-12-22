@@ -322,25 +322,68 @@ class HealthMixin:
             return due
 
     def dismiss_advice(self, key: str, days: float | None = None) -> bool:
-        """Hide one piece of settings advice (such as last_seen_off:<base topic>) for good, or for `days`."""
+        """Hide one problem of an ADVICE_KINDS kind (such as last_seen_off:<base topic>) for good, or for
+        `days`. The last choice counts: it replaces an earlier one for the same key."""
         with self.lock:
             if not any(i["key"] == key and i["kind"] in ADVICE_KINDS for i in self.issues):
                 return False
+            snoozed = self.data.setdefault("snoozed_advice", {})
+            dismissed = self.data.setdefault("dismissed_advice", [])
             if days:
-                snoozed = self.data.setdefault("snoozed_advice", {})
                 now = time.time()
                 for old in [k for k, until in snoozed.items() if _iso_ts(until) <= now]:
                     del snoozed[old]
                 snoozed[key] = datetime.fromtimestamp(now + float(days) * 86400, tz=timezone.utc).isoformat(
                     timespec="seconds"
                 )
+                if key in dismissed:
+                    dismissed.remove(key)
             else:
-                dismissed = self.data.setdefault("dismissed_advice", [])
+                snoozed.pop(key, None)
                 if key not in dismissed:
                     dismissed.append(key)
             self.issues = [i for i in self.issues if i["key"] != key]
             self._changed(structural=True)
             return True
+
+    def restore_advice(self, key: str) -> bool:
+        """Bring back what dismiss_advice hid. False when the key isn't hidden."""
+        with self.lock:
+            snoozed = self.data.get("snoozed_advice") or {}
+            dismissed = self.data.get("dismissed_advice") or []
+            if key not in snoozed and key not in dismissed:
+                return False
+            snoozed.pop(key, None)
+            if key in dismissed:
+                dismissed.remove(key)
+            self._changed(structural=True)
+        self._health_changed()
+        return True
+
+    def hidden_ghost_routers(self) -> list[dict]:
+        """The ghost routers hidden with dismiss_advice, for Settings > Ignored alerts. `until` is None
+        for one hidden for good."""
+        with self.lock:
+            now = time.time()
+            snoozed = self.data.get("snoozed_advice") or {}
+            hidden = {key: until for key, until in snoozed.items() if _iso_ts(until) > now}
+            hidden.update(dict.fromkeys(self.data.get("dismissed_advice") or []))
+            out = []
+            for key, until in hidden.items():
+                kind, _, rest = key.partition(":")
+                if kind != "ghost_router":
+                    continue
+                base_topic, _, ieee = rest.rpartition(":")
+                out.append(
+                    {
+                        "ieee": f"network:{base_topic}",
+                        "name": _display_name(self.data["devices"].get(ieee) or {}) or ieee,
+                        "kind": kind,
+                        "until": until,
+                        "key": key,
+                    }
+                )
+            return sorted(out, key=lambda h: h["key"])
 
     def turn_on_last_seen(self, base_topic: str) -> dict:
         """Ask Zigbee2MQTT to add a last_seen time to every message (advanced.last_seen: ISO_8601)."""

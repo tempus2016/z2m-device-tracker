@@ -310,7 +310,9 @@ After each routing scan, Shepherd looks for addresses in the scan that are not i
 
 **Which devices** lists the devices that reported it as a neighbour, which tells you roughly where it is. Then unplug it, or choose **Pair it again** to open the [pairing helper](Pairing-and-Moving-Devices.md) and bring it back into the list. The problem clears when a later scan no longer shows the address, or as soon as it joins again.
 
-An address that only one device lists, and only as its child, is left out: that is usually a removed battery device its old router hasn't forgotten yet, and it relays nothing. With ZHA, **Pair it again** isn't offered; add the device from Home Assistant.
+An address that only one device lists, and only as its child, is left out: that is usually a removed battery device its old router hasn't forgotten yet, and it relays nothing. So is a router that every device lists with a link quality of 0: that is usually an old entry for a router with no power. With ZHA, **Pair it again** isn't offered; add the device from Home Assistant.
+
+If you know about a router and want it off the list, **Snooze 7 days** and **Ignore** in the ⋮ menu hide that one router. Others are still reported. See [Ignoring a problem](#ignoring-a-problem).
 
 ### Changes router often
 
@@ -474,6 +476,8 @@ The ⋮ menu on a problem has two ways to stop flagging it for that device:
 - **Ignore** asks for how long: 1 day, 7 days, 30 days or forever.
 
 Other devices and other checks aren't affected. **Settings → Ignored alerts** lists everything you've ignored, with a button to stop ignoring each one. A device's **Readings and reporting** card lists its own ignored checks, each with **Stop ignoring**.
+
+A [ghost router](#ghost-router) is in no device list, so on its row **Snooze 7 days** and **Ignore** apply to that one router. It is listed in **Settings → Ignored alerts** under its old name, or its address when Shepherd has no name for it.
 
 ## Who is dealing with it
 

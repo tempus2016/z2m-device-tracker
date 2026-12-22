@@ -439,6 +439,8 @@
   // Undo for Forget: the app holds a forgotten device for a few minutes and can put it back as it was.
   const unforget = (ieees) => async () => { const r = await api("api/forget_undo", { ieees }); snack(r.restored.length ? t("forget.restored", { n: r.restored.length }) : t("forget.undo_gone"), r.restored.length ? 2600 : ERR_MS); load(); };
   const unmuteAll = (pairs) => async () => { for (const [ieee, kind] of pairs) await api("api/mute", { ieee, kind, muted: false }); snack(t("snack.unmuted")); load(); };
+  // The same for a problem hidden by its key (a ghost router, which is in no device list).
+  const restoreAdvice = (key) => async () => { await api("api/advice/dismiss", { key, restore: true }); snack(t("snack.unmuted")); load(); };
 
   // ------------------------------------------------------------ data
   const visible = () => (state.data ? state.data.devices.filter((d) => d.type !== "Coordinator") : []);

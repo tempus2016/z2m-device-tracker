@@ -3,6 +3,17 @@
 "use strict";
   // ------------------------------------------------------------ actions
   const flash = (sel) => { const s = $(sel); if (!s) return; s.classList.add("show"); setTimeout(() => s.classList.remove("show"), 1600); };
+  // ------------------------------------------------------------ ignoring a problem
+  // The Ignore dialog: asks for how long, then hides it with send(days), 0 for good. undo brings it back.
+  const ignoreFor = async (name, send, undo) => {
+    const ok = await confirmDialog({ title: t("mute.title"), ok: t("common.ignore"),
+      html: `<p>${th("mute.text", { name: esc(name) })}</p><label>${th("mute.for")}<select class="field" id="cDays">${[1, 7, 30].map((n) => `<option value="${n}" ${n === 7 ? "selected" : ""}>${th("unit.days", { n })}</option>`).join("")}<option value="0">${th("mute.forever")}</option></select></label>` });
+    if (!ok) return;
+    const days = Number($("#cDays").value);
+    try { await send(days); snack(days ? t("mute.done_days", { n: days }) : t("mute.done_forever"), 0, undo); load(); } catch (err) { snack(err.message, ERR_MS); }
+  };
+  // Stop ignoring one entry of Settings > Ignored alerts: by its key when it has one, else device and check.
+  const stopIgnoring = (m) => (m.key ? api("api/advice/dismiss", { key: m.key, restore: true }) : api("api/mute", { ieee: m.ieee, kind: m.kind, muted: false }));
   // ------------------------------------------------------------ ticked devices: bulk actions
   // The facts selPlan (select.js) needs about each ticked device. muted = api/settings' ignored list.
   const selItems = (muted = []) => pickedList().map((ieee) => {
@@ -347,13 +358,17 @@
       try { await api("api/mute", { ieee, kind, muted: true, days: 7 }); snack(t("health.snoozed"), 0, unmuteAll([[ieee, kind]])); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
     async mute(b) {
-      const d = state.byIeee.get(b.dataset.ieee);
-      const ok = await confirmDialog({ title: t("mute.title"), ok: t("common.ignore"),
-        html: `<p>${th("mute.text", { name: esc(nameOf(d) || b.dataset.ieee) })}</p><label>${th("mute.for")}<select class="field" id="cDays">${[1, 7, 30].map((n) => `<option value="${n}" ${n === 7 ? "selected" : ""}>${th("unit.days", { n })}</option>`).join("")}<option value="0">${th("mute.forever")}</option></select></label>` });
-      if (!ok) return;
-      const days = Number($("#cDays").value);
       const { ieee, kind } = b.dataset;
-      try { await api("api/mute", { ieee, kind, muted: true, days: days || null }); snack(days ? t("mute.done_days", { n: days }) : t("mute.done_forever"), 0, unmuteAll([[ieee, kind]])); load(); } catch (err) { snack(err.message, ERR_MS); }
+      await ignoreFor(nameOf(state.byIeee.get(ieee)) || ieee, (days) => api("api/mute", { ieee, kind, muted: true, days: days || null }), unmuteAll([[ieee, kind]]));
+    },
+    // A ghost router is in no device list, so its own row is hidden by the problem's key.
+    async "ghost-snooze"(b) {
+      const { key } = b.dataset;
+      try { await api("api/advice/dismiss", { key, days: 7 }); snack(t("health.snoozed"), 0, restoreAdvice(key)); load(); } catch (err) { snack(err.message, ERR_MS); }
+    },
+    async "ghost-ignore"(b) {
+      const { key, ieee } = b.dataset;
+      await ignoreFor(nameOf(state.byIeee.get(ieee)) || ieee, (days) => api("api/advice/dismiss", { key, days }), restoreAdvice(key));
     },
     group(b) { state.group = !state.group; store.set("z2mt.group", state.group ? "1" : "0"); renderDevices(); },
     "dev-mode"(b) { setDevMode(b.dataset.mode); state.devAll = false; renderDevices(); document.querySelector(`[data-act="dev-mode"][data-mode="${state.devMode}"]`)?.focus({ preventScroll: true }); },
@@ -510,8 +525,8 @@
     "set-back"() { if (history.state?.setSec !== undefined && history.state?.setSec !== null) history.back(); else closeSetSec(); },
     skip() { const v = $("#view"); v.tabIndex = -1; v.focus({ preventScroll: true }); window.scrollTo(0, 0); },
     "settings-retry"(b) { b.disabled = true; renderSettings(); },
-    async unmute(b) { try { await api("api/mute", { ieee: b.dataset.ieee, kind: b.dataset.kind, muted: false }); snack(t("snack.unmuted")); if (state.view === "settings") await renderSettings(); load(); } catch (err) { snack(err.message, ERR_MS); } },
-    async "unmute-all"() { for (const m of state.settings?.muted || []) { try { await api("api/mute", { ieee: m.ieee, kind: m.kind, muted: false }); } catch (e) { /* keep going */ } } snack(t("snack.unmuted_all")); await renderSettings(); load(); },
+    async unmute(b) { try { await stopIgnoring(b.dataset); snack(t("snack.unmuted")); if (state.view === "settings") await renderSettings(); load(); } catch (err) { snack(err.message, ERR_MS); } },
+    async "unmute-all"() { for (const m of state.settings?.muted || []) { try { await stopIgnoring(m); } catch (e) { /* keep going */ } } snack(t("snack.unmuted_all")); await renderSettings(); load(); },
     async "bindings-ack"(b) { try { await api("api/bindings/ack", { ieee: b.dataset.ieee }); snack(t("snack.bindings_dismissed")); load(); } catch (err) { snack(err.message, ERR_MS); } },
     async link(b) { try { await api("api/link", { old: b.dataset.old, new: b.dataset.new }); snack(t("snack.linked_carried")); load(); } catch (err) { snack(err.message, ERR_MS); } },
     async "link-sel"() { const old = $("#linkSel")?.value; if (!old) { snack(t("snack.choose_removed")); return; } try { await api("api/link", { old, new: state.open }); snack(t("snack.linked")); load(); } catch (err) { snack(err.message, ERR_MS); } },
