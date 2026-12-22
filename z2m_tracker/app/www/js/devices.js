@@ -142,7 +142,7 @@
     const col = (k, key, cls = "") => {
       const label = th(key);
       const on = state.sort === k, up = on ? sortDir() > 0 : (DEFAULT_DIR[k] || 1) > 0;
-      return `<th class="sortable ${on ? "on" : ""} ${cls}" data-sort="${k}" aria-sort="${on ? (sortDir() > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="sort-btn"><span class="h">${label}${ic(up ? "arrow-up" : "arrow-down")}</span></button></th>`;
+      return `<th class="sortable ${on ? "on" : ""} ${cls}" data-sort="${k}" aria-sort="${on ? (sortDir() > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="sort-btn"><span class="h">${label}${ic(up ? "arrow-up" : "arrow-down")}</span></button>${k === "signal" ? termIcon("signal") : ""}</th>`;
     };
     const pane = usePane();
     if (state.group) list.sort((a, b) => (a.area ? 0 : 1) - (b.area ? 0 : 1) || collator.compare(a.area || "", b.area || ""));

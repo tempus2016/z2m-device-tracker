@@ -35,3 +35,4 @@
 **Help**
 
 - [Troubleshooting](Troubleshooting.md)
+- [Glossary](Glossary.md)
