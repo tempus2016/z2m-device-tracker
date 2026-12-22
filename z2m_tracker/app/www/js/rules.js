@@ -1,5 +1,5 @@
 // Shepherd sidebar script (rules): "How alerts work right now", the alert settings said as sentences.
-// Plain scripts with no build step: they share one global scope and index.html loads them in order.
+// Plain scripts with no build step: they share one global scope. lazy.js loads this one on demand.
 "use strict";
   // alertRules is a pure function of what api/settings returns, plus two facts from the device list
   // (how many devices are critical, and the running pause). It draws nothing and asks for nothing, so

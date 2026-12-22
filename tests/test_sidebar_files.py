@@ -1,7 +1,8 @@
 """The sidebar is index.html plus app.css and the classic scripts in www/js/, with no build step.
 
-The scripts share one global scope and run in the order index.html lists them, and the app serves
-them from a fixed list with a CSP nonce on each tag. These check the pieces stay in step.
+The scripts share one global scope. index.html lists the ones the first screen needs, in the order they
+run; js/lazy.js adds the rest on demand, part by part. The app serves them all from a fixed list, with a
+CSP nonce on each tag of the page. These check the pieces stay in step.
 """
 
 from __future__ import annotations
@@ -14,13 +15,32 @@ WWW = ROOT / "z2m_tracker" / "app" / "www"
 PAGE = (WWW / "index.html").read_text(encoding="utf-8")
 MAIN = (ROOT / "z2m_tracker" / "app" / "main.py").read_text(encoding="utf-8")
 SCRIPTS = re.findall(r'<script src="(js/[a-z]+\.js)"></script>', PAGE)
+LAZY_JS = (WWW / "js" / "lazy.js").read_text(encoding="utf-8")
+# The parts lazy.js loads on demand: {"network": ["js/coverage.js", ...], ...}.
+PARTS = {
+    part: [f"js/{name}.js" for name in re.findall(r'"([a-z]+)"', files)]
+    for part, files in re.findall(
+        r"^    ([a-z]+): \[([^\]]*)\],$",
+        re.search(r"^  const PARTS = \{\n(.*?)^  \};", LAZY_JS, re.M | re.S).group(1),
+        re.M,
+    )
+}
+ON_DEMAND = [src for files in PARTS.values() for src in files]
+EVERY = SCRIPTS + ON_DEMAND
 
 
-def test_page_loads_every_script_once_and_nothing_else():
+def test_every_script_is_loaded_at_the_start_or_on_demand_and_never_both():
     on_disk = sorted(f"js/{f.name}" for f in (WWW / "js").glob("*.js"))
     assert SCRIPTS, "index.html loads no scripts"
-    assert sorted(SCRIPTS) == on_disk
-    assert len(set(SCRIPTS)) == len(SCRIPTS)
+    assert ON_DEMAND, "lazy.js names no scripts"
+    # Every file under js/ is in exactly one of the two lists, and in one part only: a script that
+    # ran twice would stop on its first top-level const.
+    assert sorted(EVERY) == on_disk
+    assert len(set(EVERY)) == len(EVERY)
+    assert not set(SCRIPTS) & set(ON_DEMAND)
+
+
+def test_page_loads_only_the_scripts_of_the_first_screen():
     # Every <script> tag is one of those, so the server's nonce reaches each of them. Tags are matched in
     # any case: the server only adds the nonce to a lower-case "<script ", so an upper-case tag must fail here.
     assert len(re.findall(r"<script\b", PAGE, re.IGNORECASE)) == len(SCRIPTS)
@@ -34,8 +54,36 @@ def test_page_links_the_stylesheet_relatively():
     assert 'src="/' not in PAGE and 'href="/' not in PAGE
 
 
+def test_the_loader_comes_first_and_boot_last():
+    # lazy.js needs core.js and nothing else; every later script may call need() and partReady().
+    assert SCRIPTS[:2] == ["js/core.js", "js/lazy.js"]
+    assert SCRIPTS[-1] == "js/boot.js"
+    assert "js/actions.js" in SCRIPTS
+
+
+def test_views_and_actions_name_parts_that_exist():
+    for table in ("VIEW_PART", "ACT_PART"):
+        body = re.search(rf"^  const {table} = \{{(.*?)\}};$", LAZY_JS, re.M).group(1)
+        named = re.findall(r': "([a-z]+)"', body)
+        assert named and set(named) <= set(PARTS), table
+    # A part's scripts load in the order the page used to list them.
+    assert PARTS["network"] == ["js/coverage.js", "js/network.js", "js/map.js"]
+    assert PARTS["settings"] == ["js/rules.js", "js/settings.js"]
+
+
+def test_a_script_added_on_demand_carries_the_page_nonce():
+    # The policy stays nonce-only: the loader copies this response's nonce on to each script it adds.
+    assert "nonce: document.currentScript?.nonce" in LAZY_JS
+    assert "s.nonce = LAZY.nonce" in LAZY_JS
+    assert "strict-dynamic" not in MAIN and "unsafe-eval" not in MAIN
+    assert LAZY_JS.count('document.createElement("script")') == 1
+    for src in EVERY:
+        if src != "js/lazy.js":
+            assert 'createElement("script")' not in (WWW / src).read_text(encoding="utf-8"), src
+
+
 def test_each_script_is_strict():
-    for src in SCRIPTS:
+    for src in EVERY:
         lines = (WWW / src).read_text(encoding="utf-8").split("\n")
         assert '"use strict";' in lines[:3], src
 
@@ -43,7 +91,7 @@ def test_each_script_is_strict():
 def test_scripts_share_no_top_level_name_twice():
     # Top-level const/let in classic scripts share one scope: a repeated name stops the later file.
     seen: dict[str, str] = {}
-    for src in SCRIPTS:
+    for src in EVERY:
         for name in re.findall(r"^  (?:const|let) ([A-Za-z_$][\w$]*)\b", (WWW / src).read_text(encoding="utf-8"), re.M):
             assert name not in seen, f"{name} in {src} and {seen[name]}"
             seen[name] = src

@@ -341,6 +341,9 @@ def test_every_edit_link_points_at_a_control_settings_draws():
 
 
 def test_the_page_loads_the_builder_before_settings_and_draws_the_card():
-    assert PAGE.index('<script src="js/rules.js"></script>') < PAGE.index('<script src="js/settings.js"></script>')
+    # Both load on demand with Settings (js/lazy.js), the builder first.
+    lazy = (WWW / "js" / "lazy.js").read_text(encoding="utf-8")
+    assert 'settings: ["rules", "settings"],' in lazy
+    assert "js/rules.js" not in PAGE and "js/settings.js" not in PAGE
     assert "${rulesCard(S)}" in SETTINGS_JS
     assert "module.exports" in RULES.read_text(encoding="utf-8")

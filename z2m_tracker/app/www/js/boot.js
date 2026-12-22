@@ -56,6 +56,8 @@
   Object.assign(actions, {
     "bulk-open"() { state.bulk = { mult: 3, mains: true, battery: false, unset: false, picks: new Map(), busy: false }; renderBulk(); $("#bulkDlg").showModal(); },
     "bulk-close"() { $("#bulkDlg").close(); },
+    // A page whose script did not arrive (lazy.js): ask for it again.
+    "part-retry"(b) { partRetry(b.dataset.part); },
     "bulk-mult"(b) { state.bulk.mult = Number(b.dataset.v); renderBulk(); },
     "bulk-group"(b) { state.bulk[b.dataset.v] = !state.bulk[b.dataset.v]; renderBulk(); },
     "bulk-apply"() { return bulkSend((r) => r.next, (r) => r.next, "bulk.applied"); },
@@ -206,6 +208,8 @@
     if (e.target.closest(".pick-cell")) return;
     const act = e.target.closest("[data-act]");
     if (act && actions[act.dataset.act]) { e.preventDefault(); closeMenu(); actions[act.dataset.act](act); return; }
+    // An action from a script that is loaded on demand (lazy.js): fetch it, then run it.
+    if (act && ACT_PART[act.dataset.act]) { e.preventDefault(); closeMenu(); needPart(ACT_PART[act.dataset.act]).then((ok) => { if (ok) actions[act.dataset.act]?.(act); }); return; }
     if (e.target.closest("#menu a")) { closeMenu(); return; }
     const tab = e.target.closest("[data-tab]");
     if (tab) { flushNote(); const box = tab.closest("#more, #pane, #devicePage"); state.moreTab = tab.dataset.tab; store.set(TAB_KEY, state.moreTab); renderMore(true); if (document.activeElement === document.body || !document.activeElement || !box?.contains(document.activeElement)) box?.querySelector(`[data-tab="${CSS.escape(state.moreTab)}"]`)?.focus(); return; }
@@ -365,7 +369,8 @@
     const h = hashValue();
     if (IEEE_RE.test(h) && state.byIeee.has(h)) openDevice(h);
     // A new install: the setup guide opens once, unless a device was asked for by link.
-    else if (state.data?.setup_guide && state.view !== "wall" && !document.querySelector("dialog[open]")) openSetup();
+    else if (state.data?.setup_guide && state.view !== "wall" && !document.querySelector("dialog[open]")) need("setup").then(() => openSetup(), () => {});
+    preloadParts();
   })();
   // A hidden tab (a phone in a pocket, a wall tablet with the screen off) asks for nothing; coming back catches up.
   setInterval(() => { if (!document.hidden) poll(); }, 5000);

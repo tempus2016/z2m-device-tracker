@@ -1591,7 +1591,7 @@
     // Scan after a change: open the comparison between that scan and the one before it.
     async "scan-change"(b) {
       const bt = b.dataset.net, a = state.data.networkmap?.[bt]?.after_change;
-      if (!a?.before) return;
+      if (!a?.before || !(await needPart("network"))) return;
       delete MAP.hist[bt];
       await loadScanHistory(bt);
       const hist = MAP.hist[bt] || [];
@@ -1605,7 +1605,7 @@
     },
     async whatif(b) {
       const ieee = b.dataset.ieee, bt = b.dataset.net || state.byIeee.get(ieee)?.instance;
-      if (!ieee || !bt) return;
+      if (!ieee || !bt || !(await needPart("network"))) return;
       const job = { ieee, busy: true };
       MAP.whatif[bt] = job;
       const older = MAP.scanSel[bt] || MAP.cmpSel[bt];

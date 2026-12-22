@@ -171,7 +171,10 @@
     syncTabs();
     if (state.view !== "devices" && !(usePage() && state.open)) $("#page").classList.remove("wide");
     $("#view").classList.toggle("set-grid", state.view === "settings");
+    // A view whose scripts are loaded on demand (lazy.js) draws once they are here.
+    const waitPart = viewPart();
     if (keepView) { /* the next redraw catches up */ }
+    else if (waitPart) partWait(waitPart);
     else if (state.view === "devices") { if (!(usePane() && state.editing && $("#pane")?.contains(document.activeElement))) renderDevices(); }
     else if (state.view === "health") renderHealth();
     else if (state.view === "activity") renderActivity();
@@ -179,8 +182,8 @@
     else if (state.view === "upkeep") renderUpkeep();
     else if (state.view === "updates") renderUpdates();
     else if (state.view === "wall") renderWall();
-    if (!onMap() && MAP.rendered) { Object.values(MAP.sims).forEach((x) => x.stop()); MAP.sims = {}; MAP.rendered = null; }
-    if (state.view === "settings" && !state.settingsShown) { state.settingsShown = true; renderSettings(); }
+    if (partReady("network") && !onMap() && MAP.rendered) { Object.values(MAP.sims).forEach((x) => x.stop()); MAP.sims = {}; MAP.rendered = null; }
+    if (state.view === "settings" && !waitPart && !state.settingsShown) { state.settingsShown = true; renderSettings(); }
     if (state.view !== "settings") state.settingsShown = false;
     fadeEdges();
     if (state.open && !(usePane() && state.view === "devices")) renderMore();

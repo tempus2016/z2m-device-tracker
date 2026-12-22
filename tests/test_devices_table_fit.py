@@ -11,7 +11,8 @@ from pathlib import Path
 
 WWW = Path(__file__).parent.parent / "z2m_tracker" / "app" / "www"
 _PAGE = (WWW / "index.html").read_text(encoding="utf-8")
-_SCRIPTS = re.findall(r'<script src="(js/[a-z]+\.js)"></script>', _PAGE)
+# Every script: index.html lists some, js/lazy.js loads the others on demand.
+_SCRIPTS = sorted(f"js/{f.name}" for f in (WWW / "js").glob("*.js"))
 HTML = "\n".join(
     [_PAGE, (WWW / "app.css").read_text(encoding="utf-8")]
     + [(WWW / src).read_text(encoding="utf-8") for src in _SCRIPTS]

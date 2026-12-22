@@ -1,7 +1,6 @@
 // Shepherd sidebar script, part 7 of 12 (activity): the Activity view.
-// Plain scripts with no build step: they share one global scope and index.html loads them in order.
+// Plain scripts with no build step: they share one global scope. lazy.js loads this one on demand.
 "use strict";
-  const LOG_PAGE = 100;
   // Incidents view: the server groups related problem events per network (incidents.py) and names a likely cause.
   const logModeChips = () => `<div class="chips log-mode" role="group" aria-label="${esc(t("incident.view"))}">${[["all", "incident.mode_all"], ["incidents", "incident.mode_incidents"]].map(([m, l]) => `<button class="chip" data-act="log-mode" data-mode="${m}" aria-pressed="${state.logMode === m}">${ic("check", "s18")}${th(l)}</button>`).join("")}</div>`;
   // "z2m_down" is the server's code for any network-level outage. Only a Zigbee2MQTT network has a Zigbee2MQTT to blame.

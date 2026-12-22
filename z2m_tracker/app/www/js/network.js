@@ -1,35 +1,9 @@
 // Shepherd sidebar script, part 4 of 12 (network): Network and Upkeep sections, Z-Wave/Bluetooth/Wi-Fi cards, floor plan.
-// Plain scripts with no build step: they share one global scope and index.html loads them in order.
+// Plain scripts with no build step: they share one global scope. lazy.js loads this one on demand.
 "use strict";
   // ------------------------------------------------------------ Network and Upkeep sections
-  // Upkeep > Updates is its own view (the firmware list) shown under Upkeep's sub-tabs.
-  const subNav = (view) => `<nav class="sub-tabs" role="tablist" aria-label="${esc(t(`tabs.${view}`))}">${subsOf(view).map((k) => {
-    const isView = view === "upkeep" && k === "updates";
-    const on = isView ? state.view === "updates" : state.view === view && state.sub[view] === k;
-    const n = isView ? otaBadgeCount() : 0;
-    return `<button class="tab" role="tab" id="sub-${k}" ${isView ? 'data-view="updates"' : `data-sub="${view}/${k}"`} aria-selected="${on}" tabindex="${on ? 0 : -1}">${th(isView ? "tabs.updates" : `sub.${k}`)}${n ? ` <span class="badge info">${n}</span>` : ""}</button>`;
-  }).join("")}</nav>`;
-  const onMap = () => state.view === "network" && state.sub.network === "map" && pickedNet() !== "all";
-  const subEmpty = (icon, key) => `<div class="card">${emptyState(icon, th(`sub.empty_${key}`), `<p>${th(`sub.empty_${key}_text`)}</p>`)}</div>`;
-  // With more than one Zigbee2MQTT, a picker above the sub-tabs: All networks (an overview card per network),
-  // or one network, which the sub-tabs then show on their own. With one network nothing changes.
-  const multiNet = () => (state.data?.instances || []).length > 1;
-  const pickedNet = () => {
-    if (!multiNet()) return null;
-    return state.net === "all" || state.data.instances.includes(state.net) ? state.net : state.data.instances[0];
-  };
-  // The Wi-Fi and Z-Wave networks have no mesh map: their Network view is a list (signal, or nodes).
-  const listNet = () => {
-    const p = pickedNet(), only = state.data?.instances?.length === 1 ? state.data.instances[0] : null;
-    const net = p && p !== "all" ? p : only;
-    return net === "wifi" || net === "zwave" || net === "bluetooth" ? net : null;
-  };
-  const netIsWifi = () => listNet() !== null;
   // Z-Wave has no map in this version: its Network view is the node list, with what Z-Wave JS counts for each node.
-  const zwRoute = (d) => { const r = d.zwave?.route; return r == null ? null : r.length ? t("zwave.via", { nodes: r.join(" → ") }) : t("zwave.direct"); };
-  const zwRtt = (ms) => (ms == null ? null : ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`);
   const zwLimit = () => state.settings?.settings?.zwave_dropped_percent ?? 5;
-  const zwTag = (d) => { const s = d.zwave?.status || "unknown"; return `<span class="pill"${s === "dead" ? ' style="color:var(--error-text)"' : ""}>${th(`zwave.status.${s}`)}</span>`; };
   const zwaveNodesCard = () => {
     const devs = state.data.devices.filter((d) => d.instance === "zwave" && d.status === "active");
     if (!devs.length) return subEmpty("router-wireless", "zwave");
@@ -50,22 +24,7 @@
     return `<div class="card"><div class="card-header">${ic("router-wireless")}<div><h2 class="ch">${th("zwave.card_title")}</h2><small>${sub}</small></div></div>
       <div class="table-wrap"><table class="dt"><thead><tr><th scope="col">${th("zwave.col.node")}</th><th scope="col" class="hide-sm">${th("zwave.col.route")}</th><th scope="col">${term("rssi", th("wifi.col.signal"))}</th><th scope="col" class="num">${th("zwave.col.dropped")}</th><th scope="col" class="num hide-md">${th("zwave.col.rtt")}</th><th scope="col" class="num hide-sm">${th("devices.col.battery")}</th><th scope="col">${th("zwave.col.status")}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
   };
-  // A Z-Wave node's page: its status, route, signal, reply time and dropped commands in place of link quality.
-  const zwaveCard = (d) => {
-    const z = d.zwave || {}, r = rssiOf(d), route = zwRoute(d), none = `<span class="muted">${th("zwave.no_data")}</span>`;
-    const rows = [
-      [th("zwave.col.status"), `${zwTag(d)}${z.status === "asleep" ? ` <span class="muted small">${th("zwave.asleep_note")}</span>` : ""}`],
-      z.node_id == null ? null : [th("zwave.col.node_id"), esc(z.node_id)],
-      [th("zwave.col.route"), route == null ? none : esc(route)],
-      [term("rssi", th("wifi.col.signal"), ...termDbm(r, ZWAVE_DBM)), r == null ? none : `${dbmBars(r, ZWAVE_DBM)} <span class="tnum">${Math.round(r)} dBm</span>`],
-      [th("zwave.col.rtt"), z.rtt == null ? none : esc(zwRtt(z.rtt))],
-      [th("zwave.col.dropped"), z.dropped_pct == null ? none : esc(t("zwave.dropped_of", { pct: z.dropped_pct, dropped: z.commands_dropped_tx, total: z.commands_tx + z.commands_dropped_tx }))],
-      d.software_build_id || d.update_available ? [th("page.connection.firmware"), `${esc(d.software_build_id || "")}${d.update_available ? `${d.software_build_id ? " · " : ""}<span style="color:var(--primary-text)">${th("page.connection.update")}</span>` : ""}`] : null,
-    ].filter(Boolean);
-    return `<div class="kv">${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>`;
-  };
   // Bluetooth: the receivers (built-in adapters and proxies) and the devices, weakest first. No map in this version.
-  const btRx = () => state.data.bluetooth?.receivers || [];
   const btRxName = (source) => btRx().find((r) => r.source === source)?.name || source;
   const btSlots = (r) => (r.slots == null ? null : t("bt.slots", { free: r.free, slots: r.slots }));
   const btReceiversCard = () => {
@@ -95,21 +54,6 @@
     }).join("");
     return `<div class="card"><div class="card-header">${ic("bluetooth")}<div><h2 class="ch">${th("bt.devices_title")}</h2><small>${th("bt.devices_sub")}</small></div></div>
       <div class="table-wrap"><table class="dt"><thead><tr><th scope="col">${th("devices.col.name")}</th><th scope="col" class="hide-sm">${th("devices.col.area")}</th><th scope="col" class="hide-sm">${th("bt.col.receiver")}</th><th scope="col">${term("rssi", th("wifi.col.signal"))}</th><th scope="col">${th("wifi.col.last_seen")}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
-  };
-  // A Bluetooth device's page: which receivers heard it best this week, with the share of time and average signal.
-  const heardByCard = (d) => {
-    const rows = d.heard_by || [];
-    const rx = new Map(btRx().map((r) => [r.source, r]));
-    const list = rows.map((h) => {
-      const r = rx.get(h.source), off = r?.online === false;
-      const value = [t("bt.share", { pct: Math.round(h.share * 100) }), h.avg == null ? null : `${h.avg} dBm`].filter(Boolean).join(" · ");
-      return `<div><span>${esc(h.name)}${off ? ` <span class="muted small" style="color:var(--error-text)">${th("bt.offline")}</span>` : ""}</span><b class="tnum">${esc(value)}</b></div>`;
-    }).join("");
-    const onlyOff = rows.length > 1 && rows.slice(1).every((h) => rx.get(h.source)?.online !== false) && rx.get(rows[0]?.source)?.online === false;
-    const facts = [d.mac ? [th("bt.address"), `<span class="mono">${esc(d.mac)}</span>`] : null, d.integration ? [th("wifi.col.integration"), esc(d.integration)] : null].filter(Boolean)
-      .map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("");
-    return `${rows.length ? `<div class="kv">${list}</div>` : `<div class="card-content muted">${th("bt.not_heard_yet")}</div>`}
-      ${onlyOff ? `<p class="tnote">${th("bt.backup_note", { name: esc(rows[0].name) })}</p>` : ""}${facts ? `<div class="kv">${facts}</div>` : ""}`;
   };
   const wifiSignalCard = () => {
     const devs = state.data.devices.filter((d) => d.instance === "wifi" && d.status === "active");
@@ -156,7 +100,6 @@
     };
     return `${chips}${groups[pick].sort(byName).map(card).join("")}`;
   };
-  const netsShown = () => { const p = pickedNet(); return p && p !== "all" ? [p] : state.data.instances; };
   const netPick = () => !multiNet() ? "" : `<div class="chips net-pick" role="group" aria-label="${esc(t("nets.picker"))}"><span class="muted">${th("nets.network")}</span>${["all", ...state.data.instances]
     .map((n) => `<button class="chip" data-act="pick-net" data-net="${esc(n)}" aria-pressed="${pickedNet() === n}">${ic("check", "s18")}${esc(n === "all" ? t("nets.all") : netLabel(n))}</button>`).join("")}</div>`;
   const allNetsCard = () => {
@@ -679,12 +622,6 @@
     } else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); planUnplace(ieee); }
   });
 
-  // Matter's Thread side (state.data.thread, built by thread.py): the Thread networks, the border routers
-  // and the devices no Thread network could be read for. Shown on Network with the Matter network picked.
-  const netIsMatter = () => {
-    const p = pickedNet(), only = state.data?.instances?.length === 1 ? state.data.instances[0] : null;
-    return (p && p !== "all" ? p : only) === "matter";
-  };
   const threadCaption = () => {
     const nets = (state.data.thread?.networks || []).filter((n) => n.devices.length);
     return nets.length ? `<p class="tnote">${esc(t("thread.map_caption", { n: nets.length, names: listOf(nets.map((n) => `${n.name} (${n.devices.length})`)) }))}</p>` : "";

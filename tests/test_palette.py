@@ -140,9 +140,12 @@ def test_odd_input_does_not_break_it():
 def test_page_has_the_dialog_the_button_and_the_script():
     assert '<dialog class="more palette" id="paletteDlg" aria-labelledby="palTitle"></dialog>' in PAGE
     assert 'id="paletteBtn" data-act="palette"' in PAGE
-    # The search button sits beside Settings, and the script loads before boot.js starts the app.
+    # The search button sits beside Settings. The script loads on demand (js/lazy.js): the button's
+    # action and the shortcut keys both fetch it first.
     assert PAGE.index('id="paletteBtn"') < PAGE.index('id="settingsBtn"') < PAGE.index('id="menuBtn"')
-    assert PAGE.index('src="js/actions.js"') < PAGE.index('src="js/palette.js"') < PAGE.index('src="js/boot.js"')
+    lazy = (WWW / "js" / "lazy.js").read_text(encoding="utf-8")
+    assert 'palette: ["palette"],' in lazy and 'palette: "palette"' in lazy
+    assert 'src="js/palette.js"' not in PAGE
 
 
 def test_script_keeps_the_matching_apart_from_the_page():
