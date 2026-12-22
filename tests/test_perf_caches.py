@@ -80,8 +80,11 @@ class Home:
             )
             out = self.output()
         metrics._summaries.clear()
+        metrics._steady.clear()
+        metrics._climates.clear()
         metrics._described.clear()
         self.tracker._strips.clear()
+        self.tracker._texts.clear()
         return out
 
     def check(self) -> bytes:
@@ -245,6 +248,9 @@ def test_summary_is_kept_only_for_the_same_moment_and_state(tmp_path):
     again["report_every"] = 5
     assert "report_every" not in metrics.summary("a", NOW)
     assert len(calls) == 1
+    # What is kept while the clock runs (test_steady_*) is switched off here: this is about the same moment.
+    metrics._keep_steady = lambda *args: None
+    metrics._steady.clear()
     metrics.summary("a", NOW + 1)
     assert len(calls) == 2
     metrics.summary("a", NOW + 1)
@@ -619,3 +625,286 @@ def test_translation_route_answers_gzipped_only_when_asked():
     assert "self._gzip_ok()" in route and "GZIP_HEADERS" in route
     assert '{"Vary": "Accept-Encoding"}' in route
     assert "found[1]" in route and "found[0]" in route
+
+
+# ---------------------------------------------------------------- kept while the clock runs
+
+
+def _steady_metrics(tmp_path, at: float = NOW) -> tuple[Metrics, list]:
+    """One device with 14 days of hourly link quality and messages and 60 days of battery readings."""
+    metrics = Metrics(str(tmp_path / "metrics.json"))
+    hour_now = int(at // 3600 * 3600)
+    for hour in range(14 * 24, -1, -1):
+        metrics.add_lqi("a", 90 + hour % 37, hour_now - hour * 3600 + 5)
+        for _ in range(20 + hour % 4):
+            metrics.add_message("a", hour_now - hour * 3600 + 5)
+    for day in range(60, -1, -1):
+        metrics.add_battery("a", 40 + day * 0.9, at - day * 86400)
+    calls: list = []
+    worked_out = metrics._summary
+    metrics._summary = lambda *args: calls.append(args) or worked_out(*args)
+    metrics.plain = worked_out
+    return metrics, calls
+
+
+def _same(metrics: Metrics, now: float) -> dict:
+    """The summary at `now`, checked against the one worked out from nothing."""
+    got = metrics.summary("a", now)
+    plain = metrics.plain("a", now, False)
+    assert json.dumps(got) == json.dumps(plain), now
+    assert list(got) == list(plain)
+    return got
+
+
+def test_steady_summary_is_kept_while_the_clock_runs_and_matches(tmp_path):
+    metrics, calls = _steady_metrics(tmp_path)
+    first = _same(metrics, NOW)
+    assert len(calls) == 1 and "a" in metrics._steady and "msg_rate_6h" in first
+    # NOW is 46 min 40 s into its hour: the next full hour is 800 s on.
+    rates = set()
+    for step in (1, 6, 60, 300, 799):
+        rates.add(_same(metrics, NOW + step)["msg_rate_6h"])
+    assert len(calls) == 1, "nothing in it could turn before the hour"
+    assert len(rates) > 1, "the message rate still follows the minutes"
+    # A copy each time, also of what was kept.
+    _same(metrics, NOW + 799)["report_every"] = 5
+    assert "report_every" not in metrics.summary("a", NOW + 799)
+    # Past the hour every window has moved: worked out again, and kept again.
+    # On the hour itself a row sits on the edge of its window: not kept at all.
+    _same(metrics, NOW + 800)
+    assert len(calls) == 2 and "a" not in metrics._steady
+    _same(metrics, NOW + 801)
+    _same(metrics, NOW + 900)
+    assert len(calls) == 3
+    # Steps of 6 s to 25 h, and the clock going back: always the plain answer.
+    now = NOW + 900
+    for step in (6, 60, 600, 3600, 25 * 3600, 6, 60, 600, 3600, 25 * 3600, -7200, 7260, 0.25, 3599.5):
+        now += step
+        _same(metrics, now)
+    before = len(calls)
+    _same(metrics, now - 30)
+    assert len(calls) == before + 1, "an earlier moment is never served from what was kept"
+
+
+def test_steady_summary_ends_at_a_row_that_leaves_its_window(tmp_path):
+    """A row stamped off the hour leaves the 24 hour window in the middle of an hour: the kept
+    summary must end there, not at the full hour."""
+    metrics, calls = _steady_metrics(tmp_path)
+    hour_now = int(NOW // 3600 * 3600)
+    with metrics.lock:
+        rows = metrics.series["a"]["lqi"]
+        row = next(r for r in rows if r[0] == hour_now - 23 * 3600)
+        row[0] = NOW - 86400 + 120.5
+        row[1] = row[2] * 250.0
+        metrics.dirty = True
+    turn = row[0] + 86400
+    assert NOW < turn < hour_now + 3600
+    before = _same(metrics, NOW)
+    assert metrics._steady["a"][4] <= turn
+    assert _same(metrics, turn - 1) == {**before, "msg_rate_6h": metrics.summary("a", turn - 1)["msg_rate_6h"]}
+    assert _same(metrics, turn)["lqi_24h"] == before["lqi_24h"]
+    after = _same(metrics, turn + 0.001)
+    assert after["lqi_24h"] != before["lqi_24h"], "the row left the last 24 hours"
+    assert _same(metrics, turn + 1)["lqi_24h"] == after["lqi_24h"]
+    # Battery readings leave their windows too (7, 14, 67 and 120 days).
+    with metrics.lock:
+        point = metrics.series["a"]["bat"][-8]
+        point[0] = NOW - 7 * 86400 + 400.25
+        metrics.dirty = True
+    _same(metrics, NOW + 100)
+    assert metrics._steady["a"][4] <= point[0] + 7 * 86400
+    for step in (399, 400.2, 400.25, 400.3, 500):
+        _same(metrics, NOW + step)
+
+
+def test_steady_summary_ends_with_the_series_and_the_trust(tmp_path):
+    metrics, calls = _steady_metrics(tmp_path)
+    _same(metrics, NOW)
+    _same(metrics, NOW + 10)
+    assert len(calls) == 1
+    # The device's own report ends it; another device's does not.
+    metrics.add_message("b", NOW + 11)
+    _same(metrics, NOW + 12)
+    assert len(calls) == 1
+    metrics.add_message("a", NOW + 13)
+    assert _same(metrics, NOW + 14)["msg_24h"] == _same(metrics, NOW)["msg_24h"]
+    calls.clear()
+    metrics.add_lqi("a", 12, NOW + 15)
+    _same(metrics, NOW + 16)
+    assert len(calls) == 1
+    # A battery level that stops being trusted: no estimate any more.
+    untrusted = [False]
+    metrics.no_battery_estimate = lambda ieee: untrusted[0]
+    with_estimate = metrics.summary("a", NOW + 17)
+    untrusted[0] = True
+    without = metrics.summary("a", NOW + 18)
+    assert "battery_estimate_days" in with_estimate and "battery_estimate_days" not in without
+    assert json.dumps(without) == json.dumps(metrics.plain("a", NOW + 18, True))
+    untrusted[0] = False
+    _same(metrics, NOW + 19)
+    # A change that names no device (a restore, a merge) ends every kept summary.
+    calls.clear()
+    with metrics.lock:
+        metrics.series["a"]["lqi"][-1][1] += 50
+        metrics.dirty = True
+    _same(metrics, NOW + 20)
+    assert len(calls) == 1
+    # Restored series and a forgotten device leave nothing behind.
+    metrics.adopt(copy.deepcopy(metrics.series))
+    assert metrics._steady == {} and metrics._climates == {}
+    _same(metrics, NOW + 21)
+    metrics.forget("a")
+    assert "a" not in metrics._steady and metrics.summary("a", NOW + 22) == {}
+
+
+def test_steady_summary_is_not_kept_when_it_counts_seconds_or_holds_odd_rows(tmp_path):
+    metrics, calls = _steady_metrics(tmp_path)
+    # A stuck link quality says for how many seconds: worked out at every clock reading.
+    with metrics.lock:
+        metrics.series["a"]["lqi_run"] = {
+            "value": 77,
+            "count": metrics_module.STUCK_REPORTS + 5,
+            "since": NOW - metrics_module.STUCK_SECONDS - 500,
+            "previous": [[70 + i, NOW - metrics_module.STUCK_SECONDS - 5000 - i] for i in range(4)],
+        }
+        metrics.dirty = True
+    first = _same(metrics, NOW)
+    assert first["lqi_stuck"]["seconds"] == metrics_module.STUCK_SECONDS + 500 and "a" not in metrics._steady
+    assert _same(metrics, NOW + 7)["lqi_stuck"]["seconds"] == metrics_module.STUCK_SECONDS + 507
+    # One that is not stuck yet is kept only up to the moment it becomes stuck.
+    with metrics.lock:
+        metrics.series["a"]["lqi_run"]["since"] = NOW - metrics_module.STUCK_SECONDS + 90.5
+        metrics.dirty = True
+    assert "lqi_stuck" not in _same(metrics, NOW)
+    assert NOW < metrics._steady["a"][4] <= NOW + 90.5
+    assert "lqi_stuck" not in _same(metrics, NOW + 90)
+    assert "lqi_stuck" in _same(metrics, NOW + 90.5) and "lqi_stuck" in _same(metrics, NOW + 91)
+    # A time that is not a plain number: nothing is kept for the device.
+    with metrics.lock:
+        del metrics.series["a"]["lqi_run"]
+        metrics.series["a"]["lqi"][3][0] = float("nan")
+        metrics.dirty = True
+    calls.clear()
+    _same(metrics, NOW)
+    _same(metrics, NOW + 1)
+    assert "a" not in metrics._steady and len(calls) == 2
+    with metrics.lock:
+        metrics.series["a"]["lqi"][3][0] = True
+        metrics.dirty = True
+    _same(metrics, NOW + 2)
+    assert "a" not in metrics._steady
+
+
+def test_steady_summary_follows_an_odd_signal_that_counts_seconds(tmp_path):
+    metrics = Metrics(str(tmp_path / "metrics.json"))
+    hour_now = int(NOW // 3600 * 3600)
+    for hour in range(13 * 24, -1, -1):
+        metrics.add_lqi("a", 40 if hour < 30 else 180, hour_now - hour * 3600 + 5)
+    first = metrics.summary("a", NOW)
+    assert first["odd"]["signal"]["seconds"] and "a" not in metrics._steady
+    later = metrics.summary("a", NOW + 9)
+    assert later["odd"]["signal"]["seconds"] == first["odd"]["signal"]["seconds"] + 9
+    assert later == metrics._summary("a", NOW + 9, False)
+
+
+def test_climate_copy_is_kept_until_the_rows_change(tmp_path):
+    metrics = Metrics(str(tmp_path / "metrics.json"))
+    hour = int(NOW // 3600 * 3600)
+    metrics.add_climate("a", "temperature", 20.0, hour)
+    first = metrics.climate("a")
+    assert first == {"temperature": [[hour, 20.0, 1]]}
+    assert metrics.climate("a") is first, "kept: one copy while nothing changes"
+    assert first["temperature"][0] is not metrics.series["a"]["clim"]["temperature"][0], "still a copy"
+    metrics.add_message("b", NOW)
+    assert metrics.climate("a") is first
+    metrics.add_climate("a", "temperature", 22.0, hour + 60)
+    assert metrics.climate("a") == {"temperature": [[hour, 42.0, 2]]}
+    assert first == {"temperature": [[hour, 20.0, 1]]}, "the earlier copy is left alone"
+    metrics.add_climate("a", "humidity", 50.0, hour)
+    assert set(metrics.climate("a")) == {"temperature", "humidity"}
+    metrics.clear_climate("a", "temperature")
+    assert metrics.climate("a") == {"humidity": [[hour, 50.0, 1]]}
+    metrics.adopt({"a": {"clim": {"humidity": [[hour, 61.0, 1]]}}})
+    assert metrics.climate("a") == {"humidity": [[hour, 61.0, 1]]}
+    metrics.forget("a")
+    assert metrics.climate("a") == {} and "a" not in metrics._climates
+
+
+def test_device_text_is_encoded_again_for_any_difference(tracker):
+    import enum
+
+    from tracker_base import _dumps
+
+    class Level(enum.IntEnum):
+        LOW = 1
+
+    item = {"ieee": "0xf00dcafe00000001", "n": 1, "name": "Sim Plug é", "rows": [[1, 2.5], None], "on": True}
+    first = tracker._device_text("x", item)
+    assert first == _dumps(item, ensure_ascii=False)
+    # The same entry, built again from new objects: the kept text itself.
+    again = json.loads(json.dumps(item))
+    assert again is not item and tracker._device_text("x", again) is first
+    # Kept per device.
+    assert tracker._device_text("y", again) is not first
+    # Equal in Python, not in JSON: 1, 1.0 and True; and another order of the keys.
+    for changed in (
+        {**item, "n": 1.0},
+        {**item, "n": True},
+        {**item, "on": 1},
+        {**item, "rows": [[1, 2.5], 0]},
+        {**item, "rows": [[1.0, 2.5], None]},
+        {**item, "name": "Sim Plug e"},
+        dict(reversed(list(item.items()))),
+        {**item, "more": None},
+    ):
+        text = tracker._device_text("x", changed)
+        assert text == _dumps(changed, ensure_ascii=False)
+        assert text != first
+        assert tracker._device_text("x", item) == first
+    # What marshal can't take is encoded every time and nothing is kept for it.
+    odd = {**item, "n": Level.LOW}
+    assert tracker._device_text("x", odd) == _dumps(odd, ensure_ascii=False)
+    assert "x" not in tracker._texts
+    # Not a number: the encoder's own second way, as before.
+    nan = {**item, "n": float("nan")}
+    assert tracker._device_text("x", nan) == _dumps(nan, ensure_ascii=False) == tracker._device_text("x", nan)
+
+
+def test_page_data_matches_with_kept_texts_and_the_body_is_joined_on_demand(home, monkeypatch):
+    import tracker_snapshot
+
+    tracker = home.tracker
+    monkeypatch.setattr(tracker, "boot_id", "0badf00d")
+    home.clock.now += 6
+    home.report(home.rows[3], 77)
+    tracker._snapshot = None
+    token = tracker.snapshot_with_token()[1]
+    joins = []
+    joined = tracker_snapshot.join_parts
+    monkeypatch.setattr(tracker_snapshot, "join_parts", lambda *parts: joins.append(1) or joined(*parts))
+    pauses = []
+    monkeypatch.setattr(tracker_snapshot, "_give_way", lambda: pauses.append(1))
+    home.clock.now += 6
+    home.report(home.rows[5], 78)
+    tracker._snapshot = None
+    answer = json.loads(tracker.delta_json(token))
+    assert answer["full"] is False and answer["devices"]
+    assert joins == [], "the difference needs no whole body"
+    count = len(tracker.data["devices"])
+    assert count // tracker_snapshot.GIVE_WAY_EVERY <= len(pauses) <= count // tracker_snapshot.GIVE_WAY_EVERY + 5
+    body = tracker.snapshot_json()
+    assert joins == [1] and tracker.snapshot_json() is body
+    assert gzip.decompress(tracker.snapshot_json(gzipped=True)) == body
+    kept = dict(tracker._texts)
+    assert len(kept) == count
+    # The kept texts are the ones a build from nothing encodes.
+    tracker._texts.clear()
+    assert tracker._build_snapshot(home.clock.now) == body
+    assert tracker._texts == kept
+    # A device that is gone leaves no text behind once enough are.
+    for i in range(80):
+        tracker._texts[f"gone-{i}"] = (b"", "{}")
+    tracker._snapshot = None
+    tracker.snapshot_json()
+    assert len(tracker._texts) == count
+    home.check()

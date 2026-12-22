@@ -10,6 +10,7 @@ import gzip
 import io
 import json
 import logging
+import marshal
 import time
 from datetime import date, datetime
 from time import sleep as _sleep
@@ -52,6 +53,11 @@ from tracker_delta import age_share, join_parts
 _LOGGER = logging.getLogger("z2m_tracker")
 
 
+# Devices built between two pauses of a build. The pause itself takes longer than a device does once
+# its figures are kept, so one after every device was a quarter of a big build's time.
+GIVE_WAY_EVERY = 8
+
+
 def _give_way() -> None:
     """Between two turns with the lock: lets a thread that waits for it (the MQTT one) go first."""
     _sleep(0)
@@ -82,18 +88,21 @@ class SnapshotMixin:
     def snapshot_with_token(self, gzipped: bool = False) -> tuple[bytes, str]:
         """snapshot_json() and the token that names this build of it (see delta_json)."""
         entry = self._current_snapshot()
+        body = entry[2]
+        if body is None:
+            body = entry[2] = join_parts(*entry[5])
         if not gzipped:
-            return entry[2], entry[4]
+            return body, entry[4]
         if entry[3] is None:
-            entry[3] = gzip.compress(entry[2], compresslevel=5)
+            entry[3] = gzip.compress(body, compresslevel=5)
         return entry[3], entry[4]
 
     def _snapshot_fresh(self, entry: list | None, now: float) -> bool:
         return bool(entry and entry[1] == self.revision and 0 <= now - entry[0] < self.snapshot_seconds)
 
     def _current_snapshot(self) -> list:
-        """The page data as [time, revision, body, gzipped body or None, token]: the stored one
-        while it is good (snapshot_seconds), else a new build."""
+        """The page data as [time, revision, body or None, gzipped body or None, token, parts]: the
+        stored one while it is good (snapshot_seconds), else a new build."""
         entry = self._snapshot
         if self._snapshot_fresh(entry, time.time()):
             return entry
@@ -105,7 +114,8 @@ class SnapshotMixin:
                 return entry
             revision = self.revision
             devices, sections = self._build_parts(now)
-            entry = [now, revision, join_parts(devices, sections), None, self._delta_commit(devices, sections)]
+            # The whole body is only put together when it is asked for: /api/delta needs the parts.
+            entry = [now, revision, None, None, self._delta_commit(devices, sections), (devices, sections)]
             # Only kept when nothing changed while it was built.
             if self.snapshot_seconds and revision == self.revision:
                 self._snapshot = entry
@@ -161,7 +171,7 @@ class SnapshotMixin:
         )
 
     def _build_snapshot(self, now: float) -> bytes:
-        """The page's data at `now`, built outright: nothing stored is used and nothing is noted."""
+        """The page's data at `now`, built outright: no stored build is used and none is noted."""
         return join_parts(*self._build_parts(now))
 
     def _build_parts(self, now: float) -> tuple[dict[str, str], dict[str, str]]:
@@ -183,15 +193,20 @@ class SnapshotMixin:
             binding_views = self.binding_views()
         today = self._today()
         devices: dict[str, str] = {}
-        for ieee in ieees:
+        for turn, ieee in enumerate(ieees, 1):
             with self.lock:
                 record = self.data["devices"].get(ieee)
                 if record is not None:
                     item = self._snapshot_device(
                         record, now, issues_by_device, suggestions, battery_models, today, binding_views, battery_trust
                     )
-                    devices[ieee] = _dumps(item, ensure_ascii=False)
-            _give_way()
+                    devices[ieee] = self._device_text(ieee, item)
+            if not turn % GIVE_WAY_EVERY:
+                _give_way()
+        _give_way()
+        if len(self._texts) > len(devices) + 64:
+            for ieee in [ieee for ieee in self._texts if ieee not in devices]:
+                self._texts.pop(ieee, None)
         sections: dict[str, str] = {}
         for build in (self._snapshot_state, self._snapshot_lists, self._snapshot_rest):
             with self.lock:
@@ -200,6 +215,25 @@ class SnapshotMixin:
             _give_way()
         sections["version"] = json.dumps(version)
         return devices, sections
+
+    def _device_text(self, ieee: str, item: dict) -> str:
+        """The device's entry as JSON text. Encoding is the dearest step of a build and nearly every
+        device is the same as last time, so the last text is kept with a mark of what it was made
+        from: marshal's bytes of the entry, which are cheap, tell 1 from 1.0 and True, and keep the
+        order of the keys. The same bytes mean the same text; anything else is encoded again."""
+        try:
+            # Version 2: no back references, so the bytes depend on the values alone.
+            mark = marshal.dumps(item, 2)
+        except ValueError:
+            # Something only the JSON encoder knows what to do with.
+            self._texts.pop(ieee, None)
+            return _dumps(item, ensure_ascii=False)
+        kept = self._texts.get(ieee)
+        if kept is not None and kept[0] == mark:
+            return kept[1]
+        text = _dumps(item, ensure_ascii=False)
+        self._texts[ieee] = (mark, text)
+        return text
 
     def _snapshot_device(
         self,
