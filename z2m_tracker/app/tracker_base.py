@@ -154,9 +154,10 @@ RESTORE_KEEPS = (
     "issue_log",
 )
 
-# Settings advice on the Health tab: one-off notices, each dismissible for good (data["dismissed_advice"])
-# or snoozed for some days (data["snoozed_advice"], key to the ISO time it comes back).
-ADVICE_KINDS = frozenset({"last_seen_off", "channel_overlap", "sensor_disagree"})
+# Problems hidden by their key rather than by device: settings advice on the Health tab, and ghost routers,
+# which are in no device list. Each is dismissible for good (data["dismissed_advice"]) or snoozed for some
+# days (data["snoozed_advice"], key to the ISO time it comes back).
+ADVICE_KINDS = frozenset({"last_seen_off", "channel_overlap", "sensor_disagree", "ghost_router"})
 CHANNEL_CHANGE_TEXT = "Changing channel means re-pairing or a router-wide re-join, so only do it if devices drop out."
 LAST_SEEN_TEXT = (
     "Silent checks for battery devices are weaker without it: messages Zigbee2MQTT repeats from its "

@@ -188,7 +188,9 @@
     const ghostActs = (i) => {
       const open = state.openGroups.has(i.key);
       return [`<button class="btn" data-act="toggle-group" data-ieee="${esc(i.key)}" aria-expanded="${open}">${open ? th("health.hide_devices") : th("health.ghost_which")}</button>`,
-        viaHa(i) ? "" : `<button class="btn" data-act="ghost-pair" data-net="${esc(i.instance)}">${th("health.ghost_pair")}</button>`];
+        viaHa(i) ? "" : `<button class="btn" data-act="ghost-pair" data-net="${esc(i.instance)}">${th("health.ghost_pair")}</button>`,
+        `<button class="btn" data-act="ghost-snooze" data-key="${esc(i.key)}">${th("health.snooze")}</button>`,
+        `<button class="btn" data-act="ghost-ignore" data-key="${esc(i.key)}" data-ieee="${esc(i.ghost)}">${th("common.ignore")}</button>`];
     };
     const ghostList = (i) => {
       if (!state.openGroups.has(i.key)) return "";

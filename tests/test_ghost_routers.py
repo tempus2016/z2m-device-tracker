@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 
 import ghost_routers
 import health
+import pytest
 import sources
 from conftest import coordinator, send, z2m_device
 
@@ -15,11 +16,12 @@ PLUG_STAIRS = "0xf00dcafe00000003"
 PLUG_PORCH = "0xf00dcafe00000004"
 MOTION = "0xf00dcafe00000005"
 OLD = "0xf00dcafe000000aa"
+OLD_2 = "0xf00dcafe000000ab"
 KNOWN = {COORD, PLUG_HALL, PLUG_STAIRS, PLUG_PORCH, MOTION}
 NOW = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc).timestamp()
 
 
-def z2m_link(neighbour: str, owner: str, relationship: int = 2, lqi: int = 120) -> dict:
+def z2m_link(neighbour: str, owner: str, relationship: int = 2, lqi: object = 120) -> dict:
     """A link as Zigbee2MQTT's raw map writes it: the source is the neighbour, the target owns the table."""
     return {
         "source": {"ieeeAddr": neighbour, "networkAddress": 1},
@@ -92,6 +94,50 @@ def test_a_node_the_map_calls_an_end_device_or_coordinator_is_left_out():
 def test_two_strangers_only_linked_to_each_other_are_ignored():
     other = "0xf00dcafe000000bb"
     assert ghost_routers.strangers(z2m_map([*MESH, z2m_link(OLD, other)]), KNOWN) == {}
+
+
+def old_links(*lqis: object, ieee: str = OLD) -> list[dict]:
+    """The address in the tables of Hall, Stairs and Porch, with these LQIs."""
+    return [
+        z2m_link(ieee, owner, lqi=lqi) for owner, lqi in zip((PLUG_HALL, PLUG_STAIRS, PLUG_PORCH), lqis, strict=True)
+    ]
+
+
+def test_an_address_only_listed_at_lqi_0_is_left_out():
+    # A router with no power that its old neighbours haven't forgotten: nobody hears it.
+    links = [*MESH, *old_links(0, 0, 0.0)]
+    assert ghost_routers.strangers(z2m_map(links), KNOWN) == {}
+    # Also when the map still has a node entry for it, or it is written as a known device's parent.
+    assert ghost_routers.strangers(z2m_map(links, [{"ieeeAddr": OLD, "type": "Router"}]), KNOWN) == {}
+    assert ghost_routers.strangers(z2m_map([*MESH, z2m_link(PLUG_HALL, OLD, 1, lqi=0)]), KNOWN) == {}
+
+
+def test_lqi_0_is_read_from_linkquality_too():
+    link = {"sourceIeeeAddr": OLD, "targetIeeeAddr": PLUG_HALL, "relationship": 2}
+    assert ghost_routers.strangers({"links": [{**link, "linkquality": 0}]}, KNOWN) == {}
+    assert ghost_routers.strangers({"links": [{**link, "linkquality": 40}]}, KNOWN) == {OLD: [PLUG_HALL]}
+
+
+def test_one_link_above_0_reports_it_with_everyone_who_lists_it():
+    value = z2m_map([*MESH, *old_links(0, 35, 0)])
+    assert ghost_routers.strangers(value, KNOWN) == {OLD: [PLUG_HALL, PLUG_STAIRS, PLUG_PORCH]}
+
+
+def test_a_link_to_another_stranger_does_not_count_as_hearing_it():
+    value = z2m_map([*MESH, *old_links(0, 0, 0), z2m_link(OLD, OLD_2, lqi=90)])
+    assert ghost_routers.strangers(value, KNOWN) == {}
+
+
+@pytest.mark.parametrize("unknown", [None, "0", "", False, float("nan"), [0]])
+def test_an_unknown_lqi_is_not_0(unknown):
+    value = z2m_map([*MESH, *old_links(0, unknown, 0)])
+    assert ghost_routers.strangers(value, KNOWN) == {OLD: [PLUG_HALL, PLUG_STAIRS, PLUG_PORCH]}
+
+
+def test_a_link_with_no_lqi_at_all_is_not_0():
+    links = old_links(0, 0, 0)
+    del links[1]["lqi"]
+    assert OLD in ghost_routers.strangers(z2m_map([*MESH, *links]), KNOWN)
 
 
 # ------------------------------------------------------------------ track and ghosts
@@ -281,3 +327,117 @@ def test_what_is_tracked_survives_a_restart(make_tracker, clock):
     assert second.load() == "saved"
     scan(second, WITH_OLD)
     assert [i["ghost"] for i in ghost_issues(second, clock)] == [OLD]
+
+
+def test_a_router_with_no_power_is_never_reported(tracker, clock):
+    send(tracker, "bridge/devices", devices(with_old=True))
+    send(tracker, "bridge/devices", devices(with_old=False))
+    for _ in range(4):
+        clock.advance(days=1)
+        scan(tracker, z2m_map([*MESH, *old_links(0, 0, 0)]))
+        assert ghost_issues(tracker, clock) == []
+
+
+def test_a_reported_router_clears_when_its_links_drop_to_0(tracker, clock):
+    send(tracker, "bridge/devices", devices(with_old=False))
+    scan(tracker, WITH_OLD)
+    scan(tracker, WITH_OLD)
+    assert len(ghost_issues(tracker, clock)) == 1
+    scan(tracker, z2m_map([*MESH, *old_links(0, 0, 0)]))
+    assert ghost_issues(tracker, clock) == []
+    scan(tracker, WITH_OLD)  # heard again: the count starts over
+    assert ghost_issues(tracker, clock) == []
+
+
+# ------------------------------------------------------------------ hiding one router
+
+KEY, KEY_2 = (f"ghost_router:zigbee2mqtt:{ieee}" for ieee in (OLD, OLD_2))
+TWO_OLD = z2m_map([*MESH, *old_links(90, 90, 90), *old_links(80, 80, 80, ieee=OLD_2)])
+
+
+def reported(tracker) -> set[str]:
+    """The ghost routers the Health tab lists after the checks run now."""
+    issues, _ = tracker.evaluate_health()
+    return {i["key"] for i in issues if i["kind"] == "ghost_router"}
+
+
+def two_ghosts(tracker) -> None:
+    """Sim Plug Old was removed, the other address was never in the list."""
+    send(tracker, "bridge/devices", devices(with_old=True))
+    send(tracker, "bridge/devices", devices(with_old=False))
+    scan(tracker, TWO_OLD)
+    scan(tracker, TWO_OLD)
+    assert reported(tracker) == {KEY, KEY_2}
+
+
+def test_ignoring_one_router_leaves_the_other(tracker, clock):
+    two_ghosts(tracker)
+    assert tracker.dismiss_advice(KEY)
+    assert KEY not in {i["key"] for i in tracker.issues}
+    assert reported(tracker) == {KEY_2}
+    clock.advance(days=60)
+    scan(tracker, TWO_OLD)
+    assert reported(tracker) == {KEY_2}
+
+
+def test_snoozing_one_router_brings_it_back_after_7_days(tracker, clock):
+    two_ghosts(tracker)
+    assert tracker.dismiss_advice(KEY, 7)
+    assert reported(tracker) == {KEY_2}
+    clock.advance(days=6)
+    assert reported(tracker) == {KEY_2}
+    clock.advance(days=1, minutes=1)
+    assert reported(tracker) == {KEY, KEY_2}
+
+
+def test_an_ignored_router_stays_hidden_after_a_restart(make_tracker):
+    first = make_tracker()
+    two_ghosts(first)
+    assert first.dismiss_advice(KEY)
+    assert first.save()
+    second = make_tracker()
+    assert second.load() == "saved"
+    assert reported(second) == {KEY_2}
+    assert [h["key"] for h in second.hidden_ghost_routers()] == [KEY]
+
+
+@pytest.mark.parametrize("days", [None, 7])
+def test_restore_brings_a_hidden_router_back(tracker, days):
+    two_ghosts(tracker)
+    assert tracker.dismiss_advice(KEY, days)
+    assert tracker.restore_advice(KEY) is True
+    # The checks ran with it: the row is there without waiting for the next round.
+    assert KEY in {i["key"] for i in tracker.issues}
+    assert tracker.hidden_ghost_routers() == []
+    assert tracker.restore_advice(KEY) is False
+    assert tracker.restore_advice("ghost_router:zigbee2mqtt:0x1") is False
+
+
+def test_the_last_choice_replaces_the_one_before(tracker, clock):
+    two_ghosts(tracker)
+    tracker.dismiss_advice(KEY, 7)
+    clock.advance(days=8)
+    assert KEY in reported(tracker)
+    tracker.dismiss_advice(KEY)
+    assert KEY not in tracker.data["snoozed_advice"] and tracker.data["dismissed_advice"] == [KEY]
+    # Snoozed from a page that still showed the row: the snooze is what counts.
+    tracker.issues = [{"key": KEY, "kind": "ghost_router"}]
+    tracker.dismiss_advice(KEY, 7)
+    assert KEY in tracker.data["snoozed_advice"] and tracker.data["dismissed_advice"] == []
+
+
+def test_hidden_routers_are_listed_with_name_end_and_key(tracker, clock):
+    two_ghosts(tracker)
+    assert tracker.hidden_ghost_routers() == []
+    tracker.dismiss_advice(KEY)
+    tracker.dismiss_advice(KEY_2, 7)
+    # Other advice hidden the same way is not a ghost router.
+    tracker.data["dismissed_advice"].append("last_seen_off:zigbee2mqtt")
+    tracker.data["snoozed_advice"]["channel_overlap:zigbee2mqtt"] = tracker.data["snoozed_advice"][KEY_2]
+    common = {"ieee": "network:zigbee2mqtt", "kind": "ghost_router"}
+    assert tracker.hidden_ghost_routers() == [
+        {**common, "name": "Sim Plug Old", "until": None, "key": KEY},
+        {**common, "name": OLD_2, "until": tracker.data["snoozed_advice"][KEY_2], "key": KEY_2},
+    ]
+    clock.advance(days=8)
+    assert [h["key"] for h in tracker.hidden_ghost_routers()] == [KEY]

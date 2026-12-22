@@ -171,6 +171,10 @@ def _post_z2m_last_seen(body: dict, ieee: str) -> tuple[int, dict]:
 
 @post("/api/advice/dismiss")
 def _post_advice_dismiss(body: dict, ieee: str) -> tuple[int, dict]:
+    """Hide a problem by its key: {key} for good, {key, days} for some days. {key, restore: true} brings it back."""
+    if body.get("restore") is True:
+        ok = tracker.restore_advice(str(body.get("key") or ""))
+        return 200 if ok else 404, {"ok": ok}
     try:
         days = float(body.get("days") or 0)
     except (TypeError, ValueError):

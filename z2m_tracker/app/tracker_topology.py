@@ -35,6 +35,7 @@ from tracker_base import (
     _dumps,
     _finite,
     _ieee,
+    _iso_ts,
     _now,
     _text,
     _write_atomic,
@@ -198,17 +199,21 @@ class TopologyMixin:
         return known
 
     def ghost_router_issues(self, base_topic: str, now: float) -> list[dict]:
-        """One ghost_router issue per router the last scans show that no device list has."""
+        """One ghost_router issue per router the last scans show that no device list has, without the
+        ones the user snoozed or ignored (dismiss_advice)."""
         tracked = ((self.data.get("networkmap") or {}).get(base_topic) or {}).get("strangers")
         if not tracked:
             return []
         label = sources.label(base_topic)
-        return [
+        snoozed = self.data.get("snoozed_advice") or {}
+        dismissed = self.data.get("dismissed_advice") or []
+        issues = [
             ghost_routers.issue(
                 ghost, base_topic, label, _display_name(ghost["record"] or {}), now, getattr(self, "local_tz", None)
             )
             for ghost in ghost_routers.ghosts(tracked, self.data["devices"])
         ]
+        return [i for i in issues if i["key"] not in dismissed and _iso_ts(snoozed.get(i["key"])) <= now]
 
     # ------------------------------------------------------ scan after a change
 

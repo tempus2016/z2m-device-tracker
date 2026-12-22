@@ -1059,6 +1059,8 @@ def settings_payload(view: demo.DemoSource | None = None) -> dict:
             for kind, until in mutes_of(r).items()
             if until is None or datetime.fromisoformat(until).timestamp() > now_ts
         ]
+        # Ghost routers are in no device list, so they are hidden by the problem's key.
+        muted += tracker.hidden_ghost_routers()
         networkmap = dict(tracker.data.get("networkmap") or {})
     return {
         "settings": {key: options.get(key) for key in SETTINGS if key not in outbound.SECRETS},
