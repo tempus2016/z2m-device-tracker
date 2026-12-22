@@ -377,4 +377,4 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (Date.now() - (state.loadedAt || 0) > 60000) load(true); else poll(); });
   // The Messages tab is live: fetch the open device's messages every 2 s while it shows.
   setInterval(() => { if (state.open && state.moreTab === "messages" && !MSG.paused && document.visibilityState === "visible" && document.getElementById("msgList")) loadMessages(state.open); }, 2000);
-  setInterval(() => { if (!document.hidden) load(true); }, 60000);
+  setInterval(() => { if (!document.hidden) refresh(); }, 60000);

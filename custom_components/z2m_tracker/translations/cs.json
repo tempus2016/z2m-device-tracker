@@ -5,12 +5,33 @@
         "title": "Shepherd",
         "description": "Připojí se k aplikaci Shepherd, která zaznamenává historii každého zařízení Zigbee2MQTT. Přidá souhrnné senzory a kartu z2m-tracker-card. URL aplikace se vyplní automaticky, pokud je aplikace nainstalovaná.",
         "data": {
-          "app_url": "URL aplikace"
+          "app_url": "URL aplikace",
+          "token": "Token API"
+        },
+        "data_description": {
+          "token": "Jen pro aplikaci v samotném Dockeru (Home Assistant Container): obsah souboru /data/api_token v kontejneru aplikace. Nechte prázdné, pokud je aplikace nainstalována z obchodu s aplikacemi."
+        }
+      },
+      "reconfigure": {
+        "title": "Shepherd",
+        "description": "Změňte adresu aplikace Shepherd nebo její token API. Před uložením se aplikace dotáže.",
+        "data": {
+          "app_url": "URL aplikace",
+          "token": "Token API"
+        },
+        "data_description": {
+          "token": "Jen pro aplikaci v samotném Dockeru (Home Assistant Container): obsah souboru /data/api_token v kontejneru aplikace. Nechte prázdné, pokud je aplikace nainstalována z obchodu s aplikacemi."
         }
       }
     },
     "abort": {
-      "single_instance_allowed": "Shepherd už je nastavený."
+      "single_instance_allowed": "Shepherd už je nastavený.",
+      "reconfigure_successful": "Nová adresa byla uložena a integrace znovu načtena."
+    },
+    "error": {
+      "invalid_url": "Zadejte adresu http:// nebo https:// bez uživatelského jména a hesla, například http://local-z2m-tracker:8099.",
+      "cannot_connect": "Aplikace na této adrese neodpověděla. Zkontrolujte, že je aplikace Shepherd spuštěná a adresa je správná.",
+      "invalid_auth": "Aplikace token API odmítla. V samotném Dockeru použijte obsah souboru /data/api_token z kontejneru aplikace; jinak nechte token prázdný."
     }
   },
   "options": {
@@ -19,12 +40,21 @@
         "title": "Shepherd",
         "data": {
           "app_url": "URL aplikace",
-          "repairs": "Zobrazovat problémy v Nastavení > Opravy"
+          "token": "Token API",
+          "repairs": "Zobrazovat problémy v Nastavení > Opravy",
+          "calendar_todo": "Kalendáře a seznamy úkolů pro baterie a údržbu"
         },
         "data_description": {
-          "repairs": "Zrcadlí varování aplikace a kontroly nastavené na oznámení. Každý problém zmizí sám, jakmile je vyřešen."
+          "token": "Jen pro aplikaci v samotném Dockeru (Home Assistant Container): obsah souboru /data/api_token v kontejneru aplikace. Nechte prázdné, pokud je aplikace nainstalována z obchodu s aplikacemi.",
+          "repairs": "Zrcadlí varování aplikace a kontroly nastavené na oznámení. Každý problém zmizí sám, jakmile je vyřešen.",
+          "calendar_todo": "Home Assistant přidá do postranního panelu Kalendář a Seznamy úkolů, dokud je poskytuje některá integrace. Po vypnutí restartujte Home Assistant, aby z postranního panelu zmizely (pokud je nepoužívá jiná integrace). Chcete-li seznamy zachovat, ale položky v postranním panelu skrýt, dlouze stiskněte nadpis Home Assistant v horní části postranního panelu."
         }
       }
+    },
+    "error": {
+      "invalid_url": "Zadejte adresu http:// nebo https:// bez uživatelského jména a hesla, například http://local-z2m-tracker:8099.",
+      "cannot_connect": "Aplikace na této adrese neodpověděla. Zkontrolujte, že je aplikace Shepherd spuštěná a adresa je správná.",
+      "invalid_auth": "Aplikace token API odmítla. V samotném Dockeru použijte obsah souboru /data/api_token z kontejneru aplikace; jinak nechte token prázdný."
     }
   },
   "services": {
@@ -51,6 +81,10 @@
         "battery_type": {
           "name": "Typ baterie",
           "description": "Uloží typ baterie pro toto zařízení, například CR2032. Nechte prázdné pro zachování současného."
+        },
+        "brand": {
+          "name": "Značka",
+          "description": "Značka nové baterie, například Panasonic. Slouží k porovnání, jak dlouho která značka vydrží."
         }
       }
     },
@@ -114,6 +148,20 @@
         }
       }
     },
+    "pause_alerts": {
+      "name": "Pozastavit upozornění",
+      "description": "Tracker na čas přestane posílat upozornění, například během prací na Zigbee2MQTT. Stav dál vypisuje problémy. Po skončení pozastavení se problémy, které stále trvají, odešlou jednou.",
+      "fields": {
+        "minutes": {
+          "name": "Minuty",
+          "description": "Na jak dlouho pozastavit. Nechte prázdné pro pozastavení, dokud ho neobnovíte."
+        }
+      }
+    },
+    "resume_alerts": {
+      "name": "Obnovit upozornění",
+      "description": "Ukončí pozastavení hned. Problémy nalezené během pozastavení, které stále trvají, se odešlou."
+    },
     "add_note": {
       "name": "Přidat poznámku",
       "description": "Přidá řádek do poznámky zařízení Zigbee v trackeru.",
@@ -129,6 +177,148 @@
         "text": {
           "name": "Text",
           "description": "Text k přidání. Vloží se na nový řádek za stávající poznámku."
+        }
+      }
+    },
+    "get_issues": {
+      "name": "Získat problémy",
+      "description": "Odpoví zařízeními, která vyžadují pozornost: zařízení, oblast, síť, problém a podrobnosti. Odpověď použijte ve skriptu, šabloně nebo s Assist.",
+      "fields": {
+        "severity": {
+          "name": "Závažnost",
+          "description": "Varování vyžadují pozornost. Informační položky stojí za pohled."
+        }
+      }
+    },
+    "get_devices": {
+      "name": "Získat zařízení",
+      "description": "Odpoví sledovanými zařízeními: název, oblast, síť, model, zda je každé online, čas posledního kontaktu a úroveň baterie.",
+      "fields": {
+        "state": {
+          "name": "Která zařízení",
+          "description": "Všechna zařízení v síti, jen online nebo offline, nebo odebraná."
+        },
+        "area": {
+          "name": "Oblast",
+          "description": "Jen zařízení v této oblasti."
+        },
+        "network": {
+          "name": "Síť",
+          "description": "Jen zařízení v této síti, podle jejího názvu v aplikaci (například Hlavní) nebo jejího základního tématu."
+        }
+      }
+    },
+    "get_batteries_due": {
+      "name": "Získat baterie k výměně",
+      "description": "Odpoví zařízeními, která brzy potřebují baterii, kolik kusů každého typu baterie je k tomu třeba, zásobami na skladě a tím, co zbývá koupit.",
+      "fields": {
+        "days": {
+          "name": "Do",
+          "description": "Započítat zařízení, jehož baterie je k výměně do tohoto počtu dní. Baterie, která už je slabá, se počítá vždy."
+        }
+      }
+    },
+    "store_device": {
+      "name": "Uskladnit zařízení",
+      "description": "Označí zařízení nebo každé zařízení ve skupině uskladnění jako uskladněné. Uskladněné zařízení nemá žádné kontroly stavu a čas offline se mu nepočítá k tíži.",
+      "fields": {
+        "device_id": {
+          "name": "Zařízení",
+          "description": "Zařízení. Vyberte ho podle názvu."
+        },
+        "ieee": {
+          "name": "Adresa IEEE",
+          "description": "Použijte místo zařízení, například 0x00158d0001a2b3c4."
+        },
+        "group": {
+          "name": "Skupina uskladnění",
+          "description": "Použijte místo zařízení: název skupiny uskladnění z Nastavení → Uskladněná zařízení v aplikaci, například Vánoční světla."
+        }
+      }
+    },
+    "resume_device": {
+      "name": "Vrátit zařízení",
+      "description": "Znovu začne sledovat uskladněné zařízení nebo každé zařízení ve skupině uskladnění.",
+      "fields": {
+        "device_id": {
+          "name": "Zařízení",
+          "description": "Zařízení. Vyberte ho podle názvu."
+        },
+        "ieee": {
+          "name": "Adresa IEEE",
+          "description": "Použijte místo zařízení, například 0x00158d0001a2b3c4."
+        },
+        "group": {
+          "name": "Skupina uskladnění",
+          "description": "Použijte místo zařízení: název skupiny uskladnění z Nastavení → Uskladněná zařízení v aplikaci, například Vánoční světla."
+        }
+      }
+    },
+    "set_critical": {
+      "name": "Nastavit jako kritické",
+      "description": "Označí zařízení jako kritické, nebo označení zruší. Kritické zařízení se hlásí jako offline dříve a jeho upozornění mají vysokou prioritu.",
+      "fields": {
+        "device_id": {
+          "name": "Zařízení",
+          "description": "Zařízení. Vyberte ho podle názvu."
+        },
+        "ieee": {
+          "name": "Adresa IEEE",
+          "description": "Použijte místo zařízení, například 0x00158d0001a2b3c4."
+        },
+        "critical": {
+          "name": "Kritické",
+          "description": "Zapnuto označí zařízení jako kritické. Vypnuto označení zruší."
+        }
+      }
+    },
+    "forget_device": {
+      "name": "Zapomenout zařízení",
+      "description": "Smaže historii zařízení, které bylo odebráno ze své sítě. Toto nelze vrátit zpět. Zařízení, které je stále v síti, se odmítne.",
+      "fields": {
+        "device_id": {
+          "name": "Zařízení",
+          "description": "Zařízení. Vyberte ho podle názvu."
+        },
+        "ieee": {
+          "name": "Adresa IEEE",
+          "description": "Odebrané zařízení obvykle opustilo i Home Assistant, proto zde zadejte jeho adresu, například 0x00158d0001a2b3c4."
+        }
+      }
+    },
+    "adjust_battery_stock": {
+      "name": "Upravit zásobu baterií",
+      "description": "Nastaví, kolik náhradních baterií daného typu máte, nebo k počtu přičte či od něj odečte. Odpoví novým počtem.",
+      "fields": {
+        "battery_type": {
+          "name": "Typ baterie",
+          "description": "Typ tak, jak ho ukazuje aplikace, například CR2032."
+        },
+        "count": {
+          "name": "Nastavit počet na",
+          "description": "Nový počet náhradních baterií. Použijte toto, nebo Změnit o, ne obojí."
+        },
+        "change": {
+          "name": "Změnit o",
+          "description": "Přidá tolik náhradních baterií, nebo záporným číslem nějaké odebere. Počet nikdy neklesne pod nulu."
+        }
+      }
+    },
+    "get_device_report": {
+      "name": "Získat zprávu o zařízení",
+      "description": "Odpoví údaji jednoho zařízení, hodnotami signálu a baterie, výpadky, otevřenými problémy a posledními událostmi. Pro hlášení chyby nebo bližší pohled na jedno zařízení. Nikdy neobsahuje jeho poznámku ani údaje o majetku.",
+      "fields": {
+        "device_id": {
+          "name": "Zařízení",
+          "description": "Zařízení. Vyberte ho podle názvu."
+        },
+        "ieee": {
+          "name": "Adresa IEEE",
+          "description": "Použijte místo zařízení, například 0x00158d0001a2b3c4."
+        },
+        "redact": {
+          "name": "Skrýt osobní údaje",
+          "description": "Skryje název, adresy, oblast, síť a volný text problémů a událostí, takže zprávu lze zveřejnit. Pro vlastní potřebu vypněte."
         }
       }
     }
@@ -165,17 +355,156 @@
     "network_issue": {
       "title": "{radio}: {name} – {title}",
       "description": "{detail}\n\n[Otevřít Shepherd]({panel})"
+    },
+    "critical_offline": {
+      "title": "{name} je offline (kritické zařízení)",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{name} je offline",
+            "description": "{detail}\n\n{name} je v aplikaci Shepherd označeno jako kritické zařízení. Zkontrolujte jeho napájení a router, přes který komunikuje. Tato oprava se sama zavře, jakmile se zařízení vrátí online. Ztlumení zastaví jeho označování trackerem jako offline.\n\n[Otevřít v aplikaci Shepherd]({panel})",
+            "menu_options": {
+              "mute_day": "Ztlumit tuto kontrolu na 24 hodin",
+              "mute_forever": "Ztlumit tuto kontrolu, dokud ji nezruším"
+            }
+          }
+        },
+        "abort": {
+          "not_loaded": "Shepherd není načten.",
+          "app_error": "Oprava se nezdařila: {error}"
+        }
+      }
+    },
+    "network_offline": {
+      "title": "Síť offline: {name}",
+      "description": "{detail}\n\nTato oprava se sama zavře, jakmile se síť vrátí.\n\n[Otevřít Shepherd]({panel})"
+    },
+    "coordinator_backup": {
+      "title": "Problém se zálohou koordinátoru: {name}",
+      "description": "{detail}\n\nTato oprava se sama zavře, jakmile Zigbee2MQTT zapíše dobrou zálohu koordinátoru.\n\n[Otevřít Shepherd]({panel})"
+    },
+    "version_app_newer": {
+      "title": "Shepherd: aktualizujte integraci",
+      "description": "Aplikace Shepherd je na verzi {app} a integrace na verzi {integration}. Kartám, senzorům a akcím mohou chybět nové funkce nebo mohou přestat fungovat, dokud nebudou obě na stejném vydání.\n\nAktualizujte Shepherd v HACS a pak restartujte Home Assistant."
+    },
+    "version_integration_newer": {
+      "title": "Shepherd: aktualizujte aplikaci",
+      "description": "Integrace Shepherd je na verzi {integration} a aplikace na verzi {app}. Kartám, senzorům a akcím mohou chybět nové funkce nebo mohou přestat fungovat, dokud nebudou obě na stejném vydání.\n\nAktualizujte aplikaci Shepherd v Nastavení > Aplikace. V samotném Dockeru stáhněte nový image a kontejner znovu spusťte."
     }
   },
   "entity": {
+    "binary_sensor": {
+      "problem": {
+        "name": "Problém"
+      },
+      "connected": {
+        "name": "Připojeno"
+      },
+      "network": {
+        "name": "Síť {network}"
+      }
+    },
     "calendar": {
       "batteries": {
         "name": "Baterie Zigbee"
+      },
+      "maintenance": {
+        "name": "Údržba Zigbee"
+      }
+    },
+    "event": {
+      "activity": {
+        "name": "Aktivita",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "added": "Přidáno",
+              "joined": "Připojeno",
+              "rejoined": "Znovu připojeno",
+              "re_paired": "Znovu spárováno",
+              "left": "Opustilo síť",
+              "removed": "Odebráno",
+              "offline": "Přešlo do stavu offline",
+              "online": "Vrátilo se online",
+              "renamed": "Přejmenováno",
+              "moved": "Přesunuto",
+              "replaced": "Nahrazeno",
+              "replaced_by": "Nahrazeno jiným zařízením",
+              "linked": "Propojeno",
+              "rebooted": "Restartováno",
+              "stored": "Uskladněno",
+              "unstored": "Vráceno z uskladnění",
+              "battery_replaced": "Baterie vyměněna",
+              "battery_change_suggested": "Navržena výměna baterie",
+              "update_available": "Dostupná aktualizace",
+              "firmware_update_started": "Aktualizace firmwaru zahájena",
+              "firmware_updated": "Firmware aktualizován",
+              "firmware_update_failed": "Aktualizace firmwaru selhala",
+              "coordinator_firmware_updated": "Firmware koordinátoru aktualizován",
+              "reconfigured": "Překonfigurováno",
+              "reconfigure_failed": "Překonfigurování selhalo",
+              "model_changed": "Model změněn",
+              "payload_changed": "Posílaná data změněna",
+              "binding_added": "Vazba přidána",
+              "binding_removed": "Vazba odebrána",
+              "binding_restored": "Vazba obnovena",
+              "binding_restore_failed": "Obnovení vazby selhalo",
+              "binding_restore_requested": "Vyžádáno obnovení vazby",
+              "binding_change_accepted": "Změna vazby přijata",
+              "unbound": "Vazba zrušena",
+              "bound_to_removed_device": "Vazba na odebrané zařízení",
+              "bindings_cleared": "Vazby zrušeny",
+              "clearing_bindings_failed": "Zrušení vazeb selhalo",
+              "reporting_changed": "Hlášení změněno",
+              "reporting_change_failed": "Změna hlášení selhala",
+              "maintenance_done": "Údržba provedena",
+              "network_online": "Síť online",
+              "network_offline": "Síť offline",
+              "zigbee2mqtt_restarted": "Zigbee2MQTT restartováno",
+              "zigbee2mqtt_updated": "Zigbee2MQTT aktualizováno",
+              "routing_scanned": "Směrování naskenováno",
+              "install_code_added": "Instalační kód přidán",
+              "touchlink_reset": "Reset přes Touchlink",
+              "settings_changed": "Nastavení změněno",
+              "device_list_held": "Seznam zařízení zadržen",
+              "other": "Jiné"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "active_devices": {
+        "name": "Aktivní zařízení"
+      },
+      "offline_devices": {
+        "name": "Zařízení offline"
+      },
+      "removed_devices": {
+        "name": "Odebraná zařízení"
+      },
+      "last_event": {
+        "name": "Poslední událost"
+      },
+      "issues": {
+        "name": "Problémy"
+      },
+      "next_battery_due": {
+        "name": "Další baterie k výměně"
+      },
+      "batteries_due": {
+        "name": "Baterie k výměně"
+      },
+      "battery_stock": {
+        "name": "Zásoba baterií {type}"
       }
     },
     "todo": {
       "batteries": {
         "name": "Baterie Zigbee"
+      },
+      "maintenance": {
+        "name": "Údržba Zigbee"
       }
     }
   },
@@ -184,19 +513,58 @@
       "options": {
         "offline": "Offline",
         "silent": "Bez zpráv",
+        "late": "Přestalo hlásit",
         "frozen": "Zamrzlá hodnota",
+        "stuck_measurement": "Zamrzlé měření",
+        "impossible_reading": "Nemožná hodnota",
         "battery_low": "Slabá baterie",
         "battery_soon": "Baterie dochází",
         "battery_drain": "Baterie se rychle vybíjí",
         "weak_signal": "Slabý signál",
         "signal_drop": "Signál klesá",
+        "lqi_stuck": "Zamrzlá kvalita spojení",
         "unidentified": "Neidentifikováno",
         "update": "Aktualizace firmwaru",
         "replacement": "Možná výměna",
         "flapping": "Kolísání",
         "chatty": "Upovídané zařízení",
         "binding_lost": "Ztracená vazba",
-        "single_point": "Jediný bod selhání"
+        "binding_removed_target": "Vazba na odebrané zařízení",
+        "single_point": "Jediný bod selhání",
+        "router_hopping": "Často mění router",
+        "slow_router": "Router zpomaluje",
+        "maintenance_due": "Údržba po termínu",
+        "reboots": "Často se restartuje",
+        "reconnects": "Často se znovu připojuje",
+        "zwave_dropped": "Zahazuje příkazy",
+        "single_receiver": "Slyší ho jen jeden přijímač",
+        "warranty_ending": "Záruka končí",
+        "replacement_silent": "Bez zpráv od výměny",
+        "slow_commands": "Pomalá odezva",
+        "missed_commands": "Vynechává příkazy",
+        "reporting_config": "Nastavení hlášení",
+        "naming": "Název se neřídí vzorem",
+        "firmware_note": "Běží na firmwaru s vaší poznámkou",
+        "retained_command": "Uchovaný příkaz",
+        "availability_mismatch": "Dostupnost a zprávy si odporují",
+        "payload_changed": "Posílá jiná data",
+        "odd_behaviour": "Chová se neobvykle",
+        "community_avoid": "Špatně hodnoceno ostatními"
+      }
+    },
+    "severity": {
+      "options": {
+        "warning": "Varování",
+        "info": "Informace",
+        "all": "Obojí"
+      }
+    },
+    "device_state": {
+      "options": {
+        "all": "Všechna v síti",
+        "online": "Online",
+        "offline": "Offline",
+        "removed": "Odebraná"
       }
     }
   },
@@ -236,6 +604,29 @@
     },
     "note_too_long": {
       "message": "Poznámka by byla delší než {limit} znaků. Nejdřív ji zkraťte v aplikaci."
+    },
+    "unknown_group": {
+      "message": "Skupina uskladnění s názvem {group} neexistuje. Známé skupiny: {known}."
+    },
+    "device_or_group": {
+      "message": "Vyberte buď zařízení, nebo skupinu uskladnění."
+    },
+    "not_removed": {
+      "message": "{name} je stále v síti. Akcí lze zapomenout jen odebrané zařízení; zapomeňte ho místo toho v aplikaci."
+    },
+    "count_or_change": {
+      "message": "Zadejte buď počet k nastavení, nebo změnu."
+    }
+  },
+  "system_health": {
+    "info": {
+      "app_reachable": "Aplikace dostupná",
+      "app_version": "Verze aplikace",
+      "integration_version": "Verze integrace",
+      "live_updates": "Živé aktualizace z aplikace",
+      "seconds_since_update": "Sekund od poslední aktualizace",
+      "devices": "Sledovaná zařízení",
+      "networks": "Sítě"
     }
   }
 }

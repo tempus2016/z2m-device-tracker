@@ -311,7 +311,7 @@ class BatteryMixin:
                         "quantity": info.get("quantity") or 1,
                         "changes": [r.get("date") for r in info.get("replacements") or []],
                         "installed": info.get("installed") or "",
-                        "estimate_days": self.metrics.summary(record["ieee"], now).get("battery_estimate_days")
+                        "estimate_days": self.page_summary(record["ieee"], now).get("battery_estimate_days")
                         if battery and active
                         else None,
                     }
@@ -750,7 +750,7 @@ class BatteryMixin:
         if self._replaced_since_reading(record):
             return False, None
         level = record.get("battery")
-        est = self.battery_estimate(record, self.metrics.summary(record["ieee"], now), models, today, trust).get(
+        est = self.battery_estimate(record, self.page_summary(record["ieee"], now), models, today, trust).get(
             "battery_estimate_days"
         )
         due = (

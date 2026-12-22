@@ -465,15 +465,71 @@
   // background: a timer asked, not the user. Such a redraw leaves a field being typed in alone.
   // Only the newest call's reply is used: an older one that arrives late would put back older data.
   let loadSeq = 0;
+  // All the page data. The app names each build of it (ETag): sent back, an unchanged build comes as an
+  // empty 304 and the copy the page has is kept. The same name is `since` for api/delta (see sync).
+  const fetchAll = async () => {
+    const have = state.data && state.token && !state.stale ? state.token : null;
+    const r = await fetch("api/devices", { cache: "no-store", headers: have ? { "If-None-Match": `"${have}"` } : {} });
+    if (r.status === 304 && have && have === state.token && state.data) return state.data;
+    let data = null; try { data = await r.json(); } catch (e) { data = null; }
+    if (!r.ok || !data) throw new Error((data && data.error) || ([502, 503, 504].includes(r.status) ? t("app.not_answering") : `HTTP ${r.status}`));
+    const tag = /^"([0-9a-f]{8}-\d+)"$/.exec(r.headers.get("ETag") || "");
+    return { data, token: tag ? tag[1] : null };
+  };
   const load = async (background = false) => {
     const seq = ++loadSeq;
-    let data;
+    let data, token = state.token;
     try {
-      data = await api("api/devices");
+      const got = await fetchAll();
       if (seq !== loadSeq) return;
+      if (got === state.data) data = got; else ({ data, token } = got);
       if (state.view === "updates") { state.otaAt = Date.now(); state.ota = await api("api/ota").catch(() => state.ota); }
     } catch (err) { if (seq === loadSeq) setLive(false, err.message); return; }
     if (seq !== loadSeq) return;
+    state.token = token;
+    adopt(data, background);
+  };
+  // delta-merge:start
+  // api/delta's answer laid over the page data: changed devices replace their old entry in place, new
+  // ones go at the end, removed ones go, changed top-level keys replace theirs. Returns the same object
+  // when nothing changed, and null for anything it can't be sure of (the caller then loads everything).
+  const mergeDelta = (data, d) => {
+    const plain = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+    if (!plain(data) || !Array.isArray(data.devices) || !plain(d) || d.full !== false || typeof d.token !== "string") return null;
+    if (!plain(d.devices) || !Array.isArray(d.removed) || !plain(d.sections) || "devices" in d.sections) return null;
+    const ids = Object.keys(d.devices);
+    if (!ids.length && !d.removed.length && !Object.keys(d.sections).length) return data;
+    if (ids.some((id) => !plain(d.devices[id]) || d.devices[id].ieee !== id)) return null;
+    const gone = new Set(d.removed), seen = new Set(), devices = [];
+    for (const dev of data.devices) {
+      if (gone.has(dev.ieee) && !(dev.ieee in d.devices)) continue;
+      if (dev.ieee in d.devices) seen.add(dev.ieee);
+      devices.push(d.devices[dev.ieee] || dev);
+    }
+    for (const id of ids) if (!seen.has(id)) devices.push(d.devices[id]);
+    if (typeof d.count !== "number" || d.count !== devices.length) return null;
+    return { ...data, ...d.sections, devices };
+  };
+  // delta-merge:end
+  // Only what changed since the page data the page has. idle: asked by the 5-second timer, which wants
+  // nothing built while the data version is the one it has. Any doubt: load everything.
+  const sync = async (idle = false) => {
+    if (!state.data || !state.token || state.stale) return load(true);
+    const seq = ++loadSeq;
+    let d;
+    try { d = await api(`api/delta?since=${encodeURIComponent(state.token)}${idle ? `&version=${encodeURIComponent(state.version)}` : ""}`); }
+    catch (err) { return seq === loadSeq ? load(true) : undefined; }
+    if (seq !== loadSeq) return;
+    const merged = mergeDelta(state.data, d);
+    if (!merged) return load(true);
+    if (merged === state.data) { if (!idle) state.loadedAt = Date.now(); if (!state.broken) setLive(true); return; }
+    state.token = d.token;
+    adopt(merged, true);
+  };
+  // The once-a-minute refresh: what changed, and every tenth time everything, as a safety net.
+  let refreshes = 0;
+  const refresh = () => (++refreshes % 10 ? sync() : load(true));
+  const adopt = (data, background) => {
     keepDirtyStock(data);
     keepDirtySpares(data);
     state.data = data; state.stale = null;
@@ -493,7 +549,8 @@
     catch (err) { snack(err.message, ERR_MS); if (state.view === "settings") renderSettings(false); }
   };
   const poll = async () => {
-    try { const { version } = await api("api/version"); if (version !== state.version) await load(true); else if (!state.broken) setLive(true); } catch (err) { setLive(false, err.message); }
+    if (state.data && state.token && !state.stale) await sync(true);
+    else try { const { version } = await api("api/version"); if (version !== state.version) await load(true); else if (!state.broken) setLive(true); } catch (err) { setLive(false, err.message); }
     // Broker statistics change every few seconds without a new version: refresh them while their tab is open.
     if (state.view === "network" && state.sub.network === "broker" && !document.hidden && (!state.broker?.at || Date.now() - state.broker.at > 25000)) loadBroker();
   };

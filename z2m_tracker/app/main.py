@@ -48,6 +48,7 @@ import setup_guide
 import since as since_last
 import sources as source_registry
 import standalone
+import tracker_delta
 import ui_mode
 import wifi
 import zwave
@@ -931,6 +932,8 @@ mqtt_status = MqttStatus(MQTT_HOST, MQTT_PORT, configured=bool(os.environ.get("M
 discovery.connected = lambda: mqtt_status.connected
 # Open pages and the integration all ask again within seconds of a change: they share one build.
 tracker.snapshot_seconds = 5
+# A device's summary and headline strip are worked out again when it reports, else once a minute at most.
+tracker.figure_seconds = 60
 # A run of settings (muting every check of a device is thirty requests) costs one health check, not thirty.
 tracker.defer_health = True
 
@@ -3629,10 +3632,31 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self._send(200, body, extra={"Vary": "Accept-Encoding"})
         elif path == "/api/devices":
-            if self._gzip_ok():
-                self._send(200, tracker.snapshot_json(gzipped=True), extra=GZIP_HEADERS)
+            packed = self._gzip_ok()
+            body, token = tracker.snapshot_with_token(gzipped=packed)
+            # The ETag names this build: the page sends it back (If-None-Match) at its safety reload
+            # and as `since` to /api/delta.
+            headers = {**(GZIP_HEADERS if packed else {"Vary": "Accept-Encoding"}), "ETag": f'"{token}"'}
+            if self.headers.get("If-None-Match") == headers["ETag"]:
+                self._send(304, b"", extra=headers)
             else:
-                self._send(200, tracker.snapshot_json(), extra={"Vary": "Accept-Encoding"})
+                self._send(200, body, extra=headers)
+        elif path == "/api/delta":
+            # Only what changed in the page data since the build the page has (tracker_delta.py).
+            # The demo home is small and never changes: its page always loads everything.
+            query = self._query()
+            body = (
+                tracker_delta.FULL
+                if view is not None
+                else tracker.delta_json(
+                    unquote_plus(query.get("since", "")),
+                    unquote_plus(query["version"]) if "version" in query else None,
+                )
+            )
+            if self._gzip_ok():
+                self._send(200, gzip.compress(body, compresslevel=5), extra=GZIP_HEADERS)
+            else:
+                self._send(200, body, extra={"Vary": "Accept-Encoding"})
         elif path == "/api/settings":
             self._json(200, settings_payload(view))
         elif path == "/api/community":
