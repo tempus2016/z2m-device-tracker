@@ -17,9 +17,11 @@ An action is one fix that several problems share:
 - a router that is offline with the devices that connect through it, or a likely power loss in one area
 - a network that is down, with the devices on it
 - low batteries of the same type, with how many you have in stock if you keep a count on **Upkeep > Batteries** (rechargeable devices are one "charge" action)
-- devices that run a firmware you wrote a note about and have an update waiting
+- devices that run a firmware you wrote a note about and have an update waiting, when that clears a problem
 
-An action is listed when it clears two problems or more, or when it holds the most severe problem on the page. The most problems cleared comes first. The problems an action covers stay in the list below, with all their buttons.
+Problems are counted the way the card at the top and the tab's badge count them: one per row in the list. A device with several warnings is one problem, and a router with the devices behind it is one problem too, so the "of 11" in the heading is the same 11 the top card shows. An action's "fixes N" counts the rows it clears completely.
+
+An action is listed when it clears two problems or more, or when it holds the most severe problem on the page. The most problems cleared comes first. When the best plan is a single action that clears one problem, the card is left out. The problems an action covers stay in the list below, with all their buttons.
 
 ### Grouped by cause
 

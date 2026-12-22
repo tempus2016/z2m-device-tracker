@@ -4,8 +4,11 @@ Pure functions over the current issue list: no I/O, no clock.
 
 Which issues count
 ------------------
-The ones Health lists: every issue except kind `update` (pending firmware lives under Upkeep).
-An offline device folded behind its router or into a power loss counts as one issue.
+Problems are counted as Health's status card and tab badge count them: one per row. A device is one
+row whatever number of warnings it has, a network or group issue is one row, and the devices folded
+behind an offline router or into a power loss are part of that row. Kind `update` is not on Health
+(pending firmware lives under Upkeep), and a row with nothing but things worth a look is not a problem.
+An action's `fixes` is the number of rows whose every warning it clears.
 
 Actions (one per shared fix, in this order, so an issue belongs to one action only)
 -----------------------------------------------------------------------------------
@@ -18,9 +21,10 @@ Actions (one per shared fix, in this order, so an issue belongs to one action on
 
 Which actions are shown
 -----------------------
-- Fewer than MIN_ISSUES issues: none, the list is short enough.
-- An action must clear MIN_FIXES issues or more, or hold the single most severe issue.
-- Ranked by issues cleared, then by how severe the worst issue in it is; at most MAX_ACTIONS.
+- Fewer than MIN_ISSUES problems: none, the list is short enough.
+- An action must clear MIN_FIXES problems or more, or hold the single most severe issue.
+- Ranked by problems cleared, then by how severe the worst issue in it is; at most MAX_ACTIONS.
+- A plan of one action that clears one problem is not shown: it adds nothing.
 
 Groups
 ------
@@ -268,24 +272,50 @@ def _candidates(issues: list[dict], batteries: dict[str, dict]) -> list[dict]:
     return out
 
 
+def _rows(issues: list[dict]) -> dict[str, set[str]]:
+    """Health's problem rows, as the status card and the tab badge count them: row -> its warning keys.
+
+    One row per device (its other problems fold under "+N more"), one per network or group issue.
+    Devices folded behind an offline router or into a power loss are inside that row, not rows of
+    their own. Pending updates are not on Health. A row with no warning is not a problem.
+    """
+    keys = {i["key"] for i in issues}
+    rows: dict[str, set[str]] = {}
+    for issue in issues:
+        if issue.get("kind") == "update" or (issue.get("behind") and f"offline:{issue['behind']}" in keys):
+            continue
+        ieee = str(issue.get("ieee"))
+        row = issue["key"] if ieee.startswith(("network:", "group:")) else ieee
+        found = rows.setdefault(row, set())
+        if issue.get("severity") == "warning":
+            found.add(issue["key"])
+    return {row: found for row, found in rows.items() if found}
+
+
 def build(issues: list[dict] | None, batteries: dict[str, dict] | None = None) -> dict | None:
     """The "Do these first" block for the snapshot, or None when there is nothing to lead with.
 
     `batteries` maps a device's ieee to {"type", "quantity", "rechargeable", "stock"} for the devices
     with a battery issue; `stock` is None when that type's stock was never entered.
-    Returns {"actions": [...], "total": issues counted, "cleared": issues the actions clear}.
+    Returns {"actions": [...], "total": problem rows on Health, "cleared": rows the actions clear}.
+    An action's `fixes` is in the same unit: the rows whose every warning it clears.
     """
-    listed = [i for i in issues or [] if isinstance(i, dict) and i.get("key") and i.get("kind") != "update"]
-    if len(listed) < MIN_ISSUES:
+    every = [i for i in issues or [] if isinstance(i, dict) and i.get("key")]
+    rows = _rows(every)
+    if len(rows) < MIN_ISSUES:
         return None
-    worst = min(listed, key=_rank)["key"]
+    worst = min((i for i in every if i.get("kind") != "update"), key=_rank)["key"]
     # The update action needs to know which devices have an update waiting, so it gets the full list.
-    found = _candidates([i for i in issues or [] if isinstance(i, dict) and i.get("key")], batteries or {})
-    found = [a for a in found if a["fixes"] >= MIN_FIXES or worst in a["keys"]]
-    found.sort(key=lambda a: (-a["fixes"], a["_rank"], a["id"]))
+    found = _candidates(every, batteries or {})
+    for action in found:
+        cleared = set(action["keys"])
+        action["fixes"] = sum(1 for warnings in rows.values() if warnings <= cleared)
+    found = [a for a in found if a["fixes"] >= MIN_FIXES or (a["fixes"] and worst in a["keys"])]
+    found.sort(key=lambda a: (-a["fixes"], a["_rank"], -len(a["keys"]), a["id"]))
     actions = found[:MAX_ACTIONS]
-    if not actions:
+    # One action that clears one problem adds nothing to the list below it.
+    if not actions or (len(actions) == 1 and actions[0]["fixes"] < MIN_FIXES):
         return None
     for action in actions:
         del action["_rank"]
-    return {"actions": actions, "total": len(listed), "cleared": sum(a["fixes"] for a in actions)}
+    return {"actions": actions, "total": len(rows), "cleared": sum(a["fixes"] for a in actions)}

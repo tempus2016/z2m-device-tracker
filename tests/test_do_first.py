@@ -23,76 +23,87 @@ def router_outage(n: int = 3) -> list[dict]:
     return [issue("offline", "0xr1", "Sim landing bulb", devices=[k["ieee"] for k in kids]), *kids]
 
 
+def weak(n: int) -> list[dict]:
+    return [issue("weak_signal", f"0xw{i}", f"Sim far sensor {i}") for i in range(n)]
+
+
+def low(*ieees: str) -> list[dict]:
+    return [issue("battery_low", ieee, f"Sim battery {ieee}") for ieee in ieees]
+
+
 def test_short_list_shows_nothing():
-    assert do_first.build(router_outage(2)) is None
+    # A router with five devices behind it is one row on Health, so one problem.
+    assert do_first.build(router_outage(5)) is None
+    assert do_first.build([*low("0xa", "0xb"), *weak(1)]) is None
     assert do_first.build([]) is None
     assert do_first.build(None) is None
 
 
-def test_router_with_its_children_is_one_action():
-    out = do_first.build(router_outage(4))
-    assert out["total"] == 5 and out["cleared"] == 5
-    (action,) = out["actions"]
-    assert action["kind"] == "router" and action["fixes"] == 5
-    assert action["title"] == "Get Sim landing bulb back on"
-    assert action["params"]["n"] == 4 and action["params"]["more"] == 2
-    assert action["target"] == {"view": "network/map", "net": "zigbee2mqtt", "ieee": "0xr1"}
-    assert "offline:0xk0" in action["keys"] and "_rank" not in action
-
-
-def test_batteries_group_by_type_with_stock():
+def test_totals_count_health_rows():
     issues = [
-        issue("battery_low", "0xa", "Sim hall motion"),
-        issue("battery_low", "0xb", "Sim porch door"),
-        issue("battery_soon", "0xc", "Sim loft sensor", severity="info"),
-        issue("battery_low", "0xd", "Sim remote"),
-        issue("weak_signal", "0xe", "Sim shed sensor"),
+        *router_outage(4),
+        *low("0xa", "0xb", "0xc"),
+        # A second warning on a device already listed folds under its row.
+        issue("weak_signal", "0xa", "Sim battery 0xa"),
+        *weak(1),
+        issue("naming", "0xn", severity="info"),
+        issue("update", "0xu", severity="info"),
     ]
-    batteries = {
-        "0xa": {"type": "CR2032", "quantity": 1, "rechargeable": False, "stock": 3},
-        "0xb": {"type": "CR2032", "quantity": 2, "rechargeable": False, "stock": 3},
-        "0xc": {"type": "AAA", "quantity": 2, "rechargeable": False, "stock": None},
-        "0xd": {"type": "", "quantity": 1, "rechargeable": True, "stock": None},
-    }
+    cell = {"type": "CR2032", "stock": 3}
+    batteries = {"0xa": cell, "0xb": {**cell, "quantity": 2}, "0xc": cell}
     out = do_first.build(issues, batteries)
-    (action,) = out["actions"]
-    assert action["kind"] == "batteries" and action["fixes"] == 2
-    assert action["title"] == "Change 3 batteries (CR2032)"
-    assert action["why"] == "Sim hall motion and Sim porch door. You have 3 in stock."
-    assert action["params"]["stock"] == 3 and action["target"] == {"view": "upkeep/batteries"}
-    assert out["total"] == 5 and out["cleared"] == 2
+    # Rows with a warning: the router, 0xa, 0xb, 0xc, 0xw0.
+    assert out["total"] == 5
+    cells, router = out["actions"]
+    assert router["kind"] == "router" and router["fixes"] == 1 and len(router["keys"]) == 5
+    assert router["title"] == "Get Sim landing bulb back on"
+    assert router["params"]["n"] == 4 and router["params"]["more"] == 2
+    assert router["target"] == {"view": "network/map", "net": "zigbee2mqtt", "ieee": "0xr1"}
+    assert "_rank" not in router
+    # 0xa still has a weak signal after the battery change, so its row is not cleared.
+    assert cells["kind"] == "batteries" and cells["fixes"] == 2
+    assert cells["title"] == "Change 4 batteries (CR2032)"
+    assert cells["why"] == "Sim battery 0xa, Sim battery 0xb and Sim battery 0xc. You have 3 in stock."
+    assert cells["params"]["stock"] == 3 and cells["target"] == {"view": "upkeep/batteries"}
+    assert out["cleared"] == 3
 
 
-def test_single_issue_action_only_for_the_most_severe():
-    quiet = [issue("naming", f"0xn{i}", f"Sim plug {i}", severity="info") for i in range(4)]
-    # One low battery among things worth a look: it is the worst issue, so it leads.
-    out = do_first.build([issue("battery_low", "0xa", "Sim hall motion"), *quiet], {"0xa": {"type": "CR2032"}})
-    assert [a["id"] for a in out["actions"]] == ["batteries:CR2032"]
-    assert out["actions"][0]["title"] == "Change 1 battery (CR2032)"
-    # With an offline device in the list, the single battery is no longer the worst: no action at all.
-    assert do_first.build([issue("offline", "0xo", "Sim lamp"), issue("battery_low", "0xa"), *quiet]) is None
+def test_one_action_that_clears_one_problem_is_hidden():
+    # The router is the worst problem, but a single "fixes 1" step adds nothing.
+    assert do_first.build([*router_outage(3), *weak(3)]) is None
+    # A single action that clears two is worth showing.
+    out = do_first.build([*low("0xa", "0xb"), *weak(2)], {"0xa": {"type": "AA"}, "0xb": {"type": "AA"}})
+    assert [(a["id"], a["fixes"]) for a in out["actions"]] == [("batteries:AA", 2)]
+    assert out["total"] == 4 and out["cleared"] == 2
 
 
-def test_network_down_takes_its_offline_devices_and_ranks_by_fixes():
+def test_one_problem_action_only_with_the_most_severe():
+    batteries = {"0xa": {"type": "AA"}, "0xb": {"type": "AA"}, "0xc": {"type": "AAA"}}
+    issues = [*low("0xa", "0xb", "0xc"), *weak(2)]
+    # The lone AAA battery is not the worst problem once a device is offline: only the AA action stays.
+    out = do_first.build([issue("offline", "0xo", "Sim lamp"), *issues], batteries)
+    assert [a["id"] for a in out["actions"]] == ["batteries:AA"]
+    # The router is the worst problem, so it is listed although it clears one row.
+    out = do_first.build([*router_outage(2), *issues], batteries)
+    assert [(a["id"], a["fixes"]) for a in out["actions"]] == [("batteries:AA", 2), ("router:0xr1", 1)]
+
+
+def test_network_down_takes_its_offline_devices():
     net = {**issue("network_offline", "network:second", "Second"), "instance": "second"}
     on_net = [{**issue("offline", f"0xs{i}", f"Sim second {i}"), "instance": "second"} for i in range(2)]
-    out = do_first.build([net, *on_net, *router_outage(4)])
-    assert [(a["kind"], a["fixes"]) for a in out["actions"]] == [("router", 5), ("network", 3)]
-    assert out["actions"][1]["target"] == {"view": "network/coordinator", "net": "second"}
-    assert out["cleared"] == 8 and out["total"] == 8
-    keys = [k for a in out["actions"] for k in a["keys"]]
-    assert len(keys) == len(set(keys))
+    out = do_first.build([net, *on_net, *weak(2)])
+    (action,) = out["actions"]
+    assert action["kind"] == "network" and action["fixes"] == 3
+    assert action["target"] == {"view": "network/coordinator", "net": "second"}
+    assert out["cleared"] == 3 and out["total"] == 5
 
 
-def test_equal_fixes_rank_by_severity_and_cap_at_three():
+def test_rank_by_problems_cleared_then_severity_and_cap_at_three():
     issues = [
-        issue("battery_low", "0xa"),
-        issue("battery_low", "0xb"),
+        *low("0xa", "0xb", "0xe", "0xf", "0xg"),
         *router_outage(1),
-        issue("battery_soon", "0xc", severity="info"),
-        issue("battery_soon", "0xd", severity="info"),
-        issue("battery_low", "0xe"),
-        issue("battery_low", "0xf"),
+        issue("battery_soon", "0xc"),
+        issue("battery_soon", "0xd"),
     ]
     batteries = {
         "0xa": {"type": "AA"},
@@ -101,36 +112,38 @@ def test_equal_fixes_rank_by_severity_and_cap_at_three():
         "0xd": {"type": "AAA"},
         "0xe": {"type": "CR123A"},
         "0xf": {"type": "CR123A"},
+        "0xg": {"type": "CR123A"},
     }
     out = do_first.build(issues, batteries)
-    assert [a["id"] for a in out["actions"]] == ["router:0xr1", "batteries:AA", "batteries:CR123A"]
-    assert out["cleared"] == 6 and out["total"] == 8
+    assert [(a["id"], a["fixes"]) for a in out["actions"]] == [
+        ("batteries:CR123A", 3),
+        ("batteries:AA", 2),
+        ("batteries:AAA", 2),
+    ]
+    keys = [k for a in out["actions"] for k in a["keys"]]
+    assert len(keys) == len(set(keys))
+    assert out["cleared"] == 7 and out["total"] == 8
 
 
-def test_power_loss_is_one_action():
+def test_power_loss_is_one_problem():
     lead = issue("offline", "0xp0", "Sim lamp", power_area="Kitchen", power_devices=["0xp1", "0xp2"])
     others = [issue("offline", f"0xp{i}", f"Sim plug {i}", behind="0xp0") for i in (1, 2)]
-    out = do_first.build([lead, *others, issue("weak_signal", "0xw")])
-    (action,) = out["actions"]
-    assert action["kind"] == "power" and action["fixes"] == 3
-    assert action["title"] == "Check the power in Kitchen" and action["target"] == {"ieee": "0xp0"}
+    out = do_first.build([lead, *others, *low("0xa", "0xb"), *weak(1)], {"0xa": {"type": "AA"}, "0xb": {"type": "AA"}})
+    cells, power = out["actions"]
+    assert cells["fixes"] == 2
+    assert power["kind"] == "power" and power["fixes"] == 1 and len(power["keys"]) == 3
+    assert power["title"] == "Check the power in Kitchen" and power["target"] == {"ieee": "0xp0"}
+    assert power["params"]["n"] == 3
+    assert out["total"] == 4 and out["cleared"] == 3
 
 
-def test_update_action_needs_a_noted_firmware_and_a_waiting_update():
-    issues = [
+def test_update_action_needs_a_warning_row_to_clear():
+    noted = [
         issue("firmware_note", "0xa", "Sim kitchen plug", severity="info"),
         issue("update", "0xa", "Sim kitchen plug", severity="info"),
-        issue("firmware_note", "0xb", "Sim hall plug", severity="info"),
-        issue("update", "0xb", "Sim hall plug", severity="info"),
-        issue("firmware_note", "0xc", "Sim loft plug", severity="info"),
-        issue("naming", "0xd", severity="info"),
     ]
-    out = do_first.build(issues)
-    (action,) = out["actions"]
-    assert action["kind"] == "update" and action["fixes"] == 2 and action["title"] == "Update 2 devices"
-    assert action["keys"] == ["firmware_note:0xa", "firmware_note:0xb"]
-    # Pending updates are not on Health, so they are not counted.
-    assert out["total"] == 4
+    # A firmware note is only worth a look, so on its own it clears no problem and is not listed.
+    assert do_first.build([*noted, *weak(4)]) is None
 
 
 def test_every_issue_kind_has_a_group():
