@@ -150,7 +150,7 @@
     },
     "pause_alerts": {
       "name": "Warnungen pausieren",
-      "description": "Der Tracker sendet eine Zeit lang keine Warnungen, zum Beispiel während Arbeiten an Zigbee2MQTT. Der Zustand listet Probleme weiterhin auf. Am Ende der Pause werden Probleme, die noch bestehen, einmal gesendet.",
+      "description": "Der Tracker sendet eine Zeit lang keine Warnungen, zum Beispiel während Arbeiten an Zigbee2MQTT. „Zustand“ listet Probleme weiterhin auf. Am Ende der Pause werden Probleme, die noch bestehen, einmal gesendet.",
       "fields": {
         "minutes": {
           "name": "Minuten",
@@ -385,11 +385,11 @@
     },
     "version_app_newer": {
       "title": "Shepherd: Integration aktualisieren",
-      "description": "Die Shepherd-App hat Version {app}, die Integration {integration}. Karten, Sensoren und Aktionen können neue Funktionen vermissen oder nicht mehr funktionieren, bis beide auf demselben Stand sind.\n\nAktualisiere Shepherd in HACS und starte dann Home Assistant neu."
+      "description": "Die Shepherd-App hat Version {app}, die Integration {integration}. Karten, Sensoren und Aktionen fehlen eventuell neue Funktionen, oder sie funktionieren nicht mehr, bis beide auf demselben Stand sind.\n\nAktualisiere Shepherd in HACS und starte dann Home Assistant neu."
     },
     "version_integration_newer": {
       "title": "Shepherd: App aktualisieren",
-      "description": "Die Shepherd-Integration hat Version {integration}, die App {app}. Karten, Sensoren und Aktionen können neue Funktionen vermissen oder nicht mehr funktionieren, bis beide auf demselben Stand sind.\n\nAktualisiere die Shepherd-App unter Einstellungen > Apps. Hole bei reinem Docker das neue Image und starte den Container neu."
+      "description": "Die Shepherd-Integration hat Version {integration}, die App {app}. Karten, Sensoren und Aktionen fehlen eventuell neue Funktionen, oder sie funktionieren nicht mehr, bis beide auf demselben Stand sind.\n\nAktualisiere die Shepherd-App unter Einstellungen > Apps. Hole bei reinem Docker das neue Image und starte den Container neu."
     }
   },
   "entity": {

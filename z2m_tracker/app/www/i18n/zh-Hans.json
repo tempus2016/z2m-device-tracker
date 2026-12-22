@@ -17,7 +17,7 @@
   "tabs.settings": "设置",
   "tabs.updates": "更新",
   "tabs.network": "网络",
-  "tabs.upkeep": "维护",
+  "tabs.upkeep": "日常维护",
   "tabs.more": "更多",
   "tabs.wall": "壁挂视图",
   "wall.exit": "退出壁挂视图",
@@ -27,19 +27,19 @@
     "other": "{n} 件事需要你处理"
   },
   "wall.fine": {
-    "one": "{n} 台设备中有 {fine} 台正常",
-    "other": "{n} 台设备中有 {fine} 台正常"
+    "one": "{n} 个设备中有 {fine} 个正常",
+    "other": "{n} 个设备中有 {fine} 个正常"
   },
   "wall.no_devices": "还没有设备",
   "wall.zigbee": "Zigbee",
   "wall.zigbee_named": "Zigbee，{name}",
   "wall.net_ok": {
-    "one": "{n} 台设备，已连接",
-    "other": "{n} 台设备，全部已连接"
+    "one": "{n} 个设备，已连接",
+    "other": "{n} 个设备，全部已连接"
   },
   "wall.net_offline": {
-    "one": "{n} 台设备，{offline} 台离线",
-    "other": "{n} 台设备，{offline} 台离线"
+    "one": "{n} 个设备，{offline} 个离线",
+    "other": "{n} 个设备，{offline} 个离线"
   },
   "wall.net_down": "无响应",
   "wall.net_none": "没有设备",
@@ -69,8 +69,8 @@
   "setup.finish": "完成",
   "setup.found.intro": "这些是 Shepherd 正在监视的网络。可以在“设置”中添加或移除网络。",
   "setup.found.devices": {
-    "one": "{n} 台设备",
-    "other": "{n} 台设备"
+    "one": "{n} 个设备",
+    "other": "{n} 个设备"
   },
   "setup.found.none_here": "还没有设备",
   "setup.found.offline": "{name} 已离线。在它恢复之前，Shepherd 收不到其设备的任何消息。",
@@ -79,7 +79,7 @@
   "setup.matters.intro": "选择那些必须在几分钟内就得到通知的设备。烟雾、燃气和漏水传感器已为你勾选。",
   "setup.matters.list": "关键设备",
   "setup.matters.none": "还没有设备。之后可以在设备页面上将其标记为关键设备。",
-  "setup.matters.show_all": "显示全部 {n} 台设备",
+  "setup.matters.show_all": "显示全部 {n} 个设备",
   "setup.alerts.intro": "警报始终显示在 Home Assistant 的通知中。添加一部手机，也能在手机上收到。",
   "setup.alerts.hint": "一个 Home Assistant 通知服务，例如 {example}。留空可稍后再添加。",
   "setup.alerts.test": "发送测试",
@@ -101,7 +101,7 @@
   "pause.resumed": "警报已恢复",
   "demo.live": "演示",
   "demo.banner_title": "演示数据。",
-  "demo.banner_text": "你看到的是一个虚构的家，有 {n} 台设备。这里的任何内容都不会发送到你的网络。",
+  "demo.banner_text": "你看到的是一个虚构的家，有 {n} 个设备。这里的任何内容都不会发送到你的网络。",
   "demo.turn_off": "关闭",
   "demo.title": "演示模式",
   "demo.desc": "显示一个虚构的家而不是你自己的设备，以便试用每个界面。Shepherd 会照常继续追踪你自己的设备。开启期间无法更改任何内容。",
@@ -215,8 +215,8 @@
   "rooms.mode.list": "列表",
   "rooms.mode.rooms": "房间",
   "rooms.devices": {
-    "one": "{n} 台设备",
-    "other": "{n} 台设备"
+    "one": "{n} 个设备",
+    "other": "{n} 个设备"
   },
   "rooms.level.bad": "无法工作",
   "rooms.level.warn": "需要关注",
@@ -227,8 +227,8 @@
     "other": "还有 {n} 个问题"
   },
   "rooms.fine": {
-    "one": "{n} 台正常",
-    "other": "{n} 台正常"
+    "one": "{n} 个正常",
+    "other": "{n} 个正常"
   },
   "rooms.all_fine": "全部正常",
   "rooms.updates": {
@@ -236,8 +236,8 @@
     "other": "{n} 个更新待安装"
   },
   "rooms.gone": {
-    "one": "{n} 台已移除",
-    "other": "{n} 台已移除"
+    "one": "{n} 个已移除",
+    "other": "{n} 个已移除"
   },
   "rooms.no_area_hint": "请在 Home Assistant 中为这些设备指定区域",
   "select.mode": "选择设备",
@@ -245,8 +245,8 @@
   "select.one": "勾选 {name}",
   "select.bar": "已勾选的设备",
   "select.n": {
-    "one": "已勾选 {n} 台",
-    "other": "已勾选 {n} 台"
+    "one": "已勾选 {n} 个",
+    "other": "已勾选 {n} 个"
   },
   "select.clear": "全部取消勾选",
   "select.snooze": "暂缓 7 天",
@@ -264,7 +264,7 @@
   },
   "select.ignore_text": {
     "one": "已勾选设备上所有未解决的问题都会被隐藏并停止发出警报。新类型的问题仍会显示。",
-    "other": "已勾选的 {n} 台设备上所有未解决的问题都会被隐藏并停止发出警报。新类型的问题仍会显示。"
+    "other": "已勾选的 {n} 个设备上所有未解决的问题都会被隐藏并停止发出警报。新类型的问题仍会显示。"
   },
   "select.ignored": {
     "one": "已忽略 {n} 个问题",
@@ -272,70 +272,70 @@
   },
   "select.area": "设置区域",
   "select.area_title": {
-    "one": "设置 {n} 台设备的区域",
-    "other": "设置 {n} 台设备的区域"
+    "one": "设置 {n} 个设备的区域",
+    "other": "设置 {n} 个设备的区域"
   },
   "select.area_ok": "设置区域",
-  "select.area_text": "这会更改每台设备在 Home Assistant 中的区域。",
+  "select.area_text": "这会更改每个设备在 Home Assistant 中的区域。",
   "select.area_done": {
-    "one": "已为 {n} 台设备设置区域",
-    "other": "已为 {n} 台设备设置区域"
+    "one": "已为 {n} 个设备设置区域",
+    "other": "已为 {n} 个设备设置区域"
   },
-  "select.area_some": "已为 {n} 台设置区域。{failed} 台不在 Home Assistant 的设备列表中。",
+  "select.area_some": "已为 {n} 个设置区域。{failed} 个不在 Home Assistant 的设备列表中。",
   "select.area_undone": "区域已还原",
   "select.unmute": "取消忽略",
   "select.unmute_done": {
-    "one": "{n} 台设备上现在没有被忽略的内容。",
-    "other": "{n} 台设备上现在没有被忽略的内容。"
+    "one": "{n} 个设备上现在没有被忽略的内容。",
+    "other": "{n} 个设备上现在没有被忽略的内容。"
   },
   "select.critical": "标记为关键",
   "select.uncritical": "非关键",
   "select.critical_done": {
-    "one": "已将 {n} 台设备标记为关键设备。",
-    "other": "已将 {n} 台设备标记为关键设备。"
+    "one": "已将 {n} 个设备标记为关键设备。",
+    "other": "已将 {n} 个设备标记为关键设备。"
   },
   "select.uncritical_done": {
-    "one": "{n} 台设备不再是关键设备。",
-    "other": "{n} 台设备不再是关键设备。"
+    "one": "{n} 个设备不再是关键设备。",
+    "other": "{n} 个设备不再是关键设备。"
   },
   "select.profile": "上报配置…",
   "select.profile_title": {
-    "one": "{n} 台设备的上报配置",
-    "other": "{n} 台设备的上报配置"
+    "one": "{n} 个设备的上报配置",
+    "other": "{n} 个设备的上报配置"
   },
   "select.profile_ok": "设置配置",
   "select.profile_default": "按类型的默认值",
   "select.profile_text": "设备可以沉默多久，Shepherd 才会标记它。不会向设备发送任何内容。",
   "select.profile_done": {
-    "one": "已为 {n} 台设备设置上报配置。",
-    "other": "已为 {n} 台设备设置上报配置。"
+    "one": "已为 {n} 个设备设置上报配置。",
+    "other": "已为 {n} 个设备设置上报配置。"
   },
   "select.task": "维护任务…",
   "select.task_title": "添加维护任务",
   "select.task_text": "只有适合该任务的已勾选设备才会添加。其他设备会被跳过。",
   "select.task_none": "没有适合已勾选设备的建议任务。",
   "select.task_fits": {
-    "one": "适合 {n} 台设备",
-    "other": "适合 {n} 台设备"
+    "one": "适合 {n} 个设备",
+    "other": "适合 {n} 个设备"
   },
   "select.task_done": {
-    "one": "已将“{title}”添加到 {n} 台设备。",
-    "other": "已将“{title}”添加到 {n} 台设备。"
+    "one": "已将“{title}”添加到 {n} 个设备。",
+    "other": "已将“{title}”添加到 {n} 个设备。"
   },
   "select.progress": "处理中：{n}/{total}…",
-  "select.skipped": "已跳过 {n} 台：{why}。",
-  "select.failed": "{n} 台失败：{error}",
+  "select.skipped": "已跳过 {n} 个：{why}。",
+  "select.failed": "{n} 个失败：{error}",
   "select.none_apply": "未做任何更改：{why}。",
   "select.undone": {
-    "one": "将 {n} 台设备还原",
-    "other": "将 {n} 台设备还原"
+    "one": "将 {n} 个设备还原",
+    "other": "将 {n} 个设备还原"
   },
-  "select.why.removed": "{n} 台已从网络移除",
-  "select.why.same": "{n} 台已是这样设置",
-  "select.why.no_problems": "{n} 台没有未解决的问题",
-  "select.why.not_muted": "{n} 台没有被忽略的内容",
-  "select.why.not_kind": "{n} 台不是这类设备",
-  "select.why.has_task": "{n} 台已有该任务",
+  "select.why.removed": "{n} 个已从网络移除",
+  "select.why.same": "{n} 个已是这样设置",
+  "select.why.no_problems": "{n} 个没有未解决的问题",
+  "select.why.not_muted": "{n} 个没有被忽略的内容",
+  "select.why.not_kind": "{n} 个不是这类设备",
+  "select.why.has_task": "{n} 个已有该任务",
   "devices.col.name": "名称",
   "devices.col.area": "区域",
   "devices.col.model": "型号",
@@ -360,7 +360,7 @@
   "more.last_seen": "最后在线：{when}",
   "more.rename": "重命名或设置区域",
   "more.more": "更多",
-  "more.more_tabs": "更多标签页",
+  "more.more_tabs": "更多选项卡",
   "more.change_router": "更换路由器",
   "more.docs": "文档",
   "more.device_page": "设备页面",
@@ -455,7 +455,7 @@
   "a11y.range": "时间范围",
   "a11y.bind_what": "要绑定的内容",
   "a11y.title": "{page} · {app}",
-  "mesh.online": "{n} 台中 {online} 台在线",
+  "mesh.online": "{n} 个中 {online} 个在线",
   "mesh.problems": {
     "one": "{n} 个问题",
     "other": "{n} 个问题"
@@ -479,29 +479,29 @@
   "changes.also": "其他变化",
   "changes.none": "该时间段内此网络没有任何记录。",
   "changes.routes": {
-    "one": "1 台设备更换了路由",
-    "other": "{n} 台设备更换了路由"
+    "one": "1 个设备更换了路由",
+    "other": "{n} 个设备更换了路由"
   },
   "changes.routes_via": "{names} 现在经由 {via}",
   "changes.routes_other": "{names} 现在经由其他路由器",
-  "changes.names_more": "{names} 等另外 {n} 台",
+  "changes.names_more": "{names} 等另外 {n} 个",
   "changes.offline": {
-    "one": "1 台设备离线",
-    "other": "{n} 台设备离线"
+    "one": "1 个设备离线",
+    "other": "{n} 个设备离线"
   },
   "changes.power": "{area} 停电了？",
-  "changes.power_detail": "{n} 台市电设备在 {seconds} 秒内离线",
-  "changes.power_back": "{n} 台市电设备在 {seconds} 秒内离线，{minutes} 分钟后恢复",
+  "changes.power_detail": "{n} 个市电设备在 {seconds} 秒内离线",
+  "changes.power_back": "{n} 个市电设备在 {seconds} 秒内离线，{minutes} 分钟后恢复",
   "changes.firmware": "{name} 固件 {from} → {to}",
   "changes.firmware_to": "{name} 固件已更新到 {to}",
   "changes.why_router": {
-    "one": "一台路由器。有 1 台设备经由它路由；此后其中 {dropped} 台掉线",
-    "other": "一台路由器。有 {n} 台设备经由它路由；此后其中 {dropped} 台掉线"
+    "one": "一个路由器。有 1 个设备经由它路由；此后其中 {dropped} 个掉线",
+    "other": "一个路由器。有 {n} 个设备经由它路由；此后其中 {dropped} 个掉线"
   },
-  "changes.why_router_noscan": "一台路由器。此前没有路由扫描能显示哪些设备经由它",
+  "changes.why_router_noscan": "一个路由器。此前没有路由扫描能显示哪些设备经由它",
   "changes.why_network": {
-    "one": "在网络上发生了变化；此后有 1 台设备掉线",
-    "other": "在网络上发生了变化；此后有 {n} 台设备掉线"
+    "one": "在网络上发生了变化；此后有 1 个设备掉线",
+    "other": "在网络上发生了变化；此后有 {n} 个设备掉线"
   },
   "changes.why_network_none": "在网络上发生了变化",
   "changes.copy": "复制为文本",
@@ -524,31 +524,31 @@
   },
   "since.firmware_name": "{name} 更新了固件",
   "since.firmware": {
-    "one": "{n} 台设备更新了固件",
-    "other": "{n} 台设备更新了固件"
+    "one": "{n} 个设备更新了固件",
+    "other": "{n} 个设备更新了固件"
   },
   "since.batteries": {
     "one": "更换了 {n} 块电池",
     "other": "更换了 {n} 块电池"
   },
   "since.added": {
-    "one": "新增 {n} 台设备",
-    "other": "新增 {n} 台设备"
+    "one": "新增 {n} 个设备",
+    "other": "新增 {n} 个设备"
   },
   "since.removed": {
-    "one": "移除 {n} 台设备",
-    "other": "移除 {n} 台设备"
+    "one": "移除 {n} 个设备",
+    "other": "移除 {n} 个设备"
   },
   "since.renamed": {
-    "one": "重命名 {n} 台设备",
-    "other": "重命名 {n} 台设备"
+    "one": "重命名 {n} 个设备",
+    "other": "重命名 {n} 个设备"
   },
   "health.worth_a_look": "值得一看",
   "health.all_clear": "一切正常",
   "health.all_clear_text": "目前没有需要关注的设备。",
   "health.router_down": {
-    "one": "{name} 离线，其后有 1 台设备",
-    "other": "{name} 离线，其后有 {n} 台设备"
+    "one": "{name} 离线，其后有 1 个设备",
+    "other": "{name} 离线，其后有 {n} 个设备"
   },
   "health.offline_for": "离线 {duration}",
   "health.show_devices": "显示 {n} 个",
@@ -608,7 +608,7 @@
   "issue.silent.title": "长时间无消息",
   "issue.silent.detail": "已有 {duration} 没有消息。",
   "issue.replacement_silent.title": "替换后一直无消息",
-  "issue.replacement_silent.detail": "自它替换另一台设备以来的 {duration} 内没有收到任何消息。请检查它是否已配对，并按一下它的按钮将其唤醒。",
+  "issue.replacement_silent.detail": "自它替换另一个设备以来的 {duration} 内没有收到任何消息。请检查它是否已配对，并按一下它的按钮将其唤醒。",
   "issue.late.title": "停止上报",
   "issue.late.detail": "已有 {duration} 没有消息。它应至少每 {every} 上报一次。",
   "issue.late_learned.title": "停止上报",
@@ -648,7 +648,7 @@
   "issue.payload_changed.gone": "{keys} 消失",
   "issue.payload_changed.new": "{keys} 新增",
   "issue.last_seen_off.title": "Zigbee2MQTT 中的 last_seen 已关闭",
-  "issue.last_seen_off.detail": "没有它，对电池设备的沉默检查会变弱：Zigbee2MQTT 从缓存重复发送的消息看起来像新消息，因此一台已经沉默的设备可能看起来仍然在线。",
+  "issue.last_seen_off.detail": "没有它，对电池设备的沉默检查会变弱：Zigbee2MQTT 从缓存重复发送的消息看起来像新消息，因此一个已经沉默的设备可能看起来仍然在线。",
   "issue.weak_signal.title": "信号弱",
   "issue.weak_signal.detail": "24 小时平均链路质量为 {lqi}，低于 {limit} 的限值。",
   "issue.weak_signal_dbm.title": "信号弱",
@@ -720,8 +720,8 @@
   },
   "issue.binding_removed_target.title": "绑定到已移除的设备",
   "issue.binding_removed_target.detail": {
-    "one": "有 {n} 个绑定仍指向已移除的设备：{names}。它占用一个绑定表位置，命令却无人接收。请清除它；如果你正要重新配对那台设备，可以忽略此项：绑定届时会自行恢复工作。",
-    "other": "有 {n} 个绑定仍指向已移除的设备：{names}。它们占用绑定表位置，命令却无人接收。请清除它们；如果你正要重新配对那台设备，可以忽略此项：其绑定届时会自行恢复工作。"
+    "one": "有 {n} 个绑定仍指向已移除的设备：{names}。它占用一个绑定表位置，命令却无人接收。请清除它；如果你正要重新配对那个设备，可以忽略此项：绑定届时会自行恢复工作。",
+    "other": "有 {n} 个绑定仍指向已移除的设备：{names}。它们占用绑定表位置，命令却无人接收。请清除它们；如果你正要重新配对那个设备，可以忽略此项：其绑定届时会自行恢复工作。"
   },
   "issue.single_point.title": "单点故障",
   "issue.single_point.detail": {
@@ -731,20 +731,20 @@
     "other": "及其后的 {n} 个电池设备"
   },
   "issue.router_hopping.title": "经常更换路由器",
-  "issue.ghost_router.title": "一台已移除的路由器仍在中继",
+  "issue.ghost_router.title": "一个已移除的路由器仍在中继",
   "issue.ghost_router.detail": {
-    "one": "被 {n} 台设备视为邻居：{ieee}。它原来是 {name}，于 {removed} 移除。请拔掉它的电源或重新配对。",
-    "other": "被 {n} 台设备视为邻居：{ieee}。它原来是 {name}，于 {removed} 移除。请拔掉它的电源或重新配对。"
+    "one": "被 {n} 个设备视为邻居：{ieee}。它原来是 {name}，于 {removed} 移除。请拔掉它的电源或重新配对。",
+    "other": "被 {n} 个设备视为邻居：{ieee}。它原来是 {name}，于 {removed} 移除。请拔掉它的电源或重新配对。"
   },
-  "issue.ghost_router_undated.title": "一台已移除的路由器仍在中继",
+  "issue.ghost_router_undated.title": "一个已移除的路由器仍在中继",
   "issue.ghost_router_undated.detail": {
-    "one": "被 {n} 台设备视为邻居：{ieee}。它原来是 {name}，后来被移除。请拔掉它的电源或重新配对。",
-    "other": "被 {n} 台设备视为邻居：{ieee}。它原来是 {name}，后来被移除。请拔掉它的电源或重新配对。"
+    "one": "被 {n} 个设备视为邻居：{ieee}。它原来是 {name}，后来被移除。请拔掉它的电源或重新配对。",
+    "other": "被 {n} 个设备视为邻居：{ieee}。它原来是 {name}，后来被移除。请拔掉它的电源或重新配对。"
   },
-  "issue.ghost_router_unknown.title": "一台未知的路由器正在中继",
+  "issue.ghost_router_unknown.title": "一个未知的路由器正在中继",
   "issue.ghost_router_unknown.detail": {
-    "one": "被 {n} 台设备视为邻居：{ieee}。Shepherd 从未在你的网络上见过这个地址。请找到它并拔掉电源，或者将其配对。",
-    "other": "被 {n} 台设备视为邻居：{ieee}。Shepherd 从未在你的网络上见过这个地址。请找到它并拔掉电源，或者将其配对。"
+    "one": "被 {n} 个设备视为邻居：{ieee}。Shepherd 从未在你的网络上见过这个地址。请找到它并拔掉电源，或者将其配对。",
+    "other": "被 {n} 个设备视为邻居：{ieee}。Shepherd 从未在你的网络上见过这个地址。请找到它并拔掉电源，或者将其配对。"
   },
   "issue.router_hopping.detail": "{days} 天内更换了 {n} 次路由器{quality}。",
   "issue.router_hopping.lqi": " · 链路质量 {lqi}",
@@ -752,9 +752,9 @@
   "issue.replacement.title": "可能是替换设备",
   "issue.replacement.detail": "与已移除的设备 {name}（{ieee}）同名。将它们关联即可沿用历史记录。",
   "issue.replacement_model_new.title": "可能是替换设备",
-  "issue.replacement_model_new.detail": "在这台设备离线期间，有一台相同型号的新 {model} 加入：{name}（{ieee}）。如果它是替换品，请用它替换这台设备。",
+  "issue.replacement_model_new.detail": "在这个设备离线期间，有一个相同型号的新 {model} 加入：{name}（{ieee}）。如果它是替换品，请用它替换这个设备。",
   "issue.replacement_model_old.title": "可能是替换设备",
-  "issue.replacement_model_old.detail": "与 {name}（{ieee}）型号相同，而后者已离线或已移除。如果这台是它的替换品，请用这台设备替换它。",
+  "issue.replacement_model_old.detail": "与 {name}（{ieee}）型号相同，而后者已离线或已移除。如果这个是它的替换品，请用这个设备替换它。",
   "issue.network_offline.title": "Zigbee2MQTT 离线",
   "issue.network_offline_zha.title": "ZHA 离线",
   "issue.network_expected.title": "预期内的中断",
@@ -763,15 +763,15 @@
   "issue.network_offline.detail": "已有 {duration} 无响应。此网络上的所有设备都无法访问。请检查协调器的电源和网络连接。",
   "issue.router_offline.title": "路由器离线",
   "issue.router_offline.detail": {
-    "one": "经由它路由的 1 台设备也离线了：{names}。请先检查它的供电。",
-    "other": "经由它路由的 {n} 台设备也离线了：{names}。请先检查它的供电。"
+    "one": "经由它路由的 1 个设备也离线了：{names}。请先检查它的供电。",
+    "other": "经由它路由的 {n} 个设备也离线了：{names}。请先检查它的供电。"
   },
   "issue.router_offline.more": {
-    "one": "另外 1 台",
-    "other": "另外 {n} 台"
+    "one": "另外 1 个",
+    "other": "另外 {n} 个"
   },
   "issue.power_loss.title": "{area} 断电了？",
-  "issue.power_loss.detail": "{area} 的 {n} 台市电设备在 {spread} 秒内相继离线：{names}。那里的电池设备仍然在线，所以 Zigbee 网状网络没有问题。请先检查该区域的供电。",
+  "issue.power_loss.detail": "{area} 的 {n} 个市电设备在 {spread} 秒内相继离线：{names}。那里的电池设备仍然在线，所以 Zigbee 网状网络没有问题。请先检查该区域的供电。",
   "issue.restart_required.title": "需要重启",
   "issue.restart_required.detail": "Zigbee2MQTT 提示需要重启才能应用设置更改。",
   "issue.pairing_open.title": "配对已开放",
@@ -796,21 +796,21 @@
   },
   "issue.signal_dip.title": "每日信号下降",
   "issue.signal_dip.detail": {
-    "one": "大多数{period}的 {start}–{end}，有 {n} 台设备的信号下降。那时有东西开启了：重叠信道上的 Wi-Fi 流量、微波炉，或协调器附近的 USB 3 设备。",
-    "other": "大多数{period}的 {start}–{end}，有 {n} 台设备的信号下降。那时有东西开启了：重叠信道上的 Wi-Fi 流量、微波炉，或协调器附近的 USB 3 设备。"
+    "one": "大多数{period}的 {start}–{end}，有 {n} 个设备的信号下降。那时有东西开启了：重叠信道上的 Wi-Fi 流量、微波炉，或协调器附近的 USB 3 设备。",
+    "other": "大多数{period}的 {start}–{end}，有 {n} 个设备的信号下降。那时有东西开启了：重叠信道上的 Wi-Fi 流量、微波炉，或协调器附近的 USB 3 设备。"
   },
   "issue.signal_dip.mornings": "上午",
   "issue.signal_dip.afternoons": "下午",
   "issue.signal_dip.evenings": "傍晚",
   "issue.signal_dip.nights": "夜间",
-  "dip.cause.router_likely_all": "可能的原因：{name} 或它附近的东西。信号下降的全部 {n} 台设备都经由它路由。",
-  "dip.cause.router_likely": "可能的原因：{name} 或它附近的东西。信号下降的 {n} 台设备中有 {k} 台经由它路由。",
-  "dip.cause.router_possibly_all": "或许是 {name} 或它附近的东西。信号下降的全部 {n} 台设备都经由它路由。",
-  "dip.cause.router_possibly": "或许是 {name} 或它附近的东西。信号下降的 {n} 台设备中有 {k} 台经由它路由。",
-  "dip.cause.area_likely_all": "可能的原因：{name} 里的某样东西。信号下降的全部 {n} 台设备都在该区域。",
-  "dip.cause.area_likely": "可能的原因：{name} 里的某样东西。信号下降的 {n} 台设备中有 {k} 台在该区域。",
-  "dip.cause.area_possibly_all": "或许是 {name} 里的某样东西。信号下降的全部 {n} 台设备都在该区域。",
-  "dip.cause.area_possibly": "或许是 {name} 里的某样东西。信号下降的 {n} 台设备中有 {k} 台在该区域。",
+  "dip.cause.router_likely_all": "可能的原因：{name} 或它附近的东西。信号下降的全部 {n} 个设备都经由它路由。",
+  "dip.cause.router_likely": "可能的原因：{name} 或它附近的东西。信号下降的 {n} 个设备中有 {k} 个经由它路由。",
+  "dip.cause.router_possibly_all": "或许是 {name} 或它附近的东西。信号下降的全部 {n} 个设备都经由它路由。",
+  "dip.cause.router_possibly": "或许是 {name} 或它附近的东西。信号下降的 {n} 个设备中有 {k} 个经由它路由。",
+  "dip.cause.area_likely_all": "可能的原因：{name} 里的某样东西。信号下降的全部 {n} 个设备都在该区域。",
+  "dip.cause.area_likely": "可能的原因：{name} 里的某样东西。信号下降的 {n} 个设备中有 {k} 个在该区域。",
+  "dip.cause.area_possibly_all": "或许是 {name} 里的某样东西。信号下降的全部 {n} 个设备都在该区域。",
+  "dip.cause.area_possibly": "或许是 {name} 里的某样东西。信号下降的 {n} 个设备中有 {k} 个在该区域。",
   "dip.cause.wifi_also": "Zigbee 信道 {channel} 还与你的 Wi-Fi 信道 {wifi} 重叠，这可能会加重问题。",
   "dip.cause.wifi_only": "或许是 Wi-Fi：Zigbee 信道 {channel} 与你的 Wi-Fi 信道 {wifi} 重叠，而且信号下降的设备没有共同的路由器或区域。",
   "dip.cause.nothing": "找不到明显的原因：信号下降的设备没有共同的路由器或区域，你列出的 Wi-Fi 信道也都不与 Zigbee 信道重叠。",
@@ -819,8 +819,8 @@
     "other": "发生在 {start} 到 {end}，约 {n} 小时。每天同一时间出现，说明是某个按计划或按习惯运行的东西。"
   },
   "dip.see_devices": {
-    "one": "查看这 {n} 台设备",
-    "other": "查看这 {n} 台设备"
+    "one": "查看这 {n} 个设备",
+    "other": "查看这 {n} 个设备"
   },
   "dip.via": "经由 {name}",
   "dip.no_router": "上次路由扫描中没有路由器",
@@ -830,7 +830,7 @@
   "check.silent.label": "长时间无消息",
   "check.silent.description": "未启用可用性上报的设备 2 天没有任何消息。",
   "check.replacement_silent.label": "替换后一直无消息",
-  "check.replacement_silent.description": "通过替换向导替换了另一台设备的设备，此后没有发送任何消息：市电设备为 10 分钟，电池设备为 4 小时。",
+  "check.replacement_silent.description": "通过替换向导替换了另一个设备的设备，此后没有发送任何消息：市电设备为 10 分钟，电池设备为 4 小时。",
   "check.late.label": "停止上报",
   "check.late.description": "没有消息的时间超过了设备上报配置允许的时长；该配置在设备页面上选择，或采用其类型的默认值。",
   "check.frozen.label": "读数冻结",
@@ -868,7 +868,7 @@
   "check.restart_required.label": "需要重启",
   "check.restart_required.description": "Zigbee2MQTT 提示需要重启才能应用设置。",
   "check.pairing_open.label": "配对一直开放",
-  "check.pairing_open.description": "配对（permit join）已开放 10 分钟，或者是由 Shepherd 以外的东西开启的。",
+  "check.pairing_open.description": "配对（permit join）已开放 10 分钟，或者不是由 Shepherd 开启的。",
   "check.flapping.label": "频繁掉线",
   "check.flapping.description": "24 小时内离线 4 次或以上，或离开网络 2 次，即使每次时间很短。",
   "check.chatty.label": "消息过多",
@@ -882,9 +882,9 @@
   "check.single_point.label": "单点故障",
   "check.single_point.description": "在上次路由扫描中，某个路由器是其他路由器通往协调器的唯一路径。",
   "check.router_hopping.label": "经常更换路由器",
-  "check.router_hopping.description": "终端设备的父路由器在最近 7 天的路由扫描中更换了 3 次或更多。通常是链路弱或某台路由器频繁掉线。",
+  "check.router_hopping.description": "终端设备的父路由器在最近 7 天的路由扫描中更换了 3 次或更多。通常是链路弱或某个路由器频繁掉线。",
   "check.ghost_router.label": "幽灵路由器",
-  "check.ghost_router.description": "一台不在设备列表中的路由器，连续 2 次路由扫描都显示为你设备的邻居。通常是已被移除但仍插着电并在中继的路由器。每台路由器一条。",
+  "check.ghost_router.description": "一个不在设备列表中的路由器，连续 2 次路由扫描都显示为你设备的邻居。通常是已被移除但仍插着电并在中继的路由器。每个路由器一条。",
   "check.coordinator_backup.label": "协调器备份",
   "check.coordinator_backup.description": "Zigbee2MQTT 的 coordinator_backup.json 缺失、已超过 3 天，或与运行中的网络不符。",
   "check.signal_dip.label": "每日信号下降",
@@ -919,12 +919,12 @@
   "copies.first": "保留的第一份副本",
   "copies.no_change": "无变化",
   "copies.added": {
-    "one": "+{n} 台设备",
-    "other": "+{n} 台设备"
+    "one": "+{n} 个设备",
+    "other": "+{n} 个设备"
   },
   "copies.removed": {
-    "one": "−{n} 台设备",
-    "other": "−{n} 台设备"
+    "one": "−{n} 个设备",
+    "other": "−{n} 个设备"
   },
   "copies.and_more": "以及另外 {n} 个",
   "copies.key_changed": "网络密钥已更改",
@@ -938,7 +938,7 @@
   "coord.firmware": "固件 {version}",
   "coord.channel_pan": "信道 / PAN ID",
   "coord.connection": "连接",
-  "coord.conn_tcp": "网络 (TCP) · {target}",
+  "coord.conn_tcp": "网络（TCP） · {target}",
   "coord.conn_mdns": "mDNS · {target}",
   "coord.conn_usb": "USB 串口 · {target}",
   "coord.conn_serial": "串口 · {target}",
@@ -1001,8 +1001,8 @@
   "radio.chart": "2.4 GHz 信道重叠",
   "radio.edit_wifi": "编辑 Wi-Fi 信道",
   "radio.hours_title": {
-    "one": "按小时的平均链路质量，最近 7 天 · {n} 台设备",
-    "other": "按小时的平均链路质量，最近 7 天 · {n} 台设备"
+    "one": "按小时的平均链路质量，最近 7 天 · {n} 个设备",
+    "other": "按小时的平均链路质量，最近 7 天 · {n} 个设备"
   },
   "radio.hours_net": "{net} 网络",
   "radio.hours_bar": "{hour}：链路质量 {lqi}",
@@ -1028,8 +1028,8 @@
   "shop.unknown_type": "未知类型",
   "leftover.title": "Home Assistant 中的残留",
   "leftover.subtitle": {
-    "one": "{n} 台设备已离开 Zigbee2MQTT，但仍留在 Home Assistant 中，其实体不可用",
-    "other": "{n} 台设备已离开 Zigbee2MQTT，但仍留在 Home Assistant 中，其实体不可用"
+    "one": "{n} 个设备已离开 Zigbee2MQTT，但仍留在 Home Assistant 中，其实体不可用",
+    "other": "{n} 个设备已离开 Zigbee2MQTT，但仍留在 Home Assistant 中，其实体不可用"
   },
   "leftover.review": "查看并移除",
   "leftover.replaced_by": "已被 {name} 替换",
@@ -1049,38 +1049,38 @@
   },
   "leftover.used_in": "在 {what} 中使用。未勾选。",
   "leftover.dialog_title": {
-    "one": "从 Home Assistant 移除 {n} 台残留设备？",
-    "other": "从 Home Assistant 移除 {n} 台残留设备？"
+    "one": "从 Home Assistant 移除 {n} 个残留设备？",
+    "other": "从 Home Assistant 移除 {n} 个残留设备？"
   },
   "leftover.text": "这些设备已从 Zigbee2MQTT 移除，但仍留在 Home Assistant 中。移除会从 Home Assistant 中删除该设备及其实体。Zigbee2MQTT 不会被更改。",
   "leftover.used_text": "使用了已移除设备的自动化和脚本会显示错误，直到你编辑它们。",
-  "leftover.remove_n": "移除 {n} 台",
+  "leftover.remove_n": "移除 {n} 个",
   "leftover.removed": {
-    "one": "已从 Home Assistant 移除 {n} 台设备",
-    "other": "已从 Home Assistant 移除 {n} 台设备"
+    "one": "已从 Home Assistant 移除 {n} 个设备",
+    "other": "已从 Home Assistant 移除 {n} 个设备"
   },
-  "leftover.partly": "已移除 {n} 台。{missed} 台无法移除，请查看应用日志。",
+  "leftover.partly": "已移除 {n} 个。{missed} 个无法移除，请查看应用日志。",
   "leftover.none": "Home Assistant 中没有残留",
   "leftover.not_ready": "仍在等待 Zigbee2MQTT 的设备列表。请一分钟后重试。",
   "map.help": "拖动圆点可重新排列，拖动背景可平移，滚动可缩放。点击图例中的分组可只显示这些设备。实线表示每个电池设备使用的路由器，虚线连接路由器。颜色表示链路质量。",
   "map.how": "地图如何工作",
   "map.options": "选项",
-  "map.help_touch": "拖动圆点可重新排列，拖动背景可平移，双指捏合可缩放。点按图例中的某个分组，只显示那些设备。实线表示每台电池设备使用的路由器，虚线连接路由器。颜色表示链路质量。",
+  "map.help_touch": "拖动圆点可重新排列，拖动背景可平移，双指捏合可缩放。点按图例中的某个分组，只显示那些设备。实线表示每个电池设备使用的路由器，虚线连接路由器。颜色表示链路质量。",
   "map.scanning_now": "正在扫描…",
   "map.scanned": "扫描于 {when} · {n} 个设备，{links} 条链路",
   "map.not_scanned": "尚未扫描",
   "map.no_data": "暂无路由数据",
   "map.no_data_text": "运行路由扫描，查看每个设备通过哪个路由器连接。扫描每晚也会自动运行。",
-  "map.no_data_text_zha": "ZHA 扫描过邻居之后，会显示每台设备经由哪台路由器连接。ZHA 会不定期自行执行此操作。",
+  "map.no_data_text_zha": "ZHA 扫描过邻居之后，会显示每个设备经由哪个路由器连接。ZHA 会不定期自行执行此操作。",
   "map.no_data_text_matter": "此地图显示你的 Matter 设备之间的 Thread 链路，数据来自 Home Assistant 的 Matter 服务器。Shepherd 每分钟读取一次，因此路由扫描不适用于 Matter。",
   "map.no_data_text_matter_no_topology": "Matter 服务器没有提供网络拓扑，因此没有可绘制的链路。Home Assistant 的 Matter Server 应用 9 或更新版本会提供。",
   "map.no_data_text_matter_wifi": "使用 Wi-Fi 或以太网的 Matter 设备不组成网状网络，因此此地图上没有它们的连线。它们的历史、最后在线和警报仍然有效。",
-  "map.no_data_text_matter_border_router_only": "Matter 服务器尚未报告你的 Matter 设备的任何 Thread 链路，既没有两台设备之间的，也没有到边界路由器的，因此没有可绘制的内容。Thread 标签页显示你的 Thread 网络、其边界路由器以及各网络上的设备。",
+  "map.no_data_text_matter_border_router_only": "Matter 服务器尚未报告你的 Matter 设备的任何 Thread 链路，既没有两个设备之间的，也没有到边界路由器的，因此没有可绘制的内容。Thread 选项卡显示你的 Thread 网络、其边界路由器以及各网络上的设备。",
   "map.matter_hubs_only": "到你的边界路由器的 Thread 链路，来自 Matter 服务器",
   "map.hub_model": "型号",
   "map.hub_network": "Thread 网络",
   "map.hub_devices": "与它相连的设备",
-  "map.hub_note": "Shepherd 不把边界路由器当作设备来追踪。它显示在这里，是因为 Matter 服务器报告了到它的 Thread 链路。Thread 标签页有更多信息。",
+  "map.hub_note": "Shepherd 不把边界路由器当作设备来追踪。它显示在这里，是因为 Matter 服务器报告了到它的 Thread 链路。Thread 选项卡有更多信息。",
   "map.showing": "显示",
   "map.latest_scan": "最新扫描（{date}）",
   "map.compare_with": "对比",
@@ -1154,7 +1154,7 @@
   "map.fp_other_floor_lqi": "另一楼层的路由器 · LQI {lqi}",
   "map.fp_route_line": "到协调器的路由",
   "map.fp_tip_via": "经由 {name} · LQI {lqi}",
-  "map.fp_route_hint": "选择一台设备以查看它到协调器的路由。",
+  "map.fp_route_hint": "选择一个设备以查看它到协调器的路由。",
   "map.fp_route_coord": "协调器：所有路由都在这里结束。",
   "map.fp_route_hops": {
     "one": "{n} 跳，第一段链路 LQI {lqi}",
@@ -1172,9 +1172,9 @@
   "advice.weak_router": "路由器 {router} 与网状网络其余部分只有弱链路（最佳 LQI {lqi}）。经由它路由的设备也会受影响。请把它移近一些，或在它与网络其余部分之间再加一个路由器。",
   "advice.the_coordinator": "协调器",
   "advice.overloaded": "{router} 直接承载了 {n} 个电池设备。在附近添加一两个路由器可以分担负载，让网络更稳健。",
-  "advice.thread_full": "{router} 连接了 {n} 台终端设备，这是许多 Thread 路由器能承载的上限。附近新加入或移动的设备可能找不到位置。在附近再放一台 Thread 路由器（例如市电供电的 Matter 插座），可以让它们有别处可连。",
+  "advice.thread_full": "{router} 连接了 {n} 个终端设备，这是许多 Thread 路由器能承载的上限。附近新加入或移动的设备可能找不到位置。在附近再放一个 Thread 路由器（例如市电供电的 Matter 插座），可以让它们有别处可连。",
   "advice.room_no_router": "{area}有 {n} 个电池设备，但没有路由器。在{area}放一个市电供电的 Zigbee 智能插座，可以让它们获得更近、更强的连接。",
-  "advice.room_no_router_thread": "{area} 有 {n} 台电池设备，但没有 Thread 路由器。在 {area} 放一台市电供电的 Matter-over-Thread 设备（例如插座或灯泡），可以让它们获得更近、更强的连接。",
+  "advice.room_no_router_thread": "{area} 有 {n} 个电池设备，但没有 Thread 路由器。在 {area} 放一个市电供电的 Matter-over-Thread 设备（例如插座或灯泡），可以让它们获得更近、更强的连接。",
   "advice.room_no_router_weak": {
     "other": "{area}有 {n} 个电池设备，但没有路由器，其中 {weak} 个的链路低于平均水平。在{area}放一个市电供电的 Zigbee 智能插座，可以让它们获得更近、更强的连接。"
   },
@@ -1197,31 +1197,31 @@
   "whatif.failed": "无法计算：{error}",
   "whatif.clear": "清除",
   "whatif.summary_moves": {
-    "one": "如果 {name} 没了：{n} 台设备会转移（{to}）",
-    "other": "如果 {name} 没了：{n} 台设备会转移（{to}）"
+    "one": "如果 {name} 没了：{n} 个设备会转移（{to}）",
+    "other": "如果 {name} 没了：{n} 个设备会转移（{to}）"
   },
-  "whatif.summary_to": "{n} 台转到 {name}",
+  "whatif.summary_to": "{n} 个转到 {name}",
   "whatif.summary_orphans": {
-    "one": "{n} 台在范围内没有其他路由器（{names}）",
-    "other": "{n} 台在范围内没有其他路由器（{names}）"
+    "one": "{n} 个在范围内没有其他路由器（{names}）",
+    "other": "{n} 个在范围内没有其他路由器（{names}）"
   },
   "whatif.summary_orphans_only": {
-    "one": "如果 {name} 没了：{n} 台设备在范围内没有其他路由器（{names}）",
-    "other": "如果 {name} 没了：{n} 台设备在范围内没有其他路由器（{names}）"
+    "one": "如果 {name} 没了：{n} 个设备在范围内没有其他路由器（{names}）",
+    "other": "如果 {name} 没了：{n} 个设备在范围内没有其他路由器（{names}）"
   },
   "whatif.summary_rejoin": {
-    "one": "{n} 台电池设备会寻找新的父节点（{names}）",
-    "other": "{n} 台电池设备会寻找新的父节点（{names}）"
+    "one": "{n} 个电池设备会寻找新的父节点（{names}）",
+    "other": "{n} 个电池设备会寻找新的父节点（{names}）"
   },
   "whatif.summary_rejoin_only": {
-    "one": "如果 {name} 没了：{n} 台电池设备会寻找新的父节点（{names}）",
-    "other": "如果 {name} 没了：{n} 台电池设备会寻找新的父节点（{names}）"
+    "one": "如果 {name} 没了：{n} 个电池设备会寻找新的父节点（{names}）",
+    "other": "如果 {name} 没了：{n} 个电池设备会寻找新的父节点（{names}）"
   },
   "whatif.summary_none": "如果 {name} 没了：上次扫描中没有任何设备依赖它。它的邻居会绕过它路由。",
   "whatif.moves": "可能转移",
   "whatif.orphans": "范围内没有其他路由器",
   "whatif.rejoin": "会寻找新的父节点",
-  "whatif.rejoin_note": "电池设备不响应路由扫描，因此扫描无法显示它们还能听到哪些路由器。父节点消失后，它们会选择范围内信号最强的一台。",
+  "whatif.rejoin_note": "电池设备不响应路由扫描，因此扫描无法显示它们还能听到哪些路由器。父节点消失后，它们会选择范围内信号最强的一个。",
   "whatif.move_row": "{device} → {to}（LQI {lqi}）",
   "whatif.reason.child": "经由它连接",
   "whatif.reason.behind": "它的路由器也被切断",
@@ -1235,45 +1235,45 @@
   "place.title": "在哪里添加路由器",
   "place.line": "{area}：{reasons} → {action}",
   "place.weak": {
-    "one": "{n} 台信号弱的设备",
-    "other": "{n} 台信号弱的设备"
+    "one": "{n} 个信号弱的设备",
+    "other": "{n} 个信号弱的设备"
   },
   "place.no_backup": {
-    "one": "{n} 台没有备用路由",
-    "other": "{n} 台没有备用路由"
+    "one": "{n} 个没有备用路由",
+    "other": "{n} 个没有备用路由"
   },
   "place.hopping": {
-    "one": "{n} 台不断更换路由器",
-    "other": "{n} 台不断更换路由器"
+    "one": "{n} 个不断更换路由器",
+    "other": "{n} 个不断更换路由器"
   },
   "place.unstable": {
-    "one": "{n} 台掉线",
-    "other": "{n} 台掉线"
+    "one": "{n} 个掉线",
+    "other": "{n} 个掉线"
   },
-  "place.add": "在这里添加一台插电式路由器",
+  "place.add": "在这里添加一个插电式路由器",
   "place.add_more": {
-    "one": "这里已有 {n} 台路由器：把它移近这些设备，或再添加一台",
-    "other": "这里已有 {n} 台路由器：把其中一台移近这些设备，或再添加一台"
+    "one": "这里已有 {n} 个路由器：把它移近这些设备，或再添加一个",
+    "other": "这里已有 {n} 个路由器：把其中一个移近这些设备，或再添加一个"
   },
   "place.devices": "设备：{names}",
-  "place.none": "没有哪个区域特别突出。弱链路、没有备用路由的设备和掉线情况都很少或很分散。",
+  "place.none": "没有哪个区域的问题特别集中。弱链路、没有备用路由的设备和掉线情况都很少或很分散。",
   "place.no_area": {
-    "one": "{n} 台有问题的设备在 Home Assistant 中没有区域，因此未计入。",
-    "other": "{n} 台有问题的设备在 Home Assistant 中没有区域，因此未计入。"
+    "one": "{n} 个有问题的设备在 Home Assistant 中没有区域，因此未计入。",
+    "other": "{n} 个有问题的设备在 Home Assistant 中没有区域，因此未计入。"
   },
   "place.note": "根据上次路由扫描、最近 7 天的路由器更换和最近 24 小时的掉线情况评分。没有备用路由的设备权重最高。",
   "fail.title": "按路由器统计的投递失败",
   "fail.worst": "最差",
   "fail.fine": "正常",
   "fail.count": "{days} 天内失败 {n} 次",
-  "fail.behind": "其后有 {n} 台设备",
-  "fail.behind_one": "其后有 1 台设备",
+  "fail.behind": "其后有 {n} 个设备",
+  "fail.behind_one": "其后有 1 个设备",
   "fail.route_unknown": "路由未知，因此计在设备自己头上",
   "fail.none": "最近 {days} 天没有投递失败。",
   "fail.no_log": "最近 {days} 天没有 Zigbee2MQTT 的日志行到达 Shepherd，因此没有可统计的内容。Zigbee2MQTT 在 {topic} 上发布日志。请在 Zigbee2MQTT 的设置中将 {setting} 设为 info 或 warning，然后重启它。",
   "fail.partial": "Zigbee2MQTT 的日志级别是 {level}，因此有些失败不会出现在它的日志中。请将 {setting} 设为 info 或 warning 以统计全部。",
   "fail.note": "根据 Zigbee2MQTT 日志中的投递错误（无应答、无路由）统计。每一条都记在上次路由扫描中该设备所在的路由器上；日志本身不指明路由器。超时和离线的设备不计入。",
-  "place.flag": "添加路由器的第 {rank} 位置",
+  "place.flag": "添加路由器的第 {rank} 推荐位置",
   "activity.empty": "暂无活动",
   "activity.empty_text": "加入、离开、重命名、移除、更换电池以及上线/离线变化都会显示在这里。",
   "event.detail.appeared": "出现在 Z2M 设备列表中",
@@ -1362,7 +1362,7 @@
   "timing.delay_src": "设置",
   "timing.about_after": "最后一条消息后约 {time}",
   "timing.after": "最后一条消息后 {time}",
-  "timing.hint": "请在 Zigbee2MQTT 中更改 Zigbee2MQTT 超时：所有设备在“设置 → 可用性”中，单台设备在其 configuration.yaml 中该设备下的 availability → timeout。",
+  "timing.hint": "请在 Zigbee2MQTT 中更改 Zigbee2MQTT 超时：所有设备在“设置 → 可用性”中，单个设备在其 configuration.yaml 中该设备下的 availability → timeout。",
   "timing.hint_off": "在 Zigbee2MQTT 的设置中开启“可用性”，才能收到此设备的离线警报。",
   "dhealth.signal": "信号，过去 7 天",
   "dhealth.now": "当前",
@@ -1440,8 +1440,8 @@
   "rhythm.forget_done": "节奏已清除。重新开始学习。",
   "rhythm.normal": "对此设备属正常",
   "rhythm.normal_done": "已记下。在设备再次上报之前接受这次沉默，之后会把它学习为每周这个时段的正常情况。",
-  "rhythm.setting": "学习每台设备的节奏",
-  "rhythm.setting_desc": "计算每台设备多久上报一次、通常休眠多久，只标记对它而言不寻常的沉默。设备仍在学习期间使用下方的默认值。",
+  "rhythm.setting": "学习每个设备的节奏",
+  "rhythm.setting_desc": "计算每个设备多久上报一次、通常休眠多久，只标记对它而言不寻常的沉默。设备仍在学习期间使用下方的默认值。",
   "report.off": "关闭",
   "report.on": "{every} 没有消息时发出警报",
   "report.desc": "设备这么长时间没有发送任何消息时发出警报，即使 Zigbee2MQTT 仍显示它在线。",
@@ -1455,11 +1455,11 @@
   "report.saved": "{every} 没有消息时发出警报",
   "report.cleared": "预期上报已关闭",
   "bulk.desc": {
-    "one": "已在 {n} 台设备上设置。可在设备页面上更改单台设备，或在这里一次更改多台。",
-    "other": "已在 {n} 台设备上设置。可在设备页面上更改单台设备，或在这里一次更改多台。"
+    "one": "已在 {n} 个设备上设置。可在设备页面上更改单个设备，或在这里一次更改多个。",
+    "other": "已在 {n} 个设备上设置。可在设备页面上更改单个设备，或在这里一次更改多个。"
   },
-  "bulk.open": "为多台设备设置…",
-  "bulk.title": "多台设备的预期上报",
+  "bulk.open": "为多个设备设置…",
+  "bulk.title": "多个设备的预期上报",
   "bulk.intro": "设备安静的时间超过其通常间隔的以下倍数时发出警报：",
   "bulk.mains": "市电设备",
   "bulk.battery": "电池设备",
@@ -1473,20 +1473,20 @@
   "bulk.no_data": "数据不足",
   "bulk.none": "没有匹配的设备。",
   "bulk.pick_group": "请选择市电设备、电池设备或两者。",
-  "bulk.count_mains": "{total} 台市电设备中的 {n} 台",
-  "bulk.count_battery": "{total} 台电池设备中的 {n} 台",
-  "bulk.count_all": "{total} 台设备中的 {n} 台",
-  "bulk.apply": "应用到 {n} 台",
-  "bulk.turn_off": "为 {n} 台关闭",
+  "bulk.count_mains": "{total} 个市电设备中的 {n} 个",
+  "bulk.count_battery": "{total} 个电池设备中的 {n} 个",
+  "bulk.count_all": "{total} 个设备中的 {n} 个",
+  "bulk.apply": "应用到 {n} 个",
+  "bulk.turn_off": "为 {n} 个关闭",
   "bulk.applied": {
-    "one": "已为 {n} 台设备设置预期上报",
-    "other": "已为 {n} 台设备设置预期上报"
+    "one": "已为 {n} 个设备设置预期上报",
+    "other": "已为 {n} 个设备设置预期上报"
   },
   "bulk.turned_off": {
-    "one": "已为 {n} 台设备关闭预期上报",
-    "other": "已为 {n} 台设备关闭预期上报"
+    "one": "已为 {n} 个设备关闭预期上报",
+    "other": "已为 {n} 个设备关闭预期上报"
   },
-  "bulk.partly": "{n} 台已完成，{failed} 台失败：{error}",
+  "bulk.partly": "{n} 个已完成，{failed} 个失败：{error}",
   "traffic.counting": "消息计数从上次应用更新开始。此后尚未收到该设备的任何消息。",
   "traffic.last_6h": "消息，过去 6 小时",
   "traffic.per_hour": "每小时 {n} 条",
@@ -1568,8 +1568,8 @@
   "bindings.loading": "正在检查它能控制什么…",
   "bindings.load_failed": "无法加载此设备能控制的内容。请重新加载页面再试。",
   "bindings.can_more": {
-    "one": "还可以控制 {n} 台",
-    "other": "还可以控制 {n} 台"
+    "one": "还可以控制 {n} 个",
+    "other": "还可以控制 {n} 个"
   },
   "bindings.chip_can": "可以控制",
   "bindings.chip_bound": "已绑定",
@@ -1577,8 +1577,8 @@
   "bindings.bound_to": "绑定到",
   "bindings.reports_title": "仅上报",
   "bindings.reports_text": {
-    "one": "{n} 台设备不能直接控制其他设备。请为它使用 Home Assistant 自动化。",
-    "other": "{n} 台设备不能直接控制其他设备。请为它们使用 Home Assistant 自动化。"
+    "one": "{n} 个设备不能直接控制其他设备。请为它使用 Home Assistant 自动化。",
+    "other": "{n} 个设备不能直接控制其他设备。请为它们使用 Home Assistant 自动化。"
   },
   "bindings.cap.genOnOff": "开/关",
   "bindings.cap.genLevelCtrl": "亮度",
@@ -1664,14 +1664,14 @@
   "battery.cold.temp": "设备温度",
   "battery.cold.temp_value": "平均 {n} °C",
   "battery.cold.without": "不考虑低温",
-  "battery.based_on_value": "你的 {n} 台使用 {type} 的 {model} · 典型寿命 {life}",
+  "battery.based_on_value": "你的 {n} 个使用 {type} 的 {model} · 典型寿命 {life}",
   "battery.life_range": "{low} 至 {high} 个月",
   "battery.life_about": {
     "one": "约 {n} 个月",
     "other": "约 {n} 个月"
   },
   "battery.model_note": "一旦此设备自身的读数显示出明确趋势（通常在一个月内），就会改用它自己的读数。",
-  "batlist.title": "每台设备的下一块电池",
+  "batlist.title": "每个设备的下一块电池",
   "batlist.subtitle": "自身历史太少的设备，会使用你同型号、同电池类型的设备中 3 块或更多已记录电池的典型寿命。“到期电池”、“下一块电池”传感器和购物清单也使用它。",
   "batlist.col_device": "设备",
   "batlist.col_due": "到期",
@@ -1683,7 +1683,7 @@
   "batlist.from_model_avg": "型号平均值",
   "batlist.learning": "学习中",
   "brands.title": "按品牌统计的电池寿命",
-  "brands.subtitle": "同一台设备上两次电池更换之间的平均时间。仍在使用中的电池暂不计入。",
+  "brands.subtitle": "同一个设备上两次电池更换之间的平均时间。仍在使用中的电池暂不计入。",
   "brands.average": {
     "one": "{n} 天",
     "other": "{n} 天"
@@ -1707,8 +1707,8 @@
   "costs.last_12m": "电池，最近 12 个月",
   "costs.next_12m": "电池，未来 12 个月（估算）",
   "costs.n_devices": {
-    "one": "{n} 台设备有价格",
-    "other": "{n} 台设备有价格"
+    "one": "{n} 个设备有价格",
+    "other": "{n} 个设备有价格"
   },
   "costs.no_prices": "还没有设备价格",
   "costs.n_batteries": {
@@ -1717,20 +1717,20 @@
   },
   "costs.col_model": "型号",
   "costs.col_devices": "设备",
-  "costs.col_per_year": "每台每年电池数",
-  "costs.col_cost_year": "每台每年成本",
+  "costs.col_per_year": "每设备每年电池数",
+  "costs.col_cost_year": "每设备每年成本",
   "costs.no_models": "设备有了电池更换记录后，才会显示各型号的电池用量。",
-  "costs.note_devices": "设备价格来自每台设备的“备注”标签页：{total} 台中有 {n} 台已填写。",
+  "costs.note_devices": "设备价格来自每个设备的“备注”选项卡：{total} 个中有 {n} 个已填写。",
   "costs.note_prices": "各类型电池的价格在“设置 → 电池品牌”中。",
   "costs.note_unpriced": "{types} 没有设置价格，因此这些电池计入数量但不计成本。请在“设置 → 电池品牌”中设置。",
   "costs.note_unestimated": {
-    "one": "{n} 台电池设备还没有电池历史或预测，因此不在估算之内。",
-    "other": "{n} 台电池设备还没有电池历史或预测，因此不在估算之内。"
+    "one": "{n} 个电池设备还没有电池历史或预测，因此不在估算之内。",
+    "other": "{n} 个电池设备还没有电池历史或预测，因此不在估算之内。"
   },
   "costs.edit_prices": "电池价格",
   "costs.prices_title": "电池价格",
-  "costs.prices_desc": "每种类型一块电池的价格，用于“维护 → 成本”。不知道可留空。",
-  "costs.prices_none": "还没有电池类型。请在设备的“电池”标签页上设置电池类型。",
+  "costs.prices_desc": "每种类型一块电池的价格，用于“日常维护 → 成本”。不知道可留空。",
+  "costs.prices_none": "还没有电池类型。请在设备的“电池”选项卡上设置电池类型。",
   "costs.price_of": "一块 {type} 的价格",
   "costs.price_bad": "请为 {type} 输入 0 到 1000 之间的价格",
   "brands.new": "新品牌",
@@ -1769,7 +1769,7 @@
   "hops.load_failed": "无法加载路由历史：{error}",
   "hops.changed": "已变化",
   "hops.best": "最佳链路曾是 {name}（LQI {lqi}）。",
-  "hops.advice": "在它附近放一台市电供电的路由器，可以给它一条稳定的路由。",
+  "hops.advice": "在它附近放一个市电供电的路由器，可以给它一条稳定的路由。",
   "asset.title": "资产详情",
   "asset.location": "位置",
   "asset.purchased": "购买日期",
@@ -1844,8 +1844,8 @@
   "labels.button": "打印标签",
   "labels.title": "打印标签",
   "labels.n": {
-    "one": "{n} 台设备",
-    "other": "{n} 台设备"
+    "one": "{n} 个设备",
+    "other": "{n} 个设备"
   },
   "labels.sheet": "标签",
   "labels.preset_avery": "Avery L7651（每张 A4 纸 65 个）",
@@ -1921,7 +1921,7 @@
     "one": "已跳过：{names}。其电量低于 {pct}%。",
     "other": "已跳过：{names}。其电量低于 {pct}%。"
   },
-  "ota.and_more": "以及另外 {n} 台",
+  "ota.and_more": "以及另外 {n} 个",
   "ota.total_one": "10 到 60 分钟",
   "ota.total_mixed": "{from} 分钟到 {to} 小时",
   "ota.total_hours": "{from} 到 {to} 小时",
@@ -1947,22 +1947,22 @@
   "forget.done": "已遗忘设备",
   "forget.restored": {
     "one": "设备已恢复",
-    "other": "已恢复 {n} 台设备"
+    "other": "已恢复 {n} 个设备"
   },
   "forget.undo_gone": "来不及撤销：该设备的历史已被删除。",
   "forget.all": {
-    "one": "遗忘 {n} 台已移除的设备",
-    "other": "遗忘全部 {n} 台已移除的设备"
+    "one": "遗忘 {n} 个已移除的设备",
+    "other": "遗忘全部 {n} 个已移除的设备"
   },
   "forget.all_hint": "已移除的设备已不在其网络中。遗忘它们会从追踪器中删除其历史。",
   "forget.all_title": {
-    "one": "遗忘 {n} 台已移除的设备？",
-    "other": "遗忘 {n} 台已移除的设备？"
+    "one": "遗忘 {n} 个已移除的设备？",
+    "other": "遗忘 {n} 个已移除的设备？"
   },
   "forget.all_text": "这会从追踪器中永久删除它们的历史。导入历史后它们也不会再出现，只有重新加入时才会回来。",
   "forget.all_done": {
-    "one": "已遗忘 {n} 台设备",
-    "other": "已遗忘 {n} 台设备"
+    "one": "已遗忘 {n} 个设备",
+    "other": "已遗忘 {n} 个设备"
   },
   "restore.title": "从备份恢复？",
   "restore.text": "用 {file} 替换追踪器的全部历史。该备份之后记录的内容都会丢失。",
@@ -2032,7 +2032,7 @@
   "pair.touch.explain": "用于卡在旧网络上的灯泡。把它放在距协调器约 30 cm 以内并通电，然后搜索。并非每种协调器都支持 Touchlink。",
   "pair.touch.search": "搜索",
   "pair.touch.search_again": "再次搜索",
-  "pair.touch.searching": "正在搜索…这可能需要一分钟。",
+  "pair.touch.searching": "正在搜索…最多可能需要一分钟。",
   "pair.touch.none": "什么也没找到。请把灯泡移近协调器，关掉再打开，然后再次搜索。",
   "pair.touch.unknown": "未知设备",
   "pair.touch.own": "已在此网络上",
@@ -2167,7 +2167,7 @@
   "settings.scan_after_change_off": "计划关闭时不使用。",
   "scanchange.title": "在{cause}后扫描",
   "scanchange.cause.joined": "{name} 加入",
-  "scanchange.cause.moved": "{name} 被转移到另一台路由器",
+  "scanchange.cause.moved": "{name} 被转移到另一个路由器",
   "scanchange.cause.offline": "{name} 离线",
   "scanchange.cause.online": "{name} 恢复",
   "scanchange.cause.removed": "{name} 被移除",
@@ -2176,16 +2176,16 @@
     "other": "{cause}以及另外 {n} 项变化"
   },
   "scanchange.moved": {
-    "one": "{n} 台设备转移到了另一台路由器",
-    "other": "{n} 台设备转移到了另一台路由器"
+    "one": "{n} 个设备转移到了另一个路由器",
+    "other": "{n} 个设备转移到了另一个路由器"
   },
   "scanchange.no_route": {
-    "one": "{n} 台没有路由：{names}",
-    "other": "{n} 台没有路由：{names}"
+    "one": "{n} 个没有路由：{names}",
+    "other": "{n} 个没有路由：{names}"
   },
   "scanchange.names_more": {
-    "one": "{names} 等另外 {n} 台",
-    "other": "{names} 等另外 {n} 台"
+    "one": "{names} 等另外 {n} 个",
+    "other": "{names} 等另外 {n} 个"
   },
   "scanchange.nothing": "没有设备转移。",
   "scanchange.first": "没有更早的扫描可供比较。",
@@ -2211,40 +2211,40 @@
   "settings.backup": "备份",
   "settings.backup_desc": "下载追踪器的完整历史，或从备份文件恢复。与 HA 备份相互独立。",
   "settings_file.title": "仅设置",
-  "settings_file.desc": "限值、警报路由、电池类型和库存、备注以及设备详情。不含历史。",
+  "settings_file.desc": "限值、警报发送目标、电池类型和库存、备注以及设备详情。不含历史。",
   "settings_file.export": "导出",
   "settings_file.import_title": "导入设置",
   "settings_file.too_large": "该文件对设置文件来说太大（最大 1 MB）",
   "settings_file.g_settings": "阈值和检查开关",
-  "settings_file.g_limits": "单台设备的限值",
+  "settings_file.g_limits": "单个设备的限值",
   "settings_file.g_battery": "电池类型和库存",
   "settings_file.g_details": "备注、保修、价格和购买日期",
   "settings_file.g_routes": "警报发到哪里",
   "settings_file.n_settings": "{n} 项已更改",
   "settings_file.n_limits": {
-    "one": "{n} 台设备，按 IEEE 匹配",
-    "other": "{n} 台设备，按 IEEE 匹配"
+    "one": "{n} 个设备，按 IEEE 匹配",
+    "other": "{n} 个设备，按 IEEE 匹配"
   },
   "settings_file.n_battery": {
-    "one": "{n} 台设备，库存数量：{stock}",
-    "other": "{n} 台设备，库存数量：{stock}"
+    "one": "{n} 个设备，库存数量：{stock}",
+    "other": "{n} 个设备，库存数量：{stock}"
   },
   "settings_file.n_details": {
-    "one": "{n} 台设备",
-    "other": "{n} 台设备"
+    "one": "{n} 个设备",
+    "other": "{n} 个设备"
   },
   "settings_file.n_routes": "{places}。密钥等机密信息不会写入文件：请重新输入。",
   "settings_file.no_places": "没有开启任何发送目标",
   "settings_file.bad": "无法导入：{error}",
   "settings_file.unknown": {
-    "one": "文件中有 {n} 台设备不在此网络上，已跳过。",
-    "other": "文件中有 {n} 台设备不在此网络上，已跳过。"
+    "one": "文件中有 {n} 个设备不在此网络上，已跳过。",
+    "other": "文件中有 {n} 个设备不在此网络上，已跳过。"
   },
-  "settings_file.reference": "应用选项（MQTT 登录、来源）会列出但不会更改。请在应用的“配置”标签页中设置。",
+  "settings_file.reference": "应用选项（MQTT 登录、来源）会列出但不会更改。请在应用的“配置”选项卡中设置。",
   "settings_file.reference_show": "显示文件中的应用选项",
   "settings_file.none_ticked": "未导入任何内容：没有勾选任何分组",
   "settings_file.done": "设置已导入",
-  "settings_file.done_skipped": "设置已导入。已跳过 {n} 台不在此网络上的设备。",
+  "settings_file.done_skipped": "设置已导入。已跳过 {n} 个不在此网络上的设备。",
   "managed.title": "设置文件",
   "managed.none": "没有设置文件。要通过文件设定设置，请在 {path} 放置一个文件。Shepherd 只在启动时读取它。",
   "managed.count": {
@@ -2334,7 +2334,7 @@
   "chart.no_data": "无数据",
   "trends.estimate_needs": "电量估算需要自上次换电池以来至少两周的下降读数。",
   "replace.button": "替换…",
-  "replace.not_this": "不是这台",
+  "replace.not_this": "不是这个",
   "replace.dismissed": "不会再次建议它",
   "replace.title": "替换 {name}",
   "replace.group_named": "{name} 群组",
@@ -2393,12 +2393,12 @@
   "replace.unknown_model": "未知型号",
   "replace.joined": "加入于 {when}",
   "replace.same_model": "相同型号",
-  "replace.spare": "你的备件架上有 {n} 台备用的 {model}。",
+  "replace.spare": "你有 {n} 个备用的 {model}。",
   "replace.step.spare": "备件",
   "spares.title": "备件",
   "spares.subtitle": {
-    "one": "备件架上有 {n} 台设备",
-    "other": "备件架上有 {n} 台设备"
+    "one": "有 {n} 个备用设备",
+    "other": "有 {n} 个备用设备"
   },
   "spares.subtitle_none": "你存放的备用设备，按型号",
   "spares.subtitle_hint": {
@@ -2407,15 +2407,15 @@
   },
   "spares.col_model": "型号",
   "spares.col_shelf": "备件数",
-  "spares.col_used": "使用者",
+  "spares.col_used": "用于",
   "spares.used_by": {
-    "one": "{n} 台设备",
-    "other": "{n} 台设备"
+    "one": "{n} 个设备",
+    "other": "{n} 个设备"
   },
   "spares.not_used": "无",
   "spares.none": "没有备件",
-  "spares.offline": "当前 {n} 台离线",
-  "spares.hint_title": "你有 {used} 台设备使用此型号，当前 {n} 台离线，而且没有登记备件",
+  "spares.offline": "当前 {n} 个离线",
+  "spares.hint_title": "你有 {used} 个设备使用此型号，当前 {n} 个离线，而且没有登记备件",
   "spares.on_shelf_of": "{model} 备件数",
   "spares.set_count": "设置备件数量",
   "spares.set_count_of": "设置 {model} 的备件数量",
@@ -2475,7 +2475,7 @@
   "snack.critical_on": "已标记为关键",
   "snack.critical_off": "不再是关键设备",
   "settings.critical_offline_for": "关键设备离线达",
-  "settings.critical_offline_for_desc": "同上，用于在“信息”标签页上标记为关键的设备",
+  "settings.critical_offline_for_desc": "同上，用于在“信息”选项卡上标记为关键的设备",
   "settings.alert_repeat": "重复警报的间隔",
   "settings.alert_repeat_desc": "电量低或信号警报解除后，等待这么久才再次发送同一警报。0 表示每次都发送",
   "settings.quiet": "静默时段",
@@ -2486,12 +2486,12 @@
   "settings.quiet_critical_desc": "始终立即发出警报",
   "settings.quiet_not_held": "不暂存",
   "settings.escalate": "升级无人处理的警报",
-  "settings.escalate_desc": "如果没有人及时静音、回应或解决问题，就把警报再发送给第二个人。每个问题只升级一次。",
+  "settings.escalate_desc": "如果没有人及时忽略警报、Ping 设备或解决问题，就把警报再发送给第二个人。每个问题只升级一次。",
   "settings.escalate_after": "多久后升级",
   "settings.escalate_to": "发送给",
   "settings.escalate_to_desc": "一个通知服务，例如 {example}",
   "settings.escalate_critical": "仅关键设备",
-  "settings.escalate_critical_desc": "在“信息”标签页上标记为“关键设备”的设备",
+  "settings.escalate_critical_desc": "在“信息”选项卡上标记为“关键设备”的设备",
   "issue.label.coordinator_hot": "协调器过热",
   "issue.coordinator_hot.title": "协调器过热",
   "issue.coordinator_hot.detail": "当前 {value} {unit}，已有 {hours} 小时达到或高于 {limit} °C。高温会缩短协调器的寿命；请让它通通风。",
@@ -2542,7 +2542,7 @@
   "issue.warranty_ending_today.title": "保修即将到期",
   "issue.warranty_ending_today.detail": "保修今天到期（{date}）。请现在就退换或报修有故障的东西。",
   "check.warranty_ending.label": "保修即将到期",
-  "check.warranty_ending.description": "设备资产详情（“备注”标签页）中的保修日期还剩 30 天或更少。",
+  "check.warranty_ending.description": "设备资产详情（“备注”选项卡）中的保修日期还剩 30 天或更少。",
   "event.kind.maintenance_done": "维护已完成",
   "maint.title": "维护",
   "maint.none": "没有维护任务。可以添加定期事项，例如测试烟雾报警器或清洁传感器。",
@@ -2647,7 +2647,7 @@
   },
   "gaudit.member_gone": "仍在群组 {group} 中，但已不再是 Zigbee2MQTT 中的设备。",
   "gaudit.member_no_scenes": "在群组 {group} 中，但它无法存储场景。调用 {scenes} 时会跳过它。请在 Zigbee2MQTT 中打开该群组检查。",
-  "gaudit.binding_group_gone": "绑定到了群组 {group}，而该群组已不存在。它的按钮通过该绑定控制不了任何东西。请在它的“绑定”标签页中将其绑定到一个存在的群组。",
+  "gaudit.binding_group_gone": "绑定到了群组 {group}，而该群组已不存在。它的按钮通过该绑定控制不了任何东西。请在它的“绑定”选项卡中将其绑定到一个存在的群组。",
   "gaudit.group_empty": "没有成员，因此开关它不会有任何效果。请在 Zigbee2MQTT 中添加成员或将其删除。",
   "gaudit.remove": "从中移除",
   "gaudit.remove_title": "将 {name} 从 {group} 中移除？",
@@ -2660,12 +2660,12 @@
   "age.by_age": "按设备使用年限",
   "age.title": "设备使用年限",
   "age.subtitle": {
-    "one": "{n} 台设备，最旧的在前",
-    "other": "{n} 台设备，最旧的在前"
+    "one": "{n} 个设备，最旧的在前",
+    "other": "{n} 个设备，最旧的在前"
   },
   "age.n_stale": {
-    "one": "{n} 台设备的固件已有 2 年或更久未变",
-    "other": "{n} 台设备的固件已有 2 年或更久未变"
+    "one": "{n} 个设备的固件已有 2 年或更久未变",
+    "other": "{n} 个设备的固件已有 2 年或更久未变"
   },
   "age.col_device": "设备",
   "age.col_age": "年限",
@@ -2675,7 +2675,7 @@
   "age.first_seen": "首次发现于 {date}",
   "age.not_updated": "2 年以上未更新",
   "age.fw_not_seen": "未见变更",
-  "age.note": "年限来自设备“备注”标签页上的购买日期，没有则取追踪器首次发现该设备的时间。固件变更只在应用运行期间才会被注意到（来自 Zigbee2MQTT 的新版本，或一次完成的更新），因此更早的变更没有记录。",
+  "age.note": "年限来自设备“备注”选项卡上的购买日期，没有则取追踪器首次发现该设备的时间。固件变更只在应用运行期间才会被注意到（来自 Zigbee2MQTT 的新版本，或一次完成的更新），因此更早的变更没有记录。",
   "age.ym": "{y} 年 {m} 个月",
   "age.y": "{n} 年",
   "age.m": "{n} 个月",
@@ -2694,13 +2694,13 @@
   "models.sort_devices": "设备最多",
   "models.sort_battery": "电池寿命最短",
   "models.devices": {
-    "one": "{n} 台设备",
-    "other": "{n} 台设备"
+    "one": "{n} 个设备",
+    "other": "{n} 个设备"
   },
   "models.uptime": "在线率 {n}%",
   "models.dropouts": {
-    "one": "每台设备每月掉线 {n} 次",
-    "other": "每台设备每月掉线 {n} 次"
+    "one": "每个设备每月掉线 {n} 次",
+    "other": "每个设备每月掉线 {n} 次"
   },
   "models.no_dropouts": "没有掉线",
   "models.battery": {
@@ -2720,7 +2720,7 @@
     "other": "{n} 次重新配对"
   },
   "models.check": "检查",
-  "models.note": "仅来自你自己的设备。只有一台设备的型号看不出规律，因此不会被标记。电池寿命需要一台设备上至少有两个已记录的电池日期。",
+  "models.note": "仅来自你自己的设备。只有一个设备的型号看不出规律，因此不会被标记。电池寿命需要一个设备上至少有两个已记录的电池日期。",
   "models.show_all": "显示全部 {n} 个型号",
   "dhealth.limits": "此设备的限值",
   "dhealth.limit_battery": "电量低的界限",
@@ -2730,7 +2730,7 @@
   "dhealth.use_settings": "使用“设置”中的值",
   "issue.label.slow_router": "路由器越来越慢",
   "issue.slow_router.title": "路由器越来越慢",
-  "issue.slow_router.detail": "越来越慢：2 周内从 {from_ms} ms 增至 {to_ms} ms。通常是插座即将失效，或一台路由器上的设备太多。",
+  "issue.slow_router.detail": "越来越慢：2 周内从 {from_ms} ms 增至 {to_ms} ms。通常是插座即将失效，或一个路由器上的设备太多。",
   "check.slow_router.label": "路由器越来越慢",
   "check.slow_router.description": "路由器最近 3 天的夜间应答时间超过其平时的 3 倍，并且高于 150 ms。",
   "issue.label.slow_commands": "响应缓慢",
@@ -2742,7 +2742,7 @@
   "check.slow_commands.description": "最近 24 小时内，发给设备的命令（来自 Home Assistant 或自动化）应答时间超过 1 秒，或是其平时的 3 倍。至少需要 10 条命令。",
   "issue.label.missed_commands": "漏掉命令",
   "issue.missed_commands.title": "漏掉命令",
-  "issue.missed_commands.detail": "最近 24 小时的 {n} 条命令中有 {missed} 条在 10 秒内没有应答（{percent}%）。通常是链路弱或某台路由器丢消息。",
+  "issue.missed_commands.detail": "最近 24 小时的 {n} 条命令中有 {missed} 条在 10 秒内没有应答（{percent}%）。通常是链路弱或某个路由器丢消息。",
   "check.missed_commands.label": "漏掉命令",
   "check.missed_commands.description": "最近 24 小时发给设备的命令中，至少有 20% 在 10 秒内没有应答。至少需要 10 条命令。",
   "cmd.title": "命令",
@@ -2776,22 +2776,22 @@
   "check.naming.label": "命名",
   "check.naming.description": "设备仍以其 IEEE 地址（0x…）命名，或者在设置了命名规则时，名称不符合该规则。",
   "check.firmware_note.label": "运行着你备注过的固件",
-  "check.firmware_note.description": "设备运行的固件版本，是你在“更新”标签页上写过固件备注的版本。",
+  "check.firmware_note.description": "设备运行的固件版本，是你在“更新”选项卡上写过固件备注的版本。",
   "naming.bulk": "按规则重命名（{n}）",
   "naming.bulk_title": {
-    "one": "重命名 {n} 台设备",
-    "other": "重命名 {n} 台设备"
+    "one": "重命名 {n} 个设备",
+    "other": "重命名 {n} 个设备"
   },
-  "naming.bulk_text": "每台设备都会按你的规则 {pattern} 获得名称。想保持原样的请取消勾选。名称会在 Zigbee2MQTT 和 Home Assistant 中更改。",
+  "naming.bulk_text": "每个设备都会按你的规则 {pattern} 获得名称。想保持原样的请取消勾选。名称会在 Zigbee2MQTT 和 Home Assistant 中更改。",
   "naming.to": "改为 {name}",
-  "naming.rename_n": "重命名 {n} 台",
+  "naming.rename_n": "重命名 {n} 个",
   "naming.none": "没有可重命名的设备",
   "naming.progress": "正在重命名 {n}/{total}…",
   "naming.done": {
-    "one": "已重命名 {n} 台设备",
-    "other": "已重命名 {n} 台设备"
+    "one": "已重命名 {n} 个设备",
+    "other": "已重命名 {n} 个设备"
   },
-  "naming.partly": "已重命名 {n} 台，{failed} 台失败。{error}",
+  "naming.partly": "已重命名 {n} 个，{failed} 个失败。{error}",
   "identify.button": "识别",
   "identify.sent": "已请求 {name} 标识自己。如果它支持，会闪烁或鸣响几秒钟。",
   "identify.failed": "识别失败：{error}",
@@ -2825,8 +2825,8 @@
   "shop.set_count_bad": "请输入 0 到 {max} 之间的整数",
   "charge.title": "需要充电",
   "charge.subtitle": {
-    "one": "1 台可充电设备将在 60 天内电量不足",
-    "other": "{n} 台可充电设备将在 60 天内电量不足"
+    "one": "1 个可充电设备将在 60 天内电量不足",
+    "other": "{n} 个可充电设备将在 60 天内电量不足"
   },
   "charge.col_state": "电池",
   "settings.when_day": "摘要发送日",
@@ -2837,25 +2837,25 @@
   "incident.mode_all": "所有事件",
   "incident.mode_incidents": "事故",
   "incident.empty": "没有事故",
-  "incident.empty_text": "同一网络上相关的问题会归并在这里：3 台或更多设备在 10 分钟内相继掉线，或者 Zigbee2MQTT 离线或重启。单台设备离线不算事故。",
+  "incident.empty_text": "同一网络上相关的问题会归并在这里：3 个或更多设备在 10 分钟内相继掉线，或者 Zigbee2MQTT 离线或重启。单个设备离线不算事故。",
   "incident.cause.z2m_down": "可能的原因：Zigbee2MQTT 或协调器停止运行",
   "incident.cause.router_offline": "可能的原因：路由器 {name} 离线",
   "incident.cause.power_loss": "可能的原因：{area} 断电",
-  "incident.power_detail": "{area} 的 {n} 台市电设备在 {seconds} 秒内离线。那里的电池设备保持在线，所以 Zigbee 网状网络没有问题。",
+  "incident.power_detail": "{area} 的 {n} 个市电设备在 {seconds} 秒内离线。那里的电池设备保持在线，所以 Zigbee 网状网络没有问题。",
   "incident.power_back_together": "它们一起恢复了。",
   "incident.power_open": "进行中的事故：{area} 断电了？",
-  "incident.power_open_text": "{n} 台市电设备在 {time} 的 {seconds} 秒内掉线。{area} 的电池设备保持在线。",
+  "incident.power_open_text": "{n} 个市电设备在 {time} 的 {seconds} 秒内掉线。{area} 的电池设备保持在线。",
   "incident.cause.network_wide": "可能的原因：全网掉线（干扰或协调器）",
-  "incident.cause.unknown": "多台设备掉线，原因未知",
+  "incident.cause.unknown": "多个设备掉线，原因未知",
   "incident.ongoing": "进行中",
   "incident.since": "自 {time} 起",
   "incident.all_back": {
-    "one": "{n} 台设备受影响，已恢复",
-    "other": "{n} 台设备受影响，全部已恢复"
+    "one": "{n} 个设备受影响，已恢复",
+    "other": "{n} 个设备受影响，全部已恢复"
   },
   "incident.some_back": {
-    "one": "{n} 台设备受影响，{back} 台已恢复",
-    "other": "{n} 台设备受影响，{back} 台已恢复"
+    "one": "{n} 个设备受影响，{back} 个已恢复",
+    "other": "{n} 个设备受影响，{back} 个已恢复"
   },
   "incident.network_only": "没有设备掉线",
   "incident.network": "网络",
@@ -2863,7 +2863,7 @@
     "one": "还有 {n} 个事件未显示",
     "other": "还有 {n} 个事件未显示"
   },
-  "devices.show_all": "显示全部 {n} 台设备",
+  "devices.show_all": "显示全部 {n} 个设备",
   "card.unreachable": "无法连接 Shepherd 应用",
   "card.loading": "正在加载…",
   "card.more": "还有 {n} 个",
@@ -2940,11 +2940,11 @@
   "card.network.weak_signal": "信号弱",
   "card.network.restarted": "本周重启过",
   "card.network.receivers": "接收器",
-  "card.network.receivers_online": "{total} 台中 {n} 台在线",
-  "card.network.receivers_full": "{n} 台连接数已满",
+  "card.network.receivers_online": "{total} 个中 {n} 个在线",
+  "card.network.receivers_full": "{n} 个接收器连接数已满",
   "card.network.devices_count": {
-    "one": "{n} 台设备",
-    "other": "{n} 台设备"
+    "one": "{n} 个设备",
+    "other": "{n} 个设备"
   },
   "card.network.none_yet": "无",
   "card.editor.title": "标题",
@@ -2956,8 +2956,8 @@
   "card.editor.show_weak_spots": "列出单点故障路由器",
   "card.device.title": "设备",
   "card.device.pick": "请在此卡片的设置中选择设备。",
-  "card.device.missing": "Shepherd 中没有这台设备。",
-  "card.device.signal": "信号 (LQI)",
+  "card.device.missing": "Shepherd 中没有这个设备。",
+  "card.device.signal": "信号（LQI）",
   "card.device.last_seen": "最后在线",
   "card.device.just_now": "刚刚",
   "card.device.battery": "电池",
@@ -3051,7 +3051,7 @@
   "reporting.rule.mesh_flood": "让网状网络被消息淹没。",
   "reporting.rule.never": "可能不再上报。",
   "reporting.why.battery_drain": "每次上报都会唤醒射频模块，因此定时间隔太短或每个微小变化都上报，会很快把电池耗尽。",
-  "reporting.why.mesh_flood": "读数如此频繁会增加每台路由器都要承载的流量，从而拖慢整个网络。",
+  "reporting.why.mesh_flood": "读数如此频繁会增加每个路由器都要承载的流量，从而拖慢整个网络。",
   "reporting.why.never": "此值的上报已关闭，因此只有被请求时才会更新。",
   "reporting.why.missing": "设备有这项测量值，但没有为它设置上报。“重新配置”会请求 Zigbee2MQTT 重新设置其默认值。",
   "reporting.recommended": "推荐：{values}。",
@@ -3095,7 +3095,7 @@
   "sub.groups": "群组",
   "sub.bindings": "绑定",
   "sub.empty_bindings": "还没有可绑定的内容",
-  "sub.empty_bindings_text": "你的 Zigbee2MQTT 设备中，没有哪台发送的命令能被另一台设备接受。遥控器、调光器和墙壁开关通常可以；大多数传感器只上报。",
+  "sub.empty_bindings_text": "你的 Zigbee2MQTT 设备中，没有哪个发送的命令能被另一个设备接受。遥控器、调光器和墙壁开关通常可以；大多数传感器只上报。",
   "sub.batteries": "电池",
   "sub.maintenance": "维护",
   "sub.models": "型号",
@@ -3216,8 +3216,8 @@
     "other": "{n} 次固件更新"
   },
   "review.firmware_devices": {
-    "one": "涉及 {n} 台设备",
-    "other": "涉及 {n} 台设备"
+    "one": "涉及 {n} 个设备",
+    "other": "涉及 {n} 个设备"
   },
   "review.upgrades": {
     "one": "{n} 次 Zigbee2MQTT 或协调器更新",
@@ -3245,12 +3245,12 @@
   "sub.empty_batteries": "没有电池设备",
   "sub.empty_batteries_text": "电池设备、需购买的电池以及各品牌的使用时长会显示在这里。",
   "sub.empty_maintenance": "没有维护任务",
-  "sub.empty_maintenance_text": "可以在设备的“备注”标签页上添加定期事项，例如测试烟雾报警器。",
+  "sub.empty_maintenance_text": "可以在设备的“备注”选项卡上添加定期事项，例如测试烟雾报警器。",
   "sub.empty_models": "数据还不够",
   "sub.empty_community": "还没有社区评分",
   "sub.empty_community_text": "应用有了评分文件后，其他用户的评分会显示在这里。",
   "sub.empty_ages": "还没有设备",
-  "sub.empty_ages_text": "每台设备的使用年限和固件会显示在这里。",
+  "sub.empty_ages_text": "每个设备的使用年限和固件会显示在这里。",
   "sub.empty_models_text": "几天后，每个型号的在线率和电池寿命会显示在这里。",
   "fine.coord_down": "{name} 已离线",
   "fine.coord_online": {
@@ -3260,8 +3260,8 @@
   "fine.backup_age": "备份于 {when}",
   "fine.no_backup": "没有协调器备份",
   "fine.leftovers": {
-    "one": "Home Assistant 中残留 1 台设备",
-    "other": "Home Assistant 中残留 {n} 台设备"
+    "one": "Home Assistant 中残留 1 个设备",
+    "other": "Home Assistant 中残留 {n} 个设备"
   },
   "fine.nothing_to_clean": "没有需要清理的内容",
   "fine.radio": "信道 {ch}",
@@ -3281,8 +3281,8 @@
   "fine.batteries_ok": "无需购买",
   "fine.maint_next": "下次到期 {date}",
   "fine.models_ok": {
-    "one": "1 个型号，没有特别突出的",
-    "other": "{n} 个型号，没有特别突出的"
+    "one": "1 个型号，没有问题较多的",
+    "other": "{n} 个型号，没有问题较多的"
   },
   "fine.community_rate": {
     "one": "你有 1 个型号还没有评分。为它评分，帮助他人选择",
@@ -3293,8 +3293,8 @@
     "other": "你的全部 {n} 个型号都有社区评分"
   },
   "fine.models_bad": {
-    "one": "1 个型号比较突出",
-    "other": "{n} 个型号比较突出"
+    "one": "1 个型号问题较多",
+    "other": "{n} 个型号问题较多"
   },
   "fwnote.title": "固件备注",
   "fwnote.empty": "还没有备注。把你对某个固件版本的了解写下来，例如“每隔几天就从网状网络掉线。留在 2.1.3。”运行该版本的设备会显示这条备注，升级到该版本的更新也不会包含在“全部更新”中。",
@@ -3402,7 +3402,7 @@
   "issue.availability_mismatch_passive.title": "可用性与消息不一致",
   "issue.availability_mismatch_passive.detail": "可用性显示在线，但已有 {duration} 没有消息，超过了 Zigbee2MQTT 自己对电池设备的超时。很可能是一条过时的保留 {topic}。",
   "check.availability_mismatch.label": "可用性与消息不一致",
-  "check.availability_mismatch.description": "Zigbee2MQTT 显示设备离线，而它仍在发送消息（10 分钟内 3 条）；或者显示在线，而它没有消息的时间远超平时。通常是一个过时的保留可用性主题。",
+  "check.availability_mismatch.description": "Zigbee2MQTT 显示设备离线，而它仍在发送消息（10 分钟内 3 条）；或者显示在线，而它没有消息的时间远超平时。通常是保留的可用性主题已过时。",
   "broker.title": "MQTT 代理",
   "broker.subtitle": "Mosquitto 自身的统计数据，来自它的 $SYS/broker 主题。",
   "broker.waiting": "正在等待代理的统计数据…",
@@ -3518,8 +3518,8 @@
   "community.pick_verdict": "请先选择“推荐”、“还行”或“不推荐”。",
   "community.opened": "已在 GitHub 上打开。请在那里按 Create 发布；它会从下一次每周更新起计入。",
   "community.you_have": {
-    "one": "你有 {n} 台",
-    "other": "你有 {n} 台"
+    "one": "你有 {n} 个",
+    "other": "你有 {n} 个"
   },
   "community.other_models": "其他有评分的型号",
   "community.search": "按厂商或型号搜索",
@@ -3537,7 +3537,7 @@
   "community.rate": "评分",
   "community.your_rated": "你评过分的型号",
   "community.none_yet": "还没有评分",
-  "community.none_yet_text": "打开一台设备，使用它的“社区”标签页分享你的使用体验。",
+  "community.none_yet_text": "打开一个设备，使用它的“社区”选项卡分享你的使用体验。",
   "community.tag.pairs_easily": "容易配对",
   "community.tag.stable": "连接稳定",
   "community.tag.long_battery": "电池寿命长",
@@ -3556,7 +3556,7 @@
   "settings.community_fetch_desc": "每天从 GitHub 下载一次最新评分。关闭后使用应用自带的副本。",
   "issue.label.community_avoid": "他人评价不佳",
   "issue.community_avoid.title": "他人评价不佳",
-  "issue.community_avoid.detail": "{total} 位其他用户中有 {avoid} 位将 {model} 评为“不推荐”。请查看它的“社区”标签页。",
+  "issue.community_avoid.detail": "{total} 位其他用户中有 {avoid} 位将 {model} 评为“不推荐”。请查看它的“社区”选项卡。",
   "check.community_avoid.label": "他人评价不佳",
   "check.community_avoid.description": "其他 Shepherd 用户在社区评分中将该设备的型号评为“不推荐”（至少 5 份报告）。",
   "card.community.title": "社区评分",
@@ -3567,8 +3567,8 @@
     "other": "{n} 份报告"
   },
   "card.community.you_have": {
-    "one": "你有 {n} 台",
-    "other": "你有 {n} 台"
+    "one": "你有 {n} 个",
+    "other": "你有 {n} 个"
   },
   "card.community.recommended": {
     "one": "你有 {n} 个型号获得推荐",
@@ -3586,8 +3586,8 @@
     "other": "自你上次查看以来新增 {n} 个。"
   },
   "health.fine": {
-    "one": "另外 1 台设备正常。",
-    "other": "另外 {n} 台设备正常。"
+    "one": "另外 1 个设备正常。",
+    "other": "另外 {n} 个设备正常。"
   },
   "health.group_new": "新增",
   "health.group_ongoing": "持续中",
@@ -3623,8 +3623,8 @@
   "health.ghost_pair": "重新配对",
   "health.snoozed": "已暂缓 7 天。如果问题仍在，它会再次出现。",
   "health.behind": {
-    "one": "离线 {duration} · 有 1 台设备经由它路由",
-    "other": "离线 {duration} · 有 {n} 台设备经由它路由"
+    "one": "离线 {duration} · 有 1 个设备经由它路由",
+    "other": "离线 {duration} · 有 {n} 个设备经由它路由"
   },
   "health.backup_how": "如何备份",
   "health.elsewhere": "其他位置",
@@ -3635,16 +3635,16 @@
     "other": "{name} 网络离线了 {n} 次，共 {minutes} 分钟"
   },
   "week.joined": {
-    "one": "1 台设备加入",
-    "other": "{n} 台设备加入"
+    "one": "1 个设备加入",
+    "other": "{n} 个设备加入"
   },
   "week.left": {
-    "one": "1 台设备离开或被移除",
-    "other": "{n} 台设备离开或被移除"
+    "one": "1 个设备离开或被移除",
+    "other": "{n} 个设备离开或被移除"
   },
   "week.renamed": {
-    "one": "1 台设备被重命名",
-    "other": "{n} 台设备被重命名"
+    "one": "1 个设备被重命名",
+    "other": "{n} 个设备被重命名"
   },
   "week.batteries": "到期电池：{what}",
   "week.recent": "最近",
@@ -3682,10 +3682,10 @@
   "issue.network_offline_matter.detail": "已有 {duration} 无响应。所有 Matter 设备都无法访问。请检查 Matter Server 应用和 Home Assistant 的 Matter 集成。",
   "page.matter_no_trends": "还没有可绘制图表的数据：此设备不报告链路质量，也没有电池。",
   "page.wifi_key": "追踪器 ID（由其 MAC 地址生成）",
-  "page.wifi_no_trends": "这里没有可绘制图表的数据：Wi-Fi 设备没有链路质量，这台也没有电池。它的信号在“连接”卡片上。",
+  "page.wifi_no_trends": "这里没有可绘制图表的数据：Wi-Fi 设备没有链路质量，这个也没有电池。它的信号在“连接”卡片上。",
   "page.matter_model_id": "型号 ID",
   "page.matter_key": "追踪器 ID（由其 Matter ID 生成）",
-  "page.matter_router": "可路由的 Matter 设备 (Thread)",
+  "page.matter_router": "可路由的 Matter 设备（Thread）",
   "page.matter_device": "Matter 设备",
   "feedback.title": "帮助与反馈",
   "feedback.desc": "报告错误或提出功能建议。你的配置信息会自动填好，在你到 GitHub 上发布之前不会发送任何内容。",
@@ -3699,7 +3699,7 @@
   "feedback.bug_expected": "你期望发生什么？",
   "feedback.bug_expected_hint": "追踪器本应显示或执行什么？",
   "feedback.bug_steps": "重现步骤",
-  "feedback.bug_steps_hint": "1. 打开“设备”标签页\n2. …",
+  "feedback.bug_steps_hint": "1. 打开“设备”选项卡\n2. …",
   "feedback.feature_problem": "你想做什么？",
   "feedback.feature_problem_hint": "请描述问题而不是解决方案。你现在是怎么处理的？",
   "feedback.feature_solution": "你希望追踪器做什么？",
@@ -3734,73 +3734,73 @@
   "storage.device_desc": "暂时收起来，例如季节性彩灯。收纳期间没有检查或警报。",
   "storage.device_since": "自 {date} 起收纳。取回之前没有检查或警报。",
   "storage.groups": "收纳分组",
-  "storage.groups_desc": "一次收纳或取回一组设备。在“设备”标签页上勾选设备，然后选择“添加到分组”即可添加。",
+  "storage.groups_desc": "一次收纳或取回一组设备。在“设备”选项卡上勾选设备，然后选择“添加到分组”即可添加。",
   "storage.new_group": "新建分组",
-  "storage.new_text": "在“设备”标签页上勾选设备，然后选择“添加到分组”即可将其加入。",
+  "storage.new_text": "在“设备”选项卡上勾选设备，然后选择“添加到分组”即可将其加入。",
   "storage.new_name": "名称",
   "storage.name_placeholder": "圣诞彩灯",
   "storage.no_groups": "还没有分组。",
-  "storage.group_count": "{n} 台中 {stored} 台已收纳",
+  "storage.group_count": "{n} 个中 {stored} 个已收纳",
   "storage.store_all": "全部收纳",
   "storage.back_all": "全部取回",
   "storage.edit": "编辑 {name}",
   "storage.remove": "删除 {name}",
   "storage.remove_text": "分组会被删除。其中的设备保持原样：已收纳的仍然收纳。",
-  "storage.members": "取消勾选某台设备可将其移出分组。",
+  "storage.members": "取消勾选某个设备可将其移出分组。",
   "storage.no_members": "此分组中还没有设备。",
   "storage.stored_now": "当前收纳中",
-  "storage.stored_now_n": "{n} 台设备",
+  "storage.stored_now_n": "{n} 个设备",
   "storage.stored_none": "无",
   "storage.since": "自 {date} 起",
   "storage.back": "取回",
   "storage.store": "收纳",
   "storage.add_to_group": "添加到分组",
-  "storage.add_title": "将 {n} 台设备添加到收纳分组",
+  "storage.add_title": "将 {n} 个设备添加到收纳分组",
   "storage.add_ok": "添加",
   "storage.group": "分组",
-  "storage.added": "已将 {n} 台设备添加到 {name}",
+  "storage.added": "已将 {n} 个设备添加到 {name}",
   "storage.created": "分组已创建",
   "storage.saved": "分组已保存",
   "storage.removed": "分组已删除",
   "storage.stored_one": "已收纳。取回之前不做检查。",
   "storage.back_one": "已取回。检查重新运行。",
-  "storage.stored_n": "已收纳 {n} 台设备",
+  "storage.stored_n": "已收纳 {n} 个设备",
   "storage.back_n": {
-    "one": "已取回 {n} 台设备",
-    "other": "已取回 {n} 台设备"
+    "one": "已取回 {n} 个设备",
+    "other": "已取回 {n} 个设备"
   },
-  "storage.group_stored": "已收纳 {name} 的 {n} 台设备",
-  "storage.group_back": "已取回 {name} 的 {n} 台设备",
+  "storage.group_stored": "已收纳 {name} 的 {n} 个设备",
+  "storage.group_back": "已取回 {name} 的 {n} 个设备",
   "event.kind.stored": "已收纳",
   "event.kind.unstored": "已从收纳中取回",
   "sources.title": "来源",
   "sources.desc": "设备的来源。每个来源都是一个独立的网络。",
   "sources.on": "开启",
   "sources.off_short": "关闭",
-  "sources.off": "已关闭。请在应用的“配置”标签页中开启。",
+  "sources.off": "已关闭。请在应用的“配置”选项卡中开启。",
   "sources.networks": {
     "one": "{n} 个网络",
     "other": "{n} 个网络"
   },
   "sources.devices": {
-    "one": "{n} 台设备",
-    "other": "{n} 台设备"
+    "one": "{n} 个设备",
+    "other": "{n} 个设备"
   },
   "sources.wifi": "Wi-Fi 和其他设备",
   "sources.wifi_extras": {
-    "one": "{n} 台设备 · 信号、重启和 IP",
-    "other": "{n} 台设备 · 信号、重启和 IP"
+    "one": "{n} 个设备 · 信号、重启和 IP",
+    "other": "{n} 个设备 · 信号、重启和 IP"
   },
   "sources.wifi_basic": {
-    "one": "{n} 台设备 · 在线、固件、历史",
-    "other": "{n} 台设备 · 在线、固件、历史"
+    "one": "{n} 个设备 · 在线、固件、历史",
+    "other": "{n} 个设备 · 在线、固件、历史"
   },
   "sources.extra_detail": "更多详情",
   "sources.wifi_note": "Zigbee2MQTT、ZHA、Matter 和 Bluetooth 设备不在这里列出；它们由各自的来源负责。任何集成的 Wi-Fi 信号传感器（dBm）只要在 Home Assistant 中启用就会被使用；ESPHome、Shelly 和 WLED 还提供重启次数和 IP。更改从下一分钟起生效。",
   "sources.wifi_other": "其他集成",
   "sources.wifi_other_note": "其设备没有 MAC 或本地地址：汽车、账号和云服务，也包括 Tuya 插座或 Echo 音箱这类云端 Wi-Fi 设备。如果某个集成的设备在你的网络上，请勾选它。",
   "sources.wifi_waiting": "正在等待首次读取 Home Assistant 的集成。",
-  "sources.restart_note": "在应用的“配置”标签页上开启或关闭来源，然后重启应用。",
+  "sources.restart_note": "在应用的“配置”选项卡上开启或关闭来源，然后重启应用。",
   "devices.protocol.filter": "协议",
   "devices.protocol.all": "全部",
   "devices.protocol.zigbee": "Zigbee",
@@ -3861,8 +3861,8 @@
   "page.connection.uptime_wled": "在 Home Assistant 中启用 Uptime 实体以查看重启",
   "mesh.part_signal": "平均 Wi-Fi 信号",
   "mesh.rebooting": {
-    "one": "{n} 台频繁重启",
-    "other": "{n} 台频繁重启"
+    "one": "{n} 个频繁重启",
+    "other": "{n} 个频繁重启"
   },
   "event.kind.rebooted": "已重启",
   "issue.network_offline_wifi.title": "无法读取 Wi-Fi 设备",
@@ -3916,14 +3916,14 @@
   "plan.cov.note": "阴影是根据你放置的设备之间推算出的估计值。Shepherd 不知道你的墙壁位置，远离任何设备的地方不着色。红色：放在这里的设备会很吃力。",
   "plan.cov.label": "此楼层的估计信号覆盖。",
   "plan.cov.ends": "{strong} 附近最强，{weak} 附近最弱。",
-  "plan.cov.need": "请放置至少 3 台有信号的设备以查看覆盖",
+  "plan.cov.need": "请放置至少 3 个有信号的设备以查看覆盖",
   "plan.by.health": "健康",
   "plan.by.battery": "电池",
   "plan.move": "移动设备",
   "plan.done": "完成",
   "plan.add_floor": "添加楼层",
   "plan.empty_title": "还没有平面图",
-  "plan.empty_text": "查看你的设备所在的位置以及哪里信号弱。只需设置一次：添加一个楼层，上传它的图片（图纸、平面图照片或截图），然后把每台设备放到它在家中的位置。",
+  "plan.empty_text": "查看你的设备所在的位置以及哪里信号弱。只需设置一次：添加一个楼层，上传它的图片（图纸、平面图照片或截图），然后把每个设备放到它在家中的位置。",
   "plan.add_text": "给楼层起个名称并选择它的图片。然后把你的设备放上去。",
   "plan.name_label": "楼层名称",
   "plan.name_placeholder": "一楼",
@@ -3940,23 +3940,23 @@
   "plan.delete_floor": "删除楼层",
   "plan.delete_title": "删除 {name}？",
   "plan.delete_text": {
-    "one": "楼层图片以及上面 {n} 台设备的位置将被删除。设备本身及其历史会保留。",
-    "other": "楼层图片以及上面 {n} 台设备的位置将被删除。设备本身及其历史会保留。"
+    "one": "楼层图片以及上面 {n} 个设备的位置将被删除。设备本身及其历史会保留。",
+    "other": "楼层图片以及上面 {n} 个设备的位置将被删除。设备本身及其历史会保留。"
   },
   "plan.deleted": "楼层已删除",
   "plan.unplace": "将 {name} 从平面图上移除",
   "plan.placed": {
-    "one": "已放置 {n} 台设备",
-    "other": "已放置 {n} 台设备"
+    "one": "已放置 {n} 个设备",
+    "other": "已放置 {n} 个设备"
   },
-  "plan.unplaced": "{n} 台尚未放置",
+  "plan.unplaced": "{n} 个尚未放置",
   "plan.not_placed": "未放置：{n}",
   "plan.search": "搜索设备",
   "plan.search_none": "没有与该搜索匹配的设备。",
-  "plan.all_placed": "每台设备都已放到楼层上。",
+  "plan.all_placed": "每个设备都已放到楼层上。",
   "plan.place": "放置",
   "plan.edit_help": "把设备从列表拖到图片上，或者点按设备再点按它的位置。拖动圆点可移动它。使用键盘：在列表中的设备上按 Enter 会把它放到中央，方向键移动它（按住 Shift 步幅更大），Delete 将它从平面图上移除。",
-  "plan.hint": "每个楼层上传一张图片，然后把每台设备放到它所在的位置。无论图片大小如何，位置都会跟随图片。",
+  "plan.hint": "每个楼层上传一张图片，然后把每个设备放到它所在的位置。无论图片大小如何，位置都会跟随图片。",
   "plan.end_device": "终端设备",
   "plan.mains_device": "市电设备",
   "plan.no_battery": "无电池",
@@ -3978,12 +3978,12 @@
   "plan.spots_none": "此楼层没有薄弱点。",
   "plan.spots_empty": "请放置已指定区域的设备以查看薄弱点。",
   "plan.spot_devices": {
-    "one": "{n} 台设备",
-    "other": "{n} 台设备"
+    "one": "{n} 个设备",
+    "other": "{n} 个设备"
   },
   "plan.spot_lqi": "平均链路质量 {n}",
   "plan.spot_dbm": "平均 Wi-Fi 信号 {n} dBm",
-  "plan.spot_offline": "{n} 台离线",
+  "plan.spot_offline": "{n} 个离线",
   "plan.level.weak": "信号弱",
   "plan.level.fair": "信号中等",
   "plan.level.ok": "有设备离线",
@@ -3992,7 +3992,7 @@
   "plan.day.pause": "暂停",
   "plan.day.today": "今天",
   "plan.day.note": "颜色显示这一天的值。回到今天之前无法移动设备。",
-  "plan.day.note_health": "对于过去的日子，“健康”只显示每台设备是否在线：其他检查不保留逐日历史。回到今天之前无法移动设备。",
+  "plan.day.note_health": "对于过去的日子，“健康”只显示每个设备是否在线：其他检查不保留逐日历史。回到今天之前无法移动设备。",
   "plan.day.not_joined": "当时尚未加入网络",
   "plan.day.no_reading": "当天没有读数",
   "plan.day.no_battery": "当天没有电量读数",
@@ -4006,11 +4006,11 @@
   "plan.day.area_today": "今天的 {area}",
   "plan.day.avg_lqi": "平均 LQI {n}",
   "plan.day.avg_dbm": "平均 {n} dBm",
-  "plan.day.weak": "{n} 台信号弱",
+  "plan.day.weak": "{n} 个信号弱",
   "plan.day.avg_battery": "平均电量 {n} %",
-  "plan.day.low": "{n} 台电量低",
-  "plan.day.n_offline": "{n} 台当天结束时离线",
-  "plan.day.n_dropped": "{n} 台离线过一段时间",
+  "plan.day.low": "{n} 个电量低",
+  "plan.day.n_offline": "{n} 个当天结束时离线",
+  "plan.day.n_dropped": "{n} 个离线过一段时间",
   "plan.day.all_online": "全部在线",
   "plan.day.no_readings": "没有读数",
   "plan.day.router_added": "路由器 {name} 于 {date} 添加",
@@ -4052,16 +4052,16 @@
   "sub.empty_thread_text": "读取 Matter 设备后，Thread 网络和边界路由器会显示在这里。",
   "thread.networks_title": "Thread 网络",
   "thread.networks_sub": {
-    "one": "{n} 个 Thread 网络上有 {devices} 台 Matter 设备",
-    "other": "{n} 个 Thread 网络上有 {devices} 台 Matter 设备"
+    "one": "{n} 个 Thread 网络上有 {devices} 个 Matter 设备",
+    "other": "{n} 个 Thread 网络上有 {devices} 个 Matter 设备"
   },
   "thread.devices_n": {
-    "one": "{n} 台设备",
-    "other": "{n} 台设备"
+    "one": "{n} 个设备",
+    "other": "{n} 个设备"
   },
   "thread.brs_n": {
-    "one": "{n} 台边界路由器",
-    "other": "{n} 台边界路由器"
+    "one": "{n} 个边界路由器",
+    "other": "{n} 个边界路由器"
   },
   "thread.preferred": "Home Assistant 中的首选",
   "thread.no_networks": "未找到 Thread 网络",
@@ -4079,8 +4079,8 @@
   "thread.integration_error": "Home Assistant 的 Thread 集成没有应答，因此无法读取边界路由器和信道。Shepherd 会在几分钟后再次请求。",
   "thread.no_link_title": "没有链路数据",
   "thread.no_link_sub": {
-    "one": "{n} 台 Matter 设备没有报告 Thread 网络：使用 Wi-Fi 或以太网，或者不发送 Thread 诊断信息",
-    "other": "{n} 台 Matter 设备没有报告 Thread 网络：使用 Wi-Fi 或以太网，或者不发送 Thread 诊断信息"
+    "one": "{n} 个 Matter 设备没有报告 Thread 网络：使用 Wi-Fi 或以太网，或者不发送 Thread 诊断信息",
+    "other": "{n} 个 Matter 设备没有报告 Thread 网络：使用 Wi-Fi 或以太网，或者不发送 Thread 诊断信息"
   },
   "thread.reason_wifi": "Wi-Fi",
   "thread.reason_ethernet": "以太网",
@@ -4090,27 +4090,27 @@
   },
   "issue.label.thread_split": "Thread 网络分裂",
   "issue.thread_split.title": "Thread 网络分裂",
-  "issue.thread_split.detail": "Matter 设备分布在 {n} 个 Thread 网络上，括号内为各网络的设备数：{names}。不同 Thread 网络上的设备无法相互路由。请把边界路由器移到同一个网络上（Home Assistant：设置 → 设备与服务 → Thread），这样每台设备都能使用所有边界路由器。",
+  "issue.thread_split.detail": "Matter 设备分布在 {n} 个 Thread 网络上，括号内为各网络的设备数：{names}。不同 Thread 网络上的设备无法相互路由。请把边界路由器移到同一个网络上（Home Assistant：设置 → 设备与服务 → Thread），这样每个设备都能使用所有边界路由器。",
   "issue.label.thread_mesh_pieces": "Thread 网状网络断成几块",
   "issue.thread_mesh_pieces.title": "Thread 网状网络断成几块",
-  "issue.thread_mesh_pieces.detail": "{name} 上的 Thread 链路分成了 {n} 组，组与组之间没有链路。这来自 Matter 服务器最近的报告，可能已经过时。在各组之间放一台 Thread 路由器（例如市电供电的 Matter 插座）可以把它们连起来。",
+  "issue.thread_mesh_pieces.detail": "{name} 上的 Thread 链路分成了 {n} 组，组与组之间没有链路。这来自 Matter 服务器最近的报告，可能已经过时。在各组之间放一个 Thread 路由器（例如市电供电的 Matter 插座）可以把它们连起来。",
   "issue.thread_mesh_pieces_cut.title": "Thread 网状网络断成几块",
   "issue.thread_mesh_pieces_cut.detail": {
-    "one": "{name} 上的 Thread 链路分成了 {n} 组，组与组之间没有链路，没有边界路由器的组中有 {devices} 台设备无法连接 Home Assistant。这来自 Matter 服务器最近的报告，可能已经过时。在各组之间放一台 Thread 路由器（例如市电供电的 Matter 插座）可以把它们连起来。",
-    "other": "{name} 上的 Thread 链路分成了 {n} 组，组与组之间没有链路，没有边界路由器的组中有 {devices} 台设备无法连接 Home Assistant。这来自 Matter 服务器最近的报告，可能已经过时。在各组之间放一台 Thread 路由器（例如市电供电的 Matter 插座）可以把它们连起来。"
+    "one": "{name} 上的 Thread 链路分成了 {n} 组，组与组之间没有链路，没有边界路由器的组中有 {devices} 个设备无法连接 Home Assistant。这来自 Matter 服务器最近的报告，可能已经过时。在各组之间放一个 Thread 路由器（例如市电供电的 Matter 插座）可以把它们连起来。",
+    "other": "{name} 上的 Thread 链路分成了 {n} 组，组与组之间没有链路，没有边界路由器的组中有 {devices} 个设备无法连接 Home Assistant。这来自 Matter 服务器最近的报告，可能已经过时。在各组之间放一个 Thread 路由器（例如市电供电的 Matter 插座）可以把它们连起来。"
   },
-  "issue.label.thread_single_border_router": "只有一台边界路由器",
-  "issue.thread_single_border_router.title": "只有一台边界路由器",
+  "issue.label.thread_single_border_router": "只有一个边界路由器",
+  "issue.thread_single_border_router.title": "只有一个边界路由器",
   "issue.thread_single_border_router.detail": {
-    "one": "{names} 只有一台边界路由器 {router}。如果它断电或断网，其 Matter 设备（{devices}）将无法访问。在同一个 Thread 网络上再加一台边界路由器可以消除这一风险。",
-    "other": "{n} 个 Thread 网络各只有一台边界路由器，括号内为边界路由器：{names}。如果其中一台断电或断网，其设备将无法访问（共 {devices} 台）。在同一个 Thread 网络上再加一台边界路由器可以消除这一风险。"
+    "one": "{names} 只有一个边界路由器 {router}。如果它断电或断网，其 Matter 设备（{devices}）将无法访问。在同一个 Thread 网络上再加一个边界路由器可以消除这一风险。",
+    "other": "{n} 个 Thread 网络各只有一个边界路由器，括号内为边界路由器：{names}。如果其中一个断电或断网，其设备将无法访问（共 {devices} 个）。在同一个 Thread 网络上再加一个边界路由器可以消除这一风险。"
   },
   "check.thread_split.label": "Thread 网络分裂",
   "check.thread_split.description": "Matter 设备分布在不止一个 Thread 网络上，因此无法相互路由。每个 Matter 网络一条。需要能报告网络拓扑的 Matter 服务器。",
   "check.thread_mesh_pieces.label": "Thread 网状网络断成几块",
   "check.thread_mesh_pieces.description": "某个网络上的 Thread 链路分成了彼此没有链路的几组，因此没有边界路由器的组中的设备无法连接 Home Assistant。来自 Matter 服务器最近的报告。需要能报告网络拓扑的 Matter 服务器。",
-  "check.thread_single_border_router.label": "只有一台边界路由器",
-  "check.thread_single_border_router.description": "有 Matter 设备的 Thread 网络只有一台边界路由器：只有一条出路。需要 Home Assistant 的 Thread 集成，由它列出边界路由器。",
+  "check.thread_single_border_router.label": "只有一个边界路由器",
+  "check.thread_single_border_router.description": "有 Matter 设备的 Thread 网络只有一个边界路由器：只有一条出路。需要 Home Assistant 的 Thread 集成，由它列出边界路由器。",
   "sources.bt_receivers": {
     "one": "{n} 个接收器：{names}",
     "other": "{n} 个接收器：{names}"
@@ -4118,14 +4118,14 @@
   "health.show_receivers": "显示接收器",
   "sub.empty_bluetooth": "还没有 Bluetooth 设备",
   "sub.empty_bluetooth_text": "首次读取 Home Assistant 的 Bluetooth 设备后，设备会显示在这里。",
-  "page.bt_no_trends": "这里没有可绘制图表的数据：Bluetooth 设备没有链路质量，这台也没有电池。它的信号在上方的设备信息中。",
+  "page.bt_no_trends": "这里没有可绘制图表的数据：Bluetooth 设备没有链路质量，这个也没有电池。它的信号在上方的设备信息中。",
   "bt.receivers_title": "接收器",
   "bt.receivers_sub": "内置适配器和 Bluetooth 代理",
   "bt.type_adapter": "内置适配器",
   "bt.type_proxy": "Bluetooth 代理",
   "bt.devices_best": {
-    "one": "{n} 台设备接收最佳",
-    "other": "{n} 台设备接收最佳"
+    "one": "{n} 个设备的最佳接收器",
+    "other": "{n} 个设备的最佳接收器"
   },
   "bt.slots": "连接数：{slots} 个中 {free} 个空闲",
   "bt.offline_since": "自 {when} 起离线",
@@ -4140,10 +4140,10 @@
   "bt.no_slots": "Home Assistant 没有提供连接槽位信息，因此空闲连接数未知。",
   "bt.devices_title": "Bluetooth 设备",
   "bt.devices_sub": "信号最弱的在前",
-  "bt.col.receiver": "接收最佳的是",
+  "bt.col.receiver": "最佳接收器",
   "bt.no_signal": "没有信号数据",
   "bt.heard_title": "接收者",
-  "bt.heard_sub": "本周哪个接收器接收它最好",
+  "bt.heard_sub": "本周哪个接收器接收效果最好",
   "bt.share": "{pct} %",
   "bt.not_heard_yet": "尚未收到广播。",
   "bt.backup_note": "{name} 已离线，因此现在只有其他接收器能收到此设备。",
@@ -4156,7 +4156,7 @@
   "issue.receiver_full.title": "{receiver} 的连接数已满",
   "issue.receiver_full.detail": "{slots} 个连接已有 {duration} 没有空闲。需要连接的设备（门锁、部分传感器）可能会失败。",
   "issue.single_receiver.title": "只有一个接收器能收到",
-  "issue.single_receiver.detail": "本周只有 {receiver} 收到过此设备，而它还承载着另外 {n} 台。如果它停止工作，此设备就会失去联系。",
+  "issue.single_receiver.detail": "本周只有 {receiver} 收到过此设备，而它还承载着另外 {n} 个。如果它停止工作，此设备就会失去联系。",
   "issue.weak_signal_bt.title": "信号弱",
   "issue.weak_signal_bt.detail": "最近 24 小时平均 Bluetooth 信号为 {dbm} dBm。",
   "issue.signal_drop_bt.title": "信号下降",
@@ -4168,10 +4168,10 @@
   "check.receiver_full.label": "接收器连接数已满",
   "check.receiver_full.description": "某个 Bluetooth 接收器已有一小时没有空闲的连接槽位。需要连接的设备可能会失败。",
   "check.single_receiver.label": "只有一个接收器能收到",
-  "check.single_receiver.description": "7 天内某台 Bluetooth 设备只被一个接收器收到，而该接收器还承载着 3 台或更多其他设备。只有一个接收器时不使用此检查。",
+  "check.single_receiver.description": "7 天内某个 Bluetooth 设备只被一个接收器收到，而该接收器还承载着 3 个或更多其他设备。只有一个接收器时不使用此检查。",
   "issue.receiver_offline.only": {
-    "one": " 只有它能收到的 {n} 台设备已失去联系：{names}。",
-    "other": " 只有它能收到的 {n} 台设备已失去联系：{names}。"
+    "one": " 只有它能收到的 {n} 个设备已失去联系：{names}。",
+    "other": " 只有它能收到的 {n} 个设备已失去联系：{names}。"
   },
   "palette.title": "跳转到任意位置",
   "palette.placeholder": "搜索设备、页面和操作",
@@ -4241,7 +4241,7 @@
   "issue.sensor_disagree_humidity.title": "读数比 {other} 高 {gap} %",
   "issue.sensor_disagree_humidity.detail": "已稳定 {days} 天，所以这是偏差，而不是气流造成的。请校正其中一个，使两者一致。",
   "check.sensor_disagree.label": "读数不一致的传感器",
-  "check.sensor_disagree.description": "同一区域的两台设备，其温度或湿度读数至少 7 天保持着稳定的差距：其中一台存在偏差，可用校准值校正。",
+  "check.sensor_disagree.description": "同一区域的两个设备，其温度或湿度读数至少 7 天保持着稳定的差距：其中一个存在偏差，可用校准值校正。",
   "disagree.set": "将校准设为 {value}",
   "disagree.fine": "不是问题",
   "disagree.confirm_title": "设置校准？",
@@ -4256,14 +4256,14 @@
   "card.score.up": "本周上升 {n}",
   "card.score.down": "本周下降 {n}",
   "card.score.offline": {
-    "one": "{total} 台设备中有 {n} 台离线",
-    "other": "{total} 台设备中有 {n} 台离线"
+    "one": "{total} 个设备中有 {n} 个离线",
+    "other": "{total} 个设备中有 {n} 个离线"
   },
   "card.score.lqi": "链路质量低，平均 {n}",
   "card.score.signal": "信号弱，平均 {n} dBm",
   "card.score.backup": {
-    "one": "{n} 台设备依赖单一路由器",
-    "other": "{n} 台设备依赖单一路由器"
+    "one": "{n} 个设备依赖单一路由器",
+    "other": "{n} 个设备依赖单一路由器"
   },
   "card.score.problems": {
     "one": "{n} 个未解决的警告",
@@ -4277,7 +4277,7 @@
   "card.incidents.cause.router_offline": "路由器 {name} 离线",
   "card.incidents.cause.power_loss": "{area} 断电",
   "card.incidents.cause.network_wide": "全网掉线",
-  "card.incidents.cause.unknown": "多台设备掉线",
+  "card.incidents.cause.unknown": "多个设备掉线",
   "card.incidents.ago": "{time} 前",
   "card.incidents.ongoing": "进行中",
   "card.incidents.ongoing_count": {
@@ -4286,7 +4286,7 @@
   },
   "card.incidents.over": "已结束",
   "card.incidents.over_after": "{time} 后结束",
-  "card.incidents.none": "没有事故。多台设备同时掉线或某个网络停止运行时，Shepherd 会列出一起事故。",
+  "card.incidents.none": "没有事故。多个设备同时掉线或某个网络停止运行时，Shepherd 会列出一起事故。",
   "card.due.title": "到期电池",
   "card.due.none": {
     "one": "未来 {n} 天内没有电池到期。",
@@ -4298,12 +4298,12 @@
   "card.editor.days_help": "列出现在电量低或估计在这么多天内耗尽的电池。",
   "card.floorplan.title": "平面图",
   "card.floorplan.sub": "Shepherd 平面图",
-  "card.floorplan.fine": "{n} 台正常",
+  "card.floorplan.fine": "{n} 个正常",
   "card.floorplan.look": {
-    "one": "{n} 台需要查看",
-    "other": "{n} 台需要查看"
+    "one": "{n} 个需要查看",
+    "other": "{n} 个需要查看"
   },
-  "card.floorplan.offline": "{n} 台离线",
+  "card.floorplan.offline": "{n} 个离线",
   "card.floorplan.dot": "{name}：{status}",
   "card.floorplan.none": "还没有平面图。请在 Shepherd 的“网络”、“平面图”下添加。",
   "card.floorplan.missing": "Shepherd 中没有这个平面图。",
@@ -4330,13 +4330,13 @@
   "costs.energy_total": "测得总量",
   "costs.energy_none": "还没有设备报告电能总量。计量插座 3 天后会显示在这里。",
   "costs.energy_no_meter": {
-    "one": "{n} 台市电设备没有计量功能，因此没有数据。Shepherd 不做猜测。",
-    "other": "{n} 台市电设备没有计量功能，因此没有数据。Shepherd 不做猜测。"
+    "one": "{n} 个市电设备没有计量功能，因此没有数据。Shepherd 不做猜测。",
+    "other": "{n} 个市电设备没有计量功能，因此没有数据。Shepherd 不做猜测。"
   },
   "costs.energy_note_price": "按每 kWh {price} 计价。可在“设置 → 电池品牌”中更改。",
   "costs.energy_note_no_price": "在“设置 → 电池品牌”中设置你每 kWh 的电价，即可看到成本。",
   "costs.energy_price_title": "电价",
-  "costs.energy_price_desc": "你每 kWh 的电价，例如 0.29，用于“维护 → 成本”。不知道可留空。",
+  "costs.energy_price_desc": "你每 kWh 的电价，例如 0.29，用于“日常维护 → 成本”。不知道可留空。",
   "costs.energy_price_bad": "请输入 0 到 100 之间的价格",
   "rules.title": "警报目前如何工作",
   "rules.desc": "用平实的句子描述你的警报设置，按一条消息依次经过它们的顺序排列",
@@ -4351,7 +4351,7 @@
   "rules.edit.repeat": "重复",
   "rules.edit.muted": "被忽略的警报",
   "rules.fix": "修复",
-  "rules.at_once": "一离线就发",
+  "rules.at_once": "离线后立即",
   "rules.for_minutes": {
     "one": "离线 {n} 分钟后",
     "other": "离线 {n} 分钟后"
@@ -4375,12 +4375,12 @@
   "rules.nowhere": "但没有地方可发",
   "rules.then": "如果 {after} 内无人回应，再发给 {service}",
   "rules.critical_head": {
-    "one": "{n} 台关键设备",
-    "other": "{n} 台关键设备"
+    "one": "{n} 个关键设备",
+    "other": "{n} 个关键设备"
   },
   "rules.critical_silent": {
-    "one": "{n} 台关键设备：它离线时不发消息，因为“离线”检查未设为通知。",
-    "other": "{n} 台关键设备：其中任何一台离线时都不发消息，因为“离线”检查未设为通知。"
+    "one": "{n} 个关键设备：它离线时不发消息，因为“离线”检查未设为通知。",
+    "other": "{n} 个关键设备：其中任何一个离线时都不发消息，因为“离线”检查未设为通知。"
   },
   "rules.others_head": "其他所有设备",
   "rules.all_head": "所有设备",
@@ -4409,15 +4409,15 @@
   "rules.group.show": "仅在 Shepherd 中显示（{n}）",
   "rules.group.off": "已关闭（{n}）",
   "rules.group.expected": "在惯常时间离线的网络不发消息。",
-  "rules.summary_both": "摘要：每周{day} {time} 发送，有内容可报告时每天 {time} 发送。",
-  "rules.summary_weekly": "摘要：每周{day} {time} 发送。没有每日摘要。",
+  "rules.summary_both": "摘要：每{day} {time} 发送每周摘要，有内容可报告时每天 {time} 发送每日摘要。",
+  "rules.summary_weekly": "摘要：每{day} {time} 发送每周摘要。没有每日摘要。",
   "rules.summary_daily": "摘要：有内容可报告时每天 {time} 发送。没有每周摘要。",
   "rules.summary_none": "没有每周或每日摘要。",
   "rules.muted": {
-    "one": "当前已静音：{n} 台设备。",
-    "other": "当前已静音：{n} 台设备。"
+    "one": "当前已忽略：{n} 个设备。",
+    "other": "当前已忽略：{n} 个设备。"
   },
-  "rules.muted_none": "当前已静音：无。",
+  "rules.muted_none": "当前已忽略：无。",
   "rules.not_paused": "已暂停：否。",
   "rules.paused": "已暂停：是，直到你恢复。",
   "rules.paused_until": "已暂停：是，直到 {time}。",
@@ -4442,8 +4442,8 @@
   "rules.warn.escalate_no_critical": "升级仅用于关键设备，而没有设备被标记为关键，因此不会升级任何内容。",
   "rules.warn.critical_not_sooner": "关键设备不会比其他设备更早发出警报：它们的延迟并不比离线警报延迟短。",
   "rules.warn.critical_silent": {
-    "one": "有 {n} 台设备被标记为关键，但“离线”检查未设为通知，因此它出故障时不会有任何提示。",
-    "other": "有 {n} 台设备被标记为关键，但“离线”检查未设为通知，因此它们出故障时不会有任何提示。"
+    "one": "有 {n} 个设备被标记为关键，但“离线”检查未设为通知，因此它出故障时不会有任何提示。",
+    "other": "有 {n} 个设备被标记为关键，但“离线”检查未设为通知，因此它们出故障时不会有任何提示。"
   },
   "incident.cause.network_down": "可能的原因：{network} 网络停止运行",
   "strip.title": "一览",
@@ -4476,7 +4476,7 @@
   "strip.reports.quiet": "自 {day} 起无消息",
   "strip.reports.quiet_today": "今天无消息",
   "term.signal.title": "信号",
-  "term.signal.text": "设备被接收的好坏程度。Zigbee 显示 0 到 255 的链路质量 (LQI)。Wi-Fi、Bluetooth 和 Z-Wave 显示以 dBm 为单位的强度。越高越好。",
+  "term.signal.text": "设备被接收的好坏程度。Zigbee 显示 0 到 255 的链路质量（LQI）。Wi-Fi、Bluetooth 和 Z-Wave 显示以 dBm 为单位的强度。越高越好。",
   "term.lqi.title": "LQI：链路质量",
   "term.lqi.text": "设备最后一条消息的接收质量，范围 0 到 255。越高越好。每家射频芯片厂商的计算方式不同。",
   "term.rssi.title": "RSSI：信号强度",
@@ -4510,7 +4510,7 @@
   "term.ota.title": "OTA：空中升级",
   "term.ota.text": "通过无线方式发送给设备的固件更新，无需线缆。可能需要很长时间。",
   "term.binding.title": "绑定",
-  "term.binding.text": "让一台设备控制另一台设备的直接连接，例如开关和灯泡。Home Assistant 停止运行时它仍然有效。",
+  "term.binding.text": "让一个设备控制另一个设备的直接连接，例如开关和灯泡。Home Assistant 停止运行时它仍然有效。",
   "term.reporting.title": "上报",
   "term.reporting.text": "存储在 Zigbee 设备中、决定它何时发送某个值的规则：最快多久一次、至少多久一次，以及变化多大时发送。",
   "term.retained.title": "保留消息",
@@ -4554,7 +4554,7 @@
   "issue.weak_signal_dbm.title.simple": "Wi-Fi 连接较弱",
   "issue.weak_signal_dbm.detail.simple": "它离 Wi-Fi 接入点太远。请把它或接入点移近一些，或在它附近添加一个接入点。",
   "issue.weak_signal_zwave.title.simple": "连接较弱",
-  "issue.weak_signal_zwave.detail.simple": "它离最近的市电供电 Z-Wave 设备太远。请在两者之间添加一台，或把它移近一些。",
+  "issue.weak_signal_zwave.detail.simple": "它离最近的市电供电 Z-Wave 设备太远。请在两者之间添加一个，或把它移近一些。",
   "issue.weak_signal_bt.title.simple": "连接较弱",
   "issue.weak_signal_bt.detail.simple": "它离最近的 Bluetooth 接收器太远。请把它移近一些，或在它附近添加一个接收器。",
   "issue.signal_drop.title.simple": "连接在变差",
@@ -4582,18 +4582,18 @@
     "other": "电池大约 {n} 天后将接近耗尽。请准备好新电池。"
   },
   "issue.update.title.simple": "有更新待安装",
-  "issue.update.detail.simple": "它的软件有新版本可用。请在“维护”的“更新”下安装。",
+  "issue.update.detail.simple": "它的软件有新版本可用。请在“日常维护”的“更新”下安装。",
   "issue.update_zwave.title.simple": "有更新待安装",
   "issue.update_zwave.detail.simple": "它的软件有新版本可用。请在 Home Assistant 的设备页面上安装。",
-  "issue.single_point.title.simple": "其他设备依赖这台设备",
+  "issue.single_point.title.simple": "其他设备依赖这个设备",
   "issue.single_point.detail.simple": {
-    "one": "有 {n} 台设备（{names}）只能通过它连接。如果它被拔掉，那台设备就会停止工作。请在它们附近再添加一个插座或灯泡。",
-    "other": "有 {n} 台设备（{names}）只能通过它连接。如果它被拔掉，它们就会停止工作。请在它们附近再添加一个插座或灯泡。"
+    "one": "有 {n} 个设备（{names}）只能通过它连接。如果它被拔掉，那个设备就会停止工作。请在它们附近再添加一个插座或灯泡。",
+    "other": "有 {n} 个设备（{names}）只能通过它连接。如果它被拔掉，它们就会停止工作。请在它们附近再添加一个插座或灯泡。"
   },
   "issue.router_offline.title.simple": "已断开，其他设备也跟着掉线",
   "issue.router_offline.detail.simple": {
-    "one": "通过它连接的 1 台设备也停止了：{names}。请把它重新插上或打开。",
-    "other": "通过它连接的 {n} 台设备也停止了：{names}。请把它重新插上或打开。"
+    "one": "通过它连接的 1 个设备也停止了：{names}。请把它重新插上或打开。",
+    "other": "通过它连接的 {n} 个设备也停止了：{names}。请把它重新插上或打开。"
   },
   "dofirst.title": "先做这些",
   "dofirst.count": {
@@ -4605,17 +4605,17 @@
   "dofirst.stock": "你有 {n} 块库存。",
   "dofirst.network.title": "让 {network} 网络重新上线",
   "dofirst.network.why": {
-    "one": "它上面的 1 台设备也离线了。启动它，设备就会恢复。",
-    "other": "它上面的 {n} 台设备也离线了。启动它，设备就会恢复。"
+    "one": "它上面的 1 个设备也离线了。启动它，设备就会恢复。",
+    "other": "它上面的 {n} 个设备也离线了。启动它，设备就会恢复。"
   },
   "dofirst.network.why_none": "在它恢复之前，收不到此网络上的任何消息。",
   "dofirst.router.title": "让 {name} 重新工作",
   "dofirst.router.why": {
-    "one": "有 1 台设备通过它连接，也离线了：{names}。请先检查它的供电。",
-    "other": "有 {n} 台设备通过它连接，也离线了：{names}。请先检查它的供电。"
+    "one": "有 1 个设备通过它连接，也离线了：{names}。请先检查它的供电。",
+    "other": "有 {n} 个设备通过它连接，也离线了：{names}。请先检查它的供电。"
   },
   "dofirst.power.title": "检查 {area} 的供电",
-  "dofirst.power.why": "那里的 {n} 台市电设备同时离线：{names}。",
+  "dofirst.power.why": "那里的 {n} 个市电设备同时离线：{names}。",
   "dofirst.batteries.title": {
     "one": "更换 1 块电池（{type}）",
     "other": "更换 {n} 块电池（{type}）"
@@ -4626,13 +4626,13 @@
   },
   "dofirst.batteries.why": "{names}。",
   "dofirst.charge.title": {
-    "one": "为 1 台设备充电",
-    "other": "为 {n} 台设备充电"
+    "one": "为 1 个设备充电",
+    "other": "为 {n} 个设备充电"
   },
   "dofirst.charge.why": "{names}。",
   "dofirst.update.title": {
     "one": "更新 {name}",
-    "other": "更新 {n} 台设备"
+    "other": "更新 {n} 个设备"
   },
   "dofirst.update.why": {
     "one": "它运行着你备注过有故障的固件，并且有更新待安装。",

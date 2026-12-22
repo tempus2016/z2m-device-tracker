@@ -20,7 +20,7 @@
           "token": "API-token"
         },
         "data_description": {
-          "token": "Csak sima Dockerben futó app esetén (Home Assistant Container): az app konténerében lévő /data/api_token tartalma. Hagyd üresen, ha az appot az alkalmazásboltból telepítetted."
+          "token": "Csak sima Dockerben futó app esetén (Home Assistant Container): az app konténerében lévő /data/api_token tartalma. Hagyd üresen, ha az app az alkalmazásboltból van telepítve."
         }
       }
     },
@@ -182,7 +182,7 @@
     },
     "get_issues": {
       "name": "Problémák lekérése",
-      "description": "A figyelmet igénylő eszközökkel válaszol: eszköz, terület, hálózat, probléma és részletek. A választ szkriptben, sablonban vagy az Assisttel használhatod.",
+      "description": "A figyelmet igénylő eszközökkel válaszol: eszköz, terület, hálózat, probléma és részletek. A választ scriptben, sablonban vagy az Assisttel használhatod.",
       "fields": {
         "severity": {
           "name": "Súlyosság",
@@ -385,11 +385,11 @@
     },
     "version_app_newer": {
       "title": "Shepherd: frissítsd az integrációt",
-      "description": "A Shepherd app verziója {app}, az integrációé {integration}. A kártyákból, szenzorokból és műveletekből hiányozhatnak új funkciók, vagy leállhatnak, amíg a kettő nem azonos kiadású.\n\nFrissítsd a Shepherdet a HACS-ben, majd indítsd újra a Home Assistantot."
+      "description": "A Shepherd app verziója {app}, az integrációé {integration}. A kártyák, szenzorok és műveletek új funkciók nélkül maradhatnak, vagy le is állhatnak, amíg a kettő nem azonos kiadású.\n\nFrissítsd a Shepherdet a HACS-ben, majd indítsd újra a Home Assistantot."
     },
     "version_integration_newer": {
       "title": "Shepherd: frissítsd az appot",
-      "description": "A Shepherd integráció verziója {integration}, az appé {app}. A kártyákból, szenzorokból és műveletekből hiányozhatnak új funkciók, vagy leállhatnak, amíg a kettő nem azonos kiadású.\n\nFrissítsd a Shepherd appot a Beállítások > Alkalmazások alatt. Sima Docker esetén töltsd le az új képfájlt, és indítsd újra a konténert."
+      "description": "A Shepherd integráció verziója {integration}, az appé {app}. A kártyák, szenzorok és műveletek új funkciók nélkül maradhatnak, vagy le is állhatnak, amíg a kettő nem azonos kiadású.\n\nFrissítsd a Shepherd appot a Beállítások > Bővítmények alatt. Sima Docker esetén töltsd le az új image-et, és indítsd újra a konténert."
     }
   },
   "entity": {

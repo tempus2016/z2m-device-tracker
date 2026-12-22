@@ -49,7 +49,7 @@ configuration:
     description: Invia gli avvisi anche a un servizio di notifica, es. notify.mobile_app_phone.
   alert_actions:
     name: Pulsanti negli avvisi sul telefono
-    description: Aggiunge i pulsanti Silenzia 24 h, Ping e Batteria sostituita agli avvisi inviati al servizio di notifica, e apre il dispositivo in Shepherd quando si tocca l'avviso.
+    description: Aggiunge i pulsanti Mute 24 h, Ping e Battery replaced agli avvisi inviati al servizio di notifica, e apre il dispositivo in Shepherd quando si tocca l'avviso.
   alert_on_join:
     name: Avviso all'unione
     description: Avvisa quando un nuovo dispositivo si unisce.
@@ -142,7 +142,7 @@ configuration:
     description: Fine delle ore di silenzio, nel formato HH:MM. L'intervallo può scavalcare la mezzanotte.
   escalate_enabled:
     name: Inoltra gli avvisi senza risposta
-    description: Se nessuno silenzia, interroga o risolve un problema in tempo, invia di nuovo il suo avviso a un secondo servizio di notifica. Ogni problema viene inoltrato una sola volta.
+    description: Se nessuno ignora l'avviso, fa un ping o risolve un problema in tempo, invia di nuovo il suo avviso a un secondo servizio di notifica. Ogni problema viene inoltrato una sola volta.
   escalate_hours:
     name: Inoltra dopo (ore)
     description: Per quanto tempo un avviso può restare senza risposta prima di essere inoltrato.

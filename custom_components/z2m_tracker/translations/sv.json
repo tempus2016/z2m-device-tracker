@@ -220,7 +220,7 @@
     },
     "store_device": {
       "name": "Förvara enhet",
-      "description": "Markera en enhet, eller varje enhet i en förvaringsgrupp, som förvarad. En förvarad enhet får inga hälsokontroller och dess tid offline räknas inte emot den.",
+      "description": "Markera en enhet, eller varje enhet i en förvaringsgrupp, som förvarad. En förvarad enhet får inga hälsokontroller och dess tid offline räknas inte den till last.",
       "fields": {
         "device_id": {
           "name": "Enhet",
@@ -255,7 +255,7 @@
       }
     },
     "set_critical": {
-      "name": "Ange kritisk",
+      "name": "Markera som kritisk",
       "description": "Markera en enhet som kritisk, eller ta bort markeringen. En kritisk enhet rapporteras som offline tidigare och dess larm har hög prioritet.",
       "fields": {
         "device_id": {
@@ -306,7 +306,7 @@
     },
     "get_device_report": {
       "name": "Hämta enhetsrapport",
-      "description": "Svarar med en enhets uppgifter, signal- och batterisiffror, avbrott, öppna problem och senaste händelser. För en buggrapport, eller en närmare titt på en enhet. Innehåller aldrig dess anteckning eller tillgångsuppgifter.",
+      "description": "Svarar med en enhets uppgifter, signal- och batterisiffror, avbrott, öppna problem och senaste händelser. För en buggrapport, eller en närmare titt på en enhet. Innehåller aldrig dess anteckning eller inventariedetaljer.",
       "fields": {
         "device_id": {
           "name": "Enhet",
@@ -389,7 +389,7 @@
     },
     "version_integration_newer": {
       "title": "Shepherd: uppdatera appen",
-      "description": "Integrationen Shepherd har version {integration} och appen {app}. Kort, sensorer och åtgärder kan sakna nya funktioner eller sluta fungera tills båda har samma version.\n\nUppdatera appen Shepherd under Inställningar > Appar. Med ren Docker hämtar du den nya imagen och startar containern igen."
+      "description": "Integrationen Shepherd har version {integration} och appen {app}. Kort, sensorer och åtgärder kan sakna nya funktioner eller sluta fungera tills båda har samma version.\n\nUppdatera appen Shepherd under Inställningar > Appar. Med ren Docker hämtar du den nya avbilden och startar containern igen."
     }
   },
   "entity": {
