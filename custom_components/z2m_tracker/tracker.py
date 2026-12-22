@@ -23,6 +23,7 @@ from .batteries import add_extra, clean_extras, known_battery_types
 from .const import (
     DISCOVERY_SERVICE,
     DOMAIN,
+    FLOORPLAN_MAX_BYTES,
     SIGNAL_UPDATED,
     STATUS_ACTIVE,
     STATUS_REMOVED,
@@ -412,6 +413,8 @@ class Z2MTracker:
             "router_placement": payload.get("router_placement") or {},
             # Community ratings for the models on these networks (app 2.0+; None from older apps).
             "community": payload.get("community"),
+            # The floors drawn in the app with where each device sits, for the floor plan card.
+            "floorplan": payload.get("floorplan") or {},
         }
         if self.repairs:
             self._sync_repairs()
@@ -593,6 +596,28 @@ class Z2MTracker:
             return {"language": code, "strings": strings}
 
         return await self._cached(f"lang:{code}", fetch)
+
+    async def async_floorplan_image(self, floor_id: str) -> bytes:
+        """A floor's image from the app, as stored. Raises TrackerAppError when there is none."""
+        headers = {"Authorization": f"Bearer {self._token}"} if self._token else None
+        if self._session.closed:
+            raise TrackerAppError("Home Assistant is shutting down")
+        try:
+            async with self._session.get(
+                f"{self.app_url}/api/floorplan/image",
+                params={"floor": floor_id},
+                timeout=REQUEST_TIMEOUT,
+                headers=headers,
+                allow_redirects=False,
+            ) as response:
+                if response.status != 200:
+                    raise TrackerAppError(f"HTTP {response.status}")
+                data = await response.content.read(FLOORPLAN_MAX_BYTES + 1)
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise TrackerAppError(str(err) or err.__class__.__name__) from err
+        if len(data) > FLOORPLAN_MAX_BYTES:
+            raise TrackerAppError("The image is too large")
+        return data
 
     async def _cached(self, key: str, fetch: Callable[[], Any]) -> Any:
         cached = self._strings.get(key)
