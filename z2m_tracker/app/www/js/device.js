@@ -961,6 +961,7 @@
         <div class="titles"><h2 id="moreTitle" class="${name ? "" : "unknown"}">${esc(name || t("devices.unnamed"))}</h2><small>${esc([d.area, t("net.network", { name: netLabel(d.instance) })].filter(Boolean).join(" · "))}</small></div>
         ${d.critical && d.status !== "removed" ? critTag() : ""}${d.stored && d.status !== "removed" ? storeTag() : ""}
         <button class="icon-btn" data-act="copy" data-ieee="${esc(d.ieee)}" aria-label="${esc(t("more.copy_ieee"))}" title="${esc(t("more.copy", { ieee: d.ieee }))}">${ic("content-copy")}</button></div>
+      ${stripHtml(d)}
       ${tabStrip(tabs)}
       <div class="more-body" id="moreBody" role="tabpanel" aria-labelledby="mtab-${state.moreTab}">${fn(d)}</div>`;
   };
@@ -1062,6 +1063,75 @@
     const hint = d.restart_hint ? `<div class="alerts"><div class="alert" style="--a:var(--warning)">${ic("alert")}<div class="body">${th(`restart.hint.${d.restart_hint.kind}`, { n: esc(d.restart_hint.n) })}</div></div></div>` : "";
     return `<div class="kv">${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>${counts ? `<p class="muted small" style="margin:12px 0 0">${th("page.connection.reasons_30d", { list: esc(counts) })}</p>` : ""}${hint}`;
   };
+  // ------------------------------------------------------------ headline strip
+  // Up to three tiles under the header: battery (90 days), signal (7 days) and reports a day (7 days).
+  // The series are already in the page's data; the verdicts in d.strip come from device_strip.py.
+  // The sentence carries the meaning, the drawing is decoration (aria-hidden).
+  const STRIP = { W: 200, H: 44, PAD: 4 };
+  const stripDay = (iso) => { const [y, m, dd] = String(iso || "").split("-").map(Number); const at = new Date(y, m - 1, dd); return isNaN(at) ? "" : intl((l) => at.toLocaleDateString(l, { weekday: "long" })); };
+  // points [[x, y], ...]; limit draws a dashed line at that value.
+  const stripLine = (points, { x0, x1, lo, hi, limit = null }) => {
+    const { W, H, PAD } = STRIP;
+    const sx = (x) => (x1 === x0 ? W / 2 : Math.max(0, Math.min(W, ((x - x0) / (x1 - x0)) * W)));
+    const sy = (y) => (hi === lo ? H / 2 : H - PAD - ((Math.max(lo, Math.min(hi, y)) - lo) / (hi - lo)) * (H - PAD * 2));
+    const line = points.map((p) => `${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(" ");
+    return `<svg class="hs-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      ${limit === null ? "" : `<line class="hs-lim" x1="0" x2="${W}" y1="${sy(limit).toFixed(1)}" y2="${sy(limit).toFixed(1)}" vector-effect="non-scaling-stroke"/>`}
+      ${points.length > 1 ? `<polyline class="hs-line" points="${line}" vector-effect="non-scaling-stroke"/>` : points.length ? `<circle class="hs-dot" cx="${sx(points[0][0]).toFixed(1)}" cy="${sy(points[0][1]).toFixed(1)}" r="2.5"/>` : ""}</svg>`;
+  };
+  // Seven bars, today last and paler (the day isn't over); the dashed line is the usual count.
+  const stripBars = (counts, usual) => {
+    const { W, H } = STRIP, top = Math.max(1, usual || 0, ...counts), step = W / counts.length, bw = step * 0.64;
+    const h = (n) => (n > 0 ? Math.max(2, (n / top) * (H - 4)) : 0);
+    return `<svg class="hs-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      ${counts.map((n, i) => `<rect class="hs-bar${i === counts.length - 1 ? " now" : ""}" x="${(i * step + (step - bw) / 2).toFixed(1)}" y="${(H - h(n)).toFixed(1)}" width="${bw.toFixed(1)}" height="${h(n).toFixed(1)}" rx="1.5"/>`).join("")}
+      ${usual ? `<line class="hs-lim" x1="0" x2="${W}" y1="${(H - h(usual)).toFixed(1)}" y2="${(H - h(usual)).toFixed(1)}" vector-effect="non-scaling-stroke"/>` : ""}</svg>`;
+  };
+  // A tile's tone: only what the app already flags for this device.
+  const stripTone = (d, bad, warn = []) => { const kinds = (d.issues || []).filter((i) => i.severity === "warning").map((i) => i.kind); return kinds.some((k) => bad.includes(k)) ? "bad" : kinds.some((k) => warn.includes(k)) ? "warn" : ""; };
+  const stripBattery = (d) => {
+    const rec = d.battery_record;
+    if (!(isBattery(d) || rec)) return null;
+    const m = d.metrics || {}, now = Date.now() / 1000, x0 = now - 90 * 86400;
+    const points = (m.battery_spark || []).filter((p) => p[0] >= x0 - 86400);
+    if (typeof d.battery !== "number" && !points.length) return null;
+    const est = m.battery_estimate_days, n = est == null ? null : Math.round(est);
+    const say = rec?.unreliable ? t("battery.unreliable_short")
+      : n === null ? t(m.battery_trust ? "battery.no_estimate_yet" : "battery.no_estimate")
+      : n <= 0 ? t(rec?.rechargeable ? "strip.battery.charge_now" : "battery.due_now")
+      : t(rec?.rechargeable ? "strip.battery.charge_in" : "strip.battery.left", { span: batSpan(n) });
+    return { key: "battery", sec: "battery", tab: "battery", label: t("strip.battery.label"), value: typeof d.battery === "number" ? `${Math.round(d.battery)} %` : "—", say,
+      tone: stripTone(d, ["battery_low"], ["battery_soon", "battery_drain"]), chart: stripLine(points, { x0, x1: now, lo: 0, hi: 100 }) };
+  };
+  const stripSignal = (d) => {
+    const s = d.strip?.signal;
+    if (!s) return null;
+    const dbm = s.unit === "dbm", points = (dbm ? s.spark : d.metrics?.lqi_spark) || [], now = Date.now() / 1000;
+    const cur = (dbm ? rssiOf(d) : lqiOf(d)) ?? points[points.length - 1]?.[1] ?? null;
+    if (cur === null) return null;
+    const ys = [...points.map((p) => p[1]), ...(s.limit == null ? [] : [s.limit])];
+    const lo = dbm ? Math.min(-95, ...ys) : 0, hi = dbm ? Math.max(-40, ...ys) : Math.max(120, ...ys);
+    const today = s.day === todayIso();
+    const say = s.say === "fell" ? t(today ? "strip.signal.fell_today" : "strip.signal.fell", { day: stripDay(s.day) })
+      : s.say === "weak" ? t(s.days >= 7 ? "strip.signal.weak_week" : "strip.signal.weak", { n: s.days }) : t(`strip.signal.${s.say}`);
+    return { key: "signal", sec: dbmNet(d) ? "connection" : "signal", tab: dbm ? "info" : "trends", label: t("strip.signal.label"), value: `${Math.round(cur)}`, unit: dbm ? "dBm" : t("strip.signal.lqi"), say,
+      tone: stripTone(d, ["weak_signal"]), chart: stripLine(points, { x0: now - 7 * 86400, x1: now, lo, hi, limit: s.limit ?? null }) };
+  };
+  const stripReports = (d) => {
+    const r = d.strip?.reports;
+    if (!r || !(r.days || []).length) return null;
+    const counts = r.days.map((x) => x[1]);
+    const say = r.say === "quiet" ? t(r.day === todayIso() ? "strip.reports.quiet_today" : "strip.reports.quiet", { day: stripDay(r.day) }) : t(`strip.reports.${r.say}`);
+    return { key: "reports", sec: "reporting", tab: "health", label: t("strip.reports.label"), value: `${counts[counts.length - 1]}`, unit: r.usual ? t("strip.reports.today_usual", { n: r.usual }) : t("strip.reports.today"), say,
+      tone: stripTone(d, ["offline", "silent", "late"], ["chatty"]), chart: stripBars(counts, r.usual) };
+  };
+  const stripHtml = (d) => {
+    if (d.status === "removed" || d.type === "Coordinator") return "";
+    const tiles = [stripBattery(d), stripSignal(d), stripReports(d)].filter(Boolean);
+    if (!tiles.length) return "";
+    return `<div class="strip" role="group" aria-label="${esc(t("strip.title"))}">${tiles.map((x) => `<button type="button" class="hs${x.tone ? ` hs-${x.tone}` : ""}" id="strip-${x.key}" data-act="strip-jump" data-sec="${x.sec}" data-tab="${x.tab}">
+      <span class="hs-l">${esc(x.label)}</span><span class="hs-v"><b class="tnum">${esc(x.value)}</b>${x.unit ? `<small>${esc(x.unit)}</small>` : ""}</span>${x.chart}<span class="hs-s">${esc(x.say)}</span></button>`).join("")}</div>`;
+  };
   const pageHtml = (d) => {
     const isBat = isBattery(d) || !!d.battery_record;
     const fns = { history: tabHistory, messages: tabMessages, community: tabCommunity, asset: tabAsset };
@@ -1102,6 +1172,7 @@
         <dl class="facts">${facts.map(([k, v, cls = ""]) => `<div class="${cls}"><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>
         ${removed ? `<div class="alerts">${removed}</div>` : ""}
         ${todoBlock(d)}
+        ${stripHtml(d)}
         ${tabStrip(tabs)}
       </div>
       <div class="more-body" id="moreBody" role="tabpanel" aria-labelledby="mtab-${state.moreTab}">${body}</div>`;
