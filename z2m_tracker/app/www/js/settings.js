@@ -1,10 +1,9 @@
 // Shepherd sidebar script, part 8 of 12 (settings): Settings.
-// Plain scripts with no build step: they share one global scope and index.html loads them in order.
+// Plain scripts with no build step: they share one global scope. lazy.js loads this one on demand.
 "use strict";
   // ------------------------------------------------------------ settings
   // Settings card: what Shepherd stores on disk by kind, how fast each grows, and Trim… where a trim is safe.
   // The sizes come from api/storage after the page is drawn, so only this card's body is redrawn.
-  const fmtSize = (n) => { const a = Math.abs(n); return a < 1024 ? `${Math.round(n)} B` : a < 1048576 ? `${(n / 1024).toFixed(a < 10240 ? 1 : 0)} KB` : a < 1073741824 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(2)} GB`; };
   // One muted line under the language picker when the language in use has machine-filled text (count from i18n/index.json).
   const machineNote = () => ((I18N.langs.find((l) => l.code === I18N.code) || {}).machine > 0 ? `<div class="t2" id="langMachine">${th("settings.language_machine")} <a href="${TRANSLATIONS_PAGE}#lang-${encodeURIComponent(I18N.code)}" target="_blank" rel="noopener">${th("settings.language_machine_help")}</a></div>` : "");
   const diskGrowth = (g) => (g == null ? th("disk.no_growth") : Math.abs(g) < 1024 ? th("disk.steady") : th(g > 0 ? "disk.grows" : "disk.shrinks", { size: esc(fmtSize(Math.abs(g))) }));
@@ -77,7 +76,6 @@
   };
   // Settings → Sources: what is read, and the Wi-Fi integration tick list (saved live, no restart).
   const SOURCE_ROWS = [["z2m", "Zigbee2MQTT", "zigbee"], ["zha", "ZHA", "zigbee"], ["matter", "Matter", "chip"], ["bluetooth", "Bluetooth", "bluetooth"], ["wifi", null, "wifi"], ["zwave", "Z-Wave", "router-wireless"]];
-  const stackOfNet = (bt) => (["zha", "matter", "wifi", "zwave", "bluetooth"].includes(bt) ? bt : "z2m");
   const sourcesCard = (S) => {
     const d = state.data;
     if (!d) return "";
@@ -378,7 +376,6 @@
   });
   // Phone only (the CSS decides): the list of sections, or the one section that is open. A search shows
   // every match, so it switches both off. The classes do nothing on a wider screen.
-  const setPhone = () => matchMedia("(max-width: 600px)").matches;
   const applySetSec = () => {
     const view = $("#view"), searching = setFiltering();
     const cur = state.setSec === null ? null : document.getElementById(`set-${state.setSec}`);
@@ -637,14 +634,6 @@
     } catch (err) { if (seq === fbSeq) { const s = $("#fbStatus"); if (s) s.textContent = err.message; } }
   };
   const fbSave = () => { store.set(FB_KEY, JSON.stringify(state.fb)); clearTimeout(fbTimer); fbTimer = setTimeout(fbRefresh, 300); };
-  const fbCopy = async (text, done = "feedback.copied") => {
-    try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); snack(t(done)); return; } } catch (e) { /* plain http: fall back */ }
-    const ta = document.createElement("textarea");
-    ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
-    document.body.append(ta); ta.select();
-    let ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
-    ta.remove(); snack(t(ok ? done : "feedback.copy_failed"));
-  };
   $("#view").addEventListener("input", (e) => {
     const key = e.target.dataset?.fb;
     if (!key || !state.fb) return;
@@ -679,25 +668,5 @@
     return `<div class="set-row" id="batteryPrices"><div class="text"><div class="t1">${th("costs.prices_title")}</div><div class="t2">${th("costs.prices_desc")}</div></div></div>
       ${rows || `<div class="set-row"><div class="text"><div class="t2">${th("costs.prices_none")}</div></div></div>`}
       ${rows ? `<div class="card-actions"><button class="btn" data-act="save-battery-prices">${th("common.save")}</button></div>` : ""}`;
-  };
-  // An out-of-range number goes back to the saved value, with a note under the field saying why.
-  // The note stays until the next save re-renders the view, so it can't be missed like a snackbar.
-  const rangeError = (el, old) => {
-    el.value = old;
-    const row = el.closest(".set-row"), id = `${el.dataset.num || el.id}-err`;
-    let msg = row.querySelector(".field-err");
-    if (!msg) { msg = document.createElement("div"); msg.className = "field-err"; msg.id = id; msg.setAttribute("role", "alert"); row.querySelector(".text").append(msg); }
-    msg.textContent = t("settings.number_reverted", { min: el.min, max: el.max, old });
-    el.setAttribute("aria-describedby", id); el.setAttribute("aria-invalid", "true");
-  };
-  const saveSettings = async (changes) => {
-    try {
-      const res = await api("api/settings", { changes });
-      state.settings = res;
-      if (state.view === "settings") renderSettings(false);
-      snack(res.persisted ? t("common.saved") : t("settings.not_persisted"), res.persisted ? 1600 : 5000);
-      load();
-      return true;
-    } catch (err) { snack(t("settings.save_failed", { error: err.message }), 4000); if (state.view === "settings") renderSettings(false); return false; }
   };
 

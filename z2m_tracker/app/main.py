@@ -2328,7 +2328,7 @@ LOGIN_CSP = (
 # The page a browser lands on: the UI itself, or the sign-in page.
 UI_PAGES = ("/", "/index.html")
 GZIP_HEADERS = {"Content-Encoding": "gzip", "Vary": "Accept-Encoding"}
-# The sidebar's stylesheet and scripts (index.html loads them), served from this fixed list so a
+# The sidebar's stylesheet and scripts (index.html loads some, js/lazy.js the rest on demand), served from this fixed list so a
 # request path never becomes a file path.
 ASSETS = {
     "/app.css": (WWW / "app.css", "text/css; charset=utf-8"),

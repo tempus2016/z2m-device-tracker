@@ -1188,7 +1188,7 @@
     if (state.broker?.busy) return;
     state.broker = { ...(state.broker || {}), busy: true };
     try { state.broker = { data: await api("api/broker"), at: Date.now() }; } catch (e) { state.broker = { ...(state.broker || {}), busy: false, at: Date.now() }; return; }
-    if (state.view === "network" && state.sub.network === "broker" && !$("#confirmDlg").open) renderNetwork();
+    if (state.view === "network" && state.sub.network === "broker" && !$("#confirmDlg").open && partReady("network")) renderNetwork();
   };
   const fmtUptime = (s) => { const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600); return d ? t("broker.uptime_dh", { d, h }) : span(s); };
   const fmtNum = (n) => num1(Number(n));

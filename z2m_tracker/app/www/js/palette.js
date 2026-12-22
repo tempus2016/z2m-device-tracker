@@ -1,5 +1,5 @@
 // Shepherd sidebar script (palette): "Jump to anything", the search that opens with Ctrl+K, Cmd+K or /.
-// Plain scripts with no build step: they share one global scope and index.html loads them in order.
+// Plain scripts with no build step: they share one global scope. lazy.js loads this one on demand.
 "use strict";
   // ------------------------------------------------------------ matching (pure: tests/test_palette.py runs it in node)
   // An item is { kind: "device" | "page" | "action", title, sub, keys }. keys is extra text to match that

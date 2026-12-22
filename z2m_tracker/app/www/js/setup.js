@@ -1,4 +1,4 @@
-// Shepherd sidebar script (setup): the first-run setup guide. Loaded after actions.js, before boot.js.
+// Shepherd sidebar script (setup): the first-run setup guide. Loaded on demand (lazy.js), after actions.js.
 // Plain scripts with no build step: they share one global scope and index.html loads them in order.
 "use strict";
   // ------------------------------------------------------------ setup guide

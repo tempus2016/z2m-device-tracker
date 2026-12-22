@@ -145,6 +145,8 @@
   "common.scanning": "Scanning…",
   "common.scanning_lower": "scanning…",
   "common.loading": "Loading…",
+  "lazy.failed": "This page could not be loaded",
+  "lazy.failed_text": "Part of Shepherd did not arrive. Check the connection to Home Assistant, then try again.",
   "net.main": "Main",
   "net.network": "{name} network",
   "status.active": "Active",

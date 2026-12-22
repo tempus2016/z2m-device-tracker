@@ -1,5 +1,5 @@
 // Shepherd sidebar script, part 6 of 12 (map): network map, what-if, router placement, floor-plan layout.
-// Plain scripts with no build step: they share one global scope and index.html loads them in order.
+// Plain scripts with no build step: they share one global scope. lazy.js loads this one on demand.
 "use strict";
   // ------------------------------------------------------------ network map
   // Interactive force-directed map (drag dots, pan, zoom) plus advice from the routing scan.
