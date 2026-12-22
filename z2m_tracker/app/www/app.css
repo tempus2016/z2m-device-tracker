@@ -55,7 +55,8 @@
 
   * { box-sizing: border-box; }
   html, body { background: var(--bg); }
-  body { margin: 0; font-family: var(--font); font-size: 14px; line-height: 1.43; color: var(--text); -webkit-font-smoothing: antialiased; }
+  /* A name with no spaces (an entity id, a model code) breaks inside the word instead of pushing the page wider. */
+  body { margin: 0; font-family: var(--font); font-size: 14px; line-height: 1.43; color: var(--text); -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
   /* Emphasis inside the UI stops at medium weight; the browser's bold (700) is too heavy next to 400 headings. */
   b, strong { font-weight: 500; }
   button, input, select, textarea { font: inherit; color: inherit; }
@@ -545,7 +546,7 @@
   .dev-head > .disc { width: 56px; height: 56px; }
   .dev-head h2 { margin: 0; font-size: 24px; font-weight: 400; overflow-wrap: anywhere; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .dev-head h2.unknown { font-style: italic; color: var(--text-2); }
-  .dev-head .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; color: var(--text-2); margin-top: 2px; }
+  .dev-head .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; color: var(--text-2); margin-top: 2px; overflow-wrap: anywhere; }
   .dev-head .meta .mono { font-size: 12.5px; }
   .icon-btn.sm { width: 32px; height: 32px; margin-left: 2px; }
   .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin: 0; border-top: 1px solid var(--divider); }
@@ -1176,7 +1177,7 @@
   .snack { position: fixed; left: 50%; bottom: 24px; bottom: calc(24px + var(--sab, env(safe-area-inset-bottom, 0px))); transform: translate(-50%, 20px); min-width: 280px; max-width: calc(100vw - 32px); padding: 14px 16px; border-radius: 4px; background: var(--snackbar); color: var(--card); font-size: 14px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 60; }
   .snack.show { opacity: 1; transform: translate(-50%, 0); }
   /* With an Undo button the bar takes clicks and lays the button out at the end. */
-  .snack.has-act { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 16px; }
+  .snack.has-act { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 16px; overflow-wrap: anywhere; }
   .snack.has-act.show { pointer-events: auto; }
   .snack .btn { margin-left: auto; flex: none; color: var(--snack-action); }
   @media (hover: hover) and (pointer: fine) { .snack .btn:hover { background: color-mix(in srgb, var(--snack-action) 14%, transparent); } }
@@ -1308,7 +1309,7 @@
   .flt .ib-menu .btn > span:first-of-type { flex: 1; text-align: start; }
   .flt .ib-menu .btn .n { color: var(--text-2); font-variant-numeric: tabular-nums; }
   .more-chip { display: inline-flex; align-items: center; height: 24px; margin-top: 6px; padding: 0 8px; border-radius: 8px; border: 0; background: var(--sec-bg); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; justify-self: start; }
-  .ib-text { display: grid; min-width: 0; }
+  .ib-text { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; overflow-wrap: anywhere; }
   .ib-text .also-list { margin-top: 6px; }
   .ib-text .group-list { margin: 8px 0 0 -16px; }
   .inbox.quiet .ib-title { color: var(--text); }
@@ -1452,6 +1453,31 @@
   @media (pointer: coarse) and (max-width: 600px) {
     .chips { padding-bottom: 8px; }
   }
+  /* Phone pass: worst-case data (names with no spaces, one network, long lists) at 360 px. */
+  @media (max-width: 600px) {
+    /* One mesh score takes the whole row instead of half of it, so its name is not cut short. */
+    .score-strip > :only-child { grid-column: 1 / -1; }
+    /* The row's menu hangs off the row of buttons, so it can't run off the right edge. */
+    .ib-acts { position: relative; gap: 8px; }
+    .inbox-row .ib-more { position: static; }
+    .sel-bar, .rhythm-acts { gap: 8px; }
+    /* A name with no spaces wraps inside its cell; the other columns stay on the screen. */
+    .dt.stock td.type { overflow-wrap: anywhere; }
+    /* Long names show in full where a device is picked or named in a dialog's title. */
+    .pick .t1, .pick .t2 { white-space: normal; overflow-wrap: anywhere; }
+    dialog .more-head h2 { white-space: normal; overflow-wrap: anywhere; }
+    /* Compare: the heading row names the two devices, so it stays; narrower padding gives the values room. */
+    .dt.cmp th { display: table-cell; }
+    .dt.cmp th, .dt.cmp td { padding: 8px 6px; }
+    .dt.cmp th:first-child, .dt.cmp td:first-child { padding-left: 16px; }
+  }
+  @media (pointer: coarse) {
+    .room-l { min-height: 40px; padding-block: 10px; }
+    .map-help summary, .rep-foot .opt { min-height: 44px; }
+    .rule-edits .link-btn { min-height: 44px; min-width: 44px; }
+    .rule-more > summary { padding-block: 12px; }
+    .map-legend { row-gap: 16px; }
+  }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
   /* Network > Floor plan: the user's floor image with a dot per placed device */
   .pl-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 12px 0; }
@@ -1494,7 +1520,7 @@
   .pl-list { display: grid; gap: 2px; max-height: 420px; overflow: auto; overscroll-behavior: contain; padding: 0 8px 8px; }
   .pl-item { appearance: none; border: 0; background: none; min-height: 44px; padding: 4px 8px; border-radius: 8px; display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; color: var(--text); font: inherit; }
   .pl-item { user-select: none; -webkit-user-select: none; }
-  .pl-item small { display: block; color: var(--text-2); font-size: 12.5px; }
+  .pl-item small { display: block; color: var(--text-2); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
   .pl-item > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pl-item:hover { background: var(--hover); } .pl-item[aria-pressed="true"] { background: var(--chip-on); }
   .pl-item i { display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--text-2); flex: none; }
