@@ -122,12 +122,13 @@
   // Settings: the side list marks the section at the top of the screen.
   const markSetNav = () => {
     if (state.view !== "settings") return;
-    const chips = [...document.querySelectorAll("#view .set-nav [data-jump]")];
+    // A search or the Changed filter hides the sections with nothing to show, and their chips with them.
+    const all = [...document.querySelectorAll("#view .set-nav [data-jump]")], chips = all.filter((c) => !c.hidden);
     if (!chips.length) return;
     const top = $(".toolbar").offsetHeight + 24;
     let cur = chips[0];
     for (const c of chips) { const el = document.getElementById(c.dataset.jump); if (el && el.getBoundingClientRect().top <= top) cur = c; }
-    chips.forEach((c) => c.setAttribute("aria-current", String(c === cur)));
+    all.forEach((c) => c.setAttribute("aria-current", String(c === cur)));
   };
   window.addEventListener("scroll", () => requestAnimationFrame(markSetNav), { passive: true });
   document.addEventListener("click", (e) => { const j = e.target.closest?.("[data-jump]"); const to = j && document.getElementById(j.dataset.jump); if (to && setPhone() && state.view === "settings" && $("#view").classList.contains("set-idx")) { openSetSec(Number(j.dataset.jump.slice(4))); return; } if (to) window.scrollTo({ top: to.getBoundingClientRect().top + window.scrollY - $(".toolbar").offsetHeight - 8, behavior: "smooth" }); });

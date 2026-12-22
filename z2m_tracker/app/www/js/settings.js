@@ -14,7 +14,7 @@
     return row(th("disk.total"), D.total, D.growth, "") + D.groups.map((g) => row(th(`disk.group.${g.key}`), g.size, g.growth, trim(g))).join("") + `<p class="tnote src-foot">${th("disk.note")}</p>`;
   };
   const diskCard = () => `<div class="card" data-section="disk"><div class="card-header"><div><h2 class="ch">${th("disk.title")}</h2><small>${th("disk.desc")}</small></div></div><div id="diskBody">${diskBody()}</div></div>`;
-  const diskDraw = () => { const el = $("#diskBody"); if (el) el.innerHTML = diskBody(); };
+  const diskDraw = () => { const el = $("#diskBody"); if (!el) return; el.innerHTML = diskBody(); if (state.view === "settings" && setFiltering()) applySetSearch(); };
   const diskRefresh = async () => {
     try { state.disk = await api("api/storage"); state.diskErr = null; } catch (err) { state.diskErr = err.message; }
     diskDraw();
@@ -182,7 +182,7 @@
   // scroll to its row and put the focus on the control. A control that is switched off can't take the
   // focus, so its row does.
   const ruleEdit = (to) => {
-    if (state.setQuery.trim()) { state.setQuery = ""; const q = $("#setQ"); if (q) q.value = ""; applySetSearch(); }
+    if (setFiltering()) clearSetFilter();
     let el = null;
     try { el = $("#view").querySelector(to); } catch (e) { el = null; }
     const card = el?.closest(".card");
@@ -196,36 +196,189 @@
     else { row.setAttribute("tabindex", "-1"); row.focus({ preventScroll: true }); }
   };
   document.addEventListener("click", (e) => { const b = e.target.closest?.("[data-act='rule-edit']"); if (b && state.view === "settings") ruleEdit(b.dataset.to); });
+  // Settings → what was changed. The defaults come from the app (api/settings "defaults", which reads
+  // main.py's DEFAULT_OPTIONS): the page keeps no copy. A row whose value differs gets a "Changed" pill
+  // and its default in words; every row with a default gets a reset button, off while it is at the default
+  // or while the settings file decides it. A row with two controls (quiet hours, the temperature range)
+  // is one setting here: it resets both.
+  const SET_RESET = new Map();
+  const SET_LISTS = ["disabled_checks", "notify_checks", "wifi_integrations"];
+  const setMember = (list, key, on) => { const set = new Set(list || []); if (on) set.add(key); else set.delete(key); return [...set]; };
+  // A value the way its control shows it: the option's text, On or Off, or the number with its unit.
+  const defText = (el, v) => {
+    if (el.type === "checkbox") return t(v ? "settings.on" : "settings.off");
+    if (el.tagName === "SELECT") return ([...el.options].find((o) => o.value === String(v))?.textContent || String(v)).trim();
+    const after = el.nextElementSibling?.matches("span.unit, span.muted") ? ` ${el.nextElementSibling.textContent.trim()}` : "";
+    return (v === "" || v === null || v === undefined ? t("settings.default_empty") : String(v)) + after;
+  };
+  const markDefaults = (S) => {
+    const view = $("#view"), D = S.defaults || {}, s = S.settings, locked = new Set(S.settings_file?.keys || []);
+    const rows = new Map();
+    const add = (el, id, changed, text, changes, before, lock) => {
+      const row = el.closest(".set-row");
+      if (!row) return;
+      const r = rows.get(row) || { id, changed: false, text: [], changes: {}, before: {}, lock: false };
+      r.changed = r.changed || changed; r.lock = r.lock || lock; r.text.push(text);
+      Object.assign(r.changes, changes); Object.assign(r.before, before);
+      rows.set(row, r);
+    };
+    Object.keys(D).forEach((key) => {
+      if (SET_LISTS.includes(key) || !/^[a-z0-9_]+$/.test(key)) return;
+      const sel = [`input[data-set="${key}"]`, `input[data-num="${key}"]`, `input[data-ob="${key}"]`, MANAGED_IDS[key]].filter(Boolean).join(",");
+      const now = s[key] ?? D[key];
+      view.querySelectorAll(sel).forEach((el) => add(el, key, String(now) !== String(D[key]), defText(el, D[key]), { [key]: D[key] }, { [key]: now }, locked.has(key)));
+    });
+    // A check's dropdown is two lists underneath: resetting one check leaves the others as they are.
+    if (D.disabled_checks && D.notify_checks) view.querySelectorAll("select[data-checksel]").forEach((el) => {
+      const key = el.dataset.checksel, off = D.disabled_checks.includes(key), notify = D.notify_checks.includes(key);
+      const def = off ? "off" : notify ? "notify" : el.dataset.event === "1" ? "off" : "show";
+      add(el, `check-${key}`, el.value !== def, defText(el, def),
+        { disabled_checks: setMember(s.disabled_checks, key, off), notify_checks: setMember(s.notify_checks, key, notify) },
+        { disabled_checks: s.disabled_checks || [], notify_checks: s.notify_checks || [] }, locked.has("disabled_checks") || locked.has("notify_checks"));
+    });
+    if (D.wifi_integrations) view.querySelectorAll("input[data-wifidom]").forEach((el) => {
+      const dom = el.dataset.wifidom, def = D.wifi_integrations.includes(dom);
+      add(el, `wifi-${dom}`, el.checked !== def, defText(el, def), { wifi_integrations: setMember(s.wifi_integrations, dom, def) }, { wifi_integrations: s.wifi_integrations || [] }, locked.has("wifi_integrations"));
+    });
+    SET_RESET.clear();
+    let n = 0;
+    rows.forEach((r, row) => {
+      r.name = (row.querySelector(".t1")?.textContent || "").trim();
+      r.def = r.text.join(" ");
+      SET_RESET.set(r.id, r);
+      row.dataset.setrow = r.id;
+      if (r.changed) {
+        row.dataset.changed = "1";
+        // Rows that are switched off are not drawn, and Zigbee2MQTT-only sections are hidden with ZHA: neither counts.
+        if (!row.classList.contains("disabled") && getComputedStyle(row.closest(".card") || row).display !== "none") n++;
+        row.querySelector(".text")?.insertAdjacentHTML("beforeend", `<div class="t2 set-def"><span class="pill info">${th("settings.changed")}</span><span>${th("settings.default_is", { value: esc(r.def) })}</span></div>`);
+      }
+      const label = esc(t("settings.reset_label", { name: r.name, value: r.def }));
+      (row.querySelector(":scope > .ctl") || row).insertAdjacentHTML("beforeend", `<button type="button" class="icon-btn set-reset" id="rst-${esc(r.id)}" data-act="set-reset" data-id="${esc(r.id)}" aria-label="${label}" title="${label}" ${r.changed && !r.lock ? "" : "disabled"}>${ic("restore")}</button>`);
+    });
+    state.setChangedN = n;
+    const count = $("#setChangedN");
+    if (count) count.textContent = String(n);
+  };
+  // Reset goes through the same save as the control itself; Undo saves what was there before.
+  const resetSetting = async (id) => {
+    const r = SET_RESET.get(id);
+    if (!r || !r.changed || r.lock) return;
+    const { name, def, changes, before } = r;
+    const focus = () => {
+      const row = document.querySelector(`#view [data-setrow="${CSS.escape(id)}"]`);
+      (row && row.getClientRects().length ? row.querySelector("input:not(:disabled), select:not(:disabled)") : $("#setChanged"))?.focus({ preventScroll: true });
+    };
+    if (!(await saveSettings(changes))) return;
+    focus();
+    snack(t("settings.reset_done", { name, value: def }), 5000, async () => { if (await saveSettings(before)) focus(); });
+  };
   // Settings search: a row shows when every word typed is in its title or description; a word in a
   // section's heading shows the whole section. The controls' own text (option lists) is not searched,
-  // or "notify" would match every check.
+  // or "notify" would match every check. Neither is the "Changed · Default" line, or "default" would
+  // match every changed setting. The Changed chip keeps only the rows that differ from their default.
+  const SET_TEXT = ".t1, .t2:not(.set-def):not(.managed-note)";
+  const setFiltering = () => !!state.setQuery.trim() || !!state.setChanged;
+  const clearSetFilter = (focus = false) => {
+    state.setQuery = ""; state.setChanged = false;
+    const q = $("#setQ");
+    if (q) q.value = "";
+    applySetSearch();
+    if (focus) q?.focus({ preventScroll: true });
+  };
+  // Wraps each word found in <mark>. Only text is touched, so links and code spans inside stay as they are.
+  const markSetHits = (els, words) => {
+    const re = new RegExp([...words].sort((a, b) => b.length - a.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi");
+    els.forEach((el) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach((node) => {
+        const text = node.nodeValue, hits = [...text.matchAll(re)];
+        if (!hits.length) return;
+        const frag = document.createDocumentFragment();
+        let at = 0;
+        hits.forEach((m) => {
+          const mark = document.createElement("mark");
+          mark.className = "set-hit"; mark.textContent = m[0];
+          frag.append(text.slice(at, m.index), mark);
+          at = m.index + m[0].length;
+        });
+        frag.append(text.slice(at));
+        node.replaceWith(frag);
+      });
+    });
+  };
   const applySetSearch = () => {
     const view = $("#view"), none = $("#setNone");
     if (!none) return;
-    const words = state.setQuery.toLowerCase().split(/\s+/).filter(Boolean);
-    const has = (el) => { const text = (el?.textContent || "").toLowerCase(); return words.every((w) => text.includes(w)); };
-    let shown = 0;
+    const words = state.setQuery.toLowerCase().split(/\s+/).filter(Boolean), only = !!state.setChanged, filtering = words.length > 0 || only;
+    const textOf = (el) => (el?.textContent || "").toLowerCase();
+    const has = (text) => words.every((w) => text.includes(w));
+    const rowText = (r) => { const els = [...r.querySelectorAll(SET_TEXT)]; return els.length ? els.map(textOf).join(" ") : textOf(r); };
+    view.querySelectorAll("mark.set-hit").forEach((m) => { const p = m.parentNode; m.replaceWith(m.textContent); p.normalize(); });
+    // The phone's one-section-at-a-time classes hide cards: they go first, so what is drawn can be counted.
+    applySetSec();
+    let shown = 0, total = 0, hits = 0;
+    const marks = [];
     view.querySelectorAll(":scope > .card:not(#setNone)").forEach((card) => {
       const rows = [...card.querySelectorAll(".set-row")], head = card.querySelector(":scope > .card-header");
-      const whole = !words.length || (head && has(head)) || (!rows.length && has(card));
+      const whole = !words.length || (head && has(textOf(head))) || (!rows.length && has(textOf(card)));
       // Rows that are switched off (quiet hours while alerts are off) are not drawn, so they don't count.
       card.hidden = false;
-      rows.forEach((r) => { r.hidden = !(whole || has(r.querySelector(".text") || r)); });
-      const any = whole || rows.some((r) => r.getClientRects().length);
+      rows.forEach((r) => { r.hidden = false; });
+      const live = rows.filter((r) => r.getClientRects().length);
+      rows.forEach((r) => { r.hidden = !((whole || has(rowText(r))) && (!only || r.dataset.changed === "1")); });
+      const seen = live.filter((r) => !r.hidden);
+      const any = only ? seen.length > 0 : whole || seen.length > 0;
       card.hidden = !any;
-      if (any) shown++;
+      const chip = view.querySelector(`.set-nav [data-jump="${card.id}"]`);
+      if (chip && card.id) chip.hidden = !any;
+      total += live.length;
+      if (!any) return;
+      shown++; hits += seen.length;
+      if (words.length) { if (head) marks.push(...head.querySelectorAll("h2, small")); seen.forEach((r) => marks.push(...[...r.querySelectorAll(SET_TEXT)].filter((el) => !el.hasAttribute("aria-live")))); }
     });
+    if (words.length) markSetHits(marks, words);
     const nav = view.querySelector(".set-nav");
-    if (nav) nav.hidden = !!words.length;
-    none.hidden = !words.length || shown > 0;
-    if (!none.hidden) none.innerHTML = emptyState("magnify", th("settings.none_found"), th("settings.no_match", { query: esc(state.setQuery.trim()) }));
-    applySetSec();
+    if (nav) nav.hidden = filtering && !shown;
+    const chip = $("#setChanged"), count = $("#setCount");
+    if (chip) chip.setAttribute("aria-pressed", String(only));
+    if (count) count.textContent = filtering ? t("settings.count", { n: hits, total }) : "";
+    none.hidden = !filtering || shown > 0;
+    if (!none.hidden) {
+      const clear = `<button class="btn" data-act="set-clear">${ic("close", "s18")}${th(words.length ? "settings.clear_search" : "settings.show_all")}</button>`;
+      none.innerHTML = words.length
+        ? emptyState("magnify", th("settings.none_found"), `<p>${th(only ? "settings.no_match_changed" : "settings.no_match", { query: esc(state.setQuery.trim()) })}</p>${clear}`)
+        : emptyState("check", th("settings.none_changed"), `<p>${th("settings.none_changed_text")}</p>${clear}`);
+    }
+    if (nav && !nav.hidden) { markSetNav(); fadeEdge(nav); }
   };
+  document.addEventListener("click", (e) => {
+    if (state.view !== "settings") return;
+    const b = e.target.closest?.("[data-act='set-reset'], [data-act='set-changed'], [data-act='set-clear']");
+    if (b) {
+      e.preventDefault();
+      if (b.dataset.act === "set-reset") resetSetting(b.dataset.id);
+      else if (b.dataset.act === "set-changed") { state.setChanged = !state.setChanged; applySetSearch(); }
+      else clearSetFilter(true);
+      return;
+    }
+    // A section picked from the list (or the command palette) that the filter has hidden: show everything first.
+    const jump = e.target.closest?.("#view .set-nav [data-jump]");
+    if (jump && setFiltering() && document.getElementById(jump.dataset.jump)?.hidden) clearSetFilter();
+  });
+  // Esc in the search box empties it. With nothing typed it is left alone, so it still closes what it closed before.
+  $("#view").addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.target.id !== "setQ" || !e.target.value) return;
+    e.preventDefault(); e.stopPropagation();
+    state.setQuery = ""; e.target.value = "";
+    applySetSearch();
+  });
   // Phone only (the CSS decides): the list of sections, or the one section that is open. A search shows
   // every match, so it switches both off. The classes do nothing on a wider screen.
   const setPhone = () => matchMedia("(max-width: 600px)").matches;
   const applySetSec = () => {
-    const view = $("#view"), searching = !!state.setQuery.trim();
+    const view = $("#view"), searching = setFiltering();
     const cur = state.setSec === null ? null : document.getElementById(`set-${state.setSec}`);
     if (!cur) state.setSec = null;
     view.classList.toggle("set-idx", !searching && !cur);
@@ -235,6 +388,7 @@
   };
   // Opening a section adds a history entry, so Back (and the Android back gesture) returns to the list.
   const openSetSec = (n) => {
+    if (setFiltering()) clearSetFilter();
     state.setIdxY = window.scrollY; state.setSec = n;
     history.pushState({ z2mt: 1, setSec: n }, "", location.href);
     applySetSec(); window.scrollTo(0, 0);
@@ -397,7 +551,7 @@
     // Search sits above the section chips. It filters what is drawn, so it never asks the app for anything.
     const find = document.createElement("div");
     find.className = "set-find";
-    find.innerHTML = `<label class="search">${ic("magnify")}<input id="setQ" type="search" placeholder="${esc(t("settings.search"))}" value="${esc(state.setQuery)}" autocomplete="off" spellcheck="false" aria-label="${esc(t("settings.search"))}"></label>`;
+    find.innerHTML = `<label class="search">${ic("magnify")}<input id="setQ" type="search" placeholder="${esc(t("settings.search"))}" value="${esc(state.setQuery)}" autocomplete="off" spellcheck="false" aria-label="${esc(t("settings.search"))}"></label><button type="button" class="chip" id="setChanged" data-act="set-changed" aria-pressed="${!!state.setChanged}">${ic("filter-variant", "s18")}${th("settings.changed")} <span class="n" id="setChangedN"></span></button><span class="set-count" id="setCount" role="status"></span>`;
     const none = document.createElement("div");
     none.className = "card"; none.id = "setNone"; none.hidden = true; none.setAttribute("role", "status");
     const back = document.createElement("div");
@@ -407,6 +561,7 @@
     $("#view").prepend(back);
     $("#view").append(none);
     markManaged(S);
+    markDefaults(S);
     applySetSearch();
     fbRefresh();
     if (refetch || !state.disk) diskRefresh();
@@ -539,6 +694,7 @@
       if (state.view === "settings") renderSettings(false);
       snack(res.persisted ? t("common.saved") : t("settings.not_persisted"), res.persisted ? 1600 : 5000);
       load();
-    } catch (err) { snack(t("settings.save_failed", { error: err.message }), 4000); if (state.view === "settings") renderSettings(false); }
+      return true;
+    } catch (err) { snack(t("settings.save_failed", { error: err.message }), 4000); if (state.view === "settings") renderSettings(false); return false; }
   };
 

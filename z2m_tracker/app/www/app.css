@@ -192,8 +192,16 @@
   .search input { width: 100%; height: 48px; padding: 0 44px; border: 1px solid var(--divider); border-radius: 24px; background: var(--card); font-size: 16px; }
   .search input:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
   .search .clear { position: absolute; right: 4px; top: 4px; }
-  .set-find { display: flex; margin-bottom: 12px; }
-  .set-find .search { flex: 1 1 auto; max-width: 480px; }
+  .set-find { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
+  .set-find .search { flex: 1 1 240px; max-width: 480px; }
+  .set-find .chip { flex: none; }
+  .set-count { font-size: 14px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  /* Settings: what was changed from the default, the reset button, and the words a search found. */
+  .set-def { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; }
+  .pill.info { background: var(--chip-on); color: var(--primary-text); }
+  .set-reset:disabled { color: var(--disabled); opacity: 0.5; cursor: default; background: none; }
+  .set-row > .set-reset { flex: none; }
+  mark.set-hit { background: color-mix(in srgb, var(--warning) 35%, transparent); color: inherit; border-radius: 3px; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; }
   /* Saved views: a row of chips above the search, each with a small edit button joined to it. */
   .views { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; min-width: 0; }
