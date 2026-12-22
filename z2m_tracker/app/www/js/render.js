@@ -149,6 +149,7 @@
     return !!a && $("#view").contains(a) && !a.closest("#pane") && a.id !== "q" && (a.tagName === "TEXTAREA" || a.tagName === "SELECT" || (a.tagName === "INPUT" && !["checkbox", "radio", "button"].includes(a.type)));
   };
   const render = (background = false) => {
+    wallMode();
     if (!state.data) return;
     const fk = focusKey(document.activeElement);
     const keepView = background && state.view !== "devices" && typingInView();
@@ -176,6 +177,7 @@
     else if (state.view === "network") renderNetwork();
     else if (state.view === "upkeep") renderUpkeep();
     else if (state.view === "updates") renderUpdates();
+    else if (state.view === "wall") renderWall();
     if (!onMap() && MAP.rendered) { Object.values(MAP.sims).forEach((x) => x.stop()); MAP.sims = {}; MAP.rendered = null; }
     if (state.view === "settings" && !state.settingsShown) { state.settingsShown = true; renderSettings(); }
     if (state.view !== "settings") state.settingsShown = false;
@@ -202,7 +204,7 @@
 
   // ------------------------------------------------------------ phone "More" sheet
   // Four tabs. Updates is a section of Upkeep, Activity opens from Health, Settings from the gear.
-  const TAB_OF = { updates: "upkeep", activity: "health", settings: null };
+  const TAB_OF = { updates: "upkeep", activity: "health", settings: null, wall: null };
   const tabOf = (view) => (view in TAB_OF ? TAB_OF[view] : view);
   const syncTabs = () => {
     const page = Boolean(state.open && usePage());

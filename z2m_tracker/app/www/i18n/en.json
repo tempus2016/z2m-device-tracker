@@ -19,6 +19,38 @@
   "tabs.network": "Network",
   "tabs.upkeep": "Upkeep",
   "tabs.more": "More",
+  "tabs.wall": "Wall view",
+  "wall.exit": "Leave wall view",
+  "wall.all_good": "All good",
+  "wall.need": {
+    "one": "{n} thing needs you",
+    "other": "{n} things need you"
+  },
+  "wall.fine": {
+    "one": "{fine} of {n} device is fine",
+    "other": "{fine} of {n} devices are fine"
+  },
+  "wall.no_devices": "No devices yet",
+  "wall.zigbee": "Zigbee",
+  "wall.zigbee_named": "Zigbee, {name}",
+  "wall.net_ok": {
+    "one": "{n} device, connected",
+    "other": "{n} devices, all connected"
+  },
+  "wall.net_offline": {
+    "one": "{n} device, {offline} offline",
+    "other": "{n} devices, {offline} offline"
+  },
+  "wall.net_down": "Not responding",
+  "wall.net_none": "No devices",
+  "wall.other_nets": {
+    "one": "{n} more network",
+    "other": "{n} more networks"
+  },
+  "wall.battery": "Next battery",
+  "wall.battery_in": "{name}, about {span}",
+  "wall.battery_due": "{name}, due now",
+  "wall.lost": "Connection to Shepherd lost.",
   "menu.more": "More options",
   "menu.export_csv": "Export CSV",
   "menu.run_scan": "Run routing scan",
