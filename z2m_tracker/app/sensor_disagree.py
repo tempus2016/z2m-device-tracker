@@ -13,6 +13,9 @@ and simply start empty.
 from __future__ import annotations
 
 import math
+from itertools import compress
+from math import fsum
+from operator import and_, mul, sub
 from statistics import fmean, pstdev
 from typing import Any
 
@@ -107,6 +110,110 @@ def gap(a_rows: Any, b_rows: Any, now: float) -> dict | None:
     return {"mean": fmean(gaps), "spread": pstdev(gaps), "pairs": len(shared), "days": min(WINDOW_DAYS, round(days))}
 
 
+# A mean gap this far under the smallest one worth a row can't round up to it, whatever the last
+# digits of the sums are. Only used for readings no bigger than _PLAIN_SIZE.
+_MEAN_MARGIN = 0.05 + 1e-6
+_PLAIN_SIZE = 1e6
+
+
+class _Area:
+    """The sensors of one area that hold one reading, laid out so that two of them compare quickly.
+
+    The same pairs and the same numbers as comparing every sensor with every other through
+    `_shared`, without a set and a sort for each pair. The area's hours get one position each;
+    every sensor then is a whole number with one bit per hour it holds, so the hours two sensors
+    share, the oldest and the newest of them come from that number alone."""
+
+    def __init__(self, series: list[dict[int, float]]) -> None:
+        self.hours = sorted(set().union(*series))
+        place = {hour: position for position, hour in enumerate(self.hours)}
+        self.everything = (1 << len(self.hours)) - 1
+        self.masks: list[int] = []
+        self.values: list[list[float]] = []
+        self.held: list[list[int]] = []
+        self.means: list[float] = []
+        self.plain_size: list[bool] = []
+        for one in series:
+            mask = 0
+            row = [0.0] * len(self.hours)
+            has = [0] * len(self.hours)
+            for hour, value in one.items():
+                position = place[hour]
+                mask |= 1 << position
+                row[position] = value
+                has[position] = 1
+            self.masks.append(mask)
+            self.values.append(row)
+            self.held.append(has)
+            try:
+                # Only a rough figure for the test in pairs(): sensors with other values are compared in full.
+                self.means.append(fsum(one.values()) / len(one) if one else 0.0)
+                self.plain_size.append(all(-_PLAIN_SIZE <= value <= _PLAIN_SIZE for value in one.values()))
+            except (TypeError, ValueError, OverflowError):
+                self.means.append(0.0)
+                self.plain_size.append(False)
+
+    def pairs(self, now: float, min_gap: float):
+        """Each pair with enough shared history that may hold a gap of `min_gap`: (index of a,
+        index of b, hours shared, days they span). Two sensors with the same hours whose own means
+        are closer than `min_gap` are left out before any hour is looked at."""
+        hours, masks, means, plain_size = self.hours, self.masks, self.means, self.plain_size
+        if len(hours) < MIN_PAIRS:
+            return
+        for index, a_mask in enumerate(masks):
+            if a_mask.bit_count() < MIN_PAIRS:
+                continue
+            a_mean, a_plain = means[index], plain_size[index]
+            for other in range(index + 1, len(masks)):
+                both = a_mask & masks[other]
+                count = both.bit_count()
+                if count < MIN_PAIRS:
+                    continue
+                newest = hours[both.bit_length() - 1]
+                if now - newest > FRESH_HOURS * 3600:
+                    continue
+                days = (newest - hours[(both & -both).bit_length() - 1]) / 86400
+                if days < MIN_DAYS:
+                    continue
+                if (
+                    a_mask == masks[other]
+                    and a_plain
+                    and plain_size[other]
+                    and abs(a_mean - means[other]) < min_gap - _MEAN_MARGIN
+                ):
+                    # Same hours: the mean gap is the difference of the two means, give or take the
+                    # last digits, and that is too small to report.
+                    continue
+                yield index, other, count, days
+
+    def gaps(self, index: int, other: int) -> list[float]:
+        """a minus b for each hour both hold, oldest first."""
+        gaps = map(sub, self.values[index], self.values[other])
+        if self.masks[index] & self.masks[other] != self.everything:
+            gaps = compress(gaps, map(and_, self.held[index], self.held[other]))
+        return list(gaps)
+
+
+def _steady(gaps: list[float], mean: float, max_spread: float) -> bool | None:
+    """Whether the spread of `gaps` is under `max_spread`, from a quick sum: True or False when
+    that is certain with room to spare, None when only the exact spread can tell.
+
+    The exact spread (statistics.pstdev) costs a hundred times more. It still decides every gap
+    near the limit, and it is the figure a reported pair shows."""
+    try:
+        square = sum(map(mul, gaps, gaps)) / len(gaps)
+        spread = square - mean * mean
+        limit = max_spread * max_spread
+        room = 1e-9 * square
+        if spread > limit * 1.000001 + room:
+            return False
+        if spread < limit * 0.999999 - room:
+            return True
+    except (TypeError, ValueError, OverflowError):
+        pass
+    return None
+
+
 def pair_key(reading: str, a: str, b: str) -> str:
     """The issue key of a pair: the same whichever of the two reads higher."""
     first, second = sorted((a, b))
@@ -133,54 +240,55 @@ def find(sensors: list[dict], now: float, skip: set[str] | frozenset[str] = froz
             if len(having) < 2:
                 continue
             series = [hourly(s["clim"][reading], now) for s in having]
+            area = _Area(series)
             candidates = []
-            for index, a in enumerate(having):
-                a_hours = series[index]
-                for other, b in enumerate(having[index + 1 :], index + 1):
-                    key = pair_key(reading, a["ieee"], b["ieee"])
-                    if key in skip:
-                        continue
-                    b_hours = series[other]
-                    both = _shared(a_hours, b_hours, now)
-                    if both is None:
-                        continue
-                    shared, days = both
-                    gaps = [a_hours[hour] - b_hours[hour] for hour in shared]
-                    mean = fmean(gaps)
-                    # The size is the cheap half of the test: the spread is only worked out for a gap
-                    # big enough to report.
-                    size = round(abs(mean), 1)
-                    if size < min_gap:
-                        continue
+            for index, other, shared, days in area.pairs(now, min_gap):
+                a, b = having[index], having[other]
+                key = pair_key(reading, a["ieee"], b["ieee"])
+                if key in skip:
+                    continue
+                gaps = area.gaps(index, other)
+                mean = fmean(gaps)
+                # The size is the cheap half of the test: the spread is only worked out for a gap
+                # big enough to report.
+                size = round(abs(mean), 1)
+                if size < min_gap:
+                    continue
+                steady = _steady(gaps, mean, max_spread)
+                if steady is False:
+                    continue
+                # The exact spread: now when it has to decide, else only for a pair that is reported.
+                spread = None
+                if steady is None:
                     spread = pstdev(gaps)
                     if spread >= max_spread:
                         continue
-                    result = {
-                        "mean": mean,
+                high, low = (a, b) if mean > 0 else (b, a)
+                candidates.append(
+                    {
+                        "key": key,
+                        "reading": reading,
+                        "high": high["ieee"],
+                        "low": low["ieee"],
+                        "gap": size,
                         "spread": spread,
-                        "pairs": len(shared),
                         "days": min(WINDOW_DAYS, round(days)),
+                        "pairs": shared,
+                        "unit": unit,
+                        "_pair": (index, other),
                     }
-                    high, low = (a, b) if result["mean"] > 0 else (b, a)
-                    candidates.append(
-                        {
-                            "key": key,
-                            "reading": reading,
-                            "high": high["ieee"],
-                            "low": low["ieee"],
-                            "gap": size,
-                            "spread": round(result["spread"], 2),
-                            "days": result["days"],
-                            "pairs": result["pairs"],
-                            "unit": unit,
-                        }
-                    )
+                )
             candidates.sort(key=lambda c: (-c["gap"], c["key"]))
             used: set[str] = set()
             for candidate in candidates:
                 if candidate["high"] in used or candidate["low"] in used:
                     continue
                 used.update((candidate["high"], candidate["low"]))
+                spread = candidate["spread"]
+                if spread is None:
+                    spread = pstdev(area.gaps(*candidate.pop("_pair")))
+                candidate.pop("_pair", None)
+                candidate["spread"] = round(spread, 2)
                 found.append(candidate)
     found.sort(key=lambda c: (-c["gap"], c["key"]))
     return found

@@ -580,8 +580,11 @@ class BatteryMixin:
         Devices marked unreliable by hand and rechargeable ones are left out: the first already get
         no estimate, the second are charged, not run down. Call with the lock held.
         """
-        with self.metrics.lock:
-            series = {ieee: [list(p) for p in data.get("bat") or []] for ieee, data in self.metrics.series.items()}
+        # Why a device's level isn't trusted depends on its battery readings and its battery changes
+        # alone, so the answer is kept until one of the two changes (Metrics.rev_of moves on with
+        # every change to the device's series). Devices no longer listed drop out with the old dict.
+        kept = getattr(self, "_trust_reasons", {})
+        reasons: dict[str, tuple[tuple, str | None]] = {}
         entries = []
         for record in self.data["devices"].values():
             if not self.is_battery_device(record):
@@ -590,14 +593,26 @@ class BatteryMixin:
             if info["unreliable"] or info["rechargeable"]:
                 continue
             found = record_model(record)
+            ieee = record["ieee"]
+            changes = [day for day, _ in self._battery_changes(info["replacements"])]
+            state = (self.metrics.rev_of(ieee), tuple(changes))
+            known = kept.get(ieee)
+            if known is not None and known[0] == state:
+                why = known[1]
+            else:
+                with self.metrics.lock:
+                    points = [list(p) for p in (self.metrics.series.get(ieee) or {}).get("bat") or []]
+                why = battery_trust.reason(points, changes)
+            reasons[ieee] = (state, why)
             entries.append(
                 {
-                    "ieee": record["ieee"],
+                    "ieee": ieee,
                     "key": battery_trust.model_key(*found) if found else None,
-                    "points": series.get(record["ieee"]) or [],
-                    "changes": [day for day, _ in self._battery_changes(info["replacements"])],
+                    "reason": why,
+                    "changes": changes,
                 }
             )
+        self._trust_reasons = reasons
         flags = battery_trust.assess(entries)
         # Metrics leaves the percentage estimate and drain out for these from now on.
         self._battery_untrusted = frozenset(flags)
@@ -775,9 +790,19 @@ class BatteryMixin:
         for a type whose stock was never entered. Rechargeable devices are left out: they are
         listed by battery_charging instead.
         """
+        return self.battery_lists(days, now)[0]
+
+    def battery_charging(self, days: int = 60, now: float | None = None) -> list[dict]:
+        """Rechargeable devices that need a charge soon, under the same test as battery_shopping."""
+        return self.battery_lists(days, now)[1]
+
+    def battery_lists(self, days: int = 60, now: float | None = None) -> tuple[list[dict], list[dict]]:
+        """battery_shopping and battery_charging from one pass over the devices: both ask the same
+        question of every device (does it need a battery or a charge within `days` days)."""
         # The page data build passes its own clock reading, so every section asks Metrics about the same moment.
         now = time.time() if now is None else now
         groups: dict[str, dict] = {}
+        charging = []
         today = self._today()
         with self.lock:
             models = self.battery_models()
@@ -789,6 +814,14 @@ class BatteryMixin:
                 level = record.get("battery")
                 info = self.battery_summary(record)
                 if info["rechargeable"]:
+                    charging.append(
+                        {
+                            "ieee": record["ieee"],
+                            "name": _display_name(record) or record["ieee"],
+                            "battery": level,
+                            "days": est,
+                        }
+                    )
                     continue
                 key = info["type"] or UNKNOWN_BATTERY_TYPE
                 group = groups.setdefault(key, {"type": key, "count": 0, "devices": []})
@@ -809,27 +842,5 @@ class BatteryMixin:
                 group["to_buy"] = max(0, group["count"] - group["stock"]) if stock_key else None
         for group in groups.values():
             group["devices"].sort(key=self._due_order)
-        return sorted(groups.values(), key=lambda g: (g["type"] == UNKNOWN_BATTERY_TYPE, -g["count"]))
-
-    def battery_charging(self, days: int = 60, now: float | None = None) -> list[dict]:
-        """Rechargeable devices that need a charge soon, under the same test as battery_shopping."""
-        # The page data build passes its own clock reading, so every section asks Metrics about the same moment.
-        now = time.time() if now is None else now
-        today = self._today()
-        out = []
-        with self.lock:
-            models = self.battery_models()
-            trust = self.battery_trust()
-            for record in self.data["devices"].values():
-                due, est = self._battery_due(record, days, now, models, today, trust)
-                if not due or not self.battery_summary(record)["rechargeable"]:
-                    continue
-                out.append(
-                    {
-                        "ieee": record["ieee"],
-                        "name": _display_name(record) or record["ieee"],
-                        "battery": record.get("battery"),
-                        "days": est,
-                    }
-                )
-        return sorted(out, key=self._due_order)
+        shopping = sorted(groups.values(), key=lambda g: (g["type"] == UNKNOWN_BATTERY_TYPE, -g["count"]))
+        return shopping, sorted(charging, key=self._due_order)

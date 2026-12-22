@@ -121,7 +121,8 @@ def assess(devices: list[dict]) -> dict[str, dict[str, Any]]:
     """The devices whose level isn't trusted, by id.
 
     Each entry of `devices` has `ieee`, `key` (model_key or None), `points` (stored battery points)
-    and `changes` (battery change days, oldest first). Each result has `reason` ("cliff", "steps",
+    and `changes` (battery change days, oldest first); `reason` in place of `points` when the caller
+    already knows what reason() says for it. Each result has `reason` ("cliff", "steps",
     or "model" when only the model is flagged), `life_days` (how long the last battery lasted, else
     the model's average, else None) and `life_from` ("device", "model" or None).
     """
@@ -131,7 +132,8 @@ def assess(devices: list[dict]) -> dict[str, dict[str, Any]]:
     last_life: dict[str, int] = {}
     for device in devices:
         ieee, key, changes = device["ieee"], device.get("key"), device.get("changes") or []
-        found = reason(device.get("points"), changes)
+        # A caller that kept the answer from an earlier pass hands it over as `reason`.
+        found = device["reason"] if "reason" in device else reason(device.get("points"), changes)
         if found:
             own[ieee] = found
             if key is not None:
