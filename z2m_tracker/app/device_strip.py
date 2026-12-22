@@ -32,6 +32,8 @@ from datetime import date, datetime, timedelta, tzinfo
 from datetime import time as clock_time
 from typing import Any
 
+from series_check import plain
+
 DAYS = 7  # days on the strip, today last
 USUAL_DAYS = 13  # complete days before today that set the usual count
 USUAL_MIN_DAYS = 3  # fewer complete days than this and there is no usual count
@@ -63,42 +65,46 @@ def day_starts(now: float, tz: tzinfo, days: int) -> tuple[list[date], list[floa
     return dates, edges
 
 
-def _slot(edges: list[float], ts: float) -> int | None:
-    """Index of the day `ts` falls in, None outside the window."""
-    at = bisect_right(edges, ts) - 1
-    return at if 0 <= at < len(edges) - 1 else None
-
-
 def daily_means(rows: list, edges: list[float]) -> list[float | None]:
     """Average per day from [[hour, sum, count], ...]; None for a day with no readings."""
     totals = [[0.0, 0.0] for _ in range(len(edges) - 1)]
+    # Rows the app wrote itself need no check one by one (see series_check.py).
+    checked = plain(rows, 3)
+    first, end = edges[0], edges[-1]
     for row in rows:
-        if not (isinstance(row, (list, tuple)) and len(row) >= 3 and all(_finite(x) for x in row[:3])):
+        if not checked and not (isinstance(row, (list, tuple)) and len(row) >= 3 and all(_finite(x) for x in row[:3])):
             continue
-        at = _slot(edges, row[0])
-        if at is not None and row[2] > 0:
-            totals[at][0] += row[1]
-            totals[at][1] += row[2]
+        # Outside the days on the strip.
+        if row[0] < first or row[0] >= end or row[2] <= 0:
+            continue
+        total = totals[bisect_right(edges, row[0]) - 1]
+        total[0] += row[1]
+        total[1] += row[2]
     return [round(total / count, 1) if count else None for total, count in totals]
 
 
 def daily_counts(rows: list, edges: list[float]) -> list[int]:
     """Messages per day from [[hour, n], ...]."""
     counts = [0] * (len(edges) - 1)
+    checked = plain(rows, 2)
+    first, end = edges[0], edges[-1]
     for row in rows:
-        if not (isinstance(row, (list, tuple)) and len(row) >= 2 and _finite(row[0]) and _finite(row[1])):
+        if not checked and not (
+            isinstance(row, (list, tuple)) and len(row) >= 2 and _finite(row[0]) and _finite(row[1])
+        ):
             continue
-        at = _slot(edges, row[0])
-        if at is not None:
-            counts[at] += int(row[1])
+        if row[0] < first or row[0] >= end:
+            continue
+        counts[bisect_right(edges, row[0]) - 1] += int(row[1])
     return counts
 
 
 def spark(rows: list, now: float) -> list[list[float]]:
     """[[bucket, average], ...] over the last 7 days in 4-hour steps, from [[hour, sum, count], ...]."""
     buckets: dict[int, list[float]] = {}
+    checked = plain(rows, 3)
     for row in rows:
-        if not (isinstance(row, (list, tuple)) and len(row) >= 3 and all(_finite(x) for x in row[:3])):
+        if not checked and not (isinstance(row, (list, tuple)) and len(row) >= 3 and all(_finite(x) for x in row[:3])):
             continue
         if row[0] >= now - DAYS * 86400 and row[2] > 0:
             bucket = buckets.setdefault(int(row[0] // SPARK_BUCKET * SPARK_BUCKET), [0.0, 0.0])

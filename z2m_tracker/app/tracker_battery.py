@@ -768,14 +768,15 @@ class BatteryMixin:
             item["battery"] if item["battery"] is not None else 101,
         )
 
-    def battery_shopping(self, days: int = 60) -> list[dict]:
+    def battery_shopping(self, days: int = 60, now: float | None = None) -> list[dict]:
         """Batteries needed soon, grouped by type, against the spares in stock.
 
         Each group has `count` (needed), `stock` and `to_buy`. `stock` and `to_buy` are None
         for a type whose stock was never entered. Rechargeable devices are left out: they are
         listed by battery_charging instead.
         """
-        now = time.time()
+        # The page data build passes its own clock reading, so every section asks Metrics about the same moment.
+        now = time.time() if now is None else now
         groups: dict[str, dict] = {}
         today = self._today()
         with self.lock:
@@ -810,9 +811,10 @@ class BatteryMixin:
             group["devices"].sort(key=self._due_order)
         return sorted(groups.values(), key=lambda g: (g["type"] == UNKNOWN_BATTERY_TYPE, -g["count"]))
 
-    def battery_charging(self, days: int = 60) -> list[dict]:
+    def battery_charging(self, days: int = 60, now: float | None = None) -> list[dict]:
         """Rechargeable devices that need a charge soon, under the same test as battery_shopping."""
-        now = time.time()
+        # The page data build passes its own clock reading, so every section asks Metrics about the same moment.
+        now = time.time() if now is None else now
         today = self._today()
         out = []
         with self.lock:

@@ -115,13 +115,31 @@ class Metrics:
         # "rhythm_count" is the number of gaps filed (never decayed), "rhythm_day" the local day (ordinal) the table
         # last decayed, and "rhythm_excused" the start of a silence the user called normal (see teach()).
         self.series: dict[str, dict[str, Any]] = {}
-        self.dirty = False
+        # Every change to the series sets `dirty`, and that moves `_rev` on: a summary worked out at one
+        # revision is good until the next (see summary()). Both are read and written under the lock.
+        self._rev = 0
+        self._dirty = False
+        # {ieee: (now, revision, no battery estimate, the device's series, summary)}: the last summary
+        # worked out per device.
+        self._summaries: dict[str, tuple[float, int, bool, dict, dict[str, Any]]] = {}
+        # {ieee: (what it was worked out from, rhythm.describe's answer)}, see _describe().
+        self._described: dict[str, tuple[tuple, dict[str, Any]]] = {}
         self.local_tz: tzinfo = timezone.utc  # the Tracker sets its own; rhythm slots are local time
         # Devices that filed a gap since their last decay. Memory only: after a restart a device can miss one
         # decay, never get an extra one.
         self._rhythm_filed: set[str] = set()
         # True for a device whose battery level can't be trusted: no estimate or drain for it. The Tracker sets it.
         self.no_battery_estimate: Callable[[str], bool] = lambda ieee: False
+
+    @property
+    def dirty(self) -> bool:
+        return self._dirty
+
+    @dirty.setter
+    def dirty(self, value: bool) -> None:
+        self._dirty = value
+        if value:
+            self._rev += 1
 
     def load(self) -> None:
         if not os.path.exists(self.path):
@@ -138,6 +156,9 @@ class Metrics:
         """Take series from a file or a backup. A restart or restore is a deaf period, and the data may be hand-edited."""
         with self.lock:
             self.series = series if isinstance(series, dict) else {}
+            self._rev += 1
+            self._summaries.clear()
+            self._described.clear()
             for device in self.series.values():
                 if not isinstance(device, dict):
                     continue
@@ -177,6 +198,8 @@ class Metrics:
         """Drop the device's series and hand it back, so a forget can be undone."""
         with self.lock:
             series = self.series.pop(ieee, None)
+            self._summaries.pop(ieee, None)
+            self._described.pop(ieee, None)
             if series is not None:
                 self.dirty = True
             return series
@@ -525,8 +548,8 @@ class Metrics:
         with self.lock:
             device = self.series.get(ieee) or {}
             slot = rhythm.slot_of(last_seen, self.local_tz) if last_seen is not None else None
-            out = rhythm.describe(
-                device.get("gaps") or {}, device.get("rhythm_since"), now, device.get("rhythm_count", 0), slot
+            out = self._describe(
+                ieee, device.get("gaps") or {}, device.get("rhythm_since"), now, device.get("rhythm_count", 0), slot
             )
             excused = device.get("rhythm_excused")
             out["excused"] = _finite(excused) and now - excused < rhythm.MAX_LIMIT
@@ -534,6 +557,33 @@ class Metrics:
         out["limit"] = found if out["learned"] and not out["excused"] else None
         if not out["limit"]:
             out["slot_longest"] = None
+        return out
+
+    def _describe(self, ieee: str, gaps: dict, since: Any, now: float, count: Any, slot: int | None) -> dict[str, Any]:
+        """rhythm.describe(), kept per device for as long as everything it reads stays the same: the
+        table itself, the slot, and the two things it takes from the clock (whole days since the first
+        message, and whether the rhythm is learned). Called with the lock held."""
+        try:
+            key = (
+                tuple(gaps.items()),
+                since,
+                count,
+                type(count),
+                slot,
+                max(0, int((now - since) // 86400)) if since is not None else 0,
+                rhythm.learned(count, since, now),
+            )
+            kept = self._described.get(ieee)
+            hit = kept is not None and kept[0] == key
+        except TypeError:
+            # A damaged table or count: nothing is kept for it.
+            return rhythm.describe(gaps, since, now, count, slot)
+        if not hit:
+            kept = self._described[ieee] = (key, rhythm.describe(gaps, since, now, count, slot))
+        out = dict(kept[1])
+        for name in ("usual", "sleep_slots"):
+            if isinstance(out[name], list):
+                out[name] = list(out[name])
         return out
 
     def decay_rhythm(self, now: float | None = None) -> None:
@@ -704,7 +754,31 @@ class Metrics:
     # ---------------------------------------------------------------- summary
 
     def summary(self, ieee: str, now: float | None = None) -> dict[str, Any]:
+        """The device's figures at `now`. One build of the page data asks for the same device at the
+        same moment several times: the answer is kept until the clock or any series moves on."""
         now = now or time.time()
+        no_estimate = bool(self.no_battery_estimate(ieee))
+        with self.lock:
+            data = self.series.get(ieee)
+            kept = self._summaries.get(ieee)
+            if (
+                kept is not None
+                and kept[0] == now
+                and kept[1] == self._rev
+                and kept[2] == no_estimate
+                and kept[3] is data
+            ):
+                return dict(kept[4])
+            rev = self._rev
+        out = self._summary(ieee, now, no_estimate)
+        with self.lock:
+            if data is not None and self.series.get(ieee) is data:
+                self._summaries[ieee] = (now, rev, no_estimate, data, out)
+            else:
+                self._summaries.pop(ieee, None)
+        return dict(out)
+
+    def _summary(self, ieee: str, now: float, no_estimate: bool) -> dict[str, Any]:
         with self.lock:
             data = self.series.get(ieee) or {}
             lqi = [list(p) for p in data.get("lqi", [])]
@@ -772,13 +846,13 @@ class Metrics:
 
         if bat:
             out["battery_spark"] = [[day, value] for day, value in bat if day >= now - 120 * 86400]
-        if bat and not self.no_battery_estimate(ieee):
+        if bat and not no_estimate:
             out["battery_estimate_days"] = self._battery_estimate(bat, now)
             drain = self._battery_drain(bat, now)
             if drain:
                 out["battery_drain"] = drain
         # Sharp, lasting departures from the device's own normal (see odd_behaviour.py).
-        odd = odd_behaviour.find(msg, None if self.no_battery_estimate(ieee) else bat, lqi, now)
+        odd = odd_behaviour.find(msg, None if no_estimate else bat, lqi, now)
         if odd:
             out["odd"] = odd
         return out

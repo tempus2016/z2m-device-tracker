@@ -21,8 +21,11 @@ All functions are pure: they take the stored points and a clock and return a dic
 from __future__ import annotations
 
 import math
+from operator import itemgetter
 from statistics import median
 from typing import Any
+
+from series_check import plain
 
 HOUR = 3600
 DAY = 86400
@@ -56,6 +59,8 @@ LQI_MIN_RUN = 6  # hourly readings since the drop
 LQI_MIN_BASE = 24  # hourly readings before it
 LQI_LOW_SHARE = 0.1  # the readings since the drop must all sit below this share of the old ones
 
+_FIRST = itemgetter(0)
+
 
 def _finite(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
@@ -63,12 +68,16 @@ def _finite(value: Any) -> bool:
 
 def _rows(points: Any, width: int) -> list[list[float]]:
     """The well-formed rows of a stored series, oldest first (a restored backup can hold anything)."""
-    rows = [
-        list(p[:width])
-        for p in (points if isinstance(points, list) else [])
-        if isinstance(p, (list, tuple)) and len(p) >= width and all(_finite(x) for x in p[:width])
-    ]
-    return sorted(rows, key=lambda row: row[0])
+    if plain(points, width):
+        # What the app wrote itself: nothing to leave out.
+        rows = [p[:width] for p in points]
+    else:
+        rows = [
+            list(p[:width])
+            for p in (points if isinstance(points, list) else [])
+            if isinstance(p, (list, tuple)) and len(p) >= width and all(_finite(x) for x in p[:width])
+        ]
+    return sorted(rows, key=_FIRST)
 
 
 def message_rate(points: Any, now: float) -> dict | None:
