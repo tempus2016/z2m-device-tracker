@@ -140,6 +140,7 @@ def send(tracker, topic: str, payload) -> None:
 def like_the_app(tracker) -> None:
     """The two switches main.py sets on its tracker."""
     tracker.snapshot_seconds = 5
+    tracker.figure_seconds = 60
     tracker.defer_health = True
 
 
@@ -300,6 +301,22 @@ def measure(devices: int, days: float, runs: int, profile: bool, http: bool) -> 
                 tracker._snapshot = None
                 return tracker.snapshot_json()
 
+            def delta_after_change(sizes=[], counter=[0]) -> bytes:  # noqa: B006 - kept between calls
+                # What an open page does: one device reports six seconds after the page's last
+                # look, and the page asks for what changed since the build it has (GET /api/delta).
+                clock.now += 6
+                counter[0] += 1
+                row = rows[(counter[0] * 7) % len(rows)]
+                payload = state_payload(row, 0.0, days, clock.now, rng)
+                payload["linkquality"] = 30 + counter[0] % 200
+                send(tracker, row[1], payload)
+                tracker._snapshot = None
+                answer = tracker.delta_json(delta_after_change.token)
+                delta_after_change.token = json.loads(answer).get("token", delta_after_change.token)
+                sizes.append((len(answer), len(gzip.compress(answer, compresslevel=5))))
+                delta_after_change.sizes = sizes
+                return answer
+
             # Page data.
             started = time.perf_counter()
             body = fresh()
@@ -324,6 +341,15 @@ def measure(devices: int, days: float, runs: int, profile: bool, http: bool) -> 
                 "cached_read": timed(tracker.snapshot_json, runs),
                 "json_parse": timed(lambda: json.loads(body), runs),
             }
+
+            # The same change as the page sees it: clock moving, only the difference sent.
+            delta_after_change.token = tracker.snapshot_with_token()[1]
+            moving = clock.now
+            result["delta"] = {"build": timed(delta_after_change, max(runs, 12))}
+            sizes = delta_after_change.sizes
+            result["delta"]["raw_bytes"] = round(statistics.median(size[0] for size in sizes))
+            result["delta"]["gzip_bytes"] = round(statistics.median(size[1] for size in sizes))
+            clock.now = moving
 
             # Health checks.
             result["health"] = timed(tracker.evaluate_health, runs)
@@ -518,6 +544,11 @@ def table_rows(result: dict) -> list[tuple[str, str]]:
         ("Build page data, first", ms(snapshot["first_build_ms"])),
         ("Build page data, median", ms(snapshot["build"]["median_ms"])),
         ("Build after one device changes", ms(snapshot["build_after_one_change"]["median_ms"])),
+        ("Same, clock moving 6 s a time", ms(result["delta"]["build"]["median_ms"])),
+        (
+            "Sent to the page for that change",
+            f"{kb(result['delta']['raw_bytes'])}, {kb(result['delta']['gzip_bytes'])} gzipped",
+        ),
         ("Gzip page data", ms(snapshot["gzip_ms"])),
         ("Read stored page data", ms(snapshot["cached_read"]["median_ms"])),
         ("Parse page data (Python json)", ms(snapshot["json_parse"]["median_ms"])),

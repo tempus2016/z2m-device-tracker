@@ -155,7 +155,7 @@ def test_page_loads_the_script_before_the_ones_that_use_it():
 def test_changes_are_refused_while_a_stored_copy_shows():
     # One place sends every change: it must refuse before it reaches fetch.
     helper = CORE[CORE.index("const api = async (path, body) => {") : CORE.index("const state = {")]
-    assert CORE.count("fetch(") == 2  # api() and the language files
+    assert CORE.count("fetch(") == 3  # api(), the page data (a read, fetchAll) and the language files
     block = helper.index("if (body !== undefined && state.stale)")
     assert block < helper.index("fetch(path, opts)")
     assert 't("offline.blocked")' in helper[block : helper.index("fetch(path, opts)")]
