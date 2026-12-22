@@ -24,11 +24,12 @@
   };
 
   // ------------------------------------------------------------ saved views
-  // A view is a named search, filter chip, protocol and sort order: { name, query?, filter?, protocol?, sort?, dir? }.
+  // A view is a named search, filter chip, protocol, sort order and List or Rooms: { name, query?, filter?, protocol?, sort?, dir?, mode? }.
   // The list is the saved_views setting (saved_views.py checks it), so it follows the user to every browser.
   // A filter, protocol or sort this page doesn't know is ignored: the rest of the view still applies.
   const VIEW_MAX = 20, VIEW_NAME_MAX = 40, VIEW_QUERY_MAX = 100;
   const VIEW_SORTS = ["name", "area", "model", "status", "battery", "signal", "last_seen"];
+  const VIEW_MODES = ["list", "rooms"];
   const savedViews = () => state.settings?.settings?.saved_views || [];
   const viewNamed = (name) => savedViews().find((v) => v.name === name);
   const viewWords = (q) => String(q || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -43,11 +44,13 @@
   };
   // The view is on while the list shows exactly what it saved. Changing a filter by hand turns it off.
   const viewOn = (v) => viewWords(v.query).join(" ") === queryTerms().join(" ") && viewChip(v) === state.chip && viewProto(v) === protoNow()
-    && (!viewSort(v) || (viewSort(v) === state.sort && viewDir(v) === sortDir()));
+    && (!viewSort(v) || (viewSort(v) === state.sort && viewDir(v) === sortDir()))
+    && (!VIEW_MODES.includes(v.mode) || !hasAreas() || v.mode === devMode());
   const viewNow = () => {
     const view = { query: state.query.trim().replace(/\s+/g, " ").slice(0, VIEW_QUERY_MAX), sort: VIEW_SORTS.includes(state.sort) ? state.sort : "status", dir: sortDir() > 0 ? "asc" : "desc" };
     if (state.chip !== "all") view.filter = state.chip;
     if (protoNow() !== "all") view.protocol = protoNow();
+    if (hasAreas()) view.mode = devMode();
     return view;
   };
   const viewsHtml = (all) => {
@@ -82,6 +85,7 @@
     else {
       state.query = v.query || ""; setChip(viewChip(v)); setProto(viewProto(v));
       if (viewSort(v)) { state.sort = v.sort; state.dir = v.dir ? viewDir(v) : 0; store.set("z2mt.sort", state.sort); store.set("z2mt.dir", String(state.dir)); }
+      if (VIEW_MODES.includes(v.mode)) setDevMode(v.mode);
     }
     state.devAll = false;
     syncHash(true);
@@ -132,9 +136,53 @@
     if (ok) snack(t("views.deleted"));
   };
 
+  // ------------------------------------------------------------ rooms
+  // List or Rooms, remembered in this browser. Rooms needs at least one device with a Home Assistant area:
+  // without one (no Home Assistant, or no areas given) the switch is hidden and the list shows.
+  state.devMode = store.get("z2mt.devMode") === "rooms" ? "rooms" : "list";
+  state.openRooms = new Set();
+  const hasAreas = () => visible().some((d) => d.area);
+  const devMode = () => (state.devMode === "rooms" && hasAreas() ? "rooms" : "list");
+  const setDevMode = (mode) => { state.devMode = mode === "rooms" ? "rooms" : "list"; store.set("z2mt.devMode", state.devMode); };
+  const ROOM_ICON = { bad: "alert-circle", warn: "alert", ok: "check", none: "minus" };
+  // What roomsOf needs to know about a device. A device that is offline or never identified always gets a red line,
+  // also before the check behind it has raised its problem.
+  const roomItem = (d) => {
+    const st = statusOf(d), gone = st === "removed" || st === "frozen";
+    const lines = gone ? [] : warnings(d).map((i) => ({ kind: i.kind, level: severe(i, d) ? "bad" : "warn", label: issueLabel(i) + (i.kind === "battery_low" && typeof d.battery === "number" ? ` ${Math.round(d.battery)} %` : "") }));
+    if (!gone && !d.stored && st !== "active" && !lines.some((l) => l.level === "bad")) lines.unshift({ kind: st === "offline" ? "offline" : "unidentified", level: "bad", label: STATUS[st].label });
+    return { ieee: d.ieee, name: nameOf(d) || t("devices.unnamed"), area: d.area, lines, gone, update: !gone && (d.issues || []).some((i) => i.kind === "update" && i.severity !== "warning") };
+  };
+  const roomsHtml = (list) => {
+    const line = (l) => `<li><button type="button" class="open-btn room-l ${l.level}" data-open="${esc(l.ieee)}">${ic(KIND_ICON[l.kind] || "alert", "s18")}<span><b>${esc(l.name)}</b> ${esc(l.label)}</span></button></li>`;
+    const dev = (ieee) => {
+      const d = state.byIeee.get(ieee), st = statusOf(d), w = topWarning(d);
+      const text = st !== "active" ? STATUS[st].label : w ? issueLabel(w) : STATUS.active.label;
+      const c = st !== "active" ? STATUS[st].c : w ? (severe(w, d) ? "var(--error)" : "var(--warning)") : STATUS.active.c;
+      return `<li><button type="button" class="open-btn room-dev" data-open="${esc(ieee)}"><span class="st" style="--c:${c}"><span class="name">${esc(nameOf(d) || t("devices.unnamed"))}</span></span><span class="muted">${esc(text)}</span></button></li>`;
+    };
+    const card = (r, n) => {
+      const open = state.openRooms.has(r.area), top = roomTop(r);
+      const rest = [
+        top.more ? `<li class="room-l muted">${ic("plus", "s18")}<span>${th("rooms.more", { n: top.more })}</span></li>` : "",
+        r.fine ? `<li class="room-l">${ic("check", "s18")}<span>${r.lines.length || r.gone ? th("rooms.fine", { n: r.fine }) : th("rooms.all_fine")}</span></li>` : "",
+        r.updates ? `<li class="room-l muted">${ic("update", "s18")}<span>${th("rooms.updates", { n: r.updates })}</span></li>` : "",
+        r.gone ? `<li class="room-l muted">${ic("archive-outline", "s18")}<span>${th("rooms.gone", { n: r.gone })}</span></li>` : "",
+        r.area ? "" : `<li class="room-l muted">${ic("information-outline", "s18")}<span>${th("rooms.no_area_hint")}</span></li>`,
+      ].join("");
+      return `<section class="card room">
+        <h3><button type="button" class="room-h" data-act="room-toggle" data-room="${esc(r.area)}" aria-expanded="${open}" aria-controls="room-${n}"><span class="room-dot ${r.level}">${ic(ROOM_ICON[r.level], "s18")}</span><span class="room-name"><span class="sr">${th(`rooms.level.${r.level}`)}: </span>${esc(r.area || t("devices.no_area"))}</span><span class="muted room-n">${th("rooms.devices", { n: r.count })}</span>${ic("chevron-down", "s18 chev")}</button></h3>
+        <ul class="room-lines">${top.shown.map(line).join("")}${rest}</ul>
+        <ul class="room-devs" id="room-${n}"${open ? "" : " hidden"}>${open ? r.ieees.map(dev).join("") : ""}</ul>
+      </section>`;
+    };
+    return `<div class="rooms">${roomsOf(list.map(roomItem), collator.compare).map(card).join("")}</div>`;
+  };
+
   const renderDevices = (listOnly = false) => {
     const all = visible();
     const list = filtered();
+    const rooms = devMode() === "rooms";
     const gone = list.filter((d) => d.status === "removed");
     const warnCount = all.filter(CHIPS[1][2]).length;
     // Chip counts follow the search, so a search that finds nothing under one chip shows where its matches are.
@@ -196,15 +244,16 @@
         <div class="tools-right">${moreFilters.length || multiProto() ? `<details class="ib-more flt"><summary class="chip${proto === "all" ? "" : " on"}" aria-label="${esc(proto === "all" ? t("devices.more_filters") : `${t("devices.more_filters")}: ${protoLabel(proto)}`)}">${ic("filter-variant", "s18")}<span>${proto === "all" ? th("devices.more_filters") : esc(protoLabel(proto))}</span>${ic("chevron-down", "s18")}</summary>
           <div class="ib-menu" role="menu">${moreFilters.length ? `<div class="flt-h">${th("devices.filter_show")}</div>${moreFilters.map(([k, l, p]) => `<button class="btn" role="menuitemradio" aria-checked="${state.chip === k}" data-chip="${state.chip === k ? "all" : k}">${ic("check", "s18")}<span>${th(l)}</span><span class="n">${matched.filter(p).length}</span></button>`).join("")}` : ""}
             ${multiProto() ? `<div class="flt-h">${th("devices.protocol.filter")}</div>${["all", ...state.data.protocols].map((p) => `<button class="btn" role="menuitemradio" aria-checked="${proto === p}" data-proto="${esc(p)}">${ic("check", "s18")}<span>${esc(p === "all" ? t("devices.protocol.all") : protoLabel(p))}</span>${p === "all" ? "" : `<span class="n">${all.filter((x) => x.protocol === p).length}</span>`}</button>`).join("")}` : ""}</div></details>` : ""}
-          <button class="chip toggle sel-toggle" data-act="select-mode" aria-pressed="${selOn()}" aria-label="${esc(t("select.mode"))}" title="${esc(t("select.mode"))}">${ic("checkbox-marked-outline", "s18")}<span class="tg-text">${th("select.mode")}</span></button><button class="chip toggle" data-act="group" aria-pressed="${state.group}" aria-label="${esc(t("devices.group_by_area"))}" title="${esc(t("devices.group_by_area"))}">${ic("map-marker-outline", "s18")}<span class="tg-text">${th("devices.group_by_area")}</span></button><button class="btn outlined" data-act="pair">${ic("plus", "s18")}${th("devices.pair")}</button></div>
+          <button class="chip toggle sel-toggle" data-act="select-mode" aria-pressed="${selOn()}" aria-label="${esc(t("select.mode"))}" title="${esc(t("select.mode"))}">${ic("checkbox-marked-outline", "s18")}<span class="tg-text">${th("select.mode")}</span></button>${rooms ? "" : `<button class="chip toggle" data-act="group" aria-pressed="${state.group}" aria-label="${esc(t("devices.group_by_area"))}" title="${esc(t("devices.group_by_area"))}">${ic("map-marker-outline", "s18")}<span class="tg-text">${th("devices.group_by_area")}</span></button>`}<button class="btn outlined" data-act="pair">${ic("plus", "s18")}${th("devices.pair")}</button></div>
       </div>
       <div class="${pane ? "split" : ""}"><div class="split-list">
+      ${hasAreas() ? `<div class="chips dev-mode" role="group" aria-label="${esc(t("rooms.switch"))}">${[["list", "sort-alphabetical-ascending"], ["rooms", "door"]].map(([m, icon]) => `<button class="chip toggle" data-act="dev-mode" data-mode="${m}" aria-pressed="${devMode() === m}">${ic(icon, "s18")}${th(`rooms.mode.${m}`)}</button>`).join("")}</div>` : ""}
       ${state.chip === "removed" && gone.length ? `<div class="card forget-bar"><span class="muted">${th("forget.all_hint")}</span><button class="btn danger" data-act="forget-removed">${ic("delete-sweep", "s18")}${th("forget.all", { n: gone.length })}</button></div>` : ""}
-      <div class="card">
+      ${rooms && list.length ? roomsHtml(list) : `<div class="card">
         <div class="table-wrap">${list.length ? `<table class="dt ${pane ? "compact" : ""}${selOn() ? " sel-on" : ""}"><thead><tr><th class="pick-cell"><label class="tick"><input type="checkbox" id="pickAll" aria-label="${esc(t("select.all"))}"></label></th><th class="ic-cell"><span class="sr">${th("devices.col.type")}</span></th>${col("name", "devices.col.name")}${col("area", "devices.col.area", "hide-sm col-area")}${col("model", "devices.col.model", "hide-md col-model")}${col("status", "devices.col.status", "col-status")}${col("battery", "devices.col.battery", "num hide-sm")}${col("signal", "devices.col.signal", "num hide-md")}${col("last_seen", "devices.col.last_seen", "hide-md col-seen")}</tr></thead><tbody>${rows}</tbody></table>`
           : emptyState("magnify", th("devices.none_found"), (state.query ? th("devices.no_match", { query: esc(state.query) }) : th("devices.empty_filter")) + (state.query && state.chip !== "all" && matched.filter(CHIPS[0][2]).length ? `<button class="btn outlined" data-chip="all" style="margin-top:12px">${th("devices.match_elsewhere", { n: matched.filter(CHIPS[0][2]).length })}</button>` : ""))}</div>
-      </div>
-      ${shown.length < list.length ? `<div class="row-actions" style="justify-content:center;padding-top:12px"><button class="btn outlined" data-act="dev-all">${th("devices.show_all", { n: list.length })}</button></div>` : ""}
+      </div>`}
+      ${!rooms && shown.length < list.length ? `<div class="row-actions" style="justify-content:center;padding-top:12px"><button class="btn outlined" data-act="dev-all">${th("devices.show_all", { n: list.length })}</button></div>` : ""}
       <div class="count-line" style="margin:8px 4px 0;text-align:right">${th("devices.count", { shown: list.length, n: all.length })}</div>
       <div class="sel-dock" id="selBar">${selBarHtml()}</div>
       </div>${pane ? `<aside class="card pane" id="pane" aria-label="${esc(t("more.details"))}"></aside>` : ""}</div>`;

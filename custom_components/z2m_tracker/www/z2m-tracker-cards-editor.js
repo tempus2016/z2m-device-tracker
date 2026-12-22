@@ -1,5 +1,5 @@
 // /config/custom_components/z2m_tracker/www/z2m-tracker-cards-editor.js
-// The visual editors of the battery, health, network, device, mesh score, incidents and batteries due cards. z2m-tracker-cards.js
+// The visual editors of the battery, health, network, device, mesh score, incidents, batteries due and floor plan cards. z2m-tracker-cards.js
 // fetches this file the first time one of them is edited.
 (() => {
   const shared = window.Z2MTrackerCards;
@@ -7,7 +7,7 @@
   const { STORE, T, nameOf, netLabel } = shared;
   const I18N = () => window.Z2MTrackerI18n;
 
-  const HELPERS = new Set(["show_all", "show_info", "area", "name", "network", "days"]);
+  const HELPERS = new Set(["show_all", "show_info", "area", "name", "network", "days", "plan", "only_problems"]);
 
   class Z2MCardEditor extends HTMLElement {
     set hass(hass) {
@@ -93,7 +93,29 @@
   class DueEditor extends Z2MCardEditor {}
   DueEditor.schema = [TITLE, FLOOR, AREA, MAX, { name: "days", selector: { number: { min: 1, max: 365, mode: "box" } } }];
 
-  const EDITORS = { "z2m-tracker-battery-card": BatteryEditor, "z2m-tracker-health-card": HealthEditor, "z2m-tracker-network-card": NetworkEditor, "z2m-tracker-device-card": DeviceEditor, "z2m-tracker-score-card": ScoreEditor, "z2m-tracker-incidents-card": IncidentsEditor, "z2m-tracker-due-card": DueEditor };
+  class FloorplanEditor extends Z2MCardEditor {
+    get hass() { return this._hass; }
+    set hass(hass) {
+      super.hass = hass;
+      if (this._asked || STORE.data || !hass?.callWS) return;
+      this._asked = true;
+      // The plans to pick from: the open cards have them already, otherwise ask once.
+      hass.callWS({ type: "z2m_tracker/devices", view: "cards" }).then((data) => { this._plans = data.floorplans; this._render(); }).catch(() => {});
+    }
+    _schema() {
+      const plans = STORE.data?.floorplans || this._plans || [];
+      const options = plans.map((f) => ({ value: f.id, label: f.name }));
+      return [
+        { name: "plan", selector: options.length ? { select: { mode: "dropdown", options } } : { text: {} } },
+        TITLE,
+        { name: "show_legend", selector: { boolean: {} } },
+        { name: "show_names", selector: { boolean: {} } },
+        { name: "only_problems", selector: { boolean: {} } },
+      ];
+    }
+  }
+
+  const EDITORS = { "z2m-tracker-battery-card": BatteryEditor, "z2m-tracker-health-card": HealthEditor, "z2m-tracker-network-card": NetworkEditor, "z2m-tracker-device-card": DeviceEditor, "z2m-tracker-score-card": ScoreEditor, "z2m-tracker-incidents-card": IncidentsEditor, "z2m-tracker-due-card": DueEditor, "z2m-tracker-floorplan-card": FloorplanEditor };
   for (const [type, Editor] of Object.entries(EDITORS)) {
     // The defaults are the card's own, so the form shows what the card does with an empty setting.
     Editor.defaults = customElements.get(type)?.defaults || {};

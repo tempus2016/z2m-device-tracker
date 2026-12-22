@@ -180,7 +180,7 @@ The integration adds actions for automations and scripts, such as `z2m_tracker.b
 
 The integration loads the cards for you; there's no dashboard resource to add. Add them from the card picker or in YAML. Each one has a visual editor. Tapping a device opens it in the Shepherd sidebar.
 
-All eight take an optional `panel` option, the page they link to. With the App store, leave it out: the cards find the sidebar page themselves. With the app in Docker, set it to the path of your **Webpage** dashboard, for example `panel: /z2m-tracker`. Only a path inside Home Assistant works, not a full web address.
+All nine take an optional `panel` option, the page they link to. With the App store, leave it out: the cards find the sidebar page themselves. With the app in Docker, set it to the path of your **Webpage** dashboard, for example `panel: /z2m-tracker`. Only a path inside Home Assistant works, not a full web address.
 
 The cards update on their own when anything changes, and after you change the integration's options.
 
@@ -337,6 +337,30 @@ days: 60
 | `floor`, `area` | none | Only the devices on this floor or in this area. |
 
 The three cards above need an integration that sends them their data: after updating, restart Home Assistant once. Until then they show their empty text.
+
+### Floor plan card
+
+Picker name: **Shepherd floor plan**. A floor you drew in the app under **Network → Floor plan** ([Floor plans](Floor-Plans.md)), with a dot where each device sits. The dot shows the device's health by shape as well as colour: a green filled dot is fine, an amber ring has an open problem and a red dot with a cross is offline. The legend under the plan counts each kind, for example "9 fine, 1 needs a look, 1 offline".
+
+Point at a dot, or move to it with **Tab**, to see the device's name and what is wrong. Click it, or press **Enter**, to open the device in Shepherd. On a touch screen the first tap shows the name and a second tap opens the device.
+
+```yaml
+type: custom:z2m-tracker-floorplan-card
+plan: Ground floor
+show_names: true
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `plan` | the first floor with an image | The floor to show. The editor lists your floors; in YAML give the floor's name as it is in the app. |
+| `title` | the floor's name | The card's heading. |
+| `show_legend` | `true` | Show the counts under the plan. |
+| `show_names` | `false` | Write each device's name under its dot. |
+| `only_problems` | `false` | Hide the dots of devices that are fine. The legend still counts them. |
+
+Placing devices, replacing the image and adding floors stay in the app; the card follows what you change there. The image reaches your browser through Home Assistant, for signed-in users only, so the card also works away from home and with the app in Docker. A floor needs an image before the card can show it.
+
+This card needs an integration that sends it the plans: after updating, restart Home Assistant once. Until then it says there is no floor plan yet.
 
 ## Repairs
 

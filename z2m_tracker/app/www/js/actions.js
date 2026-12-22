@@ -354,6 +354,8 @@
       try { await api("api/mute", { ieee, kind, muted: true, days: days || null }); snack(days ? t("mute.done_days", { n: days }) : t("mute.done_forever"), 0, unmuteAll([[ieee, kind]])); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
     group(b) { state.group = !state.group; store.set("z2mt.group", state.group ? "1" : "0"); renderDevices(); },
+    "dev-mode"(b) { setDevMode(b.dataset.mode); state.devAll = false; renderDevices(); document.querySelector(`[data-act="dev-mode"][data-mode="${state.devMode}"]`)?.focus({ preventScroll: true }); },
+    "room-toggle"(b) { const k = b.dataset.room; if (!state.openRooms.delete(k)) state.openRooms.add(k); renderDevices(true); document.querySelector(`[data-act="room-toggle"][data-room="${CSS.escape(k)}"]`)?.focus({ preventScroll: true }); },
     async rename(b) {
       const ieee = b?.dataset.ieee || state.open, d = state.byIeee.get(ieee);
       if (!d) return;
@@ -500,7 +502,8 @@
     "settings-import"() { $("#settingsFile").click(); },
     "disk-trim"(b) { diskTrim(b); },
     // Phone: show or hide the tick boxes. Leaving the mode unticks everything.
-    "select-mode"() { const on = !selOn(); state.selMode = on; if (!on) state.picked.clear(); syncPicks(); },
+    // Ticking is done in the list: Select devices in Rooms goes to List first.
+    "select-mode"() { const on = !selOn(); state.selMode = on; if (!on) state.picked.clear(); if (on && devMode() === "rooms") { setDevMode("list"); renderDevices(); document.querySelector(".sel-toggle")?.focus({ preventScroll: true }); } syncPicks(); },
     // Back to the list of sections. Use the history entry the section added when there is one.
     "set-back"() { if (history.state?.setSec !== undefined && history.state?.setSec !== null) history.back(); else closeSetSec(); },
     skip() { const v = $("#view"); v.tabIndex = -1; v.focus({ preventScroll: true }); window.scrollTo(0, 0); },
@@ -1649,6 +1652,8 @@
     "open-notes"(b) { state.moreTab = "asset"; openDevice(b.dataset.ieee, "asset"); },
     // Open a device at one tab. On the full page the Overview holds some tabs as cards: scroll to that card.
     "open-tab"(b) { const tab = b.dataset.tab; if (state.open === b.dataset.ieee && usePage() && OVERVIEW_TABS.includes(tab)) { state.moreTab = "overview"; state.pageJump = tab; renderMore(true); return; } state.moreTab = tab; openDevice(b.dataset.ieee, tab); },
+    // A headline strip tile: the matching card on the full page, the matching tab in the pane or sheet.
+    "strip-jump"(b) { if (usePage()) { state.moreTab = "overview"; state.pageJump = b.dataset.sec; } else state.moreTab = b.dataset.tab; renderMore(true); },
     "open-history"(b) { state.moreTab = "history"; openDevice(b.dataset.ieee, "history"); },
     "open-reporting"(b) { if (state.open === b.dataset.ieee && usePage()) { state.moreTab = "overview"; state.pageJump = "reporting"; renderMore(true); return; } const tab = usePage() ? "reporting" : "health"; state.moreTab = tab; openDevice(b.dataset.ieee, tab); },
     "open-health"(b) { state.moreTab = "health"; openDevice(b.dataset.ieee, "health"); },

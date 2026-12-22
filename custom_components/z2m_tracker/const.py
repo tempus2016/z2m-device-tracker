@@ -128,6 +128,75 @@ def card_detail(record: dict, events: list[dict]) -> dict:
     }
 
 
+# The floor plan card. A floor's id as the app makes it, and the image types the app stores.
+FLOOR_ID_RE = re.compile(r"^[a-z0-9]{1,32}\Z")
+FLOORPLAN_URL = "/api/z2m_tracker/floorplan/{floor_id}"
+# The app takes images up to this size.
+FLOORPLAN_MAX_BYTES = 5_000_000
+
+
+def card_floorplans(plan: object, devices: dict) -> list[dict]:
+    """The app's floors for the floor plan card: id, name, the image's revision (None without an
+    image) and where each device sits, as fractions of the image. Devices the cards don't get
+    (frozen ones, ones the app no longer has) are left out."""
+    out = []
+    floors = plan.get("floors") if isinstance(plan, dict) else None
+    for floor in floors if isinstance(floors, list) else ():
+        if not isinstance(floor, dict):
+            continue
+        fid, name = floor.get("id"), floor.get("name")
+        if not isinstance(fid, str) or not FLOOR_ID_RE.match(fid) or not isinstance(name, str):
+            continue
+        positions = {}
+        raw = floor.get("positions")
+        for ieee, point in raw.items() if isinstance(raw, dict) else ():
+            record = devices.get(ieee)
+            if not isinstance(record, dict) or record.get("frozen"):
+                continue
+            if (
+                isinstance(point, list)
+                and len(point) == 2
+                and all(_number(v) is not None and 0 <= v <= 1 for v in point)
+            ):
+                positions[ieee] = [point[0], point[1]]
+        image = floor.get("image")
+        out.append(
+            {
+                "id": fid,
+                "name": name,
+                "image": image if isinstance(image, int) and not isinstance(image, bool) else None,
+                "positions": positions,
+            }
+        )
+    return out
+
+
+def floorplan_revision(plan: object, floor_id: object) -> int | None:
+    """The revision of a floor's image, or None for a floor that isn't there or has no image."""
+    for floor in card_floorplans(plan, {}):
+        if floor["id"] == floor_id:
+            return floor["image"]
+    return None
+
+
+def image_content_type(data: bytes) -> str | None:
+    """The content type of a PNG, JPEG or WebP image from its first bytes, or None for anything
+    else: what the browser is told never comes from the app's answer alone."""
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if data[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+def etag_matches(header: object, etag: str) -> bool:
+    """Whether an If-None-Match header names this ETag (weak or strong, or "*")."""
+    tags = [tag.strip().removeprefix("W/") for tag in str(header or "").split(",")]
+    return "*" in tags or etag in tags
+
+
 # The app's mesh score weights (z2m_tracker/app/mesh_score.py), to name the part that costs most.
 SCORE_WEIGHTS = {"online": 40, "lqi": 20, "backup": 20, "problems": 20}
 SCORE_FIELDS = ("score", "online", "total", "lqi", "signal", "backup", "backup_of", "problems")
