@@ -412,7 +412,12 @@ def test_disagreeing_pairs_match_the_pair_by_pair_way():
 
 def _main_functions(*names: str, **scope) -> dict:
     """Functions from main.py without importing it (it starts the app)."""
-    tree = ast.parse(MAIN.read_text(encoding="utf-8"))
+    return _app_functions(MAIN, *names, **scope)
+
+
+def _app_functions(path: Path, *names: str, **scope) -> dict:
+    """Functions from one of the app's modules that import main.py, without importing it."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
     nodes = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names]
     assert len(nodes) == len(names)
     exec(compile(ast.Module(body=nodes, type_ignores=[]), "main.py", "exec"), scope)
@@ -425,7 +430,8 @@ def test_translation_files_are_kept_gzipped(tmp_path):
     text = json.dumps({"language.name": "English", "a": "word " * 400}).encode()
     (folder / "en.json").write_bytes(text)
     (folder / "not a language.json").write_bytes(b"{}")
-    scope = _main_functions(
+    scope = _app_functions(
+        MAIN.with_name("web_assets.py"),
         "www_bytes",
         "_machine_count",
         "i18n_file",
@@ -453,7 +459,7 @@ def test_translation_files_are_kept_gzipped(tmp_path):
 
 
 def test_translation_route_answers_gzipped_only_when_asked():
-    source = MAIN.read_text(encoding="utf-8")
+    source = MAIN.with_name("web_server.py").read_text(encoding="utf-8")
     route = source.split('elif path.startswith("/i18n/") and path.endswith(".json"):', 1)[1].split("elif path ==", 1)[0]
     assert "self._gzip_ok()" in route and "GZIP_HEADERS" in route
     assert '{"Vary": "Accept-Encoding"}' in route

@@ -159,14 +159,14 @@ def test_unbind_mqtt_down_clears_mark(tracker):
 
 
 def test_routes_registered():
-    tree = ast.parse((ROOT / "z2m_tracker/app/main.py").read_text(encoding="utf-8"))
+    tree = ast.parse((ROOT / "z2m_tracker/app/routes_devices.py").read_text(encoding="utf-8"))
     funcs = {n.name: n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
     for name, path in (("_post_bind", "/api/bind"), ("_post_unbind", "/api/unbind")):
         assert [ast.unparse(d) for d in funcs[name].decorator_list] == [f"post('{path}')"]
 
 
 def test_binding_get_route_wired():
-    source = (ROOT / "z2m_tracker/app/main.py").read_text(encoding="utf-8")
+    source = (ROOT / "z2m_tracker/app/web_server.py").read_text(encoding="utf-8")
     assert 'path == "/api/binding"' in source
     assert "tracker.binding_view(" in source
 

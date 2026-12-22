@@ -380,10 +380,12 @@ def test_forget_receiver_only_offline(tracker):
 
 
 def test_forget_receiver_route():
-    """main.py starts the app on import, so the route is checked in the source."""
+    """The app starts on import, so the route is checked in the source."""
     import ast
 
-    tree = ast.parse((Path(__file__).resolve().parent.parent / "z2m_tracker/app/main.py").read_text(encoding="utf-8"))
+    tree = ast.parse(
+        (Path(__file__).resolve().parent.parent / "z2m_tracker/app/routes_devices.py").read_text(encoding="utf-8")
+    )
     route = next(
         n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "_post_bluetooth_forget_receiver"
     )

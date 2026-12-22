@@ -25,7 +25,7 @@ def test_a_small_change_keeps_the_version_and_counts_as_soft(tracker):
 
 def test_the_app_says_it_can_wait():
     """The integration only opens /api/wait when /api/version carries "wait": true."""
-    tree = ast.parse((APP / "main.py").read_text())
+    tree = ast.parse((APP / "web_server.py").read_text())
     payload = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "version_payload")
     keys = {k.value for node in ast.walk(payload) if isinstance(node, ast.Dict) for k in node.keys}
     assert {"version", "app", "soft", "wait"} <= keys
@@ -34,7 +34,7 @@ def test_the_app_says_it_can_wait():
 def test_wait_is_bounded_below_the_request_timeouts():
     """The app holds the request for at most WAIT_MAX_SECONDS: under its own socket timeout, and
     under the integration's request timeout so a quiet wait is never mistaken for a dead app."""
-    source = (APP / "main.py").read_text()
+    source = (APP / "web_server.py").read_text()
     wait_max = float(source.split("WAIT_MAX_SECONDS = ", 1)[1].split("\n", 1)[0])
     client = (INTEGRATION / "tracker.py").read_text()
     wait_seconds = float(client.split("WAIT_SECONDS = ", 1)[1].split("\n", 1)[0])
@@ -42,13 +42,13 @@ def test_wait_is_bounded_below_the_request_timeouts():
 
 
 def _bounded_server_class():
-    """BoundedServer from main.py, without importing main.py (it starts the app)."""
+    """BoundedServer from web_server.py, without importing it (it loads main.py, which starts the app)."""
     import logging
     import sys
     import threading
     from http.server import ThreadingHTTPServer
 
-    tree = ast.parse((APP / "main.py").read_text())
+    tree = ast.parse((APP / "web_server.py").read_text())
     node = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "BoundedServer")
     scope = {
         "ThreadingHTTPServer": ThreadingHTTPServer,

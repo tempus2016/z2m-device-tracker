@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = (ROOT / "z2m_tracker/app/main.py").read_text(encoding="utf-8")
+SOURCE = (ROOT / "z2m_tracker/app/web_server.py").read_text(encoding="utf-8")
 
 
 def _method(cls: str, name: str) -> str:

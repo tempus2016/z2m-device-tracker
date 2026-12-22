@@ -10,7 +10,7 @@ import json
 import health
 import metrics as metrics_module
 import pytest
-import tracker as tracker_module
+import tracker_intake as tracker_module
 from conftest import PLUG, SENSOR, START, coordinator, send, z2m_device
 from metrics import Metrics
 

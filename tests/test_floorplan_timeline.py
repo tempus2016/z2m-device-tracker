@@ -127,5 +127,5 @@ def test_the_floor_gets_daily_values_for_its_devices(tracker, clock):
 def test_the_route_is_served():
     from pathlib import Path
 
-    source = (Path(__file__).resolve().parent.parent / "z2m_tracker/app/main.py").read_text(encoding="utf-8")
+    source = (Path(__file__).resolve().parent.parent / "z2m_tracker/app/web_server.py").read_text(encoding="utf-8")
     assert 'path == "/api/floorplan/timeline"' in source

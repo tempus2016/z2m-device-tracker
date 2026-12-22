@@ -12,7 +12,8 @@ import community
 import feedback
 import ha
 import standalone
-import tracker as tracker_module
+import tracker_groups
+import tracker_intake
 from backup_history import BackupHistory
 from conftest import PLUG, SENSOR, coordinator, events_of, send, z2m_device
 from ha import HomeAssistant
@@ -79,7 +80,7 @@ def joined(n: int) -> dict:
 
 
 def test_join_events_add_a_limited_number_of_new_devices_an_hour(tracker, clock, monkeypatch):
-    monkeypatch.setattr(tracker_module, "MAX_EVENT_DEVICES", 3)
+    monkeypatch.setattr(tracker_intake, "MAX_EVENT_DEVICES", 3)
     send(tracker, "bridge/devices", [coordinator(), z2m_device(SENSOR, "Sensor")])
     notified = []
     tracker.on_event = notified.append
@@ -98,14 +99,14 @@ def test_join_events_add_a_limited_number_of_new_devices_an_hour(tracker, clock,
 
 
 def test_the_device_list_stops_at_the_overall_limit(tracker, monkeypatch):
-    monkeypatch.setattr(tracker_module, "MAX_DEVICES", 5)
+    monkeypatch.setattr(tracker_intake, "MAX_DEVICES", 5)
     devices = [coordinator(), *(z2m_device(f"0x{n:016x}", f"fake {n}") for n in range(1, 30))]
     send(tracker, "bridge/devices", devices)
     assert len(tracker.data["devices"]) == 5
 
 
 def test_groups_keep_only_real_addresses_and_a_limited_number(tracker, monkeypatch):
-    monkeypatch.setattr(tracker_module, "MAX_GROUPS", 2)
+    monkeypatch.setattr(tracker_groups, "MAX_GROUPS", 2)
     send(tracker, "bridge/devices", [coordinator(), z2m_device(SENSOR, "Sensor")])
     groups = [
         {

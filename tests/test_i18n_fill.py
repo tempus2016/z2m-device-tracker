@@ -270,7 +270,8 @@ def test_command_line(tree: Path, tmp_path: Path, capsys: pytest.CaptureFixture)
 
 
 def test_language_list_carries_a_count_and_no_record_is_a_language(tmp_path: Path, monkeypatch) -> None:
-    import main
+    import main  # noqa: F401 - web_assets reads the state main builds, so main loads first
+    import web_assets
 
     folder = tmp_path / "i18n"
     (folder / "machine" / "options").mkdir(parents=True)
@@ -278,15 +279,15 @@ def test_language_list_carries_a_count_and_no_record_is_a_language(tmp_path: Pat
     (folder / "xx.json").write_text(json.dumps({"language.name": "Simlang", "a": "A"}), encoding="utf-8")
     (folder / "machine" / "xx.json").write_text(json.dumps(["a", "b", "c"]), encoding="utf-8")
     (folder / "machine" / "options" / "xx.json").write_text(json.dumps(["q"]), encoding="utf-8")
-    monkeypatch.setattr(main, "I18N_DIR", folder)
-    assert json.loads(main.i18n_file("index"))["languages"] == [
+    monkeypatch.setattr(web_assets, "I18N_DIR", folder)
+    assert json.loads(web_assets.i18n_file("index"))["languages"] == [
         {"code": "en", "name": "English", "machine": 0},
         {"code": "xx", "name": "Simlang", "machine": 3},
     ]
     for name in ("machine", "machine/xx", "machine/options/xx", "../i18n/machine/xx"):
-        assert main.i18n_file(name) is None
+        assert web_assets.i18n_file(name) is None
     (folder / "machine" / "xx.json").write_text("{broken", encoding="utf-8")
-    assert json.loads(main.i18n_file("index"))["languages"][1]["machine"] == 0
+    assert json.loads(web_assets.i18n_file("index"))["languages"][1]["machine"] == 0
 
 
 def test_settings_shows_the_machine_note() -> None:

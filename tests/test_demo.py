@@ -15,6 +15,8 @@ import tracker_base
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = (ROOT / "z2m_tracker/app/main.py").read_text(encoding="utf-8")
+WEB_SERVER = (ROOT / "z2m_tracker/app/web_server.py").read_text(encoding="utf-8")
+ROUTES_DEVICES = (ROOT / "z2m_tracker/app/routes_devices.py").read_text(encoding="utf-8")
 # Routes the page's GET dispatcher has that the demo refuses on purpose: files of the user's own data.
 REFUSED_GETS = {
     "/api/backup",
@@ -44,9 +46,10 @@ def _history(folder: Path) -> dict:
 
 
 def _method(name: str) -> str:
-    """The source of one Handler method in main.py."""
-    start = MAIN.index(f"    def {name}(self")
-    return MAIN[start : MAIN.index("\n    def ", start + 1)]
+    """The source of one Handler method in web_server.py."""
+    start = WEB_SERVER.index(f"    def {name}(self")
+    end = WEB_SERVER.find("\n    def ", start + 1)
+    return WEB_SERVER[start : end if end != -1 else len(WEB_SERVER)]
 
 
 def test_home_has_24_invented_devices_in_six_or_more_areas(built):
@@ -193,7 +196,7 @@ def test_main_decides_the_post_gate_once_before_any_route():
     assert "self._json(409" in body[gate : gate + 200]
     for later in ('"/api/restore"', "self._body(", "POST_ROUTES.get(path)"):
         assert gate < body.index(later), later
-    assert "@post(demo.POST_PATH)\ndef _post_demo" in MAIN
+    assert "@post(demo.POST_PATH)\ndef _post_demo" in ROUTES_DEVICES
 
 
 def test_main_get_routes_all_have_a_demo_decision():

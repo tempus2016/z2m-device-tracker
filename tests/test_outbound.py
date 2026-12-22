@@ -19,6 +19,8 @@ from conftest import SENSOR, START, send, z2m_device
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = (ROOT / "z2m_tracker/app/main.py").read_text(encoding="utf-8")
+ALERTS = (ROOT / "z2m_tracker/app/app_alerts.py").read_text(encoding="utf-8")
+SUMMARY = (ROOT / "z2m_tracker/app/app_summary.py").read_text(encoding="utf-8")
 
 # An invented bot token, put together here so that no token-shaped text sits in the file: secret
 # scanners take the whole thing for a real Telegram token.
@@ -487,24 +489,24 @@ def test_quiet_hours_hold_the_places_too(make_tracker, clock, tmp_path):
     assert [b["event"] for b in bodies] == ["summary"]
 
 
-def _function(name: str, cls: str | None = None) -> str:
-    """Source of a function in main.py, which can't be imported in tests (see test_header_injection)."""
-    tree = ast.parse(MAIN)
+def _function(name: str, cls: str | None = None, source: str = MAIN) -> str:
+    """Source of a function of the app, which can't be imported in tests (see test_header_injection)."""
+    tree = ast.parse(source)
     scope = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == cls).body if cls else tree.body
     node = next(n for n in scope if isinstance(n, ast.FunctionDef) and n.name == name)
-    return ast.get_source_segment(MAIN, node) or ""
+    return ast.get_source_segment(source, node) or ""
 
 
 def test_main_fans_out_only_where_an_alert_is_already_sent():
-    assert "steps = [lambda: places.publish(outbound.alert_event(data))]" in _function("_send", "Alerts")
-    assert "places.publish(" in _function("_escalate", "Alerts")
-    assert "channels.extend(places.labels())" in _function("test", "Alerts")
+    assert "steps = [lambda: places.publish(outbound.alert_event(data))]" in _function("_send", "Alerts", ALERTS)
+    assert "places.publish(" in _function("_escalate", "Alerts", ALERTS)
+    assert "channels.extend(places.labels())" in _function("test", "Alerts", ALERTS)
     for name in ("send_weekly_summary", "send_daily_summary"):
-        body = _function(name)
+        body = _function(name, source=SUMMARY)
         gate = body.index('if options.get("alerts_enabled", True):')
         assert body.index("places.publish(outbound.summary_event(title, message))") > gate
     # Nothing else sends: quiet hours, pause, mute and repeat are decided before these points.
-    assert MAIN.count("places.publish(") == 4
+    assert (MAIN + ALERTS + SUMMARY).count("places.publish(") == 4
 
 
 def test_main_keeps_secrets_from_the_page():
