@@ -191,7 +191,7 @@ def test_availability_ignores_unknown_devices_and_states(tracker):
 
 
 def test_outages_are_capped(tracker, clock, monkeypatch):
-    import tracker as tracker_module
+    import tracker_intake as tracker_module
 
     monkeypatch.setattr(tracker_module, "MAX_OUTAGES", 3)
     send(tracker, "bridge/devices", [z2m_device(SENSOR, "S")])

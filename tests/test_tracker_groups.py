@@ -134,7 +134,7 @@ def test_first_groups_message_does_not_invent_leaves(tracker, clock):
 
 
 def test_left_facts_are_capped(tracker, clock, monkeypatch):
-    import tracker as tracker_module
+    import tracker_groups as tracker_module
 
     monkeypatch.setattr(tracker_module, "MAX_GROUP_LEFT", 3)
     _devices(tracker)

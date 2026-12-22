@@ -103,7 +103,7 @@ def test_mute_and_disable(make_tracker):
 
 
 def test_long_payload_is_trimmed_and_list_is_bounded(tracker, monkeypatch):
-    import tracker as tracker_module
+    import tracker_intake as tracker_module
 
     network(tracker)
     retained(tracker, "Bulb Lounge/set", '{"x":"' + "a" * 500 + '"}')

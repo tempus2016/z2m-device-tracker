@@ -1,0 +1,239 @@
+"""Input from sources other than MQTT: ZHA, Matter, Wi-Fi, Bluetooth and Z-Wave.
+
+Part of Tracker (tracker.py): these methods use its lock, data and metrics.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from collections.abc import Callable
+from typing import Any
+
+import bluetooth as bt_source
+import wifi_detail
+from tracker_base import (
+    MAX_REBOOTS,
+    _finite,
+    _now,
+    _stack_of,
+)
+
+_LOGGER = logging.getLogger("z2m_tracker")
+
+
+class SourcesMixin:
+    """Input from sources other than MQTT: ZHA, Matter, Wi-Fi, Bluetooth and Z-Wave."""
+
+    # ------------------------------------------------- input from non-MQTT sources (ZHA)
+    # Same handlers as Zigbee2MQTT's messages, without topic parsing: a name may hold any text.
+
+    def _apply(self, what: str, handler: Callable[..., None], *args: Any) -> None:
+        try:
+            with self.lock:
+                handler(*args)
+        except ValueError:
+            return
+        except Exception as err:  # noqa: BLE001 - malformed input from the source
+            self._log_bad_message(what, f"{type(err).__name__}: {err}")
+
+    def apply_device_list(self, instance: str, devices: list[dict]) -> None:
+        self._apply(f"{instance} device list", self._handle_devices, instance, devices)
+
+    def apply_availability(self, instance: str, name: str, state: str) -> None:
+        self._apply(f"{instance} availability", self._handle_availability, instance, name, state)
+
+    def apply_state(self, instance: str, name: str, payload: dict, rhythm: bool = True) -> None:
+        """rhythm=False: an event that isn't the device reporting (ZHA battery), so it files no report gap."""
+        self._apply(f"{instance} state", self._handle_state, instance, name, json.dumps(payload), False, rhythm)
+
+    def apply_networkmap(self, instance: str, value: dict) -> None:
+        payload = {"status": "ok", "data": {"value": value}}
+        self._apply(f"{instance} network map", self._ingest_networkmap, instance, payload)
+
+    def set_bridge_state(self, instance: str, state: str) -> None:
+        self._apply(f"{instance} network state", self._handle_bridge_state, instance, state)
+
+    def set_network_info(self, instance: str, channel: int, pan_id: int | None) -> None:
+        """The channel and PAN ID of a network that isn't Zigbee2MQTT's (which sends bridge/info)."""
+        with self.lock:
+            bridge = self._bridge(instance)
+            info = {"channel": channel, "pan_id": pan_id}
+            if bridge.get("info") != info:
+                bridge["info"] = info
+                self._changed(structural=True)
+
+    @property
+    def mqtt_topics(self) -> list[str]:
+        """The Zigbee2MQTT base topics read: every network except ZHA's, which isn't an MQTT topic."""
+        return [bt for bt in self.base_topics if _stack_of(bt) == "z2m"]
+
+    def instance_of(self, ieee: str) -> str | None:
+        """The network a known device belongs to, or None."""
+        record = self.data["devices"].get(ieee) if isinstance(ieee, str) else None
+        return record.get("instance") if record else None
+
+    def is_frozen(self, record: dict) -> bool:
+        """A device from a network this app no longer listens to, or one its source stopped reading (a
+        Wi-Fi integration unticked): history kept, no checks or requests."""
+        if record.get("paused"):
+            return True
+        instance = record.get("instance")
+        return isinstance(instance, str) and instance not in ("", "unknown") and instance not in self.base_topics
+
+    def set_paused(self, instance: str, keys: set[str]) -> None:
+        """The devices of a network its source knows but no longer reads (their integration unticked):
+        frozen until read again, never counted as gone from the device list."""
+        with self.lock:
+            changed = False
+            for ieee, record in self.data["devices"].items():
+                if record.get("instance") != instance:
+                    continue
+                paused = ieee in keys
+                if bool(record.get("paused")) != paused:
+                    if paused:
+                        record["paused"] = True
+                    else:
+                        record.pop("paused", None)
+                    changed = True
+            if changed:
+                self._changed(structural=True)
+
+    def set_zwave(self, ieee: str, detail: dict, rssi: Any = None, update: bool | None = None) -> None:
+        """A Z-Wave node's status, route, reply time and dropped commands (record["zwave"]), its signal
+        in dBm when one was read, and whether a firmware update waits. None of it is a report."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is None:
+                return
+            if _finite(rssi):
+                record["rssi"] = rssi
+                self.metrics.add_rssi(ieee, rssi)
+            if isinstance(update, bool) and record.get("update_available") is not update:
+                record["update_available"] = update
+                self._changed(structural=True)
+            if record.get("zwave") != detail:
+                record["zwave"] = detail
+                self._changed(structural=True)
+
+    def set_bluetooth(
+        self, ieee: str, address: str | None, source: str, receiver_name: str, rssi: Any, at: float
+    ) -> None:
+        """A Bluetooth device's best receiver now and one heard-by sample (record["bluetooth"]). Not a report."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is None:
+                return
+            detail = dict(record.get("bluetooth") or {})
+            structural = detail.get("receiver") != source or detail.get("receiver_name") != receiver_name
+            detail.update(address=address, receiver=source, receiver_name=receiver_name)
+            detail["heard"] = bt_source.add_heard(detail.get("heard"), at, source, rssi if _finite(rssi) else None)
+            record["bluetooth"] = detail
+            self._changed(structural=structural)
+
+    def set_bluetooth_receivers(
+        self,
+        scanners: dict | None,
+        allocations: dict | None,
+        heard: set[str],
+        owners: dict[str, dict],
+        now: float,
+        scanner_list: bool | None = None,
+        slots: bool | None = None,
+    ) -> None:
+        """The Bluetooth receivers after one read (see bluetooth.update_receivers), kept in data["bt_receivers"]."""
+        with self.lock:
+            before = self.data.get("bt_receivers") or {}
+            after = bt_source.update_receivers(before, scanners, allocations, heard, owners, now)
+            self.bluetooth_info = {"scanner_list": scanner_list, "slots": slots}
+            if after != before:
+                self.data["bt_receivers"] = after
+                structural = {k: (v.get("online"), v.get("name"), v.get("free")) for k, v in after.items()} != {
+                    k: (v.get("online"), v.get("name"), v.get("free")) for k, v in before.items()
+                }
+                self._changed(structural=structural)
+
+    def forget_bluetooth_receiver(self, source: str) -> bool:
+        """Forget an offline Bluetooth receiver by hand. Online and unknown ones stay; a receiver Home
+        Assistant still lists comes back on the next read."""
+        with self.lock:
+            receivers = self.data.get("bt_receivers")
+            row = receivers.get(source) if isinstance(receivers, dict) and isinstance(source, str) else None
+            if not isinstance(row, dict) or row.get("online") is not False:
+                return False
+            del receivers[source]
+            self._changed(structural=True)
+            return True
+
+    def record_reboot(self, ieee: str, at: str) -> None:
+        """A device restarted at `at` (ISO): kept in record["reboots"] (the last MAX_REBOOTS) and as an event."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is None:
+                return
+            reboots = record.get("reboots") if isinstance(record.get("reboots"), list) else []
+            if at in reboots:
+                return
+            reboots.append(at)
+            record["reboots"] = sorted(r for r in reboots if isinstance(r, str))[-MAX_REBOOTS:]
+            self._add_event(_now(), record["instance"], ieee, record.get("friendly_name"), "rebooted", "")
+            self._changed(structural=True)
+
+    def record_reboot_reason(self, ieee: str, at: str, reason: str) -> None:
+        """Why the restart recorded at `at` happened, as the device says it: kept in
+        record["reboot_reasons"] as [at, raw text] (the last MAX_REBOOTS). Optional: older records
+        and devices without a reset-reason entity have none."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is None or not isinstance(reason, str) or not reason:
+                return
+            kept = record.get("reboot_reasons") if isinstance(record.get("reboot_reasons"), list) else []
+            kept = [r for r in kept if isinstance(r, list) and len(r) == 2 and isinstance(r[0], str) and r[0] != at]
+            kept.append([at, reason[: wifi_detail.MAX_REASON_LENGTH]])
+            record["reboot_reasons"] = sorted(kept, key=lambda r: r[0])[-MAX_REBOOTS:]
+            self._changed(structural=True)
+
+    def record_wifi_detail(self, ieee: str, detail: dict) -> None:
+        """Free memory (bytes), loop time (ms) and the last reset reason of a Wi-Fi device, one key
+        per kind the device has an entity for. A kind it no longer has is forgotten; a None (the
+        entity says nothing right now) keeps the last value. Free memory also keeps its daily low
+        in record["memory_days"] (wifi_detail.MEMORY_DAYS days)."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is None:
+                return
+            changed = False
+            for kind in (wifi_detail.MEMORY, wifi_detail.LOOP, wifi_detail.REASON):
+                if kind not in detail:
+                    if kind in record:
+                        del record[kind]
+                        changed = True
+                    continue
+                value = detail[kind]
+                if value is not None and record.get(kind) != value:
+                    record[kind] = value
+                    changed = True
+            if wifi_detail.MEMORY not in detail:
+                if "memory_days" in record:
+                    del record["memory_days"]
+            elif detail[wifi_detail.MEMORY] is not None:
+                days = wifi_detail.add_daily_min(record.get("memory_days"), self._today(), detail[wifi_detail.MEMORY])
+                if days != record.get("memory_days"):
+                    record["memory_days"] = days
+                    changed = True
+            if changed:
+                self._changed(structural=False)
+
+    def record_reconnect(self, ieee: str, at: str) -> None:
+        """A Wi-Fi device rejoined its router at `at` (ISO): kept in record["reconnects"], no event
+        (a phone rejoins every time it comes home)."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is None:
+                return
+            seen = record.get("reconnects") if isinstance(record.get("reconnects"), list) else []
+            if at in seen:
+                return
+            seen.append(at)
+            record["reconnects"] = sorted(r for r in seen if isinstance(r, str))[-MAX_REBOOTS:]
+            self._changed(structural=False)
