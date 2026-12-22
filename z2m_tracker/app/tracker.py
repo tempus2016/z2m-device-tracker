@@ -25,6 +25,7 @@ import channels
 import coordinator_temp
 import device_strip
 import dip_cause
+import do_first
 import expected_outage
 import firmware_notes
 import group_audit
@@ -3842,6 +3843,25 @@ class Tracker(
             item["community_key"] = self.community.key_for(record)
         return item
 
+    def do_first(self) -> dict | None:
+        """Health's "Do these first" actions (see do_first.py), or None when the list is short."""
+        with self.lock:
+            batteries: dict[str, dict] = {}
+            stock = self.data.get("battery_stock") or {}
+            for issue in self.issues:
+                record = self.data["devices"].get(issue.get("ieee"))
+                if issue["kind"] not in ("battery_low", "battery_soon") or not record:
+                    continue
+                info = self.battery_summary(record)
+                key = self._stock_key(info["type"])
+                batteries[record["ieee"]] = {
+                    "type": info["type"],
+                    "quantity": info["quantity"] or 1,
+                    "rechargeable": info["rechargeable"],
+                    "stock": int(stock[key]) if key else None,
+                }
+            return do_first.build(self.issues, batteries)
+
     def _snapshot_state(self, now: float) -> dict:
         return {
             "events": self.data["events"],
@@ -3855,6 +3875,9 @@ class Tracker(
             "stack": "z2m" if any(_stack_of(bt) == "z2m" for bt in self.base_topics) else "zha",
             "imported": self.data.get("imported"),
             "issues": self.issues,
+            # The few actions that clear the most problems, and each kind's cause group (do_first.py).
+            "do_first": self.do_first(),
+            "issue_groups": {i["kind"]: do_first.group_of(i["kind"]) for i in self.issues},
             "networkmap": self.data.get("networkmap") or {},
             "permit": self.permit,
             "protocols": sorted({sources.protocol_of(bt) for bt in self.base_topics}),
