@@ -9,8 +9,9 @@ import threading
 import time
 from datetime import datetime
 
+from app_jobs import refresh_home_assistant
 from ha import plan_entity_ids
-from main import _LOGGER, discovery, home_assistant, refresh_home_assistant, tracker
+from main import _LOGGER, discovery, home_assistant, tracker
 from tracker_base import _display_name as tracker_display_name
 
 

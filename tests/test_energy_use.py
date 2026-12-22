@@ -177,6 +177,6 @@ def test_option_in_config_and_settings():
     assert config["schema"]["energy_price"] == "float(0,100)?"
     labels = yaml.safe_load((ROOT / "z2m_tracker/translations/en.yaml").read_text(encoding="utf-8"))
     assert "energy_price" in labels["configuration"]
-    main = (ROOT / "z2m_tracker/app/main.py").read_text(encoding="utf-8")
+    main = (ROOT / "z2m_tracker/app/app_options.py").read_text(encoding="utf-8")
     assert '"energy_price": energy_use.clean_price' in main and '"energy_price": 0,' in main
     assert "`energy_price`" in (ROOT / "z2m_tracker/DOCS.md").read_text(encoding="utf-8")

@@ -11,11 +11,12 @@ import settings_defaults
 
 APP = Path(__file__).resolve().parents[1] / "z2m_tracker" / "app"
 MAIN = (APP / "main.py").read_text(encoding="utf-8")
+OPTIONS = (APP / "app_options.py").read_text(encoding="utf-8")
 
 
 def _dict_keys(name: str) -> set[str]:
-    """The keys of a dict literal assigned at the top of main.py, which can't be imported in tests."""
-    tree = ast.parse(MAIN)
+    """The keys of a dict literal assigned at the top of app_options.py, read from the source like main.py."""
+    tree = ast.parse(OPTIONS)
     node = next(n.value for n in tree.body if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) == name)
     keys = {k.value for k in node.keys if isinstance(k, ast.Constant)}
     spreads = [ast.unparse(v) for k, v in zip(node.keys, node.values, strict=True) if k is None]

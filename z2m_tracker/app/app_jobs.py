@@ -1,0 +1,211 @@
+"""Jobs the scheduler and the routes start: routing scans, router pings and the Home Assistant lookups.
+
+Part of the app that main.py starts: it reads the state main.py builds (tracker, options and the rest).
+"""
+
+from __future__ import annotations
+
+import threading
+import time
+
+from main import (
+    _LOGGER,
+    community,
+    home_assistant,
+    metrics,
+    mqtt_status,
+    options,
+    ping_lock,
+    scan_lock,
+    stack,
+    stop_event,
+    tracker,
+)
+from stuck import SEED_DAYS as STUCK_SEED_DAYS
+
+# ------------------------------------------------------------------ threads
+
+
+def networkmap_timeout() -> int:
+    """Seconds to wait for Zigbee2MQTT's routing scan answer. Large meshes can take over 20 minutes."""
+    try:
+        minutes = int(options.get("networkmap_timeout_minutes", 60))
+    except (TypeError, ValueError):
+        minutes = 60
+    return min(max(minutes, 5), 240) * 60
+
+
+def run_networkmap(instance: str | None = None, causes: list[tuple[str, dict]] | None = None) -> bool:
+    """Start a routing scan on its own thread. False if one is running. `causes` lists the networks
+    to scan after a change, one after the other, each with the change that set it off."""
+    if not scan_lock.acquire(blocking=False):
+        return False
+
+    def job() -> None:
+        try:
+            for topic, cause in causes or []:
+                _LOGGER.info("Routing scan started (%s, after %s %s)", topic, cause.get("name"), cause.get("kind"))
+                result = tracker.scan_networkmap(topic, timeout=networkmap_timeout(), cause=cause)
+                _LOGGER.info("Routing scan finished: %s", result)
+            if causes:
+                return
+            _LOGGER.info("Routing scan started (%s)", instance or "all networks")
+            result = tracker.scan_networkmap(instance, timeout=networkmap_timeout())
+            _LOGGER.info("Routing scan finished: %s", result)
+        except Exception:  # noqa: BLE001 - scans are best effort
+            _LOGGER.exception("Routing scan failed")
+        finally:
+            scan_lock.release()
+
+    threading.Thread(target=job, name="networkmap", daemon=True).start()
+    return True
+
+
+def run_change_scans(now: float) -> None:
+    """Scan after a change: one routing scan 30 minutes after the mesh last changed (scan_after_change.py)."""
+    if stack != "z2m" or not mqtt_status.connected:
+        return
+    due = tracker.change_scans_due(
+        now,
+        enabled=bool(options.get("scan_after_change", True)),
+        scans_off=int(options.get("networkmap_hour", -1)) < 0,
+        running=scan_lock.locked(),
+    )
+    if due:
+        run_networkmap(causes=due)
+
+
+def run_router_pings() -> bool:
+    if not ping_lock.acquire(blocking=False):
+        return False
+
+    def job() -> None:
+        try:
+            # Don't overlap a routing scan that's still running: wait as long as the scan may take.
+            if scan_lock.acquire(timeout=networkmap_timeout() + 60):
+                scan_lock.release()
+            _LOGGER.info("Nightly router ping started")
+            result = tracker.ping_routers(stop_event.wait)
+            metrics.save()
+            _LOGGER.info("Nightly router ping finished: %s", result)
+        except Exception:  # noqa: BLE001 - pings are best effort
+            _LOGGER.exception("Nightly router ping failed")
+        finally:
+            ping_lock.release()
+
+    threading.Thread(target=job, name="router-ping", daemon=True).start()
+    return True
+
+
+def refresh_home_assistant() -> None:
+    try:
+        home_assistant.refresh()
+        with tracker.lock:
+            tracker.ha_device_ids = dict(home_assistant.device_ids)
+            tracker.ha_identify = dict(home_assistant.identify)
+            tracker.ha_battery = dict(home_assistant.battery)
+            tracker.coordinator_candidates = list(home_assistant.coordinator_candidates)
+            for ieee, found in home_assistant.entities.items():
+                tracker.ha_entities.setdefault(ieee, {}).update(found)
+            for ieee, record in tracker.data["devices"].items():
+                if ieee in home_assistant.device_ids:
+                    record["area"] = home_assistant.areas.get(ieee)
+                    record["ha_name"] = home_assistant.names.get(ieee)
+            tracker._changed(structural=True)
+        _LOGGER.info(
+            "Linked %d HA devices, %d with Battery Notes", len(home_assistant.device_ids), len(home_assistant.battery)
+        )
+    except Exception:  # noqa: BLE001 - HA lookups are optional
+        _LOGGER.exception("Reading Home Assistant registries failed")
+
+
+def refresh_leftovers(usage: bool = False) -> list[dict] | None:
+    """Re-read Zigbee2MQTT devices left behind in HA. None until it can be answered."""
+    ready, known = tracker.leftover_context()
+    if not ready or not home_assistant.available:
+        return None
+    found = home_assistant.leftovers(known, usage=usage)
+    tracker.set_ha_leftovers(found)
+    return found
+
+
+def last_name_change() -> str | None:
+    """Time of the latest rename or removal, which can leave retained topics behind."""
+    with tracker.lock:
+        events = tracker.data["events"][-200:]
+        return next((e.get("time") for e in reversed(events) if e.get("kind") in ("renamed", "removed")), None)
+
+
+entity_usage_lock = threading.Lock()
+
+
+def refresh_entity_usage(entity_ids: list[str]) -> None:
+    """Look up what uses the entities of keys a device stopped sending. One lookup at a time."""
+    if not entity_usage_lock.acquire(blocking=False):
+        return
+    try:
+        found = home_assistant.entity_usage(entity_ids)
+    except Exception as err:  # noqa: BLE001 - tried again after USAGE_MAX_AGE
+        _LOGGER.warning("Looking up what uses %d entities in Home Assistant failed: %s", len(entity_ids), err)
+        found = {}
+    finally:
+        entity_usage_lock.release()
+    tracker.set_entity_usage(found, entity_ids)
+
+
+stuck_seed_lock = threading.Lock()
+
+
+def seed_stuck_history(wanted: dict[str, tuple[str, str]]) -> None:
+    """Read HA's long-term statistics for newly watched readings, so the stuck measurement check knows
+    which ones used to change (and since when one has been flat) without weeks of learning first."""
+    if not stuck_seed_lock.acquire(blocking=False):
+        return
+    try:
+        stats = home_assistant.daily_statistics(list(wanted), STUCK_SEED_DAYS)
+    except Exception as err:  # noqa: BLE001 - tried again on the next round
+        _LOGGER.warning("Reading long-term statistics for %d entities from Home Assistant failed: %s", len(wanted), err)
+        return
+    finally:
+        stuck_seed_lock.release()
+    tracker.apply_stuck_seed(wanted, stats)
+    _LOGGER.info("Read long-term statistics for %d readings (%d had some)", len(wanted), len(stats))
+
+
+coordinator_temp_lock = threading.Lock()
+
+
+def read_states(entity_ids: list[str]) -> dict:
+    """entity id -> Home Assistant state (None when it can't be read)."""
+    return {entity_id: home_assistant._request("GET", f"/states/{entity_id}") for entity_id in entity_ids}
+
+
+def poll_coordinator_temps() -> None:
+    """Read each network's coordinator temperature sensors from Home Assistant (coordinator_temp.py)."""
+    if not coordinator_temp_lock.acquire(blocking=False):
+        return
+    try:
+        wanted = tracker.coordinator_temp_wanted()
+        ids = sorted({e for want in wanted.values() for e in (want["main"], want.get("radio")) if e})
+        tracker.record_coordinator_temps(wanted, read_states(ids))
+    finally:
+        coordinator_temp_lock.release()
+
+
+community_lock = threading.Lock()
+
+
+def fetch_community() -> None:
+    """Daily refresh of the community ratings from GitHub; a new file re-runs the health checks."""
+    if not community_lock.acquire(blocking=False):
+        return
+    try:
+        if community.fetch(time.time()):
+            _LOGGER.info("Community ratings updated (%s, %d models)", community.updated, len(community.data["models"]))
+            tracker.evaluate_health()
+            with tracker.lock:
+                tracker._changed(structural=True)
+        elif community.fetch_error:
+            _LOGGER.info("Couldn't fetch the community ratings (%s); trying again in an hour", community.fetch_error)
+    finally:
+        community_lock.release()

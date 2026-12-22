@@ -229,7 +229,7 @@ def test_rhythm_is_worked_out_once_per_device_per_pass(make_tracker, clock, monk
 def test_main_wires_mqtt_decay_and_routes():
     """main.py starts threads and writes /data on import, so its wiring is checked in the source."""
     app = ROOT / "z2m_tracker/app"
-    parts = ("main.py", "routes_devices.py", "web_server.py")
+    parts = ("main.py", "app_mqtt.py", "routes_devices.py", "web_server.py")
     trees = [ast.parse((app / name).read_text(encoding="utf-8")) for name in parts]
     funcs = {n.name: n for tree in trees for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
 

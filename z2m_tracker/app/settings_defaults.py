@@ -1,6 +1,6 @@
 """The default of each setting, for the Settings page's "Changed" marks and reset buttons.
 
-The defaults themselves live in one place, main.DEFAULT_OPTIONS (which takes outbound.DEFAULTS in).
+The defaults themselves live in one place, app_options.DEFAULT_OPTIONS (which takes outbound.DEFAULTS in).
 This only picks the ones the page may offer to go back to, so the page never keeps its own copy.
 """
 

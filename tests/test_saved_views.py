@@ -178,8 +178,9 @@ def test_a_file_with_broken_views_is_an_error_not_a_crash():
 
 def test_main_checks_saves_and_loads_the_views():
     source = (ROOT / "z2m_tracker/app/main.py").read_text(encoding="utf-8")
-    assert '"saved_views": saved_views.clean_views,' in source
-    assert '"saved_views": [],' in source
+    settings = (ROOT / "z2m_tracker/app/app_options.py").read_text(encoding="utf-8")
+    assert '"saved_views": saved_views.clean_views,' in settings
+    assert '"saved_views": [],' in settings
     assert 'options["saved_views"] = saved_views.load_views(options.get("saved_views"))' in source
 
 

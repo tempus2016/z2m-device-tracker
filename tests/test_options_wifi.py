@@ -14,6 +14,7 @@ from zha import sources as read_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = (ROOT / "z2m_tracker/app/main.py").read_text(encoding="utf-8")
+OPTIONS = (ROOT / "z2m_tracker/app/app_options.py").read_text(encoding="utf-8")
 WEB_SERVER = (ROOT / "z2m_tracker/app/web_server.py").read_text(encoding="utf-8")
 
 
@@ -45,8 +46,8 @@ def test_wifi_options_in_config():
 
 
 def test_wifi_integrations_live_setting_saved():
-    assert '"wifi_integrations": wifi.clean_domains' in MAIN
-    assert '"wifi": False' in MAIN and '"wifi_integrations": ["esphome", "shelly"]' in MAIN
+    assert '"wifi_integrations": wifi.clean_domains' in OPTIONS
+    assert '"wifi": False' in OPTIONS and '"wifi_integrations": ["esphome", "shelly"]' in OPTIONS
 
 
 def test_wifi_device_post_actions_are_409():

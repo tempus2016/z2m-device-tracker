@@ -19,6 +19,7 @@ from conftest import SENSOR, START, send, z2m_device
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = (ROOT / "z2m_tracker/app/main.py").read_text(encoding="utf-8")
+APP_OPTIONS = (ROOT / "z2m_tracker/app/app_options.py").read_text(encoding="utf-8")
 ALERTS = (ROOT / "z2m_tracker/app/app_alerts.py").read_text(encoding="utf-8")
 SUMMARY = (ROOT / "z2m_tracker/app/app_summary.py").read_text(encoding="utf-8")
 
@@ -512,7 +513,7 @@ def test_main_fans_out_only_where_an_alert_is_already_sent():
 def test_main_keeps_secrets_from_the_page():
     assert "for key in SETTINGS if key not in outbound.SECRETS}" in _function("settings_payload")
     assert '"outbound": places.status()' in _function("settings_payload")
-    assert "**outbound.VALIDATORS" in MAIN and "**outbound.DEFAULTS" in MAIN
+    assert "**outbound.VALIDATORS" in APP_OPTIONS and "**outbound.DEFAULTS" in APP_OPTIONS
     assert "outbound.clean_loaded(options)" in _function("load_options")
     # The settings log line names the changed keys, never their values.
     assert '_LOGGER.info("Settings changed: %s (saved to app configuration: %s)", ", ".join(clean), persisted)' in MAIN
