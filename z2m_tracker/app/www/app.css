@@ -23,6 +23,8 @@
     --disabled: #bdbdbd;
     --divider: rgba(0, 0, 0, 0.12);
     --hover: rgba(0, 0, 0, 0.04);
+    /* Secondary text on a hovered row: --text-2 is 4.4:1 on the light hover grey, so it takes the pill grey there. */
+    --hover-text-2: #616161;
     --state-icon: #44739e;
     --success: #43a047;
     --warning: #ffa600;
@@ -39,7 +41,7 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --primary-text: #4fc3f7; --bg: #111111; --card: #1c1c1c; --sec-bg: #282828; --text: #e1e1e1; --text-2: #9b9b9b; --disabled: #6f6f6f;
-      --divider: rgba(225, 225, 225, 0.12); --hover: rgba(255, 255, 255, 0.05); --state-icon: #6b9ac4; --warning-text: #ffc163; --error-text: #f28b82; --success-text: #66bb6a; --pill-text: #a6a6a6;
+      --divider: rgba(225, 225, 225, 0.12); --hover: rgba(255, 255, 255, 0.05); --hover-text-2: #9b9b9b; --state-icon: #6b9ac4; --warning-text: #ffc163; --error-text: #f28b82; --success-text: #66bb6a; --pill-text: #a6a6a6;
       --chip-on: rgba(3, 169, 244, 0.22); --scrim: rgba(0, 0, 0, 0.55); --snackbar: #e1e1e1; --snack-action: #01579b; --shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
       --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.75l4.5 4.5 4.5-4.5' fill='none' stroke='%239b9b9b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
       color-scheme: dark;
@@ -47,7 +49,7 @@
   }
   :root[data-theme="dark"] {
     --primary-text: #4fc3f7; --bg: #111111; --card: #1c1c1c; --sec-bg: #282828; --text: #e1e1e1; --text-2: #9b9b9b; --disabled: #6f6f6f;
-    --divider: rgba(225, 225, 225, 0.12); --hover: rgba(255, 255, 255, 0.05); --state-icon: #6b9ac4; --warning-text: #ffc163; --error-text: #f28b82; --success-text: #66bb6a; --pill-text: #a6a6a6;
+    --divider: rgba(225, 225, 225, 0.12); --hover: rgba(255, 255, 255, 0.05); --hover-text-2: #9b9b9b; --state-icon: #6b9ac4; --warning-text: #ffc163; --error-text: #f28b82; --success-text: #66bb6a; --pill-text: #a6a6a6;
     --chip-on: rgba(3, 169, 244, 0.22); --scrim: rgba(0, 0, 0, 0.55); --snackbar: #e1e1e1; --snack-action: #01579b; --shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
     --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.75l4.5 4.5 4.5-4.5' fill='none' stroke='%239b9b9b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     color-scheme: dark;
@@ -250,9 +252,9 @@
   @media (hover: hover) and (pointer: fine) { .dt tbody tr:hover { background: var(--hover); } }
   .dt tbody tr:last-child td { border-bottom: 0; }
   .dt tbody tr.removed td { color: var(--text-2); }
-  /* A row or room card a background refresh just changed (devices.js patchDevices). */
+  /* A row, room card or Health problem a background refresh just changed (devices.js patchList). */
   @keyframes row-new { from { background-color: color-mix(in srgb, var(--primary) 14%, transparent); } }
-  @media (prefers-reduced-motion: no-preference) { .dt tbody tr.row-new, .room.row-new { animation: row-new 1.6s ease-out; } }
+  @media (prefers-reduced-motion: no-preference) { .dt tbody tr.row-new, .room.row-new, .inbox-row.row-new { animation: row-new 1.6s ease-out; } }
   table.dt.stock { min-width: 0; }
   .dt.stock tbody tr { cursor: default; }
   @media (hover: hover) and (pointer: fine) { .dt.stock tbody tr:hover { background: none; } }
@@ -839,7 +841,11 @@
   table.dt.bulk { min-width: 0; }
   .dt.bulk th, .dt.bulk td { height: 44px; padding: 0 12px; }
   .dt.bulk tbody tr { cursor: default; }
-  .dt.bulk .cb { width: 18px; padding-left: 24px; padding-right: 0; }
+  /* The tick box's label fills its cell and the name is a label too, so the box, the space around it and the name all toggle it. */
+  .dt.bulk .cb { width: 18px; padding: 0; }
+  .dt.bulk .cb label { display: flex; align-items: center; height: 44px; padding-left: 24px; cursor: pointer; }
+  .dt.bulk label.name { display: block; line-height: 44px; cursor: pointer; }
+  .dt.bulk tr:has(input:disabled) label { cursor: default; }
   .dt.bulk input { width: 18px; height: 18px; margin: 0; vertical-align: middle; accent-color: var(--primary); cursor: pointer; }
   .dt.bulk input:disabled { cursor: default; }
   .dt.bulk .name { max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
@@ -1207,7 +1213,7 @@
     .chips { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 2px; }
     .chips.bulk-chips { flex-wrap: wrap; padding: 0 16px 12px; } .bulk-chips .gap { display: none; }
     .dt.bulk th { display: table-cell; height: 40px; }
-    .dt.bulk th, .dt.bulk td { padding: 0 6px; } .dt.bulk td { height: 48px; } .dt.bulk td.num { white-space: nowrap; } .dt.bulk .cb { padding-left: 16px; }
+    .dt.bulk th, .dt.bulk td { padding: 0 6px; } .dt.bulk td { height: 48px; } .dt.bulk td.num { white-space: nowrap; } .dt.bulk .cb { padding-left: 0; } .dt.bulk .cb label { height: 48px; padding-left: 16px; } .dt.bulk label.name { line-height: 20px; padding: 4px 0; }
     dialog.more.wide { width: 100vw; }
     .alert { align-items: flex-start; }
     .dt .ic-cell { width: 52px; padding-left: 12px; }
@@ -1467,6 +1473,13 @@
     .alert > .btn { margin-left: 28px; }
   }
   @media (pointer: coarse) { input, select, textarea, .field { font-size: 16px; } }
+  /* Secondary text inside anything that turns grey under the mouse (every rule with background: var(--hover)) stays at 4.5:1. */
+  :is(.mode-seg button:not([aria-pressed="true"]), .icon-btn, .tab, .menu button, .menu a, .chip, .dt th.sortable, .dt tbody tr, .qty-step button, .row.click, .log, .hs, .kv > div, .rep-list > div, .carry .ln, .pick, .map-legend .lg, .net, .adv, .members a, .fp-dev, .score-chip, button.ib-fold, button.ledger-row, #view.set-grid > .set-nav .chip, .fine-list button, .pl-item, .room-h, .room-l.open-btn, .room-dev):hover { --text-2: var(--hover-text-2); }
+  .pick:has(input:checked) { --text-2: var(--pill-text); }
+  /* Small text controls keep their look and place but get a pointer area at least 24px tall and wide (WCAG 2.5.8): help words,
+     text buttons, and a device link that stands alone in a cell or a heading. A link inside a sentence is left as it is. */
+  .term, .ib-link, .link-btn, .dt td > a[data-open], .t1 > a[data-open], .ch > a[data-open], .rep-list span > a[data-open]:only-child { position: relative; }
+  .term::before, .ib-link::before, .link-btn::before, .dt td > a[data-open]::before, .t1 > a[data-open]::before, .ch > a[data-open]::before, .rep-list span > a[data-open]:only-child::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 24px); height: max(100%, 24px); transform: translate(-50%, -50%); }
   /* On touch screens chips, buttons and icon buttons keep their look but get a tap area at least 44px tall and wide. */
   @media (pointer: coarse) {
     .chip, .btn, .icon-btn, .map-legend .lg, .more-chip, .ib-link, .qty-step button, .sort-btn, .term { position: relative; }
