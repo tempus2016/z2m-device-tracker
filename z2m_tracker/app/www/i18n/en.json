@@ -180,6 +180,35 @@
   "devices.filter_show": "Show",
   "devices.group_by_area": "Group by area",
   "devices.pair": "Pair device",
+  "rooms.switch": "List or rooms",
+  "rooms.mode.list": "List",
+  "rooms.mode.rooms": "Rooms",
+  "rooms.devices": {
+    "one": "{n} device",
+    "other": "{n} devices"
+  },
+  "rooms.level.bad": "Not working",
+  "rooms.level.warn": "Needs attention",
+  "rooms.level.ok": "All fine",
+  "rooms.level.none": "Nothing to check",
+  "rooms.more": {
+    "one": "{n} more problem",
+    "other": "{n} more problems"
+  },
+  "rooms.fine": {
+    "one": "{n} fine",
+    "other": "{n} fine"
+  },
+  "rooms.all_fine": "All fine",
+  "rooms.updates": {
+    "one": "{n} update waiting",
+    "other": "{n} updates waiting"
+  },
+  "rooms.gone": {
+    "one": "{n} removed",
+    "other": "{n} removed"
+  },
+  "rooms.no_area_hint": "Give these an area in Home Assistant",
   "select.mode": "Select devices",
   "select.all": "Tick all devices shown",
   "select.one": "Tick {name}",
