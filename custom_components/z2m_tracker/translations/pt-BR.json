@@ -306,7 +306,7 @@
     },
     "get_device_report": {
       "name": "Obter relatório do dispositivo",
-      "description": "Responde com os dados de um dispositivo, os números de sinal e bateria, as quedas, os problemas abertos e os eventos mais recentes. Para um relato de bug ou para olhar um dispositivo de perto. Nunca inclui a nota nem os dados de patrimônio dele.",
+      "description": "Responde com os dados de um dispositivo, os números de sinal e bateria, as quedas, os problemas abertos e os eventos mais recentes. Para um relato de bug ou para olhar um dispositivo de perto. Nunca inclui a nota nem os detalhes do patrimônio dele.",
       "fields": {
         "device_id": {
           "name": "Dispositivo",
@@ -464,7 +464,7 @@
               "zigbee2mqtt_updated": "Zigbee2MQTT atualizado",
               "routing_scanned": "Varredura de rotas feita",
               "install_code_added": "Código de instalação adicionado",
-              "touchlink_reset": "Reset por Touchlink",
+              "touchlink_reset": "Redefinição por Touchlink",
               "settings_changed": "Configurações alteradas",
               "device_list_held": "Lista de dispositivos retida",
               "other": "Outro"

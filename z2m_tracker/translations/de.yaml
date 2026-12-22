@@ -49,7 +49,7 @@ configuration:
     description: Warnungen zusätzlich an einen Benachrichtigungsdienst senden, z. B. notify.mobile_app_phone.
   alert_actions:
     name: Schaltflächen in Telefon-Warnungen
-    description: Fügt Warnungen an den Benachrichtigungsdienst die Schaltflächen „24 Std. stumm“, „Ping“ und „Batterie gewechselt“ hinzu und öffnet beim Antippen der Warnung das Gerät in Shepherd.
+    description: Fügt Warnungen an den Benachrichtigungsdienst die Schaltflächen „Mute 24 h“, „Ping“ und „Battery replaced“ hinzu und öffnet beim Antippen der Warnung das Gerät in Shepherd.
   alert_on_join:
     name: Warnung bei Beitritt
     description: Warnen, wenn ein neues Gerät beitritt.
@@ -79,7 +79,7 @@ configuration:
     description: Stunde des nächtlichen Routing-Scans, oder -1 zum Ausschalten.
   scan_after_change:
     name: Nach einer Änderung scannen
-    description: Einen Routing-Scan 30 Minuten, nachdem ein Gerät beitritt, verschoben oder entfernt wird oder ein Router offline geht oder zurückkommt.
+    description: Startet einen Routing-Scan 30 Minuten, nachdem ein Gerät beitritt, verschoben oder entfernt wird oder ein Router offline geht oder zurückkommt.
   networkmap_timeout_minutes:
     name: Zeitlimit für den Routing-Scan (Minuten)
     description: Wie lange darauf gewartet wird, dass Zigbee2MQTT einen Routing-Scan abschließt. Erhöhe den Wert bei großen Netzwerken.
@@ -160,7 +160,7 @@ configuration:
     description: Suchadresse eines Shops mit {type} an der Stelle des Batterietyps, z. B. https://www.amazon.co.uk/s?k={type}. Fügt jeder Batterie, die du kaufen musst, eine Warenkorb-Schaltfläche hinzu. Leer blendet die Schaltflächen aus.
   energy_price:
     name: Strompreis (pro kWh)
-    description: Was dich eine kWh kostet, in deiner eigenen Währung, z. B. 0.29. Berechnet den gemessenen Verbrauch von Messsteckern unter Wartung → Kosten. Bei 0 werden nur kWh angezeigt.
+    description: Was dich eine kWh kostet, in deiner eigenen Währung, z. B. 0.29. Berechnet den gemessenen Verbrauch von Messsteckern unter Instandhaltung → Kosten. Bei 0 werden nur kWh angezeigt.
   retained_autoclear:
     name: Alte Retained-Topics nach dem Umbenennen löschen
     description: Löscht nach dem Umbenennen eines Geräts die Retained-Nachrichten, die der Broker noch unter dem alten Namen aufbewahrt. Ist das aus, werden sie unter Netzwerk → Broker aufgelistet, damit du sie löschen kannst.
@@ -217,7 +217,7 @@ configuration:
     description: Die http- oder https-Adresse, an die Warnungen gesendet werden. Verborgen, weil die Adresse oft schon die ganze Zugangsberechtigung ist.
   webhook_secret:
     name: Webhook-Secret
-    description: Wird mit jeder Sendung im Header X-Shepherd-Secret mitgeschickt, damit der Empfänger prüfen kann, wer anruft. Optional.
+    description: Wird mit jeder Sendung im Header X-Shepherd-Secret mitgeschickt, damit der Empfänger prüfen kann, von wem der Aufruf kommt. Optional.
   ntfy_enabled:
     name: Warnungen an ntfy senden
     description: Veröffentlicht jede Warnung in einem ntfy-Topic.

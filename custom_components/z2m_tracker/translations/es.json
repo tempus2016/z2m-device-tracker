@@ -219,8 +219,8 @@
       }
     },
     "store_device": {
-      "name": "Guardar dispositivo",
-      "description": "Marca un dispositivo, o todos los dispositivos de un grupo de guardado, como guardado. Un dispositivo guardado no recibe comprobaciones de estado y su tiempo sin conexión no cuenta en su contra.",
+      "name": "Almacenar dispositivo",
+      "description": "Marca un dispositivo, o todos los dispositivos de un grupo de almacenamiento, como almacenado. Un dispositivo almacenado no recibe comprobaciones de estado y su tiempo sin conexión no cuenta en su contra.",
       "fields": {
         "device_id": {
           "name": "Dispositivo",
@@ -231,14 +231,14 @@
           "description": "Úsala en lugar de un dispositivo, por ejemplo 0x00158d0001a2b3c4."
         },
         "group": {
-          "name": "Grupo de guardado",
-          "description": "Úsalo en lugar de un dispositivo: el nombre de un grupo de guardado de Ajustes → Dispositivos guardados en la aplicación, como Luces de Navidad."
+          "name": "Grupo de almacenamiento",
+          "description": "Úsalo en lugar de un dispositivo: el nombre de un grupo de almacenamiento de Ajustes → Dispositivos almacenados en la aplicación, como Luces de Navidad."
         }
       }
     },
     "resume_device": {
       "name": "Recuperar dispositivo",
-      "description": "Vuelve a supervisar un dispositivo guardado, o todos los dispositivos de un grupo de guardado.",
+      "description": "Vuelve a supervisar un dispositivo almacenado, o todos los dispositivos de un grupo de almacenamiento.",
       "fields": {
         "device_id": {
           "name": "Dispositivo",
@@ -249,8 +249,8 @@
           "description": "Úsala en lugar de un dispositivo, por ejemplo 0x00158d0001a2b3c4."
         },
         "group": {
-          "name": "Grupo de guardado",
-          "description": "Úsalo en lugar de un dispositivo: el nombre de un grupo de guardado de Ajustes → Dispositivos guardados en la aplicación, como Luces de Navidad."
+          "name": "Grupo de almacenamiento",
+          "description": "Úsalo en lugar de un dispositivo: el nombre de un grupo de almacenamiento de Ajustes → Dispositivos almacenados en la aplicación, como Luces de Navidad."
         }
       }
     },
@@ -306,7 +306,7 @@
     },
     "get_device_report": {
       "name": "Obtener informe del dispositivo",
-      "description": "Responde con los datos de un dispositivo, sus cifras de señal y batería, caídas, problemas abiertos y últimos eventos. Para un informe de error, o para examinar de cerca un dispositivo. Nunca incluye su nota ni sus datos de inventario.",
+      "description": "Responde con los datos de un dispositivo, sus cifras de señal y batería, caídas, problemas abiertos y últimos eventos. Para un informe de error, o para examinar de cerca un dispositivo. Nunca incluye su nota ni los detalles del equipo.",
       "fields": {
         "device_id": {
           "name": "Dispositivo",
@@ -432,7 +432,7 @@
               "replaced_by": "Sustituido por otro dispositivo",
               "linked": "Vinculado",
               "rebooted": "Reiniciado",
-              "stored": "Guardado",
+              "stored": "Almacenado",
               "unstored": "Recuperado",
               "battery_replaced": "Batería cambiada",
               "battery_change_suggested": "Cambio de batería sugerido",
@@ -606,10 +606,10 @@
       "message": "La nota superaría los {limit} caracteres. Acórtala primero en la aplicación."
     },
     "unknown_group": {
-      "message": "No hay ningún grupo de guardado llamado {group}. Grupos conocidos: {known}."
+      "message": "No hay ningún grupo de almacenamiento llamado {group}. Grupos conocidos: {known}."
     },
     "device_or_group": {
-      "message": "Elige un dispositivo o un grupo de guardado."
+      "message": "Elige un dispositivo o un grupo de almacenamiento."
     },
     "not_removed": {
       "message": "{name} sigue en una red. Desde una acción solo se puede olvidar un dispositivo eliminado; olvídalo en la aplicación."

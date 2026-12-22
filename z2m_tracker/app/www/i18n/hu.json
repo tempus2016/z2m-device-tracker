@@ -252,7 +252,7 @@
     "other": "{n} kijelölve"
   },
   "select.clear": "Kijelölés törlése",
-  "select.snooze": "Halasztás 7 napra",
+  "select.snooze": "Elhalasztás 7 napra",
   "select.snoozed": {
     "one": "{n} probléma elhalasztva 7 napra",
     "other": "{n} probléma elhalasztva 7 napra"
@@ -286,7 +286,7 @@
   },
   "select.area_some": "Terület megadva {n} eszköznél. {failed} nincs a Home Assistant eszközlistájában.",
   "select.area_undone": "Területek visszaállítva",
-  "select.unmute": "Figyelés újra",
+  "select.unmute": "Figyelmen kívül hagyás vége",
   "select.unmute_done": {
     "one": "Mostantól {n} eszközön semmi sincs figyelmen kívül hagyva.",
     "other": "Mostantól {n} eszközön semmi sincs figyelmen kívül hagyva."
@@ -308,7 +308,7 @@
   },
   "select.profile_ok": "Profil beállítása",
   "select.profile_default": "A típus alapértelmezése",
-  "select.profile_text": "Mennyi ideig maradhat csendben egy eszköz, mielőtt a Shepherd megjelöli. Az eszközökre semmi sem kerül kiküldésre.",
+  "select.profile_text": "Mennyi ideig maradhat csendben egy eszköz, mielőtt a Shepherd megjelöli. Az eszközöknek semmit sem küldünk.",
   "select.profile_done": {
     "one": "Jelentési profil beállítva {n} eszközhöz.",
     "other": "Jelentési profil beállítva {n} eszközhöz."
@@ -494,8 +494,8 @@
     "other": "{n} eszköz offline lett"
   },
   "changes.power": "Áramszünet itt: {area}?",
-  "changes.power_detail": "{n} hálózati eszköz lett offline {seconds} mp-en belül",
-  "changes.power_back": "{n} hálózati eszköz lett offline {seconds} mp-en belül, {minutes} perc múlva visszatértek",
+  "changes.power_detail": "{n} hálózati tápú eszköz lett offline {seconds} mp-en belül",
+  "changes.power_back": "{n} hálózati tápú eszköz lett offline {seconds} mp-en belül, {minutes} perc múlva visszatértek",
   "changes.firmware": "{name} firmware {from} → {to}",
   "changes.firmware_to": "{name} firmware frissítve erre: {to}",
   "changes.why_router": {
@@ -612,7 +612,7 @@
   "issue.silent.title": "Nem jelentkezik",
   "issue.silent.detail": "{duration} óta nem küldött üzenetet.",
   "issue.replacement_silent.title": "A csere óta nem jelentkezett",
-  "issue.replacement_silent.detail": "Semmit sem hallottunk felőle az alatt a {duration} alatt, amióta lecserélt egy másik eszközt. Ellenőrizd, hogy párosítva van-e, és nyomd meg a gombját, hogy felébredjen.",
+  "issue.replacement_silent.detail": "{duration} telt el azóta, hogy lecserélt egy másik eszközt, de még semmit sem hallottunk felőle. Ellenőrizd, hogy párosítva van-e, és nyomd meg a gombját, hogy felébredjen.",
   "issue.late.title": "Abbahagyta a jelentést",
   "issue.late.detail": "{duration} óta nem küldött üzenetet. Legalább {every} időközönként kellene jelentkeznie.",
   "issue.late_learned.title": "Abbahagyta a jelentést",
@@ -660,7 +660,7 @@
   "issue.signal_drop.title": "Romló jel",
   "issue.signal_drop.detail": "Kapcsolatminőség ma {lqi}, az előző héten {prev}.",
   "issue.signal_drop_dbm.title": "Csökkenő jel",
-  "issue.signal_drop_dbm.detail": "A Wi-Fi-jel ma {today} dBm, {drop} dB-lel az előző hét alatt.",
+  "issue.signal_drop_dbm.detail": "A Wi-Fi-jel ma {today} dBm, {drop} dB-lel az előző heti érték alatt.",
   "issue.reboots.title": "Sokat indul újra",
   "issue.reboots.detail": "{n} alkalommal indult újra az elmúlt 24 órában. Általában a tápellátás vagy a gyenge Wi-Fi-jel az oka.",
   "issue.reboots_brownout.title": "Sokat indul újra",
@@ -842,7 +842,7 @@
   "check.silent.label": "Nem jelentkezik",
   "check.silent.description": "2 napja nincs üzenet egy elérhetőséget nem jelentő eszköztől.",
   "check.replacement_silent.label": "A csere óta nem jelentkezett",
-  "check.replacement_silent.description": "Egy eszköz, amely a Csere varázslóval lecserélt egy másikat, azóta semmit sem küldött: hálózati eszköznél 10 perc, elemesnél 4 óra után.",
+  "check.replacement_silent.description": "Egy eszköz, amely a Csere varázslóval lecserélt egy másikat, azóta semmit sem küldött: hálózati tápú eszköznél 10 perc, elemesnél 4 óra után.",
   "check.late.label": "Abbahagyta a jelentést",
   "check.late.description": "Hosszabb ideje nincs üzenet, mint amit az eszköz jelentési profilja megenged (ezt az eszköz oldalán lehet választani, vagy a típusa alapértéke).",
   "check.frozen.label": "Befagyott érték",
@@ -1190,9 +1190,9 @@
   "advice.weak_router": "A(z) {router} router csak gyenge kapcsolatokkal kötődik a hálózat többi részéhez (legjobb LQI: {lqi}). A rajta keresztül kapcsolódó eszközök is szenvednek ettől. Tedd közelebb, vagy tegyél egy másik routert közé és a hálózat többi része közé.",
   "advice.the_coordinator": "A koordinátor",
   "advice.overloaded": "{router} közvetlenül {n} elemes eszközt szolgál ki. Egy-két további router a közelben megosztja a terhelést, és ellenállóbbá teszi a hálózatot.",
-  "advice.thread_full": "A(z) {router} routerhez {n} végeszköz kapcsolódik, ami sok Thread-router felső határa. Egy új vagy áthelyezett közeli eszköz esetleg nem talál helyet. Egy másik közeli Thread-router, például egy hálózati Matter-dugalj, máshová is engedi őket csatlakozni.",
+  "advice.thread_full": "A(z) {router} routerhez {n} végeszköz kapcsolódik, ami sok Thread-router felső határa. Egy új vagy áthelyezett közeli eszköz esetleg nem talál helyet. Egy másik közeli Thread-router, például egy hálózati tápú Matter-dugalj, máshová is engedi őket csatlakozni.",
   "advice.room_no_router": "{area} területen {n} elemes eszköz van, de nincs router. Egy hálózati tápú Zigbee okosdugalj itt: {area} közelebbi, erősebb kapcsolatot adna nekik.",
-  "advice.room_no_router_thread": "Itt: {area} {n} elemes eszköz van, de nincs Thread-router. Egy hálózatról táplált Matter-over-Thread eszköz ({area}), például egy dugalj vagy izzó, közelebbi és erősebb kapcsolatot adna nekik.",
+  "advice.room_no_router_thread": "Itt: {area} {n} elemes eszköz van, de nincs Thread-router. Egy hálózati tápú Matter-over-Thread eszköz ({area}), például egy dugalj vagy izzó, közelebbi és erősebb kapcsolatot adna nekik.",
   "advice.room_no_router_weak": {
     "one": "{area} területen {n} elemes eszköz van, de nincs router, és közülük {weak} kapcsolata átlag alatti. Egy hálózati tápú Zigbee okosdugalj itt: {area} közelebbi, erősebb kapcsolatot adna nekik.",
     "other": "{area} területen {n} elemes eszköz van, de nincs router, és közülük {weak} kapcsolata átlag alatti. Egy hálózati tápú Zigbee okosdugalj itt: {area} közelebbi, erősebb kapcsolatot adna nekik."
@@ -1316,7 +1316,7 @@
   "event.detail.repaired": "Újracsatlakozott, amíg a párosítás csak ezen keresztül volt nyitva: {via}",
   "event.detail.replaces": "Ezt cseréli le: {name}",
   "event.detail.replaced_by": "Lecserélve erre: {name}",
-  "event.detail.ends_in": "Vége: {tail}",
+  "event.detail.ends_in": "Erre végződik: {tail}",
   "event.kind.joined": "csatlakozott",
   "event.kind.added": "hozzáadva",
   "event.kind.rejoined": "újracsatlakozott",
@@ -1532,8 +1532,8 @@
   "bindings.clear_all": "Mind törlése",
   "bindings.clear_nothing": "Nincs mit törölni",
   "bindings.clear_title": {
-    "one": "Törlöd a(z) {n} kötést?",
-    "other": "Törlöd a(z) {n} kötést?"
+    "one": "{n} kötés törlése?",
+    "other": "{n} kötés törlése?"
   },
   "bindings.clear_text": {
     "one": "A(z) {name} eszközön még megvan ez a kötés egy olyan eszközhöz, amelyet eltávolítottak a Zigbee2MQTT-ből. A Shepherd közvetlenül a(z) {name} eszközről törli:",
@@ -1571,7 +1571,7 @@
   "bindings.restore_failed": "A visszaállítás sikertelen: {error}",
   "bindings.can_control": "Vezérelheti",
   "bindings.can_control_hint": "Kösd össze ezek egyikével, és akkor is működik, ha a Home Assistant vagy a Zigbee2MQTT nem fut.",
-  "bindings.reports_only": "Ez az eszköz csak a Zigbee2MQTT-nek jelent. Más eszközöket nem tud közvetlenül kapcsolni, ezért használj hozzá Home Assistant automatizmust.",
+  "bindings.reports_only": "Ez az eszköz csak a Zigbee2MQTT-nek jelent. Más eszközöket nem tud közvetlenül kapcsolni, ezért használj hozzá Home Assistant automatizálást.",
   "bindings.no_endpoints": "A Zigbee2MQTT még nem jelentette ennek az eszköznek a végpontjait, ezért a Shepherd nem tudja megmondani, mit vezérelhet.",
   "bindings.group_only": "Ez a távirányító csak csoporthoz kötve működik, ezért csak csoportokat ajánlunk fel.",
   "bindings.nothing_to_offer": "Ezen a hálózaton semmi más nem fogadja azt, amit ez az eszköz küld.",
@@ -1605,8 +1605,8 @@
   "bindings.bound_to": "Összekötve ezzel",
   "bindings.reports_title": "Csak jelent",
   "bindings.reports_text": {
-    "one": "{n} eszköz nem tud másokat közvetlenül vezérelni. Használj hozzá Home Assistant automatizmusokat.",
-    "other": "{n} eszköz nem tud másokat közvetlenül vezérelni. Használj hozzájuk Home Assistant automatizmusokat."
+    "one": "{n} eszköz nem tud másokat közvetlenül vezérelni. Használj hozzá Home Assistant automatizálásokat.",
+    "other": "{n} eszköz nem tud másokat közvetlenül vezérelni. Használj hozzájuk Home Assistant automatizálásokat."
   },
   "bindings.cap.genOnOff": "Be/ki",
   "bindings.cap.genLevelCtrl": "Fényerő",
@@ -2480,8 +2480,8 @@
     "one": "használja: {names}",
     "other": "{n} használja: {names}"
   },
-  "replace.check.not_used": "nem használja automatizmus vagy szkript",
-  "replace.check.refs": "Automatizmusok, amelyek magát a régi eszközt használják",
+  "replace.check.not_used": "nem használja automatizálás vagy script",
+  "replace.check.refs": "Automatizálások, amelyek magát a régi eszközt használják",
   "replace.check.refs_text": "Ezek az eszközt választják ki, nem az entitásait, ezért továbbra is a régire mutatnak. A csere után nyisd meg mindegyiket, és válaszd ki az új eszközt.",
   "replace.check.refs_after": "Ezek még mindig a régi eszközre mutatnak. Nyisd meg mindegyiket, és válaszd ki az új eszközt.",
   "replace.check.place_trigger": "eszközeseményindító",
@@ -4000,7 +4000,7 @@
   "plan.edit_help": "Húzz egy eszközt a listáról a képre, vagy koppints rá, majd a helyére. A pontot húzással mozgathatod. Billentyűzettel: a listában egy eszközön az Enter középre teszi, a nyílbillentyűk mozgatják (Shifttel nagyobb lépésekben), a Delete pedig leveszi az alaprajzról.",
   "plan.hint": "Tölts fel emeletenként egy képet, majd tedd minden eszközt a helyére. A helyek bármilyen méretben követik a képet.",
   "plan.end_device": "Végeszköz",
-  "plan.mains_device": "Hálózati eszköz",
+  "plan.mains_device": "Hálózati tápú eszköz",
   "plan.no_battery": "Nincs elem",
   "plan.no_signal": "Még nincs jelmérés",
   "plan.battery_value": "Elem {n} %",
@@ -4088,7 +4088,7 @@
   "outbound.webhook_url_desc": "A Shepherd minden riasztásnál JSON POST kérést küld ide. Mentés után csak a gazdagép neve látszik, mert a cím gyakran maga a teljes hitelesítő adat.",
   "outbound.webhook_secret": "Webhook titkos kulcsa",
   "outbound.webhook_secret_desc": "Nem kötelező. A(z) {header} fejlécben küldjük el, így a fogadó ellenőrizheti, ki hívja.",
-  "outbound.note": "Ugyanazok a riasztások, amelyeket a Home Assistant kap, ugyanazon szabályok után: értesítésre állított ellenőrzések, csendes órák, szüneteltetés és figyelmen kívül hagyott eszközök. Az összefoglalók és az eszkalált riasztások is ezekre a helyekre mennek. A tokenek és titkos kulcsok soha nem kerülnek vissza erre az oldalra.",
+  "outbound.note": "Ugyanazok a riasztások, amelyeket a Home Assistant kap, ugyanazon szabályok szerint: értesítésre állított ellenőrzések, csendes órák, szüneteltetés és figyelmen kívül hagyott eszközök. Az összefoglalók és az eszkalált riasztások is ezekre a helyekre mennek. A tokenek és titkos kulcsok soha nem kerülnek vissza erre az oldalra.",
   "sub.thread": "Thread",
   "sub.empty_thread": "Még nincs Thread-adat",
   "sub.empty_thread_text": "A Thread-hálózatok és határrouterek akkor jelennek meg itt, amikor a Matter-eszközök beolvasása megtörtént.",
@@ -4135,11 +4135,11 @@
   "issue.thread_split.detail": "A Matter-eszközök {n} Thread-hálózaton vannak, zárójelben az egyes hálózatok eszközei: {names}. A különböző Thread-hálózatokon lévő eszközök nem tudnak egymásnak továbbítani. Helyezd át a határroutereket egyetlen hálózatra (Home Assistant: Beállítások → Eszközök és szolgáltatások → Thread), hogy minden eszköz mindegyiket használhassa.",
   "issue.label.thread_mesh_pieces": "Darabokra esett Thread-mesh",
   "issue.thread_mesh_pieces.title": "Darabokra esett Thread-mesh",
-  "issue.thread_mesh_pieces.detail": "A(z) {name} Thread-kapcsolatai {n} csoportra esnek szét, amelyek között nincs kapcsolat. Ez a Matter-szerver utolsó jelentéseiből származik, amelyek elavultak lehetnek. A csoportok közé tett Thread-router (például egy hálózati Matter-dugalj) összeköti őket.",
+  "issue.thread_mesh_pieces.detail": "A(z) {name} Thread-kapcsolatai {n} csoportra esnek szét, amelyek között nincs kapcsolat. Ez a Matter-szerver utolsó jelentéseiből származik, amelyek elavultak lehetnek. A csoportok közé tett Thread-router (például egy hálózati tápú Matter-dugalj) összeköti őket.",
   "issue.thread_mesh_pieces_cut.title": "Darabokra esett Thread-mesh",
   "issue.thread_mesh_pieces_cut.detail": {
-    "one": "A(z) {name} Thread-kapcsolatai {n} csoportra esnek szét, amelyek között nincs kapcsolat, és egy határrouter nélküli csoportban lévő {devices} eszköz nem éri el a Home Assistantot. Ez a Matter-szerver utolsó jelentéseiből származik, amelyek elavultak lehetnek. A csoportok közé tett Thread-router (például egy hálózati Matter-dugalj) összeköti őket.",
-    "other": "A(z) {name} Thread-kapcsolatai {n} csoportra esnek szét, amelyek között nincs kapcsolat, és egy határrouter nélküli csoportban lévő {devices} eszköz nem éri el a Home Assistantot. Ez a Matter-szerver utolsó jelentéseiből származik, amelyek elavultak lehetnek. A csoportok közé tett Thread-router (például egy hálózati Matter-dugalj) összeköti őket."
+    "one": "A(z) {name} Thread-kapcsolatai {n} csoportra esnek szét, amelyek között nincs kapcsolat, és egy határrouter nélküli csoportban lévő {devices} eszköz nem éri el a Home Assistantot. Ez a Matter-szerver utolsó jelentéseiből származik, amelyek elavultak lehetnek. A csoportok közé tett Thread-router (például egy hálózati tápú Matter-dugalj) összeköti őket.",
+    "other": "A(z) {name} Thread-kapcsolatai {n} csoportra esnek szét, amelyek között nincs kapcsolat, és egy határrouter nélküli csoportban lévő {devices} eszköz nem éri el a Home Assistantot. Ez a Matter-szerver utolsó jelentéseiből származik, amelyek elavultak lehetnek. A csoportok közé tett Thread-router (például egy hálózati tápú Matter-dugalj) összeköti őket."
   },
   "issue.label.thread_single_border_router": "Egyetlen határrouter",
   "issue.thread_single_border_router.title": "Egyetlen határrouter",
@@ -4202,7 +4202,7 @@
   "issue.weak_signal_bt.title": "Gyenge jel",
   "issue.weak_signal_bt.detail": "Az átlagos Bluetooth-jel az elmúlt 24 órában {dbm} dBm.",
   "issue.signal_drop_bt.title": "Csökkenő jel",
-  "issue.signal_drop_bt.detail": "A Bluetooth-jel ma {today} dBm, {drop} dB-lel az előző hét alatt.",
+  "issue.signal_drop_bt.detail": "A Bluetooth-jel ma {today} dBm, {drop} dB-lel az előző heti érték alatt.",
   "issue.network_offline_bluetooth.title": "A Bluetooth-eszközök nem olvashatók",
   "issue.network_offline_bluetooth.detail": "{duration} óta nincs beolvasva. A Shepherd nem éri el a Home Assistantot a Bluetooth-eszközök beolvasásához.",
   "check.receiver_offline.label": "Bluetooth-vevő offline",
@@ -4320,7 +4320,7 @@
   "card.incidents.cause.power_loss": "Áramkimaradás itt: {area}",
   "card.incidents.cause.network_wide": "Az egész hálózatot érintő kiesés",
   "card.incidents.cause.unknown": "Több eszköz kiesett",
-  "card.incidents.ago": "{time} ezelőtt",
+  "card.incidents.ago": "ennyi ideje: {time}",
   "card.incidents.ongoing": "Folyamatban",
   "card.incidents.ongoing_count": {
     "one": "{n} folyamatban",
@@ -4360,8 +4360,8 @@
   "card.editor.only_problems_help": "Elrejti a rendben lévő eszközök pontjait. A jelmagyarázat továbbra is beleszámolja őket.",
   "offline.title": "Azt mutatjuk, amit a Shepherd ekkor tudott: {time}",
   "offline.waiting": "A Home Assistant még nem válaszolt. Újrapróbálkozás.",
-  "offline.lost": "A Home Assistant nem válaszol többé. Újrapróbálkozás.",
-  "offline.blocked": "Még nem élő, ezért semmi sem módosult. Próbáld újra egy pillanat múlva.",
+  "offline.lost": "A Home Assistant már nem válaszol. Újrapróbálkozás.",
+  "offline.blocked": "Még nincs élő kapcsolat, ezért semmi sem módosult. Próbáld újra egy pillanat múlva.",
   "costs.energy_title": "Villamos energia",
   "costs.energy_subtitle": "A saját fogyasztásukat mérő eszközök mérései alapján, az elmúlt 30 napból",
   "costs.energy_col_device": "Eszköz",
@@ -4372,8 +4372,8 @@
   "costs.energy_total": "Összes mért",
   "costs.energy_none": "Még egyetlen eszköz sem jelentett energiaösszeget. Egy fogyasztásmérős dugalj 3 nap után jelenik meg itt.",
   "costs.energy_no_meter": {
-    "one": "{n} hálózati eszköznek nincs mérője, ezért nincs hozzá adat. A Shepherd nem találgat.",
-    "other": "{n} hálózati eszköznek nincs mérője, ezért nincs hozzájuk adat. A Shepherd nem találgat."
+    "one": "{n} hálózati tápú eszköznek nincs mérője, ezért nincs hozzá adat. A Shepherd nem találgat.",
+    "other": "{n} hálózati tápú eszköznek nincs mérője, ezért nincs hozzájuk adat. A Shepherd nem találgat."
   },
   "costs.energy_note_price": "{price}/kWh áron számolva. A Beállítások → Elemmárkák alatt módosíthatod.",
   "costs.energy_note_no_price": "A költség megjelenítéséhez add meg a Beállítások → Elemmárkák alatt, mennyibe kerül neked egy kWh.",
@@ -4413,7 +4413,7 @@
   "rules.to": "ide: {places}",
   "rules.webhook": "webhook ({host})",
   "rules.ha_notification": "egy Home Assistant értesítés",
-  "rules.event_only": "csak automatizmus-eseményként, üzenet nélkül",
+  "rules.event_only": "csak automatizálási eseményként, üzenet nélkül",
   "rules.nowhere": "de nincs hová küldeni",
   "rules.then": "utána ide: {service}, ha {after} alatt senki sem válaszol",
   "rules.critical_head": {
@@ -4430,7 +4430,7 @@
   "rules.offline_off": "Az Offline ellenőrzés ki van kapcsolva: az offline eszközök nem szerepelnek a listán, és nem küldenek üzenetet.",
   "rules.battery_head": "{percent} %-os vagy alacsonyabb töltöttségű elemek",
   "rules.battery_once": "egy üzenet",
-  "rules.battery_repeat": "a megszűnése után {after} ideig nem újra",
+  "rules.battery_repeat": "a megszűnése után {after} ideig nem ismétlődik",
   "rules.battery_every": "újra minden alkalommal, amikor a szint visszaesik",
   "rules.battery_show": "A {percent} %-os vagy alacsonyabb töltöttségű elemek csak a Shepherdben jelennek meg: nincs üzenet.",
   "rules.battery_off": "Az Alacsony töltöttség ellenőrzés ki van kapcsolva.",
@@ -4450,7 +4450,7 @@
   "rules.group.notify": "Üzenetet küld ({n})",
   "rules.group.show": "Csak a Shepherdben jelenik meg ({n})",
   "rules.group.off": "Kikapcsolva ({n})",
-  "rules.group.expected": "A szokásos idejében offline-ná váló hálózat nem küld üzenetet.",
+  "rules.group.expected": "A szokásos idejében offline állapotba kerülő hálózat nem küld üzenetet.",
   "rules.summary_both": "Összefoglalók: hetente ezen a napon: {day}, {time}-kor, és naponta {time}-kor, ha van mit jelenteni.",
   "rules.summary_weekly": "Összefoglaló: hetente ezen a napon: {day}, {time}-kor. Nincs napi összefoglaló.",
   "rules.summary_daily": "Összefoglaló: naponta {time}-kor, ha van mit jelenteni. Nincs heti összefoglaló.",
@@ -4473,11 +4473,11 @@
     "other": "{n} ellenőrzés értesítésre van állítva, de a Riasztások küldése ki van kapcsolva, ezért semmit sem küldenek."
   },
   "rules.warn.place_not_ready": "A(z) {place} be van kapcsolva, de nincs beállítva, ezért oda semmi sem megy.",
-  "rules.warn.nowhere": "A riasztások be vannak kapcsolva, de nincs hová menniük: nincs értesítési szolgáltatás, Home Assistant értesítés, más hely vagy automatizmus-esemény.",
-  "rules.warn.event_only": "Nincs beállítva értesítési szolgáltatás, Home Assistant értesítés vagy más hely. A riasztások csak az automatizmus-eseményt váltják ki, így csak akkor kapsz üzenetet, ha egy automatizmus küld egyet.",
+  "rules.warn.nowhere": "A riasztások be vannak kapcsolva, de nincs hová menniük: nincs értesítési szolgáltatás, Home Assistant értesítés, más hely vagy automatizálási esemény.",
+  "rules.warn.event_only": "Nincs beállítva értesítési szolgáltatás, Home Assistant értesítés vagy más hely. A riasztások csak az automatizálási eseményt váltják ki, így csak akkor kapsz üzenetet, ha egy automatizálás küld egyet.",
   "rules.warn.ha_only": "Nincs beállítva értesítési szolgáltatás vagy más hely. A riasztások csak a Home Assistanton belül jelennek meg értesítésként, telefonon nem.",
   "rules.warn.no_ha": "A Home Assistant most nem érhető el, ezért a rajta keresztül menő üzenetek nem kerülnek kiküldésre.",
-  "rules.warn.quiet_same": "A csendes órák be vannak kapcsolva, de ugyanakkor kezdődnek és végződnek, ezért semmi sincs visszatartva.",
+  "rules.warn.quiet_same": "A csendes órák be vannak kapcsolva, de ugyanakkor kezdődnek és végződnek, ezért semmit sem tartanak vissza.",
   "rules.warn.quiet_long": "A csendes órák a nap {hours} óráját lefedik. A legtöbb riasztás csak a {to}-kor érkező összefoglalóban jön meg.",
   "rules.warn.escalate_no_service": "Az eszkaláció be van kapcsolva, de a Küldés ide mező üres, ezért semmi sem eszkalálódik.",
   "rules.warn.escalate_same": "Az eszkaláció ugyanarra az értesítési szolgáltatásra küld, mint az első riasztás, így második személy nem értesül.",
@@ -4526,7 +4526,7 @@
   "term.coordinator.title": "Koordinátor",
   "term.coordinator.text": "A rádió, gyakran egy USB-kulcs, amely elindítja és működteti a Zigbee-hálózatot. Minden Zigbee-hálózatban pontosan egy van.",
   "term.router.title": "Router",
-  "term.router.text": "Általában hálózatról táplált Zigbee-eszköz, amely továbbadja más eszközök üzeneteit, és engedi, hogy rajta keresztül csatlakozzanak a hálózathoz.",
+  "term.router.text": "Általában hálózati tápú Zigbee-eszköz, amely továbbadja más eszközök üzeneteit, és engedi, hogy rajta keresztül csatlakozzanak a hálózathoz.",
   "term.end_device.title": "Végeszköz",
   "term.end_device.text": "Általában elemes Zigbee-eszköz, amely nem ad tovább üzeneteket. Egyetlen szülőn keresztül kommunikál a hálózattal.",
   "term.parent.title": "Szülő",
@@ -4566,7 +4566,7 @@
   "term.bt_proxy.title": "Bluetooth-proxy",
   "term.bt_proxy.text": "Olyan eszköz, gyakran egy ESPHome-lapka, amely figyeli a közeli Bluetooth-eszközöket, és amit hall, továbbadja a Home Assistantnak.",
   "term.this_device": "Ez az eszköz: {value}.",
-  "term.note.lqi_weak": "A te {limit} értékű gyengejel-határértéked alatt van.",
+  "term.note.lqi_weak": "A beállított gyengejel-határértéked ({limit}) alatt van.",
   "term.note.lqi_ok": "A gyengejel-határértéked {limit}.",
   "term.more": "Több az útmutatóban",
   "term.about": "Mi az a(z) {term}?",
@@ -4583,20 +4583,20 @@
   "mode.device_note": "Az Egyszerű mód kihagyja ennek az eszköznek a szakértői részleteit.",
   "mode.device_show": "Mutasd őket",
   "mode.setup_note": "A Shepherd Egyszerű módban indul: a fő oldalak, hétköznapi szavakkal. Ha mindent látni szeretnél, válts Haladó módra az eszköztáron vagy a Beállításokban.",
-  "issue.offline.title.simple": "Nem válaszol többé",
+  "issue.offline.title.simple": "Már nem válaszol",
   "issue.offline.detail.simple": "{duration} óta semmi sem jött tőle. Ellenőrizd, hogy kap-e áramot vagy jó-e az eleme, és hogy hatótávon belül van-e még.",
   "issue.silent.title.simple": "Elnémult",
   "issue.silent.detail.simple": "{duration} óta semmi sem jött tőle. Előbb az elemet ellenőrizd, aztán nyomd meg a gombját, hogy felébredjen.",
-  "issue.late.title.simple": "Nem jelent többé",
+  "issue.late.title.simple": "Már nem jelentkezik",
   "issue.late.detail.simple": "{duration} óta semmi sem jött tőle, ami nála hosszabb a megszokottnál. Előbb az elemet ellenőrizd.",
-  "issue.late_learned.title.simple": "Nem jelent többé",
+  "issue.late_learned.title.simple": "Már nem jelentkezik",
   "issue.late_learned.detail.simple": "{duration} óta semmi sem jött tőle, ami nála hosszabb a megszokottnál. Előbb az elemet ellenőrizd.",
   "issue.weak_signal.title.simple": "Gyenge a kapcsolata",
-  "issue.weak_signal.detail.simple": "Túl messze van a legközelebbi hálózatról táplált eszköztől. Tegyél közéjük egy dugaljat vagy izzót, vagy vidd közelebb.",
+  "issue.weak_signal.detail.simple": "Túl messze van a legközelebbi hálózati tápú eszköztől. Tegyél közéjük egy dugaljat vagy izzót, vagy vidd közelebb.",
   "issue.weak_signal_dbm.title.simple": "Gyenge a Wi-Fi-kapcsolata",
   "issue.weak_signal_dbm.detail.simple": "Túl messze van a Wi-Fi hozzáférési ponttól. Vidd közelebb az eszközt vagy a hozzáférési pontot, vagy tegyél a közelébe egy hozzáférési pontot.",
   "issue.weak_signal_zwave.title.simple": "Gyenge a kapcsolata",
-  "issue.weak_signal_zwave.detail.simple": "Túl messze van a legközelebbi hálózatról táplált Z-Wave-eszköztől. Tegyél közéjük egyet, vagy vidd közelebb.",
+  "issue.weak_signal_zwave.detail.simple": "Túl messze van a legközelebbi hálózati tápú Z-Wave-eszköztől. Tegyél közéjük egyet, vagy vidd közelebb.",
   "issue.weak_signal_bt.title.simple": "Gyenge a kapcsolata",
   "issue.weak_signal_bt.detail.simple": "Túl messze van a legközelebbi Bluetooth-vevőtől. Vidd közelebb, vagy tegyél a közelébe egy vevőt.",
   "issue.signal_drop.title.simple": "Romlik a kapcsolata",
@@ -4657,7 +4657,7 @@
     "other": "{n} eszköz kapcsolódik rajta keresztül, és azok is offline állapotban vannak: {names}. Előbb az áramellátását ellenőrizd."
   },
   "dofirst.power.title": "Ellenőrizd az áramot itt: {area}",
-  "dofirst.power.why": "Ott {n} hálózati eszköz egyszerre lett offline: {names}.",
+  "dofirst.power.why": "Ott {n} hálózati tápú eszköz egyszerre lett offline: {names}.",
   "dofirst.batteries.title": {
     "one": "Cserélj ki 1 elemet ({type})",
     "other": "Cserélj ki {n} elemet ({type})"

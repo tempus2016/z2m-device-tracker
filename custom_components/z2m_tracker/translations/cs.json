@@ -14,7 +14,7 @@
       },
       "reconfigure": {
         "title": "Shepherd",
-        "description": "Změňte adresu aplikace Shepherd nebo její token API. Před uložením se aplikace dotáže.",
+        "description": "Změňte adresu aplikace Shepherd nebo její token API. Před uložením se ověří, že aplikace odpovídá.",
         "data": {
           "app_url": "URL aplikace",
           "token": "Token API"
@@ -47,7 +47,7 @@
         "data_description": {
           "token": "Jen pro aplikaci v samotném Dockeru (Home Assistant Container): obsah souboru /data/api_token v kontejneru aplikace. Nechte prázdné, pokud je aplikace nainstalována z obchodu s aplikacemi.",
           "repairs": "Zrcadlí varování aplikace a kontroly nastavené na oznámení. Každý problém zmizí sám, jakmile je vyřešen.",
-          "calendar_todo": "Home Assistant přidá do postranního panelu Kalendář a Seznamy úkolů, dokud je poskytuje některá integrace. Po vypnutí restartujte Home Assistant, aby z postranního panelu zmizely (pokud je nepoužívá jiná integrace). Chcete-li seznamy zachovat, ale položky v postranním panelu skrýt, dlouze stiskněte nadpis Home Assistant v horní části postranního panelu."
+          "calendar_todo": "Home Assistant zobrazuje v postranním panelu Kalendář a Seznamy úkolů, dokud je poskytuje některá integrace. Po vypnutí restartujte Home Assistant, aby z postranního panelu zmizely (pokud je nepoužívá jiná integrace). Chcete-li seznamy zachovat, ale položky v postranním panelu skrýt, dlouze stiskněte nadpis Home Assistant v horní části postranního panelu."
         }
       }
     },
@@ -453,8 +453,8 @@
               "binding_change_accepted": "Změna vazby přijata",
               "unbound": "Vazba zrušena",
               "bound_to_removed_device": "Vazba na odebrané zařízení",
-              "bindings_cleared": "Vazby zrušeny",
-              "clearing_bindings_failed": "Zrušení vazeb selhalo",
+              "bindings_cleared": "Vazby odebrány",
+              "clearing_bindings_failed": "Odebrání vazeb selhalo",
               "reporting_changed": "Hlášení změněno",
               "reporting_change_failed": "Změna hlášení selhala",
               "maintenance_done": "Údržba provedena",

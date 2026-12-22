@@ -192,7 +192,7 @@
     },
     "get_devices": {
       "name": "Pobierz urządzenia",
-      "description": "Zwraca śledzone urządzenia: nazwę, obszar, sieć, model, informację, czy każde jest online, czas ostatniego kontaktu i poziom baterii.",
+      "description": "Zwraca śledzone urządzenia: nazwę, obszar, sieć, model, informację, czy każde jest online, czas, kiedy było ostatnio widziane i poziom baterii.",
       "fields": {
         "state": {
           "name": "Które urządzenia",
@@ -232,7 +232,7 @@
         },
         "group": {
           "name": "Grupa przechowywania",
-          "description": "Użyj zamiast urządzenia: nazwa grupy przechowywania z Ustawienia → Schowane urządzenia w aplikacji, na przykład Lampki świąteczne."
+          "description": "Użyj zamiast urządzenia: nazwa grupy przechowywania z sekcji Ustawienia → Schowane urządzenia w aplikacji, na przykład Lampki świąteczne."
         }
       }
     },
@@ -250,7 +250,7 @@
         },
         "group": {
           "name": "Grupa przechowywania",
-          "description": "Użyj zamiast urządzenia: nazwa grupy przechowywania z Ustawienia → Schowane urządzenia w aplikacji, na przykład Lampki świąteczne."
+          "description": "Użyj zamiast urządzenia: nazwa grupy przechowywania z sekcji Ustawienia → Schowane urządzenia w aplikacji, na przykład Lampki świąteczne."
         }
       }
     },
@@ -317,7 +317,7 @@
           "description": "Użyj zamiast urządzenia, na przykład 0x00158d0001a2b3c4."
         },
         "redact": {
-          "name": "Ukryj dane osobiste",
+          "name": "Ukryj dane osobowe",
           "description": "Ukrywa nazwę, adresy, obszar, sieć oraz dowolny tekst problemów i zdarzeń, aby raport można było opublikować. Wyłącz na własny użytek."
         }
       }
@@ -389,7 +389,7 @@
     },
     "version_integration_newer": {
       "title": "Shepherd: zaktualizuj aplikację",
-      "description": "Integracja Shepherd ma wersję {integration}, a aplikacja {app}. Karty, sensory i akcje mogą nie mieć nowych funkcji albo przestać działać, dopóki obie nie będą w tym samym wydaniu.\n\nZaktualizuj aplikację Shepherd w Ustawienia > Aplikacje. W zwykłym Dockerze pobierz nowy obraz i uruchom kontener ponownie."
+      "description": "Integracja Shepherd ma wersję {integration}, a aplikacja {app}. Karty, sensory i akcje mogą nie mieć nowych funkcji albo przestać działać, dopóki obie nie będą w tym samym wydaniu.\n\nZaktualizuj aplikację Shepherd w sekcji Ustawienia > Aplikacje. W zwykłym Dockerze pobierz nowy obraz i uruchom kontener ponownie."
     }
   },
   "entity": {
@@ -398,7 +398,7 @@
         "name": "Problem"
       },
       "connected": {
-        "name": "Połączono"
+        "name": "Połączenie"
       },
       "network": {
         "name": "Sieć {network}"

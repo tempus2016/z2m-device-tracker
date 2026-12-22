@@ -17,14 +17,14 @@
   "tabs.settings": "Einstellungen",
   "tabs.updates": "Updates",
   "tabs.network": "Netzwerk",
-  "tabs.upkeep": "Wartung",
+  "tabs.upkeep": "Instandhaltung",
   "tabs.more": "Mehr",
   "tabs.wall": "Wandansicht",
   "wall.exit": "Wandansicht verlassen",
   "wall.all_good": "Alles in Ordnung",
   "wall.need": {
-    "one": "{n} Sache braucht dich",
-    "other": "{n} Sachen brauchen dich"
+    "one": "{n} Punkt braucht deine Aufmerksamkeit",
+    "other": "{n} Punkte brauchen deine Aufmerksamkeit"
   },
   "wall.fine": {
     "one": "{fine} von {n} Gerät ist in Ordnung",
@@ -89,7 +89,7 @@
   "pause.menu": "Warnungen pausieren",
   "pause.menu_resume": "Warnungen fortsetzen",
   "pause.title": "Warnungen pausieren",
-  "pause.text": "Der Zustand zeigt Probleme weiterhin an. Bis zum Ende der Pause wird nichts gesendet.",
+  "pause.text": "„Zustand“ zeigt Probleme weiterhin an. Bis zum Ende der Pause wird nichts gesendet.",
   "pause.30m": "30 Min.",
   "pause.1h": "1 Stunde",
   "pause.4h": "4 Stunden",
@@ -153,7 +153,7 @@
   "status.offline": "Offline",
   "status.ghost": "Nicht identifiziert",
   "status.removed": "Entfernt",
-  "status.frozen": "Wird nicht abgehört",
+  "status.frozen": "Wird nicht gelesen",
   "time.never": "Nie",
   "time.never_inline": "nie",
   "time.just_now": "Gerade eben",
@@ -564,7 +564,7 @@
   },
   "used_by.script": {
     "one": "{n} Skript",
-    "other": "{n} Skripten"
+    "other": "{n} Skripte"
   },
   "used_by.scene": {
     "one": "{n} Szene",
@@ -652,7 +652,7 @@
   "issue.payload_changed.gone": "{keys} weg",
   "issue.payload_changed.new": "{keys} neu",
   "issue.last_seen_off.title": "last_seen ist in Zigbee2MQTT aus",
-  "issue.last_seen_off.detail": "Ohne es sind die Prüfungen auf Funkstille bei Batteriegeräten schwächer: Nachrichten, die Zigbee2MQTT aus seinem Cache wiederholt, sehen neu aus, sodass ein verstummtes Gerät noch lebendig wirken kann.",
+  "issue.last_seen_off.detail": "Ohne diese Einstellung sind die Prüfungen auf Funkstille bei Batteriegeräten schwächer: Nachrichten, die Zigbee2MQTT aus seinem Cache wiederholt, sehen neu aus, sodass ein verstummtes Gerät noch lebendig wirken kann.",
   "issue.weak_signal.title": "Schwaches Signal",
   "issue.weak_signal.detail": "Durchschnittliche Verbindungsqualität {lqi} über 24 Std., unter dem Grenzwert von {limit}.",
   "issue.weak_signal_dbm.title": "Schwaches Signal",
@@ -763,7 +763,7 @@
   "issue.replacement.title": "Möglicher Ersatz",
   "issue.replacement.detail": "Hat denselben Namen wie das entfernte Gerät {name} ({ieee}). Verknüpfe beide, um den Verlauf zu übernehmen.",
   "issue.replacement_model_new.title": "Möglicher Ersatz",
-  "issue.replacement_model_new.detail": "Ein neues {model} desselben Modells ist beigetreten, während dieses offline war: {name} ({ieee}). Wenn es der Ersatz ist, ersetze dieses Gerät damit.",
+  "issue.replacement_model_new.detail": "Ein neues Gerät desselben Modells ({model}) ist beigetreten, während dieses offline war: {name} ({ieee}). Wenn es der Ersatz ist, ersetze dieses Gerät damit.",
   "issue.replacement_model_old.title": "Möglicher Ersatz",
   "issue.replacement_model_old.detail": "Dasselbe Modell wie {name} ({ieee}), das offline oder entfernt ist. Wenn dies sein Ersatz ist, ersetze es durch dieses Gerät.",
   "issue.network_offline.title": "Zigbee2MQTT offline",
@@ -838,13 +838,13 @@
   "dip.no_router": "Kein Router im letzten Routing-Scan",
   "check.offline.label": "Offline",
   "check.offline.description": "Z2M meldet das Gerät länger als den Offline-Schwellenwert als nicht verfügbar.",
-  "check.offline.description_zha": "ZHA hat das Gerät als nicht verfügbar markiert, und das bleibt länger so als die Verzögerung der Offline-Warnung.",
+  "check.offline.description_zha": "ZHA hat das Gerät als nicht verfügbar markiert, und das bleibt länger so, als die Verzögerung der Offline-Warnung vorgibt.",
   "check.silent.label": "Keine Meldung",
   "check.silent.description": "Seit 2 Tagen keine Nachrichten von einem Gerät ohne Verfügbarkeitsmeldung.",
   "check.replacement_silent.label": "Seit dem Austausch keine Meldung",
   "check.replacement_silent.description": "Ein Gerät, das mit dem Ersetzen-Assistenten ein anderes ersetzt hat, hat seitdem nichts gesendet: 10 Minuten bei einem Netzstrom-Gerät, 4 Stunden bei einem Batteriegerät.",
   "check.late.label": "Meldet nicht mehr",
-  "check.late.description": "Keine Nachrichten für länger, als das Meldeprofil des Geräts erlaubt. Es wird auf der Seite des Geräts gewählt oder ist der Standard für seinen Typ.",
+  "check.late.description": "Länger keine Nachrichten, als das Meldeprofil des Geräts erlaubt. Es wird auf der Seite des Geräts gewählt oder ist der Standard für seinen Typ.",
   "check.frozen.label": "Eingefrorener Messwert",
   "check.frozen.description": "Temperatur, Luftfeuchtigkeit, Luftdruck oder Luftqualität ändern sich nicht, obwohl das Gerät weiter meldet.",
   "check.impossible_reading.label": "Unmöglicher Messwert",
@@ -904,12 +904,12 @@
   "issue.label.channel_overlap": "Zigbee-Kanal überschneidet WLAN",
   "issue.channel_overlap.title": "Zigbee-Kanal überschneidet WLAN",
   "issue.channel_overlap.detail": {
-    "one": "Netzwerk {net} liegt auf Zigbee {channel} ({mhz} MHz), innerhalb von WLAN-Kanal {wifi} ({low} bis {high} MHz). Zigbee {clear} ist frei von WLAN {wifi_all}. Ein Kanalwechsel bedeutet neues Anlernen oder einen erneuten Beitritt aller Router, also nur, wenn Geräte ausfallen.",
-    "other": "Netzwerk {net} liegt auf Zigbee {channel} ({mhz} MHz), innerhalb von WLAN-Kanal {wifi} ({low} bis {high} MHz). Zigbee {clear} sind frei von WLAN {wifi_all}. Ein Kanalwechsel bedeutet neues Anlernen oder einen erneuten Beitritt aller Router, also nur, wenn Geräte ausfallen."
+    "one": "Netzwerk {net} liegt auf Zigbee {channel} ({mhz} MHz), innerhalb von WLAN-Kanal {wifi} ({low} bis {high} MHz). Zigbee {clear} ist frei von WLAN {wifi_all}. Ein Kanalwechsel bedeutet neues Anlernen oder einen erneuten Beitritt aller Router, mach das also nur, wenn Geräte ausfallen.",
+    "other": "Netzwerk {net} liegt auf Zigbee {channel} ({mhz} MHz), innerhalb von WLAN-Kanal {wifi} ({low} bis {high} MHz). Zigbee {clear} sind frei von WLAN {wifi_all}. Ein Kanalwechsel bedeutet neues Anlernen oder einen erneuten Beitritt aller Router, mach das also nur, wenn Geräte ausfallen."
   },
   "issue.channel_overlap_none.title": "Zigbee-Kanal überschneidet WLAN",
-  "issue.channel_overlap_none.detail": "Netzwerk {net} liegt auf Zigbee {channel} ({mhz} MHz), innerhalb von WLAN-Kanal {wifi} ({low} bis {high} MHz). Kein Zigbee-Kanal ist frei von WLAN {wifi_all}. Ein Kanalwechsel bedeutet neues Anlernen oder einen erneuten Beitritt aller Router, also nur, wenn Geräte ausfallen.",
-  "issue.channel_overlap.how": "So wechselst du",
+  "issue.channel_overlap_none.detail": "Netzwerk {net} liegt auf Zigbee {channel} ({mhz} MHz), innerhalb von WLAN-Kanal {wifi} ({low} bis {high} MHz). Kein Zigbee-Kanal ist frei von WLAN {wifi_all}. Ein Kanalwechsel bedeutet neues Anlernen oder einen erneuten Beitritt aller Router, mach das also nur, wenn Geräte ausfallen.",
+  "issue.channel_overlap.how": "So wechselst du den Kanal",
   "check.channel_overlap.label": "Zigbee-Kanal überschneidet WLAN",
   "check.channel_overlap.description": "Der Kanal eines Zigbee-Netzwerks liegt innerhalb eines deiner 2,4-GHz-WLAN-Kanäle. Dafür müssen die WLAN-Kanäle in den Einstellungen eingetragen sein. Eine Meldung pro Netzwerk.",
   "check.joined.label": "Gerät beigetreten",
@@ -953,7 +953,7 @@
   "coord.connection": "Verbindung",
   "coord.conn_tcp": "Netzwerk (TCP) · {target}",
   "coord.conn_mdns": "mDNS · {target}",
-  "coord.conn_usb": "USB seriell · {target}",
+  "coord.conn_usb": "USB-Seriell · {target}",
   "coord.conn_serial": "Seriell · {target}",
   "coord.more_details": "Mehr Details",
   "coord.fewer_details": "Weniger Details",
@@ -1061,9 +1061,9 @@
   },
   "leftover.scripts": {
     "one": "{n} Skript",
-    "other": "{n} Skripten"
+    "other": "{n} Skripte"
   },
-  "leftover.used_in": "Verwendet in {what}. Nicht markiert.",
+  "leftover.used_in": "Verwendet in {what}. Bleibt abgewählt.",
   "leftover.dialog_title": {
     "one": "{n} übrig gebliebenes Gerät aus Home Assistant entfernen?",
     "other": "{n} übrig gebliebene Geräte aus Home Assistant entfernen?"
@@ -1190,9 +1190,9 @@
   "advice.weak_router": "Router {router} hat nur schwache Verbindungen zum Rest des Mesh (beste LQI {lqi}). Geräte, die darüber laufen, leiden mit. Stelle ihn näher heran oder füge einen weiteren Router zwischen ihm und dem Rest des Netzwerks hinzu.",
   "advice.the_coordinator": "Der Koordinator",
   "advice.overloaded": "{router} versorgt {n} Batteriegeräte direkt. Ein oder zwei Router mehr in der Nähe verteilen die Last und machen das Netzwerk robuster.",
-  "advice.thread_full": "Mit {router} sind {n} Endgeräte verbunden, so viele, wie viele Thread-Router höchstens annehmen. Ein neues oder umziehendes Gerät in der Nähe findet vielleicht keinen Platz. Ein weiterer Thread-Router in der Nähe, etwa ein Matter-Stecker mit Netzstrom, gibt ihnen eine andere Anlaufstelle.",
+  "advice.thread_full": "Mit {router} sind {n} Endgeräte verbunden; mehr nehmen viele Thread-Router nicht an. Ein neues oder umziehendes Gerät in der Nähe findet vielleicht keinen Platz. Ein weiterer Thread-Router in der Nähe, etwa ein Matter-Zwischenstecker mit Netzstrom, gibt ihnen eine andere Anlaufstelle.",
   "advice.room_no_router": "{area} hat {n} Batteriegeräte, aber keinen Router. Ein Zigbee-Zwischenstecker mit Netzstrom in {area} würde ihnen eine nähere, stärkere Verbindung geben.",
-  "advice.room_no_router_thread": "{area} hat {n} Batteriegeräte, aber keinen Thread-Router. Ein Matter-over-Thread-Gerät mit Netzstrom in {area}, etwa ein Stecker oder eine Lampe, würde ihnen eine nähere, stärkere Verbindung geben.",
+  "advice.room_no_router_thread": "{area} hat {n} Batteriegeräte, aber keinen Thread-Router. Ein Matter-over-Thread-Gerät mit Netzstrom in {area}, etwa ein Zwischenstecker oder eine Lampe, würde ihnen eine nähere, stärkere Verbindung geben.",
   "advice.room_no_router_weak": {
     "one": "{area} hat {n} Batteriegeräte, aber keinen Router, und {weak} davon hat eine unterdurchschnittliche Verbindung. Ein Zigbee-Zwischenstecker mit Netzstrom in {area} würde ihnen eine nähere, stärkere Verbindung geben.",
     "other": "{area} hat {n} Batteriegeräte, aber keinen Router, und {weak} davon haben unterdurchschnittliche Verbindungen. Ein Zigbee-Zwischenstecker mit Netzstrom in {area} würde ihnen eine nähere, stärkere Verbindung geben."
@@ -1273,7 +1273,7 @@
     "one": "{n} fällt immer wieder aus",
     "other": "{n} fallen immer wieder aus"
   },
-  "place.add": "hier einen Steckdosen-Router hinzufügen",
+  "place.add": "hier einen Zwischenstecker als Router hinzufügen",
   "place.add_more": {
     "one": "es gibt dort schon {n} Router: Rücke ihn näher an sie heran oder füge einen weiteren hinzu",
     "other": "es gibt dort schon {n} Router: Rücke einen näher an sie heran oder füge einen weiteren hinzu"
@@ -1404,7 +1404,7 @@
   "profile.change": "Meldet bei Änderung (still nach 3 Std.)",
   "profile.regular": "Regelmäßig (still nach 1 Std.)",
   "profile.chatty": "Gesprächig (still nach 15 Min.)",
-  "profile.custom": "Eigenes…",
+  "profile.custom": "Benutzerdefiniert…",
   "profile.off": "Aus",
   "profile.default": "Standard: {profile}",
   "profile.default_from": "Standard für {group}, festgelegt unter Einstellungen → Prüfungen.",
@@ -1424,7 +1424,7 @@
   "profile.group.button": "Taster und Schalter",
   "profile.group.motion": "Bewegung, Anwesenheit und Erschütterung",
   "profile.group.sensor": "Temperatur-, Feuchte-, Luft- und Lichtsensoren",
-  "profile.group.plug": "Stecker",
+  "profile.group.plug": "Zwischenstecker",
   "profile.group.bulb": "Lampen",
   "profile.group.other": "Alles andere",
   "profile.gshort.contact": "Tür, Fenster",
@@ -1433,7 +1433,7 @@
   "profile.gshort.button": "Taster",
   "profile.gshort.motion": "Bewegung",
   "profile.gshort.sensor": "Sensoren",
-  "profile.gshort.plug": "Stecker",
+  "profile.gshort.plug": "Zwischenstecker",
   "profile.gshort.bulb": "Lampen",
   "profile.gshort.other": "andere",
   "profile.brief.change": "bei Änderung (3 Std.)",
@@ -1455,17 +1455,17 @@
   "rhythm.alert_off": "nicht geprüft (von dir festgelegt)",
   "rhythm.unsteady": "Meldet nur, wenn etwas passiert, daher wird Stille nicht automatisch geprüft.",
   "rhythm.excused": "Aktuelle Stille akzeptiert. Die Prüfungen laufen weiter, sobald es wieder meldet.",
-  "rhythm.learning": "Lerne dieses Gerät: {days} von {need_days} Tagen, {gaps} von {need_gaps} Meldungen.",
+  "rhythm.learning": "Lerne dieses Gerät kennen: {days} von {need_days} Tagen, {gaps} von {need_gaps} Meldungen.",
   "rhythm.using": "In Verwendung: {profile}",
   "rhythm.set_own": "Selbst festlegen",
   "rhythm.forget": "Vergessen",
   "rhythm.forget_title": "Rhythmus dieses Geräts vergessen?",
-  "rhythm.forget_text": "Alles, was darüber gelernt wurde, wie oft es meldet, wird gelöscht, und das Lernen beginnt neu. Bis es gelernt ist, gilt sein eigenes Profil oder der Standard seines Typs.",
+  "rhythm.forget_text": "Alles, was darüber gelernt wurde, wie oft es meldet, wird gelöscht, und das Lernen beginnt neu. Bis der Rhythmus gelernt ist, gilt sein eigenes Profil oder der Standard seines Typs.",
   "rhythm.forget_done": "Rhythmus gelöscht. Das Lernen beginnt neu.",
   "rhythm.normal": "Normal für dieses Gerät",
   "rhythm.normal_done": "Vermerkt. Diese Stille wird akzeptiert, bis das Gerät wieder meldet, und dann als normal für diese Zeit der Woche gelernt.",
   "rhythm.setting": "Rhythmus jedes Geräts lernen",
-  "rhythm.setting_desc": "Ermittelt, wie oft jedes Gerät meldet und wie lange es normalerweise schläft, und meldet nur eine Stille, die für es ungewöhnlich ist. Die Standards unten gelten, solange ein Gerät noch gelernt wird.",
+  "rhythm.setting_desc": "Ermittelt, wie oft jedes Gerät meldet und wie lange es normalerweise schläft, und meldet nur eine Stille, die für dieses Gerät ungewöhnlich ist. Die Standards unten gelten, solange Shepherd ein Gerät noch kennenlernt.",
   "report.off": "Aus",
   "report.on": "Warnen, wenn {every} lang keine Nachricht kommt",
   "report.desc": "Warnt, wenn das Gerät so lange nichts sendet, auch wenn Zigbee2MQTT es noch als online zeigt.",
@@ -1758,7 +1758,7 @@
   },
   "costs.edit_prices": "Batteriepreise",
   "costs.prices_title": "Batteriepreise",
-  "costs.prices_desc": "Preis einer Batterie jedes Typs, für Wartung → Kosten. Leer lassen, wenn du ihn nicht kennst.",
+  "costs.prices_desc": "Preis einer Batterie jedes Typs, für Instandhaltung → Kosten. Leer lassen, wenn du ihn nicht kennst.",
   "costs.prices_none": "Noch keine Batterietypen. Lege den Batterietyp eines Geräts in seinem Tab „Batterie“ fest.",
   "costs.price_of": "Preis einer {type}",
   "costs.price_bad": "Gib für {type} einen Preis von 0 bis 1000 ein",
@@ -1817,7 +1817,7 @@
     "one": "{n} Garantie endet",
     "other": "{n} Garantien enden"
   },
-  "warranty.none_soon": "Keine Garantien enden",
+  "warranty.none_soon": "Keine Garantie läuft bald ab",
   "warranty.ends_in": {
     "one": "Garantie endet in {n} Tag",
     "other": "Garantie endet in {n} Tagen"
@@ -2064,7 +2064,7 @@
   "pair.code.hex_crc_bad": "{length} Zeichen, aber die Prüfsumme stimmt nicht. Vergleiche jedes Zeichen mit dem Etikett.",
   "pair.code.qr": "Sieht nach einem QR-Code aus. Zigbee2MQTT liest den Installationscode daraus.",
   "pair.touch.summary": "Eine Lampe in der Nähe zurücksetzen",
-  "pair.touch.explain": "Für eine Lampe, die in einem alten Netzwerk festhängt. Halte sie eingeschaltet bis etwa 30 cm an den Koordinator und suche dann. Nicht jeder Koordinator unterstützt Touchlink.",
+  "pair.touch.explain": "Für eine Lampe, die in einem alten Netzwerk festhängt. Halte sie eingeschaltet höchstens etwa 30 cm vom Koordinator entfernt und suche dann. Nicht jeder Koordinator unterstützt Touchlink.",
   "pair.touch.search": "Suchen",
   "pair.touch.search_again": "Erneut suchen",
   "pair.touch.searching": "Suche… das kann bis zu einer Minute dauern.",
@@ -2074,7 +2074,7 @@
   "pair.touch.channel": "Kanal {channel}",
   "pair.touch.blink": "Blinken",
   "pair.touch.blinked": "Blinken gesendet. Achte auf die Lampe, die aufblinkt.",
-  "pair.touch.reset": "Werkseinstellungen",
+  "pair.touch.reset": "Zurücksetzen",
   "pair.touch.confirm_title": "{name} auf Werkseinstellungen zurücksetzen?",
   "pair.touch.confirm_unknown": "Das Gerät {ieee} auf Kanal {channel} verlässt das Netzwerk, in dem es jetzt ist, und vergisst seine Einstellungen. Nutze zuerst „Blinken“, um zu prüfen, ob es das richtige ist.",
   "pair.touch.confirm_own": "{name} ist in diesem Netzwerk. Ein Zurücksetzen auf Werkseinstellungen wirft es aus dem Netzwerk: Es funktioniert in Home Assistant nicht mehr, bis du es neu anlernst.",
@@ -2177,7 +2177,7 @@
   "settings.temp_lowest": "Niedrigste glaubwürdige Temperatur",
   "settings.temp_highest": "Höchste glaubwürdige Temperatur",
   "settings.range_to": "bis",
-  "settings.humidity_stuck": "Luftfeuchtigkeit hängt auf 0 oder 100 % für",
+  "settings.humidity_stuck": "Luftfeuchtigkeit auf 0 oder 100 % seit",
   "settings.humidity_stuck_desc": "Luftfeuchtigkeit, die so lange auf genau 0 oder 100 % bleibt, wird gemeldet",
   "settings.coordinator_hot": "Koordinator heiß ab",
   "settings.coordinator_hot_desc": "Ein Koordinator, der 3 Stunden lang auf oder über diesem Wert bleibt, wird gemeldet. Braucht einen Koordinator mit Temperatursensor in Home Assistant",
@@ -2222,7 +2222,7 @@
     "one": "{names} und {n} weiteres",
     "other": "{names} und {n} weitere"
   },
-  "scanchange.nothing": "Nichts hat gewechselt.",
+  "scanchange.nothing": "Kein Gerät hat den Router gewechselt.",
   "scanchange.first": "Kein früherer Scan zum Vergleichen.",
   "scanchange.button": "Vorher und nachher",
   "scanchange.gone": "Einer der beiden Scans wird nicht mehr aufbewahrt.",
@@ -2307,7 +2307,7 @@
     "other": "{name} ({n} Hops)"
   },
   "compare.no_scan": "Noch in keinem Routing-Scan",
-  "compare.battery": "Batterielaufzeit (letzter Satz)",
+  "compare.battery": "Batterielaufzeit (letzte Batterie)",
   "compare.months": {
     "one": "{n} Monat",
     "other": "{n} Monate"
@@ -2315,7 +2315,7 @@
   "compare.uptime": "Verfügbarkeit (30 Tage)",
   "compare.rate": "Nachrichten / Stunde (24 Std.)",
   "compare.worse": "(schlechter)",
-  "compare.note": "Schlechterer Wert in Rot, wenn der Abstand groß genug ist, um zu zählen. Hops zählen die Schritte vom Koordinator im letzten Routing-Scan. Die Batterielaufzeit braucht zwei erfasste Batteriedaten.",
+  "compare.note": "Schlechterer Wert in Rot, wenn der Abstand groß genug ist, um ins Gewicht zu fallen. Hops zählen die Schritte vom Koordinator im letzten Routing-Scan. Die Batterielaufzeit braucht zwei erfasste Batteriewechsel.",
   "settings.networks": "Netzwerke",
   "settings.networks_desc": "{topics}. Netzwerke fügst du im Tab „Konfiguration“ der App hinzu.",
   "settings.details": "Gerätedetails",
@@ -2490,7 +2490,7 @@
   "replace.proof.title": "Funktioniert es?",
   "replace.proof.count": "{n} von {total} gemeldet",
   "replace.proof.text": "Geh daran vorbei, drücke seine Taste oder benutze es. Jeder Messwert wird abgehakt, sobald er eintrifft.",
-  "replace.proof.waiting": "warte",
+  "replace.proof.waiting": "ausstehend",
   "replace.applying": "Wird angewendet…",
   "replace.applying_text": "Das kann bis zu einer Minute dauern. Lass dieses Fenster offen.",
   "replace.done": "Ersetzt",
@@ -2633,7 +2633,7 @@
   "maint.removed": "Aufgabe entfernt",
   "maint.marked": "Als erledigt markiert: {title}",
   "maint.need_title": "Gib der Aufgabe einen Titel",
-  "maint.range": "Wiederholung alle 1 Tag bis 10 Jahre",
+  "maint.range": "Wiederholung: 1 Tag bis 10 Jahre",
   "maint.n_overdue": {
     "one": "{n} überfällig",
     "other": "{n} überfällig"
@@ -2677,13 +2677,13 @@
     "other": "{n} von {total} Gruppenmitgliedern passen nicht"
   },
   "gaudit.count_other": {
-    "one": "{n} Sache zum Ansehen",
-    "other": "{n} Sachen zum Ansehen"
+    "one": "{n} Punkt zum Prüfen",
+    "other": "{n} Punkte zum Prüfen"
   },
   "gaudit.member_gone": "Noch in der Gruppe {group}, aber kein Gerät mehr in Zigbee2MQTT.",
   "gaudit.member_no_scenes": "In der Gruppe {group}, kann aber keine Szenen speichern. Beim Abrufen von {scenes} wird es übersprungen. Öffne die Gruppe in Zigbee2MQTT, um das zu prüfen.",
   "gaudit.binding_group_gone": "An die Gruppe {group} gebunden, die es nicht mehr gibt. Seine Tasten steuern über diese Bindung nichts. Binde es in seinem Tab „Bindungen“ an eine Gruppe, die es gibt.",
-  "gaudit.group_empty": "Hat keine Mitglieder, das Schalten bewirkt also nichts. Füge Mitglieder hinzu oder lösche sie in Zigbee2MQTT.",
+  "gaudit.group_empty": "Hat keine Mitglieder, das Schalten bewirkt also nichts. Füge Mitglieder hinzu oder lösche die Gruppe in Zigbee2MQTT.",
   "gaudit.remove": "Daraus entfernen",
   "gaudit.remove_title": "{name} aus {group} entfernen?",
   "gaudit.remove_text": "Shepherd bittet Zigbee2MQTT, {name} aus der Gruppe {group} zu nehmen. Sonst ändert sich in der Gruppe nichts.",
@@ -2755,7 +2755,7 @@
     "other": "{n}-mal neu angelernt"
   },
   "models.check": "Prüfen",
-  "models.note": "Nur aus deinen eigenen Geräten. Ein Modell mit nur einem Gerät kann kein Muster zeigen und wird daher nie gemeldet. Die Batterielaufzeit braucht mindestens zwei erfasste Batteriedaten an einem Gerät.",
+  "models.note": "Nur aus deinen eigenen Geräten. Ein Modell mit nur einem Gerät kann kein Muster zeigen und wird daher nie gemeldet. Die Batterielaufzeit braucht mindestens zwei erfasste Batteriewechsel an einem Gerät.",
   "models.show_all": "Alle {n} Modelle anzeigen",
   "dhealth.limits": "Grenzen für dieses Gerät",
   "dhealth.limit_battery": "Batterie schwach bei",
@@ -2765,7 +2765,7 @@
   "dhealth.use_settings": "Werte aus den Einstellungen nutzen",
   "issue.label.slow_router": "Router wird langsamer",
   "issue.slow_router.title": "Router wird langsamer",
-  "issue.slow_router.detail": "Wird langsamer: von {from_ms} ms auf {to_ms} ms in 2 Wochen. Oft ein schwächelnder Stecker oder zu viele Geräte an einem Router.",
+  "issue.slow_router.detail": "Wird langsamer: von {from_ms} ms auf {to_ms} ms in 2 Wochen. Oft ein schwächelnder Zwischenstecker oder zu viele Geräte an einem Router.",
   "check.slow_router.label": "Router wird langsamer",
   "check.slow_router.description": "Die nächtliche Antwortzeit eines Routers liegt in den letzten 3 Tagen bei mehr als dem 3-Fachen des Üblichen und über 150 ms.",
   "issue.label.slow_commands": "Reagiert langsam",
@@ -2872,7 +2872,7 @@
   "incident.mode_all": "Alle Ereignisse",
   "incident.mode_incidents": "Vorfälle",
   "incident.empty": "Keine Vorfälle",
-  "incident.empty_text": "Zusammenhängende Probleme in einem Netzwerk werden hier gruppiert: 3 oder mehr Geräte, die innerhalb von 10 Minuten nacheinander ausfallen, oder Zigbee2MQTT geht offline oder startet neu. Ein einzelnes Gerät, das offline geht, ist kein Vorfall.",
+  "incident.empty_text": "Zusammenhängende Probleme in einem Netzwerk werden hier gruppiert: wenn 3 oder mehr Geräte innerhalb von 10 Minuten ausfallen oder wenn Zigbee2MQTT offline geht oder neu startet. Ein einzelnes Gerät, das offline geht, ist kein Vorfall.",
   "incident.cause.z2m_down": "Wahrscheinliche Ursache: Zigbee2MQTT oder Koordinator ausgefallen",
   "incident.cause.router_offline": "Wahrscheinliche Ursache: Router {name} offline",
   "incident.cause.power_loss": "Wahrscheinliche Ursache: Stromausfall in {area}",
@@ -3034,7 +3034,7 @@
     "one": "Danach bisher: {n} Tag von 7.",
     "other": "Danach bisher: {n} Tage von 7."
   },
-  "upgrade.after_full": "Die Woche davor gegen die Woche danach.",
+  "upgrade.after_full": "Die Woche davor im Vergleich zur Woche danach.",
   "upgrade.short_before": {
     "one": "Vor dem Upgrade wurde nur {n} Tag erfasst.",
     "other": "Vor dem Upgrade wurden nur {n} Tage erfasst."
@@ -3093,19 +3093,19 @@
   "reporting.rule.mesh_flood": "Überflutet das Mesh.",
   "reporting.rule.never": "Kann verstummen.",
   "reporting.why.battery_drain": "Jede Meldung weckt den Funkchip, daher leert ein kurzer Timer oder das Melden jeder kleinen Änderung die Batterie schnell.",
-  "reporting.why.mesh_flood": "So häufige Messwerte erzeugen Verkehr, den jeder Router tragen muss, und das bremst das ganze Netzwerk.",
+  "reporting.why.mesh_flood": "So häufige Messwerte erzeugen Datenverkehr, den jeder Router tragen muss, und das bremst das ganze Netzwerk.",
   "reporting.why.never": "Die Meldung ist für diesen Wert aus, er wird also nur aktualisiert, wenn etwas danach fragt.",
   "reporting.why.missing": "Das Gerät hat diese Messgröße, aber dafür ist keine Meldung eingerichtet. „Neu konfigurieren“ bittet Zigbee2MQTT, seine Standards erneut einzurichten.",
   "reporting.recommended": "Empfohlen: {values}.",
   "reporting.use_recommended": "Empfohlene verwenden",
-  "reporting.confirmed": "Sein Verkehr bestätigt das: etwa {n} Nachrichten pro Stunde in den letzten 6 Std.",
-  "reporting.fix_title": "Meldung für {name} ändern?",
+  "reporting.confirmed": "Sein Datenverkehr bestätigt das: etwa {n} Nachrichten pro Stunde in den letzten 6 Std.",
+  "reporting.fix_title": "Meldeeinstellung für {name} ändern?",
   "reporting.fix_text": "Zigbee2MQTT sendet die neue Einstellung an {name}. Namen, andere Einstellungen und der Verlauf werden nicht geändert.",
   "reporting.now": "Jetzt: {values}",
   "reporting.new": "Neu: {values}",
-  "reporting.sending": "Ändere die Meldung für {name}…",
-  "reporting.done": "Meldung geändert",
-  "reporting.failed": "Die Meldung konnte nicht geändert werden: {error}",
+  "reporting.sending": "Ändere die Meldeeinstellung für {name}…",
+  "reporting.done": "Meldeeinstellung geändert",
+  "reporting.failed": "Die Meldeeinstellung konnte nicht geändert werden: {error}",
   "reporting.gone": "Diese Meldeeinstellung hat sich geändert. Sieh dir die Seite des Geräts noch einmal an.",
   "reporting.attr.temperature": "Temperatur",
   "reporting.attr.local_temperature": "Raumtemperatur",
@@ -3313,8 +3313,8 @@
     "other": "{n} Gruppen, alle Mitglieder in Ordnung"
   },
   "fine.groups_bad": {
-    "one": "{bad} von {n} Gruppe braucht einen Blick",
-    "other": "{bad} von {n} Gruppen brauchen einen Blick"
+    "one": "{bad} von {n} Gruppe einen Blick wert",
+    "other": "{bad} von {n} Gruppen einen Blick wert"
   },
   "fine.to_buy": {
     "one": "1 Batterie zu kaufen",
@@ -3399,7 +3399,7 @@
   "ret.clear_all": "Alle {n} löschen",
   "ret.rescan": "Erneut scannen",
   "ret.review": "Prüfen",
-  "ret.note": "„Löschen“ veröffentlicht eine leere Retained-Nachricht, die sie vom Broker löscht. An das Gerät wird nichts gesendet.",
+  "ret.note": "„Löschen“ veröffentlicht eine leere Retained-Nachricht; das löscht die alte vom Broker. An das Gerät wird nichts gesendet.",
   "ret.confirm_title": {
     "one": "1 Retained-Nachricht löschen?",
     "other": "{n} Retained-Nachrichten löschen?"
@@ -3431,7 +3431,7 @@
     "one": "Den Retained-Befehl löschen?",
     "other": "{n} Retained-Befehle löschen?"
   },
-  "retcmd.confirm_text": "Veröffentlicht eine leere Retained-Nachricht auf jedem Topic unten, was es vom Broker löscht. An das Gerät wird nichts gesendet. Wenn eine Automatisierung ihn weiter mit eingeschaltetem Retain veröffentlicht, kommt er zurück: Schalte Retain dort aus.",
+  "retcmd.confirm_text": "Veröffentlicht auf jedem Topic unten eine leere Retained-Nachricht, die den Befehl vom Broker löscht. An das Gerät wird nichts gesendet. Wenn eine Automatisierung ihn weiter mit eingeschaltetem Retain veröffentlicht, kommt er zurück: Schalte Retain dort aus.",
   "retcmd.cleared": {
     "one": "Retained-Befehl gelöscht",
     "other": "{n} Retained-Befehle gelöscht"
@@ -3524,13 +3524,13 @@
   "community.not_rated": "Noch nicht bewertet",
   "community.not_rated_text": "Teile als Erster, wie es bei dir funktioniert.",
   "community.measured": {
-    "one": "Von {n} anderen Tracker gemessen",
+    "one": "Von {n} anderem Tracker gemessen",
     "other": "Von {n} anderen Trackern gemessen"
   },
   "community.yours": "deines {v}",
   "community.stat.uptime": "Verfügbarkeit (30 Tage)",
   "community.stat.dropouts": "Ausfälle pro Monat",
-  "community.stat.lqi": "Mittlere Verbindungsqualität",
+  "community.stat.lqi": "Verbindungsqualität (Median)",
   "community.stat.battery": "Batterielaufzeit",
   "community.months": "{n} Monate",
   "community.best_firmware": "Am besten bewertete Firmware",
@@ -3550,7 +3550,7 @@
   "community.comment_hint": "(optional, öffentlich)",
   "community.comment_placeholder": "Was sollte jemand wissen, der dieses Gerät kauft?",
   "community.attach": "Meine Statistiken für dieses Modell anhängen",
-  "community.attach_desc": "Verfügbarkeit, Ausfälle, mittlere Verbindungsqualität und Batterielaufzeit, vom Tracker berechnet. Keine Namen, Bereiche oder IEEE-Adressen.",
+  "community.attach_desc": "Verfügbarkeit, Ausfälle, Median der Verbindungsqualität und Batterielaufzeit, vom Tracker berechnet. Keine Namen, Bereiche oder IEEE-Adressen.",
   "community.preview": "Genau das wird veröffentlicht",
   "community.continue": "Auf GitHub fortfahren",
   "community.copy": "Bericht kopieren",
@@ -3570,8 +3570,8 @@
     "other": "Alle {n} bewerteten Modelle durchsehen"
   },
   "community.more_results": {
-    "one": "und {n} weiteres: Suche, um es einzugrenzen",
-    "other": "und {n} weitere: Suche, um es einzugrenzen"
+    "one": "und {n} weiteres: mit der Suche eingrenzen",
+    "other": "und {n} weitere: mit der Suche eingrenzen"
   },
   "community.no_results": "Kein bewertetes Modell passt.",
   "community.rate_title": "Bewerte deine Geräte",
@@ -3668,7 +3668,7 @@
     "one": "offline seit {duration} · 1 Gerät läuft über ihn",
     "other": "offline seit {duration} · {n} Geräte laufen über ihn"
   },
-  "health.backup_how": "So sicherst du",
+  "health.backup_how": "So erstellst du ein Backup",
   "health.elsewhere": "Anderswo",
   "week.title": "Diese Woche",
   "week.quiet": "Eine ruhige Woche: Nichts ist beigetreten, ausgetreten oder ausgefallen.",
@@ -3706,7 +3706,7 @@
   "page.about": "Info",
   "page.last_message": "Letzte Nachricht",
   "page.of_255": "von 255 · {word}",
-  "page.traffic": "Verkehr und Bindungen",
+  "page.traffic": "Datenverkehr und Bindungen",
   "lqi.strong": "stark",
   "lqi.good": "gut",
   "lqi.fair": "mittel",
@@ -3840,7 +3840,7 @@
   "sources.extra_detail": "Zusätzliche Details",
   "sources.wifi_note": "Zigbee2MQTT-, ZHA-, Matter- und Bluetooth-Geräte sind hier nicht aufgeführt; ihre eigenen Quellen decken sie ab. Der WLAN-Signalsensor in dBm jeder Integration wird genutzt, wenn er in Home Assistant aktiviert ist; ESPHome, Shelly und WLED liefern auch Neustarts und IP. Eine Änderung zählt ab der nächsten Minute.",
   "sources.wifi_other": "Andere Integrationen",
-  "sources.wifi_other_note": "Keine MAC- oder lokale Adresse an ihren Geräten: Autos, Konten und Cloud-Dienste, aber auch Cloud-WLAN-Geräte wie Tuya-Stecker oder Echo-Lautsprecher. Markiere eine, wenn ihre Geräte in deinem Netzwerk sind.",
+  "sources.wifi_other_note": "Keine MAC- oder lokale Adresse an ihren Geräten: Autos, Konten und Cloud-Dienste, aber auch Cloud-WLAN-Geräte wie Tuya-Zwischenstecker oder Echo-Lautsprecher. Markiere eine, wenn ihre Geräte in deinem Netzwerk sind.",
   "sources.wifi_waiting": "Warte auf das erste Auslesen der Integrationen von Home Assistant.",
   "sources.restart_note": "Schalte eine Quelle im Tab „Konfiguration“ der App ein oder aus und starte die App dann neu.",
   "devices.protocol.filter": "Protokoll",
@@ -4087,7 +4087,7 @@
   "outbound.webhook_url": "Webhook-Adresse",
   "outbound.webhook_url_desc": "Shepherd sendet für jede Warnung einen JSON-POST hierher. Nach dem Speichern wird nur der Host angezeigt, weil die Adresse oft schon die ganze Zugangsberechtigung ist.",
   "outbound.webhook_secret": "Webhook-Secret",
-  "outbound.webhook_secret_desc": "Optional. Wird im Header {header} gesendet, damit der Empfänger prüfen kann, wer anruft.",
+  "outbound.webhook_secret_desc": "Optional. Wird im Header {header} gesendet, damit der Empfänger prüfen kann, von wem der Aufruf kommt.",
   "outbound.note": "Dieselben Warnungen, die Home Assistant bekommt, nach denselben Regeln: Prüfungen mit Benachrichtigung, Ruhezeiten, Pause und ignorierte Geräte. Zusammenfassungen und eskalierte Warnungen gehen ebenfalls an diese Ziele. Tokens und Secrets werden nie an diese Seite zurückgesendet.",
   "sub.thread": "Thread",
   "sub.empty_thread": "Noch keine Thread-Daten",
@@ -4133,13 +4133,13 @@
   "issue.label.thread_split": "Thread-Netzwerk geteilt",
   "issue.thread_split.title": "Thread-Netzwerk geteilt",
   "issue.thread_split.detail": "Matter-Geräte sind in {n} Thread-Netzwerken, Geräte je Netzwerk in Klammern: {names}. Geräte in verschiedenen Thread-Netzwerken können nicht füreinander weiterleiten. Bringe die Border Router in ein Netzwerk (Home Assistant: Einstellungen → Geräte & Dienste → Thread), damit jedes Gerät alle nutzen kann.",
-  "issue.label.thread_mesh_pieces": "Thread-Mesh in Teilen",
-  "issue.thread_mesh_pieces.title": "Thread-Mesh in Teilen",
-  "issue.thread_mesh_pieces.detail": "Die Thread-Verbindungen in {name} zerfallen in {n} Gruppen ohne Verbindung untereinander. Das stammt aus den letzten Meldungen des Matter-Servers, die veraltet sein können. Ein Thread-Router (etwa ein Matter-Stecker mit Netzstrom) zwischen den Gruppen verbindet sie.",
-  "issue.thread_mesh_pieces_cut.title": "Thread-Mesh in Teilen",
+  "issue.label.thread_mesh_pieces": "Thread-Mesh zerfallen",
+  "issue.thread_mesh_pieces.title": "Thread-Mesh zerfallen",
+  "issue.thread_mesh_pieces.detail": "Die Thread-Verbindungen in {name} zerfallen in {n} Gruppen ohne Verbindung untereinander. Das stammt aus den letzten Meldungen des Matter-Servers, die veraltet sein können. Ein Thread-Router (etwa ein Matter-Zwischenstecker mit Netzstrom) zwischen den Gruppen verbindet sie.",
+  "issue.thread_mesh_pieces_cut.title": "Thread-Mesh zerfallen",
   "issue.thread_mesh_pieces_cut.detail": {
-    "one": "Die Thread-Verbindungen in {name} zerfallen in {n} Gruppen ohne Verbindung untereinander, und {devices} Gerät in einer Gruppe ohne Border Router erreicht Home Assistant nicht. Das stammt aus den letzten Meldungen des Matter-Servers, die veraltet sein können. Ein Thread-Router (etwa ein Matter-Stecker mit Netzstrom) zwischen den Gruppen verbindet sie.",
-    "other": "Die Thread-Verbindungen in {name} zerfallen in {n} Gruppen ohne Verbindung untereinander, und {devices} Geräte in einer Gruppe ohne Border Router erreichen Home Assistant nicht. Das stammt aus den letzten Meldungen des Matter-Servers, die veraltet sein können. Ein Thread-Router (etwa ein Matter-Stecker mit Netzstrom) zwischen den Gruppen verbindet sie."
+    "one": "Die Thread-Verbindungen in {name} zerfallen in {n} Gruppen ohne Verbindung untereinander, und {devices} Gerät in einer Gruppe ohne Border Router erreicht Home Assistant nicht. Das stammt aus den letzten Meldungen des Matter-Servers, die veraltet sein können. Ein Thread-Router (etwa ein Matter-Zwischenstecker mit Netzstrom) zwischen den Gruppen verbindet sie.",
+    "other": "Die Thread-Verbindungen in {name} zerfallen in {n} Gruppen ohne Verbindung untereinander, und {devices} Geräte in einer Gruppe ohne Border Router erreichen Home Assistant nicht. Das stammt aus den letzten Meldungen des Matter-Servers, die veraltet sein können. Ein Thread-Router (etwa ein Matter-Zwischenstecker mit Netzstrom) zwischen den Gruppen verbindet sie."
   },
   "issue.label.thread_single_border_router": "Nur ein Border Router",
   "issue.thread_single_border_router.title": "Nur ein Border Router",
@@ -4149,7 +4149,7 @@
   },
   "check.thread_split.label": "Thread-Netzwerk geteilt",
   "check.thread_split.description": "Matter-Geräte sind über mehr als ein Thread-Netzwerk verteilt und können daher nicht füreinander weiterleiten. Eine Meldung pro Matter-Netzwerk. Braucht einen Matter-Server, der seine Netzwerktopologie meldet.",
-  "check.thread_mesh_pieces.label": "Thread-Mesh in Teilen",
+  "check.thread_mesh_pieces.label": "Thread-Mesh zerfallen",
   "check.thread_mesh_pieces.description": "Die Thread-Verbindungen in einem Netzwerk zerfallen in Gruppen ohne Verbindung untereinander, sodass Geräte in einer Gruppe ohne Border Router Home Assistant nicht erreichen. Aus den letzten Meldungen des Matter-Servers. Braucht einen Matter-Server, der seine Netzwerktopologie meldet.",
   "check.thread_single_border_router.label": "Nur ein Border Router",
   "check.thread_single_border_router.description": "Ein Thread-Netzwerk mit Matter-Geräten hat einen einzigen Border Router: nur einen Weg nach draußen. Braucht die Thread-Integration von Home Assistant, die die Border Router auflistet.",
@@ -4198,7 +4198,7 @@
   "issue.receiver_full.title": "{receiver} hat keine freien Verbindungen",
   "issue.receiver_full.detail": "Seit {duration} 0 von {slots} Verbindungen frei. Geräte, die eine Verbindung brauchen (Schlösser, manche Sensoren), können ausfallen.",
   "issue.single_receiver.title": "Nur von einem Empfänger gehört",
-  "issue.single_receiver.detail": "Nur {receiver} hat dieses Gerät diese Woche gehört, und er trägt auch {n} andere. Fällt er aus, verstummt dieses Gerät.",
+  "issue.single_receiver.detail": "Nur {receiver} hat dieses Gerät diese Woche gehört, und er versorgt auch {n} andere. Fällt er aus, verstummt dieses Gerät.",
   "issue.weak_signal_bt.title": "Schwaches Signal",
   "issue.weak_signal_bt.detail": "Durchschnittliches Bluetooth-Signal {dbm} dBm in den letzten 24 Stunden.",
   "issue.signal_drop_bt.title": "Signal fällt ab",
@@ -4210,7 +4210,7 @@
   "check.receiver_full.label": "Empfänger ohne freie Verbindungen",
   "check.receiver_full.description": "Ein Bluetooth-Empfänger hat seit einer Stunde keine freien Verbindungsplätze. Geräte, die eine Verbindung brauchen, können ausfallen.",
   "check.single_receiver.label": "Nur von einem Empfänger gehört",
-  "check.single_receiver.description": "Ein Bluetooth-Gerät wurde 7 Tage lang nur von einem Empfänger gehört, der auch 3 oder mehr andere trägt. Wird bei nur einem Empfänger nicht genutzt.",
+  "check.single_receiver.description": "Ein Bluetooth-Gerät wurde 7 Tage lang nur von einem Empfänger gehört, der auch 3 oder mehr andere versorgt. Wird bei nur einem Empfänger nicht genutzt.",
   "issue.receiver_offline.only": {
     "one": " {n} Gerät, das nur er gehört hat, ist verstummt: {names}.",
     "other": " {n} Geräte, die nur er gehört hat, sind verstummt: {names}."
@@ -4331,7 +4331,7 @@
   "card.incidents.none": "Keine Vorfälle. Shepherd listet einen auf, wenn mehrere Geräte gemeinsam ausfallen oder ein Netzwerk ausfällt.",
   "card.due.title": "Fällige Batterien",
   "card.due.none": {
-    "one": "In dem nächsten {n} Tag ist keine Batterie fällig.",
+    "one": "Innerhalb von {n} Tag ist keine Batterie fällig.",
     "other": "In den nächsten {n} Tagen ist keine Batterie fällig."
   },
   "card.editor.network": "Netzwerk",
@@ -4342,8 +4342,8 @@
   "card.floorplan.sub": "Shepherd-Grundriss",
   "card.floorplan.fine": "{n} in Ordnung",
   "card.floorplan.look": {
-    "one": "{n} braucht einen Blick",
-    "other": "{n} brauchen einen Blick"
+    "one": "{n} einen Blick wert",
+    "other": "{n} einen Blick wert"
   },
   "card.floorplan.offline": "{n} offline",
   "card.floorplan.dot": "{name}: {status}",
@@ -4378,7 +4378,7 @@
   "costs.energy_note_price": "Berechnet mit {price} pro kWh. Ändere das unter Einstellungen → Batteriemarken.",
   "costs.energy_note_no_price": "Lege unter Einstellungen → Batteriemarken fest, was dich eine kWh kostet, um die Kosten zu sehen.",
   "costs.energy_price_title": "Strompreis",
-  "costs.energy_price_desc": "Was dich eine kWh kostet, etwa 0.29, für Wartung → Kosten. Leer lassen, wenn du es nicht weißt.",
+  "costs.energy_price_desc": "Was dich eine kWh kostet, etwa 0.29, für Instandhaltung → Kosten. Leer lassen, wenn du es nicht weißt.",
   "costs.energy_price_bad": "Gib einen Preis von 0 bis 100 ein",
   "rules.title": "Wie Warnungen gerade funktionieren",
   "rules.desc": "Deine Warnungseinstellungen als einfache Sätze, in der Reihenfolge, in der eine Nachricht auf sie trifft",
@@ -4456,10 +4456,10 @@
   "rules.summary_daily": "Zusammenfassung: täglich um {time}, wenn es etwas zu melden gibt. Keine wöchentliche Zusammenfassung.",
   "rules.summary_none": "Keine wöchentliche oder tägliche Zusammenfassung.",
   "rules.muted": {
-    "one": "Jetzt stummgeschaltet: {n} Gerät.",
-    "other": "Jetzt stummgeschaltet: {n} Geräte."
+    "one": "Jetzt ignoriert: {n} Gerät.",
+    "other": "Jetzt ignoriert: {n} Geräte."
   },
-  "rules.muted_none": "Jetzt stummgeschaltet: nichts.",
+  "rules.muted_none": "Jetzt ignoriert: nichts.",
   "rules.not_paused": "Pausiert: nein.",
   "rules.paused": "Pausiert: ja, bis du fortsetzt.",
   "rules.paused_until": "Pausiert: ja, bis {time}.",
@@ -4549,7 +4549,7 @@
   "term.interview.text": "Die Fragen, die einem Gerät beim Beitritt gestellt werden, um zu erfahren, was es ist und was es kann. Bis es gelingt, funktioniert das Gerät vielleicht nicht richtig.",
   "term.firmware.title": "Firmware",
   "term.firmware.text": "Die Software, die im Gerät selbst läuft. Der Hersteller kann mit einem Update Fehler beheben oder Funktionen hinzufügen.",
-  "term.ota.title": "OTA: over the air",
+  "term.ota.title": "OTA: per Funk (over the air)",
   "term.ota.text": "Ein Firmware-Update, das per Funk an das Gerät gesendet wird, ohne Kabel. Es kann lange dauern.",
   "term.binding.title": "Bindung",
   "term.binding.text": "Eine direkte Verbindung, mit der ein Gerät ein anderes steuert, etwa ein Schalter eine Lampe. Sie funktioniert weiter, wenn Home Assistant ausgefallen ist.",
@@ -4573,7 +4573,7 @@
   "settings.term_help": "Hilfe zu Fachwörtern anzeigen",
   "settings.term_help_desc": "Wörter wie LQI, Router und Bindung bekommen eine gepunktete Unterstreichung. Tippe auf eines oder fahre mit der Maus darüber, um eine einzeilige Erklärung zu sehen. Wird in diesem Browser gespeichert.",
   "mode.setting": "Modus",
-  "mode.setting_desc": "„Einfach“ blendet die Expertenseiten aus und nutzt einfache Wörter. „Erweitert“ zeigt alles. In keinem Modus wird etwas entfernt, und die Wahl folgt dir in jeden Browser.",
+  "mode.setting_desc": "„Einfach“ blendet die Expertenseiten aus und nutzt einfache Sprache. „Erweitert“ zeigt alles. In keinem Modus wird etwas entfernt, und die Wahl folgt dir in jeden Browser.",
   "mode.simple": "Einfach",
   "mode.advanced": "Erweitert",
   "mode.to_simple": "Zum einfachen Modus wechseln",
@@ -4582,17 +4582,17 @@
   "mode.now_advanced": "Erweiterter Modus: Jede Seite wird angezeigt",
   "mode.device_note": "Der einfache Modus lässt die Expertendetails dieses Geräts weg.",
   "mode.device_show": "Anzeigen",
-  "mode.setup_note": "Shepherd startet im einfachen Modus: die Hauptseiten, in einfachen Wörtern. Wechsle in der Symbolleiste oder in den Einstellungen zu „Erweitert“, um alles zu sehen.",
+  "mode.setup_note": "Shepherd startet im einfachen Modus: die Hauptseiten, in einfacher Sprache. Wechsle in der Symbolleiste oder in den Einstellungen zu „Erweitert“, um alles zu sehen.",
   "issue.offline.title.simple": "Reagiert nicht mehr",
   "issue.offline.detail.simple": "Seit {duration} kam nichts von ihm. Prüfe, ob es Strom oder eine gute Batterie hat und ob es noch in Reichweite ist.",
   "issue.silent.title.simple": "Ist verstummt",
   "issue.silent.detail.simple": "Seit {duration} kam nichts von ihm. Prüfe zuerst die Batterie und drücke dann seine Taste, um es aufzuwecken.",
   "issue.late.title.simple": "Meldet nicht mehr",
-  "issue.late.detail.simple": "Seit {duration} kam nichts von ihm, länger als für es normal ist. Prüfe zuerst die Batterie.",
+  "issue.late.detail.simple": "Seit {duration} kam nichts von ihm, länger als bei ihm üblich. Prüfe zuerst die Batterie.",
   "issue.late_learned.title.simple": "Meldet nicht mehr",
-  "issue.late_learned.detail.simple": "Seit {duration} kam nichts von ihm, länger als für es normal ist. Prüfe zuerst die Batterie.",
+  "issue.late_learned.detail.simple": "Seit {duration} kam nichts von ihm, länger als bei ihm üblich. Prüfe zuerst die Batterie.",
   "issue.weak_signal.title.simple": "Hat eine schwache Verbindung",
-  "issue.weak_signal.detail.simple": "Es ist zu weit vom nächsten Gerät mit Netzstrom entfernt. Setze einen Stecker oder eine Lampe dazwischen oder rücke es näher heran.",
+  "issue.weak_signal.detail.simple": "Es ist zu weit vom nächsten Gerät mit Netzstrom entfernt. Setze einen Zwischenstecker oder eine Lampe dazwischen oder rücke es näher heran.",
   "issue.weak_signal_dbm.title.simple": "Hat eine schwache WLAN-Verbindung",
   "issue.weak_signal_dbm.detail.simple": "Es ist zu weit vom WLAN-Access-Point entfernt. Rücke es oder den Access Point näher heran oder stelle einen Access Point in seine Nähe.",
   "issue.weak_signal_zwave.title.simple": "Hat eine schwache Verbindung",
@@ -4624,13 +4624,13 @@
     "other": "Die Batterie ist in etwa {n} Tagen fast leer. Halte eine neue bereit."
   },
   "issue.update.title.simple": "Ein Update wartet",
-  "issue.update.detail.simple": "Eine neuere Version seiner Software ist bereit. Installiere sie unter Wartung, Updates.",
+  "issue.update.detail.simple": "Eine neuere Version seiner Software ist bereit. Installiere sie unter Instandhaltung, Updates.",
   "issue.update_zwave.title.simple": "Ein Update wartet",
   "issue.update_zwave.detail.simple": "Eine neuere Version seiner Software ist bereit. Installiere sie über die Seite des Geräts in Home Assistant.",
   "issue.single_point.title.simple": "Andere Geräte hängen von diesem ab",
   "issue.single_point.detail.simple": {
-    "one": "{n} Gerät ({names}) kann sich nur über dieses verbinden. Wird es ausgesteckt, funktioniert das Gerät nicht mehr. Setze einen weiteren Stecker oder eine Lampe in die Nähe.",
-    "other": "{n} Geräte ({names}) können sich nur über dieses verbinden. Wird es ausgesteckt, funktionieren sie nicht mehr. Setze einen weiteren Stecker oder eine Lampe in die Nähe."
+    "one": "{n} Gerät ({names}) kann sich nur über dieses verbinden. Wird es ausgesteckt, funktioniert das Gerät nicht mehr. Setze einen weiteren Zwischenstecker oder eine Lampe in die Nähe.",
+    "other": "{n} Geräte ({names}) können sich nur über dieses verbinden. Wird es ausgesteckt, funktionieren sie nicht mehr. Setze einen weiteren Zwischenstecker oder eine Lampe in die Nähe."
   },
   "issue.router_offline.title.simple": "Ist aus, und andere fielen mit aus",
   "issue.router_offline.detail.simple": {

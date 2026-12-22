@@ -220,7 +220,7 @@
     },
     "store_device": {
       "name": "收纳设备",
-      "description": "将一台设备或某个收纳分组中的所有设备标记为已收纳。已收纳的设备不做健康检查，其离线时间也不计入统计。",
+      "description": "将一个设备或某个收纳分组中的所有设备标记为已收纳。已收纳的设备不做健康检查，其离线时间也不计入统计。",
       "fields": {
         "device_id": {
           "name": "设备",
@@ -228,17 +228,17 @@
         },
         "ieee": {
           "name": "IEEE 地址",
-          "description": "用来代替设备，例如 0x00158d0001a2b3c4。"
+          "description": "代替设备使用，例如 0x00158d0001a2b3c4。"
         },
         "group": {
           "name": "收纳分组",
-          "description": "用来代替设备：应用中“设置 → 已收纳的设备”里某个收纳分组的名称，例如圣诞彩灯。"
+          "description": "代替设备使用：应用中“设置 → 已收纳的设备”里某个收纳分组的名称，例如圣诞彩灯。"
         }
       }
     },
     "resume_device": {
       "name": "取回设备",
-      "description": "重新开始监视一台已收纳的设备，或某个收纳分组中的所有设备。",
+      "description": "重新开始监视一个已收纳的设备，或某个收纳分组中的所有设备。",
       "fields": {
         "device_id": {
           "name": "设备",
@@ -246,11 +246,11 @@
         },
         "ieee": {
           "name": "IEEE 地址",
-          "description": "用来代替设备，例如 0x00158d0001a2b3c4。"
+          "description": "代替设备使用，例如 0x00158d0001a2b3c4。"
         },
         "group": {
           "name": "收纳分组",
-          "description": "用来代替设备：应用中“设置 → 已收纳的设备”里某个收纳分组的名称，例如圣诞彩灯。"
+          "description": "代替设备使用：应用中“设置 → 已收纳的设备”里某个收纳分组的名称，例如圣诞彩灯。"
         }
       }
     },
@@ -264,7 +264,7 @@
         },
         "ieee": {
           "name": "IEEE 地址",
-          "description": "用来代替设备，例如 0x00158d0001a2b3c4。"
+          "description": "代替设备使用，例如 0x00158d0001a2b3c4。"
         },
         "critical": {
           "name": "关键",
@@ -306,7 +306,7 @@
     },
     "get_device_report": {
       "name": "获取设备报告",
-      "description": "返回一台设备的基本信息、信号和电池数据、中断记录、未解决的问题和最新事件。用于错误报告，或仔细查看某台设备。绝不包含其备注或资产详情。",
+      "description": "返回一个设备的基本信息、信号和电池数据、中断记录、未解决的问题和最新事件。用于错误报告，或仔细查看某个设备。绝不包含其备注或资产详情。",
       "fields": {
         "device_id": {
           "name": "设备",
@@ -314,7 +314,7 @@
         },
         "ieee": {
           "name": "IEEE 地址",
-          "description": "用来代替设备，例如 0x00158d0001a2b3c4。"
+          "description": "代替设备使用，例如 0x00158d0001a2b3c4。"
         },
         "redact": {
           "name": "隐藏个人信息",
@@ -364,8 +364,8 @@
             "title": "{name} 已离线",
             "description": "{detail}\n\n{name} 在 Shepherd 中被标记为关键设备。请检查它的供电以及它所经由的路由器。它重新上线后，此修复项会自行关闭。静音会让追踪器不再将其标记为离线。\n\n[在 Shepherd 中打开]({panel})",
             "menu_options": {
-              "mute_day": "将此检查静音 24 小时",
-              "mute_forever": "将此检查静音，直到我取消静音"
+              "mute_day": "静音此检查 24 小时",
+              "mute_forever": "静音此检查，直到我取消"
             }
           }
         },
@@ -427,9 +427,9 @@
               "offline": "已离线",
               "online": "已恢复在线",
               "renamed": "已重命名",
-              "moved": "已转移",
+              "moved": "已移动",
               "replaced": "已替换",
-              "replaced_by": "已被另一台设备替换",
+              "replaced_by": "已被另一个设备替换",
               "linked": "已关联",
               "rebooted": "已重启",
               "stored": "已收纳",
@@ -444,7 +444,7 @@
               "reconfigured": "已重新配置",
               "reconfigure_failed": "重新配置失败",
               "model_changed": "型号已更改",
-              "payload_changed": "负载已更改",
+              "payload_changed": "发送的数据不同了",
               "binding_added": "已添加绑定",
               "binding_removed": "已移除绑定",
               "binding_restored": "已恢复绑定",
@@ -462,7 +462,7 @@
               "network_offline": "网络离线",
               "zigbee2mqtt_restarted": "Zigbee2MQTT 已重启",
               "zigbee2mqtt_updated": "Zigbee2MQTT 已更新",
-              "routing_scanned": "已完成路由扫描",
+              "routing_scanned": "已扫描路由",
               "install_code_added": "已添加安装码",
               "touchlink_reset": "Touchlink 重置",
               "settings_changed": "设置已更改",
@@ -484,7 +484,7 @@
         "name": "已移除的设备"
       },
       "last_event": {
-        "name": "最后事件"
+        "name": "最近事件"
       },
       "issues": {
         "name": "问题"
@@ -609,10 +609,10 @@
       "message": "没有名为 {group} 的收纳分组。已知分组：{known}。"
     },
     "device_or_group": {
-      "message": "请选择一台设备或一个收纳分组，二者选一。"
+      "message": "请选择一个设备或一个收纳分组，二者选一。"
     },
     "not_removed": {
-      "message": "{name} 仍在某个网络上。动作只能遗忘已移除的设备；请改在应用中遗忘它。"
+      "message": "{name} 仍在某个网络上。通过动作只能遗忘已移除的设备；请改在应用中遗忘它。"
     },
     "count_or_change": {
       "message": "请给出要设置的数量或要做的变化量，二者选一。"
