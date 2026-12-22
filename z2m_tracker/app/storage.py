@@ -53,6 +53,11 @@ def is_stored(record: dict | None) -> bool:
     return bool(record) and isinstance(record.get("stored"), dict)
 
 
+def is_resting(record: dict | None) -> bool:
+    """Off on purpose: put in storage, or off duty (off_duty.py). No checks, and offline isn't a fault."""
+    return is_stored(record) or (bool(record) and isinstance(record.get("off_duty"), dict))
+
+
 def clean_name(value: Any) -> str:
     return " ".join(str(value or "").split())[:MAX_NAME]
 

@@ -11,7 +11,7 @@ from typing import Any
 
 import sensor_disagree
 from health import INFO, KIND_LABELS, active_mutes
-from storage import is_stored
+from storage import is_resting
 from tracker_base import STATUS_ACTIVE, _display_name, _now, _stack_of, friendly_z2m_error
 
 KIND = "sensor_disagree"
@@ -51,7 +51,7 @@ class DisagreeMixin:
             for r in records
             if r.get("status") == STATUS_ACTIVE
             and r.get("area")
-            and not is_stored(r)
+            and not is_resting(r)
             and r.get("type") != "Coordinator"
         }
         sensors = []

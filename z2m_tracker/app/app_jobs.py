@@ -8,6 +8,7 @@ from __future__ import annotations
 import threading
 import time
 
+import off_duty
 from main import (
     _LOGGER,
     community,
@@ -22,6 +23,7 @@ from main import (
     tracker,
 )
 from stuck import SEED_DAYS as STUCK_SEED_DAYS
+from tracker_base import _now
 
 # ------------------------------------------------------------------ threads
 
@@ -117,6 +119,16 @@ def refresh_home_assistant() -> None:
         )
     except Exception:  # noqa: BLE001 - HA lookups are optional
         _LOGGER.exception("Reading Home Assistant registries failed")
+
+
+def refresh_off_duty() -> None:
+    """Which devices the Off Duty integration has off on purpose. Without it, none are."""
+    try:
+        answer = off_duty.parse(home_assistant.render(off_duty.TEMPLATE), _now())
+        if answer is not None:
+            tracker.set_off_duty(*answer)
+    except Exception:  # noqa: BLE001 - optional, tried again in a minute
+        _LOGGER.exception("Reading Off Duty's devices failed")
 
 
 def refresh_leftovers(usage: bool = False) -> list[dict] | None:

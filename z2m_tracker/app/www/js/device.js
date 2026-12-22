@@ -176,7 +176,7 @@
     // Actions that go through Zigbee2MQTT: not for ZHA, nor for a device of a network not listened to.
     const viaZ2m = !isZha() && !d.frozen && !viaHa(d);
     const all = [
-      viaZ2m && !gone && statusOf(d) !== "offline" && { k: "reconfigure", a: `data-act="reconfigure" data-ieee="${id}"`, i: "refresh", l: th("common.reconfigure") },
+      viaZ2m && !gone && d.availability !== "offline" && { k: "reconfigure", a: `data-act="reconfigure" data-ieee="${id}"`, i: "refresh", l: th("common.reconfigure") },
       viaZ2m && !gone && { k: "rename", a: 'data-act="rename"', i: "pencil", l: th("more.rename") },
       lowBat && { k: "battery", a: 'data-act="battery-replaced"', i: "battery-sync", l: th("battery.replaced") },
       !gone && d.can_identify && { k: "identify", a: `data-act="identify" data-ieee="${id}"`, i: "lightbulb-on-outline", l: th("identify.button") },
@@ -207,6 +207,7 @@
     const o = state.data.options || {};
     // What the device's problem breaks in HA, once, under its first alert.
     const alerts = (d.issues || []).map((i, n) => `<div class="alert" style="--a:${i.severity !== "warning" ? "var(--info)" : severe(i, d) ? "var(--error)" : "var(--warning)"}">${ic(KIND_ICON[i.kind] || "alert")}<div class="body"><b>${esc(issueTitle(i))}.</b> ${esc(issueDetail(i))}${n === 0 ? usedBy(d) : ""}</div><div class="alert-acts">${issueActions(i)}</div></div>`).join("")
+      + dutyNote(d)
       + (st === "removed" ? `<div class="alert" style="--a:var(--text-2)">${ic("information-outline")}<div class="body"><b>${th("more.removed")}</b> ${d.removed_at ? th("more.removed_on", { date: esc(fmtDate(d.removed_at)) }) : th("more.removed_no_date")}.${d.successor ? ` ${th("more.replaced_by", { device: devLink(d.successor) })}.` : ""}</div>${forgetAct()}</div>` : "");
     return `
       <div class="more-hero">${stateIc(d)}<div class="big">${esc(bigState)}</div><div class="sub">${th("more.last_seen", { when: esc(relTime(d.last_seen, true)) })}</div></div>
@@ -973,7 +974,7 @@
   const devTone = (d) => {
     const st = statusOf(d), w = warnings(d);
     if (st === "offline" || st === "ghost") return "bad";
-    if (st === "removed" || st === "frozen") return "muted";
+    if (st === "removed" || st === "frozen" || st === "offduty") return "muted";
     return w.some((i) => severe(i, d) || i.kind === "battery_low") ? "bad" : w.length ? "warn" : (d.issues || []).length ? "info" : "ok";
   };
   const todoBlock = (d) => {
@@ -1170,7 +1171,7 @@
           <div class="titles"><h2 id="moreTitle" class="${name ? "" : "unknown"}">${esc(name || t("devices.unnamed"))}${d.critical && d.status !== "removed" ? ` ${critTag()}` : ""}${d.stored && d.status !== "removed" ? ` ${storeTag()}` : ""}</h2>
             <div class="meta"><span>${esc([d.area, t("net.network", { name: netLabel(d.instance) }), deviceLine(d)].filter(Boolean).join(" · "))}</span></div><div class="meta"${d.instance === "matter" || dbmNet(d) ? " hidden" : ""}><span translate="no" class="mono">${esc(d.ieee)}</span><button class="icon-btn sm" data-act="copy" data-ieee="${esc(d.ieee)}" aria-label="${esc(t("more.copy_ieee"))}" title="${esc(t("more.copy", { ieee: d.ieee }))}">${ic("content-copy", "s18")}</button></div></div></div>
         <dl class="facts">${facts.map(([k, v, cls = ""]) => `<div class="${cls}"><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
-        ${removed ? `<div class="alerts">${removed}</div>` : ""}
+        ${removed || dutyNote(d) ? `<div class="alerts">${removed}${dutyNote(d)}</div>` : ""}
         ${todoBlock(d)}
         ${stripHtml(d)}
         ${tabStrip(tabs)}

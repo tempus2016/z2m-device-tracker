@@ -567,13 +567,19 @@ class IntakeMixin:
         record["availability"] = state
         record["availability_since"] = now
         outages = record.setdefault("outages", [])
-        if state == "offline":
+        # Off duty: going offline is meant to happen, so it is no outage and not worth a line in the history.
+        off_duty = "off_duty" in record
+        if state == "offline" and off_duty:
+            pass
+        elif state == "offline":
             if not outages or outages[-1].get("end"):
                 outages.append({"start": now, "end": None})
                 del outages[: max(0, len(outages) - MAX_OUTAGES)]
         elif outages and not outages[-1].get("end"):
             outages[-1]["end"] = now
-        if previous == "online" and state == "offline":
+        if off_duty:
+            pass
+        elif previous == "online" and state == "offline":
             self._add_event(now, base_topic, record["ieee"], name, "offline", "")
         elif previous == "offline" and state == "online":
             self._add_event(now, base_topic, record["ieee"], name, "online", "")

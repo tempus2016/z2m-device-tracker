@@ -30,7 +30,7 @@ from naming import naming_issues
 from reliability import model_reliability
 from retained import counts as retained_counts
 from retained import stale_entries
-from storage import check_group, clean_groups, is_stored
+from storage import check_group, clean_groups, is_resting, is_stored
 from tracker_base import (
     ADVICE_KINDS,
     STATUS_ACTIVE,
@@ -95,7 +95,7 @@ class HealthMixin:
             if (
                 record.get("successor")
                 # Put away on purpose: offline isn't a fault, so nothing is replacing it.
-                or is_stored(record)
+                or is_resting(record)
                 or record.get("type") == "Coordinator"
                 or _stack_of(record.get("instance")) != "z2m"
                 or not record.get("model")
@@ -562,8 +562,8 @@ class HealthMixin:
             issues.extend(self._network_issues(now))
             issues.extend(self._retained_issues())
             issues.extend(self._group_issues(now))
-            # Stored devices (put away for the season) get no checks.
-            checked = [r for r in live.values() if not is_stored(r)]
+            # Stored devices (put away for the season) and those off duty get no checks.
+            checked = [r for r in live.values() if not is_resting(r)]
             for issue in naming_issues(checked, self.options, now):
                 record = self.data["devices"][issue["ieee"]]
                 issue["name"] = _display_name(record) or record["ieee"]
@@ -619,7 +619,7 @@ class HealthMixin:
             if r.get("instance") == bt
             and r["status"] == STATUS_ACTIVE
             and r.get("type") != "Coordinator"
-            and not is_stored(r)
+            and not is_resting(r)
         ]
         scanned_at = (self.data.get("networkmap") or {}).get(bt, {}).get("scanned_at")
         backup = backup_of = None

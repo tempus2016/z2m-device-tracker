@@ -19,6 +19,7 @@ from health import (
 )
 from history_import import IEEE_RE
 from odd_readings import clean as clean_odd_readings
+from off_duty import clean_mark
 from outbound import OPTION_KEYS as OUTBOUND_OPTIONS
 from payload_keys import clean as clean_payload_keys
 from reporting import clean as clean_reportings
@@ -456,6 +457,12 @@ def _clean_record(record: dict) -> dict:
             del record["stored"]
         else:
             record["stored"] = stored
+    if "off_duty" in record:
+        mark = clean_mark(record["off_duty"])
+        if mark is None:
+            del record["off_duty"]
+        else:
+            record["off_duty"] = mark
     if "odd_readings" in record:
         record["odd_readings"] = clean_odd_readings(record["odd_readings"])
     if "payload_keys" in record:

@@ -13,7 +13,7 @@ from typing import Any
 import group_audit
 from group_history import apply as apply_group_history
 from group_history import prune as prune_group_history
-from storage import is_stored
+from storage import is_resting
 from tracker_base import (
     GROUP_LEFT_DAYS,
     GROUPS_KEEP_DAYS,
@@ -194,7 +194,7 @@ class GroupsMixin:
                     offline = (
                         record.get("status") == STATUS_ACTIVE
                         and record.get("availability") == "offline"
-                        and not is_stored(record)
+                        and not is_resting(record)
                     )
                     seconds = None
                     if offline and record.get("availability_since"):

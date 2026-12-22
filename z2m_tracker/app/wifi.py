@@ -27,6 +27,7 @@ from ha_devices import (
     ip_of,
     owner_entries,
     pick_devices,
+    source_ids,
 )
 
 WIFI_INSTANCE = "wifi"
@@ -295,6 +296,7 @@ class WifiSource(HaDeviceSource):
             return
         self._mark(True)
         self.tracker.set_paused(WIFI_INSTANCE, paused)
+        self.tracker.set_source_ids(WIFI_INSTANCE, source_ids(devices, lambda d: device_key(KEY_PREFIX, d)))
         entries = device_entries(devices, KEY_PREFIX)
         keyed = [d for d in devices if device_key(KEY_PREFIX, d)]
         for entry, device in zip(entries, keyed, strict=True):

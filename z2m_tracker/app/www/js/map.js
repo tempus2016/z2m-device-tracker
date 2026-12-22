@@ -11,7 +11,7 @@
     links: ["off", "all"].includes(store.get("z2mt.mapLinks")) ? store.get("z2mt.mapLinks") : "problems" };
   // Legend groups double as filters. Each device falls in exactly one group, matching its dot colour.
   const MAP_GROUPS = [["coord", "map.coordinator", "var(--text)"], ["router", "map.router", "var(--primary)"], ["end", "map.battery_device", "var(--state-icon)"], ["attention", "map.needs_attention", "var(--warning)"]];
-  const mapGroup = (d) => (d.type === "Coordinator" ? "coord" : statusOf(d) !== "active" || warnings(d).length ? "attention" : d.type === "Router" ? "router" : "end");
+  const mapGroup = (d) => (d.type === "Coordinator" ? "coord" : !["active", "offduty"].includes(statusOf(d)) || warnings(d).length ? "attention" : d.type === "Router" ? "router" : "end");
   const mapLegend = (bt, devs) => {
     const n = {}; devs.forEach((d) => { const g = mapGroup(d); n[g] = (n[g] || 0) + 1; });
     const on = MAP.filter.size > 0;

@@ -18,6 +18,7 @@
   const STATUS = {
     active: { get label() { return t("status.active"); }, c: "var(--success)" },
     offline: { get label() { return t("status.offline"); }, c: "var(--error)" },
+    offduty: { get label() { return t("status.offduty"); }, c: "var(--disabled)" },
     ghost: { get label() { return t("status.ghost"); }, c: "var(--error)" },
     removed: { get label() { return t("status.removed"); }, c: "var(--disabled)" },
     frozen: { get label() { return t("status.frozen"); }, c: "var(--disabled)" },
@@ -118,7 +119,7 @@
   const formerOf = (d) => { const c = nameOf(d); return [...new Set((d.names || []).map((n) => n.name).filter((n) => n && n !== c && !IEEE_RE.test(n)))]; };
   // Frozen: from a network the app no longer listens to (the other Zigbee stack, or a removed base topic).
   const forgetAct = () => `<div class="alert-acts"><button class="btn danger" data-act="forget">${ic("delete", "s18")}${th("forget.ok")}</button></div>`;
-  const statusOf = (d) => (d.status === "removed" ? "removed" : d.frozen ? "frozen" : d.type !== "Coordinator" && d.interview_state && d.interview_state !== "SUCCESSFUL" ? "ghost" : d.availability === "offline" ? "offline" : "active");
+  const statusOf = (d) => (d.status === "removed" ? "removed" : d.frozen ? "frozen" : d.type !== "Coordinator" && d.interview_state && d.interview_state !== "SUCCESSFUL" ? "ghost" : d.availability === "offline" ? (d.off_duty ? "offduty" : "offline") : "active");
   const warnings = (d) => (d.issues || []).filter((i) => i.severity === "warning");
   // Warnings that mean the device has stopped working (or is about to) show red, the rest amber.
   const SEVERE_KINDS = new Set(["offline", "silent", "unidentified", "network_offline"]);
@@ -127,6 +128,8 @@
   const critTag = () => `<span class="pill">${ic("alert")}${th("critical.tag")}</span>`;
   // Stored: put away for part of the year (Christmas lights). No checks run on it until it comes back.
   const storeTag = () => `<span class="pill">${ic("archive-outline")}${th("storage.tag")}</span>`;
+  // Off on purpose, as the Off Duty integration says. Offline then isn't a problem, and no check runs.
+  const dutyNote = (d) => d.off_duty && d.status !== "removed" ? `<div class="alert" style="--a:var(--text-2)">${ic("pause")}<div class="body"><b>${th("offduty.title")}</b> ${th("offduty.since", { date: esc(fmtDate(d.off_duty.since)) })}${d.off_duty.reason ? ` ${esc(d.off_duty.reason)}.` : ""} ${th("offduty.text")}</div></div>` : "";
   const storeRow = (d) => d.status !== "removed" && d.type !== "Coordinator" ? `<div class="set-row"><div class="text"><div class="t1">${th("storage.device")}</div><div class="t2">${d.stored ? th("storage.device_since", { date: esc(fmtDate(d.stored.since, false)) }) : th("storage.device_desc")}</div></div>
         <label class="switch"><input type="checkbox" id="storeSw" data-ieee="${esc(d.ieee)}" ${d.stored ? "checked" : ""} aria-label="${esc(t("storage.device"))}"><span class="track"></span><span class="thumb"></span></label></div>` : "";
   const vendorOf = (d) => d.vendor || (/^_T[ZY]/.test(d.manufacturer || "") ? "Tuya" : d.manufacturer);
@@ -178,7 +181,7 @@
   const stateIc = (d, cls = "") => {
     const st = statusOf(d);
     const w = topWarning(d);
-    const tone = st === "removed" || st === "frozen" ? "off" : st !== "active" ? "bad" : w ? (severe(w, d) ? "bad" : "warn") : "";
+    const tone = st === "removed" || st === "frozen" || st === "offduty" ? "off" : st !== "active" ? "bad" : w ? (severe(w, d) ? "bad" : "warn") : "";
     return `<span class="state-ic ${tone} ${cls}">${ic(kindIcon(d))}</span>`;
   };
   // Search text: names, vendor + model (as shown in the list and the models card), type and the kind of device (bulb, plug, door...).
@@ -562,7 +565,7 @@
   const sortDir = () => state.dir || DEFAULT_DIR[state.sort] || 1;
   const CHIPS = [
     ["all", "devices.chip.all", (d) => d.status !== "removed" && !d.frozen],
-    ["attention", "devices.chip.attention", (d) => d.status !== "removed" && !d.frozen && !d.stored && (statusOf(d) !== "active" || warnings(d).length > 0)],
+    ["attention", "devices.chip.attention", (d) => d.status !== "removed" && !d.frozen && !d.stored && !d.off_duty && (statusOf(d) !== "active" || warnings(d).length > 0)],
     ["offline", "devices.chip.offline", (d) => statusOf(d) === "offline"],
     ["ghost", "devices.chip.ghost", (d) => statusOf(d) === "ghost"],
     ["battery", "devices.chip.battery", (d) => d.status !== "removed" && !d.frozen && typeof d.battery === "number"],
@@ -584,7 +587,7 @@
     const list = visible().filter(pred).filter((d) => proto === "all" || d.protocol === proto).filter(matchesQuery(queryTerms()));
     const clean = (v) => (v ? String(v).replace(/^[^\p{L}\p{N}]+/u, "") || null : null);
     const time = (v) => { const t = v ? Date.parse(v) : NaN; return isNaN(t) ? null : t; };
-    const order = { ghost: 0, offline: 1, active: 2, frozen: 3, removed: 4 };
+    const order = { ghost: 0, offline: 1, active: 2, offduty: 2.5, frozen: 3, removed: 4 };
     const keyFns = {
       name: (d) => clean(nameOf(d)), area: (d) => clean(d.area), model: (d) => clean(deviceLine(d)),
       status: (d) => { const st = statusOf(d), w = topWarning(d); return st !== "active" ? order[st] * 10 : w ? (severe(w, d) ? 15 : 20) : 21; },
