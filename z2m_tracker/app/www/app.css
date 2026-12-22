@@ -82,6 +82,15 @@
   .live { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); margin-right: 4px; white-space: nowrap; }
   .live i { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
   .live.down i { background: var(--error); }
+  /* Simple | Advanced. Phones have no room for it: there the More options menu has the switch. */
+  .mode-seg { display: inline-flex; flex: none; border: 1px solid var(--divider); border-radius: 8px; overflow: hidden; margin-right: 4px; }
+  .mode-seg button { appearance: none; border: 0; background: none; height: 32px; padding: 0 12px; font: inherit; font-size: 14px; font-weight: 500; color: var(--text-2); cursor: pointer; white-space: nowrap; }
+  .mode-seg button + button { border-left: 1px solid var(--divider); }
+  .mode-seg button[aria-pressed="true"] { background: var(--chip-on); color: var(--primary-text); }
+  .mode-seg button:focus-visible { outline-offset: -2px; }
+  @media (hover: hover) and (pointer: fine) { .mode-seg button:not([aria-pressed="true"]):hover { background: var(--hover); color: var(--text); } }
+  @media (max-width: 600px) { .mode-seg { display: none; } }
+  .expert-note { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .icon-btn { appearance: none; border: 0; background: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--text-2); }
   @media (hover: hover) and (pointer: fine) { .icon-btn:hover { background: var(--hover); color: var(--text); } }
   .tabs { display: flex; padding: 0 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
@@ -192,8 +201,16 @@
   .search input { width: 100%; height: 48px; padding: 0 44px; border: 1px solid var(--divider); border-radius: 24px; background: var(--card); font-size: 16px; }
   .search input:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
   .search .clear { position: absolute; right: 4px; top: 4px; }
-  .set-find { display: flex; margin-bottom: 12px; }
-  .set-find .search { flex: 1 1 auto; max-width: 480px; }
+  .set-find { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
+  .set-find .search { flex: 1 1 240px; max-width: 480px; }
+  .set-find .chip { flex: none; }
+  .set-count { font-size: 14px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  /* Settings: what was changed from the default, the reset button, and the words a search found. */
+  .set-def { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; }
+  .pill.info { background: var(--chip-on); color: var(--primary-text); }
+  .set-reset:disabled { color: var(--disabled); opacity: 0.5; cursor: default; background: none; }
+  .set-row > .set-reset { flex: none; }
+  mark.set-hit { background: color-mix(in srgb, var(--warning) 35%, transparent); color: inherit; border-radius: 3px; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; }
   /* Saved views: a row of chips above the search, each with a small edit button joined to it. */
   .views { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; min-width: 0; }
@@ -1232,6 +1249,26 @@
   .ib-group span { color: var(--text-2); font-weight: 400; }
   .inbox-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 16px; align-items: start; padding: 12px 8px 12px 16px; border-top: 1px solid var(--divider); }
   .ib-group + .inbox-row { border-top: 0; }
+  /* One column that may shrink: a long name in a group header or a step must wrap or cut, never widen the page. */
+  .health-main { grid-template-columns: minmax(0, 1fr); }
+  button.ib-fold { width: 100%; min-width: 0; max-width: 100%; overflow: hidden; min-height: 48px; padding: 8px 16px; border: 0; border-top: 1px solid var(--divider); background: none; font: inherit; font-size: 14px; color: var(--text); text-align: left; cursor: pointer; }
+  button.ib-fold:hover { background: var(--hover); }
+  button.ib-fold b { font-weight: 500; flex: none; }
+  button.ib-fold .badge { color: var(--text); font-weight: 500; flex: none; }
+  button.ib-fold .ib-names { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  button.ib-fold[aria-expanded="true"] + .inbox-row { border-top: 0; }
+  .do-first .side-h h2 small { display: block; font-size: 14px; font-weight: 400; color: var(--text-2); }
+  .do-first .side-h { padding-bottom: 8px; }
+  .do-first .side-h h2 { min-width: 0; overflow-wrap: anywhere; }
+  .df-list .row, .df-list .text { min-width: 0; }
+  .df-list .t1 { white-space: normal; }
+  .df-list { list-style: none; margin: 0; padding: 0; }
+  .df-list .row { min-height: 0; padding: 12px 16px; border-bottom: 0; border-top: 1px solid var(--divider); flex-wrap: wrap; gap: 8px 16px; }
+  .df-list .text { flex: 1 1 220px; }
+  .df-list .t1 { font-weight: 500; overflow-wrap: anywhere; }
+  .df-list .t2 { overflow-wrap: anywhere; }
+  .df-list .acts { align-items: center; gap: 8px; }
+  .df-step { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; align-self: flex-start; background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning-text); font-weight: 500; font-variant-numeric: tabular-nums; }
   .ib-rest { display: flex; justify-content: center; padding: 12px 16px; border-top: 1px solid var(--divider); }
   .inbox-row > .disc { margin-top: 2px; }
   .ib-name { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 16px; }
@@ -1290,6 +1327,10 @@
   @media (max-width: 600px) {
     .score-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1 1 100%; margin: 0 -8px -4px; }
     .inbox-row { grid-template-columns: 32px minmax(0, 1fr); padding: 12px; gap: 4px 12px; }
+    button.ib-fold { padding: 8px 12px; }
+    .df-list .row { padding: 12px; gap: 8px 12px; }
+    .df-list .text { flex-basis: calc(100% - 40px); }
+    .df-list .acts { flex: 1 1 100%; justify-content: flex-start; padding-left: 40px; }
     .inbox-row > .disc { width: 32px; height: 32px; } .inbox-row > .disc .mdi { width: 18px; height: 18px; }
     .ib-acts { grid-column: 2; margin-left: -12px; flex-wrap: wrap; }
     .ib-menu { right: auto; left: 0; }
@@ -1401,9 +1442,9 @@
   @media (pointer: coarse) { input, select, textarea, .field { font-size: 16px; } }
   /* On touch screens chips, buttons and icon buttons keep their look but get a tap area at least 44px tall and wide. */
   @media (pointer: coarse) {
-    .chip, .btn, .icon-btn, .map-legend .lg, .more-chip, .ib-link, .qty-step button, .sort-btn { position: relative; }
+    .chip, .btn, .icon-btn, .map-legend .lg, .more-chip, .ib-link, .qty-step button, .sort-btn, .term { position: relative; }
     .field { min-height: 44px; }
-    .chip::before, .btn::before, .icon-btn::before, .map-legend .lg::before, .more-chip::before, .ib-link::before, .qty-step button::before, .sort-btn::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+    .chip::before, .btn::before, .icon-btn::before, .map-legend .lg::before, .more-chip::before, .ib-link::before, .qty-step button::before, .sort-btn::before, .term::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
     /* A sideways-scrolling chip row clips anything outside it: give the taller tap areas room inside. */
     .chips { padding-block: 6px; margin-block: -6px; }
   }
@@ -1469,6 +1510,26 @@
   .pl-file { display: block; margin-top: 12px; } .pl-file input { display: block; margin-top: 6px; max-width: 100%; }
   @media (max-width: 900px) { .pl-grid { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 600px) { .pl-time { padding: 0 8px 4px; gap: 4px; } .pl-stage { margin: 0 8px 12px; } .pl-dot.strong span, .pl-dot.none span { display: none; } .pl-dot span { max-width: 84px; } }
+  /* Term help (terms.js): a technical word used as a label is a button with a dotted underline; one shared box explains it. */
+  .term { appearance: none; border: 0; background: none; margin: 0; padding: 0; font: inherit; color: inherit; text-align: inherit; cursor: help; border-radius: 4px; text-decoration: underline dotted var(--text-2); text-underline-offset: 3px; }
+  .term[aria-expanded="true"] { color: var(--primary-text); text-decoration-color: var(--primary); }
+  @media (hover: hover) and (pointer: fine) { .term:hover { text-decoration-color: var(--primary); } }
+  .term.term-ic { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-left: 2px; vertical-align: middle; color: var(--text-2); text-decoration: none; border-radius: 50%; }
+  .map-legend .term-ic { margin-left: -12px; }
+  .dt th .term-ic .mdi { visibility: visible; width: 16px; height: 16px; }
+  .term-ic[aria-expanded="true"], .dt th .term-ic[aria-expanded="true"] .mdi { color: var(--primary-text); }
+  .term-pop { position: fixed; inset: auto; left: 8px; top: 8px; z-index: 60; display: none; box-sizing: border-box; width: 300px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; margin: 0; padding: 12px 8px 4px 16px; border: 1px solid var(--divider); border-radius: 12px; background: var(--card); color: var(--text); box-shadow: var(--shadow); font-size: 14px; font-weight: 400; line-height: 1.45; text-align: left; white-space: normal; }
+  .term-pop.open { display: block; }
+  .term-pop:focus-visible { outline: none; }
+  .term-head { display: flex; align-items: flex-start; gap: 8px; }
+  .term-head b { flex: 1; min-width: 0; padding-top: 4px; font-weight: 500; overflow-wrap: anywhere; }
+  .term-head .icon-btn { width: 32px; height: 32px; flex: none; margin-top: -4px; }
+  .term-pop p { margin: 4px 8px 0 0; color: var(--text-2); overflow-wrap: anywhere; }
+  .term-pop .term-value { color: var(--text); }
+  .term-pop .term-value b { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .term-pop .btn { margin: 4px 0 0 -12px; }
+  /* Paper has nothing to tap: printed labels and the printed review show plain words. */
+  @media print { .term { text-decoration: none; cursor: auto; } .term-ic, .term-pop { display: none !important; } }
   /* Devices > Rooms: one card per Home Assistant area, three across, two on a tablet, one on a phone. */
   .chips.dev-mode { margin-bottom: 12px; }
   .rooms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
@@ -1499,3 +1560,44 @@
   .room-dev { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 6px 16px 6px 24px; font-size: 14px; border-radius: 0; }
   .room-dev .st { min-width: 0; } .room-dev .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .room-dev .muted { flex: none; max-width: 50%; text-align: right; font-size: 12px; }
+
+  /* ------------------------------------------------------------ wall view (#wall)
+     One read-only page for a tablet on the wall. The toolbar, tabs and banners are hidden and the page
+     fills the screen without scrolling; type scales with the screen so it reads from across a room. */
+  body.wall-on .toolbar, body.wall-on .skip, body.wall-on #conn, body.wall-on #pauseBanner, body.wall-on #demoBanner { display: none; }
+  body.wall-on .page { max-width: none; padding: 0; display: block; }
+  .wall { --wall-pad: clamp(16px, 3vmin, 40px); --wall-gap: clamp(10px, 2vmin, 24px); position: relative; height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; gap: var(--wall-gap);
+    padding: calc(var(--wall-pad) + var(--sat, 0px)) var(--wall-pad) calc(var(--wall-pad) + var(--sab, 0px)); }
+  .wall-exit { position: absolute; top: calc(2px + var(--sat, 0px)); right: 2px; z-index: 1; opacity: 0.6; }
+  .wall-exit:hover, .wall-exit:focus-visible { opacity: 1; }
+  .wall-top { display: flex; align-items: center; gap: clamp(12px, 2vw, 28px); padding-right: 28px; min-width: 0; }
+  .wall-state { flex: none; color: var(--text-2); }
+  .wall-state.ok { color: var(--success); } .wall-state.warn { color: var(--warning); } .wall-state.bad { color: var(--error); }
+  .wall-state .mdi { width: clamp(40px, 4vw + 4vh, 88px); height: clamp(40px, 4vw + 4vh, 88px); }
+  .wall-says { flex: 1; min-width: 0; }
+  .wall-big { font-size: clamp(24px, 2.4vw + 2.4vh, 60px); line-height: 1.15; overflow-wrap: anywhere; }
+  .wall-sub { font-size: clamp(15px, 1.2vw + 1.2vh, 28px); color: var(--text-2); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .wall-sub:empty { display: none; }
+  .wall-clock { flex: none; text-align: right; font-size: clamp(24px, 2.4vw + 2.4vh, 60px); line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .wall-clock small { display: block; font-size: clamp(15px, 1.2vw + 1.2vh, 28px); line-height: 1.43; color: var(--text-2); }
+  .wall-conn { font-size: clamp(15px, 1.1vw + 1.1vh, 24px); border-radius: 12px; padding: 8px 16px; }
+  .wall-conn .mdi { width: 1.6em; height: 1.6em; }
+  .wall-grid { flex: 1; display: grid; grid-template-columns: repeat(var(--wc, 3), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: var(--wall-gap); min-height: 0; }
+  .wall-tile { display: flex; flex-direction: column; justify-content: center; gap: clamp(4px, 0.8vmin, 10px); padding: clamp(12px, 2.2vmin, 28px); min-width: 0; min-height: 0; border-width: 2px; }
+  .wall-tile > .mdi { width: clamp(28px, 2.4vw + 2.4vh, 56px); height: clamp(28px, 2.4vw + 2.4vh, 56px); color: var(--state-icon); }
+  .wall-tile b, .wall-tile small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  .wall-tile b { font-size: clamp(17px, 1.5vw + 1.5vh, 34px); line-height: 1.2; }
+  .wall-tile small { font-size: clamp(14px, 1.1vw + 1.1vh, 24px); line-height: 1.3; color: var(--text-2); }
+  .wall-tile.warn { border-color: var(--warning); } .wall-tile.warn > .mdi { color: var(--warning); }
+  .wall-tile.bad { border-color: var(--error); } .wall-tile.bad > .mdi { color: var(--error); }
+  @media (orientation: portrait) { .wall-grid { grid-template-columns: repeat(var(--wp, 2), minmax(0, 1fr)); } .wall-tile small { -webkit-line-clamp: 4; line-clamp: 4; } }
+  /* A phone, or a screen too short for the tiles: the page scrolls and each tile is as tall as its text. */
+  @media (max-width: 600px), (max-height: 480px) {
+    .wall { height: auto; min-height: 100vh; min-height: 100dvh; overflow: visible; }
+    .wall-grid { flex: none; grid-auto-rows: auto; }
+  }
+  @media (max-width: 600px) {
+    .wall-grid { grid-template-columns: minmax(0, 1fr); }
+    .wall-top { flex-wrap: wrap; }
+    .wall-clock { flex-basis: 100%; text-align: left; display: flex; align-items: baseline; gap: 12px; }
+  }

@@ -50,6 +50,8 @@
       try { await api("api/coordinator/temp_sensor", { net: b.dataset.bt, entity_id: b.closest(".coord-temp-pick").querySelector("select").value }); state.tempPick = null; snack(t("common.saved"), 1600); setTimeout(load, 1500); }
       catch (err) { snack(err.message, ERR_MS); }
     },
+    // Open or close a cause group on Health; the choice is remembered, and focus stays on the header.
+    "health-group": (b) => { const key = b.dataset.group; hgToggle(key, b.getAttribute("aria-expanded") === "true"); renderHealth(); document.querySelector(`.ib-fold[data-group="${CSS.escape(key)}"]`)?.focus(); },
     "toggle-group": (b) => { const g = state.openGroups; if (!g.delete(b.dataset.ieee)) g.add(b.dataset.ieee); render(); },
     "toggle-score": (b) => { const o = state.openScores, bt = b.dataset.bt; if (!o.delete(bt)) { o.add(bt); delete CHG[bt]; } render(); },
     "changes-copy": (b) => fbCopy(changesText(b.dataset.bt), "changes.copied"),
@@ -893,7 +895,7 @@
         <div class="ota-head"><div class="text"><div class="t1">${avail ? th("ota.available_n", { n: avail }) : th("ota.all_up_to_date")}</div><div class="t2">${checked} · ${sched}</div></div>
           <button class="btn outlined ${chk.running ? "busy" : ""}" data-act="ota-check-all" ${chk.running ? "disabled" : ""}>${ic("refresh", "s18")}${th(chk.running ? "ota.checking_short" : "ota.check_now")}</button>
           <button class="btn filled" data-act="ota-update-all" ${ready ? "" : "disabled"}>${ic("download", "s18")}${th("ota.update_all")}</button></div>
-        ${list.length ? `<div class="table-wrap"><table class="dt ota"><thead><tr><th class="ic-cell"><span class="sr">${th("devices.col.type")}</span></th><th>${th("ota.col.device")}</th><th>${th("ota.col.installed")}</th><th>${th("ota.col.available")}</th><th>${th("ota.col.power")}</th><th>${th("ota.col.status")}</th><th><span class="sr">${th("ota.col.actions")}</span></th></tr></thead><tbody>${rows}</tbody></table></div>`
+        ${list.length ? `<div class="table-wrap"><table class="dt ota"><thead><tr><th class="ic-cell"><span class="sr">${th("devices.col.type")}</span></th><th>${th("ota.col.device")}</th><th>${term("firmware", th("ota.col.installed"))}</th><th>${th("ota.col.available")}</th><th>${th("ota.col.power")}</th><th>${th("ota.col.status")}</th><th><span class="sr">${th("ota.col.actions")}</span></th></tr></thead><tbody>${rows}</tbody></table></div>`
           : emptyState("check", th("ota.nothing"), th("ota.nothing_text"))}
       </div>
       ${firmwareNotesCard()}
@@ -1651,11 +1653,15 @@
     "rep-next"() { const r = state.replace; if (!r || (r.step === 1 && !r.new)) return; r.step = Math.min(3, r.step + 1); renderReplace(); if (r.step === 2) repLoadCheck(r); },
     "open-notes"(b) { state.moreTab = "asset"; openDevice(b.dataset.ieee, "asset"); },
     // Open a device at one tab. On the full page the Overview holds some tabs as cards: scroll to that card.
-    "open-tab"(b) { const tab = b.dataset.tab; if (state.open === b.dataset.ieee && usePage() && OVERVIEW_TABS.includes(tab)) { state.moreTab = "overview"; state.pageJump = tab; renderMore(true); return; } state.moreTab = tab; openDevice(b.dataset.ieee, tab); },
+    "open-tab"(b) { const tab = b.dataset.tab; if (EXPERT_TABS.has(tab)) UI.expert = b.dataset.ieee; if (state.open === b.dataset.ieee && usePage() && OVERVIEW_TABS.includes(tab)) { state.moreTab = "overview"; state.pageJump = tab; renderMore(true); return; } state.moreTab = tab; openDevice(b.dataset.ieee, tab); },
     // A headline strip tile: the matching card on the full page, the matching tab in the pane or sheet.
     "strip-jump"(b) { if (usePage()) { state.moreTab = "overview"; state.pageJump = b.dataset.sec; } else state.moreTab = b.dataset.tab; renderMore(true); },
     "open-history"(b) { state.moreTab = "history"; openDevice(b.dataset.ieee, "history"); },
-    "open-reporting"(b) { if (state.open === b.dataset.ieee && usePage()) { state.moreTab = "overview"; state.pageJump = "reporting"; renderMore(true); return; } const tab = usePage() ? "reporting" : "health"; state.moreTab = tab; openDevice(b.dataset.ieee, tab); },
+    mode(b) { return setMode(b.dataset.mode); },
+    "mode-toggle"() { return setMode(isSimple() ? "advanced" : "simple"); },
+    "dev-expert"(b) { UI.expert = b.dataset.ieee; renderMore(true); },
+    // Simple mode leaves the reporting settings out: a button that asks for them shows them on this device.
+    "open-reporting"(b) { UI.expert = b.dataset.ieee; if (state.open === b.dataset.ieee && usePage()) { state.moreTab = "overview"; state.pageJump = "reporting"; renderMore(true); return; } const tab = usePage() ? "reporting" : "health"; state.moreTab = tab; openDevice(b.dataset.ieee, tab); },
     "open-health"(b) { state.moreTab = "health"; openDevice(b.dataset.ieee, "health"); },
     "rep-open"(b) { $("#replaceDlg").close(); openDevice(b.dataset.ieee, "history"); },
     async "rep-apply"() {

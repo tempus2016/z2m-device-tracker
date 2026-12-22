@@ -122,19 +122,20 @@
   // Settings: the side list marks the section at the top of the screen.
   const markSetNav = () => {
     if (state.view !== "settings") return;
-    const chips = [...document.querySelectorAll("#view .set-nav [data-jump]")];
+    // A search or the Changed filter hides the sections with nothing to show, and their chips with them.
+    const all = [...document.querySelectorAll("#view .set-nav [data-jump]")], chips = all.filter((c) => !c.hidden);
     if (!chips.length) return;
     const top = $(".toolbar").offsetHeight + 24;
     let cur = chips[0];
     for (const c of chips) { const el = document.getElementById(c.dataset.jump); if (el && el.getBoundingClientRect().top <= top) cur = c; }
-    chips.forEach((c) => c.setAttribute("aria-current", String(c === cur)));
+    all.forEach((c) => c.setAttribute("aria-current", String(c === cur)));
   };
   window.addEventListener("scroll", () => requestAnimationFrame(markSetNav), { passive: true });
   document.addEventListener("click", (e) => { const j = e.target.closest?.("[data-jump]"); const to = j && document.getElementById(j.dataset.jump); if (to && setPhone() && state.view === "settings" && $("#view").classList.contains("set-idx")) { openSetSec(Number(j.dataset.jump.slice(4))); return; } if (to) window.scrollTo({ top: to.getBoundingClientRect().top + window.scrollY - $(".toolbar").offsetHeight - 8, behavior: "smooth" }); });
 
   // A refresh redraws the view. Remember which control had keyboard focus so it can be focused again,
   // instead of focus dropping to the top of the page every minute.
-  const FOCUS_ATTRS = ["data-open", "data-act", "data-ieee", "data-view", "data-sub", "data-chip", "data-sort", "data-kind", "data-tab", "data-carry", "data-bt", "data-net", "data-type", "data-delta", "data-jump", "data-bulk", "data-n", "data-mode", "data-inc", "data-ep", "data-cluster", "data-attribute"];
+  const FOCUS_ATTRS = ["data-open", "data-act", "data-ieee", "data-view", "data-sub", "data-chip", "data-sort", "data-kind", "data-tab", "data-carry", "data-bt", "data-net", "data-type", "data-delta", "data-jump", "data-bulk", "data-n", "data-mode", "data-inc", "data-ep", "data-cluster", "data-attribute", "data-term"];
   const focusKey = (el) => {
     if (!el || el === document.body || el === document.documentElement) return null;
     if (el.id) return `#${CSS.escape(el.id)}`;
@@ -149,6 +150,7 @@
     return !!a && $("#view").contains(a) && !a.closest("#pane") && a.id !== "q" && (a.tagName === "TEXTAREA" || a.tagName === "SELECT" || (a.tagName === "INPUT" && !["checkbox", "radio", "button"].includes(a.type)));
   };
   const render = (background = false) => {
+    wallMode();
     if (!state.data) return;
     const fk = focusKey(document.activeElement);
     const keepView = background && state.view !== "devices" && typingInView();
@@ -165,7 +167,7 @@
     // Upkeep's count covers what needs buying or doing there, firmware updates included.
     const upkeep = upkeepCount() + (isZha() ? 0 : otaCount);
     $("#upkeepBadge").textContent = upkeep; $("#upkeepBadge").hidden = !upkeep;
-    renderPause(); renderDemo();
+    renderPause(); renderDemo(); syncMode();
     syncTabs();
     if (state.view !== "devices" && !(usePage() && state.open)) $("#page").classList.remove("wide");
     $("#view").classList.toggle("set-grid", state.view === "settings");
@@ -176,6 +178,7 @@
     else if (state.view === "network") renderNetwork();
     else if (state.view === "upkeep") renderUpkeep();
     else if (state.view === "updates") renderUpdates();
+    else if (state.view === "wall") renderWall();
     if (!onMap() && MAP.rendered) { Object.values(MAP.sims).forEach((x) => x.stop()); MAP.sims = {}; MAP.rendered = null; }
     if (state.view === "settings" && !state.settingsShown) { state.settingsShown = true; renderSettings(); }
     if (state.view !== "settings") state.settingsShown = false;
@@ -194,6 +197,8 @@
     flushNote();
     state.view = v.view;
     if (v.sub) { state.sub[v.view] = v.sub; store.set(`z2mt.sub.${v.view}`, v.sub); }
+    // Simple mode: the tab itself opens on a page it keeps. A link that names a hidden page still opens it.
+    else if (SUBS[v.view]) calmSub(v.view);
     state.settingsShown = false; state.setSec = null;
     if (!state.open) syncHash(true);
     render(); window.scrollTo(0, 0);
@@ -202,7 +207,7 @@
 
   // ------------------------------------------------------------ phone "More" sheet
   // Four tabs. Updates is a section of Upkeep, Activity opens from Health, Settings from the gear.
-  const TAB_OF = { updates: "upkeep", activity: "health", settings: null };
+  const TAB_OF = { updates: "upkeep", activity: "health", settings: null, wall: null };
   const tabOf = (view) => (view in TAB_OF ? TAB_OF[view] : view);
   const syncTabs = () => {
     const page = Boolean(state.open && usePage());

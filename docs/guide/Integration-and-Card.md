@@ -362,6 +362,20 @@ Placing devices, replacing the image and adding floors stay in the app; the card
 
 This card needs an integration that sends it the plans: after updating, restart Home Assistant once. Until then it says there is no floor plan yet.
 
+## Wall view for a tablet
+
+The wall view is one read-only page made for a tablet on the wall. It shows one large line, **All good** or **3 things need you**, how many devices are fine, a clock, and a few large tiles: the worst open problems (up to three), one tile for each network (Zigbee, ZHA, Matter, Wi-Fi, Bluetooth, Z-Wave) with its device count and how many are offline, and the next battery expected to run out. It has no buttons to press and does not scroll on a tablet. It keeps itself up to date like the rest of Shepherd, and if it loses the connection it says so, with the time its data is from.
+
+To open it:
+
+- In the Shepherd sidebar, open **More options** (the three dots) and pick **Wall view**, or search for "wall" with the magnifying glass.
+- With the App store, open the address of the Shepherd sidebar page with `/wall` added, for example `/app/<slug>/wall`. The slug is in the address bar after `/app/` when Shepherd is open. Use this address in a kiosk browser or as the tablet's start page. To give the page the whole screen, hide Home Assistant's own sidebar on that tablet (your user profile, **Always hide the sidebar**).
+- With the app in Docker, add `#wall` to the app's address, for example `http://<your-server>:8099/#wall`, and use that in a kiosk browser or a **Webpage** dashboard.
+
+The page follows Shepherd's theme. To make one tablet dark whatever the theme is, add `?theme=dark` after `#wall` (`#wall?theme=dark`); `?theme=light` does the opposite.
+
+To leave the wall view, press the small cross in the top corner, or **Esc** on a keyboard.
+
 ## Repairs
 
 The integration copies the app's warnings, and every check you've set to **Show and notify**, into **Settings → Repairs**, next to the rest of your system's issues. Each one is titled `<radio>: <device> - <problem>`, for example `Zigbee: Back door - Offline` or `Wi-Fi: Hall plug - Weak signal`, and links to Shepherd. It clears itself when the problem is fixed.

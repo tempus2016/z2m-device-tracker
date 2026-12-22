@@ -106,6 +106,31 @@
 
   const scanLine = (topics, nm) => topics.map((bt) => { const x = nm[bt] || {}; return `${netLabel(bt)}: ${x.running_since ? t("common.scanning_lower") : x.scanned_at ? relTime(x.scanned_at) : t("time.never_inline")}`; }).join(" · ");
   const IB_LIMIT = 25;
+  // Health's list is grouped by cause (do_first.py names each kind's group). A group with a warning in it
+  // starts open, the others closed; what the user opens or closes is kept per browser.
+  const HG_KEY = "z2mt.healthGroups";
+  const HG_GROUPS = [["offline", "wifi-off"], ["signal", "signal"], ["batteries", "battery-alert-variant-outline"], ["readings", "thermometer"], ["updates", "chip"], ["settings", "tune"], ["tidy", "pencil"], ["other", "alert"]];
+  const hgSaved = () => { try { const v = JSON.parse(store.get(HG_KEY) || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } };
+  const hgToggle = (key, open) => { const v = hgSaved(); v[key] = !open; store.set(HG_KEY, JSON.stringify(v)); };
+  // "Do these first": up to three actions that clear the most problems (state.data.do_first, see do_first.py).
+  // Each has a button to the place where the fix is made; the problems themselves stay in their groups below.
+  const doFirstBtn = (a) => {
+    const g = a.target || {}, net = g.net ? ` data-net="${esc(g.net)}"` : "";
+    const label = { "network/map": "health.show_map", "network/coordinator": "sub.coordinator", "upkeep/batteries": "dofirst.battery_list", "upkeep/updates": "tabs.updates" }[g.view];
+    if (g.view && label) return `<button class="btn outlined" data-view="${esc(g.view)}"${net}>${th(label)}</button>`;
+    return g.ieee && state.byIeee.get(g.ieee) ? `<button class="btn outlined open-btn" data-open="${esc(g.ieee)}">${th("common.open")}</button>` : "";
+  };
+  const doFirstCard = () => {
+    const df = state.data.do_first, list = Array.isArray(df?.actions) ? df.actions : [];
+    if (!list.length) return "";
+    const vars = (a) => { const p = { ...(a.params || {}) }; p.names = (p.names || []).length ? (p.more ? t("changes.names_more", { names: p.names.join(", "), n: p.more }) : listOf(p.names)) : ""; if (a.kind === "network" && a.target?.net) p.network = netLabel(a.target.net); return p; };
+    const why = (a, p) => [tx(`dofirst.${a.kind}.${a.kind === "network" && !p.n ? "why_none" : "why"}`, p, a.why), a.kind === "batteries" && p.type && p.stock != null ? t("dofirst.stock", { n: p.stock }) : ""].filter(Boolean).join(" ");
+    const step = (a, n) => { const p = vars(a); return `<li class="row"><span class="df-step" aria-hidden="true">${n + 1}</span>
+      <div class="text"><div class="t1">${esc(tx(`dofirst.${a.kind}.${a.kind === "batteries" && !p.type ? "title_any" : "title"}`, p, a.title))}</div><div class="t2">${esc(why(a, p))}</div></div>
+      <div class="acts"><span class="pill warn">${th("dofirst.fixes", { n: a.fixes })}</span>${doFirstBtn(a)}</div></li>`; };
+    return `<section class="card do-first" aria-labelledby="doFirstH"><div class="side-h"><span class="state-ic warn">${ic("checkbox-marked-outline")}</span><h2 id="doFirstH">${th("dofirst.title")}<small>${th("dofirst.count", { n: list.length, cleared: df.cleared, total: df.total })}</small></h2></div>
+      <ol class="df-list">${list.map(step).join("")}</ol></section>`;
+  };
   const renderHealth = () => {
     const issues = state.data.issues || [];
     const o = state.data.options || {};
@@ -230,10 +255,20 @@
     const fine = state.data.devices.filter((d) => d.status === "active" && d.type !== "Coordinator" && !d.frozen && !warn.some((g) => g[0].ieee === d.ieee)).length;
     // A big install with a bad day (a power cut, a dead router) can list hundreds of problems. Each group
     // shows its first IB_LIMIT rows, with a button for the rest, so the page stays short enough to scan.
-    const grp = (key, icon, label, list) => {
+    // One collapsible group per cause: a count and the first names on its header, the rows inside when open.
+    // Problems come first in a group, new ones leading; things only worth a look follow.
+    const saved = hgSaved(), kindGroup = state.data.issue_groups || {};
+    const byGroup = new Map(HG_GROUPS.map(([k]) => [k, []]));
+    for (const g of [...fresh, ...ongoing, ...netWarn, ...info]) (byGroup.get(kindGroup[g[0].kind]) || byGroup.get("other")).push(g);
+    const rowName = (g) => (g[0].power_area ? t("issue.power_loss.title", { area: g[0].power_area }) : issueName(g[0]));
+    const grp = ([key, icon]) => {
+      const list = byGroup.get(key);
       if (!list.length) return "";
+      const open = key in saved ? saved[key] === true : list.some((g) => g[0].severity === "warning");
+      const names = [...new Set(list.map(rowName).filter(Boolean))], more = names.length - 3;
       const shown = state.ibAll.has(key) ? list : list.slice(0, IB_LIMIT);
-      return `<div class="ib-group">${ic(icon, "s18")}${label}<span>${list.length}</span></div>${shown.map(item).join("")}${shown.length < list.length ? `<div class="ib-rest"><button class="btn outlined" data-act="ib-all" data-group="${key}">${th("health.show_all", { n: list.length })}</button></div>` : ""}`;
+      return `<button type="button" class="ib-group ib-fold" data-act="health-group" data-group="${key}" aria-expanded="${open}">${ic(open ? "chevron-down" : "chevron-right", "s18")}${ic(icon, "s18")}<b>${th(`dofirst.group.${key}`)}</b><span class="badge">${list.length}</span><span class="ib-names">${esc(more > 0 ? t("changes.names_more", { names: names.slice(0, 3).join(", "), n: more }) : names.join(", "))}</span></button>
+        ${open ? `${shown.map(item).join("")}${shown.length < list.length ? `<div class="ib-rest"><button class="btn outlined" data-act="ib-all" data-group="${key}">${th("health.show_all", { n: list.length })}</button></div>` : ""}` : ""}`;
     };
     const head = warn.length
       ? { tone: warn.some((g) => severe(g[0])) ? "bad" : "warn", t1: th("health.problems", { n: warn.length }), t2: [fresh.length ? t("health.new_since", { n: fresh.length }) : null, t("health.fine", { n: fine })].filter(Boolean).join(" ") }
@@ -253,8 +288,8 @@
         <div class="acts"><button class="btn" data-act="open-incident" data-inc="${esc(x.id)}">${th("common.open")}</button></div></div>`).join("")}</div>` : ""}
       <div class="health-grid">
         <div class="health-main">
-          ${warn.length ? `<section class="card inbox" aria-label="${esc(t("health.needs_attention"))}">${grp("new", "alert-circle", th("health.group_new"), fresh)}${grp("ongoing", "history", th("health.group_ongoing"), ongoing)}${grp("network", "lan-disconnect", th("health.group_network"), netWarn)}</section>` : ""}
-          ${info.length ? `<section class="card inbox quiet" aria-label="${esc(t("health.worth_a_look"))}">${grp("info", "information-outline", th("health.worth_a_look"), info)}</section>` : ""}
+          ${doFirstCard()}
+          ${own.length ? `<section class="card inbox" aria-label="${esc(t(warn.length ? "health.needs_attention" : "health.worth_a_look"))}">${HG_GROUPS.map(grp).join("")}</section>` : ""}
           ${!own.length ? `<div class="card">${emptyState("check", th("health.all_clear"), th("health.all_clear_text"))}</div>` : ""}
         </div>
         <div class="health-side">

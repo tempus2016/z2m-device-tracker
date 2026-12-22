@@ -284,6 +284,7 @@
       });
     }
     else if (el.id === "settingsFile" && el.files?.[0]) { const file = el.files[0]; el.value = ""; importSettingsFile(file); }
+    else if (el.id === "modeSel") setMode(el.value);
     else if (el.id === "layoutSel") { if (state.open) closeDevice(); state.layout = el.value; store.set("z2mt.layout", el.value); snack(t(`settings.layout_${el.value}`)); }
     else if (el.dataset.checksel) {
       const s = state.settings.settings;
@@ -331,6 +332,8 @@
       if (e.source !== window.parent || e.data?.type !== "home-assistant/properties") return;
       if (e.data.safeAreaInsets) setInsets(e.data.safeAreaInsets, e.data.narrow);
       const ieee = decodeURIComponent(String(e.data.route?.path || "").replace(/^\//, "").split("/")[0]);
+      // /app/<slug>/wall opens the wall view, once: leaving it must not bring it back at the next message.
+      if (ieee === "wall") { if (routed !== "wall") { routed = "wall"; if (state.view !== "wall") go("wall"); } return; }
       if (!IEEE_RE.test(ieee)) { routed = null; return; }
       if (ieee === routed) return;
       routed = ieee;
@@ -349,6 +352,8 @@
     const hv = parseView(hashValue());
     if (hv) { state.view = hv.view; if (hv.sub) state.sub[hv.view] = hv.sub; }
     if (hv?.view === "devices") readFilters();
+    // The wall view hides the toolbar before the first answer arrives.
+    wallMode();
     // The copy kept in this browser shows while the first answer is on its way (offline.js).
     offlineShow();
     await load();
@@ -356,7 +361,7 @@
     const h = hashValue();
     if (IEEE_RE.test(h) && state.byIeee.has(h)) openDevice(h);
     // A new install: the setup guide opens once, unless a device was asked for by link.
-    else if (state.data?.setup_guide && !document.querySelector("dialog[open]")) openSetup();
+    else if (state.data?.setup_guide && state.view !== "wall" && !document.querySelector("dialog[open]")) openSetup();
   })();
   // A hidden tab (a phone in a pocket, a wall tablet with the screen off) asks for nothing; coming back catches up.
   setInterval(() => { if (!document.hidden) poll(); }, 5000);

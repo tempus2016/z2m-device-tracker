@@ -49,7 +49,7 @@
     const PAL = { items: [], shown: [], at: 0, opener: null, openerKey: null, secs: [] };
     // Menu entries the palette offers too. The others in the menu are links out or rarely wanted.
     const MENU_ACTS = new Set(["scan", "pause", "resume-alerts", "theme"]);
-    const PAGE_ICONS = { health: "heart-pulse", devices: "zigbee", network: "sitemap", upkeep: "battery-sync", activity: "history", settings: "cog" };
+    const PAGE_ICONS = { health: "heart-pulse", devices: "zigbee", network: "sitemap", upkeep: "battery-sync", activity: "history", settings: "cog", wall: "tablet" };
     // Leave an open device first, the way a tab does.
     const leaveOpen = () => { if ($("#more").open || (usePage() && state.open)) closeDevice(); };
     // Settings has no table of its sections: they are the cards it draws. Their names are read from the
@@ -94,6 +94,8 @@
         tabs.push({ kind: "page", title: tab, sub: page, icon, run() { leaveOpen(); go(v); } });
         if (!SUBS[v]) continue;
         for (const k of subsOf(v)) {
+          // Simple mode: the pages it hides are not offered; "Switch to Advanced mode" below is.
+          if (simpleHides(v, k)) continue;
           const isView = v === "upkeep" && k === "updates";
           subs.push({ kind: "page", title: t(isView ? "tabs.updates" : `sub.${k}`), sub: tab, icon, run() { leaveOpen(); if (isView) go("updates"); else { goSub(v, k); window.scrollTo(0, 0); } } });
         }
@@ -105,6 +107,7 @@
         if (!(el.hasAttribute("download") || MENU_ACTS.has(el.dataset.act))) continue;
         acts.push({ kind: "action", title: el.textContent.trim(), sub: action, keys: el.dataset.act === "theme" ? THEMES.map((x) => t(`theme.${x}`)).join(" ") : "", icon: (el.querySelector("svg")?.outerHTML || "").replace('class="mdi "', 'class="mdi s20"'), run() { el.click(); } });
       }
+      acts.push({ kind: "action", title: t(isSimple() ? "mode.to_advanced" : "mode.to_simple"), sub: action, keys: `${t("mode.setting")} ${t("mode.simple")} ${t("mode.advanced")}`, icon: ic("tune", "s20"), run() { actions["mode-toggle"](); } });
       if (state.data?.instances?.length && !isZha()) acts.push({ kind: "action", title: t("pair.title"), sub: action, icon: ic("plus", "s20"), run() { actions.pair(); } });
       // This order is what shows before anything is typed: the tabs, then the actions.
       const out = [...tabs, ...acts, ...subs];
