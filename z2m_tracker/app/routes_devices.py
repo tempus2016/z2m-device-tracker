@@ -9,9 +9,11 @@ import time
 
 import demo
 from app_alerts import acknowledge_alerts
+from app_demo import demo_set
 from app_feedback import feedback_report
+from app_jobs import run_networkmap
 from app_replace import replace_device
-from main import base_topics, demo_set, home_assistant, run_networkmap, tracker
+from main import base_topics, home_assistant, tracker
 from matter import MATTER_INSTANCE
 from reporting import clean_fix as clean_reporting_fix
 from routes import post

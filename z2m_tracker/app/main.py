@@ -5,12 +5,10 @@ from __future__ import annotations
 import json
 import logging
 import os
-import queue
 import re
 import secrets
 import signal
 import socket
-import ssl
 import sys
 import threading
 import time
@@ -20,7 +18,6 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import bluetooth
-import coordinator_temp
 import daily_summary
 import demo
 import disk_usage
@@ -37,25 +34,24 @@ import standalone
 import ui_mode
 import wifi
 import zwave
+from app_options import DEFAULT_OPTIONS, SETTINGS, _service
 from battery_library import BatteryLibrary, clean_shop_url
 from broker_stats import FILTER as SYS_FILTER
 from broker_stats import BrokerStats
 from community import CommunityRatings
 from discovery import AVAILABILITY, Discovery, heartbeat_due
-from discovery import BASE as DISCOVERY_BASE
 from discovery import PREFIX as DISCOVERY_PREFIX
 from ha import HomeAssistant
-from health import CHECKS, DEFAULT_NOTIFY, mutes_of, offer_new_kinds
+from health import CHECKS, mutes_of, offer_new_kinds
 from matter import MATTER_INSTANCE, MatterSource
 from metrics import Metrics
-from mqtt_status import NOTIFICATION_ID, NOTIFICATION_TITLE, MqttStatus, explain_error, explain_refusal, probe
+from mqtt_status import MqttStatus, explain_refusal
 from naming import clean_pattern
-from ota import OtaManager, parse_window
+from ota import OtaManager
 from retained import OLD_NAME, RetainedStore
 from retained import collect as collect_retained
-from stuck import SEED_DAYS as STUCK_SEED_DAYS
 from tracker import Tracker
-from tracker_base import IEEE_RE, base_topic_list
+from tracker_base import base_topic_list
 from usage import UsageRefresher
 from zha import ZHA_INSTANCE, ZhaSource, sources
 
@@ -119,74 +115,6 @@ INGRESS_PROXY = "172.30.32.2"
 LOOPBACK = {"127.0.0.1", "::1"}
 # Commands from Home Assistant over MQTT (reconfigure, battery replaced): one per device per minute.
 COMMAND_COOLDOWN = 60
-
-DEFAULT_OPTIONS = {
-    "zigbee2mqtt": True,
-    "zha": False,
-    "matter": False,
-    "wifi": False,
-    "wifi_integrations": ["esphome", "shelly"],
-    "zwave": False,
-    "zwave_dropped_percent": 5,
-    "bluetooth": False,
-    "base_topics": ["zigbee2mqtt"],
-    "z2m_panels": [],
-    "persistent_notifications": True,
-    "notify_service": "",
-    "alert_actions": True,
-    "alert_on_join": True,
-    "offline_alert_minutes": 60,
-    "critical_offline_minutes": 5,
-    "alert_repeat_hours": 24,
-    "frozen_alert_hours": 24,
-    "stuck_measurement_enabled": True,
-    "stuck_measurement_days": 5,
-    "battery_alert_percent": 15,
-    "networkmap_hour": 3,
-    "networkmap_timeout_minutes": 60,
-    "scan_after_change": True,
-    "ha_entities": True,
-    "weekly_summary": True,
-    "summary_day": 0,
-    "summary_hour": 9,
-    "daily_summary": False,
-    "alerts_enabled": True,
-    "fire_events": True,
-    "ha_repairs": True,
-    "disabled_checks": [],
-    "notify_checks": list(DEFAULT_NOTIFY),
-    "wifi_channels": "",
-    "chatty_per_hour": 1200,
-    "weak_signal_lqi": 30,
-    "coordinator_hot_celsius": coordinator_temp.DEFAULT_LIMIT,
-    "ota_window": "",
-    "ota_min_battery": 30,
-    "battery_auto_detect": True,
-    "battery_confirm_detected": False,
-    "quiet_hours": False,
-    "learn_rhythm": True,
-    "expected_outages": True,
-    "storage_auto_resume": True,
-    "quiet_start": "23:00",
-    "quiet_end": "07:00",
-    "escalate_enabled": False,
-    "escalate_hours": 2,
-    "escalate_service": "",
-    "escalate_critical_only": True,
-    "naming_pattern": "",
-    "battery_shop_url": "",
-    "retained_autoclear": False,
-    "broker_stats": True,
-    "impossible_temp_min": -30,
-    "impossible_temp_max": 60,
-    "humidity_stuck_hours": 6,
-    "energy_price": 0,
-    "community_ratings_fetch": True,
-    "saved_views": [],
-    **outbound.DEFAULTS,
-}
-
-CHECK_KEYS = {key for key, _, _, _ in CHECKS}
 # Companion app data for a critical device's alert: Android delivers it at once (high priority,
 # no time to live), iOS shows it as time-sensitive, which breaks through Focus modes.
 CRITICAL_PUSH = {"priority": "high", "ttl": 0, "push": {"interruption-level": "time-sensitive"}}
@@ -195,119 +123,6 @@ EVENT_KEYS = {"joined": "joined", "left": "left", "interview failed": "interview
 MUTABLE_KINDS = {key for key, _, _, event in CHECKS if not event}
 # Alerts that don't get a "Used by" line: nothing in HA uses a device that has only just joined.
 NO_USAGE_KINDS = {"joined", "interview failed", "test", "digest"}
-
-
-# Settings the web UI may change, with validators returning the clean value (or raising ValueError).
-def _bool(value):
-    if isinstance(value, bool):
-        return value
-    raise ValueError("must be true or false")
-
-
-def _int(low, high):
-    def check(value):
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= int(value) <= high:
-            raise ValueError(f"must be a number from {low} to {high}")
-        return int(value)
-
-    return check
-
-
-def _service(value):
-    """A notify service, as notify.<name> (a bare name gets notify. added). Nothing else may be called."""
-    value = str(value or "").strip()
-    if value and "." not in value:
-        value = f"notify.{value}"
-    if value and not re.fullmatch(r"notify\.[a-z0-9_]+", value):
-        raise ValueError("must be a notify service, like notify.mobile_app_phone")
-    return value
-
-
-def _wifi(value):
-    parts = [p.strip() for p in str(value or "").replace(";", ",").split(",") if p.strip()]
-    if len(parts) > 6 or any(not p.isdigit() or not 1 <= int(p) <= 14 for p in parts):
-        raise ValueError("enter 2.4 GHz Wi-Fi channels from 1 to 14, separated by commas")
-    return ", ".join(str(int(p)) for p in dict.fromkeys(parts))
-
-
-def _ota_window(value):
-    value = str(value or "").replace(" ", "")
-    if value and parse_window(value) is None:
-        raise ValueError("enter a time range like 02:00-05:00, or leave it empty")
-    return value
-
-
-def _clock(value):
-    value = str(value or "").strip()
-    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", value):
-        raise ValueError("enter a time like 23:00")
-    return value
-
-
-def _kinds(value):
-    if not isinstance(value, list) or any(item not in CHECK_KEYS for item in value):
-        raise ValueError("unknown check")
-    return sorted(set(value))
-
-
-SETTINGS = {
-    "alerts_enabled": _bool,
-    "persistent_notifications": _bool,
-    "fire_events": _bool,
-    "ha_repairs": _bool,
-    "notify_service": _service,
-    "offline_alert_minutes": _int(0, 10080),
-    "critical_offline_minutes": _int(0, 1440),
-    "alert_repeat_hours": _int(0, 168),
-    "frozen_alert_hours": _int(0, 720),
-    "stuck_measurement_enabled": _bool,
-    "stuck_measurement_days": _int(1, 60),
-    "battery_alert_percent": _int(0, 100),
-    "networkmap_hour": _int(-1, 23),
-    "networkmap_timeout_minutes": _int(5, 240),
-    "scan_after_change": _bool,
-    "ha_entities": _bool,
-    "weekly_summary": _bool,
-    "summary_day": _int(0, 6),
-    "summary_hour": _int(0, 23),
-    "daily_summary": _bool,
-    "wifi_channels": _wifi,
-    "chatty_per_hour": _int(60, 36000),
-    "weak_signal_lqi": _int(1, 255),
-    "coordinator_hot_celsius": _int(coordinator_temp.LIMIT_MIN, coordinator_temp.LIMIT_MAX),
-    "disabled_checks": _kinds,
-    "notify_checks": _kinds,
-    "ota_window": _ota_window,
-    "ota_min_battery": _int(0, 100),
-    "battery_auto_detect": _bool,
-    "battery_confirm_detected": _bool,
-    "quiet_hours": _bool,
-    "learn_rhythm": _bool,
-    "expected_outages": _bool,
-    "storage_auto_resume": _bool,
-    "quiet_start": _clock,
-    "quiet_end": _clock,
-    "escalate_enabled": _bool,
-    "escalate_hours": _int(1, 168),
-    "escalate_service": _service,
-    "escalate_critical_only": _bool,
-    "naming_pattern": clean_pattern,
-    "battery_shop_url": clean_shop_url,
-    "retained_autoclear": _bool,
-    "broker_stats": _bool,
-    "impossible_temp_min": _int(-100, 100),
-    "impossible_temp_max": _int(-100, 100),
-    "humidity_stuck_hours": _int(1, 168),
-    "energy_price": energy_use.clean_price,
-    "community_ratings_fetch": _bool,
-    # Read on every Wi-Fi poll: a change counts from the next one, no restart.
-    "wifi_integrations": wifi.clean_domains,
-    "zwave_dropped_percent": _int(1, 100),
-    # The Devices tab's saved views (saved_views.py): they follow the user to every browser.
-    "saved_views": saved_views.clean_views,
-    # Places alerts are posted to without Home Assistant (outbound.py). Their secrets never go back to the page.
-    **outbound.VALIDATORS,
-}
 
 
 def load_options() -> dict:
@@ -588,157 +403,6 @@ tracker.figure_seconds = 60
 tracker.defer_health = True
 
 
-def on_connect(client, userdata, flags, reason_code, properties):
-    if reason_code.is_failure:
-        line = mqtt_status.failed(explain_refusal(str(reason_code), manual=MQTT_MANUAL), refused=True)
-        if line:
-            _LOGGER.error("MQTT: %s", line)
-        return
-    if mqtt_status.up():
-        alerts.queue.put(lambda: home_assistant.dismiss_notification(NOTIFICATION_ID))
-    # Devices may have reported while we were away: Stopped reporting counts from now.
-    tracker.mqtt_connected()
-    _LOGGER.info("Connected to MQTT, subscribing to %s", ", ".join(f"{topic}/#" for topic in mqtt_topics))
-    client.subscribe(
-        [(f"{topic}/#", 0) for topic in mqtt_topics]
-        + [(f"{DISCOVERY_BASE}/+/reconfigure", 0), (f"{DISCOVERY_BASE}/+/battery_replaced", 0)]
-    )
-    if options.get("broker_stats", True):
-        client.subscribe(SYS_FILTER, 0)
-        broker_stats.subscribed()
-    client.publish(AVAILABILITY, "online", qos=1, retain=True)
-    threading.Thread(target=discovery.sync, kwargs={"force": True}, name="discovery", daemon=True).start()
-    retained_scan_soon(RETAINED_FIRST_DELAY)
-
-
-def on_disconnect(client, userdata, flags, reason_code, properties):
-    if stop_event.is_set():
-        return
-    if not mqtt_status.connected:
-        # Dropped before the broker accepted us: a failed attempt, not a lost connection.
-        # After a refusal, on_connect has already said why.
-        if not mqtt_status.refused:
-            on_connect_fail(client, userdata)
-        return
-    mqtt_status.lost()
-    # Whatever the devices send while we're away is not heard: no rhythm gap spans it.
-    tracker.mqtt_lost()
-    _LOGGER.warning("MQTT disconnected (%s), reconnecting", reason_code)
-
-
-def on_connect_fail(client, userdata):
-    """paho retries on its own but doesn't say why; probe the broker to find out."""
-    if stop_event.is_set():
-        return
-    line = mqtt_status.failed(explain_error(probe(MQTT_HOST, MQTT_PORT), MQTT_HOST, MQTT_PORT, manual=MQTT_MANUAL))
-    if line:
-        _LOGGER.error("MQTT: %s Retrying.", line)
-
-
-def check_mqtt() -> None:
-    """Tell Home Assistant when the broker has been unreachable for a while."""
-    message = mqtt_status.notification_due()
-    if message and options.get("persistent_notifications"):
-        alerts.queue.put(lambda: home_assistant.persistent_notification(NOTIFICATION_TITLE, message, NOTIFICATION_ID))
-
-
-# Commands from Home Assistant's buttons, run one at a time off the MQTT thread.
-commands: queue.Queue = queue.Queue(maxsize=50)
-command_seen: dict[tuple[str, str], float] = {}
-
-
-def queue_command(kind: str, ieee: str) -> None:
-    """Accept a reconfigure / battery-replaced command for a known device, at most once a minute each.
-
-    Anything on the broker can publish these topics, so a flood must not start a thread per message.
-    """
-    with tracker.lock:
-        known = IEEE_RE.match(ieee) and ieee in tracker.data["devices"]
-    if not known:
-        return
-    now = time.monotonic()
-    if now - command_seen.get((kind, ieee), -COMMAND_COOLDOWN) < COMMAND_COOLDOWN:
-        _LOGGER.info("Ignoring repeated %s for %s (less than a minute since the last one)", kind, ieee)
-        return
-    command_seen[(kind, ieee)] = now
-    try:
-        commands.put_nowait((kind, ieee))
-    except queue.Full:
-        _LOGGER.warning("Too many commands from Home Assistant waiting; dropped %s for %s", kind, ieee)
-
-
-def command_worker() -> None:
-    while True:
-        kind, ieee = commands.get()
-        try:
-            if kind == "battery_replaced":
-                today = datetime.now(tracker.local_tz).date().isoformat()
-                with tracker.lock:
-                    record = tracker.data["devices"].get(ieee) or {}
-                    replacements = (record.get("battery_info") or {}).get("replacements") or []
-                    done = any(r.get("date") == today and r.get("source") == "Home Assistant" for r in replacements)
-                if done:
-                    _LOGGER.info("Battery replacement for %s is already recorded today", ieee)
-                    continue
-                _LOGGER.info("Battery replacement recorded from Home Assistant for %s", ieee)
-                record_battery_replaced(ieee, today, "Home Assistant", "")
-            elif kind == "reconfigure":
-                _LOGGER.info("Reconfigure requested from Home Assistant for %s", ieee)
-                tracker.reconfigure(ieee)
-        except Exception:  # noqa: BLE001 - one failed command must not stop the next
-            _LOGGER.exception("%s for %s failed", kind, ieee)
-
-
-def on_message(client, userdata, message):
-    # Never let an exception out: paho would stop its network thread, and with it all tracking.
-    try:
-        topic = message.topic
-        if topic.startswith("$SYS/"):
-            broker_stats.handle(topic, message.payload)
-            return
-        if topic.startswith(f"{DISCOVERY_BASE}/"):
-            parts = topic.split("/")
-            if len(parts) == 3 and parts[2] in ("battery_replaced", "reconfigure"):
-                queue_command(parts[2], parts[1])
-            return
-        for base_topic in mqtt_topics:
-            if topic.startswith(f"{base_topic}/"):
-                tracker.handle_message(base_topic, topic, message.payload, bool(message.retain))
-                return
-    except Exception:  # noqa: BLE001 - malformed input from the broker
-        _LOGGER.exception("Handling an MQTT message failed")
-
-
-def _internal_broker(host: str) -> bool:
-    """A broker on Supervisor's internal network (an app such as core-mosquitto), not reachable from outside."""
-    return "." not in host or host.endswith(".local.hass.io") or host.startswith("172.30.")
-
-
-def new_client(client_id: str) -> mqtt.Client:
-    """An MQTT client with the broker login and TLS settings, not yet connected."""
-    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=client_id)
-    # What can wait for a broker that is away: beyond this, publishing fails instead of filling memory.
-    client.max_queued_messages_set(2000)
-    user = os.environ.get("MQTT_USER")
-    if user:
-        client.username_pw_set(user, os.environ.get("MQTT_PASS") or None)
-    if (os.environ.get("MQTT_SSL") or "").lower() == "true":
-        if MQTT_MANUAL:
-            # A broker from this app's options: checked against the system CAs unless mqtt_ssl_verify is off.
-            verify = (os.environ.get("MQTT_SSL_VERIFY") or "true").lower() != "false"
-        else:
-            # The broker app on Supervisor's internal network: its certificate is for its public name,
-            # not this hostname, so it can't be verified. Any other broker Supervisor offers is checked.
-            verify = not _internal_broker(MQTT_HOST)
-        if verify:
-            client.tls_set(cert_reqs=ssl.CERT_REQUIRED)
-        else:
-            client.tls_set(cert_reqs=ssl.CERT_NONE)
-            client.tls_insecure_set(True)
-    client.suppress_exceptions = True
-    return client
-
-
 # The tracker's MQTT client, once started.
 mqtt_client: mqtt.Client | None = None
 
@@ -765,39 +429,6 @@ def start_mqtt() -> mqtt.Client:
     publish_retained = clear_topic
     mqtt_client = client
     return client
-
-
-def remove_mqtt_entities() -> None:
-    """ZHA mode: remove, once, what the app left on the broker while it read Zigbee2MQTT.
-
-    The sensors it made through MQTT discovery would otherwise stay in Home Assistant as unavailable
-    for good. This is the only time the app talks to the broker with ZHA; afterwards there is
-    nothing left to remove and it never connects again. No broker (any more): nothing to do.
-    """
-    topics = discovery.cleanup_topics()
-    if not topics:
-        return
-    if not mqtt_status.configured:
-        _LOGGER.info("Old MQTT sensors can't be removed: Home Assistant offers no MQTT broker")
-        return
-    client = new_client(f"z2m-tracker-cleanup-{tracker.boot_id}")
-    try:
-        client.connect(MQTT_HOST, MQTT_PORT, keepalive=30)
-        client.loop_start()
-        sent = [client.publish(topic, b"", qos=1, retain=True) for topic in [*topics, AVAILABILITY]]
-        for info in sent:
-            info.wait_for_publish(10)
-        if not all(info.is_published() for info in sent):
-            raise RuntimeError("the broker didn't confirm every message")
-        with tracker.lock:
-            tracker.data["discovery_topics"] = []
-            tracker.dirty = True
-        _LOGGER.info("Removed the app's old MQTT sensors from Home Assistant (%d topics)", len(topics))
-    except Exception as err:  # noqa: BLE001 - optional clean-up, tried again at the next start
-        _LOGGER.warning("Couldn't remove the app's old MQTT sensors (%s); trying again at the next start", err)
-    finally:
-        client.loop_stop()
-        client.disconnect()
 
 
 # ------------------------------------------------------- retained messages
@@ -943,110 +574,6 @@ def clear_retained_commands(ieee: str) -> dict:
     return {"ok": ok, "topics": topics, "cleared": cleared, "error": None if ok else "MQTT is not connected"}
 
 
-# ------------------------------------------------------------------ threads
-
-
-def networkmap_timeout() -> int:
-    """Seconds to wait for Zigbee2MQTT's routing scan answer. Large meshes can take over 20 minutes."""
-    try:
-        minutes = int(options.get("networkmap_timeout_minutes", 60))
-    except (TypeError, ValueError):
-        minutes = 60
-    return min(max(minutes, 5), 240) * 60
-
-
-def run_networkmap(instance: str | None = None, causes: list[tuple[str, dict]] | None = None) -> bool:
-    """Start a routing scan on its own thread. False if one is running. `causes` lists the networks
-    to scan after a change, one after the other, each with the change that set it off."""
-    if not scan_lock.acquire(blocking=False):
-        return False
-
-    def job() -> None:
-        try:
-            for topic, cause in causes or []:
-                _LOGGER.info("Routing scan started (%s, after %s %s)", topic, cause.get("name"), cause.get("kind"))
-                result = tracker.scan_networkmap(topic, timeout=networkmap_timeout(), cause=cause)
-                _LOGGER.info("Routing scan finished: %s", result)
-            if causes:
-                return
-            _LOGGER.info("Routing scan started (%s)", instance or "all networks")
-            result = tracker.scan_networkmap(instance, timeout=networkmap_timeout())
-            _LOGGER.info("Routing scan finished: %s", result)
-        except Exception:  # noqa: BLE001 - scans are best effort
-            _LOGGER.exception("Routing scan failed")
-        finally:
-            scan_lock.release()
-
-    threading.Thread(target=job, name="networkmap", daemon=True).start()
-    return True
-
-
-def run_change_scans(now: float) -> None:
-    """Scan after a change: one routing scan 30 minutes after the mesh last changed (scan_after_change.py)."""
-    if stack != "z2m" or not mqtt_status.connected:
-        return
-    due = tracker.change_scans_due(
-        now,
-        enabled=bool(options.get("scan_after_change", True)),
-        scans_off=int(options.get("networkmap_hour", -1)) < 0,
-        running=scan_lock.locked(),
-    )
-    if due:
-        run_networkmap(causes=due)
-
-
-def run_router_pings() -> bool:
-    if not ping_lock.acquire(blocking=False):
-        return False
-
-    def job() -> None:
-        try:
-            # Don't overlap a routing scan that's still running: wait as long as the scan may take.
-            if scan_lock.acquire(timeout=networkmap_timeout() + 60):
-                scan_lock.release()
-            _LOGGER.info("Nightly router ping started")
-            result = tracker.ping_routers(stop_event.wait)
-            metrics.save()
-            _LOGGER.info("Nightly router ping finished: %s", result)
-        except Exception:  # noqa: BLE001 - pings are best effort
-            _LOGGER.exception("Nightly router ping failed")
-        finally:
-            ping_lock.release()
-
-    threading.Thread(target=job, name="router-ping", daemon=True).start()
-    return True
-
-
-# ------------------------------------------------------------------ demo mode
-# The invented home the sidebar shows while demo mode is on (demo.py), or None. Memory only: after a
-# restart the page shows the real devices again. The real tracker never reads or writes it.
-_demo: list[demo.DemoSource | None] = [None]
-_demo_lock = threading.Lock()
-
-
-def demo_state() -> dict:
-    source = _demo[0]
-    return {"on": source is not None, "devices": source.device_count if source is not None else 0}
-
-
-def demo_set(on: bool) -> tuple[int, dict]:
-    """Turn demo mode on (build the invented home, which takes a few seconds) or off (drop it)."""
-    with _demo_lock:
-        source = _demo[0]
-        if on and source is None:
-            try:
-                _demo[0] = demo.start(tracker.local_tz)
-            except Exception:  # noqa: BLE001 - the page gets a plain message, the log the reason
-                _LOGGER.exception("Building the demo home failed")
-                return 500, {"ok": False, "error": "The demo home could not be built. The log says why."}
-            _LOGGER.info("Demo mode on: the page shows an invented home, the real devices are tracked as before")
-        elif not on and source is not None:
-            _demo[0] = None
-            source.close()
-            _LOGGER.info("Demo mode off")
-    return 200, {"ok": True, **demo_state()}
-
-
 def settings_payload(view: demo.DemoSource | None = None) -> dict:
     """What /api/settings answers. `view` is the demo home when the page is showing it."""
     tracker = view.tracker if view is not None else globals()["tracker"]
@@ -1143,120 +670,6 @@ def apply_settings(changes: dict) -> dict:
     persisted = save_options()
     _LOGGER.info("Settings changed: %s (saved to app configuration: %s)", ", ".join(clean), persisted)
     return {"ok": True, "persisted": persisted, **settings_payload()}
-
-
-def refresh_home_assistant() -> None:
-    try:
-        home_assistant.refresh()
-        with tracker.lock:
-            tracker.ha_device_ids = dict(home_assistant.device_ids)
-            tracker.ha_identify = dict(home_assistant.identify)
-            tracker.ha_battery = dict(home_assistant.battery)
-            tracker.coordinator_candidates = list(home_assistant.coordinator_candidates)
-            for ieee, found in home_assistant.entities.items():
-                tracker.ha_entities.setdefault(ieee, {}).update(found)
-            for ieee, record in tracker.data["devices"].items():
-                if ieee in home_assistant.device_ids:
-                    record["area"] = home_assistant.areas.get(ieee)
-                    record["ha_name"] = home_assistant.names.get(ieee)
-            tracker._changed(structural=True)
-        _LOGGER.info(
-            "Linked %d HA devices, %d with Battery Notes", len(home_assistant.device_ids), len(home_assistant.battery)
-        )
-    except Exception:  # noqa: BLE001 - HA lookups are optional
-        _LOGGER.exception("Reading Home Assistant registries failed")
-
-
-def refresh_leftovers(usage: bool = False) -> list[dict] | None:
-    """Re-read Zigbee2MQTT devices left behind in HA. None until it can be answered."""
-    ready, known = tracker.leftover_context()
-    if not ready or not home_assistant.available:
-        return None
-    found = home_assistant.leftovers(known, usage=usage)
-    tracker.set_ha_leftovers(found)
-    return found
-
-
-def last_name_change() -> str | None:
-    """Time of the latest rename or removal, which can leave retained topics behind."""
-    with tracker.lock:
-        events = tracker.data["events"][-200:]
-        return next((e.get("time") for e in reversed(events) if e.get("kind") in ("renamed", "removed")), None)
-
-
-entity_usage_lock = threading.Lock()
-
-
-def refresh_entity_usage(entity_ids: list[str]) -> None:
-    """Look up what uses the entities of keys a device stopped sending. One lookup at a time."""
-    if not entity_usage_lock.acquire(blocking=False):
-        return
-    try:
-        found = home_assistant.entity_usage(entity_ids)
-    except Exception as err:  # noqa: BLE001 - tried again after USAGE_MAX_AGE
-        _LOGGER.warning("Looking up what uses %d entities in Home Assistant failed: %s", len(entity_ids), err)
-        found = {}
-    finally:
-        entity_usage_lock.release()
-    tracker.set_entity_usage(found, entity_ids)
-
-
-stuck_seed_lock = threading.Lock()
-
-
-def seed_stuck_history(wanted: dict[str, tuple[str, str]]) -> None:
-    """Read HA's long-term statistics for newly watched readings, so the stuck measurement check knows
-    which ones used to change (and since when one has been flat) without weeks of learning first."""
-    if not stuck_seed_lock.acquire(blocking=False):
-        return
-    try:
-        stats = home_assistant.daily_statistics(list(wanted), STUCK_SEED_DAYS)
-    except Exception as err:  # noqa: BLE001 - tried again on the next round
-        _LOGGER.warning("Reading long-term statistics for %d entities from Home Assistant failed: %s", len(wanted), err)
-        return
-    finally:
-        stuck_seed_lock.release()
-    tracker.apply_stuck_seed(wanted, stats)
-    _LOGGER.info("Read long-term statistics for %d readings (%d had some)", len(wanted), len(stats))
-
-
-coordinator_temp_lock = threading.Lock()
-
-
-def read_states(entity_ids: list[str]) -> dict:
-    """entity id -> Home Assistant state (None when it can't be read)."""
-    return {entity_id: home_assistant._request("GET", f"/states/{entity_id}") for entity_id in entity_ids}
-
-
-def poll_coordinator_temps() -> None:
-    """Read each network's coordinator temperature sensors from Home Assistant (coordinator_temp.py)."""
-    if not coordinator_temp_lock.acquire(blocking=False):
-        return
-    try:
-        wanted = tracker.coordinator_temp_wanted()
-        ids = sorted({e for want in wanted.values() for e in (want["main"], want.get("radio")) if e})
-        tracker.record_coordinator_temps(wanted, read_states(ids))
-    finally:
-        coordinator_temp_lock.release()
-
-
-community_lock = threading.Lock()
-
-
-def fetch_community() -> None:
-    """Daily refresh of the community ratings from GitHub; a new file re-runs the health checks."""
-    if not community_lock.acquire(blocking=False):
-        return
-    try:
-        if community.fetch(time.time()):
-            _LOGGER.info("Community ratings updated (%s, %d models)", community.updated, len(community.data["models"]))
-            tracker.evaluate_health()
-            with tracker.lock:
-                tracker._changed(structural=True)
-        elif community.fetch_error:
-            _LOGGER.info("Couldn't fetch the community ratings (%s); trying again in an hour", community.fetch_error)
-    finally:
-        community_lock.release()
 
 
 def scheduler() -> None:
@@ -1562,7 +975,31 @@ import routes_network  # noqa: E402, F401
 import routes_settings  # noqa: E402, F401
 import routes_upkeep  # noqa: E402, F401
 from app_alerts import alerts, on_notification_action  # noqa: E402
-from app_replace import record_battery_replaced  # noqa: E402
+from app_demo import demo_state  # noqa: E402
+from app_jobs import (  # noqa: E402
+    entity_usage_lock,
+    fetch_community,
+    last_name_change,
+    poll_coordinator_temps,
+    refresh_entity_usage,
+    refresh_home_assistant,
+    refresh_leftovers,
+    run_change_scans,
+    run_networkmap,
+    run_router_pings,
+    seed_stuck_history,
+    stuck_seed_lock,
+)
+from app_mqtt import (  # noqa: E402
+    check_mqtt,
+    command_worker,
+    new_client,
+    on_connect,
+    on_connect_fail,
+    on_disconnect,
+    on_message,
+    remove_mqtt_entities,
+)
 from app_summary import send_daily_summary, send_weekly_summary  # noqa: E402
 from web_assets import UI_PASSWORD  # noqa: E402
 from web_metrics import MetricsHandler  # noqa: E402

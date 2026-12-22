@@ -100,7 +100,8 @@ def test_switch_options_and_registry():
     assert labels["configuration"]["bluetooth"]["name"] == "Bluetooth (beta)"
     assert "| `bluetooth` | `false` |" in (ROOT / "z2m_tracker/DOCS.md").read_text(encoding="utf-8")
     main = (ROOT / "z2m_tracker/app/main.py").read_text(encoding="utf-8")
-    assert '"bluetooth": False' in main and "bluetooth.BluetoothSource(tracker" in main
+    options = (ROOT / "z2m_tracker/app/app_options.py").read_text(encoding="utf-8")
+    assert '"bluetooth": False' in options and "bluetooth.BluetoothSource(tracker" in main
     assert sources.label("bluetooth") == "Bluetooth" and sources.protocol_of("bluetooth") == "bluetooth"
     unused = sources.REGISTRY["bluetooth"].unused_checks
     assert not unused & sources.BLUETOOTH_CHECKS and "weak_signal" not in unused and "reboots" in unused

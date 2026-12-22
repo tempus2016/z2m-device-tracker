@@ -6,6 +6,7 @@ Part of the app that main.py starts: it reads the state main.py builds (tracker,
 from __future__ import annotations
 
 from app_alerts import alerts
+from app_jobs import refresh_leftovers
 from app_summary import send_daily_summary, send_weekly_summary
 from install_code import check_install_code
 from main import (
@@ -14,7 +15,6 @@ from main import (
     home_assistant,
     mqtt_topics,
     ota_manager,
-    refresh_leftovers,
     scan_retained,
     tracker,
 )

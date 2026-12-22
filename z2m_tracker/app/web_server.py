@@ -29,7 +29,10 @@ import since as since_last
 import sources as source_registry
 import standalone
 import tracker_delta
+from app_demo import _demo
 from app_feedback import _integration_seen
+from app_jobs import refresh_leftovers
+from app_options import SETTINGS
 from app_replace import replace_check
 from main import (
     _LOGGER,
@@ -38,18 +41,15 @@ from main import (
     HA_URL,
     INGRESS_PROXY,
     LOOPBACK,
-    SETTINGS,
     STANDALONE,
     VERSION,
     WWW,
-    _demo,
     broker_stats,
     community,
     discovery,
     home_assistant,
     options,
     ota_manager,
-    refresh_leftovers,
     settings_payload,
     stack,
     stop_event,

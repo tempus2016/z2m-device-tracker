@@ -8,8 +8,9 @@ There are two things in here, and they install separately:
 
 - **The app** in `z2m_tracker/`. Python with no framework: `app/main.py` is the entry point: it
   builds the app's state, runs the MQTT client and the scheduler, and loads the rest
-  (`app_*.py` for alerts, summaries, replace and feedback, `routes_*.py` for the POST routes,
-  `web_*.py` for the web server). `app/tracker.py` keeps the history, as one class spread over the
+  (`app_*.py` for the options and their validators, MQTT handlers, scheduled jobs, demo mode,
+  alerts, summaries, replace and feedback, `routes_*.py` for the POST routes, `web_*.py` for the
+  web server). `app/tracker.py` keeps the history, as one class spread over the
   `tracker_*.py` mixins. `app/health.py` decides what needs attention, and `app/www/` is the
   sidebar page: `index.html`, `app.css`, and plain scripts in
   `js/` that the page loads in order, with no build step. Its Python packages are

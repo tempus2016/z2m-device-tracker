@@ -9,6 +9,7 @@ from zha import sources as read_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = (ROOT / "z2m_tracker/app/main.py").read_text(encoding="utf-8")
+OPTIONS = (ROOT / "z2m_tracker/app/app_options.py").read_text(encoding="utf-8")
 
 
 def test_zwave_is_off_until_switched_on():
@@ -37,7 +38,7 @@ def test_zwave_options_in_config():
 
 
 def test_zwave_defaults_and_source_in_main():
-    assert '"zwave": False' in MAIN and '"zwave_dropped_percent": 5' in MAIN
-    assert '"zwave_dropped_percent": _int(1, 100)' in MAIN
+    assert '"zwave": False' in OPTIONS and '"zwave_dropped_percent": 5' in OPTIONS
+    assert '"zwave_dropped_percent": _int(1, 100)' in OPTIONS
     assert '[zwave.ZWAVE_INSTANCE] if "zwave" in SOURCES' in MAIN
     assert "zwave.ZwaveSource(tracker, home_assistant._ws_connect, stop_event)" in MAIN

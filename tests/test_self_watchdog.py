@@ -101,4 +101,5 @@ def test_main_sends_the_heartbeat_and_keeps_the_last_will():
     source = (ROOT / "z2m_tracker" / "app" / "main.py").read_text(encoding="utf-8")
     assert 'client.will_set(AVAILABILITY, "offline", qos=1, retain=True)' in source
     assert "heartbeat_due(last_heartbeat, now, mqtt_status.connected)" in source
-    assert source.count('publish(AVAILABILITY, "online", qos=1, retain=True)') == 2
+    mqtt = (ROOT / "z2m_tracker" / "app" / "app_mqtt.py").read_text(encoding="utf-8")
+    assert (source + mqtt).count('publish(AVAILABILITY, "online", qos=1, retain=True)') == 2

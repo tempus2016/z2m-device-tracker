@@ -13,10 +13,11 @@ import disk_usage
 import settings_file
 import ui_mode
 from app_alerts import alerts
+from app_jobs import poll_coordinator_temps
+from app_options import SETTINGS
 from main import (
     _LOGGER,
     DATA_DIR,
-    SETTINGS,
     apply_settings,
     discovery,
     home_assistant,
@@ -24,7 +25,6 @@ from main import (
     metrics,
     options,
     places,
-    poll_coordinator_temps,
     size_log,
     tracker,
 )
