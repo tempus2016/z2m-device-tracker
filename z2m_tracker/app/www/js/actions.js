@@ -1648,9 +1648,13 @@
     "rep-next"() { const r = state.replace; if (!r || (r.step === 1 && !r.new)) return; r.step = Math.min(3, r.step + 1); renderReplace(); if (r.step === 2) repLoadCheck(r); },
     "open-notes"(b) { state.moreTab = "asset"; openDevice(b.dataset.ieee, "asset"); },
     // Open a device at one tab. On the full page the Overview holds some tabs as cards: scroll to that card.
-    "open-tab"(b) { const tab = b.dataset.tab; if (state.open === b.dataset.ieee && usePage() && OVERVIEW_TABS.includes(tab)) { state.moreTab = "overview"; state.pageJump = tab; renderMore(true); return; } state.moreTab = tab; openDevice(b.dataset.ieee, tab); },
+    "open-tab"(b) { const tab = b.dataset.tab; if (EXPERT_TABS.has(tab)) UI.expert = b.dataset.ieee; if (state.open === b.dataset.ieee && usePage() && OVERVIEW_TABS.includes(tab)) { state.moreTab = "overview"; state.pageJump = tab; renderMore(true); return; } state.moreTab = tab; openDevice(b.dataset.ieee, tab); },
     "open-history"(b) { state.moreTab = "history"; openDevice(b.dataset.ieee, "history"); },
-    "open-reporting"(b) { if (state.open === b.dataset.ieee && usePage()) { state.moreTab = "overview"; state.pageJump = "reporting"; renderMore(true); return; } const tab = usePage() ? "reporting" : "health"; state.moreTab = tab; openDevice(b.dataset.ieee, tab); },
+    mode(b) { return setMode(b.dataset.mode); },
+    "mode-toggle"() { return setMode(isSimple() ? "advanced" : "simple"); },
+    "dev-expert"(b) { UI.expert = b.dataset.ieee; renderMore(true); },
+    // Simple mode leaves the reporting settings out: a button that asks for them shows them on this device.
+    "open-reporting"(b) { UI.expert = b.dataset.ieee; if (state.open === b.dataset.ieee && usePage()) { state.moreTab = "overview"; state.pageJump = "reporting"; renderMore(true); return; } const tab = usePage() ? "reporting" : "health"; state.moreTab = tab; openDevice(b.dataset.ieee, tab); },
     "open-health"(b) { state.moreTab = "health"; openDevice(b.dataset.ieee, "health"); },
     "rep-open"(b) { $("#replaceDlg").close(); openDevice(b.dataset.ieee, "history"); },
     async "rep-apply"() {

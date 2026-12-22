@@ -226,12 +226,13 @@
         [th("more.ota"), u.installed_version !== undefined && u.installed_version !== -1 ? (u.state === "available" ? t("more.ota_available", { installed: u.installed_version, latest: u.latest_version }) : t("more.ota_latest", { installed: u.installed_version })) : null],
         [th("more.interview"), d.interview_state && d.instance !== "matter" && !dbmNet(d) ? tx(`more.interview.${d.interview_state.toLowerCase()}`, null, cap(d.interview_state.toLowerCase().replace(/_/g, " "))) : null], [th("more.ha_name"), d.ha_name]])}
       ${d.status !== "removed" && u.installed_version !== undefined && u.installed_version !== -1 && u.state !== "updating" ? `<div class="row-actions"><button class="btn" data-act="ota-check">${ic("refresh", "s18")}${th("more.ota_check")}</button></div>` : ""}
-      <div class="sub-h">${th("more.routing")}</div>
+      ${expertOn(d) ? `<div class="sub-h">${th("more.routing")}</div>
       ${r ? kv([[d.type === "EndDevice" ? th("map.connects_through") : th("more.children"), d.type === "EndDevice" ? (r.parent ? nameOf(state.byIeee.get(r.parent.ieee)) || r.parent.ieee : t("more.not_in_scan")) : r.children], [th("more.depth"), r.depth], [th("more.scanned"), fmtDate(r.scanned_at)]]) +
         (r.neighbours?.length ? `<div class="rep-list">${r.neighbours.slice(0, 6).map((n) => `<div><span>${devLink(n.ieee)}</span><span class="muted">LQI ${esc(n.lqi ?? "?")}</span></div>`).join("")}</div>` : "")
         : `<div class="card-content muted">${th("more.not_scanned")}</div>`}
-      ${d.instance !== "matter" ? tabTraffic(d) : ""}
-      ${d.features?.length ? `<div class="sub-h">${th("more.capabilities")}</div><div class="caps">${d.features.map((f) => `<span>${esc(f)}</span>`).join("")}</div>` : ""}`;
+      ${d.instance !== "matter" ? tabTraffic(d) : ""}` : ""}
+      ${d.features?.length ? `<div class="sub-h">${th("more.capabilities")}</div><div class="caps">${d.features.map((f) => `<span>${esc(f)}</span>`).join("")}</div>` : ""}
+      ${expertNote(d)}`;
   };
 
   // ------------------------------------------------------------ bindings
@@ -405,8 +406,7 @@
       <div class="sub-h">${th("more.availability")}${d.uptime_30d !== null && d.uptime_30d !== undefined ? ` · ${th("dhealth.uptime", { percent: esc(d.uptime_30d) })}` : ""}</div>
       ${outages.length ? `<div class="rep-list">${outages.map((o) => { const s = (new Date(o.end || Date.now()) - new Date(o.start)) / 1000; return `<div><span>${esc(fmtDate(o.start))}</span><span class="muted">${o.end ? esc(span(s)) : th("dhealth.ongoing", { duration: esc(span(s)) })}</span></div>`; }).join("")}</div>` : `<div class="card-content muted">${th(d.availability ? "dhealth.no_outages" : "dhealth.no_outages_no_avail")}</div>`}
       ${reportEvery(d)}
-      ${cmdSection(d)}
-      ${reportingSection(d)}
+      ${expertOn(d) ? cmdSection(d) + reportingSection(d) : ""}
       <div class="sub-h">${th("dhealth.readings")}</div>
       ${readings.length ? `<div class="rep-list">${readings.map(([k, r]) => `<div><span>${esc(readingName(k))}: ${esc(r.value)}</span><span class="muted">${th("dhealth.changed", { when: esc(relTime(r.changed_at, true)), n: esc(r.reports) })}</span></div>`).join("")}</div>` : `<div class="card-content muted">${th("dhealth.no_readings")}</div>`}
       ${limitsHtml(d, readings.length > 0)}
@@ -930,7 +930,7 @@
     community: (d, x) => d.type !== "Coordinator" && (!!x.rated || !!(d.model || d.model_id)),
   };
   const tabFacts = (d) => ({ zha: isZha(), viaHa: viaHa(d), rated: !!cmEntry(d) });
-  const deviceTabs = (d, where) => { const x = tabFacts(d); return DEVICE_TABS.filter(([k, , w]) => (!w || w === where) && (!TAB_HAS[k] || TAB_HAS[k](d, x))); };
+  const deviceTabs = (d, where) => { const x = tabFacts(d); return DEVICE_TABS.filter(([k, , w]) => (!w || w === where) && (!TAB_HAS[k] || TAB_HAS[k](d, x)) && !(EXPERT_TABS.has(k) && !expertOn(d))); };
   // The last tab the user opened is remembered per browser, and the next device opens on it when it has that tab.
   const TAB_KEY = "z2mt.devTab";
   const prefTab = () => { const k = store.get(TAB_KEY); return !DEVICE_TABS.some((x) => x[0] === k) ? (usePage() ? "overview" : "info") : usePage() && OVERVIEW_TABS.includes(k) ? "overview" : k; };
@@ -1012,7 +1012,7 @@
   };
   const readingsCard = (d) => {
     const readings = Object.entries(d.readings || {});
-    const inner = `${cmdSection(d)}${reportingSection(d)}
+    const inner = `${expertOn(d) ? cmdSection(d) + reportingSection(d) : ""}
       ${readings.length ? `<div class="sub-h">${th("dhealth.readings")}</div><div class="rep-list">${readings.map(([k, r]) => `<div><span>${esc(readingName(k))}: ${esc(r.value)}</span><span class="muted">${th("dhealth.changed", { when: esc(relTime(r.changed_at, true)), n: esc(r.reports) })}</span></div>`).join("")}</div>` : ""}
       ${limitsHtml(d, readings.length > 0)}
       ${(d.muted || []).length ? `<div class="sub-h">${th("settings.ignored")}</div><div class="rep-list">${d.muted.map((k) => `<div><span>${esc(tx(`check.${k}.label`, null, cap(k.replace(/_/g, " "))))}</span><button class="btn" data-act="unmute" data-ieee="${esc(d.ieee)}" data-kind="${esc(k)}">${th("common.stop_ignoring")}</button></div>`).join("")}</div>` : ""}`;
@@ -1032,7 +1032,7 @@
         <label class="switch"><input type="checkbox" id="critSw" data-ieee="${esc(d.ieee)}" ${d.critical ? "checked" : ""} aria-label="${esc(t("more.critical"))}"><span class="track"></span><span class="thumb"></span></label></div>` : ""}
       ${storeRow(d)}
       ${pingResult(d)}
-      ${d.type !== "Coordinator" && d.status !== "removed" && d.instance !== "matter" && !dbmNet(d) ? `<details class="sec-more"><summary>${th("page.traffic")}</summary>${tabTraffic(d, !d.binding)}</details>` : ""}
+      ${expertOn(d) && d.type !== "Coordinator" && d.status !== "removed" && d.instance !== "matter" && !dbmNet(d) ? `<details class="sec-more"><summary>${th("page.traffic")}</summary>${tabTraffic(d, !d.binding)}</details>` : ""}
       ${d.features?.length ? `<details class="sec-more"><summary>${th("more.capabilities")}</summary><div class="caps">${d.features.map((f) => `<span>${esc(f)}</span>`).join("")}</div></details>` : ""}
       ${infoActions(d).replace(/btn filled/g, "btn outlined")}`;
   };
@@ -1087,10 +1087,10 @@
           ${isWifi(d) ? pageCard("connection", th("page.connection.title"), connectionCard(d)) : isZwave(d) ? pageCard("connection", th("page.zwave.title"), zwaveCard(d)) : isBt(d) ? pageCard("connection", th("bt.heard_title"), heardByCard(d), esc(t("bt.heard_sub"))) : d.instance === "matter" && lqiOf(d) == null ? "" : pageCard("signal", th("page.link_quality"), linkCard(d), esc(t("page.higher_better")))}
           ${isBat ? pageCard("battery", th("more.tab.battery"), tabBattery(d, true)) : ""}
           ${pageCard("reporting", th("page.readings"), readingsCard(d))}
-          ${d.binding && !viaHa(d) ? pageCard("bindings", th("bindings.title"), bindingsBody(d)) : ""}
+          ${d.binding && !viaHa(d) && expertOn(d) ? pageCard("bindings", th("bindings.title"), bindingsBody(d)) : ""}
           ${pageCard("info", th("page.about"), aboutCard(d))}
           ${pageCard("trends", th("more.tab.trends"), tabTrends(d))}
-        </div>`
+        </div>${expertNote(d)}`
       : `<div class="card page-sec">${fns[state.moreTab](d)}</div>`;
     const removed = st === "removed" ? `<div class="alert" style="--a:var(--text-2)">${ic("information-outline")}<div class="body"><b>${th("more.removed")}</b> ${d.removed_at ? th("more.removed_on", { date: esc(fmtDate(d.removed_at)) }) : th("more.removed_no_date")}.</div>${forgetAct()}</div>` : "";
     return `
@@ -1164,7 +1164,8 @@
   const isZha = () => state.data?.stack === "zha";
   // A device read from Home Assistant (ZHA or Matter) rather than Zigbee2MQTT: none of Zigbee2MQTT's tools.
   const viaHa = (d) => (state.data?.ha_instances || ["zha", "matter"]).includes(d?.instance);
-  const subsOf = (view) => (view === "network" && netIsWifi() ? ["signal", "plan"] : SUBS[view].filter((k) => !(isZha() && Z2M_ONLY_SUBS.has(k)) && (k !== "thread" || netIsMatter())));
+  // Simple mode leaves out the expert sub-tabs, except the one that is open (a link or button asked for it).
+  const subsOf = (view) => (view === "network" && netIsWifi() ? ["signal", "plan"] : SUBS[view].filter((k) => !(isZha() && Z2M_ONLY_SUBS.has(k)) && (k !== "thread" || netIsMatter()) && !(simpleHides(view, k) && !(state.view === view && state.sub[view] === k))));
   // Old hashes and links: the Map tab is now Network > Map.
   const ALIASES = { map: "network/map" };
   const parseView = (h) => {
@@ -1212,9 +1213,11 @@
   };
   const markSelected = () => document.querySelectorAll(".dt tbody tr[data-open]").forEach((r) => r.setAttribute("aria-selected", String(r.dataset.open === state.open)));
   const openDevice = (ieee, tab) => {
+    // A link to a part Simple mode leaves out shows the expert parts of that device.
+    if (EXPERT_TABS.has(tab)) UI.expert = ieee;
     if (state.open !== ieee) {
       // A link to one tab wins; otherwise the tab the user last opened (Overview or Info when this device has no such tab).
-      flushNote(); state.moreTab = tab || prefTab(); state.paneScroll = 0;
+      flushNote(); state.moreTab = tab || prefTab(); state.paneScroll = 0; if (UI.expert !== ieee) UI.expert = null;
       // Full page: remember where the list was scrolled to, and start the new device at the top.
       if (usePage()) { if (!state.open) state.pageBack = window.scrollY; state.pageTop = true; }
     }

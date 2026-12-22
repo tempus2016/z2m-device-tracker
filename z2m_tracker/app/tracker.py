@@ -29,6 +29,7 @@ import firmware_notes
 import group_audit
 import since as since_last
 import sources
+import ui_mode
 import wifi_detail
 from backup_history import BackupHistory
 from changes import changes as find_changes
@@ -3829,6 +3830,8 @@ class Tracker(
             "permit": self.permit,
             "protocols": sorted({sources.protocol_of(bt) for bt in self.base_topics}),
             "ha_instances": list(sources.HA_INSTANCES),
+            # Simple or Advanced (ui_mode.py): the page draws less in Simple.
+            "ui_mode": ui_mode.current(self.data.get("ui_mode")),
             # Only a new install that has not finished or skipped the setup guide (setup_guide.py).
             **({"setup_guide": True} if self.data.get("setup_done") is False else {}),
             **({"wifi": {"choices": self.wifi_choices or []}} if "wifi" in self.base_topics else {}),
