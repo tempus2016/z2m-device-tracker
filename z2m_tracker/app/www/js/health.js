@@ -323,9 +323,9 @@
   // One small button per network: ring, name and the change this week. Pressing it opens that network's details.
   const scoreChip = (bt, many) => {
     const { m, pct, delta, short } = scoreParts(bt), open = state.openScores.has(bt), name = scoreName(bt, many);
-    return `<button class="score-chip" data-act="toggle-score" data-bt="${esc(bt)}" aria-expanded="${open}" aria-label="${esc([t("mesh.aria_net", { name, score: m.score }), delta].filter(Boolean).join(". "))}">
-      <span class="ring sm" style="--p:${pct}%;--c:${meshTone(m.score)}"><b>${esc(m.score)}</b></span>
-      <span class="text"><span class="t1">${esc(name)}</span>${short ? `<span class="t2">${esc(short)}</span>` : ""}</span>${ic(open ? "chevron-up" : "chevron-down", "s18")}</button>`;
+    return `<button class="score-chip" data-act="toggle-score" data-bt="${esc(bt)}" aria-expanded="${open}">
+      <span class="ring sm" style="--p:${pct}%;--c:${meshTone(m.score)}" aria-hidden="true"><b>${esc(m.score)}</b></span>
+      <span class="text"><span class="t1">${esc(name)}</span><span class="sr">: ${esc([t("mesh.aria_score", { score: m.score }), delta].filter(Boolean).join(". "))}</span>${short ? `<span class="t2" aria-hidden="true">${esc(short)}</span>` : ""}</span>${ic(open ? "chevron-up" : "chevron-down", "s18")}</button>`;
   };
   const scoreMore = (bt, many) => {
     const { m, w, wifi, zw, ble, rebooting, delta } = scoreParts(bt);

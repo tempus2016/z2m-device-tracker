@@ -307,14 +307,14 @@
   };
   // Bindings still on the device that point at a device removed from Zigbee2MQTT (it no longer lists them).
   const clearRemovedBtn = (ieee, list, key) => `<button class="btn" data-act="clear-removed-bindings" data-ieee="${esc(ieee)}"${key ? ` data-key="${esc(key)}"` : ""}>${ic("link-variant-off", "s18")}${th(!key && list.length > 1 ? "bindings.clear_all" : "bindings.clear")}</button>`;
-  const removedTargetRows = (d) => (d.removed_target_bindings || []).map((b) => `<div><span style="color:var(--warning)">${esc(b.label || `${b.cluster} → ${b.target}`)}</span><span class="lost-act"><span class="muted">${th("bindings.target_removed", { when: esc(relTime(b.removed_at, true)) })}</span>${d.status === "active" && !d.frozen ? clearRemovedBtn(d.ieee, [b], b.key) : ""}</span></div>`).join("");
+  const removedTargetRows = (d) => (d.removed_target_bindings || []).map((b) => `<div><span style="color:var(--warning-text)">${esc(b.label || `${b.cluster} → ${b.target}`)}</span><span class="lost-act"><span class="muted">${th("bindings.target_removed", { when: esc(relTime(b.removed_at, true)) })}</span>${d.status === "active" && !d.frozen ? clearRemovedBtn(d.ieee, [b], b.key) : ""}</span></div>`).join("");
   const bindingsBody = (d) => {
     const lost = d.lost_bindings || [];
     const orphaned = d.removed_target_bindings || [];
     const bindings = d.bindings;
     const list = bindings === null || bindings === undefined ? `<div class="card-content muted">${th("bindings.not_reported")}</div>`
       : !bindings.length && !lost.length && !orphaned.length ? `<div class="card-content muted">${th("bindings.none")}</div>`
-      : `<div class="rep-list">${boundRows(d)}${removedTargetRows(d)}${lost.map((b) => `<div><span style="color:var(--error)">${esc(b.cluster)} → ${bindLabel(d, b.target || "")}</span><span class="lost-act"><span class="muted">${th("bindings.lost", { when: esc(relTime(b.lost_at, true)) })}</span>${d.status === "active" ? `<button class="btn" data-act="restore-bindings" data-ieee="${esc(d.ieee)}" data-key="${esc(b.key)}">${ic("refresh", "s18")}${th("common.restore")}</button>` : ""}</span></div>`).join("")}</div>`;
+      : `<div class="rep-list">${boundRows(d)}${removedTargetRows(d)}${lost.map((b) => `<div><span style="color:var(--error-text)">${esc(b.cluster)} → ${bindLabel(d, b.target || "")}</span><span class="lost-act"><span class="muted">${th("bindings.lost", { when: esc(relTime(b.lost_at, true)) })}</span>${d.status === "active" ? `<button class="btn" data-act="restore-bindings" data-ieee="${esc(d.ieee)}" data-key="${esc(b.key)}">${ic("refresh", "s18")}${th("common.restore")}</button>` : ""}</span></div>`).join("")}</div>`;
     const restoreAll = lost.length > 1 && d.status === "active" ? `<div class="lost-all">${restoreBindingsBtn(d.ieee, lost)}</div>` : "";
     const clearAll = orphaned.length > 1 && d.status === "active" && !d.frozen ? `<div class="lost-all">${clearRemovedBtn(d.ieee, orphaned)}</div>` : "";
     return `${list}${restoreAll}${clearAll}${canControlHtml(d)}`;
@@ -333,7 +333,7 @@
       ${froms.length > 1 ? pick("bindFrom", "bindings.from", froms, bindCtx.from, (e) => sourceName(d, e)) : ""}
       ${tos.length > 1 ? pick("bindTo", "bindings.to", tos, bindCtx.to, (e) => t("bindings.endpoint", { ep: e })) : ""}
       <div class="muted small">${th("bindings.what")}</div>
-      <div class="chips bind-chips">${pair.offer.map((c) => `<button type="button" class="chip" data-bc="${esc(c)}" aria-pressed="true">${ic("check")}${esc(capName(c))}</button>`).join("")}</div>
+      <div class="chips bind-chips" role="group" aria-label="${esc(t("a11y.bind_what"))}">${pair.offer.map((c) => `<button type="button" class="chip" data-bc="${esc(c)}" aria-pressed="true">${ic("check")}${esc(capName(c))}</button>`).join("")}</div>
       ${d.power_source === "Battery" ? `<div class="alert" style="--a:var(--info)">${ic("information-outline")}<div class="body">${th("bindings.wake", { source: src })}</div></div>` : ""}`;
   };
   const openBind = async (ieee, target) => {
@@ -797,7 +797,7 @@
     const c = TREND.cache.get(key);
     if (!c || Date.now() - c.at > 5 * 60_000) loadTrend(d.ieee, TREND.range);
     const label = t(TREND_RANGES.find((r) => r[0] === TREND.range)[1]);
-    const chips = `<div class="trend-head"><div class="chips">${TREND_RANGES.map(([k, l]) => `<button class="chip" data-trend-range="${k}" aria-pressed="${TREND.range === k}">${th(l)}</button>`).join("")}</div></div>`;
+    const chips = `<div class="trend-head"><div class="chips" role="group" aria-label="${esc(t("a11y.range"))}">${TREND_RANGES.map(([k, l]) => `<button class="chip" data-trend-range="${k}" aria-pressed="${TREND.range === k}">${th(l)}</button>`).join("")}</div></div>`;
     if (!c) return `${chips}<div class="card-content muted">${th("common.loading")}</div>`;
     if (c.error) return `${chips}<div class="card-content muted">${th("trends.load_failed", { error: esc(c.error) })}</div>`;
     const h = c.data, isBat = !!d.battery_record || typeof d.battery === "number";
@@ -1056,7 +1056,7 @@
       d.free_memory != null ? [th("page.connection.free_memory"), `<span class="tnum">${esc(fmtSize(d.free_memory))}</span>${d.memory_falling ? ` <span class="pill warn" title="${esc(t("page.connection.memory_falling_title"))}">${th("page.connection.memory_falling")}</span>` : ""}`] : null,
       d.loop_ms != null ? [th("page.connection.loop_time"), `<span class="tnum">${esc(Math.round(d.loop_ms))} ms</span>`] : null,
       d.reset_reason ? [th("page.connection.reset_reason"), `<span title="${esc(d.reset_reason)}">${d.reset_reason_kind ? th(`restart.reason.${d.reset_reason_kind}`) : esc(d.reset_reason)}</span>`] : null,
-      d.software_build_id || d.update_available ? [term("firmware", th("page.connection.firmware")), `${esc(d.software_build_id || "")}${d.update_available ? `${d.software_build_id ? " · " : ""}<span style="color:var(--info)">${th("page.connection.update")}</span>` : ""}`] : null,
+      d.software_build_id || d.update_available ? [term("firmware", th("page.connection.firmware")), `${esc(d.software_build_id || "")}${d.update_available ? `${d.software_build_id ? " · " : ""}<span style="color:var(--primary-text)">${th("page.connection.update")}</span>` : ""}`] : null,
     ].filter(Boolean);
     // Why it restarted, counted from the reason the device gave after each restart Shepherd saw.
     const counts = Object.entries(d.restart_reasons || {}).map(([k, n]) => t("page.connection.reason_count", { reason: t(`restart.reason.${k}`).toLowerCase(), n })).join(", ");

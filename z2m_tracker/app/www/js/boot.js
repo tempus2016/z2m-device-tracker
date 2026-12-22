@@ -28,13 +28,13 @@
     const applyN = rows.filter((r) => r.picked && r.next).length, offN = rows.filter((r) => r.picked && r.now).length;
     const group = b.mains && b.battery ? "all" : b.mains ? "mains" : b.battery ? "battery" : "";
     const chip = (act, v, on, label) => `<button class="chip" data-act="${act}" data-v="${v}" aria-pressed="${on}">${ic("check", "s18")}${label}</button>`;
-    const table = `<div class="table-wrap"><table class="dt bulk"><thead><tr><th class="cb"><span class="sr">${th("bulk.col.pick")}</span></th><th>${th("bulk.col.device")}</th><th class="num">${th("bulk.col.gap")}</th><th class="num">${th("bulk.col.now")}</th><th class="num">${th("bulk.col.new")}</th></tr></thead><tbody>
+    const table = `<div class="table-wrap"><table class="dt bulk"><thead><tr><th scope="col" class="cb"><span class="sr">${th("bulk.col.pick")}</span></th><th scope="col">${th("bulk.col.device")}</th><th scope="col" class="num">${th("bulk.col.gap")}</th><th scope="col" class="num">${th("bulk.col.now")}</th><th scope="col" class="num">${th("bulk.col.new")}</th></tr></thead><tbody>
       ${rows.map((r) => `<tr class="${r.next ? "" : "skip"}"><td class="cb"><input type="checkbox" data-bulk="${esc(r.d.ieee)}" ${r.picked ? "checked" : ""} ${r.next || r.now ? "" : "disabled"} aria-label="${esc(r.name)}"></td><td><div class="name">${esc(r.name)}</div></td><td class="num">${r.gap ? esc(span(r.gap)) : "—"}</td><td class="num">${r.now ? esc(span(r.now)) : th("report.off")}</td><td class="num ${r.next ? "new" : ""}">${r.next ? esc(span(r.next)) : th(`bulk.${r.why}`)}</td></tr>`).join("")}</tbody></table></div>`;
     const scroll = dlg.querySelector(".more-body")?.scrollTop || 0;
     dlg.innerHTML = `
       <div class="more-head"><button class="icon-btn" data-act="bulk-close" aria-label="${esc(t("common.close"))}">${ic("close")}</button><div class="titles"><h2 id="bulkTitle">${th("bulk.title")}</h2></div></div>
       <div class="more-body"><p class="rep-intro">${th("bulk.intro")}</p>
-        <div class="chips bulk-chips">${BULK_MULTS.map((m) => chip("bulk-mult", m, b.mult === m, `${m}×`)).join("")}<span class="gap"></span>${["mains", "battery", "unset"].map((k) => chip("bulk-group", k, b[k], th(`bulk.${k}`))).join("")}</div>
+        <div class="chips bulk-chips" role="group" aria-label="${esc(t("bulk.title"))}">${BULK_MULTS.map((m) => chip("bulk-mult", m, b.mult === m, `${m}×`)).join("")}<span class="gap"></span>${["mains", "battery", "unset"].map((k) => chip("bulk-group", k, b[k], th(`bulk.${k}`))).join("")}</div>
         ${rows.length ? table : `<div class="card-content muted">${th(group ? "bulk.none" : "bulk.pick_group")}</div>`}</div>
       <div class="rep-foot"><span class="count">${group ? th(`bulk.count_${group}`, { n: applyN, total: rows.length }) : ""}</span>${offN ? `<button class="btn" data-act="bulk-off" ${b.busy ? "disabled" : ""}>${th("bulk.turn_off", { n: offN })}</button>` : ""}<button class="btn" data-act="bulk-close">${th("common.cancel")}</button><button class="btn filled" data-act="bulk-apply" ${applyN && !b.busy ? "" : "disabled"}>${th("bulk.apply", { n: applyN })}</button></div>`;
     dlg.querySelector(".more-body").scrollTop = scroll;
@@ -200,7 +200,7 @@
     }
     if (e.target.closest("[data-maplinks]")) { MAP.allLinks = !MAP.allLinks; store.set("z2mt.mapAll", MAP.allLinks ? "1" : "0"); renderMap(true); return; }
     const mc = e.target.closest("[data-mapclose]"); if (mc) { MAP.sims[mc.dataset.mapclose]?.select(null); return; }
-    const ms = e.target.closest("[data-mapsel]"); if (ms) { e.preventDefault(); MAP.sims[ms.dataset.net]?.select(ms.dataset.mapsel); document.getElementById(`map-${ms.dataset.net}`)?.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+    const ms = e.target.closest("[data-mapsel]"); if (ms) { e.preventDefault(); MAP.sims[ms.dataset.net]?.select(ms.dataset.mapsel); document.getElementById(`map-${ms.dataset.net}`)?.scrollIntoView({ block: "center", behavior: glide() }); return; }
     const pf = e.target.closest("[data-pausefor]");
     if (pf) { pf.parentElement.querySelectorAll("[data-pausefor]").forEach((c) => c.setAttribute("aria-pressed", String(c === pf))); return; }
     if (e.target.closest(".pick-cell")) return;
@@ -226,7 +226,11 @@
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !menu.hidden) { closeMenu(); return; }
-    if (e.key === "Enter" && e.target.matches("tr[data-open]")) { openDevice(e.target.dataset.open); return; }
+    // A row's "More actions" list or the filter list: Escape closes it and focus goes back to its button.
+    const drop = e.key === "Escape" && !e.defaultPrevented && [...document.querySelectorAll("details.ib-more[open]")].pop();
+    if (drop) { e.preventDefault(); const had = drop.contains(document.activeElement); drop.open = false; if (had) drop.querySelector("summary")?.focus({ preventScroll: true }); return; }
+    // preventDefault: opening moves focus to the device's Back or Close button, and the same Enter would press it.
+    if (e.key === "Enter" && e.target.matches("tr[data-open]")) { e.preventDefault(); openDevice(e.target.dataset.open); return; }
     if (e.key === "Enter" && e.target.matches("#stockType, #stockN")) { e.preventDefault(); actions["stock-add"](); return; }
     if (e.key === "Enter" && e.target.matches("#spareModel, #spareN")) { e.preventDefault(); actions["spare-add"](); return; }
     const tl = e.target.matches?.('[role="tab"]') && e.target.closest('[role="tablist"]');
@@ -236,7 +240,7 @@
       const to = tabs[(n + tabs.length) % tabs.length];
       e.preventDefault();
       to.click();
-      (to.isConnected ? to : document.querySelector(`#more [data-tab="${CSS.escape(to.dataset.tab || "")}"], #pane [data-tab="${CSS.escape(to.dataset.tab || "")}"], #devicePage [data-tab="${CSS.escape(to.dataset.tab || "")}"]`))?.focus();
+      (to.isConnected ? to : (to.id && document.getElementById(to.id)) || document.querySelector(`#more [data-tab="${CSS.escape(to.dataset.tab || "")}"], #pane [data-tab="${CSS.escape(to.dataset.tab || "")}"], #devicePage [data-tab="${CSS.escape(to.dataset.tab || "")}"]`))?.focus();
       return;
     }
     const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);

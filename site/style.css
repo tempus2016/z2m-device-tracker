@@ -167,6 +167,14 @@ progress { display: block; width: 100%; height: 8px; border: 0; border-radius: 4
 progress::-webkit-progress-bar { background: var(--sec-bg); }
 progress::-webkit-progress-value { background: var(--primary); }
 progress::-moz-progress-bar { background: var(--primary); }
+.tr-row .tr-bar { grid-column: 1 / -1; grid-row: 2; }
+.tr-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--sec-bg); }
+.tr-solid { background: var(--primary); }
+.tr-machine { background: repeating-linear-gradient(135deg, var(--primary) 0 3px, color-mix(in srgb, var(--primary) 35%, var(--sec-bg)) 3px 6px); }
+.tr-split { grid-column: 1 / -1; grid-row: 3; font-size: 13px; font-weight: 400; }
+.tr-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 16px 0 0; font-size: 14px; color: var(--text-2); }
+.tr-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.tr-legend i { display: inline-block; width: 24px; height: 8px; border-radius: 4px; }
 .keys { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; font-size: 13px; }
 .keys li { margin: 2px 0; }
 
