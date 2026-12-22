@@ -176,10 +176,71 @@
         <ul class="room-devs" id="room-${n}"${open ? "" : " hidden"}>${open ? r.ieees.map(dev).join("") : ""}</ul>
       </section>`;
     };
-    return `<div class="rooms">${roomsOf(list.map(roomItem), collator.compare).map(card).join("")}</div>`;
+    return roomsOf(list.map(roomItem), collator.compare).map((r, n) => ({ id: `room ${r.area}`, html: card(r, n), sig: `${r.level} ${r.count} ${r.lines.length}` }));
   };
 
-  const renderDevices = (listOnly = false) => {
+  // ------------------------------------------------------------ rows in place
+  // rows-patch:start
+  // What a background refresh must redraw in a list that is already on screen. was: the list as it was
+  // drawn; now: as it would be drawn. Both { key, parts: { name: html }, rows: [{ id, html, sig }] }: key
+  // is everything around the rows (filters, sort order, columns), parts are the small pieces that hold
+  // counts, rows are the device rows (or room cards) in order. Returns null when the page must be drawn
+  // again in full: something around the rows changed, or a row was added, removed or moved. Otherwise
+  // { parts: [name], rows: [index], flash: [index] }: the pieces and rows whose markup changed, and
+  // the rows whose sig (what a person would call a change, not a later "5 minutes ago") changed.
+  const rowsPatch = (was, now) => {
+    const ok = (x) => !!x && typeof x.key === "string" && Array.isArray(x.rows) && !!x.parts && typeof x.parts === "object";
+    if (!ok(was) || !ok(now) || was.key !== now.key || was.rows.length !== now.rows.length) return null;
+    const names = Object.keys(now.parts);
+    if (names.length !== Object.keys(was.parts).length || names.some((n) => typeof was.parts[n] !== "string")) return null;
+    const rows = [], flash = [];
+    for (let i = 0; i < now.rows.length; i++) {
+      const a = was.rows[i], b = now.rows[i];
+      if (!a || !b || a.id !== b.id) return null;
+      if (a.html === b.html) continue;
+      rows.push(i);
+      if (a.sig !== b.sig) flash.push(i);
+    }
+    return { parts: names.filter((n) => was.parts[n] !== now.parts[n]), rows, flash };
+  };
+  // rows-patch:end
+  // The Devices list as last drawn, for rowsPatch. null: nothing to patch, draw in full.
+  let devDrawn = null;
+  const DEV_PARTS = { views: ".views", chips: ".tools > .chips", right: ".tools-right", count: ".count-line" };
+  const devRowsBox = () => document.querySelector("#view .split-list .table-wrap > table.dt > tbody, #view .split-list > .rooms");
+  const htmlToNodes = (html) => { const tpl = document.createElement("template"); tpl.innerHTML = html; return [...tpl.content.children]; };
+  // Put fresh in old's place. Keyboard focus inside old moves to the same place in fresh, an open menu stays open.
+  const swapKeep = (old, fresh) => {
+    const a = document.activeElement, at = a && old.contains(a) ? [old, ...old.querySelectorAll("*")].indexOf(a) : -1;
+    const open = old.querySelector("details.ib-more[open]") ? fresh.querySelector("details.ib-more") : null;
+    if (open) open.open = true;
+    old.replaceWith(fresh);
+    const to = at < 0 ? null : [fresh, ...fresh.querySelectorAll("*")][at];
+    if (to && to.tagName === a.tagName) to.focus({ preventScroll: true });
+  };
+  // Redraw only what changed since the last draw. false: it can't be done safely, the caller draws in full.
+  const patchDevices = (now) => {
+    const todo = rowsPatch(devDrawn, now), view = $("#view"), box = devRowsBox();
+    if (!todo || !box || !view.querySelector("#q") || box.children.length !== now.rows.length) return false;
+    const parts = todo.parts.map((n) => [view.querySelector(DEV_PARTS[n]), htmlToNodes(now.parts[n])]);
+    const rows = htmlToNodes(todo.rows.map((i) => now.rows[i].html).join(""));
+    if (parts.some(([old, fresh]) => !old || fresh.length !== 1) || rows.length !== todo.rows.length) return false;
+    const key = (el) => el.dataset.open || el.querySelector("[data-room]")?.dataset.room || "";
+    if (todo.rows.some((i, n) => key(box.children[i]) !== key(rows[n]))) return false;
+    parts.forEach(([old, fresh]) => swapKeep(old, fresh[0]));
+    todo.rows.forEach((i, n) => { if (todo.flash.includes(i)) rows[n].classList.add("row-new"); swapKeep(box.children[i], rows[n]); });
+    // The selection bar is only touched when it changed, so its More menu stays open.
+    if (devDrawn.sel !== now.sel) syncPicks();
+    devDrawn = now;
+    // A longer name can push the table past its box: only then is it measured again.
+    const wrap = box.closest(".table-wrap");
+    if (todo.rows.length && wrap && wrap.scrollWidth > wrap.clientWidth + 1) fitDevTable();
+    return true;
+  };
+
+  // patch: a background refresh. Only the rows and counts that changed are replaced when the list is
+  // otherwise the one on screen (rowsPatch), so scrolling, focus, a selection and an open menu stay.
+  const renderDevices = (listOnly = false, patch = false) => {
     const all = visible();
     const list = filtered();
     const rooms = devMode() === "rooms";
@@ -196,12 +257,14 @@
     if (state.group) list.sort((a, b) => (a.area ? 0 : 1) - (b.area ? 0 : 1) || collator.compare(a.area || "", b.area || ""));
     let lastArea;
     const shown = state.devAll || list.length <= DEV_LIMIT ? list : list.slice(0, DEV_LIMIT);
-    const rows = shown.map((d) => {
+    // One entry per table row, area headings included: { id, html, sig } (see rowsPatch).
+    const rowList = [];
+    if (!rooms) for (const d of shown) {
       const noArea = t("devices.no_area");
-      const head = state.group && (d.area || noArea) !== lastArea ? `<tr class="grp"><td colspan="9">${esc(d.area || noArea)} <span>${list.filter((x) => (x.area || noArea) === (d.area || noArea)).length}</span></td></tr>` : "";
+      if (state.group && (d.area || noArea) !== lastArea) rowList.push({ id: `area ${d.area || noArea}`, html: `<tr class="grp"><td colspan="9">${esc(d.area || noArea)} <span>${list.filter((x) => (x.area || noArea) === (d.area || noArea)).length}</span></td></tr>`, sig: "" });
       lastArea = d.area || noArea;
-      return head + rowHtml(d);
-    }).join("");
+      rowList.push(rowHtml(d));
+    }
     function rowHtml(d) {
       const st = statusOf(d);
       const w = topWarning(d);
@@ -219,7 +282,7 @@
       // Phones hide the battery, signal and last seen columns, so they move into the second line instead of the IEEE address.
       // A Wi-Fi device's name is whatever its integration gave it, so the model leads its line.
       const phoneLine = d.status === "removed" ? esc(second) : [d.protocol === "wifi" && deviceLine(d) ? esc(deviceLine(d)) : null, typeof d.battery === "number" ? bat : power ? esc(power) : null, sigCell(d), `<span title="${seenTitle}">${seen}</span>`].filter(Boolean).join('<span class="sep"></span>');
-      return `<tr class="${st === "removed" || st === "frozen" ? "removed" : ""}" data-open="${esc(d.ieee)}" tabindex="0" aria-selected="${state.open === d.ieee}">
+      const html = `<tr class="${st === "removed" || st === "frozen" ? "removed" : ""}" data-open="${esc(d.ieee)}" tabindex="0" aria-selected="${state.open === d.ieee}">
         <td class="pick-cell"><label class="tick"><input type="checkbox" data-pick="${esc(d.ieee)}" ${state.picked.has(d.ieee) ? "checked" : ""} aria-label="${esc(t("select.one", { name: nameOf(d) || d.ieee }))}"></label></td>
         <td class="ic-cell">${stateIc(d)}</td>
         <td><div class="name">${esc(nameOf(d) || t("devices.unnamed"))}${protoChip(d)}${d.critical && d.status !== "removed" ? ` ${critTag()}` : ""}${d.stored && d.status !== "removed" ? ` ${storeTag()}` : ""}</div><div class="name-2 lg-only">${esc(second)}</div>${st === "active" && !w ? "" : `<div class="sm-only phone-st"><span class="st" style="--c:${statusC}">${esc(statusTxt)}</span></div>`}${phoneLine ? `<div class="name-2 sm-only phone-line">${phoneLine}</div>` : ""}</td>
@@ -230,33 +293,52 @@
         <td class="num hide-md">${sigCell(d) ?? '<span class="muted">—</span>'}</td>
         <td class="cell-sub hide-md col-seen" title="${seenTitle}">${seen}</td>
       </tr>`;
+      // Signal and last seen change all day, so they are no reason to mark the row as changed.
+      return { id: d.ieee, html, sig: [nameOf(d), d.area, statusTxt, statusC, bat, d.critical, d.stored].join("\n") };
     }
     const proto = protoNow();
     const chipBtn = ([k, l, p]) => `<button class="chip" data-chip="${k}" aria-pressed="${state.chip === k}">${ic("check", "s18")}${th(l)} <span class="n">${matched.filter(p).length}</span></button>`;
     // Critical and Stored only appear once a device is marked that way.
     const moreFilters = CHIPS.filter(([k, , p]) => !MAIN_CHIPS.includes(k) && (!["critical", "stored"].includes(k) || state.chip === k || all.some(p)));
     if (!state.settings) loadViews();
-    const html = `
-      ${viewsHtml(all)}
-      <div class="tools">
-        <label class="search">${ic("magnify")}<input id="q" type="search" placeholder="${esc(t("devices.search"))}" value="${esc(state.query)}" autocomplete="off" spellcheck="false" aria-label="${esc(t("devices.search"))}"></label>
-        <div class="chips" role="group" aria-label="${esc(t("a11y.filters"))}">${[...CHIPS.filter(([k]) => state.chip === k && !MAIN_CHIPS.includes(k)), ...CHIPS.filter(([k]) => MAIN_CHIPS.includes(k))].map(chipBtn).join("")}</div>
-        <div class="tools-right">${moreFilters.length || multiProto() ? `<details class="ib-more flt"><summary class="chip${proto === "all" ? "" : " on"}" aria-label="${esc(proto === "all" ? t("devices.more_filters") : `${t("devices.more_filters")}: ${protoLabel(proto)}`)}">${ic("filter-variant", "s18")}<span>${proto === "all" ? th("devices.more_filters") : esc(protoLabel(proto))}</span>${ic("chevron-down", "s18")}</summary>
+    if (rooms && list.length) rowList.push(...roomsHtml(list));
+    function rightHtml() {
+      return `<div class="tools-right">${moreFilters.length || multiProto() ? `<details class="ib-more flt"><summary class="chip${proto === "all" ? "" : " on"}" aria-label="${esc(proto === "all" ? t("devices.more_filters") : `${t("devices.more_filters")}: ${protoLabel(proto)}`)}">${ic("filter-variant", "s18")}<span>${proto === "all" ? th("devices.more_filters") : esc(protoLabel(proto))}</span>${ic("chevron-down", "s18")}</summary>
           <div class="ib-menu" role="menu">${moreFilters.length ? `<div class="flt-h">${th("devices.filter_show")}</div>${moreFilters.map(([k, l, p]) => `<button class="btn" role="menuitemradio" aria-checked="${state.chip === k}" data-chip="${state.chip === k ? "all" : k}">${ic("check", "s18")}<span>${th(l)}</span><span class="n">${matched.filter(p).length}</span></button>`).join("")}` : ""}
             ${multiProto() ? `<div class="flt-h">${th("devices.protocol.filter")}</div>${["all", ...state.data.protocols].map((p) => `<button class="btn" role="menuitemradio" aria-checked="${proto === p}" data-proto="${esc(p)}">${ic("check", "s18")}<span>${esc(p === "all" ? t("devices.protocol.all") : protoLabel(p))}</span>${p === "all" ? "" : `<span class="n">${all.filter((x) => x.protocol === p).length}</span>`}</button>`).join("")}` : ""}</div></details>` : ""}
-          <button class="chip toggle sel-toggle" data-act="select-mode" aria-pressed="${selOn()}" aria-label="${esc(t("select.mode"))}" title="${esc(t("select.mode"))}">${ic("checkbox-marked-outline", "s18")}<span class="tg-text">${th("select.mode")}</span></button>${rooms ? "" : `<button class="chip toggle" data-act="group" aria-pressed="${state.group}" aria-label="${esc(t("devices.group_by_area"))}" title="${esc(t("devices.group_by_area"))}">${ic("map-marker-outline", "s18")}<span class="tg-text">${th("devices.group_by_area")}</span></button>`}<button class="btn outlined" data-act="pair">${ic("plus", "s18")}${th("devices.pair")}</button></div>
+          <button class="chip toggle sel-toggle" data-act="select-mode" aria-pressed="${selOn()}" aria-label="${esc(t("select.mode"))}" title="${esc(t("select.mode"))}">${ic("checkbox-marked-outline", "s18")}<span class="tg-text">${th("select.mode")}</span></button>${rooms ? "" : `<button class="chip toggle" data-act="group" aria-pressed="${state.group}" aria-label="${esc(t("devices.group_by_area"))}" title="${esc(t("devices.group_by_area"))}">${ic("map-marker-outline", "s18")}<span class="tg-text">${th("devices.group_by_area")}</span></button>`}<button class="btn outlined" data-act="pair">${ic("plus", "s18")}${th("devices.pair")}</button></div>`;
+    }
+    // The pieces that hold counts are built apart from the page around them, so a refresh can replace just those.
+    const now = { key: "", sel: selBarHtml(), rows: rowList, parts: {
+      views: viewsHtml(all),
+      chips: `<div class="chips" role="group" aria-label="${esc(t("a11y.filters"))}">${[...CHIPS.filter(([k]) => state.chip === k && !MAIN_CHIPS.includes(k)), ...CHIPS.filter(([k]) => MAIN_CHIPS.includes(k))].map(chipBtn).join("")}</div>`,
+      right: rightHtml(),
+      count: `<div class="count-line" style="margin:8px 4px 0;text-align:right">${th("devices.count", { shown: list.length, n: all.length })}</div>`,
+    } };
+    const page = (p, rows, sel, selClass = selOn()) => `
+      ${p.views}
+      <div class="tools">
+        <label class="search">${ic("magnify")}<input id="q" type="search" placeholder="${esc(t("devices.search"))}" value="${esc(state.query)}" autocomplete="off" spellcheck="false" aria-label="${esc(t("devices.search"))}"></label>
+        ${p.chips}
+        ${p.right}
       </div>
       <div class="${pane ? "split" : ""}"><div class="split-list">
       ${hasAreas() ? `<div class="chips dev-mode" role="group" aria-label="${esc(t("rooms.switch"))}">${[["list", "sort-alphabetical-ascending"], ["rooms", "door"]].map(([m, icon]) => `<button class="chip toggle" data-act="dev-mode" data-mode="${m}" aria-pressed="${devMode() === m}">${ic(icon, "s18")}${th(`rooms.mode.${m}`)}</button>`).join("")}</div>` : ""}
       ${state.chip === "removed" && gone.length ? `<div class="card forget-bar"><span class="muted">${th("forget.all_hint")}</span><button class="btn danger" data-act="forget-removed">${ic("delete-sweep", "s18")}${th("forget.all", { n: gone.length })}</button></div>` : ""}
-      ${rooms && list.length ? roomsHtml(list) : `<div class="card">
-        <div class="table-wrap">${list.length ? `<table class="dt ${pane ? "compact" : ""}${selOn() ? " sel-on" : ""}"><thead><tr><th scope="col" class="pick-cell"><label class="tick"><input type="checkbox" id="pickAll" aria-label="${esc(t("select.all"))}"></label></th><th scope="col" class="ic-cell"><span class="sr">${th("devices.col.type")}</span></th>${col("name", "devices.col.name")}${col("area", "devices.col.area", "hide-sm col-area")}${col("model", "devices.col.model", "hide-md col-model")}${col("status", "devices.col.status", "col-status")}${col("battery", "devices.col.battery", "num hide-sm")}${col("signal", "devices.col.signal", "num hide-md")}${col("last_seen", "devices.col.last_seen", "hide-md col-seen")}</tr></thead><tbody>${rows}</tbody></table>`
+      ${rooms && list.length ? `<div class="rooms">${rows}</div>` : `<div class="card">
+        <div class="table-wrap">${list.length ? `<table class="dt ${pane ? "compact" : ""}${selClass ? " sel-on" : ""}"><thead><tr><th scope="col" class="pick-cell"><label class="tick"><input type="checkbox" id="pickAll" aria-label="${esc(t("select.all"))}"></label></th><th scope="col" class="ic-cell"><span class="sr">${th("devices.col.type")}</span></th>${col("name", "devices.col.name")}${col("area", "devices.col.area", "hide-sm col-area")}${col("model", "devices.col.model", "hide-md col-model")}${col("status", "devices.col.status", "col-status")}${col("battery", "devices.col.battery", "num hide-sm")}${col("signal", "devices.col.signal", "num hide-md")}${col("last_seen", "devices.col.last_seen", "hide-md col-seen")}</tr></thead><tbody>${rows}</tbody></table>`
           : emptyState("magnify", th("devices.none_found"), (state.query ? th("devices.no_match", { query: esc(state.query) }) : th("devices.empty_filter")) + (state.query && state.chip !== "all" && matched.filter(CHIPS[0][2]).length ? `<button class="btn outlined" data-chip="all" style="margin-top:12px">${th("devices.match_elsewhere", { n: matched.filter(CHIPS[0][2]).length })}</button>` : ""))}</div>
       </div>`}
       ${!rooms && shown.length < list.length ? `<div class="row-actions" style="justify-content:center;padding-top:12px"><button class="btn outlined" data-act="dev-all">${th("devices.show_all", { n: list.length })}</button></div>` : ""}
-      <div class="count-line" style="margin:8px 4px 0;text-align:right">${th("devices.count", { shown: list.length, n: all.length })}</div>
-      <div class="sel-dock" id="selBar">${selBarHtml()}</div>
+      ${p.count}
+      <div class="sel-dock" id="selBar">${sel}</div>
       </div>${pane ? `<aside class="card pane" id="pane" aria-label="${esc(t("more.details"))}"></aside>` : ""}</div>`;
+    // The key is the page with its counts, rows and selection bar left out (syncPicks keeps the table's
+    // tick-box class right). An empty list has no rows to patch.
+    now.key = page({ views: "", chips: "", right: "", count: "" }, "", "", false);
+    if (patch && !listOnly && list.length && patchDevices(now)) { if (pane) renderMore(true, true); return; }
+    const html = page(now.parts, rowList.map((r) => r.html).join(""), now.sel);
+    devDrawn = list.length ? now : null;
     const view = $("#view");
     if (listOnly && view.querySelector("#q") && view.querySelector(".split-list")) {
       const fresh = document.createElement("template");

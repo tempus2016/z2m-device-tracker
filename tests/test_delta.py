@@ -220,3 +220,44 @@ def test_the_page_merges_a_delta():
     done = subprocess.run(["node", "-e", source + MERGE_CASES], capture_output=True, text=True, check=True)
     results = json.loads(done.stdout)
     assert len(results) == 14 and all(results)
+
+
+ROWS_CASES = r"""
+const out = [];
+const row = (id, html, sig = "") => ({ id, html, sig });
+const list = (key, rows, parts = { chips: "3", count: "3 of 3" }) => ({ key, rows, parts });
+const base = list("k", [row("0x1", "a", "s"), row("0x2", "b", "s"), row("0x3", "c", "s")]);
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// Nothing changed: nothing to redraw.
+out.push(same(rowsPatch(base, list("k", base.rows.map((r) => ({ ...r })))), { parts: [], rows: [], flash: [] }));
+// One row's markup changed, with and without a change worth marking.
+out.push(same(rowsPatch(base, list("k", [base.rows[0], row("0x2", "b2", "s"), base.rows[2]])), { parts: [], rows: [1], flash: [] }));
+out.push(same(rowsPatch(base, list("k", [base.rows[0], row("0x2", "b2", "s2"), row("0x3", "c2", "s")])), { parts: [], rows: [1, 2], flash: [1] }));
+// A count changed.
+out.push(same(rowsPatch(base, list("k", base.rows, { chips: "4", count: "3 of 3" })), { parts: ["chips"], rows: [], flash: [] }));
+// Anything else: draw in full.
+out.push(rowsPatch(base, list("other", base.rows)) === null);
+out.push(rowsPatch(base, list("k", base.rows.slice(0, 2))) === null);
+out.push(rowsPatch(base, list("k", [...base.rows, row("0x4", "d")])) === null);
+out.push(rowsPatch(base, list("k", [base.rows[1], base.rows[0], base.rows[2]])) === null);
+out.push(rowsPatch(base, list("k", [base.rows[0], base.rows[1], row("0x9", "c", "s")])) === null);
+out.push(rowsPatch(base, list("k", base.rows, { chips: "3" })) === null);
+out.push(rowsPatch(base, list("k", base.rows, { chips: "3", total: "3 of 3" })) === null);
+out.push(rowsPatch(null, base) === null && rowsPatch(base, null) === null && rowsPatch(base, { key: "k", rows: "x", parts: {} }) === null);
+out.push(same(rowsPatch(list("k", []), list("k", [])), { parts: [], rows: [], flash: [] }));
+console.log(JSON.stringify(out));
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_the_page_decides_which_rows_to_redraw():
+    devices = (ROOT / "z2m_tracker/app/www/js/devices.js").read_text(encoding="utf-8")
+    source = devices.split("// rows-patch:start")[1].split("// rows-patch:end")[0]
+    done = subprocess.run(["node", "-e", source + ROWS_CASES], capture_output=True, text=True, check=True)
+    results = json.loads(done.stdout)
+    assert len(results) == 13 and all(results)
+
+
+def test_a_background_refresh_patches_the_devices_list():
+    render = (ROOT / "z2m_tracker/app/www/js/render.js").read_text(encoding="utf-8")
+    assert "renderDevices(false, background)" in render
