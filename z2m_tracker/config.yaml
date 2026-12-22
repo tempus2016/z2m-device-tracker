@@ -200,6 +200,7 @@ schema:
       protocol: str?
       sort: str?
       dir: list(asc|desc)?
+      mode: list(list|rooms)?
   webhook_enabled: bool?
   webhook_url: password?
   webhook_secret: password?

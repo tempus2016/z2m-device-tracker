@@ -20,6 +20,7 @@ FULL = {
     "protocol": "zigbee",
     "sort": "battery",
     "dir": "asc",
+    "mode": "rooms",
 }
 
 
@@ -111,6 +112,8 @@ def test_known_keys_match_the_page():
     assert {s.strip().strip('"') for s in sorts.split(",")} == set(saved_views.SORTS)
     for key in saved_views.SORTS:
         assert f'col("{key}"' in devices
+    modes = devices.split("const VIEW_MODES = [", 1)[1].split("]", 1)[0]
+    assert {s.strip().strip('"') for s in modes.split(",")} == set(saved_views.MODES)
     assert f"VIEW_MAX = {MAX_VIEWS}, VIEW_NAME_MAX = {MAX_NAME}, VIEW_QUERY_MAX = {MAX_QUERY}" in devices
 
 
@@ -192,3 +195,11 @@ def test_option_is_in_config_docs_and_labels():
     assert "`saved_views`" in (root / "DOCS.md").read_text(encoding="utf-8")
     labels = yaml.safe_load((root / "translations/en.yaml").read_text(encoding="utf-8"))
     assert labels["configuration"]["saved_views"]["name"] == "Saved views"
+
+
+def test_mode_is_list_or_rooms_and_an_unknown_one_is_left_out():
+    assert clean_view({"name": "Sim rooms", "mode": "rooms"}) == {"name": "Sim rooms", "mode": "rooms"}
+    assert clean_view({"name": "Sim list", "mode": "list"}) == {"name": "Sim list", "mode": "list"}
+    assert clean_view({"name": "Sim floors", "mode": "floors"}) == {"name": "Sim floors"}
+    with pytest.raises(ValueError, match="mode must be text"):
+        clean_view({"name": "Sim wrong", "mode": 1})

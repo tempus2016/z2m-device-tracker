@@ -23,6 +23,7 @@ import binding as binding_engine
 import bluetooth as bt_source
 import channels
 import coordinator_temp
+import device_strip
 import dip_cause
 import expected_outage
 import firmware_notes
@@ -30,6 +31,7 @@ import group_audit
 import since as since_last
 import sources
 import wifi_detail
+import zwave as zwave_source
 from backup_history import BackupHistory
 from changes import changes as find_changes
 from changes import drop_windows, recent_window
@@ -39,14 +41,17 @@ from floorplan import FloorplanMixin
 from group_history import apply as apply_group_history
 from group_history import prune as prune_group_history
 from health import (
+    DEFAULT_WEAK_LQI,
     MISMATCH_MESSAGES,
     REPORT_EVERY_MAX,
     REPORT_EVERY_MIN,
+    WIFI_WEAK_DBM,
     clean_limits,
     device_issues,
     group_power_loss,
     group_router_outages,
     late_deadline,
+    limit_of,
     mutes_of,
     offline_timing,
     uptime,
@@ -3697,6 +3702,26 @@ class Tracker(
             entry[3] = gzip.compress(entry[2], compresslevel=5)
         return entry[3]
 
+    def _strip(self, record: dict, protocol: str | None, learned: bool, now: float) -> dict:
+        """The device page's headline strip (device_strip.py): a week of signal and of reports, each
+        with its verdict. The limit is the one the weak signal check uses for this kind of device."""
+        dbm_limit = {"wifi": WIFI_WEAK_DBM, "zwave": zwave_source.WEAK_DBM, "bluetooth": bt_source.WEAK_DBM}.get(
+            protocol or ""
+        )
+        dbm = dbm_limit is not None
+        limit = dbm_limit if dbm else max(1, limit_of(record, self.options, "weak_lqi") or DEFAULT_WEAK_LQI)
+        signal, messages = self.metrics.strip_rows(record["ieee"], dbm)
+        return device_strip.build(
+            signal,
+            messages,
+            now,
+            self.metrics.local_tz,
+            unit="dbm" if dbm else "lqi",
+            limit=limit,
+            learned=learned,
+            with_spark=dbm,
+        )
+
     def _build_snapshot(self, now: float) -> bytes:
         """The page's data, built in turns with the lock rather than in one long hold: a message
         that arrives meanwhile waits for one device or one section, not for the whole build. Each
@@ -3783,6 +3808,10 @@ class Tracker(
         item["kind"] = kind_of(record)
         item["frozen"] = self.is_frozen(record)
         item["protocol"] = sources.protocol_of(record.get("instance"))
+        if record.get("status") != STATUS_REMOVED and record.get("type") != "Coordinator":
+            strip = self._strip(record, item["protocol"], bool(item["rhythm"].get("learned")), now)
+            if strip:
+                item["strip"] = strip
         if item["protocol"] in ("zwave", "bluetooth"):
             item["rssi_summary"] = self.metrics.rssi_summary(ieee, now)
         if item["protocol"] == "bluetooth" and isinstance(record.get("bluetooth"), dict):
