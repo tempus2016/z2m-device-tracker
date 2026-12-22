@@ -312,6 +312,8 @@ After each routing scan, Shepherd looks for addresses in the scan that are not i
 
 An address that only one device lists, and only as its child, is left out: that is usually a removed battery device its old router hasn't forgotten yet, and it relays nothing. So is a router that every device lists with a link quality of 0: that is usually an old entry for a router with no power. With ZHA, **Pair it again** isn't offered; add the device from Home Assistant.
 
+A router you moved to a Zigbee network Shepherd doesn't read, such as a deCONZ gateway, can be reported too while your devices still hold an old entry for it. It no longer relays for this network, so leave it plugged in and don't pair it again. If it stays on the list after a few scans, choose **Ignore**.
+
 If you know about a router and want it off the list, **Snooze 7 days** and **Ignore** in the ⋮ menu hide that one router. Others are still reported. See [Ignoring a problem](#ignoring-a-problem).
 
 ### Changes router often
