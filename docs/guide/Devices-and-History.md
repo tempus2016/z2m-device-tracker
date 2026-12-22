@@ -31,9 +31,19 @@ If a search finds nothing under the chip you're on but finds devices under **All
 
 On a phone, the battery and signal columns are hidden and shown in each row's second line instead. The sidebar's four tabs (**Health**, **Devices**, **Network** and **Upkeep**) move to a bar at the bottom of the screen.
 
+### Rooms
+
+**List** and **Rooms**, above the list, switch between the table and one card for each Home Assistant area. Shepherd remembers the choice in the browser. The switch is only there when at least one device has an area, so it is missing without Home Assistant.
+
+Each card shows the room's name, how many devices it has and a mark for the worst thing in it: red when a device has stopped working (offline, silent, never identified, or a battery at 5 % or less), amber for any other problem, green when all is fine. Under that come up to three problems, worst first, with a count of the rest, then how many devices are fine and how many firmware updates are waiting. Rooms with trouble come first, then the others by name.
+
+Click a problem to open that device. Click the room's name to open the card and list every device in it; click again to close it. Devices with no area are in a last card, **No area**: give them an area in Home Assistant and they move to their room.
+
+The search box, the filter chips and the protocol filter work as in the list: the rooms are made from the devices that match, so a room with no match is not shown. Ticking devices is done in the list, so **Select devices** switches back to **List**.
+
 ### Saved views
 
-A view is a search, a filter, a protocol and a sort order saved under a name, for lists you come back to: batteries upstairs, routers with the weakest signal first, everything offline.
+A view is a search, a filter, a protocol, a sort order and **List** or **Rooms** saved under a name, for lists you come back to: batteries upstairs, routers with the weakest signal first, everything offline.
 
 Set the list up the way you want it, click **Save this view** above the search box and give it a name. The view appears as a chip under **Your views**, with the number of devices it lists right now. Click the chip to apply it. Click it again to clear the search and filters. The chip is marked while the list shows exactly what the view saved, so changing a filter by hand unmarks it.
 
@@ -90,6 +100,16 @@ Every word you type has to match, in any order, and upper or lower case makes no
 Open a device and it gets its own full-width page. The top shows its name, area, network, model and IEEE address (with a copy button), then one line of facts: **Status**, **Last message**, **Battery** (with days left, when there's an estimate) and **Link quality** with its unit, for example "110 of 255 · good".
 
 If the device has a problem, the main one is next, with what it means and its main action. A low battery shows **Battery replaced** straight away, a frozen reading shows **Reconfigure**. Any other problems are listed under it, each with its own actions.
+
+### At a glance
+
+Under the header, above the tabs, up to three small tiles answer "how is this device doing" before you open anything:
+
+- **Battery, 90 days**: the level now, its line over 90 days and the estimate ("About 3 weeks left"). A rechargeable device says "Needs charging in about 3 weeks". Mains devices have no battery tile.
+- **Signal, 7 days**: the average now (link quality for Zigbee and Thread, dBm for Wi-Fi, Bluetooth and Z-Wave), its line over the week with the weak signal limit as a dashed line, and one sentence: "Steady", "Lower than earlier this week", "Fell on Friday, below the limit since", "Weak for 3 days". The limit is the device's own when it has one (see [Limits for one device](#limits-for-one-device)).
+- **Reports per day, 7 days**: today's count so far, a bar for each of the last 7 days (today's is paler, the day isn't over) and, once the device's [rhythm is learned](#learned-rhythm), its usual count as a dashed line with one sentence: "As usual", "A little fewer than usual", "Quiet since Tuesday". The usual count is the middle value of its complete days over the last two weeks. A day counts as quiet under a quarter of that.
+
+A number turns red or amber only when Shepherd already lists that problem for the device (low battery, weak signal, offline or not heard from, chatty). A tile with nothing recorded yet is left out, and a device with no tiles has no strip. Click a tile to jump to its card on the page (its tab in the side panel and pop-up). On a phone the tiles stack.
 
 **Devices** at the top left, Esc, or any of the main tabs takes you back to where you were in the list. The address in the browser links straight to the device, so you can bookmark it. On a phone the sections stack.
 

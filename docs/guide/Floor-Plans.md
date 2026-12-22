@@ -57,3 +57,14 @@ In **Move devices** mode you can also rename the floor, replace its image (the p
 A device you replace with **Replace device** hands its spot to the new one. A device you forget leaves the plan.
 
 The images are kept in the app's data folder and go into the [backup file](Backup-and-Data.md) with the floors and positions, up to about 15 MB of images in total. A floor whose image didn't fit keeps its name and positions and asks for the image again after a restore.
+
+## On a dashboard
+
+With the [integration](Integration-and-Card.md) installed, a floor can go on a Home Assistant dashboard as the **Shepherd floor plan** card. It shows the floor's image with a dot for each placed device: a green filled dot is fine, an amber ring has an open problem and a red dot with a cross is offline. Tapping a dot shows the device's name and what is wrong; a second tap opens it in Shepherd.
+
+```yaml
+type: custom:z2m-tracker-floorplan-card
+plan: Ground floor
+```
+
+Leave `plan` out to show the first floor that has an image. The card only shows the plan: place and move devices here in the app. All its options are under [Floor plan card](Integration-and-Card.md#floor-plan-card).

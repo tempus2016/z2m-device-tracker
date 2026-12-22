@@ -306,6 +306,7 @@ These are in **Settings → Appearance & data** but are stored per browser, not 
 - **Theme**.
 - **Language**: see below.
 - **Device details**: open a device as a **Full page** (the default), in a **Side panel** next to the list, or in a **Pop-up dialog**.
+- **Show help on technical words** (on by default): words such as LQI, router and binding get a dotted underline where they are used as a label. Tap one, or rest the mouse on it, for a one-line meaning. The [Glossary](Glossary.md) lists them all.
 
 The Map also remembers, per browser, whether you last used the Graph or the Rooms layout, and your view options.
 

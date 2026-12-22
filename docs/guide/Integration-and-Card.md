@@ -180,7 +180,7 @@ The integration adds actions for automations and scripts, such as `z2m_tracker.b
 
 The integration loads the cards for you; there's no dashboard resource to add. Add them from the card picker or in YAML. Each one has a visual editor. Tapping a device opens it in the Shepherd sidebar.
 
-All eight take an optional `panel` option, the page they link to. With the App store, leave it out: the cards find the sidebar page themselves. With the app in Docker, set it to the path of your **Webpage** dashboard, for example `panel: /z2m-tracker`. Only a path inside Home Assistant works, not a full web address.
+All nine take an optional `panel` option, the page they link to. With the App store, leave it out: the cards find the sidebar page themselves. With the app in Docker, set it to the path of your **Webpage** dashboard, for example `panel: /z2m-tracker`. Only a path inside Home Assistant works, not a full web address.
 
 The cards update on their own when anything changes, and after you change the integration's options.
 
@@ -338,6 +338,30 @@ days: 60
 
 The three cards above need an integration that sends them their data: after updating, restart Home Assistant once. Until then they show their empty text.
 
+### Floor plan card
+
+Picker name: **Shepherd floor plan**. A floor you drew in the app under **Network → Floor plan** ([Floor plans](Floor-Plans.md)), with a dot where each device sits. The dot shows the device's health by shape as well as colour: a green filled dot is fine, an amber ring has an open problem and a red dot with a cross is offline. The legend under the plan counts each kind, for example "9 fine, 1 needs a look, 1 offline".
+
+Point at a dot, or move to it with **Tab**, to see the device's name and what is wrong. Click it, or press **Enter**, to open the device in Shepherd. On a touch screen the first tap shows the name and a second tap opens the device.
+
+```yaml
+type: custom:z2m-tracker-floorplan-card
+plan: Ground floor
+show_names: true
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `plan` | the first floor with an image | The floor to show. The editor lists your floors; in YAML give the floor's name as it is in the app. |
+| `title` | the floor's name | The card's heading. |
+| `show_legend` | `true` | Show the counts under the plan. |
+| `show_names` | `false` | Write each device's name under its dot. |
+| `only_problems` | `false` | Hide the dots of devices that are fine. The legend still counts them. |
+
+Placing devices, replacing the image and adding floors stay in the app; the card follows what you change there. The image reaches your browser through Home Assistant, for signed-in users only, so the card also works away from home and with the app in Docker. A floor needs an image before the card can show it.
+
+This card needs an integration that sends it the plans: after updating, restart Home Assistant once. Until then it says there is no floor plan yet.
+
 ## Wall view for a tablet
 
 The wall view is one read-only page made for a tablet on the wall. It shows one large line, **All good** or **3 things need you**, how many devices are fine, a clock, and a few large tiles: the worst open problems (up to three), one tile for each network (Zigbee, ZHA, Matter, Wi-Fi, Bluetooth, Z-Wave) with its device count and how many are offline, and the next battery expected to run out. It has no buttons to press and does not scroll on a tablet. It keeps itself up to date like the rest of Shepherd, and if it loses the connection it says so, with the time its data is from.
@@ -346,7 +370,7 @@ To open it:
 
 - In the Shepherd sidebar, open **More options** (the three dots) and pick **Wall view**, or search for "wall" with the magnifying glass.
 - With the App store, open the address of the Shepherd sidebar page with `/wall` added, for example `/app/<slug>/wall`. The slug is in the address bar after `/app/` when Shepherd is open. Use this address in a kiosk browser or as the tablet's start page. To give the page the whole screen, hide Home Assistant's own sidebar on that tablet (your user profile, **Always hide the sidebar**).
-- With the app in Docker, add `#wall` to the app's address, for example `http://192.168.1.10:8099/#wall`, and use that in a kiosk browser or a **Webpage** dashboard.
+- With the app in Docker, add `#wall` to the app's address, for example `http://<your-server>:8099/#wall`, and use that in a kiosk browser or a **Webpage** dashboard.
 
 The page follows Shepherd's theme. To make one tablet dark whatever the theme is, add `?theme=dark` after `#wall` (`#wall?theme=dark`); `?theme=light` does the opposite.
 

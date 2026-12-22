@@ -219,15 +219,15 @@
       ${u.state === "updating" ? `<div class="alerts"><div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("more.updating")}${u.progress !== undefined && u.progress !== null ? ` · ${Math.round(u.progress)} %` : ""}</b>${u.remaining ? ` · ${th("more.time_left", { duration: esc(span(u.remaining)) })}` : ""}. ${th("more.keep_powered")}<div class="bar"><i style="width:${Math.max(2, Math.min(100, u.progress || 0))}%"></i></div></div></div></div>` : ""}
       ${u.state === "available" && d.status !== "removed" ? `<div class="alerts"><div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("issue.update.title")}</b> · ${esc(u.installed_version)} → ${esc(u.latest_version)}</div><button class="btn" data-act="ota-update">${th("common.update")}</button></div></div>` : ""}
       ${(() => { const fn = notesFor(d); return fn.runs.length || fn.offered.length ? `<div class="alerts">${fn.runs.map((n) => `<div class="alert" style="--a:var(--warning)">${ic("note-text-outline")}<div class="body">${th("fwnote.device_runs", { version: esc(n.version), text: esc(n.text) })}</div><button class="btn" data-view="updates">${th("fwnote.notes")}</button></div>`).join("")}${fn.offered.map((n) => `<div class="alert" style="--a:var(--warning)">${ic("note-text-outline")}<div class="body">${th("fwnote.device_offered", { version: esc(n.version), text: esc(n.text) })}</div><button class="btn" data-view="updates">${th("fwnote.notes")}</button></div>`).join("")}</div>` : ""; })()}
-      ${kv([[th("devices.col.model"), deviceLine(d) || t("common.unknown")], [th("more.description"), d.description], [th("devices.col.area"), d.area], [th("more.network"), netLabel(d.instance)], [th("more.signal_24h"), lqi === null ? null : Math.round(lqi)],
+      ${kv([[th("devices.col.model"), deviceLine(d) || t("common.unknown")], [th("more.description"), d.description], [th("devices.col.area"), d.area], [th("more.network"), netLabel(d.instance)], [term("lqi", th("more.signal_24h"), ...termLqi(d, lqi)), lqi === null ? null : Math.round(lqi)],
         [th("devices.col.battery"), typeof d.battery === "number" ? `${Math.round(d.battery)} %` : power], [th("more.first_seen"), fmtDate(d.first_seen) || t("common.unknown")], [th("devices.col.last_seen"), fmtDate(d.last_seen) || t("time.never")],
-        [th("more.availability"), d.availability ? t("more.availability_since", { state: tx(`more.availability.${d.availability}`, null, cap(d.availability)), date: fmtDate(d.availability_since) }) : null], [th(d.instance === "matter" ? "page.matter_key" : d.instance === "wifi" ? "page.wifi_key" : d.instance === "zwave" ? "page.zwave_key" : "more.ieee"), d.ieee, true], [th(d.instance === "matter" || dbmNet(d) ? "page.matter_model_id" : "more.model_id"), d.model_id, true], [th("more.manufacturer"), d.manufacturer, true],
-        [th("more.radio_maker"), d.oui_vendor], [th("more.type"), d.instance === "matter" ? t(d.type === "Router" ? "page.matter_router" : "page.matter_device") : dbmNet(d) ? null : typeLabel(d.type)], [th("more.power_source"), d.power_source], [th("more.firmware"), [d.software_build_id, d.date_code].filter(Boolean).join(" · ")],
-        [th("more.ota"), u.installed_version !== undefined && u.installed_version !== -1 ? (u.state === "available" ? t("more.ota_available", { installed: u.installed_version, latest: u.latest_version }) : t("more.ota_latest", { installed: u.installed_version })) : null],
-        [th("more.interview"), d.interview_state && d.instance !== "matter" && !dbmNet(d) ? tx(`more.interview.${d.interview_state.toLowerCase()}`, null, cap(d.interview_state.toLowerCase().replace(/_/g, " "))) : null], [th("more.ha_name"), d.ha_name]])}
+        [th("more.availability"), d.availability ? t("more.availability_since", { state: tx(`more.availability.${d.availability}`, null, cap(d.availability)), date: fmtDate(d.availability_since) }) : null], [d.instance === "matter" ? th("page.matter_key") : d.instance === "wifi" ? th("page.wifi_key") : d.instance === "zwave" ? th("page.zwave_key") : term("ieee", th("more.ieee")), d.ieee, true], [th(d.instance === "matter" || dbmNet(d) ? "page.matter_model_id" : "more.model_id"), d.model_id, true], [th("more.manufacturer"), d.manufacturer, true],
+        [th("more.radio_maker"), d.oui_vendor], [term(d.instance === "matter" || dbmNet(d) ? "" : termOfType(d.type), th("more.type")), d.instance === "matter" ? t(d.type === "Router" ? "page.matter_router" : "page.matter_device") : dbmNet(d) ? null : typeLabel(d.type)], [th("more.power_source"), d.power_source], [term("firmware", th("more.firmware")), [d.software_build_id, d.date_code].filter(Boolean).join(" · ")],
+        [term("ota", th("more.ota")), u.installed_version !== undefined && u.installed_version !== -1 ? (u.state === "available" ? t("more.ota_available", { installed: u.installed_version, latest: u.latest_version }) : t("more.ota_latest", { installed: u.installed_version })) : null],
+        [term("interview", th("more.interview")), d.interview_state && d.instance !== "matter" && !dbmNet(d) ? tx(`more.interview.${d.interview_state.toLowerCase()}`, null, cap(d.interview_state.toLowerCase().replace(/_/g, " "))) : null], [th("more.ha_name"), d.ha_name]])}
       ${d.status !== "removed" && u.installed_version !== undefined && u.installed_version !== -1 && u.state !== "updating" ? `<div class="row-actions"><button class="btn" data-act="ota-check">${ic("refresh", "s18")}${th("more.ota_check")}</button></div>` : ""}
-      <div class="sub-h">${th("more.routing")}</div>
-      ${r ? kv([[d.type === "EndDevice" ? th("map.connects_through") : th("more.children"), d.type === "EndDevice" ? (r.parent ? nameOf(state.byIeee.get(r.parent.ieee)) || r.parent.ieee : t("more.not_in_scan")) : r.children], [th("more.depth"), r.depth], [th("more.scanned"), fmtDate(r.scanned_at)]]) +
+      <div class="sub-h">${term("route", th("more.routing"))}</div>
+      ${r ? kv([[d.type === "EndDevice" ? term("parent", th("map.connects_through")) : term("children", th("more.children")), d.type === "EndDevice" ? (r.parent ? nameOf(state.byIeee.get(r.parent.ieee)) || r.parent.ieee : t("more.not_in_scan")) : r.children], [term("hops", th("more.depth")), r.depth], [th("more.scanned"), fmtDate(r.scanned_at)]]) +
         (r.neighbours?.length ? `<div class="rep-list">${r.neighbours.slice(0, 6).map((n) => `<div><span>${devLink(n.ieee)}</span><span class="muted">LQI ${esc(n.lqi ?? "?")}</span></div>`).join("")}</div>` : "")
         : `<div class="card-content muted">${th("more.not_scanned")}</div>`}
       ${d.instance !== "matter" ? tabTraffic(d) : ""}
@@ -378,7 +378,7 @@
     const traffic = counting + kv([[th("traffic.last_6h"), rate !== undefined ? t("traffic.per_hour", { n: Math.round(rate) }) + (rate ? ` ${t("traffic.one_every", { s: rate >= 3600 ? "<1" : Math.round(3600 / rate) })}` : "") : null],
       [th("traffic.usual"), m.msg_rate_prev !== undefined ? t("traffic.per_hour", { n: Math.round(m.msg_rate_prev) }) : null], [th("traffic.last_24h"), m.msg_24h],
       [th("traffic.since_start"), z.messages !== undefined && z.messages !== null ? t("traffic.since_start_value", { n: z.messages, left: z.leave_count ?? 0, changed: z.nwk_changes ?? 0 }) : null]]);
-    return `<div class="sub-h">${th("traffic.title")}</div>${traffic}${withBindings ? `<div class="sub-h">${th("bindings.title")}</div>${bindingsBody(d)}` : ""}`;
+    return `<div class="sub-h">${th("traffic.title")}</div>${traffic}${withBindings ? `<div class="sub-h">${term("binding", th("bindings.title"))}</div>${bindingsBody(d)}` : ""}`;
   };
 
   const limitsHtml = (d, hasReadings) => {
@@ -476,7 +476,7 @@
       active ? `<button class="btn" data-act="reconfigure" data-ieee="${esc(d.ieee)}">${ic("refresh", "s18")}${th("common.reconfigure")}</button>` : "")}</div>`);
     const body = rows.length || missing.length ? `<div class="rpt">${rows.join("")}${missing.join("")}</div>` : `<div class="card-content muted">${th("reporting.none")}</div>`;
     const backed = a.confirmed ? `<p class="tnote">${th("reporting.confirmed", { n: esc(a.rate) })}</p>` : "";
-    return `<div class="sub-h">${th("reporting.title")}</div>${body}${backed}`;
+    return `<div class="sub-h">${term("reporting", th("reporting.title"))}</div>${body}${backed}`;
   };
 
   // Per-device "should report at least every" interval; stored in seconds, edited as a number + unit.
@@ -961,6 +961,7 @@
         <div class="titles"><h2 id="moreTitle" class="${name ? "" : "unknown"}">${esc(name || t("devices.unnamed"))}</h2><small>${esc([d.area, t("net.network", { name: netLabel(d.instance) })].filter(Boolean).join(" · "))}</small></div>
         ${d.critical && d.status !== "removed" ? critTag() : ""}${d.stored && d.status !== "removed" ? storeTag() : ""}
         <button class="icon-btn" data-act="copy" data-ieee="${esc(d.ieee)}" aria-label="${esc(t("more.copy_ieee"))}" title="${esc(t("more.copy", { ieee: d.ieee }))}">${ic("content-copy")}</button></div>
+      ${stripHtml(d)}
       ${tabStrip(tabs)}
       <div class="more-body" id="moreBody" role="tabpanel" aria-labelledby="mtab-${state.moreTab}">${fn(d)}</div>`;
   };
@@ -1005,8 +1006,8 @@
     const route = chain.length > 1 ? `<div class="route">${chain.map((x) => `<span class="hop">${ic(kindIcon(x), "s18")}${esc(nameOf(x) || x.ieee)}</span>`).join(ic("chevron-right", "s18 sep"))}</div>` : "";
     return `${kv([[th("dhealth.now"), d.lqi ?? "—"], [th("dhealth.avg_24h"), m.lqi_24h ?? "—"], [th("dhealth.prev_week"), m.lqi_prev_7d ?? "—"]])}
       ${sparkline(m.lqi_spark, { min: 0, max: 255, hover: { key: "spark-lqi", hourly: true, value: (v) => t("chart.lqi", { value: Math.round(v) }) } })}
-      ${route ? `<div class="sub-h">${th("more.routing")}</div>${route}` : ""}
-      ${r ? kv([[th("more.depth"), r.depth], [th("more.scanned"), fmtDate(r.scanned_at)]]) : `<div class="card-content muted">${th("more.not_scanned")}</div>`}
+      ${route ? `<div class="sub-h">${term("route", th("more.routing"))}</div>${route}` : ""}
+      ${r ? kv([[term("hops", th("more.depth")), r.depth], [th("more.scanned"), fmtDate(r.scanned_at)]]) : `<div class="card-content muted">${th("more.not_scanned")}</div>`}
       <div class="sub-h">${th("more.availability")}${d.uptime_30d !== null && d.uptime_30d !== undefined ? ` · ${th("dhealth.uptime", { percent: esc(d.uptime_30d) })}` : ""}</div>
       ${outages.length ? `<div class="rep-list">${outages.map((o) => { const sec = (new Date(o.end || Date.now()) - new Date(o.start)) / 1000; return `<div><span>${esc(fmtDate(o.start))}</span><span class="muted">${o.end ? esc(span(sec)) : th("dhealth.ongoing", { duration: esc(span(sec)) })}</span></div>`; }).join("")}</div>` : `<div class="card-content muted">${th("dhealth.no_outages")}</div>`}`;
   };
@@ -1024,10 +1025,10 @@
     const ota = u.state === "available" && d.status !== "removed" ? `<div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("issue.update.title")}</b> · ${esc(u.installed_version)} → ${esc(u.latest_version)}</div><button class="btn" data-act="ota-update">${th("common.update")}</button></div>`
       : u.state === "updating" ? `<div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("more.updating")}${u.progress != null ? ` · ${Math.round(u.progress)} %` : ""}</b></div></div>` : "";
     return `${fw || ota ? `<div class="alerts">${ota}${fw}</div>` : ""}
-      ${kv([[th("devices.col.model"), deviceLine(d) || t("common.unknown")], [th("more.description"), d.description], [th("more.type"), d.instance === "matter" ? t(d.type === "Router" ? "page.matter_router" : "page.matter_device") : dbmNet(d) ? null : typeLabel(d.type)], [th("more.power_source"), d.power_source],
-        [th("more.firmware"), [d.software_build_id, d.date_code].filter(Boolean).join(" · ")], [th("more.first_seen"), fmtDate(d.first_seen) || t("common.unknown")], [th(d.instance === "matter" ? "page.matter_key" : d.instance === "wifi" ? "page.wifi_key" : d.instance === "zwave" ? "page.zwave_key" : "more.ieee"), d.ieee, true],
+      ${kv([[th("devices.col.model"), deviceLine(d) || t("common.unknown")], [th("more.description"), d.description], [term(d.instance === "matter" || dbmNet(d) ? "" : termOfType(d.type), th("more.type")), d.instance === "matter" ? t(d.type === "Router" ? "page.matter_router" : "page.matter_device") : dbmNet(d) ? null : typeLabel(d.type)], [th("more.power_source"), d.power_source],
+        [term("firmware", th("more.firmware")), [d.software_build_id, d.date_code].filter(Boolean).join(" · ")], [th("more.first_seen"), fmtDate(d.first_seen) || t("common.unknown")], [d.instance === "matter" ? th("page.matter_key") : d.instance === "wifi" ? th("page.wifi_key") : d.instance === "zwave" ? th("page.zwave_key") : term("ieee", th("more.ieee")), d.ieee, true],
         [th(d.instance === "matter" || dbmNet(d) ? "page.matter_model_id" : "more.model_id"), d.model_id, true], [th("more.radio_maker"), d.oui_vendor], [th("more.ha_name"), d.ha_name],
-        [th("more.interview"), d.interview_state && d.instance !== "matter" && !dbmNet(d) ? tx(`more.interview.${d.interview_state.toLowerCase()}`, null, cap(d.interview_state.toLowerCase().replace(/_/g, " "))) : null]])}
+        [term("interview", th("more.interview")), d.interview_state && d.instance !== "matter" && !dbmNet(d) ? tx(`more.interview.${d.interview_state.toLowerCase()}`, null, cap(d.interview_state.toLowerCase().replace(/_/g, " "))) : null]])}
       ${d.status !== "removed" ? `<div class="set-row"><div class="text"><div class="t1">${th("more.critical")}</div><div class="t2">${th("more.critical_desc", { minutes: esc(o.critical_offline_minutes ?? 5), normal: esc(o.offline_alert_minutes ?? 60) })}</div></div>
         <label class="switch"><input type="checkbox" id="critSw" data-ieee="${esc(d.ieee)}" ${d.critical ? "checked" : ""} aria-label="${esc(t("more.critical"))}"><span class="track"></span><span class="thumb"></span></label></div>` : ""}
       ${storeRow(d)}
@@ -1044,7 +1045,7 @@
       : t(s.today < s.avg_week ? "page.connection.down" : "page.connection.up", { n: Math.round(Math.abs(s.avg_week - s.today)) });
     const last = (d.reboots || []).slice(-1)[0] || d.booted || null;
     const rows = [
-      [th("wifi.col.signal"), r == null ? `<span class="muted">${noSignalHint(d)}</span>` : `${dbmBars(r)} <span class="tnum">${Math.round(r)} dBm</span>${trend ? `, ${esc(trend)}` : ""}`],
+      [term("rssi", th("wifi.col.signal"), ...termDbm(r)), r == null ? `<span class="muted">${noSignalHint(d)}</span>` : `${dbmBars(r)} <span class="tnum">${Math.round(r)} dBm</span>${trend ? `, ${esc(trend)}` : ""}`],
       d.ip ? [th("wifi.col.ip"), `<a href="http://${esc(d.ip)}/" target="_blank" rel="noopener">${esc(d.ip)}</a> <span class="muted small">${th("page.connection.opens")}</span>`] : null,
       d.mac ? [th("page.connection.mac"), `<span translate="no" class="mono">${esc(d.mac)}</span>`] : null,
       d.band ? [th("page.connection.band"), esc(d.band === "wired" ? t("page.connection.wired") : d.band)] : null,
@@ -1055,12 +1056,81 @@
       d.free_memory != null ? [th("page.connection.free_memory"), `<span class="tnum">${esc(fmtSize(d.free_memory))}</span>${d.memory_falling ? ` <span class="pill warn" title="${esc(t("page.connection.memory_falling_title"))}">${th("page.connection.memory_falling")}</span>` : ""}`] : null,
       d.loop_ms != null ? [th("page.connection.loop_time"), `<span class="tnum">${esc(Math.round(d.loop_ms))} ms</span>`] : null,
       d.reset_reason ? [th("page.connection.reset_reason"), `<span title="${esc(d.reset_reason)}">${d.reset_reason_kind ? th(`restart.reason.${d.reset_reason_kind}`) : esc(d.reset_reason)}</span>`] : null,
-      d.software_build_id || d.update_available ? [th("page.connection.firmware"), `${esc(d.software_build_id || "")}${d.update_available ? `${d.software_build_id ? " · " : ""}<span style="color:var(--info)">${th("page.connection.update")}</span>` : ""}`] : null,
+      d.software_build_id || d.update_available ? [term("firmware", th("page.connection.firmware")), `${esc(d.software_build_id || "")}${d.update_available ? `${d.software_build_id ? " · " : ""}<span style="color:var(--info)">${th("page.connection.update")}</span>` : ""}`] : null,
     ].filter(Boolean);
     // Why it restarted, counted from the reason the device gave after each restart Shepherd saw.
     const counts = Object.entries(d.restart_reasons || {}).map(([k, n]) => t("page.connection.reason_count", { reason: t(`restart.reason.${k}`).toLowerCase(), n })).join(", ");
     const hint = d.restart_hint ? `<div class="alerts"><div class="alert" style="--a:var(--warning)">${ic("alert")}<div class="body">${th(`restart.hint.${d.restart_hint.kind}`, { n: esc(d.restart_hint.n) })}</div></div></div>` : "";
     return `<div class="kv">${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>${counts ? `<p class="muted small" style="margin:12px 0 0">${th("page.connection.reasons_30d", { list: esc(counts) })}</p>` : ""}${hint}`;
+  };
+  // ------------------------------------------------------------ headline strip
+  // Up to three tiles under the header: battery (90 days), signal (7 days) and reports a day (7 days).
+  // The series are already in the page's data; the verdicts in d.strip come from device_strip.py.
+  // The sentence carries the meaning, the drawing is decoration (aria-hidden).
+  const STRIP = { W: 200, H: 44, PAD: 4 };
+  const stripDay = (iso) => { const [y, m, dd] = String(iso || "").split("-").map(Number); const at = new Date(y, m - 1, dd); return isNaN(at) ? "" : intl((l) => at.toLocaleDateString(l, { weekday: "long" })); };
+  // points [[x, y], ...]; limit draws a dashed line at that value.
+  const stripLine = (points, { x0, x1, lo, hi, limit = null }) => {
+    const { W, H, PAD } = STRIP;
+    const sx = (x) => (x1 === x0 ? W / 2 : Math.max(0, Math.min(W, ((x - x0) / (x1 - x0)) * W)));
+    const sy = (y) => (hi === lo ? H / 2 : H - PAD - ((Math.max(lo, Math.min(hi, y)) - lo) / (hi - lo)) * (H - PAD * 2));
+    const line = points.map((p) => `${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(" ");
+    return `<svg class="hs-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      ${limit === null ? "" : `<line class="hs-lim" x1="0" x2="${W}" y1="${sy(limit).toFixed(1)}" y2="${sy(limit).toFixed(1)}" vector-effect="non-scaling-stroke"/>`}
+      ${points.length > 1 ? `<polyline class="hs-line" points="${line}" vector-effect="non-scaling-stroke"/>` : points.length ? `<circle class="hs-dot" cx="${sx(points[0][0]).toFixed(1)}" cy="${sy(points[0][1]).toFixed(1)}" r="2.5"/>` : ""}</svg>`;
+  };
+  // Seven bars, today last and paler (the day isn't over); the dashed line is the usual count.
+  const stripBars = (counts, usual) => {
+    const { W, H } = STRIP, top = Math.max(1, usual || 0, ...counts), step = W / counts.length, bw = step * 0.64;
+    const h = (n) => (n > 0 ? Math.max(2, (n / top) * (H - 4)) : 0);
+    return `<svg class="hs-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      ${counts.map((n, i) => `<rect class="hs-bar${i === counts.length - 1 ? " now" : ""}" x="${(i * step + (step - bw) / 2).toFixed(1)}" y="${(H - h(n)).toFixed(1)}" width="${bw.toFixed(1)}" height="${h(n).toFixed(1)}" rx="1.5"/>`).join("")}
+      ${usual ? `<line class="hs-lim" x1="0" x2="${W}" y1="${(H - h(usual)).toFixed(1)}" y2="${(H - h(usual)).toFixed(1)}" vector-effect="non-scaling-stroke"/>` : ""}</svg>`;
+  };
+  // A tile's tone: only what the app already flags for this device.
+  const stripTone = (d, bad, warn = []) => { const kinds = (d.issues || []).filter((i) => i.severity === "warning").map((i) => i.kind); return kinds.some((k) => bad.includes(k)) ? "bad" : kinds.some((k) => warn.includes(k)) ? "warn" : ""; };
+  const stripBattery = (d) => {
+    const rec = d.battery_record;
+    if (!(isBattery(d) || rec)) return null;
+    const m = d.metrics || {}, now = Date.now() / 1000, x0 = now - 90 * 86400;
+    const points = (m.battery_spark || []).filter((p) => p[0] >= x0 - 86400);
+    if (typeof d.battery !== "number" && !points.length) return null;
+    const est = m.battery_estimate_days, n = est == null ? null : Math.round(est);
+    const say = rec?.unreliable ? t("battery.unreliable_short")
+      : n === null ? t(m.battery_trust ? "battery.no_estimate_yet" : "battery.no_estimate")
+      : n <= 0 ? t(rec?.rechargeable ? "strip.battery.charge_now" : "battery.due_now")
+      : t(rec?.rechargeable ? "strip.battery.charge_in" : "strip.battery.left", { span: batSpan(n) });
+    return { key: "battery", sec: "battery", tab: "battery", label: t("strip.battery.label"), value: typeof d.battery === "number" ? `${Math.round(d.battery)} %` : "—", say,
+      tone: stripTone(d, ["battery_low"], ["battery_soon", "battery_drain"]), chart: stripLine(points, { x0, x1: now, lo: 0, hi: 100 }) };
+  };
+  const stripSignal = (d) => {
+    const s = d.strip?.signal;
+    if (!s) return null;
+    const dbm = s.unit === "dbm", points = (dbm ? s.spark : d.metrics?.lqi_spark) || [], now = Date.now() / 1000;
+    const cur = (dbm ? rssiOf(d) : lqiOf(d)) ?? points[points.length - 1]?.[1] ?? null;
+    if (cur === null) return null;
+    const ys = [...points.map((p) => p[1]), ...(s.limit == null ? [] : [s.limit])];
+    const lo = dbm ? Math.min(-95, ...ys) : 0, hi = dbm ? Math.max(-40, ...ys) : Math.max(120, ...ys);
+    const today = s.day === todayIso();
+    const say = s.say === "fell" ? t(today ? "strip.signal.fell_today" : "strip.signal.fell", { day: stripDay(s.day) })
+      : s.say === "weak" ? t(s.days >= 7 ? "strip.signal.weak_week" : "strip.signal.weak", { n: s.days }) : t(`strip.signal.${s.say}`);
+    return { key: "signal", sec: dbmNet(d) ? "connection" : "signal", tab: dbm ? "info" : "trends", label: t("strip.signal.label"), value: `${Math.round(cur)}`, unit: dbm ? "dBm" : t("strip.signal.lqi"), say,
+      tone: stripTone(d, ["weak_signal"]), chart: stripLine(points, { x0: now - 7 * 86400, x1: now, lo, hi, limit: s.limit ?? null }) };
+  };
+  const stripReports = (d) => {
+    const r = d.strip?.reports;
+    if (!r || !(r.days || []).length) return null;
+    const counts = r.days.map((x) => x[1]);
+    const say = r.say === "quiet" ? t(r.day === todayIso() ? "strip.reports.quiet_today" : "strip.reports.quiet", { day: stripDay(r.day) }) : t(`strip.reports.${r.say}`);
+    return { key: "reports", sec: "reporting", tab: "health", label: t("strip.reports.label"), value: `${counts[counts.length - 1]}`, unit: r.usual ? t("strip.reports.today_usual", { n: r.usual }) : t("strip.reports.today"), say,
+      tone: stripTone(d, ["offline", "silent", "late"], ["chatty"]), chart: stripBars(counts, r.usual) };
+  };
+  const stripHtml = (d) => {
+    if (d.status === "removed" || d.type === "Coordinator") return "";
+    const tiles = [stripBattery(d), stripSignal(d), stripReports(d)].filter(Boolean);
+    if (!tiles.length) return "";
+    return `<div class="strip" role="group" aria-label="${esc(t("strip.title"))}">${tiles.map((x) => `<button type="button" class="hs${x.tone ? ` hs-${x.tone}` : ""}" id="strip-${x.key}" data-act="strip-jump" data-sec="${x.sec}" data-tab="${x.tab}">
+      <span class="hs-l">${esc(x.label)}</span><span class="hs-v"><b class="tnum">${esc(x.value)}</b>${x.unit ? `<small>${esc(x.unit)}</small>` : ""}</span>${x.chart}<span class="hs-s">${esc(x.say)}</span></button>`).join("")}</div>`;
   };
   const pageHtml = (d) => {
     const isBat = isBattery(d) || !!d.battery_record;
@@ -1075,11 +1145,11 @@
     const est = m.battery_estimate_days;
     const batTone = typeof d.battery === "number" ? (d.battery <= batLow(d) ? "bad" : d.battery <= batLow(d) + 20 ? "warn" : "") : "";
     const facts = [
-      [t("devices.col.status"), `<span class="sdot"></span><span class="fact-st">${esc(stTxt)}</span>`, `tone-${tone}`],
-      [t("page.last_message"), esc(d.last_seen ? relTime(d.last_seen) : t("time.never"))],
-      ...(typeof d.battery === "number" ? [[t("devices.col.battery"), `<span class="tnum">${Math.round(d.battery)} %</span>${d.battery_record?.unreliable ? `<small>${th("battery.unreliable_short")}</small>` : est != null ? `<small>${esc(est <= 0 ? t("battery.due_now") : t("battery.days_left", { n: Math.round(est) }))}</small>` : ""}`, batTone ? `tone-${batTone} colored` : ""]] : []),
-      ...(lqi !== null && lqi !== undefined && d.type !== "Coordinator" ? [[t("page.link_quality"), `${bars(lqi)}<span class="tnum">${Math.round(lqi)}</span><small>${esc(t("page.of_255", { word: lqiWord(lqi) }))}</small>`]] : []),
-      ...(dbmNet(d) && rssiOf(d) != null ? [[t("wifi.col.signal"), `${dbmBars(rssiOf(d), dbmCut(d))}<span class="tnum">${Math.round(rssiOf(d))}</span><small>dBm</small>`]] : []),
+      [th("devices.col.status"), `<span class="sdot"></span><span class="fact-st">${esc(stTxt)}</span>`, `tone-${tone}`],
+      [th("page.last_message"), esc(d.last_seen ? relTime(d.last_seen) : t("time.never"))],
+      ...(typeof d.battery === "number" ? [[th("devices.col.battery"), `<span class="tnum">${Math.round(d.battery)} %</span>${d.battery_record?.unreliable ? `<small>${th("battery.unreliable_short")}</small>` : est != null ? `<small>${esc(est <= 0 ? t("battery.due_now") : t("battery.days_left", { n: Math.round(est) }))}</small>` : ""}`, batTone ? `tone-${batTone} colored` : ""]] : []),
+      ...(lqi !== null && lqi !== undefined && d.type !== "Coordinator" ? [[term("lqi", th("page.link_quality"), ...termLqi(d, lqi)), `${bars(lqi)}<span class="tnum">${Math.round(lqi)}</span><small>${esc(t("page.of_255", { word: lqiWord(lqi) }))}</small>`]] : []),
+      ...(dbmNet(d) && rssiOf(d) != null ? [[term("rssi", th("wifi.col.signal"), ...termDbm(rssiOf(d), dbmCut(d))), `${dbmBars(rssiOf(d), dbmCut(d))}<span class="tnum">${Math.round(rssiOf(d))}</span><small>dBm</small>`]] : []),
     ];
     const body = state.moreTab === "overview"
       ? `<div class="page-grid">
@@ -1087,7 +1157,7 @@
           ${isWifi(d) ? pageCard("connection", th("page.connection.title"), connectionCard(d)) : isZwave(d) ? pageCard("connection", th("page.zwave.title"), zwaveCard(d)) : isBt(d) ? pageCard("connection", th("bt.heard_title"), heardByCard(d), esc(t("bt.heard_sub"))) : d.instance === "matter" && lqiOf(d) == null ? "" : pageCard("signal", th("page.link_quality"), linkCard(d), esc(t("page.higher_better")))}
           ${isBat ? pageCard("battery", th("more.tab.battery"), tabBattery(d, true)) : ""}
           ${pageCard("reporting", th("page.readings"), readingsCard(d))}
-          ${d.binding && !viaHa(d) ? pageCard("bindings", th("bindings.title"), bindingsBody(d)) : ""}
+          ${d.binding && !viaHa(d) ? pageCard("bindings", term("binding", th("bindings.title")), bindingsBody(d)) : ""}
           ${pageCard("info", th("page.about"), aboutCard(d))}
           ${pageCard("trends", th("more.tab.trends"), tabTrends(d))}
         </div>`
@@ -1099,9 +1169,10 @@
         <div class="dev-head tone-${tone}"><span class="disc">${ic(kindIcon(d))}</span>
           <div class="titles"><h2 id="moreTitle" class="${name ? "" : "unknown"}">${esc(name || t("devices.unnamed"))}${d.critical && d.status !== "removed" ? ` ${critTag()}` : ""}${d.stored && d.status !== "removed" ? ` ${storeTag()}` : ""}</h2>
             <div class="meta"><span>${esc([d.area, t("net.network", { name: netLabel(d.instance) }), deviceLine(d)].filter(Boolean).join(" · "))}</span></div><div class="meta"${d.instance === "matter" || dbmNet(d) ? " hidden" : ""}><span translate="no" class="mono">${esc(d.ieee)}</span><button class="icon-btn sm" data-act="copy" data-ieee="${esc(d.ieee)}" aria-label="${esc(t("more.copy_ieee"))}" title="${esc(t("more.copy", { ieee: d.ieee }))}">${ic("content-copy", "s18")}</button></div></div></div>
-        <dl class="facts">${facts.map(([k, v, cls = ""]) => `<div class="${cls}"><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>
+        <dl class="facts">${facts.map(([k, v, cls = ""]) => `<div class="${cls}"><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
         ${removed ? `<div class="alerts">${removed}</div>` : ""}
         ${todoBlock(d)}
+        ${stripHtml(d)}
         ${tabStrip(tabs)}
       </div>
       <div class="more-body" id="moreBody" role="tabpanel" aria-labelledby="mtab-${state.moreTab}">${body}</div>`;
