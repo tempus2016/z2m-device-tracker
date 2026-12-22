@@ -213,7 +213,7 @@ def test_preview_counts_and_defaults(tracker):
 
 
 def test_main_wires_routes_and_validators():
-    source = (ROOT / "z2m_tracker/app/main.py").read_text(encoding="utf-8")
+    source = (ROOT / "z2m_tracker/app/routes_settings.py").read_text(encoding="utf-8")
     assert '@post("/api/settings_file/preview")' in source
     assert '@post("/api/settings_file/import")' in source
     assert "settings_file.plan(payload, SETTINGS, known, options)" in source

@@ -14,6 +14,7 @@ from zha import sources as read_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = (ROOT / "z2m_tracker/app/main.py").read_text(encoding="utf-8")
+WEB_SERVER = (ROOT / "z2m_tracker/app/web_server.py").read_text(encoding="utf-8")
 
 
 def test_sources_include_wifi_when_switched_on():
@@ -51,7 +52,7 @@ def test_wifi_integrations_live_setting_saved():
 def test_wifi_device_post_actions_are_409():
     # main.py can't be imported in tests: the guard is checked in the source (see test_header_injection).
     assert sources.via_ha("wifi")
-    assert 'stack == "zha" or source_registry.via_ha(tracker.instance_of(ieee))' in MAIN
+    assert 'stack == "zha" or source_registry.via_ha(tracker.instance_of(ieee))' in WEB_SERVER
 
 
 def test_state_has_protocols_and_wifi_choices(make_tracker):

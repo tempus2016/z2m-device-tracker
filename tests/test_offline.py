@@ -187,8 +187,9 @@ def test_strings_exist():
 
 def test_page_carries_the_app_version():
     import main
+    import web_assets
 
-    page = main.page_with_nonce("abc123").decode()
+    page = web_assets.page_with_nonce("abc123").decode()
     assert f'<body data-app="{main.VERSION}">' in page
     assert page.count("data-app=") == 1
     assert '<script nonce="abc123" src="js/offline.js">' in page

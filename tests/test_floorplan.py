@@ -304,7 +304,7 @@ def test_images_past_the_backup_budget_are_left_out(tracker, monkeypatch):
 
 
 def test_the_image_budget_leaves_the_history_most_of_a_restore():
-    source = (ROOT / "z2m_tracker/app/main.py").read_text(encoding="utf-8")
+    source = (ROOT / "z2m_tracker/app/web_server.py").read_text(encoding="utf-8")
     assert "RESTORE_LIMIT = 50_000_000" in source and "self._body(limit=RESTORE_LIMIT)" in source
     assert floorplan.BACKUP_IMAGE_BYTES <= 20_000_000
     # A file over the limit is told so, not called "not a backup".
@@ -396,7 +396,7 @@ def test_the_page_gets_weak_spots_for_placed_devices_only(tracker):
 
 # ------------------------------------------------------------------ routes
 def test_the_routes_exist_and_the_image_is_served_safely():
-    source = (ROOT / "z2m_tracker/app/main.py").read_text(encoding="utf-8")
+    source = (ROOT / "z2m_tracker/app/routes_network.py").read_text(encoding="utf-8")
     routes = {
         deco.args[0].value
         for node in ast.walk(ast.parse(source))

@@ -14,6 +14,10 @@ ROOT = Path(__file__).resolve().parents[1]
 WWW = ROOT / "z2m_tracker" / "app" / "www"
 PAGE = (WWW / "index.html").read_text(encoding="utf-8")
 MAIN = (ROOT / "z2m_tracker" / "app" / "main.py").read_text(encoding="utf-8")
+# The web server lives in two modules: the page, its CSP and ASSETS, then the request handler.
+WEB = "".join(
+    (ROOT / "z2m_tracker" / "app" / name).read_text(encoding="utf-8") for name in ("web_assets.py", "web_server.py")
+)
 SCRIPTS = re.findall(r'<script src="(js/[a-z]+\.js)"></script>', PAGE)
 LAZY_JS = (WWW / "js" / "lazy.js").read_text(encoding="utf-8")
 # The parts lazy.js loads on demand: {"network": ["js/coverage.js", ...], ...}.
@@ -75,7 +79,7 @@ def test_a_script_added_on_demand_carries_the_page_nonce():
     # The policy stays nonce-only: the loader copies this response's nonce on to each script it adds.
     assert "nonce: document.currentScript?.nonce" in LAZY_JS
     assert "s.nonce = LAZY.nonce" in LAZY_JS
-    assert "strict-dynamic" not in MAIN and "unsafe-eval" not in MAIN
+    assert "strict-dynamic" not in WEB and "unsafe-eval" not in WEB
     assert LAZY_JS.count('document.createElement("script")') == 1
     for src in EVERY:
         if src != "js/lazy.js":
@@ -98,17 +102,17 @@ def test_scripts_share_no_top_level_name_twice():
 
 
 def test_server_serves_the_stylesheet_and_scripts():
-    assert '"/app.css": (WWW / "app.css", "text/css; charset=utf-8")' in MAIN
-    assert 'f"/js/{f.name}": (f, "text/javascript; charset=utf-8")' in MAIN
-    assert '(WWW / "js").glob("*.js")' in MAIN
-    assert "elif path in ASSETS:" in MAIN
+    assert '"/app.css": (WWW / "app.css", "text/css; charset=utf-8")' in WEB
+    assert 'f"/js/{f.name}": (f, "text/javascript; charset=utf-8")' in WEB
+    assert '(WWW / "js").glob("*.js")' in WEB
+    assert "elif path in ASSETS:" in WEB
 
 
 def test_page_csp_allows_only_the_nonce():
     # One script-src in the app: the page's, which names this response's nonce and nothing else.
-    assert MAIN.count("script-src") == 1
-    assert "f\"script-src 'nonce-{nonce}'\"" in MAIN
-    assert 'raw.replace(b"<script ", f\'<script nonce="{nonce}" \'.encode())' in MAIN
+    assert WEB.count("script-src") == 1
+    assert "f\"script-src 'nonce-{nonce}'\"" in WEB
+    assert 'raw.replace(b"<script ", f\'<script nonce="{nonce}" \'.encode())' in WEB
 
 
 def test_every_icon_the_scripts_name_is_in_the_icon_set():

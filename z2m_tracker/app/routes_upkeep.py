@@ -1,0 +1,202 @@
+"""POST routes for upkeep: batteries, maintenance, firmware notes, names, areas, advice, assignments.
+
+Part of the app that main.py starts: it reads the state main.py builds (tracker, options and the rest).
+"""
+
+from __future__ import annotations
+
+import threading
+from datetime import datetime
+
+from app_replace import record_battery_replaced
+from main import discovery, home_assistant, tracker
+from routes import post
+
+
+@post("/api/battery")
+def _post_battery(body: dict, ieee: str) -> tuple[int, dict]:
+    ok = tracker.set_battery_info(ieee, body.get("info") if isinstance(body.get("info"), dict) else {})
+    threading.Thread(target=discovery.sync, daemon=True).start()
+    return 200 if ok else 404, {"ok": ok}
+
+
+@post("/api/battery/replaced")
+def _post_battery_replaced(body: dict, ieee: str) -> tuple[int, dict]:
+    date = str(body.get("date") or datetime.now(tracker.local_tz).date().isoformat())
+    brand = body.get("brand") if isinstance(body.get("brand"), str) else None
+    entry = record_battery_replaced(ieee, date, "Shepherd", str(body.get("note") or ""), brand)
+    return (
+        200 if entry else 400,
+        {"ok": bool(entry), "entry": entry, "error": None if entry else "Invalid device or date"},
+    )
+
+
+@post("/api/battery_prices")
+def _post_battery_prices(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.set_battery_prices(body.get("prices"))
+    return 200 if result["ok"] else 400, result
+
+
+@post("/api/battery_stock")
+def _post_battery_stock(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.set_battery_stock(str(body.get("type") or ""), body.get("count"), body.get("delta"))
+    return 200 if result["ok"] else 400, result
+
+
+@post("/api/device_spares")
+def _post_device_spares(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.set_device_spare(
+        body.get("model"), body.get("count"), body.get("delta"), remove=body.get("remove") is True
+    )
+    return 200 if result["ok"] else 400, result
+
+
+@post("/api/battery_brands/add")
+def _post_battery_brands_add(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.add_brand(body.get("brand"))
+    return 200 if result["ok"] else 400, result
+
+
+@post("/api/battery_brands/remove")
+def _post_battery_brands_remove(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.remove_brand(body.get("brand"))
+    return 200 if result["ok"] else 400, result
+
+
+@post("/api/battery/brand")
+def _post_battery_brand(body: dict, ieee: str) -> tuple[int, dict]:
+    ok = tracker.set_battery_brand(ieee, body.get("index"), body.get("brand"))
+    return 200 if ok else 400, {"ok": ok, "error": None if ok else "Invalid device, entry or brand"}
+
+
+@post("/api/battery/pending")
+def _post_battery_pending(body: dict, ieee: str) -> tuple[int, dict]:
+    action = body.get("action")
+    ok = action in ("confirm", "dismiss") and tracker.resolve_battery_pending(ieee, action == "confirm")
+    threading.Thread(target=discovery.sync, daemon=True).start()
+    return 200 if ok else 404, {"ok": ok}
+
+
+@post("/api/battery/unreliable")
+def _post_battery_unreliable(body: dict, ieee: str) -> tuple[int, dict]:
+    ok = tracker.set_battery_unreliable(ieee, body.get("unreliable"))
+    threading.Thread(target=discovery.sync, daemon=True).start()
+    return 200 if ok else 400, {"ok": ok}
+
+
+@post("/api/battery/rechargeable")
+def _post_battery_rechargeable(body: dict, ieee: str) -> tuple[int, dict]:
+    ok = tracker.set_battery_rechargeable(ieee, body.get("rechargeable"))
+    threading.Thread(target=discovery.sync, daemon=True).start()
+    return 200 if ok else 400, {"ok": ok}
+
+
+@post("/api/battery/remove")
+def _post_battery_remove(body: dict, ieee: str) -> tuple[int, dict]:
+    ok = tracker.remove_battery_replacement(ieee, int(body.get("index", -1)))
+    threading.Thread(target=discovery.sync, daemon=True).start()
+    return 200 if ok else 404, {"ok": ok}
+
+
+@post("/api/maintenance")
+def _post_maintenance(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.set_maintenance_task(ieee, body.get("task"))
+    return 200 if result["ok"] else (404 if result["error"] == "Unknown device" else 400), result
+
+
+@post("/api/firmware_notes")
+def _post_firmware_notes(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.save_firmware_note(body.get("note"))
+    return 200 if result["ok"] else 400, result
+
+
+@post("/api/firmware_notes/delete")
+def _post_firmware_notes_delete(body: dict, ieee: str) -> tuple[int, dict]:
+    ok = tracker.delete_firmware_note(str(body.get("id") or ""))
+    return 200 if ok else 404, {"ok": ok}
+
+
+@post("/api/maintenance/remove")
+def _post_maintenance_remove(body: dict, ieee: str) -> tuple[int, dict]:
+    ok = tracker.remove_maintenance_task(ieee, str(body.get("id") or ""))
+    return 200 if ok else 404, {"ok": ok}
+
+
+@post("/api/maintenance/done")
+def _post_maintenance_done(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.maintenance_done(ieee, str(body.get("id") or ""), body.get("date"))
+    return 200 if result["ok"] else 400, result
+
+
+@post("/api/rename")
+def _post_rename(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.rename(ieee, str(body.get("name") or ""))
+    return 200 if result["ok"] else 400, result
+
+
+@post("/api/area")
+def _post_area(body: dict, ieee: str) -> tuple[int, dict]:
+    device_id = tracker.ha_device_ids.get(ieee)
+    if not device_id:
+        # The device list is only re-read every few hours, so a newly
+        # paired device may be in HA already. Ask HA directly before giving up.
+        device_id = home_assistant.find_device(ieee)
+        if device_id:
+            with tracker.lock:
+                tracker.ha_device_ids[ieee] = device_id
+                home_assistant.device_ids[ieee] = device_id
+    if not device_id:
+        return 400, {"ok": False, "error": "This device isn't in Home Assistant's device list"}
+    else:
+        area_id = body.get("area_id") or None
+        home_assistant.set_device_area(device_id, area_id)
+        names = {a["id"]: a["name"] for a in home_assistant.list_areas()}
+        with tracker.lock:
+            record = tracker.data["devices"].get(ieee)
+            if record is not None:
+                record["area"] = names.get(area_id) if area_id else None
+                tracker._changed(structural=True)
+        threading.Thread(target=discovery.sync, daemon=True).start()
+        return 200, {"ok": True}
+
+
+@post("/api/z2m/last_seen")
+def _post_z2m_last_seen(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.turn_on_last_seen(str(body.get("instance") or ""))
+    if result["ok"]:
+        # Zigbee2MQTT sends its new settings in bridge/info just after answering.
+        threading.Timer(2, tracker.evaluate_health).start()
+    return 200 if result["ok"] else (400 if result["error"] == "Unknown network" else 502), result
+
+
+@post("/api/advice/dismiss")
+def _post_advice_dismiss(body: dict, ieee: str) -> tuple[int, dict]:
+    try:
+        days = float(body.get("days") or 0)
+    except (TypeError, ValueError):
+        days = -1.0
+    if not 0 <= days <= 365:
+        return 400, {"ok": False, "error": "days must be a number from 0 to 365"}
+    ok = tracker.dismiss_advice(str(body.get("key") or ""), days or None)
+    return 200 if ok else 404, {"ok": ok}
+
+
+@post("/api/assign")
+def _post_assign(body: dict, ieee: str) -> tuple[int, dict]:
+    """Give a Health problem to someone: {key, who, remind}. who null clears it; remind is null, 1, 3,
+    7 (days from today) or "keep". {forget: name} takes a name off the list instead."""
+    if "forget" in body:
+        if set(body) - {"forget"}:
+            return 400, {"ok": False, "error": "forget takes no other keys"}
+        result = tracker.forget_assignee(body["forget"])
+    elif set(body) - {"key", "who", "remind"} or "key" not in body or "who" not in body:
+        return 400, {"ok": False, "error": "send key, who and remind"}
+    else:
+        result = tracker.assign_issue(body["key"], body["who"], body.get("remind"))
+    return 200 if result["ok"] else 400, result
+
+
+@post("/api/disagree/calibrate")
+def _post_disagree_calibrate(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.calibrate_disagree(str(body.get("key") or ""))
+    return 200 if result["ok"] else 400, result

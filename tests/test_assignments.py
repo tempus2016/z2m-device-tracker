@@ -286,9 +286,8 @@ def test_old_data_files_load(make_tracker, data_dir, clock):
 
 def test_route_is_wired():
     app = Path(__file__).resolve().parents[1] / "z2m_tracker" / "app"
-    source = (app / "main.py").read_text(encoding="utf-8")
-    assert '@post("/api/assign")' in source
-    assert "tracker.waiting_on(mark=bool(day))" in source
+    assert '@post("/api/assign")' in (app / "routes_upkeep.py").read_text(encoding="utf-8")
+    assert "tracker.waiting_on(mark=bool(day))" in (app / "app_summary.py").read_text(encoding="utf-8")
     actions = (app / "www" / "js" / "actions.js").read_text(encoding="utf-8")
     assert f'maxlength="{owners.MAX_NAME}"' in actions
     for days in owners.REMIND_DAYS:

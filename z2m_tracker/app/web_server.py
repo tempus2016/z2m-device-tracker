@@ -1,0 +1,683 @@
+"""The web server: the request handler with every GET route, and the server that bounds its threads.
+
+Part of the app that main.py starts: it reads the state main.py builds (tracker, options and the rest).
+"""
+
+from __future__ import annotations
+
+import gzip
+import hmac
+import html
+import json
+import math
+import re
+import secrets
+import sys
+import threading
+import time
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, unquote, unquote_plus
+
+import demo
+import disk_usage
+import floorplan
+import main
+import review
+import settings_file
+import since as since_last
+import sources as source_registry
+import standalone
+import tracker_delta
+from app_feedback import _integration_seen
+from app_replace import replace_check
+from main import (
+    _LOGGER,
+    API_TOKEN,
+    FONTS,
+    HA_URL,
+    INGRESS_PROXY,
+    LOOPBACK,
+    SETTINGS,
+    STANDALONE,
+    VERSION,
+    WWW,
+    _demo,
+    broker_stats,
+    community,
+    discovery,
+    home_assistant,
+    options,
+    ota_manager,
+    refresh_leftovers,
+    settings_payload,
+    stack,
+    stop_event,
+)
+from matter import MATTER_INSTANCE
+from routes import POST_ROUTES
+from routes_settings import storage_payload, storage_plan
+from tracker import Tracker
+from tracker_base import IEEE_RE
+from web_assets import (
+    ASSETS,
+    GZIP_HEADERS,
+    LOGIN_CSP,
+    TRUSTED_PROXIES,
+    UI_PAGES,
+    UI_PASSWORD,
+    i18n_bytes,
+    login_throttle,
+    page_csp,
+    page_with_nonce,
+    sessions,
+    www_bytes,
+)
+from zha import ZHA_BLOCKED_PATHS
+
+# Read through globals() too: a demo view stands in for them per request.
+base_topics = main.base_topics
+metrics = main.metrics
+tracker = main.tracker
+
+
+# /api/wait: the longest it holds a request open, and how often it looks for a change meanwhile.
+WAIT_MAX_SECONDS = 25.0
+WAIT_STEP_SECONDS = 0.2
+
+
+def version_payload(tracker: Tracker = tracker) -> dict:
+    """What /api/version and /api/wait answer. `soft` counts the small changes that leave `version`
+    alone (a reading, a last-seen time); `wait` tells the integration that /api/wait exists."""
+    return {"version": tracker.version, "app": VERSION, "soft": tracker.soft_revision, "wait": True}
+
+
+# The largest backup file a restore reads.
+RESTORE_LIMIT = 50_000_000
+# A settings file is sent inside {"file": ..., "groups": [...]}: room for the wrapper too.
+SETTINGS_FILE_PATHS = ("/api/settings_file/preview", "/api/settings_file/import")
+SETTINGS_FILE_BODY = settings_file.MAX_BYTES + 10_000
+
+
+class BoundedServer(ThreadingHTTPServer):
+    """One thread per connection, but not without end: a caller that opens connections and sends
+    nothing (or a byte a minute) would otherwise hold a thread each until memory runs out."""
+
+    # Supervisor's ingress proxy and a reverse proxy bring every browser in from one address.
+    MAX_PER_ADDRESS = 64
+    MAX_TOTAL = 256
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self._open: dict[str, int] = {}
+        self._open_lock = threading.Lock()
+
+    def process_request(self, request, client_address) -> None:
+        peer = client_address[0]
+        with self._open_lock:
+            full = self._open.get(peer, 0) >= self.MAX_PER_ADDRESS or sum(self._open.values()) >= self.MAX_TOTAL
+            if not full:
+                self._open[peer] = self._open.get(peer, 0) + 1
+        if full:
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self._closed(peer)
+            raise
+
+    def process_request_thread(self, request, client_address) -> None:
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._closed(client_address[0])
+
+    def handle_error(self, request, client_address) -> None:
+        """A caller that hangs up before the answer is sent is normal: Home Assistant restarting or
+        the integration reloading drops its held-open /api/wait. Log that as one debug line, not as
+        a traceback on stderr; anything else still gets the full traceback."""
+        error = sys.exc_info()[1]
+        if isinstance(error, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)):
+            _LOGGER.debug("Client %s went away before its answer was sent", client_address[0])
+            return
+        super().handle_error(request, client_address)
+
+    def _closed(self, peer: str) -> None:
+        with self._open_lock:
+            left = self._open.get(peer, 0) - 1
+            if left > 0:
+                self._open[peer] = left
+            else:
+                self._open.pop(peer, None)
+
+
+def changes_span(since: str | None, until: str | None) -> tuple[float, float] | None | bool:
+    """The /api/changes window from its query values: None when neither is given, False when invalid."""
+    if since is None and until is None:
+        return None
+    try:
+        start, end = float(since or ""), float(until or "")
+    except ValueError:
+        return False
+    if not (math.isfinite(start) and math.isfinite(end)) or not 0 < end - start <= 7 * 86400:
+        return False
+    return start, end
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = f"Z2MTracker/{VERSION}"
+    # A client that connects and then sends nothing (or half a request) must not hold a thread forever.
+    timeout = 60
+
+    def log_message(self, format, *args):  # noqa: A002 - signature defined by base class
+        return
+
+    def _allowed(self) -> bool:
+        client = self.client_address[0]
+        # In plain Docker nothing has checked the caller: neither address proves anything there.
+        if not STANDALONE and (client == INGRESS_PROXY or client in LOOPBACK):
+            return True
+        if self._integration():
+            # Only the integration holds the API token: a bug report says whether it is connected.
+            _integration_seen[0] = time.time()
+            return True
+        if STANDALONE and sessions.valid(standalone.cookie_value(self.headers.get("Cookie"))):
+            return True
+        if STANDALONE and self.command == "GET" and self.path.split("?", 1)[0] in UI_PAGES:
+            self._send(303, b"", "text/plain", {"Location": "login"})
+            return False
+        self.send_error(403)
+        return False
+
+    def _integration(self) -> bool:
+        """True when the caller sent the API token, which only the integration holds."""
+        auth = self.headers.get("Authorization") or ""
+        return auth.startswith("Bearer ") and hmac.compare_digest(auth[7:].strip().encode(), API_TOKEN.encode())
+
+    def _demo_view(self) -> demo.DemoSource | None:
+        """The demo home when this request is the page's and demo mode is on, else None.
+
+        The integration (summary sensors, cards, services) always gets the real tracker: the demo is
+        something to look at in the sidebar, it must not reach Home Assistant's entities."""
+        source = _demo[0]
+        if source is None or self._integration():
+            return None
+        source.tick(time.time())
+        return source
+
+    def _login_page(self, status: int = 200, error: str = "") -> None:
+        if not UI_PASSWORD:
+            message = "Set the UI_PASSWORD environment variable (8 characters or more) and restart the container."
+        elif len(UI_PASSWORD) < standalone.MIN_UI_CHARS:
+            message = f"UI_PASSWORD is too short: use {standalone.MIN_UI_CHARS} characters or more, then restart."
+        else:
+            message = ""
+        body = (WWW / "login.html").read_text(encoding="utf-8")
+        note = html.escape(error or message)
+        body = body.replace("{{note}}", f'<p class="note" role="alert">{note}</p>' if note else "")
+        body = body.replace("{{disabled}}", " disabled" if message else "")
+        self._send(status, body.encode("utf-8"), "text/html; charset=utf-8", {"Content-Security-Policy": LOGIN_CSP})
+
+    def _login(self) -> None:
+        """POST /login from the sign-in form: a session cookie for the right password."""
+        client = self.client_address[0]
+        site = (self.headers.get("Sec-Fetch-Site") or "").lower()
+        if site in ("cross-site", "same-site"):
+            self.send_error(403)
+            return
+        keys = standalone.throttle_keys(client, self.headers.get("X-Forwarded-For"), TRUSTED_PROXIES)
+        if any(login_throttle.blocked(key, tries) for key, tries in keys):
+            self._login_page(429, "Too many wrong passwords. Wait 15 minutes, then try again.")
+            return
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = 0
+        raw = self.rfile.read(length).decode("utf-8", "replace") if 0 < length <= 4096 else ""
+        given = (parse_qs(raw).get("password") or [""])[0]
+        if len(UI_PASSWORD) < standalone.MIN_UI_CHARS or not standalone.password_ok(given, UI_PASSWORD):
+            for key, _tries in keys:
+                login_throttle.failed(key)
+            _LOGGER.warning("Wrong web UI password from %s", keys[0][0])
+            self._login_page(401, "Wrong password.")
+            return
+        # Only this visitor's count is cleared: one right password doesn't forgive a proxy's other callers.
+        login_throttle.succeeded(keys[0][0])
+        secure = (self.headers.get("X-Forwarded-Proto") or "").lower() == "https"
+        cookie = standalone.session_cookie(sessions.create(), secure)
+        self._send(303, b"", "text/plain", {"Location": "./", "Set-Cookie": cookie})
+
+    def _cross_site(self) -> bool:
+        """True for a POST a browser sent from another page, or one that isn't JSON.
+
+        The ingress cookie is SameSite=Strict, but a page on another port of the HA host counts as the
+        same site. Requiring application/json forces the browser to ask first (CORS), which HA refuses
+        for ingress; Sec-Fetch-Site rejects what the browser itself marks as coming from elsewhere.
+        """
+        content_type = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+        site = (self.headers.get("Sec-Fetch-Site") or "").lower()
+        if content_type != "application/json" or site in ("cross-site", "same-site"):
+            self._json(403, {"ok": False, "error": "Requests must come from the Shepherd page"})
+            return True
+        return False
+
+    def _query(self) -> dict[str, str]:
+        """The query string as it came (still percent-encoded): each route decodes its own values."""
+        text = self.path.split("?", 1)[1] if "?" in self.path else ""
+        return dict(part.split("=", 1) for part in text.split("&") if "=" in part)
+
+    def _wait(self) -> None:
+        """Answer when the data version is no longer the one the caller has, or after `timeout` seconds
+        (25 at most). The integration keeps one of these open, so it hears of a change at once
+        without asking every few seconds."""
+        query = self._query()
+        asked = unquote_plus(query.get("version", ""))
+        try:
+            seconds = min(max(float(query.get("timeout", WAIT_MAX_SECONDS)), 0.0), WAIT_MAX_SECONDS)
+        except ValueError:
+            seconds = WAIT_MAX_SECONDS
+        view = self._demo_view()
+        tracker = view.tracker if view is not None else globals()["tracker"]
+        deadline = time.monotonic() + seconds
+        while tracker.version == asked and time.monotonic() < deadline and not stop_event.is_set():
+            stop_event.wait(WAIT_STEP_SECONDS)
+        self._json(200, version_payload(tracker))
+
+    def _gzip_ok(self) -> bool:
+        accepted = (self.headers.get("Accept-Encoding") or "").lower()
+        return "gzip" in (part.split(";")[0].strip() for part in accepted.split(","))
+
+    def _send(
+        self, status: int, body: bytes, content_type: str = "application/json", extra: dict | None = None
+    ) -> None:
+        if self.command == "POST":
+            # The page asks for its data again right after a request: it must see what that changed.
+            tracker.drop_snapshot()
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        for key, value in (extra or {}).items():
+            # A header value never holds a line break: one taken from a request can't add headers.
+            self.send_header(key, re.sub(r"[\r\n]", "", str(value)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, status: int, payload: dict) -> None:
+        self._send(status, json.dumps(payload).encode("utf-8"))
+
+    def _body(self, limit: int = 100_000) -> dict:
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return {}
+        if length <= 0 or length > limit:
+            return {}
+        try:
+            parsed = json.loads(self.rfile.read(length))
+        except ValueError:
+            return {}
+        return parsed if isinstance(parsed, dict) else {}
+
+    def do_GET(self) -> None:  # noqa: N802 - http.server naming
+        try:
+            self._get()
+        except Exception as err:  # noqa: BLE001 - log it (it reaches bug reports) and answer, as do_POST does
+            _LOGGER.exception("API %s failed", self.path.split("?", 1)[0])
+            try:
+                self._json(500, {"ok": False, "error": str(err)})
+            except Exception:  # noqa: BLE001 - the answer had already started or the client left
+                pass
+
+    def _get(self) -> None:
+        if STANDALONE and self.path.split("?", 1)[0] == "/login":
+            self._login_page()
+            return
+        if not self._allowed():
+            return
+        path = self.path.split("?", 1)[0]
+        # Demo mode: the page's requests read the invented home. The three names below are the only
+        # way a route in this method reaches device data, so every route follows, also one added later.
+        view = self._demo_view()
+        if view is not None and demo.refuses_get(path):
+            self._json(409, {"ok": False, "error": demo.REFUSED})
+            return
+        fixed = view.fixed(path) if view is not None else None
+        if fixed is not None:
+            self._json(200, fixed)
+            return
+        tracker = view.tracker if view is not None else globals()["tracker"]
+        metrics = view.metrics if view is not None else globals()["metrics"]
+        base_topics = view.base_topics if view is not None else globals()["base_topics"]
+        if STANDALONE and path.startswith("/config/") and HA_URL:
+            # "Used by" links point at HA's own editor pages, which live on Home Assistant, not here.
+            self._send(302, b"", "text/plain", {"Location": HA_URL + re.sub(r"[\r\n]", "", path)})
+        elif path in UI_PAGES:
+            nonce = secrets.token_urlsafe(18)
+            raw = page_with_nonce(nonce)
+            headers = {"Content-Security-Policy": page_csp(nonce), "Vary": "Accept-Encoding"}
+            if self._gzip_ok():
+                packed = gzip.compress(raw, compresslevel=6)
+                self._send(200, packed, "text/html; charset=utf-8", {**headers, "Content-Encoding": "gzip"})
+            else:
+                self._send(200, raw, "text/html; charset=utf-8", headers)
+        elif path in ASSETS:
+            file, content_type = ASSETS[path]
+            raw, packed = www_bytes(file)
+            if self._gzip_ok():
+                self._send(200, packed, content_type, GZIP_HEADERS)
+            else:
+                self._send(200, raw, content_type, {"Vary": "Accept-Encoding"})
+        elif path.startswith("/fonts/"):
+            font = FONTS.get(path.removeprefix("/fonts/"))
+            if font is not None:
+                body = font.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "font/woff2")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+                self.end_headers()
+                self.wfile.write(body)
+            else:
+                self.send_error(404)
+        elif path.startswith("/i18n/") and path.endswith(".json"):
+            found = i18n_bytes(path[len("/i18n/") : -len(".json")])
+            if found is None:
+                self.send_error(404)
+            elif self._gzip_ok():
+                self._send(200, found[1], "application/json; charset=utf-8", GZIP_HEADERS)
+            else:
+                self._send(200, found[0], "application/json; charset=utf-8", {"Vary": "Accept-Encoding"})
+        elif path == "/api/devices" and view is not None:
+            body = view.devices_json()
+            if self._gzip_ok():
+                self._send(200, gzip.compress(body, compresslevel=6), extra=GZIP_HEADERS)
+            else:
+                self._send(200, body, extra={"Vary": "Accept-Encoding"})
+        elif path == "/api/devices":
+            packed = self._gzip_ok()
+            body, token = tracker.snapshot_with_token(gzipped=packed)
+            # The ETag names this build: the page sends it back (If-None-Match) at its safety reload
+            # and as `since` to /api/delta.
+            headers = {**(GZIP_HEADERS if packed else {"Vary": "Accept-Encoding"}), "ETag": f'"{token}"'}
+            if self.headers.get("If-None-Match") == headers["ETag"]:
+                self._send(304, b"", extra=headers)
+            else:
+                self._send(200, body, extra=headers)
+        elif path == "/api/delta":
+            # Only what changed in the page data since the build the page has (tracker_delta.py).
+            # The demo home is small and never changes: its page always loads everything.
+            query = self._query()
+            body = (
+                tracker_delta.FULL
+                if view is not None
+                else tracker.delta_json(
+                    unquote_plus(query.get("since", "")),
+                    unquote_plus(query["version"]) if "version" in query else None,
+                )
+            )
+            if self._gzip_ok():
+                self._send(200, gzip.compress(body, compresslevel=5), extra=GZIP_HEADERS)
+            else:
+                self._send(200, body, extra={"Vary": "Accept-Encoding"})
+        elif path == "/api/settings":
+            self._json(200, settings_payload(view))
+        elif path == "/api/community":
+            self._json(200, community.all_models())
+        elif path == "/api/version":
+            self._json(200, version_payload(tracker))
+        elif path == "/api/wait":
+            self._wait()
+        elif path == "/api/ota":
+            self._json(200, ota_manager.snapshot())
+        elif path == "/api/scans":
+            query = self._query()
+            # HA ingress re-encodes a space as "+"; a base topic can't hold a real "+" (an MQTT wildcard).
+            net = unquote_plus(query.get("net", ""))
+            if net not in base_topics:
+                self._json(400, {"error": "Unknown network"})
+            else:
+                self._json(200, {"scans": tracker.scan_history(net)})
+        elif path == "/api/changes":
+            # What changed on one network before its score fell. since/until (epoch seconds) are optional:
+            # without them the window is picked from the score history (changes.drop_window).
+            query = self._query()
+            net = unquote_plus(query.get("net", ""))
+            span = changes_span(query.get("since"), query.get("until"))
+            if net not in base_topics:
+                self._json(400, {"error": "Unknown network"})
+            elif span is False:
+                self._json(400, {"error": "since and until must be epoch seconds, at most 7 days apart"})
+            else:
+                self._json(200, tracker.changes(net, *(span or (None, None))))
+        elif path == "/api/since":
+            # What changed since this browser last had the page open; ts is epoch seconds (since.parse_ts).
+            ts = since_last.parse_ts(self._query().get("ts"), time.time())
+            if ts is None:
+                self._json(400, {"error": "ts must be epoch seconds, not in the future"})
+            else:
+                self._json(200, tracker.summary_since(ts))
+        elif path == "/api/whatif":
+            query = self._query()
+            net = unquote_plus(query.get("net", ""))
+            ieee = unquote(query.get("ieee", "")).lower()
+            if net not in base_topics:
+                self._json(400, {"error": "Unknown network"})
+            elif not IEEE_RE.match(ieee):
+                self._json(400, {"error": "Not a device address"})
+            else:
+                result = tracker.router_what_if(net, ieee)
+                if result is None:
+                    self._json(404, {"error": "Not a router in the last routing scan"})
+                else:
+                    self._json(200, result)
+        elif path == "/api/replace/proof":
+            query = self._query()
+            ieee = unquote(query.get("ieee", "")).lower()
+            try:
+                since = float(query.get("since", ""))
+            except ValueError:
+                since = None
+            proof = tracker.replacement_proof(ieee, since) if IEEE_RE.match(ieee) and since is not None else None
+            if proof is None:
+                self._json(400, {"error": "Unknown device, or since isn't epoch seconds"})
+            else:
+                self._json(200, proof)
+        elif path == "/api/replace/check":
+            query = self._query()
+            old_ieee, new_ieee = (unquote(query.get(k, "")).lower() for k in ("old", "new"))
+            if not (IEEE_RE.match(old_ieee) and IEEE_RE.match(new_ieee)):
+                self._json(400, {"error": "Not a device address"})
+            else:
+                self._json(200, replace_check(old_ieee, new_ieee))
+        elif path == "/api/binding":
+            result = tracker.binding_view(unquote(self._query().get("ieee", "")))
+            if result is None:
+                self._json(404, {"error": "Unknown device"})
+            else:
+                self._json(200, result)
+        elif path == "/api/parents":
+            query = self._query()
+            result = tracker.parent_history(unquote(query.get("ieee", "")))
+            if result is None:
+                self._json(400, {"error": "Unknown device"})
+            else:
+                self._json(200, result)
+        elif path == "/api/messages":
+            query = self._query()
+            ieee = unquote(query.get("ieee", "")).lower()
+            messages = tracker.recent_messages(ieee) if IEEE_RE.match(ieee) else None
+            if messages is None:
+                self._json(404, {"error": "Unknown device"})
+            else:
+                self._json(200, {"ieee": ieee, "messages": messages, "now": time.time()})
+        elif path == "/api/metrics":
+            query = self._query()
+            ieee = unquote(query.get("ieee", ""))
+            result = metrics.history(ieee, query.get("range", "")) if ieee else None
+            if result is None:
+                self._json(400, {"error": "Unknown device or range"})
+            else:
+                self._json(200, result)
+        elif path == "/api/backup":
+            stamp = datetime.now().strftime("%Y-%m-%d")
+            self._send(
+                200,
+                tracker.backup(),
+                "application/json",
+                {"Content-Disposition": f'attachment; filename="zigbee-tracker-backup-{stamp}.json"'},
+            )
+        elif path == "/api/settings_file":
+            stamp = datetime.now().strftime("%Y-%m-%d")
+            content = settings_file.build(
+                options,
+                SETTINGS,
+                tracker.settings_export(),
+                datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                VERSION,
+            )
+            self._send(
+                200,
+                json.dumps(content, ensure_ascii=False, indent=1).encode("utf-8"),
+                "application/json",
+                {"Content-Disposition": f'attachment; filename="shepherd-settings-{stamp}.json"'},
+            )
+        elif path == "/api/coordinator_backup":
+            query = self._query()
+            # HA ingress re-encodes a space as "+"; a base topic can't hold a real "+" (an MQTT wildcard).
+            net, copy_id = unquote_plus(query.get("net", "")), unquote(query.get("id", ""))
+            found = tracker.backup_history.path(net, copy_id) if net in base_topics else None
+            if not found:
+                self._json(404, {"error": "No such backup copy"})
+            else:
+                with open(found, "rb") as handle:
+                    body = handle.read()
+                name = re.sub(r"[^A-Za-z0-9_-]", "_", net)
+                stamp = re.sub(r"[^A-Za-z0-9_-]", "_", copy_id)
+                self._send(
+                    200,
+                    body,
+                    "application/json",
+                    {"Content-Disposition": f'attachment; filename="coordinator_backup-{name}-{stamp}.json"'},
+                )
+        elif path == "/api/floorplan/image":
+            found = tracker.floorplan_image(unquote(self._query().get("floor", "")))
+            if found is None:
+                self._json(404, {"error": "No such floor image"})
+            else:
+                self._send(200, found[0], found[1], {"Content-Security-Policy": "default-src 'none'; sandbox"})
+        elif path == "/api/floorplan/timeline":
+            result = tracker.floorplan_timeline(unquote(self._query().get("floor", "")), time.time())
+            if result is None:
+                self._json(404, {"error": "Unknown floor"})
+            else:
+                self._json(200, result)
+        elif path == "/api/areas":
+            try:
+                self._json(200, {"areas": home_assistant.list_areas(), "floors": home_assistant.list_floors()})
+            except Exception as err:  # noqa: BLE001 - report HA errors to the caller
+                self._json(502, {"error": str(err)})
+        elif path == "/api/ha/leftovers":
+            try:
+                found = refresh_leftovers(usage=True)
+            except Exception as err:  # noqa: BLE001 - report HA errors to the caller
+                self._json(502, {"error": str(err)})
+            else:
+                self._json(200, {"ready": found is not None, "leftovers": found or []})
+        elif path == "/api/storage":
+            self._json(200, storage_payload())
+        elif path == "/api/storage/plan":
+            group = self._query().get("group", "")
+            if group not in disk_usage.TRIMMABLE:
+                self._json(400, {"error": "Unknown data group"})
+            else:
+                self._json(200, {"group": group, "plans": {str(d): p for d, p in storage_plan(group).items()}})
+        elif path == "/api/retained":
+            self._json(200, tracker.retained_payload())
+        elif path == "/api/broker":
+            # The demo home has no broker: the same answer as with broker statistics switched off.
+            self._json(200, broker_stats.snapshot(view is None and bool(options.get("broker_stats", True))))
+        elif path == "/api/review":
+            with tracker.lock:
+                result = review.build(tracker.data, self._query().get("period", "month"), time.time(), tracker.local_tz)
+            if result is None:
+                self._json(400, {"error": "Unknown period"})
+            else:
+                self._json(200, result)
+        elif path == "/api/export.csv":
+            stamp = datetime.now().strftime("%Y-%m-%d")
+            self._send(
+                200,
+                tracker.export_csv(),
+                "text/csv; charset=utf-8",
+                {"Content-Disposition": f'attachment; filename="zigbee-devices-{stamp}.csv"'},
+            )
+        else:
+            self.send_error(404)
+
+    def do_POST(self) -> None:  # noqa: N802 - http.server naming
+        if STANDALONE and self.path.split("?", 1)[0] == "/login":
+            self._login()
+            return
+        if not self._allowed() or self._cross_site():
+            return
+        path = self.path.split("?", 1)[0]
+        # Demo mode: the page can change nothing. Decided here, before any route is looked at, so a
+        # route added later is refused too. Only the demo switch itself gets through. The integration
+        # (which sends the API token) never sees the demo and keeps working on the real tracker.
+        if _demo[0] is not None and not self._integration() and demo.refuses_post(path):
+            self._json(409, {"ok": False, "error": demo.REFUSED})
+            return
+        if path == "/api/restore":
+            try:
+                too_large = int(self.headers.get("Content-Length") or 0) > RESTORE_LIMIT
+            except ValueError:
+                too_large = False
+            if too_large:
+                error = f"The backup file is too large ({RESTORE_LIMIT // 1_000_000} MB at most)"
+                self._json(413, {"ok": False, "error": error})
+                return
+            payload = self._body(limit=RESTORE_LIMIT)
+            try:
+                result = tracker.restore(payload)
+            except Exception as err:  # noqa: BLE001 - report restore errors to the caller
+                _LOGGER.exception("Restore failed")
+                result = {"ok": False, "error": str(err)}
+            if result.get("ok"):
+                threading.Thread(target=discovery.sync, kwargs={"force": True}, daemon=True).start()
+            self._json(200 if result["ok"] else 400, result)
+            return
+        limit = SETTINGS_FILE_BODY if path in SETTINGS_FILE_PATHS else floorplan.BODY_LIMITS.get(path, 100_000)
+        if path in SETTINGS_FILE_PATHS:
+            try:
+                too_large = int(self.headers.get("Content-Length") or 0) > limit
+            except ValueError:
+                too_large = False
+            if too_large:
+                error = f"The settings file is too large ({settings_file.MAX_BYTES // 1_000_000} MB at most)"
+                self._json(413, {"ok": False, "error": error})
+                return
+        body = self._body(limit)
+        ieee = str(body.get("ieee") or "")
+        # Actions that go through Zigbee2MQTT: not without it, nor for a device on the ZHA network.
+        # Ping is the one such action Matter devices have too: Home Assistant asks the Matter server.
+        matter_ping = path == "/api/ping" and tracker.instance_of(ieee) == MATTER_INSTANCE
+        if (
+            path in ZHA_BLOCKED_PATHS
+            and not matter_ping
+            and (stack == "zha" or source_registry.via_ha(tracker.instance_of(ieee)))
+        ):
+            self._json(409, {"ok": False, "error": "Only for Zigbee2MQTT devices"})
+            return
+        route = POST_ROUTES.get(path)
+        if route is None:
+            self.send_error(404)
+            return
+        try:
+            status, result = route(body, ieee)
+        except Exception as err:  # noqa: BLE001 - report errors to the caller
+            _LOGGER.exception("API %s failed", path)
+            status, result = 500, {"ok": False, "error": str(err)}
+        self._json(status, result)
