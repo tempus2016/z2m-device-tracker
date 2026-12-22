@@ -44,8 +44,9 @@
     const labels = (items) => items.map((c) => c.label || c.key);
 
     // The line about what is happening now: mutes and the pause. Shown whether alerts are on or off.
+    // Ghost routers on one network share its ieee, so those count by their key.
     const nowLine = () => {
-      const muted = P?.muted || [], devices = new Set(muted.map((m) => m.ieee)).size;
+      const muted = P?.muted || [], devices = new Set(muted.map((m) => m.key || m.ieee)).size;
       const parts = [muted.length ? t("rules.muted", { n: devices }) : t("rules.muted_none")];
       const pause = P?.paused;
       parts.push(!pause ? t("rules.not_paused") : pause.until ? t("rules.paused_until", { time: time(pause.until) }) : t("rules.paused"));
