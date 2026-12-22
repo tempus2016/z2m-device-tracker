@@ -309,6 +309,22 @@ The file has the same format as [Settings only](Backup-and-Data.md#settings-only
 - **Removing the file unlocks the settings.** After the next restart they go back to what was saved before the file was there.
 - Device details and battery stock in the file are not loaded at start. Use **Import** for those. App options (MQTT login, sources) can't be set here either: they stay in the app's **Configuration** tab.
 
+## Simple and Advanced mode
+
+Shepherd has two modes. **Simple** shows the main pages and describes problems in plain words, with what to do about each one. **Advanced** shows every page. Nothing is removed in either mode: Simple only shows less.
+
+Switch with **Simple | Advanced** in the toolbar, with **Switch to Simple mode** in the **More options** menu (on a phone the toolbar has no room for the switch), or under **Settings > Appearance & data > Mode**. The app keeps the choice, so it is the same in every browser. A new install starts in Simple. An install that was already in use stays in Advanced.
+
+In Simple mode:
+
+- **Network** shows **Map** and **Floor plan** (and **Thread**, or the signal list, for the networks that have them). Coordinator, Broker, Radio, Groups and Bindings are hidden.
+- **Upkeep** shows **Batteries**, **Updates**, **Maintenance** and **Review**. Models, Costs and Community are hidden.
+- The most common problems (a device that has stopped responding or gone quiet, a weak or worsening connection, a low battery, a waiting update, a device that others depend on) get a plain title and one line of advice. The other checks keep their usual text.
+- A device's page leaves out the Messages tab, bindings, reporting settings and message traffic. **Show them** at the bottom of the page brings them back for that device.
+- **Jump to anything** does not list the hidden pages. It offers **Switch to Advanced mode** instead.
+
+A link or a button that points at a hidden page still opens it, so nothing breaks: the page shows until you leave it.
+
 ## Settings that stay in your browser
 
 These are in **Settings → Appearance & data** but are stored per browser, not in the app:

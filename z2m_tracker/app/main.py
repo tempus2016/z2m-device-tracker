@@ -48,6 +48,7 @@ import setup_guide
 import since as since_last
 import sources as source_registry
 import standalone
+import ui_mode
 import wifi
 import zwave
 from battery_library import BatteryLibrary, clean_shop_url
@@ -383,6 +384,21 @@ def decide_setup_guide(lost: bool = False) -> None:
         tracker.data["setup_done"] = done
         tracker._changed(structural=True)
     _LOGGER.info("Setup guide: %s", "already set up, not shown" if done else "new install, shown on first open")
+
+
+def decide_ui_mode(lost: bool = False) -> None:
+    """Once per install: a new one starts in Simple mode, one already in use stays in Advanced."""
+    with tracker.lock:
+        # The setup guide's test for a new install: the two always agree.
+        fresh = not lost and not setup_guide.already_set_up(
+            tracker.data["devices"].values(), tracker.data["events"], options, DEFAULT_OPTIONS, time.time()
+        )
+        mode = ui_mode.decide(tracker.data.get("ui_mode"), fresh)
+        if mode is None:
+            return
+        tracker.data["ui_mode"] = mode
+        tracker._changed(structural=True)
+    _LOGGER.info("Mode: %s (%s)", mode, "new install" if fresh else "install already in use")
 
 
 def offer_new_notify_kinds() -> None:
@@ -2876,6 +2892,20 @@ def _post_setup_done(body: dict, ieee: str) -> tuple[int, dict]:
     return 200, {"ok": True, "setup_done": done}
 
 
+@post("/api/ui_mode")
+def _post_ui_mode(body: dict, ieee: str) -> tuple[int, dict]:
+    """Simple or Advanced, picked in the toolbar or in Settings (ui_mode.py)."""
+    try:
+        mode = ui_mode.clean(body.get("mode"))
+    except ValueError as err:
+        return 400, {"ok": False, "error": str(err)}
+    with tracker.lock:
+        if tracker.data.get("ui_mode") != mode:
+            tracker.data["ui_mode"] = mode
+            tracker._changed(structural=True)
+    return 200, {"ok": True, "ui_mode": mode}
+
+
 @post("/api/test-notification")
 def _post_test_notification(body: dict, ieee: str) -> tuple[int, dict]:
     return 200, {"ok": True, "channels": alerts.test()}
@@ -3864,6 +3894,7 @@ def main() -> None:
     _LOGGER.info("Shepherd %s: %d devices loaded (%s), base topics: %s", VERSION, count, source, base_topics)
     if source in ("migrated", "backup"):
         tracker.save(force=True)
+    decide_ui_mode(lost=source in ("backup", "corrupt"))
     decide_setup_guide(lost=source in ("backup", "corrupt"))
     if source in ("backup", "corrupt"):
         threading.Thread(target=history_notice, args=(source,), name="history-notice", daemon=True).start()

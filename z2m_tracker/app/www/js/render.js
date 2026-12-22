@@ -167,7 +167,7 @@
     // Upkeep's count covers what needs buying or doing there, firmware updates included.
     const upkeep = upkeepCount() + (isZha() ? 0 : otaCount);
     $("#upkeepBadge").textContent = upkeep; $("#upkeepBadge").hidden = !upkeep;
-    renderPause(); renderDemo();
+    renderPause(); renderDemo(); syncMode();
     syncTabs();
     if (state.view !== "devices" && !(usePage() && state.open)) $("#page").classList.remove("wide");
     $("#view").classList.toggle("set-grid", state.view === "settings");
@@ -197,6 +197,8 @@
     flushNote();
     state.view = v.view;
     if (v.sub) { state.sub[v.view] = v.sub; store.set(`z2mt.sub.${v.view}`, v.sub); }
+    // Simple mode: the tab itself opens on a page it keeps. A link that names a hidden page still opens it.
+    else if (SUBS[v.view]) calmSub(v.view);
     state.settingsShown = false; state.setSec = null;
     if (!state.open) syncHash(true);
     render(); window.scrollTo(0, 0);

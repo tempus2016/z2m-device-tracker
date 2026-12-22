@@ -282,8 +282,14 @@
   const namingRenames = () => (state.data?.issues || []).filter((i) => i.kind === "naming" && i.params?.suggested && state.byIeee.get(i.ieee)?.status === "active");
   const namingOk = () => { const n = document.querySelectorAll('#cText input[name="nm"]:checked').length; $("#cOk").textContent = t("naming.rename_n", { n }); $("#cOk").disabled = !n; };
   const namingExample = (pattern) => (pattern ? renderPattern(pattern, { area: t("settings.naming_sample_area"), type: "Motion", model: "RTCGQ11LM" }, new Set()) || t("settings.naming_example_none") : t("settings.naming_off"));
-  const issueTitle = (i) => (i.msg ? tx(`issue.${i.msg}.title`, issueVars(i), i.title) : i.title);
-  const issueDetail = (i) => (i.msg ? tx(`issue.${i.msg}.detail`, issueVars(i), i.detail) : i.detail);
+  // Simple mode: a plain-words variant ("issue.<msg>.title.simple") when this language has one, else the usual text.
+  const issueText = (i, part) => {
+    if (!i.msg) return i[part];
+    const key = `issue.${i.msg}.${part}`, vars = issueVars(i);
+    return isSimple() && Object.hasOwn(I18N.cur, `${key}.simple`) ? t(`${key}.simple`, vars) : tx(key, vars, i[part]);
+  };
+  const issueTitle = (i) => issueText(i, "title");
+  const issueDetail = (i) => issueText(i, "detail");
   const isNetIssue = (i) => /^(network|group):/.test(String(i.ieee));
   const groupName = (name, bt) => (state.data.instances.length > 1 ? `${name} (${netLabel(bt)})` : name);
   const issueName = (i) => (String(i.ieee).startsWith("network:") && i.instance ? t("net.network", { name: netLabel(i.instance) }) : String(i.ieee).startsWith("group:") && i.instance ? groupName(i.name, i.instance) : i.name);
@@ -347,6 +353,46 @@
     broker: null,
     logMode: store.get("z2mt.logMode") === "incidents" ? "incidents" : "all", openIncidents: new Set(),
   };
+
+  // ------------------------------------------------------------ Simple and Advanced mode
+  // The app keeps the mode (ui_mode.py), so it follows the user to every browser. Simple hides the
+  // expert pages and uses plain words; nothing is removed. UI.local holds a choice the app could not
+  // save (the demo home refuses every change): it lasts until the page is closed.
+  const UI = { local: null, expert: null };
+  const uiMode = () => UI.local || (state.data?.ui_mode === "simple" ? "simple" : "advanced");
+  const isSimple = () => uiMode() === "simple";
+  // Sub-tabs Simple leaves out. A link or button that names one still opens it.
+  const SIMPLE_HIDES = { network: new Set(["coordinator", "broker", "radio", "groups", "bindings"]), upkeep: new Set(["models", "costs", "community"]) };
+  const simpleHides = (view, sub) => isSimple() && !!SIMPLE_HIDES[view]?.has(sub);
+  // Parts of a device's page Simple leaves out, until a link asks for one or the user asks for them on that device.
+  const EXPERT_TABS = new Set(["messages", "reporting", "bindings"]);
+  const expertOn = (d) => !isSimple() || UI.expert === d?.ieee;
+  const expertNote = (d) => (expertOn(d) || d.type === "Coordinator" || d.status === "removed" || d.instance === "matter" || dbmNet(d) ? "" : `<div class="card-content muted expert-note">${th("mode.device_note")} <button class="btn" data-act="dev-expert" data-ieee="${esc(d.ieee)}">${th("mode.device_show")}</button></div>`);
+  const syncMode = () => {
+    // The app's answer has caught up with a choice made here: from now on the app's answer leads again.
+    if (UI.local && state.data?.ui_mode === UI.local) UI.local = null;
+    const mode = uiMode();
+    document.querySelectorAll("#modeSeg [data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+    $("#modeLabel").textContent = t(mode === "simple" ? "mode.to_advanced" : "mode.to_simple");
+    const sel = document.getElementById("modeSel"); if (sel && sel !== document.activeElement) sel.value = mode;
+  };
+  const setMode = async (mode) => {
+    if (mode !== "simple" && mode !== "advanced") return;
+    const was = uiMode();
+    if (mode === was) { syncMode(); return; }
+    UI.local = mode; UI.expert = null;
+    // Going to Simple from a page it hides: show the first page it keeps.
+    if (mode === "simple") Object.keys(SIMPLE_HIDES).forEach((v) => calmSub(v));
+    if (!state.open) syncHash();
+    render(); if (state.open) renderMore(true);
+    // The map and the floor plan keep what they drew: give them the new row of sub-tabs.
+    const nav = $("#view .sub-tabs"), owner = state.view === "updates" ? "upkeep" : state.view;
+    if (nav && SUBS[owner]) { nav.outerHTML = subNav(owner); fadeEdges(); }
+    snack(t(mode === "simple" ? "mode.now_simple" : "mode.now_advanced"));
+    try { await api("api/ui_mode", { mode }); } catch (err) { /* kept for this visit only */ }
+  };
+  // A sub-tab Simple hides is left for the first one it keeps (a click on the tab itself, or the switch to Simple).
+  const calmSub = (view) => { if (simpleHides(view, state.sub[view])) { state.sub[view] = SUBS[view].find((k) => !SIMPLE_HIDES[view].has(k)); store.set(`z2mt.sub.${view}`, state.sub[view]); } };
 
   const TOUCH = () => window.matchMedia?.("(pointer: coarse)").matches;
   const PHONE = () => window.matchMedia?.("(max-width: 600px)").matches;

@@ -284,6 +284,7 @@
       });
     }
     else if (el.id === "settingsFile" && el.files?.[0]) { const file = el.files[0]; el.value = ""; importSettingsFile(file); }
+    else if (el.id === "modeSel") setMode(el.value);
     else if (el.id === "layoutSel") { if (state.open) closeDevice(); state.layout = el.value; store.set("z2mt.layout", el.value); snack(t(`settings.layout_${el.value}`)); }
     else if (el.dataset.checksel) {
       const s = state.settings.settings;
