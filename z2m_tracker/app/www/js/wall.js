@@ -57,7 +57,7 @@
   const wallShell = (stateIcon, tone, big, sub, tiles) => {
     const [time, date] = wallClock();
     const lost = WALL.lost = wallLost(), cols = wallCols(tiles.length);
-    return `<div class="wall"><h2 class="sr" id="wallH">${th("tabs.wall")}</h2>
+    return `<div class="wall"><h1 class="sr" id="wallH">${th("tabs.wall")}</h1>
       <button class="icon-btn wall-exit" data-act="wall-exit" aria-label="${esc(t("wall.exit"))}" title="${esc(t("wall.exit"))}">${ic("close")}</button>
       <div class="wall-top"><span class="wall-state ${tone}">${ic(stateIcon)}</span>
         <div class="wall-says"><div class="wall-big">${big}</div><div class="wall-sub">${sub}</div></div>
