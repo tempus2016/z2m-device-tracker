@@ -5,12 +5,33 @@
         "title": "Shepherd",
         "description": "Maakt verbinding met de Shepherd-app, die de geschiedenis van elk Zigbee2MQTT-apparaat vastlegt. Voegt overzichtssensoren en de z2m-tracker-card toe. De app-URL wordt automatisch ingevuld als de app geïnstalleerd is.",
         "data": {
-          "app_url": "App-URL"
+          "app_url": "App-URL",
+          "token": "API-token"
+        },
+        "data_description": {
+          "token": "Alleen voor de app in gewone Docker (Home Assistant Container): de inhoud van /data/api_token in de container van de app. Laat leeg als de app vanuit de appstore is geïnstalleerd."
+        }
+      },
+      "reconfigure": {
+        "title": "Shepherd",
+        "description": "Wijzig het adres van de Shepherd-app, of het API-token. De app wordt bevraagd voordat er iets wordt opgeslagen.",
+        "data": {
+          "app_url": "App-URL",
+          "token": "API-token"
+        },
+        "data_description": {
+          "token": "Alleen voor de app in gewone Docker (Home Assistant Container): de inhoud van /data/api_token in de container van de app. Laat leeg als de app vanuit de appstore is geïnstalleerd."
         }
       }
     },
     "abort": {
-      "single_instance_allowed": "Shepherd is al ingesteld."
+      "single_instance_allowed": "Shepherd is al ingesteld.",
+      "reconfigure_successful": "Het nieuwe adres is opgeslagen en de integratie is opnieuw geladen."
+    },
+    "error": {
+      "invalid_url": "Voer een http://- of https://-adres in zonder gebruikersnaam of wachtwoord, zoals http://local-z2m-tracker:8099.",
+      "cannot_connect": "De app gaf geen antwoord op dat adres. Controleer of de Shepherd-app gestart is en het adres klopt.",
+      "invalid_auth": "De app weigerde het API-token. Gebruik in gewone Docker de inhoud van /data/api_token uit de container van de app; laat het token anders leeg."
     }
   },
   "options": {
@@ -19,12 +40,21 @@
         "title": "Shepherd",
         "data": {
           "app_url": "App-URL",
-          "repairs": "Problemen tonen bij Instellingen > Reparaties"
+          "token": "API-token",
+          "repairs": "Problemen tonen bij Instellingen > Reparaties",
+          "calendar_todo": "Agenda's en to-do-lijsten voor batterijen en onderhoud"
         },
         "data_description": {
-          "repairs": "Neemt de waarschuwingen van de app over, en de controles die op melden staan. Elk ervan verdwijnt vanzelf zodra het probleem is opgelost."
+          "token": "Alleen voor de app in gewone Docker (Home Assistant Container): de inhoud van /data/api_token in de container van de app. Laat leeg als de app vanuit de appstore is geïnstalleerd.",
+          "repairs": "Neemt de waarschuwingen van de app over, en de controles die op melden staan. Elk ervan verdwijnt vanzelf zodra het probleem is opgelost.",
+          "calendar_todo": "Home Assistant zet Agenda en To-do-lijsten in de zijbalk zolang een integratie ze levert. Herstart Home Assistant nadat je dit hebt uitgezet om ze uit de zijbalk te halen (tenzij een andere integratie ze nog gebruikt). Wil je de lijsten houden maar de items in de zijbalk verbergen, houd dan de titel Home Assistant bovenaan de zijbalk lang ingedrukt."
         }
       }
+    },
+    "error": {
+      "invalid_url": "Voer een http://- of https://-adres in zonder gebruikersnaam of wachtwoord, zoals http://local-z2m-tracker:8099.",
+      "cannot_connect": "De app gaf geen antwoord op dat adres. Controleer of de Shepherd-app gestart is en het adres klopt.",
+      "invalid_auth": "De app weigerde het API-token. Gebruik in gewone Docker de inhoud van /data/api_token uit de container van de app; laat het token anders leeg."
     }
   },
   "services": {
@@ -51,6 +81,10 @@
         "battery_type": {
           "name": "Batterijtype",
           "description": "Slaat het batterijtype voor dit apparaat op, bijvoorbeeld CR2032. Laat leeg om het huidige te houden."
+        },
+        "brand": {
+          "name": "Merk",
+          "description": "Het merk van de nieuwe batterij, bijvoorbeeld Panasonic. Wordt gebruikt om te vergelijken hoe lang elk merk meegaat."
         }
       }
     },
@@ -114,6 +148,20 @@
         }
       }
     },
+    "pause_alerts": {
+      "name": "Waarschuwingen pauzeren",
+      "description": "Laat de tracker een tijd geen waarschuwingen sturen, bijvoorbeeld tijdens werk aan Zigbee2MQTT. Gezondheid blijft problemen tonen. Als de pauze voorbij is, worden problemen die er nog zijn één keer verstuurd.",
+      "fields": {
+        "minutes": {
+          "name": "Minuten",
+          "description": "Hoe lang er gepauzeerd wordt. Laat leeg om te pauzeren tot je hervat."
+        }
+      }
+    },
+    "resume_alerts": {
+      "name": "Waarschuwingen hervatten",
+      "description": "Beëindigt een pauze nu. Problemen die tijdens de pauze zijn gevonden en er nog zijn, worden verstuurd."
+    },
     "add_note": {
       "name": "Notitie toevoegen",
       "description": "Een regel toevoegen aan de notitie van een Zigbee-apparaat in de tracker.",
@@ -129,6 +177,148 @@
         "text": {
           "name": "Tekst",
           "description": "De tekst om toe te voegen. Die komt op een nieuwe regel na de bestaande notitie."
+        }
+      }
+    },
+    "get_issues": {
+      "name": "Problemen ophalen",
+      "description": "Antwoordt met de apparaten die aandacht nodig hebben: apparaat, ruimte, netwerk, probleem en details. Gebruik het antwoord in een script, een template of met Assist.",
+      "fields": {
+        "severity": {
+          "name": "Ernst",
+          "description": "Waarschuwingen hebben aandacht nodig. Info-items zijn het bekijken waard."
+        }
+      }
+    },
+    "get_devices": {
+      "name": "Apparaten ophalen",
+      "description": "Antwoordt met de gevolgde apparaten: naam, ruimte, netwerk, model, of elk apparaat online is, wanneer het voor het laatst gezien is en het batterijniveau.",
+      "fields": {
+        "state": {
+          "name": "Welke apparaten",
+          "description": "Alle apparaten op een netwerk, alleen de apparaten die online of offline zijn, of de verwijderde."
+        },
+        "area": {
+          "name": "Ruimte",
+          "description": "Alleen apparaten in deze ruimte."
+        },
+        "network": {
+          "name": "Netwerk",
+          "description": "Alleen apparaten op dit netwerk, op de naam in de app (zoals Hoofd) of op het basistopic."
+        }
+      }
+    },
+    "get_batteries_due": {
+      "name": "Batterijen aan de beurt ophalen",
+      "description": "Antwoordt met de apparaten die binnenkort een batterij nodig hebben, hoeveel er van elk batterijtype nodig zijn, de reserves op voorraad en wat er nog gekocht moet worden.",
+      "fields": {
+        "days": {
+          "name": "Binnen",
+          "description": "Telt een apparaat mee als de batterij binnen dit aantal dagen aan de beurt is. Een batterij die al bijna leeg is, telt altijd mee."
+        }
+      }
+    },
+    "store_device": {
+      "name": "Apparaat opbergen",
+      "description": "Markeert een apparaat, of elk apparaat in een opberggroep, als opgeborgen. Een opgeborgen apparaat krijgt geen gezondheidscontroles en de tijd dat het offline is, telt niet tegen het apparaat.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "Het apparaat. Kies het op naam."
+        },
+        "ieee": {
+          "name": "IEEE-adres",
+          "description": "Te gebruiken in plaats van een apparaat, bijvoorbeeld 0x00158d0001a2b3c4."
+        },
+        "group": {
+          "name": "Opberggroep",
+          "description": "Te gebruiken in plaats van een apparaat: de naam van een opberggroep uit Instellingen → Opgeborgen apparaten in de app, zoals Kerstverlichting."
+        }
+      }
+    },
+    "resume_device": {
+      "name": "Apparaat terughalen",
+      "description": "Begint weer met het bewaken van een opgeborgen apparaat, of van elk apparaat in een opberggroep.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "Het apparaat. Kies het op naam."
+        },
+        "ieee": {
+          "name": "IEEE-adres",
+          "description": "Te gebruiken in plaats van een apparaat, bijvoorbeeld 0x00158d0001a2b3c4."
+        },
+        "group": {
+          "name": "Opberggroep",
+          "description": "Te gebruiken in plaats van een apparaat: de naam van een opberggroep uit Instellingen → Opgeborgen apparaten in de app, zoals Kerstverlichting."
+        }
+      }
+    },
+    "set_critical": {
+      "name": "Kritiek instellen",
+      "description": "Markeert een apparaat als kritiek, of haalt de markering weg. Een kritiek apparaat wordt eerder als offline gemeld en de waarschuwingen ervan hebben hoge prioriteit.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "Het apparaat. Kies het op naam."
+        },
+        "ieee": {
+          "name": "IEEE-adres",
+          "description": "Te gebruiken in plaats van een apparaat, bijvoorbeeld 0x00158d0001a2b3c4."
+        },
+        "critical": {
+          "name": "Kritiek",
+          "description": "Aan markeert het apparaat als kritiek. Uit haalt de markering weg."
+        }
+      }
+    },
+    "forget_device": {
+      "name": "Apparaat vergeten",
+      "description": "Verwijdert de geschiedenis van een apparaat dat uit zijn netwerk is verwijderd. Dit kan niet ongedaan gemaakt worden. Een apparaat dat nog op een netwerk zit, wordt geweigerd.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "Het apparaat. Kies het op naam."
+        },
+        "ieee": {
+          "name": "IEEE-adres",
+          "description": "Een verwijderd apparaat is meestal ook uit Home Assistant verdwenen, dus geef hier het adres op, bijvoorbeeld 0x00158d0001a2b3c4."
+        }
+      }
+    },
+    "adjust_battery_stock": {
+      "name": "Batterijvoorraad aanpassen",
+      "description": "Stelt in hoeveel reservebatterijen van een type je hebt, of telt bij het aantal op of trekt ervan af. Antwoordt met het nieuwe aantal.",
+      "fields": {
+        "battery_type": {
+          "name": "Batterijtype",
+          "description": "Het type zoals de app het toont, bijvoorbeeld CR2032."
+        },
+        "count": {
+          "name": "Aantal instellen op",
+          "description": "Het nieuwe aantal reserves. Gebruik dit of Wijzigen met, niet allebei."
+        },
+        "change": {
+          "name": "Wijzigen met",
+          "description": "Voegt dit aantal reserves toe, of haalt er met een negatief getal af. Het aantal komt nooit onder nul."
+        }
+      }
+    },
+    "get_device_report": {
+      "name": "Apparaatrapport ophalen",
+      "description": "Antwoordt met de gegevens van één apparaat, de signaal- en batterijcijfers, storingen, open problemen en laatste gebeurtenissen. Voor een bugmelding, of om één apparaat van dichtbij te bekijken. Bevat nooit de notitie of eigendomsgegevens.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "Het apparaat. Kies het op naam."
+        },
+        "ieee": {
+          "name": "IEEE-adres",
+          "description": "Te gebruiken in plaats van een apparaat, bijvoorbeeld 0x00158d0001a2b3c4."
+        },
+        "redact": {
+          "name": "Persoonlijke gegevens verbergen",
+          "description": "Verbergt de naam, adressen, ruimte, het netwerk en de vrije tekst van problemen en gebeurtenissen, zodat het rapport openbaar gedeeld kan worden. Zet uit voor eigen gebruik."
         }
       }
     }
@@ -165,17 +355,156 @@
     "network_issue": {
       "title": "{radio}: {name} - {title}",
       "description": "{detail}\n\n[Shepherd openen]({panel})"
+    },
+    "critical_offline": {
+      "title": "{name} is offline (kritiek apparaat)",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{name} is offline",
+            "description": "{detail}\n\n{name} is in Shepherd als kritiek apparaat gemarkeerd. Controleer de stroom en de router waarlangs het communiceert. Deze reparatie sluit vanzelf wanneer het weer online komt. Dempen zorgt dat de tracker het niet meer als offline meldt.\n\n[Openen in Shepherd]({panel})",
+            "menu_options": {
+              "mute_day": "Deze controle 24 uur dempen",
+              "mute_forever": "Deze controle dempen tot ik het dempen opheft"
+            }
+          }
+        },
+        "abort": {
+          "not_loaded": "Shepherd is niet geladen.",
+          "app_error": "De oplossing werkte niet: {error}"
+        }
+      }
+    },
+    "network_offline": {
+      "title": "Netwerk offline: {name}",
+      "description": "{detail}\n\nDeze reparatie sluit vanzelf wanneer het netwerk terug is.\n\n[Shepherd openen]({panel})"
+    },
+    "coordinator_backup": {
+      "title": "Probleem met coördinator-back-up: {name}",
+      "description": "{detail}\n\nDeze reparatie sluit vanzelf wanneer Zigbee2MQTT een goede coördinator-back-up schrijft.\n\n[Shepherd openen]({panel})"
+    },
+    "version_app_newer": {
+      "title": "Shepherd: werk de integratie bij",
+      "description": "De Shepherd-app staat op {app} en de integratie op {integration}. Kaarten, sensoren en acties kunnen nieuwe functies missen of niet meer werken tot beide op dezelfde release staan.\n\nWerk Shepherd bij in HACS en herstart daarna Home Assistant."
+    },
+    "version_integration_newer": {
+      "title": "Shepherd: werk de app bij",
+      "description": "De Shepherd-integratie staat op {integration} en de app op {app}. Kaarten, sensoren en acties kunnen nieuwe functies missen of niet meer werken tot beide op dezelfde release staan.\n\nWerk de Shepherd-app bij onder Instellingen > Apps. Haal bij gewone Docker de nieuwe image binnen en start de container opnieuw."
     }
   },
   "entity": {
+    "binary_sensor": {
+      "problem": {
+        "name": "Probleem"
+      },
+      "connected": {
+        "name": "Verbonden"
+      },
+      "network": {
+        "name": "Netwerk {network}"
+      }
+    },
     "calendar": {
       "batteries": {
         "name": "Zigbee-batterijen"
+      },
+      "maintenance": {
+        "name": "Zigbee-onderhoud"
+      }
+    },
+    "event": {
+      "activity": {
+        "name": "Activiteit",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "added": "Toegevoegd aan lijst",
+              "joined": "Toegevoegd",
+              "rejoined": "Opnieuw verbonden",
+              "re_paired": "Opnieuw gekoppeld",
+              "left": "Netwerk verlaten",
+              "removed": "Verwijderd",
+              "offline": "Offline gegaan",
+              "online": "Weer online gekomen",
+              "renamed": "Hernoemd",
+              "moved": "Verplaatst",
+              "replaced": "Vervangen",
+              "replaced_by": "Vervangen door een ander apparaat",
+              "linked": "Gekoppeld",
+              "rebooted": "Herstart",
+              "stored": "Opgeborgen",
+              "unstored": "Terug uit opslag",
+              "battery_replaced": "Batterij vervangen",
+              "battery_change_suggested": "Batterijwissel voorgesteld",
+              "update_available": "Update beschikbaar",
+              "firmware_update_started": "Firmware-update gestart",
+              "firmware_updated": "Firmware bijgewerkt",
+              "firmware_update_failed": "Firmware-update mislukt",
+              "coordinator_firmware_updated": "Firmware van coördinator bijgewerkt",
+              "reconfigured": "Geherconfigureerd",
+              "reconfigure_failed": "Herconfigureren mislukt",
+              "model_changed": "Model gewijzigd",
+              "payload_changed": "Stuurt andere gegevens",
+              "binding_added": "Binding toegevoegd",
+              "binding_removed": "Binding verwijderd",
+              "binding_restored": "Binding hersteld",
+              "binding_restore_failed": "Binding herstellen mislukt",
+              "binding_restore_requested": "Herstel van binding aangevraagd",
+              "binding_change_accepted": "Bindingswijziging geaccepteerd",
+              "unbound": "Ontbonden",
+              "bound_to_removed_device": "Gebonden aan een verwijderd apparaat",
+              "bindings_cleared": "Bindingen gewist",
+              "clearing_bindings_failed": "Bindingen wissen mislukt",
+              "reporting_changed": "Rapportage gewijzigd",
+              "reporting_change_failed": "Rapportage wijzigen mislukt",
+              "maintenance_done": "Onderhoud gedaan",
+              "network_online": "Netwerk online",
+              "network_offline": "Netwerk offline",
+              "zigbee2mqtt_restarted": "Zigbee2MQTT herstart",
+              "zigbee2mqtt_updated": "Zigbee2MQTT bijgewerkt",
+              "routing_scanned": "Routering gescand",
+              "install_code_added": "Installatiecode toegevoegd",
+              "touchlink_reset": "Touchlink-reset",
+              "settings_changed": "Instellingen gewijzigd",
+              "device_list_held": "Apparatenlijst vastgehouden",
+              "other": "Overig"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "active_devices": {
+        "name": "Actieve apparaten"
+      },
+      "offline_devices": {
+        "name": "Offline apparaten"
+      },
+      "removed_devices": {
+        "name": "Verwijderde apparaten"
+      },
+      "last_event": {
+        "name": "Laatste gebeurtenis"
+      },
+      "issues": {
+        "name": "Problemen"
+      },
+      "next_battery_due": {
+        "name": "Volgende batterij aan de beurt"
+      },
+      "batteries_due": {
+        "name": "Batterijen aan de beurt"
+      },
+      "battery_stock": {
+        "name": "Batterijvoorraad {type}"
       }
     },
     "todo": {
       "batteries": {
         "name": "Zigbee-batterijen"
+      },
+      "maintenance": {
+        "name": "Zigbee-onderhoud"
       }
     }
   },
@@ -184,19 +513,58 @@
       "options": {
         "offline": "Offline",
         "silent": "Niets van gehoord",
+        "late": "Rapporteert niet meer",
         "frozen": "Bevroren meting",
+        "stuck_measurement": "Meting bevroren",
+        "impossible_reading": "Onmogelijke meting",
         "battery_low": "Batterij bijna leeg",
         "battery_soon": "Batterij raakt op",
         "battery_drain": "Batterij loopt snel leeg",
         "weak_signal": "Zwak signaal",
         "signal_drop": "Signaal neemt af",
+        "lqi_stuck": "Linkkwaliteit bevroren",
         "unidentified": "Niet geïdentificeerd",
         "update": "Firmware-update",
         "replacement": "Mogelijke vervanging",
         "flapping": "Instabiel",
         "chatty": "Praatgraag apparaat",
         "binding_lost": "Binding verloren",
-        "single_point": "Enkel storingspunt"
+        "binding_removed_target": "Gebonden aan een verwijderd apparaat",
+        "single_point": "Enkel storingspunt",
+        "router_hopping": "Wisselt vaak van router",
+        "slow_router": "Router wordt trager",
+        "maintenance_due": "Onderhoud te laat",
+        "reboots": "Herstart vaak",
+        "reconnects": "Verbindt vaak opnieuw",
+        "zwave_dropped": "Laat opdrachten vallen",
+        "single_receiver": "Door maar één ontvanger gehoord",
+        "warranty_ending": "Garantie verloopt",
+        "replacement_silent": "Niets gehoord sinds vervanging",
+        "slow_commands": "Reageert traag",
+        "missed_commands": "Mist opdrachten",
+        "reporting_config": "Rapportage-instellingen",
+        "naming": "Naam volgt het patroon niet",
+        "firmware_note": "Draait firmware waarbij je een notitie hebt",
+        "retained_command": "Retained opdracht",
+        "availability_mismatch": "Beschikbaarheid en berichten spreken elkaar tegen",
+        "payload_changed": "Stuurt andere gegevens",
+        "odd_behaviour": "Gedraagt zich anders",
+        "community_avoid": "Slecht beoordeeld door anderen"
+      }
+    },
+    "severity": {
+      "options": {
+        "warning": "Waarschuwingen",
+        "info": "Info",
+        "all": "Beide"
+      }
+    },
+    "device_state": {
+      "options": {
+        "all": "Alle op een netwerk",
+        "online": "Online",
+        "offline": "Offline",
+        "removed": "Verwijderd"
       }
     }
   },
@@ -236,6 +604,29 @@
     },
     "note_too_long": {
       "message": "De notitie zou langer worden dan {limit} tekens. Maak hem eerst korter in de app."
+    },
+    "unknown_group": {
+      "message": "Er is geen opberggroep met de naam {group}. Bekende groepen: {known}."
+    },
+    "device_or_group": {
+      "message": "Kies een apparaat of een opberggroep, niet allebei."
+    },
+    "not_removed": {
+      "message": "{name} zit nog op een netwerk. Via een actie kan alleen een verwijderd apparaat vergeten worden; vergeet het in plaats daarvan in de app."
+    },
+    "count_or_change": {
+      "message": "Geef een aantal om in te stellen of een wijziging op, niet allebei."
+    }
+  },
+  "system_health": {
+    "info": {
+      "app_reachable": "App bereikbaar",
+      "app_version": "App-versie",
+      "integration_version": "Integratieversie",
+      "live_updates": "Live-updates van de app",
+      "seconds_since_update": "Seconden sinds de laatste update",
+      "devices": "Gevolgde apparaten",
+      "networks": "Netwerken"
     }
   }
 }

@@ -1,4 +1,31 @@
 configuration:
+  zigbee2mqtt:
+    name: Zigbee2MQTT
+    description: Leest je Zigbee2MQTT-netwerken (de basistopics hieronder) via MQTT. Standaard aan.
+  zha:
+    name: ZHA (bèta)
+    description: Leest de ZHA-integratie van Home Assistant. Kan samen met Zigbee2MQTT aan staan; elk verschijnt als eigen netwerk. Herstart de app na een wijziging.
+  matter:
+    name: Matter (bèta)
+    description: Leest de Matter-integratie van Home Assistant. Matter-apparaten verschijnen als eigen netwerk naast je Zigbee-netwerken. Herstart de app na een wijziging.
+  wifi:
+    name: Wi-Fi- en andere apparaten (bèta)
+    description: Leest de apparaten van de hieronder gekozen Home Assistant-integraties (om te beginnen ESPHome en Shelly). Alleen-lezen. Herstart de app na een wijziging.
+  wifi_integrations:
+    name: Wi-Fi-integraties
+    description: De integraties waarvan de apparaten gelezen worden als Wi-Fi aan staat. Apparaten van ESPHome, Shelly en WLED tonen ook signaal, herstarts en IP-adres. Makkelijker te wijzigen bij Instellingen in de app.
+  zwave:
+    name: Z-Wave (bèta)
+    description: Leest de Z-Wave JS-integratie van Home Assistant. Z-Wave-nodes verschijnen als eigen netwerk. Alleen-lezen. Herstart de app na een wijziging.
+  zwave_dropped_percent:
+    name: Verloren Z-Wave-opdrachten (%)
+    description: Waarschuwt wanneer een Z-Wave-node dit deel van de ernaar gestuurde opdrachten of meer laat vallen. Vereist minstens 20 opdrachten.
+  bluetooth:
+    name: Bluetooth (bèta)
+    description: Leest de Bluetooth-apparaten die Home Assistant heeft (BTHome, Xiaomi BLE, SwitchBot en andere) en de ontvangers die ze horen. Alleen-lezen. Herstart de app na een wijziging.
+  zigbee_stack:
+    name: Zigbee-stack (oud)
+    description: Vervangen door de schakelaars Zigbee2MQTT en ZHA. Een oudere installatie die op ZHA staat, blijft alleen ZHA lezen tot je een schakelaar wijzigt.
   base_topics:
     name: Zigbee2MQTT-basistopics
     description: MQTT-basistopic van elke Zigbee2MQTT-instantie die gevolgd moet worden.
@@ -14,9 +41,15 @@ configuration:
   fire_events:
     name: Events afvuren
     description: z2m_tracker_alert-events afvuren voor automatiseringen.
+  ha_repairs:
+    name: Problemen tonen in HA Reparaties
+    description: Toont, als de integratie geïnstalleerd is, problemen bij Instellingen > Reparaties, zoals kritieke apparaten offline, offline netwerken en problemen met de coördinator-back-up. Elk item sluit vanzelf als het opgelost is.
   notify_service:
     name: Notify-dienst
     description: Waarschuwingen ook naar een notify-dienst sturen, bijv. notify.mobile_app_phone.
+  alert_actions:
+    name: Knoppen op telefoonmeldingen
+    description: Voegt de knoppen 24 u dempen, Ping en Batterij vervangen toe aan waarschuwingen die naar de notify-dienst gaan, en opent het apparaat in Shepherd als je op de waarschuwing tikt.
   alert_on_join:
     name: Waarschuwen bij toevoegen
     description: Waarschuwen wanneer een nieuw apparaat wordt toegevoegd.
@@ -29,6 +62,12 @@ configuration:
   offline_alert_minutes:
     name: Vertraging offline-waarschuwing (minuten)
     description: Hoe lang een apparaat offline moet zijn voordat er een waarschuwing komt.
+  critical_offline_minutes:
+    name: Vertraging kritiek apparaat offline (minuten)
+    description: Hetzelfde voor apparaten die op hun tabblad Info als Kritiek apparaat zijn gemarkeerd.
+  alert_repeat_hours:
+    name: Herhaalde waarschuwingen vasthouden (uren)
+    description: Hoe lang het duurt, nadat een waarschuwing voor bijna lege batterij, zwak signaal of afnemend signaal is opgelost, voordat dezelfde opnieuw verstuurd mag worden. Bij 0 wordt hij elke keer verstuurd.
   frozen_alert_hours:
     name: Vertraging bevroren meting (uren)
     description: Hoe lang een sensormeting gelijk moet blijven voordat die als bevroren geldt.
@@ -38,6 +77,12 @@ configuration:
   networkmap_hour:
     name: Uur routeringsscan
     description: Uur van de nachtelijke routeringsscan, of -1 om die uit te zetten.
+  scan_after_change:
+    name: Scannen na een wijziging
+    description: Start één routeringsscan 30 minuten nadat een apparaat is toegevoegd, verplaatst of verwijderd, of een router offline gaat of terugkomt.
+  networkmap_timeout_minutes:
+    name: Tijdslimiet routeringsscan (minuten)
+    description: Hoe lang er gewacht wordt tot Zigbee2MQTT een routeringsscan afrondt. Verhoog dit voor grote netwerken.
   ha_entities:
     name: Trackersensoren
     description: Trackersensoren toevoegen aan elk Zigbee2MQTT-apparaat via MQTT discovery.
@@ -50,15 +95,147 @@ configuration:
   summary_hour:
     name: Uur van overzicht
     description: Uur waarop het wekelijks overzicht wordt verstuurd.
+  daily_summary:
+    name: Dagelijks overzicht
+    description: Elke dag op het uur van het overzicht een kort overzicht versturen, op dagen dat er iets te melden is.
   wifi_channels:
     name: Wi-Fi-kanalen
     description: Je 2,4 GHz Wi-Fi-kanalen, bijv. 1, 6, gebruikt voor de controle van radiokanalen.
   chatty_per_hour:
     name: Praatgraag-drempel (berichten per uur)
     description: Aantal berichten per uur (gemiddeld over 6 uur) waarboven een apparaat als praatgraag wordt gemarkeerd.
+  weak_signal_lqi:
+    name: Zwak signaal onder (linkkwaliteit)
+    description: Gemiddelde linkkwaliteit over 24 uur waaronder een Zigbee-apparaat wordt gemeld als apparaat met een zwak signaal.
+  coordinator_hot_celsius:
+    name: Coördinator heet bij (°C)
+    description: Een coördinator die 3 uur op of boven deze temperatuur blijft, wordt gemeld. Vereist een coördinator met een temperatuursensor in Home Assistant.
   ota_window:
     name: Tijdvenster automatische updates
     description: Tijdvenster voor automatische firmware-updates, bijv. 02:00-05:00 (lokale tijd, mag over middernacht gaan). Leeg zet automatische updates uit. Een mislukte update wordt de volgende nacht nog één keer geprobeerd.
   ota_min_battery:
     name: Minimale batterij voor updates (%)
     description: Batterijapparaten onder dit niveau worden overgeslagen bij automatische en bulkupdates. Toch updaten negeert dit voor één apparaat.
+  battery_auto_detect:
+    name: Batterijwissels detecteren
+    description: Legt een batterijwissel vast wanneer het batterijniveau van een apparaat 25 punten of meer omhoog springt. Uit legt wissels alleen vast als je ze zelf markeert.
+  battery_confirm_detected:
+    name: Vragen voor het vastleggen van een gedetecteerde wissel
+    description: Een gedetecteerde batterijwissel wacht op de pagina van het apparaat tot je hem bevestigt of negeert.
+  quiet_hours:
+    name: Stille uren
+    description: Houdt waarschuwingen tijdens stille uren vast en stuurt één overzicht wanneer ze voorbij zijn.
+  learn_rhythm:
+    name: Het ritme van elk apparaat leren
+    description: Stelt voor elk apparaat de grens voor Rapporteert niet meer in op basis van hoe vaak het rapporteert, per moment van de week. Uit zorgt dat geleerde grenzen niets meer melden; tussentijden worden nog wel vastgelegd.
+  expected_outages:
+    name: Verwachte storingen
+    description: Niet waarschuwen wanneer een netwerk offline gaat op het tijdstip waarop het dat de meeste dagen doet, zoals bij een nachtelijke herstart.
+  storage_auto_resume:
+    name: Opgeborgen apparaten komen vanzelf terug
+    description: Een opgeborgen apparaat wordt weer gecontroleerd zodra het na afwezigheid weer online is. Uit houdt het opgeborgen tot je het terughaalt.
+  quiet_start:
+    name: Begin stille uren
+    description: Begin van de stille uren in de tijdzone van de app, als HH:MM.
+  quiet_end:
+    name: Einde stille uren
+    description: Einde van de stille uren, als HH:MM. Het tijdvenster mag over middernacht lopen.
+  escalate_enabled:
+    name: Onbeantwoorde waarschuwingen escaleren
+    description: Als niemand een probleem op tijd dempt, pingt of oplost, wordt de waarschuwing opnieuw verstuurd naar een tweede notify-dienst. Elk probleem escaleert één keer.
+  escalate_hours:
+    name: Escaleren na (uren)
+    description: Hoe lang een waarschuwing onbeantwoord mag blijven voordat die escaleert.
+  escalate_service:
+    name: Notify-dienst voor escalatie
+    description: De tweede notify-dienst, bijv. notify.mobile_app_partner_phone.
+  escalate_critical_only:
+    name: Alleen kritieke apparaten escaleren
+    description: Alleen waarschuwingen escaleren voor apparaten die als Kritiek apparaat zijn gemarkeerd.
+  naming_pattern:
+    name: Naampatroon
+    description: Patroon voor apparaatnamen, opgebouwd uit tokens tussen accolades - area, type, model en n (een nummer dat namen uniek houdt). Vult bij het koppelen de naam van nieuwe apparaten in en stuurt de controle Naamgeving aan. Leeg zet het uit.
+  battery_shop_url:
+    name: Link naar batterijwinkel
+    description: Zoekadres van een winkel met {type} op de plek van het batterijtype, bijv. https://www.amazon.co.uk/s?k={type}. Voegt een winkelwagenknop toe bij elke batterij die je moet kopen. Leeg verbergt de knoppen.
+  energy_price:
+    name: Elektriciteitsprijs (per kWh)
+    description: Wat één kWh je kost, in je eigen valuta, bijv. 0.29. Berekent de kosten van het gemeten verbruik van stekkers met meter bij Onderhoud → Kosten. Bij 0 worden alleen kWh getoond.
+  retained_autoclear:
+    name: Oude retained topics wissen na een hernoeming
+    description: Verwijdert, nadat een apparaat hernoemd is, de retained berichten die de broker nog onder de oude naam bewaart. Uit toont ze bij Netwerk → Broker, waar je ze zelf kunt wissen.
+  broker_stats:
+    name: Brokerstatistieken lezen
+    description: Abonneert zich op de $SYS/broker/#-topics van Mosquitto om clients, retained berichten, verloren berichten, uptime en berichtfrequenties te tonen bij Netwerk → Broker.
+  impossible_temp_min:
+    name: Laagste geloofwaardige temperatuur (°C)
+    description: Een temperatuur hieronder telt als onmogelijke meting.
+  impossible_temp_max:
+    name: Hoogste geloofwaardige temperatuur (°C)
+    description: Een temperatuur hierboven telt als onmogelijke meting.
+  humidity_stuck_hours:
+    name: Vertraging bevroren luchtvochtigheid (uren)
+    description: Hoe lang de luchtvochtigheid op precies 0 of 100% moet blijven voordat die als bevroren geldt.
+  stuck_measurement_enabled:
+    name: Controleren op bevroren metingen
+    description: Meldt vermogen, energie, stroom, spanning of temperatuur die vroeger veranderde maar al dagen dezelfde waarde geeft terwijl het apparaat blijft rapporteren.
+  stuck_measurement_days:
+    name: Vertraging bevroren meting (dagen)
+    description: Hoeveel dagen zo'n meting op één waarde moet blijven voordat die als bevroren geldt.
+  mqtt_host:
+    name: Adres van MQTT-broker
+    description: Je MQTT-broker, als dat niet de app Mosquitto broker is. Leeg gebruikt de broker die Home Assistant aanbiedt.
+  mqtt_port:
+    name: Poort van MQTT-broker
+    description: Poort van die broker. Meestal 1883, of 8883 met TLS.
+  mqtt_user:
+    name: MQTT-gebruikersnaam
+    description: Login voor die broker. Laat leeg als die anonieme verbindingen toestaat.
+  mqtt_password:
+    name: MQTT-wachtwoord
+    description: Wachtwoord voor die broker.
+  mqtt_ssl:
+    name: MQTT via TLS
+    description: Via TLS met die broker verbinden.
+  mqtt_ssl_verify:
+    name: TLS-certificaat controleren
+    description: Controleert het TLS-certificaat van de broker. Zet uit voor een zelfondertekend certificaat.
+  metrics_token:
+    name: Token voor Prometheus-metrics
+    description: Stel een token van 16 of meer tekens in om Prometheus-metrics aan te bieden op poort 9099. Leeg houdt het uit.
+  community_ratings_fetch:
+    name: Communitybeoordelingen ophalen
+    description: Downloadt één keer per dag de nieuwste communitybeoordelingen van apparaten van GitHub. Uit gebruikt de kopie die bij de app zit.
+  saved_views:
+    name: Opgeslagen weergaven
+    description: De weergaven die op het tabblad Apparaten zijn opgeslagen - een naam met de zoekopdracht, het filter, het protocol, de sortering en Lijst of Ruimtes. Toevoegen, hernoemen en verwijderen doe je op het tabblad Apparaten, niet hier.
+  webhook_enabled:
+    name: Waarschuwingen naar een webhook sturen
+    description: Stuurt elke waarschuwing als JSON naar het webhookadres. Makkelijker in te stellen in de app bij Instellingen → Waar waarschuwingen naartoe gaan.
+  webhook_url:
+    name: Webhookadres
+    description: Het http- of https-adres waar waarschuwingen naartoe gestuurd worden. Verborgen, omdat het adres vaak de hele inloggegevens is.
+  webhook_secret:
+    name: Webhookgeheim
+    description: Wordt bij elk bericht meegestuurd in de header X-Shepherd-Secret, zodat de ontvanger kan controleren wie er aanroept. Optioneel.
+  ntfy_enabled:
+    name: Waarschuwingen naar ntfy sturen
+    description: Publiceert elke waarschuwing naar een ntfy-topic.
+  ntfy_url:
+    name: ntfy-server
+    description: De ntfy-server, https://ntfy.sh of je eigen server.
+  ntfy_topic:
+    name: ntfy-topic
+    description: Het topic waarnaar waarschuwingen gepubliceerd worden. Maximaal 64 letters, cijfers, - en _.
+  ntfy_token:
+    name: ntfy-toegangstoken
+    description: Toegangstoken voor een beveiligd topic. Optioneel.
+  telegram_enabled:
+    name: Waarschuwingen naar Telegram sturen
+    description: Stuurt elke waarschuwing als Telegram-bericht vanaf je bot.
+  telegram_chat_id:
+    name: Telegram-chat-ID
+    description: De chat waarin de bot schrijft. Een getal (negatief voor een groep) of een kanaalnaam zoals @mychannel.
+  telegram_token:
+    name: Telegram-bottoken
+    description: Het token dat BotFather je bot heeft gegeven.
