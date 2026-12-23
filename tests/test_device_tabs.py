@@ -77,7 +77,55 @@ def test_last_tab_is_remembered_and_a_linked_tab_wins():
     assert "state.moreTab = tab || prefTab();" in DEVICE
 
 
+def test_the_reports_tab_is_in_both_layouts_and_in_simple_mode():
+    assert _block('["reports", "more.tab.reports"', "]").endswith('"more.tab.reports"]')
+    assert DEVICE.count("reports: tabReports") == 2
+    core = (WWW / "js" / "core.js").read_text(encoding="utf-8")
+    assert '"reports"' not in re.search(r"const EXPERT_TABS = .*", core).group(0)
+
+
 NODE = shutil.which("node")
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+def test_the_reports_tile_opens_its_tab_and_the_others_still_jump_to_their_card():
+    tiles = dict(re.findall(r'return \{ key: "(\w+)", (sec: .*?, tab: .*?), label:', DEVICE))
+    assert set(tiles) == {"battery", "signal", "reports"}
+    actions = (WWW / "js" / "actions.js").read_text(encoding="utf-8")
+    start = actions.index('"strip-jump"(b) {')
+    jump = actions[start : actions.index("\n    },", start) + len("\n    }")]
+    script = (
+        "let page; const usePage = () => page, renderMore = () => {}, drawHeat = () => {}, HEAT = {}, dbmNet = () => false, d = {}, dbm = false;"
+        "let state; const acts = { %s };\nconst tiles = { %s };\n"
+        "const out = {}; for (page of [true, false]) for (const k in tiles) { state = {}; acts['strip-jump']({ dataset: tiles[k] }); out[k + (page ? ' page' : ' sheet')] = [state.moreTab, state.pageJump ?? null]; }\n"
+        "console.log(JSON.stringify(out));"
+    ) % (jump, ", ".join(f"{k}: {{ {v} }}" for k, v in tiles.items()))
+    out = subprocess.run([NODE, "-e", script], capture_output=True, text=True, check=True, timeout=30)
+    assert json.loads(out.stdout) == {
+        "battery page": ["overview", "battery"],
+        "signal page": ["overview", "signal"],
+        "reports page": ["reports", None],
+        "battery sheet": ["battery", None],
+        "signal sheet": ["trends", None],
+        "reports sheet": ["reports", None],
+    }
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+def test_a_late_answer_leaves_the_open_devices_hours_alone():
+    start = DEVICE.index("const loadHeat = async")
+    load = DEVICE[start : DEVICE.index("\n  };", start) + len("\n  };")]
+    script = (
+        "const HEAT = { cache: new Map(), pending: new Set() }, state = { open: 'a' }, answer = {}, drawn = [];"
+        "const drawHeat = () => drawn.push(state.open), api = (url) => new Promise((ok) => { answer[url.slice(-1)] = ok; });\n"
+        "%s\n(async () => { const a = loadHeat('a'); state.open = 'b'; const b = loadHeat('b');"
+        " answer.b(2); await b; answer.a(1); await a;"
+        " console.log(JSON.stringify([[...HEAT.cache.keys()], HEAT.pending.size, drawn])); })();"
+    ) % load
+    out = subprocess.run([NODE, "-e", script], capture_output=True, text=True, check=True, timeout=30)
+    assert json.loads(out.stdout) == [["b"], 0, ["b"]]
+
+
 CASES = [
     # name, device, facts, tabs expected to have content
     ("Sim Plug", {"type": "Router", "model": "SIM-P1"}, {}, {"messages", "community"}),
@@ -93,6 +141,10 @@ CASES = [
     ("Sim Coordinator", {"type": "Coordinator", "model": "SIM-C"}, {"rated": True}, set()),
     ("Sim ZHA Bulb", {"type": "Router", "model": "SIM-B1"}, {"zha": True}, {"community"}),
     ("Sim Matter Plug", {"type": "Router", "model": "SIM-M1"}, {"viaHa": True}, {"community"}),
+    ("Sim Reporting Plug", {"type": "Router", "strip": {"reports": {"days": []}}}, {}, {"reports", "messages"}),
+    ("Sim Wi-Fi Plug", {"type": "Router", "strip": {"reports": {"days": []}}}, {"viaHa": True}, {"reports"}),
+    ("Sim Signal Only", {"type": "Router", "strip": {"signal": {}}}, {}, {"messages"}),
+    ("Sim Counted Coordinator", {"type": "Coordinator", "strip": {"reports": {"days": []}}}, {}, set()),
     ("Sim Flat", {"type": "EndDevice", "model": "SIM-D1", "battery": 0}, {}, {"battery", "messages", "community"}),
 ]
 ALWAYS = {"overview", "info", "health", "trends", "history", "asset"}

@@ -304,6 +304,14 @@ def test_plan_series_counts_readings_only():
     assert disk_usage.plan_series(None, START)[7] == {"count": 0, "bytes": 0}
 
 
+def test_trim_series_covers_what_changed_per_hour():
+    old, new = [START - 8 * DAY, 3, 1, {"temperature": 2}], [START - DAY, 2, 2, {}]
+    data = {IEEE: {"chg": [old, new]}}
+    assert disk_usage.plan_series(data, START)[7]["count"] == 1
+    assert disk_usage.trim_series(data, START - 7 * DAY)["count"] == 1
+    assert data == {IEEE: {"chg": [new]}}
+
+
 def test_trim_series_matches_its_plan_and_leaves_the_rhythm_alone():
     data = series()
     plan = disk_usage.plan_series(data, START)

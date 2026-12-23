@@ -174,7 +174,7 @@ The sidebar has four tabs. On a phone they sit in a bar at the bottom of the scr
 | Tab | What it holds |
 | --- | --- |
 | **Health** | Problems, worst first, grouped into **New**, **Ongoing** and **Network**, with a score ring per network, **This week** and **Recent** beside them. **Activity** (the logbook and incidents) opens from **All activity**. |
-| **Devices** | Every device, with its own page: **Overview** (when it alerts, link quality or connection, battery, readings and reporting, about, trends), **Timeline**, **Messages**, **Community** and **Notes**. |
+| **Devices** | Every device, with its own page: **Overview** (when it alerts, link quality or connection, battery, readings and reporting, about, trends), **Timeline**, **Reports**, **Messages**, **Community** and **Notes**. |
 | **Network** | **Map** (routing map as a graph or by room, what-if), **Floor plan** (devices on your own floor images, with a 30-day day slider), **Coordinator** (each Zigbee2MQTT and its coordinator, and copies of its backup), **Broker** (MQTT broker statistics, stale retained messages and devices left behind in Home Assistant), **Radio** (channels and Wi-Fi overlap), **Groups**, and **Thread** for the Matter network. Wi-Fi, Z-Wave and Bluetooth networks have **Signal** and **Floor plan** instead. |
 | **Upkeep** | **Batteries** (what to buy, and how long each brand lasts), **Updates** (firmware updates), **Maintenance** (recurring tasks and warranties), **Models** (reliability by model and device age), **Costs** (running costs), **Community** (community ratings, and your models nobody has rated yet) and **Review** (a month, three months or the year summed up). |
 
@@ -193,6 +193,8 @@ A dot's shape is its role (star: coordinator, diamond: router, circle: end devic
 The images are stored in the app's data folder (`/data/floorplans`) and go into the backup file with the floors and positions (up to about 15 MB of images; a floor past that keeps its name and positions). Deleting a floor deletes its image and the positions on it. A replaced device hands its spot to the new one; a forgotten device leaves the plan.
 
 ## Live messages
+
+A device's **Reports** tab shows its messages per hour over the last 7 days, coloured against its own usual hour. Choose an hour to see how many messages repeated the same values, which readings changed (Zigbee2MQTT devices only, kept for 8 days) and what happened to the device in it.
 
 A device's **Messages** tab shows the last 50 messages to and from it, newest first, and keeps updating while it's open: its state messages, availability changes, and commands sent to its `/set` topic with how long the device took to answer (or that it didn't answer within 10 seconds). Values that changed since the previous state message are highlighted, except link quality and `last_seen`, which change every time. The chips choose which kinds show, **Pause** stops the list moving, and **Copy** puts the shown messages on the clipboard.
 

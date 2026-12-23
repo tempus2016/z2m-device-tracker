@@ -847,6 +847,7 @@
   // The app keeps the last 50 messages per device in memory; the tab fetches them while it is open.
   const MSG_KINDS = [["state", "msgs.state"], ["availability", "msgs.availability"], ["command", "msgs.commands"]];
   // Values that change with every message: highlighting them would hide the changes that matter.
+  // The Reports tab counts changes in the app and leaves out the same ones: keep NOISE in report_pattern.py in step.
   const MSG_NOISE = new Set(["linkquality", "last_seen", "elapsed"]);
   const MSG = { ieee: null, list: null, error: null, paused: false, pending: false,
     show: new Set((() => { try { const v = JSON.parse(store.get("z2mt.msgKinds")); return Array.isArray(v) ? v : null; } catch (e) { return null; } })() || MSG_KINDS.map((k) => k[0])) };
@@ -905,13 +906,126 @@
       <p class="tnote">${th("msgs.note", { n: 50 })}</p>`;
   };
 
+  // ------------------------------------------------------------ hourly heatmap (Reports tab)
+  // A week of hours from /api/report_pattern (report_pattern.py), fetched only while the tab is open. The
+  // app works out the days and hours in its own time zone, so they are shown as they come: dates are
+  // built and formatted in UTC here, and the browser's zone never moves them.
+  const HEAT = { cache: new Map(), pending: new Set(), sel: null, at: null, jump: false };
+  const HEAT_MS = 60000;
+  const heatId = (date, hour) => `hm-${date}-${hour}`;
+  const heatDate = (date, hour = 0, minute = 0) => { const [y, m, d] = date.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d, hour, minute)); };
+  const heatWhen = (data, date, hour) => {
+    const hm = (h) => fmtr("hm-time", (l) => new Intl.DateTimeFormat(l, { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })).format(heatDate(date, h, data.minute));
+    return `${fmtr("hm-day", (l) => new Intl.DateTimeFormat(l, { weekday: "long", timeZone: "UTC" })).format(heatDate(date))} ${hm(hour)}–${hm(hour + 1)}`;
+  };
+  // The open device's marks, by cell id.
+  const heatMarks = (data) => { const out = new Map(); data.marks.forEach((m) => { const id = heatId(m.date, m.hour); if (!out.has(id)) out.set(id, []); out.get(id).push(m); }); return out; };
+  const heatCells = (data) => data.days.flatMap((day) => day.hours.map((c, hour) => ({ id: heatId(day.date, hour), date: day.date, hour, c })));
+  const heatCount = (c) => t(c.now ? "heat.count_now" : "heat.count", { n: c.n });
+  const heatLabel = (data, x, marks) => [`${heatWhen(data, x.date, x.hour)}: ${x.c ? heatCount(x.c) : t("heat.no_record")}`, ...marks.map((m) => (m.router ? t("heat.router") : cap(eventKind(m.event.kind))))].join(". ");
+  const heatSummary = (data) => {
+    const x = heatCells(data).find((y) => y.id === HEAT.sel);
+    if (!x) return `<p class="muted">${th("heat.hint")}</p>`;
+    const c = x.c, when = heatWhen(data, x.date, x.hour), lines = [];
+    if (c?.n) {
+      if (c.compared) {
+        lines.push(th("heat.same", { n: c.same }));
+        if (c.compared < c.n) lines.push(th("heat.not_compared", { n: c.n - c.compared }));
+      } else lines.push(th(data.breakdown ? "heat.not_recorded" : "heat.z2m_only"));
+    }
+    const keys = c?.n ? c.keys || [] : [], marks = heatMarks(data).get(x.id) || [];
+    return `<h4>${esc(when)} · ${esc(c ? heatCount(c) : t("heat.no_record"))}</h4>
+      ${lines.map((l) => `<p>${l}</p>`).join("")}
+      ${keys.length ? `<div class="hm-sub">${th("heat.changed")}</div><ul>${keys.map(([k, n]) => `<li><span>${esc(readingName(k))}</span><span class="muted">${th("heat.times", { n })}</span></li>`).join("")}</ul>` : ""}
+      ${marks.map((m) => `<div class="hm-ev">${m.router ? `<div class="t1">${th("heat.router_to", { name: esc(m.router.name), previous: esc(m.router.previous) })}</div><div class="t2">${th("heat.router_seen", { time: esc(fmtDate(m.router.at)) })}</div>` : logLine(m.event)}</div>`).join("")}`;
+  };
+  const heatBody = (ieee) => {
+    const got = HEAT.cache.get(ieee), data = got?.data;
+    if (!data) return `<div class="card-content muted">${got ? th("heat.failed", { error: esc(got.error) }) : th("common.loading")}</div>`;
+    const marks = heatMarks(data), cells = heatCells(data);
+    // One tab stop: where the arrows last were, else the chosen hour, else the hour that is running.
+    const stop = [HEAT.at, HEAT.sel].find((id) => id && cells.some((x) => x.id === id)) || (cells.findLast((x) => x.c) || cells[0]).id;
+    const head = (date) => { const at = heatDate(date), part = (o) => fmtr(`hm-${Object.keys(o)[0]}`, (l) => new Intl.DateTimeFormat(l, { ...o, timeZone: "UTC" })).format(at); return `<span class="hm-d"><span>${esc(part({ weekday: "short" }))}</span> <span>${esc(at.getUTCDate())}</span></span>`; };
+    const cell = (x) => {
+      const m = marks.get(x.id) || [], label = esc(heatLabel(data, x, m));
+      return `<button type="button" class="hm-c ${x.c ? `l${x.c.level}` : "none"}" id="${x.id}" data-act="heat-pick" aria-pressed="${HEAT.sel === x.id}" tabindex="${x.id === stop ? 0 : -1}" aria-label="${label}" title="${label}">${m.length ? "<i></i>" : ""}</button>`;
+    };
+    const key = (cls, k) => `<span><i class="hm-c ${cls}">${cls === "mark" ? "<i></i>" : ""}</i>${th(k)}</span>`;
+    return `<div class="hm-head"><h3>${th("heat.title")}</h3>${data.usual ? `<span class="muted">${th("heat.usual", { n: Math.max(1, Math.round(data.usual)) })}</span>` : ""}</div>
+      ${got.error ? `<div class="hm-err">${th("heat.failed", { error: esc(got.error) })}</div>` : ""}
+      <div class="hm" role="group" aria-label="${esc(t("heat.title"))}"><span></span>${data.days[0].hours.map((_, h) => `<span class="hm-h" aria-hidden="true">${String(h).padStart(2, "0")}</span>`).join("")}
+        ${data.days.map((day) => head(day.date) + cells.filter((x) => x.date === day.date).map(cell).join("")).join("")}</div>
+      <div class="hm-legend">${key("l0", "heat.none")}${key("l1", "heat.less")}${key("l2", "heat.as_usual")}${key("l3", "heat.more")}${key("l4", "heat.far_more")}${key("none", "heat.no_record")}${key("mark", "heat.mark")}</div>
+      <div class="hm-sum" id="heatSum" aria-live="polite">${heatSummary(data)}</div>
+      <p class="tnote">${th("heat.note")}</p>`;
+  };
+  // Draw the box again without losing the hour that has the keyboard focus or how far the summary is scrolled.
+  const drawHeat = () => {
+    const box = document.getElementById("heatBox");
+    if (!box || state.moreTab !== "reports") return;
+    const had = box.contains(document.activeElement) ? document.activeElement.id : null;
+    const top = document.getElementById("heatSum")?.scrollTop;
+    box.innerHTML = heatBody(state.open);
+    if (top && document.getElementById("heatSum")) document.getElementById("heatSum").scrollTop = top;
+    if (had) document.getElementById(had)?.focus({ preventScroll: true });
+    if (HEAT.jump && HEAT.cache.get(state.open)) { HEAT.jump = false; showHeat(); }
+  };
+  // After a click on the tile: on a phone the tiles fill the screen, so bring the tab's content into view.
+  const showHeat = () => { const box = document.getElementById("heatBox"); if (box && box.getBoundingClientRect().top > window.innerHeight / 2) box.scrollIntoView({ block: "start", behavior: glide() }); };
+  const loadHeat = async (ieee) => {
+    if (HEAT.pending.has(ieee)) return;
+    HEAT.pending.add(ieee);
+    let got;
+    try { got = { data: await api(`api/report_pattern?ieee=${encodeURIComponent(ieee)}`) }; }
+    // A refresh that fails keeps the hours it had, and says so.
+    catch (err) { got = { data: HEAT.cache.get(ieee)?.data, error: err.message }; }
+    HEAT.pending.delete(ieee);
+    // A late answer for a device no longer open must not push out the open one's hours.
+    if (state.open !== ieee) return;
+    HEAT.cache.clear();
+    HEAT.cache.set(ieee, { ...got, at: Date.now() });
+    drawHeat();
+  };
+  const refreshHeat = () => { const got = HEAT.cache.get(state.open); if (!got || Date.now() - got.at > HEAT_MS) loadHeat(state.open); };
+  // On a narrow layout the summary is stuck to the bottom and grows: keep the hour in use clear of it.
+  const clearHeat = (b) => {
+    const over = b.getBoundingClientRect().bottom + 8 - document.getElementById("heatSum").getBoundingClientRect().top;
+    if (over > 0) (usePage() ? window : b.closest(".more-body")).scrollBy({ top: over });
+  };
+  const pickHeat = (b) => {
+    HEAT.sel = HEAT.sel === b.id ? null : b.id;
+    HEAT.at = b.id;
+    document.querySelectorAll("#heatBox .hm .hm-c").forEach((c) => { c.setAttribute("aria-pressed", String(c.id === HEAT.sel)); c.tabIndex = c === b ? 0 : -1; });
+    const data = HEAT.cache.get(state.open)?.data;
+    if (data) { document.getElementById("heatSum").innerHTML = heatSummary(data); clearHeat(b); }
+  };
+  // Arrow keys follow what is on screen: hours run across on a wide page and down on a narrow one.
+  const moveHeat = (e, b) => {
+    const cells = [...b.parentElement.querySelectorAll("button.hm-c")], i = cells.indexOf(b), across = cells[0].offsetTop === cells[1].offsetTop;
+    const day = Math.floor(i / 24), hour = i % 24, step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!step) return false;
+    const [dh, dd] = across ? step : [step[1], step[0]], to = [day + dd, hour + dh];
+    e.preventDefault();
+    if (to[0] < 0 || to[0] >= cells.length / 24 || to[1] < 0 || to[1] > 23) return true;
+    const next = cells[to[0] * 24 + to[1]];
+    HEAT.at = next.id;
+    b.tabIndex = -1; next.tabIndex = 0; next.focus();
+    clearHeat(next);
+    return true;
+  };
+  const tabReports = (d) => {
+    if (HEAT.ieee !== d.ieee) Object.assign(HEAT, { ieee: d.ieee, sel: null, at: null });
+    refreshHeat();
+    return `<div class="hm-box" id="heatBox">${heatBody(d.ieee)}</div>`;
+  };
+
   // ------------------------------------------------------------ device tabs
   // Every tab of the device view, in order: key, label, and where it appears ("page" = full page,
   // "sheet" = side panel and pop-up, nothing = both).
   const DEVICE_TABS = [
     ["overview", "more.tab.overview", "page"], ["info", "more.tab.info", "sheet"], ["health", "more.tab.health", "sheet"], ["trends", "more.tab.trends", "sheet"],
     ["history", "more.tab.history", "sheet"], ["history", "page.timeline", "page"], ["battery", "more.tab.battery", "sheet"],
-    ["messages", "more.tab.messages"], ["community", "more.tab.community"], ["asset", "more.tab.notes"],
+    ["reports", "more.tab.reports"], ["messages", "more.tab.messages"], ["community", "more.tab.community"], ["asset", "more.tab.notes"],
   ];
   // Does the tab have anything to show for this device? One small test per tab; a tab with no content
   // is left out of the row. d is the device; x holds the facts that come from outside it (tabFacts).
@@ -925,6 +1039,8 @@
     asset: () => true,
     // A mains device with no battery record has no battery to show.
     battery: (d) => !!d.battery_record || typeof d.battery === "number",
+    // The hourly heatmap: any source that has sent something this week.
+    reports: (d) => d.type !== "Coordinator" && !!d.strip?.reports,
     // Live messages come from Zigbee2MQTT only, and the coordinator has none.
     messages: (d, x) => d.type !== "Coordinator" && !x.zha && !x.viaHa,
     // Ratings are per model: shown when the model is rated, or the device has a model the user could rate.
@@ -955,7 +1071,7 @@
   const moreHtml = (d) => {
     const tabs = deviceTabs(d, "sheet");
     if (!tabs.find((t) => t[0] === state.moreTab)) state.moreTab = "info";
-    const fn = { info: tabInfo, health: tabHealth, history: tabHistory, trends: tabTrends, battery: tabBattery, messages: tabMessages, community: tabCommunity, asset: tabAsset }[state.moreTab];
+    const fn = { info: tabInfo, health: tabHealth, history: tabHistory, trends: tabTrends, battery: tabBattery, reports: tabReports, messages: tabMessages, community: tabCommunity, asset: tabAsset }[state.moreTab];
     const name = nameOf(d);
     return `
       <div class="more-head"><button class="icon-btn" data-act="close" aria-label="${esc(t("common.close"))}">${ic("close")}</button>
@@ -1123,7 +1239,7 @@
     if (!r || !(r.days || []).length) return null;
     const counts = r.days.map((x) => x[1]);
     const say = r.say === "quiet" ? t(r.day === todayIso() ? "strip.reports.quiet_today" : "strip.reports.quiet", { day: stripDay(r.day) }) : t(`strip.reports.${r.say}`);
-    return { key: "reports", sec: "reporting", tab: "health", label: t("strip.reports.label"), value: `${counts[counts.length - 1]}`, unit: r.usual ? t("strip.reports.today_usual", { n: r.usual }) : t("strip.reports.today"), say,
+    return { key: "reports", sec: "", tab: "reports", label: t("strip.reports.label"), value: `${counts[counts.length - 1]}`, unit: r.usual ? t("strip.reports.today_usual", { n: r.usual }) : t("strip.reports.today"), say,
       tone: stripTone(d, ["offline", "silent", "late"], ["chatty"]), chart: stripBars(counts, r.usual) };
   };
   const stripHtml = (d) => {
@@ -1135,7 +1251,7 @@
   };
   const pageHtml = (d) => {
     const isBat = isBattery(d) || !!d.battery_record;
-    const fns = { history: tabHistory, messages: tabMessages, community: tabCommunity, asset: tabAsset };
+    const fns = { history: tabHistory, reports: tabReports, messages: tabMessages, community: tabCommunity, asset: tabAsset };
     const tabs = deviceTabs(d, "page");
     // A link or button that asks for Health, Trends, Info or Battery lands on Overview, at that card.
     if (OVERVIEW_TABS.includes(state.moreTab)) { state.pageJump = state.moreTab; state.moreTab = "overview"; }

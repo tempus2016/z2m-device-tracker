@@ -19,6 +19,7 @@ from typing import Any
 import battery_cold
 import energy_use
 import odd_behaviour
+import report_pattern
 import rhythm
 import sensor_disagree
 
@@ -43,6 +44,10 @@ STUCK_VARIED = 3
 STUCK_VARIED_DAYS = 14
 STUCK_PREVIOUS_KEEP = 6
 MSG_KEEP_HOURS = 24 * 14
+# What changed in each hour's messages, for the device page's Reports tab (see report_pattern.py).
+CHG_KEEP_HOURS = 24 * 8
+CHG_MAX_KEYS = 12  # different readings counted per hour; further new ones are left out
+CHG_MAX_KEY = 40  # characters in a reading's name; longer ones are left out
 # Wi-Fi signal (dBm): at most one sample a minute per device, kept like link quality.
 RSSI_MIN_SECONDS = 60
 RSSI_CHART_HOURS = 48
@@ -123,6 +128,9 @@ class Metrics:
         # "ping" holds one nightly reply time per router per day; None means it didn't reply.
         # "cmd" counts commands per hour; the list holds reply times of the answered ones (at most
         # CMD_SAMPLES_PER_HOUR, a random sample beyond that).
+        # "chg" [[hour_ts, compared, same, {reading: times changed}], ...] says what the messages of an hour
+        # changed: how many were compared with the values before, and how many of those repeated them all
+        # (see add_changes). Zigbee2MQTT devices only, kept 8 days. Older files lack it.
         # "lqi_run" is a dict, not a list: the current run of identical link quality reports (see _add_lqi_run).
         # "lqid" (daily LQI rollups) was added later. Older files lack it; it's rebuilt from the hourly series.
         # "gaps" is the device's rhythm table (see rhythm.py), "rhythm_since" when it started and "rhythm_last" the
@@ -513,6 +521,44 @@ class Metrics:
             if real:
                 self._file_gap(ieee, device, now, limit)
             self._touch(ieee)
+
+    def add_changes(self, ieee: str, changed: list[str], now: float | None = None) -> None:
+        """Count a message that was compared with the device's values before it. changed: the readings it
+        changed, empty when it repeated them all. A damaged row is treated as missing."""
+        now = now or time.time()
+        hour = int(now // 3600 * 3600)
+        with self.lock:
+            device = self.series.setdefault(ieee, {})
+            rows = device.get("chg")
+            if not isinstance(rows, list):
+                rows = device["chg"] = []
+            if not (rows and report_pattern.change_row(rows[-1]) and rows[-1][0] == hour):
+                cutoff = hour - CHG_KEEP_HOURS * 3600
+                rows[:] = [r for r in rows if report_pattern.change_row(r) and r[0] >= cutoff]
+                rows.append([hour, 0, 0, {}])
+            row = rows[-1]
+            row[1] += 1
+            if not changed:
+                row[2] += 1
+            counts = row[3]
+            for key in changed:
+                if len(key) > CHG_MAX_KEY or (key not in counts and len(counts) >= CHG_MAX_KEYS):
+                    continue
+                kept = counts.get(key)
+                counts[key] = (kept if _finite(kept) else 0) + 1
+            self._touch(ieee)
+
+    def pattern_rows(self, ieee: str) -> tuple[list, list]:
+        """Copies of the hourly message counts and of what changed, for report_pattern.build."""
+        with self.lock:
+            data = self.series.get(ieee) or {}
+            messages, changes = data.get("msg"), data.get("chg")
+            return (
+                [list(p) for p in messages if isinstance(p, list)] if isinstance(messages, list) else [],
+                [[*r[:3], dict(r[3])] for r in changes if report_pattern.change_row(r)]
+                if isinstance(changes, list)
+                else [],
+            )
 
     def _file_gap(self, ieee: str, device: dict, now: float, limit: int | None) -> None:
         last = device.get("rhythm_last")

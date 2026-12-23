@@ -109,13 +109,13 @@ Under the header, above the tabs, up to three small tiles answer "how is this de
 - **Signal, 7 days**: the average now (link quality for Zigbee and Thread, dBm for Wi-Fi, Bluetooth and Z-Wave), its line over the week with the weak signal limit as a dashed line, and one sentence: "Steady", "Lower than earlier this week", "Fell on Friday, below the limit since", "Weak for 3 days". The limit is the device's own when it has one (see [Limits for one device](#limits-for-one-device)).
 - **Reports per day, 7 days**: today's count so far, a bar for each of the last 7 days (today's is paler, the day isn't over) and, once the device's [rhythm is learned](#learned-rhythm), its usual count as a dashed line with one sentence: "As usual", "A little fewer than usual", "Quiet since Tuesday". The usual count is the middle value of its complete days over the last two weeks. A day counts as quiet under a quarter of that.
 
-A number turns red or amber only when Shepherd already lists that problem for the device (low battery, weak signal, offline or not heard from, chatty). A tile with nothing recorded yet is left out, and a device with no tiles has no strip. Click a tile to jump to its card on the page (its tab in the side panel and pop-up). On a phone the tiles stack.
+A number turns red or amber only when Shepherd already lists that problem for the device (low battery, weak signal, offline or not heard from, chatty). A tile with nothing recorded yet is left out, and a device with no tiles has no strip. Click the battery or signal tile to jump to its card on the page (its tab in the side panel and pop-up). The reports tile opens the [Reports tab](#reports-tab), hour by hour. On a phone the tiles stack.
 
 **Devices** at the top left, Esc, or any of the main tabs takes you back to where you were in the list. The address in the browser links straight to the device, so you can bookmark it. On a phone the sections stack.
 
-The page's tabs are **Overview**, **Timeline**, **Messages**, **Community** and **Notes**.
+The page's tabs are **Overview**, **Timeline**, **Reports**, **Messages**, **Community** and **Notes**.
 
-A tab only shows when it has something for this device: **Messages** is left out for devices that don't come from Zigbee2MQTT, **Battery** (side panel and pop-up) for mains devices, and **Community** for a device with no known model. **Overview**, **Timeline** and **Notes** are always there. When the tabs don't fit on one row, the last ones move into a **More** menu at the end of the row; the open tab always stays in the row. Shepherd remembers the tab you opened last in this browser and opens the next device on it, or on **Overview** when that device doesn't have the tab. A button elsewhere in the app that leads to one tab, such as **Notes**, still opens that tab.
+A tab only shows when it has something for this device: **Reports** needs at least one message in the last 7 days, **Messages** is left out for devices that don't come from Zigbee2MQTT, **Battery** (side panel and pop-up) for mains devices, and **Community** for a device with no known model. **Overview**, **Timeline** and **Notes** are always there. When the tabs don't fit on one row, the last ones move into a **More** menu at the end of the row; the open tab always stays in the row. Shepherd remembers the tab you opened last in this browser and opens the next device on it, or on **Overview** when that device doesn't have the tab. A button elsewhere in the app that leads to one tab, such as **Notes**, still opens that tab.
 
 **Overview** shows the device's sections as cards side by side:
 
@@ -133,6 +133,7 @@ The other tabs:
 | Tab | What's on it |
 | --- | --- |
 | **Timeline** | The logbook first: joins, leaves, renames, interviews, reconfigures, firmware updates, battery changes, maintenance done, reporting changes, changes to its options in Zigbee2MQTT, and bindings added, removed, restored or unbound. Repeats are folded into one line, so eleven scans through the same router are one entry. Then every name the device has had, and its [replacements](#replacements). For an end device, the logbook also shows the router it connected through in each recent routing scan, and the one with the best link. |
+| **Reports** | A heatmap of messages per hour over the last 7 days, and what changed in each hour. See [Reports tab](#reports-tab). |
 | **Messages** | The last 50 messages to and from the device. Zigbee2MQTT devices only. |
 | **Community** | What other users think of this model. See [Community ratings](Community-Ratings.md). |
 | **Notes** | Free-text notes, asset details and [maintenance tasks](#maintenance-tasks). **Forget device** is at the bottom. |
@@ -141,9 +142,26 @@ The other tabs:
 
 A link elsewhere in the app that points at a device's health, trends, info or battery opens **Overview** at that card.
 
+### Reports tab
+
+Shows when a device was busy or quiet, and what it was sending. The last 7 days are laid out by hour, today last. On a wide page each day is a row; in the side panel, the pop-up and on a phone each day is a column.
+
+- **Colour** compares an hour with the device's own usual hour, the middle value of its hours with messages: **Less than usual** (under half), **Usual**, **More** (from 1.5 times) and **Far more** (from 4 times). An hour with no messages is grey. An hour with a dashed outline has no record: it is still to come, it was before the device's first message, or the clocks skipped it.
+- **A dot** marks an hour in which something happened: the device went offline or came back, joined, left, moved or was re-paired, got new firmware, its reporting or its payload changed, or a routing scan found it on another router. A scan sees a router change some time after it happened.
+
+Choose an hour to see its number of messages, how many only repeated the values before them, which readings changed and how often, and the events. With the keyboard, the arrow keys move between hours and Enter chooses one.
+
+Good to know:
+
+- What changed is recorded for Zigbee2MQTT devices only, from the version that added this tab, and kept for 8 days. Other devices show the counts and events.
+- A message where only the link quality differs counts as a repeat. A button's action always counts as a change, also when it is the same button twice.
+- The first message after Shepherd starts has nothing to be compared with, so an hour can have messages that could not be compared.
+- At most 12 different readings are counted per hour.
+- Hours when Shepherd was not running look quiet.
+
 ### Side panel and pop-up
 
-If you'd rather keep the list in view, choose **Side panel** or **Pop-up dialog** under **Settings → Device details** instead of **Full page**. The side panel sits next to the list on wide screens; phones get the pop-up. Both show the same sections as tabs: **Info**, **Health**, **Trends**, **History**, **Battery**, **Messages**, **Community** and **Notes**.
+If you'd rather keep the list in view, choose **Side panel** or **Pop-up dialog** under **Settings → Device details** instead of **Full page**. The side panel sits next to the list on wide screens; phones get the pop-up. Both show the same sections as tabs: **Info**, **Health**, **Trends**, **History**, **Battery**, **Reports**, **Messages**, **Community** and **Notes**.
 
 ### Actions
 
@@ -324,7 +342,7 @@ For each device the tracker keeps:
 - **Signal.** Hourly averages of link quality (LQI), kept for 14 days, and a daily average, minimum and maximum, kept for 90 days.
 - **Battery.** One reading a day, kept for 400 days, plus your replacement records.
 - **Bindings.** The current bindings Zigbee2MQTT reports, and any that disappeared. A binding removed with Zigbee2MQTT's Unbind is logged as unbound rather than lost. See [Binding lost](Health-Checks.md#binding-lost).
-- **Traffic.** Hourly message counts, for the message rates, the [chatty device](Health-Checks.md#chatty-device) check and the usual gap shown under [Expected reporting](#expected-reporting).
+- **Traffic.** Hourly message counts, for the message rates, the [chatty device](Health-Checks.md#chatty-device) check and the usual gap shown under [Expected reporting](#expected-reporting). For Zigbee2MQTT devices also which fields changed in each hour, and how many messages repeated the same values, kept for 8 days for the [Reports tab](#reports-tab).
 - **Rhythm.** The gaps between its messages, by time of week, for the [learned rhythm](#learned-rhythm).
 - **Reply times.** For routers, the nightly [ping](#ping) time, kept for 30 nights.
 - **Readings.** For temperature, humidity, pressure, CO₂, VOC, PM2.5 and soil moisture: the last value and when it last changed, for the frozen-reading check.

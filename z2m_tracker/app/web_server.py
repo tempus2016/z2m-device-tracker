@@ -526,6 +526,13 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "Unknown device"})
             else:
                 self._json(200, {"ieee": ieee, "messages": messages, "now": time.time()})
+        elif path == "/api/report_pattern":
+            ieee = unquote(self._query().get("ieee", "")).lower()
+            pattern = tracker.report_pattern(ieee) if IEEE_RE.match(ieee) else None
+            if pattern is None:
+                self._json(404, {"error": "Unknown device"})
+            else:
+                self._json(200, pattern)
         elif path == "/api/metrics":
             query = self._query()
             ieee = unquote(query.get("ieee", ""))

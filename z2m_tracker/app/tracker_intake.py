@@ -11,6 +11,7 @@ from collections import deque
 from datetime import datetime, timezone
 from typing import Any
 
+import report_pattern
 import sources
 from health import (
     MISMATCH_MESSAGES,
@@ -735,6 +736,13 @@ class IntakeMixin:
         record["last_seen"] = _max_time(record["last_seen"], seen)
         structural = False
         self.metrics.add_message(ieee, real=rhythm and not retained, limit=self._report_limits.get(ieee))
+        # What the message changed, for the Reports tab. Zigbee2MQTT's own messages only: other sources send
+        # a device's readings in pieces, so theirs are only counted.
+        if not retained and _stack_of(base_topic) == "z2m":
+            known, moved = report_pattern.compare(self._reported_values.get(ieee), parsed)
+            self._reported_values[ieee] = known
+            if moved is not None:
+                self.metrics.add_changes(ieee, moved)
 
         lqi = parsed.get("linkquality")
         if _finite(lqi):

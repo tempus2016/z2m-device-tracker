@@ -69,7 +69,7 @@ It comes in two parts, both in the [same repository](https://github.com/tempus20
 | Tab | What's on it |
 | --- | --- |
 | **Health** | One inbox of everything that needs attention, grouped into **New**, **Ongoing** and **Network**, with **This week** and **Recent** beside it. **Activity**, the day-by-day log, opens from here. |
-| **Devices** | Every device, current and removed, with search and filters. A device opens as its own page with **Overview**, **Timeline**, **Messages**, **Community** and **Notes** tabs. |
+| **Devices** | Every device, current and removed, with search and filters. A device opens as its own page with **Overview**, **Timeline**, **Reports**, **Messages**, **Community** and **Notes** tabs. |
 | **Network** | A network picker when you have more than one, then **Map**, **Floor plan**, **Coordinator**, **Broker**, **Radio** and **Groups**, and **Thread** for Matter. Wi-Fi, Z-Wave and Bluetooth networks have **Signal** and **Floor plan**. |
 | **Upkeep** | **Batteries**, **Updates** (firmware updates), **Maintenance**, **Models**, **Costs**, **Community** and **Review**. |
 

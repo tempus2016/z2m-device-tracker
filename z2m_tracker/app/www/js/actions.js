@@ -1670,7 +1670,15 @@
     // Open a device at one tab. On the full page the Overview holds some tabs as cards: scroll to that card.
     "open-tab"(b) { const tab = b.dataset.tab; if (EXPERT_TABS.has(tab)) UI.expert = b.dataset.ieee; if (state.open === b.dataset.ieee && usePage() && OVERVIEW_TABS.includes(tab)) { state.moreTab = "overview"; state.pageJump = tab; renderMore(true); return; } state.moreTab = tab; openDevice(b.dataset.ieee, tab); },
     // A headline strip tile: the matching card on the full page, the matching tab in the pane or sheet.
-    "strip-jump"(b) { if (usePage()) { state.moreTab = "overview"; state.pageJump = b.dataset.sec; } else state.moreTab = b.dataset.tab; renderMore(true); },
+    // A tile with no card (Reports) opens its tab in every layout.
+    "strip-jump"(b) {
+      const { sec, tab } = b.dataset;
+      if (sec && usePage()) { state.moreTab = "overview"; state.pageJump = sec; } else state.moreTab = tab;
+      HEAT.jump = !sec;
+      renderMore(true);
+      if (!sec) drawHeat();
+    },
+    "heat-pick": pickHeat,
     "open-history"(b) { state.moreTab = "history"; openDevice(b.dataset.ieee, "history"); },
     mode(b) { return setMode(b.dataset.mode); },
     "mode-toggle"() { return setMode(isSimple() ? "advanced" : "simple"); },
