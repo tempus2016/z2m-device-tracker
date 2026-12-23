@@ -2,8 +2,9 @@
 
 Off Duty (https://github.com/tempus2016/off-duty) knows when a device is meant to be off: its plug is
 switched off, it is out of season, the house is on holiday. It has one binary sensor per device it
-watches. While that sensor is on, no check runs on the device here either, the same as for a stored
-device (storage.py), and its time offline doesn't count as an outage.
+watches, which also names the devices that follow it and have no sensor of their own (a printer's
+filament units, for example). While that sensor is on, no check runs on the device here either, the
+same as for a stored device (storage.py), and its time offline doesn't count as an outage.
 
 Pure functions over what Home Assistant answered, no I/O and no clock. Nothing needs setting up:
 without Off Duty the answer is an empty list.
@@ -26,7 +27,8 @@ TEMPLATE = (
     "{% set s = states[e] %}{% if e.startswith('binary_sensor.') and s %}"
     "{% set ns.out = ns.out + [{'state': s.state, 'device_id': s.attributes.device_id | default('', true),"
     " 'rule': s.attributes.rule | default('', true), 'since': s.attributes.since | default('', true),"
-    " 'reason': s.attributes.reason | default('', true)}] %}"
+    " 'reason': s.attributes.reason | default('', true),"
+    " 'included': s.attributes.included_devices | default([], true)}] %}"
     "{% endif %}{% endfor %}{{ ns.out | tojson }}"
 )
 
@@ -54,6 +56,7 @@ def parse(answer: Any, now: str) -> tuple[dict[str, dict], bool] | None:
     if not isinstance(rows, list):
         return None
     marks: dict[str, dict] = {}
+    included: dict[str, dict] = {}
     complete = True
     for row in rows:
         if not isinstance(row, dict):
@@ -65,4 +68,8 @@ def parse(answer: Any, now: str) -> tuple[dict[str, dict], bool] | None:
             mark = clean_mark({"since": row.get("since") or now, "reason": row.get("reason")})
             if row["device_id"] and mark:
                 marks[row["device_id"]] = mark
-    return marks, complete
+                ids = row.get("included")
+                for device_id in ids if isinstance(ids, list) else []:
+                    if isinstance(device_id, str) and device_id:
+                        included.setdefault(device_id, mark)
+    return {**included, **marks}, complete

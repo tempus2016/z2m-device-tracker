@@ -42,6 +42,18 @@ def test_parse_reads_what_is_off_duty() -> None:
     assert complete
 
 
+def test_parse_reads_the_devices_that_follow_another() -> None:
+    other = row(device_id="b", reason="Set by hand")
+    rows = [row(included=["spool", "b", "", 7]), other, row(device_id="c", state="off", included=["d"])]
+    marks, complete = off_duty.parse(json.dumps(rows), SINCE)
+    followed = {"since": SINCE, "reason": "Its plug is off"}
+    # A device that has its own answer keeps it.
+    assert marks == {"a": followed, "spool": followed, "b": {"since": SINCE, "reason": "Set by hand"}}
+    assert complete
+    for strange in (None, "spool", 5):
+        assert off_duty.parse([row(included=strange)], SINCE) == ({"a": followed}, True)
+
+
 def test_parse_leaves_out_a_must_stay_on_device_that_is_missing() -> None:
     assert off_duty.parse([row(rule="must_stay_on", since="", reason="")], SINCE) == ({}, True)
 
