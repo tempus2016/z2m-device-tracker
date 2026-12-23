@@ -3445,6 +3445,48 @@
   },
   "settings.broker_stats": "Read broker statistics",
   "settings.broker_stats_desc": "Subscribes to $SYS/broker/# for Network → Broker. Mosquitto only.",
+  "more.tab.reports": "Reports",
+  "heat.title": "Messages per hour, last 7 days",
+  "heat.usual": {
+    "one": "Usual hour: about {n} message",
+    "other": "Usual hour: about {n} messages"
+  },
+  "heat.hint": "Choose an hour to see what the device sent in it.",
+  "heat.count": {
+    "one": "{n} message",
+    "other": "{n} messages"
+  },
+  "heat.count_now": {
+    "one": "{n} message so far",
+    "other": "{n} messages so far"
+  },
+  "heat.same": {
+    "one": "{n} repeated the same values",
+    "other": "{n} repeated the same values"
+  },
+  "heat.not_compared": {
+    "one": "{n} could not be compared, because Shepherd did not know the values before it",
+    "other": "{n} could not be compared, because Shepherd did not know the values before them"
+  },
+  "heat.not_recorded": "What changed was not recorded for this hour.",
+  "heat.z2m_only": "What changed is available for Zigbee2MQTT devices only.",
+  "heat.changed": "What changed",
+  "heat.times": {
+    "one": "{n} time",
+    "other": "{n} times"
+  },
+  "heat.router": "Router change",
+  "heat.router_to": "Now connected through {name}, before that {previous}",
+  "heat.router_seen": "Seen by the routing scan of {time}. The change itself was some time before it.",
+  "heat.none": "No messages",
+  "heat.less": "Less than usual",
+  "heat.as_usual": "Usual",
+  "heat.more": "More",
+  "heat.far_more": "Far more",
+  "heat.no_record": "No record",
+  "heat.mark": "Event or router change",
+  "heat.failed": "Couldn't load the hours: {error}",
+  "heat.note": "A message where only the link quality differs counts as a repeat. Hours when Shepherd was not running look quiet.",
   "msgs.filter": "Show messages",
   "msgs.state": "State",
   "msgs.availability": "Availability",

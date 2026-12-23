@@ -39,7 +39,7 @@ SIZES_FILE = "storage_sizes.json"
 
 # Series in metrics.json that are lists of [time, ...] points. Everything else in a device's entry
 # (its learned rhythm, the current link quality run) is not a reading over time and is never trimmed.
-POINT_KEYS = ("lqi", "lqid", "msg", "bat", "ping", "cmd", "rssi_h", "rssi_d")
+POINT_KEYS = ("lqi", "lqid", "msg", "chg", "bat", "ping", "cmd", "rssi_h", "rssi_d")
 
 _FILES = {"history.json": "history", "metrics.json": "trends", "scans.json": "scans"}
 _FOLDERS = {"coordinator_backups": "backups"}

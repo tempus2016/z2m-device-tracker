@@ -237,6 +237,7 @@
     if (e.key === "Enter" && e.target.matches("tr[data-open]")) { e.preventDefault(); openDevice(e.target.dataset.open); return; }
     if (e.key === "Enter" && e.target.matches("#stockType, #stockN")) { e.preventDefault(); actions["stock-add"](); return; }
     if (e.key === "Enter" && e.target.matches("#spareModel, #spareN")) { e.preventDefault(); actions["spare-add"](); return; }
+    if (e.target.matches?.("#heatBox button.hm-c") && moveHeat(e, e.target)) return;
     const tl = e.target.matches?.('[role="tab"]') && e.target.closest('[role="tablist"]');
     if (tl && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
       const tabs = [...tl.querySelectorAll('[role="tab"]')], i = tabs.indexOf(e.target);
@@ -377,4 +378,6 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (Date.now() - (state.loadedAt || 0) > 60000) load(true); else poll(); });
   // The Messages tab is live: fetch the open device's messages every 2 s while it shows.
   setInterval(() => { if (state.open && state.moreTab === "messages" && !MSG.paused && document.visibilityState === "visible" && document.getElementById("msgList")) loadMessages(state.open); }, 2000);
+  // The Reports tab refreshes about once a minute while it shows.
+  setInterval(() => { if (state.open && !document.hidden && document.getElementById("heatBox")) refreshHeat(); }, 10000);
   setInterval(() => { if (!document.hidden) refresh(); }, 60000);

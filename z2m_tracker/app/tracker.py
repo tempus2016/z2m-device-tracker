@@ -13,6 +13,7 @@ from datetime import datetime, timezone, tzinfo
 from typing import Any
 
 import firmware_notes
+import report_pattern
 import since as since_last
 from backup_history import BackupHistory
 from changes import changes as find_changes
@@ -33,10 +34,12 @@ from tracker_base import (
     _clean_event,
     _clean_record,
     _display_name,
+    _iso_ts,
     _max_time,
     _min_time,
     _new_record,
     _now,
+    _stack_of,
 )
 from tracker_battery import BatteryMixin
 from tracker_bindings import BindingsMixin
@@ -55,6 +58,9 @@ from tracker_topology import TopologyMixin
 from tracker_upkeep import UpkeepMixin
 
 _LOGGER = logging.getLogger("z2m_tracker")
+
+# Every routing scan kept (40 at most), so the one before a shown router change is always among them.
+SCAN_LOOKBACK_DAYS = 3650
 
 # The modules the class is spread over (each holds one mixin), for the tests' fake clock.
 PARTS = (
@@ -284,6 +290,9 @@ class Tracker(
         self.broker_stats = None
         # The last messages to and from each device, for its Messages tab. Memory only.
         self.messages = MessageLog(clock=lambda: time.time())
+        # IEEE -> the last value of each reading, to tell what the next message changes. Memory only: the
+        # first message after a start has nothing to compare with.
+        self._reported_values: dict[str, dict] = {}
 
     def drop_snapshot(self) -> None:
         """Something changed that the page will ask about straight away (a request from it)."""
@@ -308,6 +317,41 @@ class Tracker(
             if ieee not in self.data["devices"]:
                 return None
             return self.messages.recent(ieee)
+
+    def report_pattern(self, ieee: str) -> dict | None:
+        """The device's Reports tab (report_pattern.py): a week of hours, and what happened in them.
+        None for an unknown device.
+
+        marks, oldest first: {"date", "hour", "event": a logbook entry} or {"date", "hour", "router":
+        {"at", "name", "previous"}}. A router change is dated by the routing scan that saw it."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is None:
+                return None
+            out = report_pattern.build(*self.metrics.pattern_rows(ieee), time.time(), self.local_tz)
+            shown = {day["date"] for day in out["days"]}
+            found = [
+                (_iso_ts(event.get("time")), {"event": dict(event)})
+                for event in self.data["events"]
+                if event.get("ieee") == ieee and event.get("kind") in report_pattern.EVENT_KINDS
+            ]
+            # Newest first. All of them: the scan before the first one shown names the router it left.
+            scans = (self.parent_history(ieee, days=SCAN_LOOKBACK_DAYS) or {}).get("scans") or []
+            for scan, before in zip(scans, scans[1:], strict=False):
+                if scan["changed"]:
+                    router = {"at": scan["at"], "name": scan["name"], "previous": before["name"]}
+                    found.append((_iso_ts(scan["at"]), {"router": router}))
+            marks = []
+            for at, mark in sorted(found, key=lambda item: item[0]):
+                date, hour = report_pattern.slot(at, self.local_tz)
+                if date in shown:
+                    marks.append({"date": date, "hour": hour, **mark})
+            return {
+                "ieee": ieee,
+                **out,
+                "breakdown": _stack_of(record.get("instance")) == "z2m",
+                "marks": marks,
+            }
 
     def _oui_vendor(self, ieee: str) -> str | None:
         return self.oui.get(ieee[2:8].upper()) if ieee.startswith("0x") else None
@@ -459,6 +503,7 @@ class Tracker(
         self._last_reported.pop(ieee, None)
         self._recent.pop(ieee, None)
         self.messages.forget(ieee)
+        self._reported_values.pop(ieee, None)
         return {
             "record": record,
             "events": events,
