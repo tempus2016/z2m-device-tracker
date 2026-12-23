@@ -99,6 +99,10 @@ SETTINGS_FILE_PATHS = ("/api/settings_file/preview", "/api/settings_file/import"
 SETTINGS_FILE_BODY = settings_file.MAX_BYTES + 10_000
 
 
+class ClientLeft(ConnectionAbortedError):
+    """The caller hung up before its answer was sent. BoundedServer.handle_error logs it as one debug line."""
+
+
 class BoundedServer(ThreadingHTTPServer):
     """One thread per connection, but not without end: a caller that opens connections and sends
     nothing (or a byte a minute) would otherwise hold a thread each until memory runs out."""
@@ -302,8 +306,16 @@ class Handler(BaseHTTPRequestHandler):
         for key, value in (extra or {}).items():
             # A header value never holds a line break: one taken from a request can't add headers.
             self.send_header(key, re.sub(r"[\r\n]", "", str(value)))
-        self.end_headers()
-        self.wfile.write(body)
+        self._finish(body)
+
+    def _finish(self, body: bytes) -> None:
+        """Send the headers and the body. A caller that is gone gets its own error: a connection that
+        broke anywhere else, such as to Home Assistant, is a real problem and stays one."""
+        try:
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError) as err:
+            raise ClientLeft(*err.args) from err
 
     def _json(self, status: int, payload: dict) -> None:
         self._send(status, json.dumps(payload).encode("utf-8"))
@@ -324,6 +336,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802 - http.server naming
         try:
             self._get()
+        except ClientLeft:
+            raise  # nobody to answer, and nothing went wrong here
         except Exception as err:  # noqa: BLE001 - log it (it reaches bug reports) and answer, as do_POST does
             _LOGGER.exception("API %s failed", self.path.split("?", 1)[0])
             try:
@@ -378,8 +392,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header("Content-Type", "font/woff2")
                 self.send_header("Content-Length", str(len(body)))
                 self.send_header("Cache-Control", "public, max-age=31536000, immutable")
-                self.end_headers()
-                self.wfile.write(body)
+                self._finish(body)
             else:
                 self.send_error(404)
         elif path.startswith("/i18n/") and path.endswith(".json"):
