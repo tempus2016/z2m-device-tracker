@@ -152,7 +152,11 @@ def test_levels_against_the_usual_hour():
 
 
 def test_changed_keys_most_frequent_first_and_damaged_counts_left_out():
-    chg = [[START, 5, 1, {"a": 1, "b": 3, "c": "x", "d": -1}], [START - HOUR, 2, 0, "no"], [START - 2 * HOUR, 1, "1", {}]]
+    chg = [
+        [START, 5, 1, {"a": 1, "b": 3, "c": "x", "d": -1}],
+        [START - HOUR, 2, 0, "no"],
+        [START - 2 * HOUR, 1, "1", {}],
+    ]
     out = rp.build([[START - 2 * HOUR, 5], [START, 5]], chg, START, UTC)
     assert cell(out, "2026-06-01", 12)["keys"] == [["b", 3], ["a", 1]]
     assert "compared" not in cell(out, "2026-06-01", 11)
@@ -202,7 +206,16 @@ def test_changes_survive_a_restart_and_older_files_have_none(tmp_path):
 
 def test_damaged_changes_are_treated_as_missing(tmp_path):
     m = Metrics(str(tmp_path / "metrics.json"))
-    for damaged in ("x", 5, {"a": 1}, [None], [[START]], [[START, 1, 1, None]], [[START, "1", 1, {}]], [["a", 1, 1, {}]]):
+    for damaged in (
+        "x",
+        5,
+        {"a": 1},
+        [None],
+        [[START]],
+        [[START, 1, 1, None]],
+        [[START, "1", 1, {}]],
+        [["a", 1, 1, {}]],
+    ):
         m.series[IEEE] = {"chg": damaged}
         m.pattern_rows(IEEE)
         m.add_changes(IEEE, ["temperature"], START)
