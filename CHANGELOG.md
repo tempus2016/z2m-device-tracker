@@ -1,5 +1,40 @@
 # Changelog
 
+## 4.0.0
+
+A large release about making Shepherd easier to read and quicker to use. Health now tells you what to do first and groups the rest by cause. A Simple mode hides the expert pages and uses plain words. The Devices tab gains a Rooms mode, the device page a headline strip, and technical words explain themselves. There is a wall view for a tablet and a floor plan card for dashboards. Every language is fully translated. Underneath, the page downloads only what changed and updates rows in place, which matters most on big networks. Update the app and the integration together.
+
+### Added
+- **Do these first.** With four or more problems, a card at the top of **Health** names up to three actions that clear the most: power a router back on, change batteries of one type, bring a network back, update a device with a known firmware fault. Each says how many problems it fixes and has one button to the right place.
+- **Problems grouped by cause.** Below it, Health lists problems in groups that open and close: Offline, Signal and range, Batteries, Readings, Updates, Settings worth a look, Tidy-up. Every problem keeps its own buttons.
+- **Simple and Advanced mode.** One switch in the toolbar (in the menu on a phone) and under Settings. Simple keeps Map and Floor plan under Network, and Batteries, Updates, Maintenance and Review under Upkeep; the expert pages are hidden, the most common problems are worded plainly, and the device page hides Messages, bindings, reporting and traffic until you ask for them. Nothing is removed: links to a hidden page still open it. The choice is stored in the app, so it follows you to every browser. Existing installs stay on Advanced; new installs start on Simple.
+- **Rooms mode on the Devices tab.** A **List | Rooms** switch groups devices by Home Assistant area, one card per room, worst first, with up to three problems, how many are fine and updates waiting. A room opens in place. Devices with no area sit in a last card. Search and filters still apply, and saved views remember the mode.
+- **Headline strip on the device page.** Battery (90 days), signal (7 days, with the device's weak-signal limit) and reports per day (7 days) as small trend tiles with one plain sentence each, such as "About 5 days left", "Steady" or "As usual". A tile with no data is left out.
+- **Help on technical words.** Labels such as Link quality, Router or Interview have a dotted underline and open a short explanation, with this device's own value against your limit where there is one and a link to the new **Glossary** page in the guide. New setting under Appearance & data: **Show help on technical words**, on by default.
+- **Wall view.** One read-only status page for a tablet on the wall: a large state line, a clock, the worst problems, one tile per network and the next battery due. Open it at `#wall`, from the menu or from the search box. `#wall?dark` or `#wall?light` forces a theme. It says when the connection is lost and how old the data is.
+- **Floor plan card.** New dashboard card `custom:z2m-tracker-floorplan-card` shows a floor plan drawn in the app with a health dot for every placed device: filled for fine, a ring for a problem, a cross for offline, with a legend that counts each. Hover, focus or tap a dot for the device and its issues. It has a visual editor and updates live.
+- **Settings: search, changed marks and reset.** Search highlights the matching words and counts "N of M settings". Every setting that differs from its default shows a **Changed** pill and the default value, a **Changed N** chip lists only those, and a reset arrow puts one setting back, with Undo.
+- **Every language is complete.** All 13 languages are fully translated in the sidebar, the dashboard cards, the app options and the integration. The newly filled strings are machine translations that were then checked a second time against each language's hand-written strings; they are still counted as awaiting a native speaker's review on the site's Translations page, and Settings says so when your language has them. `scripts/i18n_fill.py` and CONTRIBUTING.md explain how to review a string.
+- **Off Duty.** With the [Off Duty](https://github.com/tempus2016/off-duty) integration installed, a device that is off on purpose (its plug is off, out of season, a holiday) is left alone: no check runs on it, it raises no alert and its time offline is not counted as an outage. The device list shows "Off duty" instead of "Offline", and the device's page says since when and why. Devices that follow another device's rule are covered too. Nothing to set up; without Off Duty nothing changes.
+- **Ghost router: snooze or ignore one.** A ghost router row has **Snooze 7 days** and **Ignore** in its menu, both with Undo, for that one router. Ignored routers are listed under **Settings → Ignored alerts**.
+
+### Changed
+- **The page downloads only what changed.** A refresh used to fetch all page data; it now fetches the devices and sections that differ. On a 300-device network that is about 2 kB instead of 131 kB.
+- **Rows update in place.** A background refresh on Devices, Rooms and Health replaces only the rows that changed. Scroll position, keyboard focus, ticked boxes and open menus stay, and a changed row fades briefly (not with reduced motion).
+- **Faster first open.** The scripts for Network, Settings, Activity, the setup guide and search load when first needed: a cold open of Health downloads about a quarter less.
+- **Faster on big networks.** Health checks and page data are worked out for the devices that changed, not for all of them. With 300 devices a refresh after one change takes about 35 ms of server time instead of more than a second; with 1,000 devices about 130 ms.
+- **Phone layout.** Every page, tab, settings section and dialog was checked at 360 and 390 px. Long names no longer push pages sideways, menus and dialogs stay on screen, and tap areas are larger.
+- **Accessibility.** The page title follows the open tab or device, Enter on a device row works, Escape closes menus and returns focus, contrast of focus rings, state text and hovered rows meets WCAG AA in both themes, and small targets have a 24 px hit area. The guide has an Accessibility section.
+- Older Chinese and German strings that still used the previous product name now say Shepherd.
+- The app's two largest source files are split into smaller modules. Nothing changes in use.
+
+### Fixed
+- A removed router with no power could be reported as a ghost router for days, because other routers still listed it at LQI 0. An address that every device lists at LQI 0 is now left out, and one already reported clears at the next scan. ([#391](https://github.com/tempus2016/z2m-device-tracker/issues/391))
+- The **Muted now** line counted two ignored ghost routers on one network as one.
+- **Do these first** could leave out the most serious action, depending on the order of the problems.
+- **Expected reporting for many devices** hid every device it could not set, instead of showing it with the reason.
+- The app's log no longer gets an `API /api/wait failed` error each time Home Assistant restarts.
+
 ## 3.5.2
 
 Shepherd now speaks Turkish, and the fix for ESPHome Bluetooth proxies that showed twice after an update works on a real Home Assistant. Update the app and the integration together.
