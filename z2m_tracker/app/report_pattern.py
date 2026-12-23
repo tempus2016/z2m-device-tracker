@@ -108,9 +108,11 @@ def build(msg_rows: Any, chg_rows: Any, now: float, tz: tzinfo) -> dict[str, Any
         if isinstance(row, (list, tuple)) and len(row) >= 2 and _count(row[0]) and _count(row[1]):
             hour = int(row[0] // HOUR * HOUR)
             counts[hour] = counts.get(hour, 0) + int(row[1])
-    changes = {
-        row[0] // HOUR * HOUR: row for row in (chg_rows if isinstance(chg_rows, list) else []) if change_row(row)
-    }
+    # A clock set back can leave two rows for one hour: like the counts, they are added together.
+    changes: dict[int, list] = {}
+    for row in chg_rows if isinstance(chg_rows, list) else []:
+        if change_row(row):
+            changes.setdefault(int(row[0] // HOUR * HOUR), []).append(row)
 
     dates, edges = day_starts(now, tz, DAYS)
     days: dict[str, list] = {d.isoformat(): [None] * 24 for d in dates}
@@ -125,8 +127,7 @@ def build(msg_rows: Any, chg_rows: Any, now: float, tz: tzinfo) -> dict[str, Any
         entry["n"] += counts.get(hour, 0)
         if hour == current:
             entry["now"] = True
-        row = changes.get(hour)
-        if row:
+        for row in changes.get(hour, ()):
             entry["compared"] = entry.get("compared", 0) + row[1]
             entry["same"] = entry.get("same", 0) + row[2]
             keys = entry.setdefault("keys", {})

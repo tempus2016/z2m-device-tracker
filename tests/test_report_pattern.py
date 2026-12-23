@@ -136,6 +136,12 @@ def test_clocks_back_adds_the_repeated_hour_together():
     assert got["keys"] == [["humidity", 9], ["temperature", 4]]
 
 
+def test_two_rows_for_one_hour_are_added_together():
+    chg = [[START, 4, 1, {"a": 3}], [START - HOUR, 1, 1, {}], [START, 2, 1, {"a": 1}]]
+    got = cell(rp.build([[START, 5], [START - HOUR, 1], [START, 2]], chg, START, UTC), "2026-06-01", 12)
+    assert (got["n"], got["compared"], got["same"], got["keys"]) == (7, 6, 2, [["a", 4]])
+
+
 def test_levels_against_the_usual_hour():
     counts = [10, 10, 10, 4, 5, 14, 15, 39, 40, 0]
     rows = [[START - (len(counts) - i) * HOUR, n] for i, n in enumerate(counts) if n]
@@ -284,7 +290,12 @@ def test_marks_hold_events_and_router_changes(tracker, clock, tmp_path):
     tracker._add_event(clock.iso(), "zigbee2mqtt", SENSOR, "Door", "renamed", "")
     tracker._add_event(clock.iso(), "zigbee2mqtt", PLUG, "Lamp", "offline", "")
     assert len(tracker.report_pattern(SENSOR)["marks"]) == len(marks)
-    clock.advance(days=8)
+    # Times no calendar can hold in some time zones are left out, not an error.
+    for tz, damaged in ((-5, "0001-01-01T00:00:00+00:00"), (5, "9999-12-31T23:59:59+00:00")):
+        tracker.local_tz = timezone(timedelta(hours=tz))
+        tracker._add_event(damaged, "zigbee2mqtt", SENSOR, "Door", "offline", "")
+        assert len(tracker.report_pattern(SENSOR)["marks"]) == len(marks)
+    clock.advance(days=9)
     assert tracker.report_pattern(SENSOR)["marks"] == []
 
 

@@ -959,12 +959,14 @@
       <div class="hm-sum" id="heatSum" aria-live="polite">${heatSummary(data)}</div>
       <p class="tnote">${th("heat.note")}</p>`;
   };
-  // Draw the box again without losing the hour that has the keyboard focus.
+  // Draw the box again without losing the hour that has the keyboard focus or how far the summary is scrolled.
   const drawHeat = () => {
     const box = document.getElementById("heatBox");
     if (!box || state.moreTab !== "reports") return;
     const had = box.contains(document.activeElement) ? document.activeElement.id : null;
+    const top = document.getElementById("heatSum")?.scrollTop;
     box.innerHTML = heatBody(state.open);
+    if (top && document.getElementById("heatSum")) document.getElementById("heatSum").scrollTop = top;
     if (had) document.getElementById(had)?.focus({ preventScroll: true });
     if (HEAT.jump && HEAT.cache.get(state.open)) { HEAT.jump = false; showHeat(); }
   };
@@ -977,10 +979,12 @@
     try { got = { data: await api(`api/report_pattern?ieee=${encodeURIComponent(ieee)}`) }; }
     // A refresh that fails keeps the hours it had, and says so.
     catch (err) { got = { data: HEAT.cache.get(ieee)?.data, error: err.message }; }
+    HEAT.pending.delete(ieee);
+    // A late answer for a device no longer open must not push out the open one's hours.
+    if (state.open !== ieee) return;
     HEAT.cache.clear();
     HEAT.cache.set(ieee, { ...got, at: Date.now() });
-    HEAT.pending.delete(ieee);
-    if (state.open === ieee) drawHeat();
+    drawHeat();
   };
   const refreshHeat = () => { const got = HEAT.cache.get(state.open); if (!got || Date.now() - got.at > HEAT_MS) loadHeat(state.open); };
   // On a narrow layout the summary is stuck to the bottom and grows: keep the hour in use clear of it.

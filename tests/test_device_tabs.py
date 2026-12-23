@@ -111,6 +111,21 @@ def test_the_reports_tile_opens_its_tab_and_the_others_still_jump_to_their_card(
     }
 
 
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+def test_a_late_answer_leaves_the_open_devices_hours_alone():
+    start = DEVICE.index("const loadHeat = async")
+    load = DEVICE[start : DEVICE.index("\n  };", start) + len("\n  };")]
+    script = (
+        "const HEAT = { cache: new Map(), pending: new Set() }, state = { open: 'a' }, answer = {}, drawn = [];"
+        "const drawHeat = () => drawn.push(state.open), api = (url) => new Promise((ok) => { answer[url.slice(-1)] = ok; });\n"
+        "%s\n(async () => { const a = loadHeat('a'); state.open = 'b'; const b = loadHeat('b');"
+        " answer.b(2); await b; answer.a(1); await a;"
+        " console.log(JSON.stringify([[...HEAT.cache.keys()], HEAT.pending.size, drawn])); })();"
+    ) % load
+    out = subprocess.run([NODE, "-e", script], capture_output=True, text=True, check=True, timeout=30)
+    assert json.loads(out.stdout) == [["b"], 0, ["b"]]
+
+
 CASES = [
     # name, device, facts, tabs expected to have content
     ("Sim Plug", {"type": "Router", "model": "SIM-P1"}, {}, {"messages", "community"}),

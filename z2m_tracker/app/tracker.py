@@ -328,7 +328,8 @@ class Tracker(
             record = self.data["devices"].get(ieee)
             if record is None:
                 return None
-            out = report_pattern.build(*self.metrics.pattern_rows(ieee), time.time(), self.local_tz)
+            now = time.time()
+            out = report_pattern.build(*self.metrics.pattern_rows(ieee), now, self.local_tz)
             shown = {day["date"] for day in out["days"]}
             found = [
                 (_iso_ts(event.get("time")), {"event": dict(event)})
@@ -343,6 +344,8 @@ class Tracker(
                     found.append((_iso_ts(scan["at"]), {"router": router}))
             marks = []
             for at, mark in sorted(found, key=lambda item: item[0]):
+                if abs(now - at) > 8 * 86400:  # outside the week, or a damaged time no calendar can hold
+                    continue
                 date, hour = report_pattern.slot(at, self.local_tz)
                 if date in shown:
                     marks.append({"date": date, "hour": hour, **mark})
