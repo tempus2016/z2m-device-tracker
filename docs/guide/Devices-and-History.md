@@ -190,7 +190,7 @@ With **Come back by themselves** on (`storage_auto_resume`, the default), a stor
 
 ## Devices off on purpose
 
-[Off Duty](https://github.com/tempus2016/off-duty) is an integration for Home Assistant that knows when a device is meant to be off: its plug is switched off, it is out of season, or the house is on holiday. When it is installed, Shepherd asks it once a minute, and there is nothing to set up.
+[Off Duty](https://github.com/tempus2016/off-duty) is an integration for Home Assistant that knows when a device is meant to be off: its plug is switched off, it is out of season, or the house is on holiday. When it is installed, Shepherd asks it once a minute, and there is nothing to set up. Devices that follow another device's rule, such as the filament units of a printer, count as off duty with it.
 
 While a device is off duty, no check runs on it: no problem on Health and no alert, also when it is critical. Going offline is not counted as an outage, so its uptime stays right. The list shows **Off duty** instead of **Offline**, and the device's page says since when and why.
 
