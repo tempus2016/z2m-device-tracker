@@ -126,7 +126,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `channel_overlap` | Zigbee channel overlaps Wi-Fi | Info | A Zigbee network's channel sits inside one of the 2.4 GHz Wi-Fi channels you entered (`wifi_channels`). One per network. Zigbee2MQTT and ZHA only. |
 | `sensor_disagree` | Sensors that disagree | Info | It reads a steady 1.0 °C or more above another device in the same Home Assistant area (5 % for humidity), over at least 7 of the last 14 days. One row per pair. See [Sensors that disagree](#sensors-that-disagree). |
 | `upgrade_worse` | Worse since the upgrade | Info | After a Zigbee2MQTT or coordinator firmware upgrade, the week after looks clearly worse than the week before, once at least 2 days of it have passed. Shown for 30 days. One per network. See [Effect of an upgrade](#effect-of-an-upgrade). |
-| `group_member_offline` | Group members offline | Info | A Zigbee2MQTT group has members that have been offline for longer than `offline_alert_minutes`. One per group, listing the offline members. |
+| `group_member_offline` | Group members offline | Info | A Zigbee2MQTT group has members that have been offline for longer than `offline_alert_minutes`. One per group, listing the offline members. Members whose Offline check is ignored don't count. |
 | `maintenance_due` | Maintenance overdue | Info | One of its [maintenance tasks](Devices-and-History.md#maintenance-tasks) is past its due date. |
 | `warranty_ending` | Warranty ending | Info | The warranty date in its asset details (**Notes** tab) is 30 days away or less. |
 | `replacement_silent` | Not heard from since replacing | Warning | It replaced another device with the [Replace wizard](Replacing-a-Device.md) and has sent nothing since: 10 minutes for a mains device, 4 hours for a battery one. Watched for 2 days after replacing. |
@@ -361,6 +361,8 @@ A Thread network with Matter devices has a single border router, so there is one
 
 A light or plug in a group is offline, so the group won't switch it. Check the members listed in the problem, the same way as an [offline](#offline) device. **Network → Groups** shows every member.
 
+A member whose Offline check you ignored is left out of the count and the names, so a light that is switched off at the wall every day doesn't keep the problem open. If no other member is offline, there is no problem. **Network → Groups** still shows that member as offline. To hide the problem for one whole group, use **Snooze 7 days** or **Ignore** in the row's ⋮ menu (see [Ignoring a problem](#ignoring-a-problem)).
+
 ### Daily signal dip
 
 Something switches on at the same time most days and drowns out the Zigbee signal: busy Wi-Fi on an overlapping channel, a microwave, or a USB 3 device near the coordinator. The detail says when it happens. **Network → Radio** shows the hourly chart once a network has a week of link quality from at least 3 devices. See [Radio channels](Network-Map.md#radio-channels).
@@ -480,6 +482,8 @@ The ⋮ menu on a problem has two ways to stop flagging it for that device:
 Other devices and other checks aren't affected. **Settings → Ignored alerts** lists everything you've ignored, with a button to stop ignoring each one. A device's **Readings and reporting** card lists its own ignored checks, each with **Stop ignoring**.
 
 A [ghost router](#ghost-router) is in no device list, so on its row **Snooze 7 days** and **Ignore** apply to that one router. It is listed in **Settings → Ignored alerts** under its old name, or its address when Shepherd has no name for it.
+
+A [group with members offline](#group-members-offline) works the same way: **Snooze 7 days** and **Ignore** on its row apply to that one group, and other groups are still checked. It is listed in **Settings → Ignored alerts** under the group's name. If you delete the group in Zigbee2MQTT while Shepherd is running, its entry goes too.
 
 ## Who is dealing with it
 
