@@ -567,6 +567,10 @@
       const m = b.nextElementSibling;
       if (!m.hidden) { closeDevMenu(true); return; }
       m.hidden = false; b.setAttribute("aria-expanded", "true"); state.editing = true;
+      // Right-aligned to its button, the menu can start past the left edge of the screen: move it back in.
+      m.style.right = "";
+      const left = m.getBoundingClientRect().left;
+      if (left < 8) m.style.right = `${left - 8}px`;
       devMenuItems(m)[0]?.focus();
       m.scrollIntoView({ block: "nearest" });
     },
