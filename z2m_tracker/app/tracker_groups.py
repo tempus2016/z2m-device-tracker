@@ -13,6 +13,7 @@ from typing import Any
 import group_audit
 from group_history import apply as apply_group_history
 from group_history import prune as prune_group_history
+from health import active_mutes
 from storage import is_resting
 from tracker_base import (
     GROUP_LEFT_DAYS,
@@ -22,6 +23,7 @@ from tracker_base import (
     STATUS_ACTIVE,
     _display_name,
     _ieee,
+    _iso_ts,
     _now,
     _text,
     friendly_z2m_error,
@@ -92,6 +94,7 @@ class GroupsMixin:
                         if not (f.get("instance") == base_topic and f.get("group") == gid and f.get("ieee") == ieee)
                     ]
                     kept.append({"instance": base_topic, "group": gid, "ieee": ieee, "at": now})
+            self._forget_ignored_groups(base_topic, set(previous) - set(members))
         kept = kept[-MAX_GROUP_LEFT:]
         if kept != facts:
             self.data["group_left"] = kept
@@ -109,6 +112,18 @@ class GroupsMixin:
         self.group_members[base_topic] = members
         self._remember_groups(base_topic, members, endpoints)
         self._record_group_history(base_topic, names, members)
+
+    def _forget_ignored_groups(self, base_topic: str, gone: set[str]) -> None:
+        """Drop the ignore of each deleted group, so a new group that gets the same ID isn't hidden."""
+        snoozed = self.data.get("snoozed_advice") or {}
+        dismissed = self.data.get("dismissed_advice") or []
+        for key in (f"group_member_offline:{base_topic}:{gid}" for gid in gone):
+            if key not in snoozed and key not in dismissed:
+                continue
+            snoozed.pop(key, None)
+            if key in dismissed:
+                dismissed.remove(key)
+            self._changed(structural=True)
 
     def _remember_groups(
         self, base_topic: str, members: dict[str, list[str]], endpoints: dict[str, dict[str, list[int]]]
@@ -297,19 +312,33 @@ class GroupsMixin:
         return {"ok": True, "group": name}
 
     def _group_issues(self, now: float) -> list[dict]:
+        """One group_member_offline issue per group with members offline too long, without the groups the
+        user snoozed or ignored (dismiss_advice) and the members whose offline check is ignored."""
         if "group_member_offline" in set(self.options.get("disabled_checks") or []):
             return []
         limit = max(0, int(self.options.get("offline_alert_minutes", 60))) * 60
+        devices = self.data["devices"]
+        snoozed = self.data.get("snoozed_advice") or {}
+        dismissed = self.data.get("dismissed_advice") or []
         out = []
         for group in self.group_health(now):
-            late = [m for m in group["members"] if m["offline"] and (m["offline_seconds"] or 0) >= limit]
+            key = f"group_member_offline:{group['instance']}:{group['id']}"
+            if key in dismissed or _iso_ts(snoozed.get(key)) > now:
+                continue
+            late = [
+                m
+                for m in group["members"]
+                if m["offline"]
+                and (m["offline_seconds"] or 0) >= limit
+                and "offline" not in active_mutes(devices.get(m["ieee"]) or {}, now)
+            ]
             if not late:
                 continue
             names = ", ".join(m["name"] for m in late)
             n, total = len(late), group["total"]
             out.append(
                 {
-                    "key": f"group_member_offline:{group['instance']}:{group['id']}",
+                    "key": key,
                     "kind": "group_member_offline",
                     "label": "Group members offline",
                     "severity": "info",

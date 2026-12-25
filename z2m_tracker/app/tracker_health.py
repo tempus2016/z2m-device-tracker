@@ -360,30 +360,52 @@ class HealthMixin:
         self._health_changed()
         return True
 
+    def _hidden_by_key(self, kind: str) -> list[tuple[str, str | None, str, str]]:
+        """What dismiss_advice hides of one kind whose keys are <kind>:<base topic>:<id>, sorted by key:
+        (key, until, base topic, id). `until` is None for one hidden for good. Caller holds the lock."""
+        now = time.time()
+        snoozed = self.data.get("snoozed_advice") or {}
+        hidden = {key: until for key, until in snoozed.items() if _iso_ts(until) > now}
+        hidden.update(dict.fromkeys(self.data.get("dismissed_advice") or []))
+        out = []
+        for key, until in sorted(hidden.items(), key=lambda h: h[0]):
+            found, _, rest = key.partition(":")
+            if found == kind:
+                base_topic, _, ident = rest.rpartition(":")
+                out.append((key, until, base_topic, ident))
+        return out
+
     def hidden_ghost_routers(self) -> list[dict]:
         """The ghost routers hidden with dismiss_advice, for Settings > Ignored alerts. `until` is None
         for one hidden for good."""
+        kind = "ghost_router"
         with self.lock:
-            now = time.time()
-            snoozed = self.data.get("snoozed_advice") or {}
-            hidden = {key: until for key, until in snoozed.items() if _iso_ts(until) > now}
-            hidden.update(dict.fromkeys(self.data.get("dismissed_advice") or []))
-            out = []
-            for key, until in hidden.items():
-                kind, _, rest = key.partition(":")
-                if kind != "ghost_router":
-                    continue
-                base_topic, _, ieee = rest.rpartition(":")
-                out.append(
-                    {
-                        "ieee": f"network:{base_topic}",
-                        "name": _display_name(self.data["devices"].get(ieee) or {}) or ieee,
-                        "kind": kind,
-                        "until": until,
-                        "key": key,
-                    }
-                )
-            return sorted(out, key=lambda h: h["key"])
+            return [
+                {
+                    "ieee": f"network:{base_topic}",
+                    "name": _display_name(self.data["devices"].get(ieee) or {}) or ieee,
+                    "kind": kind,
+                    "until": until,
+                    "key": key,
+                }
+                for key, until, base_topic, ieee in self._hidden_by_key(kind)
+            ]
+
+    def hidden_groups(self) -> list[dict]:
+        """The groups whose members-offline problem is hidden with dismiss_advice, listed the same way.
+        A group is named by its ID until Zigbee2MQTT's group list has arrived."""
+        kind = "group_member_offline"
+        with self.lock:
+            return [
+                {
+                    "ieee": f"group:{base_topic}:{gid}",
+                    "name": (self.groups.get(base_topic) or {}).get(gid) or f"Group {gid}",
+                    "kind": kind,
+                    "until": until,
+                    "key": key,
+                }
+                for key, until, base_topic, gid in self._hidden_by_key(kind)
+            ]
 
     def turn_on_last_seen(self, base_topic: str) -> dict:
         """Ask Zigbee2MQTT to add a last_seen time to every message (advanced.last_seen: ISO_8601)."""
