@@ -1,5 +1,21 @@
 # Changelog
 
+## 4.1.0
+
+A device's page has a new Reports tab that shows when the device was busy or quiet, hour by hour, and what it was sending. **Group members offline** can now be ignored for one group. Update the app and the integration together.
+
+### Added
+- **Reports tab on the device page.** The last 7 days of messages by hour, coloured against the device's own usual hour, with a dot where something happened: it went offline or came back, joined, moved, got new firmware, or a routing scan found it on another router. Choose an hour to see how many messages came in, how many only repeated the same values and which readings changed. The **Reports per day** tile opens it. What changed is recorded for Zigbee2MQTT devices only, from this version on, and kept for 8 days. ([#409](https://github.com/tempus2016/z2m-device-tracker/issues/409))
+- **Group members offline: snooze or ignore one group.** The problem has **Snooze 7 days** and **Ignore** in its menu, for that one group. Ignored groups are listed under **Settings → Ignored alerts**. ([#416](https://github.com/tempus2016/z2m-device-tracker/issues/416))
+
+### Fixed
+- The **More** menu in the About card was cut off when a device opened as a full page, so its actions could not be reached. On a phone it could also run off the left side of the screen. ([#414](https://github.com/tempus2016/z2m-device-tracker/issues/414))
+- **Group members offline** counted members whose Offline check you had ignored. They are now left out, and with no other member offline there is no problem. ([#416](https://github.com/tempus2016/z2m-device-tracker/issues/416))
+
+### Changed
+- **PyYAML 6.0.5**, which fixes reading of merge keys after 6.0.4 and limits very long base 60 numbers (CVE-2026-142207).
+- The text on the new Reports tab is in English in every language for now.
+
 ## 4.0.0
 
 A large release about making Shepherd easier to read and quicker to use. Health now tells you what to do first and groups the rest by cause. A Simple mode hides the expert pages and uses plain words. The Devices tab gains a Rooms mode, the device page a headline strip, and technical words explain themselves. There is a wall view for a tablet and a floor plan card for dashboards. Every language is fully translated. Underneath, the page downloads only what changed and updates rows in place, which matters most on big networks. Update the app and the integration together.
