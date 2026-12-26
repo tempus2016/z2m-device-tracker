@@ -18,6 +18,7 @@ import pytest
 WWW = Path(__file__).parent.parent / "z2m_tracker" / "app" / "www"
 DEVICE = (WWW / "js" / "device.js").read_text(encoding="utf-8")
 BOOT = (WWW / "js" / "boot.js").read_text(encoding="utf-8")
+ACTIONS = (WWW / "js" / "actions.js").read_text(encoding="utf-8")
 RENDER = (WWW / "js" / "render.js").read_text(encoding="utf-8")
 CSS = (WWW / "app.css").read_text(encoding="utf-8")
 
@@ -69,6 +70,14 @@ def test_tab_row_does_not_wrap_or_scroll():
     assert ".more-tabs" not in re.search(r"[^\n]*mask-image[^\n]*", CSS).group(0)
     assert "fitTabs();" in RENDER
     assert DEVICE.count("fitTabs();") >= 3
+
+
+def test_the_about_card_does_not_clip_its_more_menu():
+    base = re.search(r"^  \.page-sec \{[^}]*overflow: hidden;[^}]*\}", CSS, re.M)
+    # The :has() rule is more specific than .card and .page-sec, and also comes after both.
+    out = re.search(r"^  \.page-sec:has\(\.dev-more\) \{ overflow: visible; \}", CSS, re.M)
+    assert base and out
+    assert out.start() > base.start() > CSS.index("\n  .card {")
 
 
 def test_last_tab_is_remembered_and_a_linked_tab_wins():
@@ -124,6 +133,26 @@ def test_a_late_answer_leaves_the_open_devices_hours_alone():
     ) % load
     out = subprocess.run([NODE, "-e", script], capture_output=True, text=True, check=True, timeout=30)
     assert json.loads(out.stdout) == [["b"], 0, ["b"]]
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+def test_the_more_menu_stays_inside_the_left_edge():
+    start = ACTIONS.index('"dev-more"(b) {')
+    action = ACTIONS[start : ACTIONS.index("\n    },", start) + len("\n    }")]
+    # The stub menu is right-aligned to its button, so a negative right moves it that far right.
+    script = (
+        "const state = {}, closeDevMenu = () => {}, out = [];"
+        "const acts = { %s };\n"
+        "for (const [left, old] of [[-112, ''], [7, ''], [8, ''], [77, ''], [77, '-120px'], [-20, '-300px']]) {"
+        " const m = { hidden: true, style: { right: old }, scrollIntoView() {},"
+        " getBoundingClientRect() { return { left: m.hidden ? 0 : left - (parseFloat(m.style.right) || 0) }; } };"
+        " let focused; globalThis.devMenuItems = () => [{ focus() { focused = m.getBoundingClientRect().left; } }];"
+        " acts['dev-more']({ nextElementSibling: m, setAttribute() {} }); out.push([m.style.right, focused]); }\n"
+        "console.log(JSON.stringify(out));"
+    ) % action
+    out = subprocess.run([NODE, "-e", script], capture_output=True, text=True, check=True, timeout=30)
+    # Each pair: the inline right, and where the left edge was when the first item got the focus.
+    assert json.loads(out.stdout) == [["-120px", 8], ["-1px", 8], ["", 8], ["", 77], ["", 77], ["-28px", 8]]
 
 
 CASES = [

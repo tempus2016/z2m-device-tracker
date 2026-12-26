@@ -235,6 +235,7 @@
           : i.kind === "coordinator_backup" ? [`<button class="btn" data-view="network/coordinator">${th("health.backup_how")}</button>`]
           : i.kind === "thread_split" || i.kind === "thread_mesh_pieces" || i.kind === "thread_single_border_router" ? [`<button class="btn" data-view="network/thread" data-net="matter">${th("sub.thread")}</button>`]
           : i.kind === "ghost_router" ? ghostActs(i)
+          : i.kind === "group_member_offline" ? [`<button class="btn" data-view="network/groups">${th("sub.groups")}</button>`, `<button class="btn" data-act="ghost-snooze" data-key="${esc(i.key)}">${th("health.snooze")}</button>`, `<button class="btn" data-act="ghost-ignore" data-key="${esc(i.key)}" data-name="${esc(issueName(i))}">${th("common.ignore")}</button>`]
           : i.kind === "channel_overlap" ? [`<a class="btn" href="${CHANNEL_GUIDE}" target="_blank" rel="noopener">${th("issue.channel_overlap.how")}</a>`, `<button class="btn" data-act="advice-snooze" data-key="${esc(i.key)}">${th("health.snooze")}</button>`, `<button class="btn" data-view="network/radio" data-net="${esc(i.instance)}">${th("radio.title")}</button>`] : [];
         // A daily dip names its likely cause, and a button lists the devices that dip.
         let why = "", extra = "";

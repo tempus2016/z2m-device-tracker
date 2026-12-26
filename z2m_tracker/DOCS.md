@@ -367,7 +367,7 @@ These checks show in Health but don't notify until you set them to **Show and no
 | Zigbee2MQTT memory climbing | Zigbee2MQTT's own memory use grew more than 50% over the last 7 days (at least 5 days of readings). Usually a leak that ends in a crash; a restart clears it. Uses the `bridge/health` messages Zigbee2MQTT 2.5+ sends every 10 minutes by default (its `health.interval` setting). Health → Coordinators also shows its memory over the last 14 days, MQTT traffic and leaves this week. |
 | Thread network split | Matter devices are on more than one Thread network, so they can't route for each other. One issue for the Matter network, naming each Thread network and its device count. Needs a Matter server that reports its network topology. |
 | One border router | A Thread network with Matter devices on it has a single border router: if it loses power, its devices can't be reached. One issue for the Matter network. Needs Home Assistant's Thread integration, which lists the border routers. |
-| Group members offline | A Zigbee2MQTT group with members that have been offline for longer than `offline_alert_minutes`. One issue per group, listing the offline members. |
+| Group members offline | A Zigbee2MQTT group with members that have been offline for longer than `offline_alert_minutes`. One issue per group, listing the offline members. Members whose Offline check is ignored don't count. |
 | Maintenance overdue | A maintenance task on the device is past its due date. See Maintenance tasks below. |
 | Warranty ending | The warranty date in the device's asset details is 30 days away or less. See Warranties below. |
 | Reporting settings | A device whose attribute reporting drains its battery, floods the mesh, or may never report a measurement. See Reporting settings below. |
@@ -468,6 +468,12 @@ A stored device keeps its history and its Home Assistant entities, but no check 
 **Settings → Stored devices** also lists every device in storage now, each with a **Bring back** button.
 
 With `storage_auto_resume` on (the default), a stored device comes back by itself when it's online again after being away: plug the lights back in and they're checked again. A device stored while it's still online must go offline first, so storing lights before you take them down doesn't undo itself. Devices whose availability Zigbee2MQTT doesn't track never come back by themselves. Turn `storage_auto_resume` off to keep devices stored until you bring them back.
+
+## Devices off on purpose
+
+[Off Duty](https://github.com/tempus2016/off-duty) is an integration for Home Assistant that knows when a device is meant to be off: its plug is switched off, it is out of season, or the house is on holiday. When it is installed, Shepherd asks it once a minute. There is no option for it and nothing to set up.
+
+While a device is off duty, no check runs on it: no issue and no alert, also when it is critical. Going offline is not counted as an outage. The list shows **Off duty** instead of **Offline**, and the device's page says since when and why. Devices that follow another device's rule count as off duty with it, and a device Off Duty has set to must stay on is watched as normal. See [Devices off on purpose](https://tempus2016.github.io/z2m-device-tracker/devices-and-history.html#devices-off-on-purpose).
 
 ## Incidents
 

@@ -361,14 +361,15 @@
       const { ieee, kind } = b.dataset;
       await ignoreFor(nameOf(state.byIeee.get(ieee)) || ieee, (days) => api("api/mute", { ieee, kind, muted: true, days: days || null }), unmuteAll([[ieee, kind]]));
     },
-    // A ghost router is in no device list, so its own row is hidden by the problem's key.
+    // A ghost router or a group is in no device list, so its own row is hidden by the problem's key.
+    // A group's button carries its name; a ghost router is named from its address.
     async "ghost-snooze"(b) {
       const { key } = b.dataset;
       try { await api("api/advice/dismiss", { key, days: 7 }); snack(t("health.snoozed"), 0, restoreAdvice(key)); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
     async "ghost-ignore"(b) {
-      const { key, ieee } = b.dataset;
-      await ignoreFor(nameOf(state.byIeee.get(ieee)) || ieee, (days) => api("api/advice/dismiss", { key, days }), restoreAdvice(key));
+      const { key, ieee, name } = b.dataset;
+      await ignoreFor(name || nameOf(state.byIeee.get(ieee)) || ieee, (days) => api("api/advice/dismiss", { key, days }), restoreAdvice(key));
     },
     group(b) { state.group = !state.group; store.set("z2mt.group", state.group ? "1" : "0"); renderDevices(); },
     "dev-mode"(b) { setDevMode(b.dataset.mode); state.devAll = false; renderDevices(); document.querySelector(`[data-act="dev-mode"][data-mode="${state.devMode}"]`)?.focus({ preventScroll: true }); },
@@ -567,6 +568,10 @@
       const m = b.nextElementSibling;
       if (!m.hidden) { closeDevMenu(true); return; }
       m.hidden = false; b.setAttribute("aria-expanded", "true"); state.editing = true;
+      // Right-aligned to its button, the menu can start past the left edge of the screen: move it back in.
+      m.style.right = "";
+      const left = m.getBoundingClientRect().left;
+      if (left < 8) m.style.right = `${left - 8}px`;
       devMenuItems(m)[0]?.focus();
       m.scrollIntoView({ block: "nearest" });
     },

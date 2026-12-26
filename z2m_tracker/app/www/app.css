@@ -675,6 +675,8 @@
   .page-stats b { display: block; font-size: 20px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .page-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 16px; align-items: start; }
   .page-sec { min-width: 0; overflow: hidden; scroll-margin-top: 72px; }
+  /* The About card's More menu hangs below its last row, so that card must not clip it. */
+  .page-sec:has(.dev-more) { overflow: visible; }
   .page-sec > h3 { margin: 0; padding: 14px 16px 4px; font-size: 16px; font-weight: 500; }
   .more-hero { text-align: center; padding: 20px 16px 8px; }
   .more-hero .state-ic { width: 72px; height: 72px; margin: 0 auto 8px; }
