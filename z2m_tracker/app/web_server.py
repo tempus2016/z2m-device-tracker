@@ -305,7 +305,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         for key, value in (extra or {}).items():
             # A header value never holds a line break: one taken from a request can't add headers.
-            self.send_header(key, re.sub(r"[\r\n]", "", str(value)))
+            # Written with replace(), which CodeQL knows as a guard; it does not see one in re.sub().
+            self.send_header(key, str(value).replace("\r", "").replace("\n", ""))
         self._finish(body)
 
     def _finish(self, body: bytes) -> None:
