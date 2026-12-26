@@ -469,6 +469,12 @@ A stored device keeps its history and its Home Assistant entities, but no check 
 
 With `storage_auto_resume` on (the default), a stored device comes back by itself when it's online again after being away: plug the lights back in and they're checked again. A device stored while it's still online must go offline first, so storing lights before you take them down doesn't undo itself. Devices whose availability Zigbee2MQTT doesn't track never come back by themselves. Turn `storage_auto_resume` off to keep devices stored until you bring them back.
 
+## Devices off on purpose
+
+[Off Duty](https://github.com/tempus2016/off-duty) is an integration for Home Assistant that knows when a device is meant to be off: its plug is switched off, it is out of season, or the house is on holiday. When it is installed, Shepherd asks it once a minute. There is no option for it and nothing to set up.
+
+While a device is off duty, no check runs on it: no issue and no alert, also when it is critical. Going offline is not counted as an outage. The list shows **Off duty** instead of **Offline**, and the device's page says since when and why. Devices that follow another device's rule count as off duty with it, and a device Off Duty has set to must stay on is watched as normal. See [Devices off on purpose](https://tempus2016.github.io/z2m-device-tracker/devices-and-history.html#devices-off-on-purpose).
+
 ## Incidents
 
 **Activity** (from **All activity** on Health) can show **Incidents** instead of **All events** (the choice is remembered in the browser). An incident groups related problems on one network into one row, e.g. "Likely cause: router Garage plug offline · 23:10–23:40 · 14 devices affected, all back". Open a row to see its events and jump to the devices.
