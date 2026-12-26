@@ -14,6 +14,7 @@ Ever had a device show up as `0x30eb5affff5cf5ca` and had no idea what it used t
 
 - **Device history**: every name, rename, model, firmware, area, join, leave and removal, with notes and asset details. Kept after a device leaves.
 - **Health checks and alerts**: offline, silent, frozen readings, weak or dropping signal, low battery, lost bindings, failed interviews, flapping and chatty devices, fast battery drain, single points of failure and coordinator backups. Also pairing left open, routers getting slower, group members offline and daily signal dips. Alerts go to Home Assistant notifications, events or any notify service, with critical devices, quiet hours with a morning summary, and a pause for planned work.
+- **Off on purpose**: with the [Off Duty](https://github.com/tempus2016/off-duty) integration installed, a device that is meant to be off gets no checks and no alerts, and its time offline is not an outage. Nothing to set up.
 - **Firmware updates**: every device with an update in one list, installed one at a time, with an optional overnight window that skips low batteries.
 - **Network map**: which router each device uses and how strong the link is, as a graph or grouped by Home Assistant floor and area, with advice on better routers and nightly routing scans.
 - **Trends**: each device's link quality and battery over up to 90 days, with a projection of when the battery runs low.
