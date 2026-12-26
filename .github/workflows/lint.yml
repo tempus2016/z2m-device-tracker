@@ -41,6 +41,11 @@ jobs:
       - name: Check formatting
         run: ruff format --check custom_components z2m_tracker tests
 
+      - name: Check that no translation is missing
+        # New text goes in English first; a release has it in every language.
+        if: startsWith(github.head_ref, 'release/')
+        run: python scripts/i18n_fill.py status --check
+
       - name: Compile every module
         # Catches syntax that ruff's target version allows but the runtime does not.
         run: python -m compileall -q custom_components z2m_tracker/app

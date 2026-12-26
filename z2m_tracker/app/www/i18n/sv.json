@@ -151,6 +151,7 @@
   "net.network": "Nätverket {name}",
   "status.active": "Aktiv",
   "status.offline": "Offline",
+  "status.offduty": "I vila",
   "status.ghost": "Oidentifierad",
   "status.removed": "Borttagen",
   "status.frozen": "Lyssnas inte på",
@@ -3477,6 +3478,48 @@
   },
   "settings.broker_stats": "Läs brokerstatistik",
   "settings.broker_stats_desc": "Prenumererar på $SYS/broker/# för Nätverk → Broker. Endast Mosquitto.",
+  "more.tab.reports": "Rapporter",
+  "heat.title": "Meddelanden per timme, senaste 7 dagarna",
+  "heat.usual": {
+    "one": "Vanlig timme: cirka {n} meddelande",
+    "other": "Vanlig timme: cirka {n} meddelanden"
+  },
+  "heat.hint": "Välj en timme för att se vad enheten skickade under den.",
+  "heat.count": {
+    "one": "{n} meddelande",
+    "other": "{n} meddelanden"
+  },
+  "heat.count_now": {
+    "one": "{n} meddelande hittills",
+    "other": "{n} meddelanden hittills"
+  },
+  "heat.same": {
+    "one": "{n} upprepade samma värden",
+    "other": "{n} upprepade samma värden"
+  },
+  "heat.not_compared": {
+    "one": "{n} kunde inte jämföras, eftersom Shepherd inte kände till värdena före det",
+    "other": "{n} kunde inte jämföras, eftersom Shepherd inte kände till värdena före dem"
+  },
+  "heat.not_recorded": "Vad som ändrats registrerades inte för den här timmen.",
+  "heat.z2m_only": "Vad som ändrats finns bara för Zigbee2MQTT-enheter.",
+  "heat.changed": "Vad som ändrats",
+  "heat.times": {
+    "one": "{n} gång",
+    "other": "{n} gånger"
+  },
+  "heat.router": "Routerbyte",
+  "heat.router_to": "Nu ansluten via {name}, dessförinnan via {previous}",
+  "heat.router_seen": "Upptäckt av routingskanningen: {time}. Själva bytet skedde en tid innan.",
+  "heat.none": "Inga meddelanden",
+  "heat.less": "Färre än vanligt",
+  "heat.as_usual": "Som vanligt",
+  "heat.more": "Fler",
+  "heat.far_more": "Mycket fler",
+  "heat.no_record": "Ingen registrering",
+  "heat.mark": "Händelse eller routerbyte",
+  "heat.failed": "Kunde inte läsa in timmarna: {error}",
+  "heat.note": "Ett meddelande där bara länkkvaliteten skiljer sig räknas som en upprepning. Timmar då Shepherd inte kördes ser tysta ut.",
   "msgs.filter": "Visa meddelanden",
   "msgs.state": "Tillstånd",
   "msgs.availability": "Tillgänglighet",
@@ -3767,6 +3810,9 @@
   "feedback.copy_failed": "Kunde inte kopiera: markera texten och kopiera den själv",
   "feedback.opened": "Öppnat på GitHub. Kontrollera texten där och välj sedan Create.",
   "devices.chip.stored": "Förvarade",
+  "offduty.title": "Avstängd med avsikt.",
+  "offduty.since": "I vila sedan {date}.",
+  "offduty.text": "Inga kontroller eller larm förrän den är i tjänst igen.",
   "storage.tag": "Förvarad",
   "storage.title": "Förvarade enheter",
   "storage.desc": "Enheter som är undanlagda en del av året, till exempel julbelysning. En förvarad enhet behåller sin historik och sina entiteter i Home Assistant, men inga kontroller körs på den.",

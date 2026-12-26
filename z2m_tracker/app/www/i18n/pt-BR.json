@@ -151,6 +151,7 @@
   "net.network": "Rede {name}",
   "status.active": "Ativo",
   "status.offline": "Offline",
+  "status.offduty": "De folga",
   "status.ghost": "Não identificado",
   "status.removed": "Removido",
   "status.frozen": "Não monitorado",
@@ -3478,6 +3479,48 @@
   },
   "settings.broker_stats": "Ler as estatísticas do broker",
   "settings.broker_stats_desc": "Assina $SYS/broker/# para Rede → Broker. Só Mosquitto.",
+  "more.tab.reports": "Relatórios",
+  "heat.title": "Mensagens por hora, últimos 7 dias",
+  "heat.usual": {
+    "one": "Hora habitual: cerca de {n} mensagem",
+    "other": "Hora habitual: cerca de {n} mensagens"
+  },
+  "heat.hint": "Escolha uma hora para ver o que o dispositivo enviou nela.",
+  "heat.count": {
+    "one": "{n} mensagem",
+    "other": "{n} mensagens"
+  },
+  "heat.count_now": {
+    "one": "{n} mensagem até agora",
+    "other": "{n} mensagens até agora"
+  },
+  "heat.same": {
+    "one": "{n} repetiu os mesmos valores",
+    "other": "{n} repetiram os mesmos valores"
+  },
+  "heat.not_compared": {
+    "one": "{n} não pôde ser comparada, porque o Shepherd não conhecia os valores anteriores",
+    "other": "{n} não puderam ser comparadas, porque o Shepherd não conhecia os valores anteriores"
+  },
+  "heat.not_recorded": "O que mudou não foi registrado nesta hora.",
+  "heat.z2m_only": "O que mudou só está disponível para dispositivos do Zigbee2MQTT.",
+  "heat.changed": "O que mudou",
+  "heat.times": {
+    "one": "{n} vez",
+    "other": "{n} vezes"
+  },
+  "heat.router": "Troca de roteador",
+  "heat.router_to": "Agora conectado por {name}, antes por {previous}",
+  "heat.router_seen": "Visto pela varredura de rotas: {time}. A troca em si foi algum tempo antes.",
+  "heat.none": "Nenhuma mensagem",
+  "heat.less": "Menos que o habitual",
+  "heat.as_usual": "Habitual",
+  "heat.more": "Mais",
+  "heat.far_more": "Bem mais",
+  "heat.no_record": "Sem registro",
+  "heat.mark": "Evento ou troca de roteador",
+  "heat.failed": "Não foi possível carregar as horas: {error}",
+  "heat.note": "Uma mensagem em que só a qualidade do link é diferente conta como repetição. As horas em que o Shepherd não estava em execução parecem tranquilas.",
   "msgs.filter": "Mostrar mensagens",
   "msgs.state": "Estado",
   "msgs.availability": "Disponibilidade",
@@ -3768,6 +3811,9 @@
   "feedback.copy_failed": "Não foi possível copiar: selecione o texto e copie manualmente",
   "feedback.opened": "Aberto no GitHub. Confira o texto lá e selecione Create.",
   "devices.chip.stored": "Guardados",
+  "offduty.title": "Desligado de propósito.",
+  "offduty.since": "De folga desde {date}.",
+  "offduty.text": "Sem verificações nem alertas até voltar ao serviço.",
   "storage.tag": "Guardado",
   "storage.title": "Dispositivos guardados",
   "storage.desc": "Dispositivos guardados durante parte do ano, como luzes de Natal. Um dispositivo guardado mantém o histórico e as entidades do Home Assistant, mas nenhuma verificação roda nele.",

@@ -151,6 +151,7 @@
   "net.network": "Netwerk {name}",
   "status.active": "Actief",
   "status.offline": "Offline",
+  "status.offduty": "In rust",
   "status.ghost": "Niet geïdentificeerd",
   "status.removed": "Verwijderd",
   "status.frozen": "Niet beluisterd",
@@ -3477,6 +3478,48 @@
   },
   "settings.broker_stats": "Brokerstatistieken lezen",
   "settings.broker_stats_desc": "Abonneert zich op $SYS/broker/# voor Netwerk → Broker. Alleen Mosquitto.",
+  "more.tab.reports": "Rapporten",
+  "heat.title": "Berichten per uur, afgelopen 7 dagen",
+  "heat.usual": {
+    "one": "Normaal uur: ongeveer {n} bericht",
+    "other": "Normaal uur: ongeveer {n} berichten"
+  },
+  "heat.hint": "Kies een uur om te zien wat het apparaat toen stuurde.",
+  "heat.count": {
+    "one": "{n} bericht",
+    "other": "{n} berichten"
+  },
+  "heat.count_now": {
+    "one": "{n} bericht tot nu toe",
+    "other": "{n} berichten tot nu toe"
+  },
+  "heat.same": {
+    "one": "{n} herhaalde dezelfde waarden",
+    "other": "{n} herhaalden dezelfde waarden"
+  },
+  "heat.not_compared": {
+    "one": "{n} kon niet worden vergeleken, omdat Shepherd de waarden ervoor niet kende",
+    "other": "{n} konden niet worden vergeleken, omdat Shepherd de waarden ervoor niet kende"
+  },
+  "heat.not_recorded": "Voor dit uur is niet vastgelegd wat er veranderd is.",
+  "heat.z2m_only": "Wat er veranderd is, is alleen beschikbaar voor Zigbee2MQTT-apparaten.",
+  "heat.changed": "Wat er veranderd is",
+  "heat.times": {
+    "one": "{n} keer",
+    "other": "{n} keer"
+  },
+  "heat.router": "Routerwissel",
+  "heat.router_to": "Nu verbonden via {name}, daarvoor via {previous}",
+  "heat.router_seen": "Gezien door de routeringsscan: {time}. De wissel zelf was enige tijd daarvoor.",
+  "heat.none": "Geen berichten",
+  "heat.less": "Minder dan normaal",
+  "heat.as_usual": "Normaal",
+  "heat.more": "Meer",
+  "heat.far_more": "Veel meer",
+  "heat.no_record": "Niet vastgelegd",
+  "heat.mark": "Gebeurtenis of routerwissel",
+  "heat.failed": "Kan de uren niet laden: {error}",
+  "heat.note": "Een bericht waarin alleen de linkkwaliteit verschilt, telt als herhaling. Uren waarin Shepherd niet draaide, lijken stil.",
   "msgs.filter": "Berichten tonen",
   "msgs.state": "Status",
   "msgs.availability": "Beschikbaarheid",
@@ -3767,6 +3810,9 @@
   "feedback.copy_failed": "Kan niet kopiëren: selecteer de tekst en kopieer hem zelf",
   "feedback.opened": "Geopend op GitHub. Controleer daar de tekst en kies dan Create.",
   "devices.chip.stored": "Opgeborgen",
+  "offduty.title": "Met opzet uit.",
+  "offduty.since": "In rust sinds {date}.",
+  "offduty.text": "Geen controles of waarschuwingen tot het weer in dienst is.",
   "storage.tag": "Opgeborgen",
   "storage.title": "Opgeborgen apparaten",
   "storage.desc": "Apparaten die een deel van het jaar zijn opgeborgen, zoals kerstverlichting. Een opgeborgen apparaat houdt zijn geschiedenis en zijn Home Assistant-entiteiten, maar er draait geen controle op.",

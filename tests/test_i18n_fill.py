@@ -249,6 +249,13 @@ def test_status_counts(tree: Path) -> None:
     assert rows[("xx", "options")]["missing"] == 3 and rows[("xx", "integration")]["machine"] == 0
 
 
+def test_status_check_fails_only_when_a_string_is_missing(tree: Path, monkeypatch) -> None:
+    assert fill.main(["status", "--check"], root=tree) == 1
+    complete = [{**row, "missing": 0} for row in fill.status(tree)]
+    monkeypatch.setattr(fill, "status", lambda root: complete)
+    assert fill.main(["status", "--check"], root=tree) == 0
+
+
 def test_command_line(tree: Path, tmp_path: Path, capsys: pytest.CaptureFixture) -> None:
     out = tmp_path / "part.json"
     assert fill.main(["export", "xx", "--chunk", "2", "--index", "0", "--out", str(out)], root=tree) == 0

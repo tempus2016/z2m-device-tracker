@@ -151,6 +151,7 @@
   "net.network": "Netzwerk {name}",
   "status.active": "Aktiv",
   "status.offline": "Offline",
+  "status.offduty": "Außer Dienst",
   "status.ghost": "Nicht identifiziert",
   "status.removed": "Entfernt",
   "status.frozen": "Wird nicht gelesen",
@@ -3477,6 +3478,48 @@
   },
   "settings.broker_stats": "Broker-Statistiken lesen",
   "settings.broker_stats_desc": "Abonniert $SYS/broker/# für Netzwerk → Broker. Nur Mosquitto.",
+  "more.tab.reports": "Meldungen",
+  "heat.title": "Nachrichten pro Stunde, letzte 7 Tage",
+  "heat.usual": {
+    "one": "Übliche Stunde: etwa {n} Nachricht",
+    "other": "Übliche Stunde: etwa {n} Nachrichten"
+  },
+  "heat.hint": "Wähle eine Stunde, um zu sehen, was das Gerät darin gesendet hat.",
+  "heat.count": {
+    "one": "{n} Nachricht",
+    "other": "{n} Nachrichten"
+  },
+  "heat.count_now": {
+    "one": "Bisher {n} Nachricht",
+    "other": "Bisher {n} Nachrichten"
+  },
+  "heat.same": {
+    "one": "{n} wiederholte dieselben Werte",
+    "other": "{n} wiederholten dieselben Werte"
+  },
+  "heat.not_compared": {
+    "one": "{n} konnte nicht verglichen werden, weil Shepherd die Werte davor nicht kannte",
+    "other": "{n} konnten nicht verglichen werden, weil Shepherd die Werte davor nicht kannte"
+  },
+  "heat.not_recorded": "Für diese Stunde wurde nicht aufgezeichnet, was sich geändert hat.",
+  "heat.z2m_only": "Was sich geändert hat, ist nur für Zigbee2MQTT-Geräte verfügbar.",
+  "heat.changed": "Was sich geändert hat",
+  "heat.times": {
+    "one": "{n}-mal",
+    "other": "{n}-mal"
+  },
+  "heat.router": "Router-Wechsel",
+  "heat.router_to": "Jetzt über {name} verbunden, davor über {previous}",
+  "heat.router_seen": "Vom Routing-Scan erkannt: {time}. Der Wechsel selbst war einige Zeit davor.",
+  "heat.none": "Keine Nachrichten",
+  "heat.less": "Weniger als üblich",
+  "heat.as_usual": "Üblich",
+  "heat.more": "Mehr",
+  "heat.far_more": "Viel mehr",
+  "heat.no_record": "Keine Aufzeichnung",
+  "heat.mark": "Ereignis oder Router-Wechsel",
+  "heat.failed": "Die Stunden konnten nicht geladen werden: {error}",
+  "heat.note": "Eine Nachricht, bei der sich nur die Verbindungsqualität unterscheidet, zählt als Wiederholung. Stunden, in denen Shepherd nicht lief, sehen ruhig aus.",
   "msgs.filter": "Nachrichten anzeigen",
   "msgs.state": "Status",
   "msgs.availability": "Verfügbarkeit",
@@ -3767,6 +3810,9 @@
   "feedback.copy_failed": "Kopieren nicht möglich: Markiere den Text und kopiere ihn selbst",
   "feedback.opened": "Auf GitHub geöffnet. Prüfe dort den Text und wähle dann „Create“.",
   "devices.chip.stored": "Eingelagert",
+  "offduty.title": "Absichtlich aus.",
+  "offduty.since": "Außer Dienst seit {date}.",
+  "offduty.text": "Keine Prüfungen oder Warnungen, bis es wieder im Dienst ist.",
   "storage.tag": "Eingelagert",
   "storage.title": "Eingelagerte Geräte",
   "storage.desc": "Geräte, die einen Teil des Jahres weggeräumt sind, etwa Weihnachtsbeleuchtung. Ein eingelagertes Gerät behält seinen Verlauf und seine Home-Assistant-Entitäten, aber es läuft keine Prüfung dafür.",
