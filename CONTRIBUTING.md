@@ -39,14 +39,14 @@ the history import, the battery library and the metrics. It needs Python 3.15 an
 packages pinned in `z2m_tracker/Dockerfile`:
 
 ```bash
-pip install pytest paho-mqtt==2.2.0 PyYAML==6.0.4 websocket-client==1.9.2
+pip install pytest paho-mqtt==2.2.0 PyYAML==6.0.5 websocket-client==1.9.2
 python -m pytest
 ```
 
 Or, with [uv](https://docs.astral.sh/uv/), in one line:
 
 ```bash
-uv run --no-project --python 3.15 --with pytest --with paho-mqtt==2.2.0 --with PyYAML==6.0.4 --with websocket-client==1.9.2 pytest
+uv run --no-project --python 3.15 --with pytest --with paho-mqtt==2.2.0 --with PyYAML==6.0.5 --with websocket-client==1.9.2 pytest
 ```
 
 The tests use a fake clock rather than sleeping, and small made-up files in `tests/fixtures/`.
@@ -64,7 +64,7 @@ health checks pass, of saving and loading the files and of handling 1,000 state 
 memory used, and the size of the sidebar's own files.
 
 ```bash
-uv run --no-project --python 3.15 --with paho-mqtt==2.2.0 --with PyYAML==6.0.4 --with websocket-client==1.9.2 python scripts/loadtest.py --devices 50 300 1000
+uv run --no-project --python 3.15 --with paho-mqtt==2.2.0 --with PyYAML==6.0.5 --with websocket-client==1.9.2 python scripts/loadtest.py --devices 50 300 1000
 ```
 
 - `--days 3` replays less history (faster, smaller files); `--runs 7` is how often each step

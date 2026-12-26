@@ -17,7 +17,7 @@ it built, pointed at a broker address nobody listens on, and times the page's re
 
 Standard library and the app's own modules only:
 
-    uv run --no-project --python 3.15 --with paho-mqtt==2.2.0 --with PyYAML==6.0.4 \
+    uv run --no-project --python 3.15 --with paho-mqtt==2.2.0 --with PyYAML==6.0.5 \
         --with websocket-client==1.9.2 python scripts/loadtest.py --devices 300
 
 Several sizes (`--devices 50 300 1000`) run one after the other, each in its own process so the
