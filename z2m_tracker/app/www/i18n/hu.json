@@ -151,6 +151,7 @@
   "net.network": "{name} hálózat",
   "status.active": "Aktív",
   "status.offline": "Offline",
+  "status.offduty": "Szolgálaton kívül",
   "status.ghost": "Azonosítatlan",
   "status.removed": "Eltávolítva",
   "status.frozen": "Nem figyelt",
@@ -3477,6 +3478,48 @@
   },
   "settings.broker_stats": "Bróker-statisztikák olvasása",
   "settings.broker_stats_desc": "Feliratkozik a $SYS/broker/# témára a Hálózat → Bróker oldalhoz. Csak Mosquittóval működik.",
+  "more.tab.reports": "Jelentések",
+  "heat.title": "Üzenetek óránként, utolsó 7 nap",
+  "heat.usual": {
+    "one": "Szokásos óra: kb. {n} üzenet",
+    "other": "Szokásos óra: kb. {n} üzenet"
+  },
+  "heat.hint": "Válassz egy órát, hogy lásd, mit küldött benne az eszköz.",
+  "heat.count": {
+    "one": "{n} üzenet",
+    "other": "{n} üzenet"
+  },
+  "heat.count_now": {
+    "one": "Eddig {n} üzenet",
+    "other": "Eddig {n} üzenet"
+  },
+  "heat.same": {
+    "one": "{n} ugyanazokat az értékeket ismételte",
+    "other": "{n} ugyanazokat az értékeket ismételte"
+  },
+  "heat.not_compared": {
+    "one": "{n} nem volt összehasonlítható, mert a Shepherd nem ismerte az előző értékeket",
+    "other": "{n} nem volt összehasonlítható, mert a Shepherd nem ismerte az előző értékeket"
+  },
+  "heat.not_recorded": "Ennél az óránál nem lett rögzítve, mi változott.",
+  "heat.z2m_only": "Az, hogy mi változott, csak Zigbee2MQTT-eszközöknél érhető el.",
+  "heat.changed": "Mi változott",
+  "heat.times": {
+    "one": "{n} alkalommal",
+    "other": "{n} alkalommal"
+  },
+  "heat.router": "Routerváltás",
+  "heat.router_to": "Most ezen keresztül kapcsolódik: {name}, előtte: {previous}",
+  "heat.router_seen": "Az útvonal-felmérés észlelte: {time}. Maga a váltás valamivel korábban történt.",
+  "heat.none": "Nincs üzenet",
+  "heat.less": "A szokásosnál kevesebb",
+  "heat.as_usual": "Szokásos",
+  "heat.more": "Több",
+  "heat.far_more": "Sokkal több",
+  "heat.no_record": "Nincs adat",
+  "heat.mark": "Esemény vagy routerváltás",
+  "heat.failed": "Nem sikerült betölteni az órákat: {error}",
+  "heat.note": "Az az üzenet, amelyben csak a kapcsolatminőség tér el, ismétlésnek számít. Azok az órák, amikor a Shepherd nem futott, csendesnek látszanak.",
   "msgs.filter": "Üzenetek mutatása",
   "msgs.state": "Állapot",
   "msgs.availability": "Elérhetőség",
@@ -3767,6 +3810,9 @@
   "feedback.copy_failed": "Nem sikerült másolni: jelöld ki a szöveget, és másold ki magad",
   "feedback.opened": "Megnyitva a GitHubon. Ellenőrizd ott a szöveget, majd válaszd a Create-et.",
   "devices.chip.stored": "Elrakva",
+  "offduty.title": "Szándékosan kikapcsolva.",
+  "offduty.since": "Szolgálaton kívül ekkor óta: {date}.",
+  "offduty.text": "Nincs ellenőrzés és riasztás, amíg újra szolgálatba nem áll.",
   "storage.tag": "Elrakva",
   "storage.title": "Elrakott eszközök",
   "storage.desc": "Az év egy részére elrakott eszközök, például a karácsonyi fények. Az elrakott eszköz megtartja az előzményeit és a Home Assistant entitásait, de nem fut rajta ellenőrzés.",

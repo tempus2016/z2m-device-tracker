@@ -173,7 +173,8 @@ Maintainers fill gaps with the same script (standard library only):
 `export <lang> [--set sidebar|options|integration] [--chunk N --index I] [--out file]` writes the
 missing strings as `{key: english}`, and `import <lang> <file> [--set ...]` merges the
 translated file, refuses strings with changed placeholders, a wrong plural shape, added HTML or
-no text, and adds the rest to the record.
+no text, and adds the rest to the record. `status --check` fails while any language misses a
+string; CI runs it on `release/` branches, so a release has every string in every language.
 
 Home Assistant notifications, the weekly summary and alert events stay in English. So do names
 and data that come from Zigbee2MQTT, such as models, binding clusters and history sources, and

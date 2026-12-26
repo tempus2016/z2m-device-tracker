@@ -151,6 +151,7 @@
   "net.network": "{name} 网络",
   "status.active": "活跃",
   "status.offline": "离线",
+  "status.offduty": "休息中",
   "status.ghost": "未识别",
   "status.removed": "已移除",
   "status.frozen": "未监听",
@@ -3435,6 +3436,48 @@
   },
   "settings.broker_stats": "读取代理统计",
   "settings.broker_stats_desc": "订阅 $SYS/broker/#，用于“网络 → 代理”。仅限 Mosquitto。",
+  "more.tab.reports": "上报",
+  "heat.title": "每小时消息数，最近 7 天",
+  "heat.usual": {
+    "one": "平时每小时约 {n} 条消息",
+    "other": "平时每小时约 {n} 条消息"
+  },
+  "heat.hint": "选择一个小时，查看设备在其中发送了什么。",
+  "heat.count": {
+    "one": "{n} 条消息",
+    "other": "{n} 条消息"
+  },
+  "heat.count_now": {
+    "one": "目前 {n} 条消息",
+    "other": "目前 {n} 条消息"
+  },
+  "heat.same": {
+    "one": "{n} 条重复了相同的值",
+    "other": "{n} 条重复了相同的值"
+  },
+  "heat.not_compared": {
+    "one": "{n} 条无法比较，因为 Shepherd 不知道之前的值",
+    "other": "{n} 条无法比较，因为 Shepherd 不知道之前的值"
+  },
+  "heat.not_recorded": "这个小时没有记录发生了什么变化。",
+  "heat.z2m_only": "仅 Zigbee2MQTT 设备可查看发生了什么变化。",
+  "heat.changed": "发生了什么变化",
+  "heat.times": {
+    "one": "{n} 次",
+    "other": "{n} 次"
+  },
+  "heat.router": "路由器更换",
+  "heat.router_to": "现在通过 {name} 连接，之前通过 {previous} 连接",
+  "heat.router_seen": "由路由扫描发现：{time}。实际更换发生在此前一段时间。",
+  "heat.none": "没有消息",
+  "heat.less": "比平时少",
+  "heat.as_usual": "平时水平",
+  "heat.more": "较多",
+  "heat.far_more": "多很多",
+  "heat.no_record": "无记录",
+  "heat.mark": "事件或路由器更换",
+  "heat.failed": "无法加载小时数据：{error}",
+  "heat.note": "仅链路质量不同的消息算作重复。Shepherd 未运行的小时会显得安静。",
   "msgs.filter": "显示消息",
   "msgs.state": "状态",
   "msgs.availability": "可用性",
@@ -3725,6 +3768,9 @@
   "feedback.copy_failed": "无法复制：请选中文本后自行复制",
   "feedback.opened": "已在 GitHub 上打开。请检查那里的文本，然后选择 Create。",
   "devices.chip.stored": "已收纳",
+  "offduty.title": "有意关闭。",
+  "offduty.since": "自 {date} 起休息中。",
+  "offduty.text": "恢复工作之前不进行检查，也不发出警报。",
   "storage.tag": "已收纳",
   "storage.title": "已收纳的设备",
   "storage.desc": "一年中有一段时间收起来的设备，例如圣诞彩灯。已收纳的设备保留其历史和 Home Assistant 实体，但不对它运行任何检查。",

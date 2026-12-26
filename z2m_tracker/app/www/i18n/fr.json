@@ -151,6 +151,7 @@
   "net.network": "Réseau {name}",
   "status.active": "Actif",
   "status.offline": "Hors ligne",
+  "status.offduty": "Au repos",
   "status.ghost": "Non identifié",
   "status.removed": "Supprimé",
   "status.frozen": "Non écouté",
@@ -3519,6 +3520,48 @@
   },
   "settings.broker_stats": "Lire les statistiques du broker",
   "settings.broker_stats_desc": "S'abonne à $SYS/broker/# pour Réseau → Broker. Mosquitto uniquement.",
+  "more.tab.reports": "Rapports",
+  "heat.title": "Messages par heure, 7 derniers jours",
+  "heat.usual": {
+    "one": "Heure habituelle : environ {n} message",
+    "other": "Heure habituelle : environ {n} messages"
+  },
+  "heat.hint": "Choisissez une heure pour voir ce que l'appareil a envoyé.",
+  "heat.count": {
+    "one": "{n} message",
+    "other": "{n} messages"
+  },
+  "heat.count_now": {
+    "one": "{n} message jusqu'ici",
+    "other": "{n} messages jusqu'ici"
+  },
+  "heat.same": {
+    "one": "{n} a répété les mêmes valeurs",
+    "other": "{n} ont répété les mêmes valeurs"
+  },
+  "heat.not_compared": {
+    "one": "{n} n'a pas pu être comparé, car Shepherd ne connaissait pas les valeurs précédentes",
+    "other": "{n} n'ont pas pu être comparés, car Shepherd ne connaissait pas les valeurs précédentes"
+  },
+  "heat.not_recorded": "Ce qui a changé n'a pas été enregistré pour cette heure.",
+  "heat.z2m_only": "Ce qui a changé n'est disponible que pour les appareils Zigbee2MQTT.",
+  "heat.changed": "Ce qui a changé",
+  "heat.times": {
+    "one": "{n} fois",
+    "other": "{n} fois"
+  },
+  "heat.router": "Changement de routeur",
+  "heat.router_to": "Maintenant connecté via {name}, auparavant via {previous}",
+  "heat.router_seen": "Vu par l'analyse du routage : {time}. Le changement lui-même a eu lieu quelque temps avant.",
+  "heat.none": "Aucun message",
+  "heat.less": "Moins que d'habitude",
+  "heat.as_usual": "Habituel",
+  "heat.more": "Plus",
+  "heat.far_more": "Bien plus",
+  "heat.no_record": "Aucune donnée",
+  "heat.mark": "Événement ou changement de routeur",
+  "heat.failed": "Impossible de charger les heures : {error}",
+  "heat.note": "Un message dont seule la qualité de liaison diffère compte comme une répétition. Les heures où Shepherd ne tournait pas paraissent calmes.",
   "msgs.filter": "Afficher les messages",
   "msgs.state": "État",
   "msgs.availability": "Disponibilité",
@@ -3809,6 +3852,9 @@
   "feedback.copy_failed": "Copie impossible : sélectionnez le texte et copiez-le vous-même",
   "feedback.opened": "Ouvert sur GitHub. Vérifiez le texte là-bas, puis sélectionnez Create.",
   "devices.chip.stored": "Rangés",
+  "offduty.title": "Éteint volontairement.",
+  "offduty.since": "Au repos depuis : {date}.",
+  "offduty.text": "Aucun contrôle ni alerte jusqu'à sa remise en service.",
   "storage.tag": "Rangé",
   "storage.title": "Appareils rangés",
   "storage.desc": "Appareils mis de côté une partie de l'année, comme les guirlandes de Noël. Un appareil rangé conserve son historique et ses entités Home Assistant, mais aucune vérification ne s'exécute sur lui.",

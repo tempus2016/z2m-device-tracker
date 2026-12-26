@@ -167,6 +167,7 @@
   "net.network": "Síť {name}",
   "status.active": "Aktivní",
   "status.offline": "Offline",
+  "status.offduty": "Mimo službu",
   "status.ghost": "Neidentifikováno",
   "status.removed": "Odebráno",
   "status.frozen": "Neposlouchá se",
@@ -3954,6 +3955,60 @@
   },
   "settings.broker_stats": "Číst statistiky brokeru",
   "settings.broker_stats_desc": "Přihlásí se k odběru $SYS/broker/# pro Síť → Broker. Jen Mosquitto.",
+  "more.tab.reports": "Hlášení",
+  "heat.title": "Zprávy za hodinu, posledních 7 dní",
+  "heat.usual": {
+    "one": "Obvyklá hodina: asi {n} zpráva",
+    "few": "Obvyklá hodina: asi {n} zprávy",
+    "many": "Obvyklá hodina: asi {n} zprávy",
+    "other": "Obvyklá hodina: asi {n} zpráv"
+  },
+  "heat.hint": "Vyberte hodinu a uvidíte, co v ní zařízení poslalo.",
+  "heat.count": {
+    "one": "{n} zpráva",
+    "few": "{n} zprávy",
+    "many": "{n} zprávy",
+    "other": "{n} zpráv"
+  },
+  "heat.count_now": {
+    "one": "Zatím {n} zpráva",
+    "few": "Zatím {n} zprávy",
+    "many": "Zatím {n} zprávy",
+    "other": "Zatím {n} zpráv"
+  },
+  "heat.same": {
+    "one": "{n} zopakovala stejné hodnoty",
+    "few": "{n} zopakovaly stejné hodnoty",
+    "many": "{n} zopakovalo stejné hodnoty",
+    "other": "{n} zopakovalo stejné hodnoty"
+  },
+  "heat.not_compared": {
+    "one": "{n} nešlo porovnat, protože Shepherd neznal předchozí hodnoty",
+    "few": "{n} nešlo porovnat, protože Shepherd neznal předchozí hodnoty",
+    "many": "{n} nešlo porovnat, protože Shepherd neznal předchozí hodnoty",
+    "other": "{n} nešlo porovnat, protože Shepherd neznal předchozí hodnoty"
+  },
+  "heat.not_recorded": "Co se změnilo, se pro tuto hodinu nezaznamenalo.",
+  "heat.z2m_only": "Co se změnilo, je dostupné jen pro zařízení Zigbee2MQTT.",
+  "heat.changed": "Co se změnilo",
+  "heat.times": {
+    "one": "{n}×",
+    "few": "{n}×",
+    "many": "{n}×",
+    "other": "{n}×"
+  },
+  "heat.router": "Změna routeru",
+  "heat.router_to": "Nyní připojeno přes {name}, předtím přes {previous}",
+  "heat.router_seen": "Zjištěno skenováním směrování: {time}. Samotná změna proběhla o něco dříve.",
+  "heat.none": "Žádné zprávy",
+  "heat.less": "Méně než obvykle",
+  "heat.as_usual": "Obvykle",
+  "heat.more": "Více",
+  "heat.far_more": "Mnohem více",
+  "heat.no_record": "Bez záznamu",
+  "heat.mark": "Událost nebo změna routeru",
+  "heat.failed": "Hodiny se nepodařilo načíst: {error}",
+  "heat.note": "Zpráva, ve které se liší jen kvalita spojení, se počítá jako opakovaná. Hodiny, kdy Shepherd neběžel, vypadají klidně.",
   "msgs.filter": "Zobrazit zprávy",
   "msgs.state": "Stav",
   "msgs.availability": "Dostupnost",
@@ -4286,6 +4341,9 @@
   "feedback.copy_failed": "Nepodařilo se zkopírovat: vyberte text a zkopírujte ho sami",
   "feedback.opened": "Otevřeno na GitHubu. Zkontrolujte tam text a pak zvolte Create.",
   "devices.chip.stored": "Uskladněno",
+  "offduty.title": "Vypnuto záměrně.",
+  "offduty.since": "Mimo službu od {date}.",
+  "offduty.text": "Žádné kontroly ani upozornění, dokud nebude zpět ve službě.",
   "storage.tag": "Uskladněno",
   "storage.title": "Uskladněná zařízení",
   "storage.desc": "Zařízení odložená na část roku, například vánoční světla. Uskladněné zařízení si ponechá historii i entity v Home Assistant, ale neběží na něm žádná kontrola.",

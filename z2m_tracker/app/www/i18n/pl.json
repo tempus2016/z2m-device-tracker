@@ -167,6 +167,7 @@
   "net.network": "Sieć {name}",
   "status.active": "Aktywne",
   "status.offline": "Offline",
+  "status.offduty": "Poza służbą",
   "status.ghost": "Niezidentyfikowane",
   "status.removed": "Usunięte",
   "status.frozen": "Nienasłuchiwane",
@@ -3954,6 +3955,60 @@
   },
   "settings.broker_stats": "Odczytuj statystyki brokera",
   "settings.broker_stats_desc": "Subskrybuje $SYS/broker/# na potrzeby widoku Sieć → Broker. Tylko Mosquitto.",
+  "more.tab.reports": "Raporty",
+  "heat.title": "Wiadomości na godzinę, ostatnie 7 dni",
+  "heat.usual": {
+    "one": "Zwykła godzina: około {n} wiadomość",
+    "few": "Zwykła godzina: około {n} wiadomości",
+    "many": "Zwykła godzina: około {n} wiadomości",
+    "other": "Zwykła godzina: około {n} wiadomości"
+  },
+  "heat.hint": "Wybierz godzinę, aby zobaczyć, co urządzenie wtedy wysłało.",
+  "heat.count": {
+    "one": "{n} wiadomość",
+    "few": "{n} wiadomości",
+    "many": "{n} wiadomości",
+    "other": "{n} wiadomości"
+  },
+  "heat.count_now": {
+    "one": "Dotąd {n} wiadomość",
+    "few": "Dotąd {n} wiadomości",
+    "many": "Dotąd {n} wiadomości",
+    "other": "Dotąd {n} wiadomości"
+  },
+  "heat.same": {
+    "one": "{n} powtórzyła te same wartości",
+    "few": "{n} powtórzyły te same wartości",
+    "many": "{n} powtórzyło te same wartości",
+    "other": "{n} powtórzyło te same wartości"
+  },
+  "heat.not_compared": {
+    "one": "{n} nie dało się porównać, bo Shepherd nie znał wcześniejszych wartości",
+    "few": "{n} nie dało się porównać, bo Shepherd nie znał wcześniejszych wartości",
+    "many": "{n} nie dało się porównać, bo Shepherd nie znał wcześniejszych wartości",
+    "other": "{n} nie dało się porównać, bo Shepherd nie znał wcześniejszych wartości"
+  },
+  "heat.not_recorded": "Dla tej godziny nie zapisano, co się zmieniło.",
+  "heat.z2m_only": "Informacja o tym, co się zmieniło, jest dostępna tylko dla urządzeń Zigbee2MQTT.",
+  "heat.changed": "Co się zmieniło",
+  "heat.times": {
+    "one": "{n} raz",
+    "few": "{n} razy",
+    "many": "{n} razy",
+    "other": "{n} razy"
+  },
+  "heat.router": "Zmiana routera",
+  "heat.router_to": "Teraz połączone przez {name}, wcześniej przez {previous}",
+  "heat.router_seen": "Wykryte przez skan tras: {time}. Sama zmiana nastąpiła jakiś czas wcześniej.",
+  "heat.none": "Brak wiadomości",
+  "heat.less": "Mniej niż zwykle",
+  "heat.as_usual": "Zwykle",
+  "heat.more": "Więcej",
+  "heat.far_more": "Znacznie więcej",
+  "heat.no_record": "Brak zapisu",
+  "heat.mark": "Zdarzenie lub zmiana routera",
+  "heat.failed": "Nie udało się wczytać godzin: {error}",
+  "heat.note": "Wiadomość, w której różni się tylko jakość łącza, liczy się jako powtórzenie. Godziny, w których Shepherd nie działał, wyglądają na spokojne.",
   "msgs.filter": "Pokaż wiadomości",
   "msgs.state": "Stan",
   "msgs.availability": "Dostępność",
@@ -4286,6 +4341,9 @@
   "feedback.copy_failed": "Nie udało się skopiować: zaznacz tekst i skopiuj go samodzielnie",
   "feedback.opened": "Otwarto na GitHubie. Sprawdź tam tekst, a potem wybierz Create.",
   "devices.chip.stored": "Schowane",
+  "offduty.title": "Wyłączone celowo.",
+  "offduty.since": "Poza służbą od: {date}.",
+  "offduty.text": "Brak kontroli i alertów, dopóki nie wróci do służby.",
   "storage.tag": "Schowane",
   "storage.title": "Schowane urządzenia",
   "storage.desc": "Urządzenia odkładane na część roku, na przykład lampki świąteczne. Schowane urządzenie zachowuje historię i encje Home Assistant, ale nie działa na nim żadna kontrola.",

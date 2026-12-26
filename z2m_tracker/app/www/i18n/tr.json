@@ -151,6 +151,7 @@
   "net.network": "{name} ağı",
   "status.active": "Etkin",
   "status.offline": "Çevrimdışı",
+  "status.offduty": "Görev dışı",
   "status.ghost": "Hiç tanımlanmadı",
   "status.removed": "Kaldırıldı",
   "status.frozen": "Dinlenmiyor",
@@ -3477,6 +3478,48 @@
   },
   "settings.broker_stats": "Aracı istatistiklerini oku",
   "settings.broker_stats_desc": "Ağ → Aracı için $SYS/broker/# konusuna abone olur. Yalnızca Mosquitto.",
+  "more.tab.reports": "Raporlar",
+  "heat.title": "Saatlik mesaj sayısı, son 7 gün",
+  "heat.usual": {
+    "one": "Olağan saat: yaklaşık {n} mesaj",
+    "other": "Olağan saat: yaklaşık {n} mesaj"
+  },
+  "heat.hint": "Cihazın o saatte ne gönderdiğini görmek için bir saat seçin.",
+  "heat.count": {
+    "one": "{n} mesaj",
+    "other": "{n} mesaj"
+  },
+  "heat.count_now": {
+    "one": "Şimdiye kadar {n} mesaj",
+    "other": "Şimdiye kadar {n} mesaj"
+  },
+  "heat.same": {
+    "one": "{n} mesaj aynı değerleri tekrarladı",
+    "other": "{n} mesaj aynı değerleri tekrarladı"
+  },
+  "heat.not_compared": {
+    "one": "{n} mesaj karşılaştırılamadı, çünkü Shepherd önceki değerleri bilmiyordu",
+    "other": "{n} mesaj karşılaştırılamadı, çünkü Shepherd önceki değerleri bilmiyordu"
+  },
+  "heat.not_recorded": "Bu saat için nelerin değiştiği kaydedilmedi.",
+  "heat.z2m_only": "Nelerin değiştiği yalnızca Zigbee2MQTT cihazlarında görülebilir.",
+  "heat.changed": "Neler değişti",
+  "heat.times": {
+    "one": "{n} kez",
+    "other": "{n} kez"
+  },
+  "heat.router": "Yönlendirici değişikliği",
+  "heat.router_to": "Şu an bağlı olduğu yönlendirici: {name}, önceki: {previous}",
+  "heat.router_seen": "Yönlendirme taramasında görüldü: {time}. Değişikliğin kendisi bundan bir süre önce oldu.",
+  "heat.none": "Mesaj yok",
+  "heat.less": "Her zamankinden az",
+  "heat.as_usual": "Olağan",
+  "heat.more": "Daha fazla",
+  "heat.far_more": "Çok daha fazla",
+  "heat.no_record": "Kayıt yok",
+  "heat.mark": "Olay veya yönlendirici değişikliği",
+  "heat.failed": "Saatler yüklenemedi: {error}",
+  "heat.note": "Yalnızca bağlantı kalitesi farklı olan bir mesaj tekrar sayılır. Shepherd'ın çalışmadığı saatler sessiz görünür.",
   "msgs.filter": "Mesajları göster",
   "msgs.state": "Durum",
   "msgs.availability": "Erişilebilirlik",
@@ -3767,6 +3810,9 @@
   "feedback.copy_failed": "Kopyalanamadı: metni seçip kendiniz kopyalayın",
   "feedback.opened": "GitHub'da açıldı. Oradaki metni kontrol edin, ardından Create'i seçin.",
   "devices.chip.stored": "Depoda",
+  "offduty.title": "Bilerek kapatıldı.",
+  "offduty.since": "Görev dışı kaldığı tarih: {date}.",
+  "offduty.text": "Yeniden göreve dönene kadar denetim veya uyarı yok.",
   "storage.tag": "Depoda",
   "storage.title": "Depodaki cihazlar",
   "storage.desc": "Yılın bir bölümünde kaldırılan cihazlar, örneğin yılbaşı ışıkları. Depodaki bir cihaz geçmişini ve Home Assistant varlıklarını korur, ancak üzerinde hiçbir kontrol çalışmaz.",

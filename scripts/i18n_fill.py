@@ -17,6 +17,7 @@ The app never loads a record as a language; it only counts the sidebar one. A ke
 record only with `reviewed`: editing the text does not remove it.
 
     python scripts/i18n_fill.py status
+    python scripts/i18n_fill.py status --check        (fails when a string is missing; run before a release)
     python scripts/i18n_fill.py export de --set sidebar --chunk 200 --index 0 --out de-0.json
     python scripts/i18n_fill.py import de de-0.json --set sidebar
     python scripts/i18n_fill.py reviewed de devices.title tabs.health
@@ -399,7 +400,8 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     p.add_argument("file")
     p.add_argument("--set", dest="area", **one_set)
 
-    sub.add_parser("status", help="table per language and set")
+    p = sub.add_parser("status", help="table per language and set")
+    p.add_argument("--check", action="store_true", help="exit with 1 when any language misses a string")
 
     p = sub.add_parser("reviewed", help="take checked keys out of the machine record")
     p.add_argument("lang", type=_lang)
@@ -432,11 +434,15 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
 
     if args.command == "status":
         print(f"{'lang':<9}{'set':<13}{'total':>7}{'translated':>12}{'machine':>9}{'missing':>9}")
-        for row in status(root):
+        rows = status(root)
+        for row in rows:
             print(
                 f"{row['lang']:<9}{row['set']:<13}{row['total']:>7}{row['translated']:>12}"
                 f"{row['machine']:>9}{row['missing']:>9}"
             )
+        if args.check and any(row["missing"] for row in rows):
+            print("some languages miss strings: fill them with export and import", file=sys.stderr)
+            return 1
         return 0
 
     if not args.all and not args.keys:

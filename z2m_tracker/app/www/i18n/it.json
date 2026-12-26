@@ -151,6 +151,7 @@
   "net.network": "Rete {name}",
   "status.active": "Attivo",
   "status.offline": "Offline",
+  "status.offduty": "A riposo",
   "status.ghost": "Non identificato",
   "status.removed": "Rimosso",
   "status.frozen": "Non ascoltato",
@@ -3478,6 +3479,48 @@
   },
   "settings.broker_stats": "Leggi le statistiche del broker",
   "settings.broker_stats_desc": "Si iscrive a $SYS/broker/# per Rete → Broker. Solo Mosquitto.",
+  "more.tab.reports": "Report",
+  "heat.title": "Messaggi all'ora, ultimi 7 giorni",
+  "heat.usual": {
+    "one": "Ora abituale: circa {n} messaggio",
+    "other": "Ora abituale: circa {n} messaggi"
+  },
+  "heat.hint": "Scegli un'ora per vedere cosa ha inviato il dispositivo.",
+  "heat.count": {
+    "one": "{n} messaggio",
+    "other": "{n} messaggi"
+  },
+  "heat.count_now": {
+    "one": "{n} messaggio finora",
+    "other": "{n} messaggi finora"
+  },
+  "heat.same": {
+    "one": "{n} ha ripetuto gli stessi valori",
+    "other": "{n} hanno ripetuto gli stessi valori"
+  },
+  "heat.not_compared": {
+    "one": "{n} non è confrontabile, perché Shepherd non conosceva i valori precedenti",
+    "other": "{n} non sono confrontabili, perché Shepherd non conosceva i valori precedenti"
+  },
+  "heat.not_recorded": "Per quest'ora non è stato registrato cosa è cambiato.",
+  "heat.z2m_only": "Cosa è cambiato è disponibile solo per i dispositivi Zigbee2MQTT.",
+  "heat.changed": "Cosa è cambiato",
+  "heat.times": {
+    "one": "{n} volta",
+    "other": "{n} volte"
+  },
+  "heat.router": "Cambio di router",
+  "heat.router_to": "Ora collegato tramite {name}, prima tramite {previous}",
+  "heat.router_seen": "Rilevato dalla scansione routing: {time}. Il cambio vero e proprio è avvenuto qualche tempo prima.",
+  "heat.none": "Nessun messaggio",
+  "heat.less": "Meno del solito",
+  "heat.as_usual": "Come al solito",
+  "heat.more": "Di più",
+  "heat.far_more": "Molti di più",
+  "heat.no_record": "Nessun dato",
+  "heat.mark": "Evento o cambio di router",
+  "heat.failed": "Impossibile caricare le ore: {error}",
+  "heat.note": "Un messaggio in cui cambia solo la qualità del collegamento conta come ripetizione. Le ore in cui Shepherd non era in esecuzione sembrano tranquille.",
   "msgs.filter": "Mostra messaggi",
   "msgs.state": "Stato",
   "msgs.availability": "Disponibilità",
@@ -3768,6 +3811,9 @@
   "feedback.copy_failed": "Impossibile copiare: seleziona il testo e copialo a mano",
   "feedback.opened": "Aperta su GitHub. Controlla il testo lì, poi seleziona Create.",
   "devices.chip.stored": "Riposto",
+  "offduty.title": "Spento di proposito.",
+  "offduty.since": "A riposo dal: {date}.",
+  "offduty.text": "Nessun controllo o avviso finché non torna in servizio.",
   "storage.tag": "Riposto",
   "storage.title": "Dispositivi riposti",
   "storage.desc": "Dispositivi messi via per una parte dell'anno, come le luci di Natale. Un dispositivo riposto conserva la sua cronologia e le sue entità di Home Assistant, ma su di esso non viene eseguito alcun controllo.",
