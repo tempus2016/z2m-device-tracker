@@ -194,7 +194,7 @@ The images are stored in the app's data folder (`/data/floorplans`) and go into 
 
 ## Live messages
 
-A device's **Reports** tab shows its messages per hour over the last 7 days, coloured against its own usual hour. Choose an hour to see how many messages repeated the same values, which readings changed (Zigbee2MQTT devices only, kept for 8 days) and what happened to the device in it.
+A device's **Reports** tab shows its messages per hour over the last 7 days, coloured against its own usual hour. Choose an hour to see how many messages repeated the same values, which readings changed (Zigbee2MQTT devices only, kept for 8 days) and what happened to the device in it. A state Zigbee2MQTT sends again from its cache, for example after Home Assistant restarts, is not counted; this needs `last_seen` turned on in Zigbee2MQTT.
 
 A device's **Messages** tab shows the last 50 messages to and from it, newest first, and keeps updating while it's open: its state messages, availability changes, and commands sent to its `/set` topic with how long the device took to answer (or that it didn't answer within 10 seconds). Values that changed since the previous state message are highlighted, except link quality and `last_seen`, which change every time. The chips choose which kinds show, **Pause** stops the list moving, and **Copy** puts the shown messages on the clipboard.
 

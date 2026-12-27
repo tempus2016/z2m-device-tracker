@@ -262,7 +262,7 @@ def test_retained_other_payloads_and_other_sources_record_no_changes(tracker, cl
         body = json.dumps({"temperature": value}).encode()
         tracker.handle_message("zigbee2mqtt", "zigbee2mqtt/Door", body, retained=True)
         send(tracker, "Lamp", "ON")
-    assert "chg" not in tracker.metrics.series[SENSOR]
+    assert "chg" not in tracker.metrics.series.get(SENSOR, {})
     assert "chg" not in tracker.metrics.series.get(PLUG, {})
     tracker.data["devices"][PLUG]["instance"] = "zha"
     tracker.names["zha"] = {"Lamp": PLUG}
@@ -272,6 +272,100 @@ def test_retained_other_payloads_and_other_sources_record_no_changes(tracker, cl
     assert tracker.metrics.series[PLUG]["msg"][0][1] == 2
     assert "chg" not in tracker.metrics.series[PLUG]
     assert tracker.report_pattern(PLUG)["breakdown"] is False
+
+
+def rows(tracker, key: str) -> list:
+    return tracker.metrics.series.get(SENSOR, {}).get(key, [])
+
+
+@pytest.mark.parametrize("millis", [False, True])
+def test_a_cached_state_sent_again_is_not_counted(tracker, clock, millis):
+    """Zigbee2MQTT sends its cache again when Home Assistant restarts: live, with the old last_seen."""
+    setup(tracker)
+    seen = clock.iso()
+    state = {"temperature": 20, "linkquality": 90, "last_seen": int(clock.now * 1000) if millis else seen}
+    send(tracker, "Door", state)
+    send(tracker, "Door/availability", {"state": "offline"})
+    recent = list(tracker._recent[SENSOR])
+    clock.advance(days=3)
+    for _ in range(2):
+        send(tracker, "Door", state)
+        clock.advance(hours=1)
+    assert rows(tracker, "msg") == [[START, 1]]
+    assert rows(tracker, "chg") == []
+    record = tracker.data["devices"][SENSOR]
+    assert (record["last_seen"], record["availability"]) == (seen, "offline")
+    assert list(tracker._recent[SENSOR]) == recent
+    logged = [m for m in tracker.recent_messages(SENSOR) if m["kind"] == "state"]
+    assert len(logged) == 3
+
+
+def test_a_cached_state_after_a_restart_is_only_compared_with(tracker, clock):
+    setup(tracker)
+    old = clock.iso()
+    tracker.data["devices"][SENSOR]["last_seen"] = old
+    clock.advance(days=3)
+    send(tracker, "Door", {"temperature": 20, "last_seen": old})
+    assert rows(tracker, "msg") == [] and rows(tracker, "chg") == []
+    clock.advance(hours=1)
+    send(tracker, "Door", {"temperature": 21, "last_seen": clock.iso()})
+    hour = clock.now // HOUR * HOUR
+    assert rows(tracker, "msg") == [[hour, 1]]
+    assert rows(tracker, "chg") == [[hour, 1, 0, {"temperature": 1}]]
+
+
+def test_a_changed_reading_counts_with_an_old_last_seen(tracker, clock):
+    """Occupancy goes back to false on Zigbee2MQTT's own timer, which leaves last_seen as it was."""
+    setup(tracker)
+    seen = clock.iso()
+    send(tracker, "Door", {"occupancy": True, "last_seen": seen})
+    clock.advance(90)
+    send(tracker, "Door", {"occupancy": False, "last_seen": seen})
+    assert rows(tracker, "msg") == [[START, 2]]
+    assert rows(tracker, "chg") == [[START, 1, 0, {"occupancy": 1}]]
+
+
+def test_equal_messages_in_the_same_second_both_count(tracker, clock):
+    setup(tracker)
+    for _ in range(2):
+        send(tracker, "Door", {"temperature": 20, "last_seen": clock.iso()})
+    assert rows(tracker, "msg") == [[START, 2]]
+    assert rows(tracker, "chg") == [[START, 1, 1, {}]]
+
+
+def test_a_newer_last_seen_with_the_same_values_is_a_repeat(tracker, clock):
+    setup(tracker)
+    send(tracker, "Door", {"temperature": 20, "last_seen": clock.iso()})
+    clock.advance(minutes=10)
+    seen = clock.iso()
+    # Delivered late: old, but newer than the one before it.
+    clock.advance(minutes=5)
+    send(tracker, "Door", {"temperature": 20, "last_seen": seen})
+    assert rows(tracker, "msg") == [[START, 2]]
+    assert rows(tracker, "chg") == [[START, 1, 1, {}]]
+
+
+def test_equal_messages_without_last_seen_count(tracker, clock):
+    setup(tracker)
+    for _ in range(3):
+        send(tracker, "Door", {"temperature": 20})
+        clock.advance(minutes=5)
+    assert rows(tracker, "msg") == [[START, 3]]
+    assert rows(tracker, "chg") == [[START, 2, 2, {}]]
+
+
+def test_a_retained_state_is_not_counted(tracker, clock):
+    setup(tracker)
+    body = json.dumps({"temperature": 20}).encode()
+    tracker.handle_message("zigbee2mqtt", "zigbee2mqtt/Door", body, retained=True)
+    assert rows(tracker, "msg") == []
+    assert SENSOR not in tracker._recent
+
+
+def test_live_text_payloads_still_count_as_talking(tracker, clock):
+    setup(tracker)
+    send(tracker, "Door", "ON")
+    assert len(tracker._recent[SENSOR]) == 1
 
 
 def test_forget_drops_the_known_values(tracker, clock):

@@ -501,7 +501,8 @@ class Metrics:
         return [[day, *days[day]] for day in sorted(days)][-LQI_DAILY_KEEP_DAYS:]
 
     def add_message(self, ieee: str, now: float | None = None, *, real: bool = True, limit: int | None = None) -> None:
-        """Count a message in the hour. real=False (a retained replay) files no rhythm gap and keeps its clock.
+        """Count a message in the hour. real=False (a ZHA battery event) files no rhythm gap and keeps its clock.
+        The tracker leaves replayed states out before calling this.
 
         limit: the silent limit in force for this device. Once learned, a gap longer than it ended an outage
         and counts half.

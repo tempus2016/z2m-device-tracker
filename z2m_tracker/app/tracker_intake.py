@@ -81,6 +81,10 @@ from tracker_base import (
 
 _LOGGER = logging.getLogger("z2m_tracker")
 
+# How old a repeated last_seen must be before the message counts as a replay. Stored times are cut to whole
+# seconds, so real messages in quick succession can carry the same one.
+REPLAY_AGE_SECONDS = 60
+
 
 class IntakeMixin:
     """MQTT intake: device lists, events, availability, commands and state messages from Zigbee2MQTT."""
@@ -706,16 +710,23 @@ class IntakeMixin:
                     self.metrics.add_command(ieee, None, now=start)
                     self.messages.settle(ieee, start, answered=False, now=now)
 
+    def _note_recent(self, ieee: str) -> None:
+        """Remember when a device really sent something, for the "offline but still talking" check."""
+        self._recent.setdefault(ieee, deque(maxlen=MISMATCH_MESSAGES)).append(time.time())
+
+    @staticmethod
+    def _is_old_news(known: str | None, sent: str | None) -> bool:
+        """Whether a message's last_seen (sent) is old and no newer than the one already known."""
+        if not known or not sent or sent > known:
+            return False
+        return time.time() - datetime.fromisoformat(sent).timestamp() > REPLAY_AGE_SECONDS
+
     def _handle_state(
         self, base_topic: str, name: str, payload: str, retained: bool = False, rhythm: bool = True
     ) -> None:
         record = self._record_for(base_topic, name)
         if record is None:
             return
-        if not retained:
-            # Live messages only: a retained state replayed on connect says nothing about now.
-            recent = self._recent.setdefault(record["ieee"], deque(maxlen=MISMATCH_MESSAGES))
-            recent.append(time.time())
         self.messages.add(record["ieee"], "state", payload)
         parsed = None
         if payload[:1] == "{":
@@ -727,20 +738,31 @@ class IntakeMixin:
             if reported:
                 self._last_reported.setdefault(record["ieee"], {}).update(reported)
         if not isinstance(parsed, dict):
+            if not retained:
+                self._note_recent(record["ieee"])
             record["last_seen"] = _max_time(record["last_seen"], _now())
             self._changed(structural=False)
             return
         now = _now()
         ieee = record["ieee"]
-        seen = self._to_utc_iso(parsed.get("last_seen")) or now
-        record["last_seen"] = _max_time(record["last_seen"], seen)
-        structural = False
-        self.metrics.add_message(ieee, real=rhythm and not retained, limit=self._report_limits.get(ieee))
+        sent = self._to_utc_iso(parsed.get("last_seen"))
         # What the message changed, for the Reports tab. Zigbee2MQTT's own messages only: other sources send
         # a device's readings in pieces, so theirs are only counted.
+        moved = None
+        # A replay is a state the device didn't send now: a retained one the broker repeats on connect, or
+        # Zigbee2MQTT publishing its cache again (when Home Assistant restarts, say), live but with the old
+        # last_seen. A changed reading is always news: occupancy cleared by a timer keeps the old last_seen.
+        replay = retained
         if not retained and _stack_of(base_topic) == "z2m":
             known, moved = report_pattern.compare(self._reported_values.get(ieee), parsed)
             self._reported_values[ieee] = known
+            replay = not moved and self._is_old_news(record["last_seen"], sent)
+        seen = sent or now
+        record["last_seen"] = _max_time(record["last_seen"], seen)
+        structural = False
+        if not replay:
+            self._note_recent(ieee)
+            self.metrics.add_message(ieee, real=rhythm, limit=self._report_limits.get(ieee))
             if moved is not None:
                 self.metrics.add_changes(ieee, moved)
 
@@ -777,9 +799,9 @@ class IntakeMixin:
         # holds one value for ever. Readings only come from exposed keys once the device list says which.
         exposed = self.exposed.get(ieee) if _stack_of(base_topic) == "z2m" else None
         measured = parsed if exposed is None else {k: v for k, v in parsed.items() if k in exposed}
-        # Hourly temperature and humidity, for the sensors-that-disagree check. A retained state
-        # replayed on connect isn't a new reading.
-        if not retained:
+        # Hourly temperature and humidity, for the sensors-that-disagree check. A replayed state
+        # isn't a new reading.
+        if not replay:
             self._note_climate(ieee, measured)
             # A metering plug's running energy total (kWh), for the measured running cost.
             if _stack_of(base_topic) == "z2m" and "energy" in measured:
@@ -799,8 +821,8 @@ class IntakeMixin:
                 sent_state = record["reporting_sent"] = {}
             note_reporting_sent(sent_state, parsed, time.time())
             # Stuck measurements: Zigbee2MQTT republishes every cached reading with each message.
-            # A retained state replayed on connect isn't a new report.
-            if not retained:
+            # A replayed state isn't a new report.
+            if not replay:
                 watch = record.get("stuck_watch")
                 if not isinstance(watch, dict):
                     watch = record["stuck_watch"] = {}
