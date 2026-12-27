@@ -156,6 +156,7 @@ Good to know:
 - What changed is recorded for Zigbee2MQTT devices only, from the version that added this tab, and kept for 8 days. Other devices show the counts and events.
 - A message where only the link quality differs counts as a repeat. A button's action always counts as a change, also when it is the same button twice.
 - The first message after Shepherd starts has nothing to be compared with, so an hour can have messages that could not be compared.
+- A state Zigbee2MQTT sends again from its cache, for example after Home Assistant restarts, is not counted: the device sent nothing. Shepherd recognises it by its old `last_seen`, so this needs `last_seen` turned on in Zigbee2MQTT.
 - At most 12 different readings are counted per hour.
 - Hours when Shepherd was not running look quiet.
 
