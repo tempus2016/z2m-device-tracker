@@ -131,6 +131,102 @@
       ${field("webhook_secret", "outbound.webhook_secret", "outbound.webhook_secret_desc", { keep: true, hidden: true, saved: w.secret_saved, save: "webhook", vars: { header: '<span translate="no" class="mono">X-Shepherd-Secret</span>' } })}
       <p class="tnote src-foot">${th("outbound.note")}</p></div>`;
   };
+  // Other homes: sharing this home's summary (its token and port), and the homes shown on Health (app_homes.py).
+  // The body is drawn apart, like the storage card's. The page only ever holds a token in the dialog that shows it.
+  const homeBtn = (act, h, label, cls = "") => `<button class="btn ${cls}" data-act="${act}" data-id="${esc(h.id)}" aria-label="${esc(`${label}: ${h.name}`)}">${esc(label)}</button>`;
+  const homesBody = () => {
+    const D = HOMES.data;
+    if (state.data?.demo) return "";
+    if (!D) return `<div class="card-content muted" role="status">${HOMES.err ? esc(HOMES.err) : th("common.loading")}</div>`;
+    const S = D.share, port = S.port;
+    const now = !S.on ? "homes.share_off" : !S.token_created ? "homes.share_no_token" : S.open ? "homes.share_open" : S.failed ? "homes.share_failed" : "homes.share_off";
+    const token = `<div class="set-row oh-row"><div class="text"><div class="t1">${th("homes.token")}</div><div class="t2">${S.token_created ? th("homes.token_made", { date: esc(fmtDate(new Date(S.token_created * 1000).toISOString())) }) : th("homes.token_none")} ${th(now, { port })}</div></div>
+      <div class="ctl"><button class="btn" data-act="homes-token">${th(S.token_created ? "homes.token_replace" : "homes.token_make")}</button>${S.token_created ? `<button class="btn" data-act="homes-token-remove">${th("common.remove")}</button>` : ""}</div></div>`;
+    const row = (h) => `<div class="set-row oh-row"><div class="text"><div class="t1">${esc(h.name)}</div><div class="t2"><span translate="no" class="mono">${esc(h.url)}</span></div><div class="t2">${homeStatus(h)}</div>
+      ${h.error === "insecure" ? `<div class="alert" style="--a: var(--warning)">${ic("alert")}<div class="body">${th("homes.insecure_text")}</div></div>` : ""}</div>
+      <div class="ctl">${h.error === "insecure" ? homeBtn("homes-http", h, t("homes.insecure_ok"), "danger") : homeBtn("homes-check", h, t("homes.check"))}${homeBtn("homes-edit", h, t("homes.edit_button"))}${homeBtn("homes-remove", h, t("common.remove"))}</div></div>`;
+    return `${token}<div class="sub-h">${th("homes.shown")}</div>${D.homes.map(row).join("") || `<p class="tnote">${th("homes.none")}</p>`}
+      <div class="card-actions"><button class="btn" data-act="homes-add" ${D.homes.length >= D.max ? "disabled" : ""}>${ic("plus", "s18")}${th("homes.add")}</button></div>`;
+  };
+  const homesSettings = (share, alert) => `<div class="card" data-section="homes"><div class="card-header"><div><h2 class="ch">${th("homes.title")}</h2><small>${th("homes.desc")}</small></div></div>${share}<div id="homesBody">${homesBody()}</div>${alert}</div>`;
+  const homesDraw = (focus) => {
+    const el = $("#homesBody");
+    if (!el) return;
+    el.innerHTML = homesBody();
+    if (state.view === "settings" && setFiltering()) applySetSearch();
+    if (focus) (el.querySelector(focus) || el.querySelector('[data-act="homes-add"]'))?.focus({ preventScroll: true });
+  };
+  const homesRefresh = async () => { await homesLoad(); homesDraw(); };
+  const homesPost = async (path, body, focus) => {
+    const res = await api(path, body);
+    HOMES.data = { share: res.share, homes: res.homes, max: res.max }; HOMES.at = Date.now();
+    homesDraw(focus);
+    return res;
+  };
+  const homeOf = (b) => (HOMES.data?.homes || []).find((h) => h.id === b.dataset.id);
+  const homeAct = (b, action) => homesPost("api/other_homes/action", { id: b.dataset.id, action }, `[data-act="homes-check"][data-id="${CSS.escape(b.dataset.id)}"]`).catch((err) => snack(err.message, ERR_MS));
+  const homeDialog = async (h) => {
+    let form = { name: h?.name || "", url: h?.url || "", open_url: h?.open_url || "", token: "" }, problem = "";
+    const field = (key, o = {}) => `<label class="wide">${th(`homes.f_${key}`)}<input class="field" id="oh-${key}" type="${o.type || "text"}" maxlength="${o.max || 500}" autocomplete="${o.type ? "new-password" : "off"}" autocapitalize="off" spellcheck="false" placeholder="${esc(o.ph || "")}" value="${esc(form[key])}"></label><p class="field-hint">${th(`homes.f_${key}_hint`)}</p>`;
+    // What the app refused opens again with everything that was typed but the token, and the reason on top.
+    for (;;) {
+      const answer = confirmDialog({ title: t(h ? "homes.edit" : "homes.add"), ok: t("common.save"), filled: true,
+        html: `${problem ? `<div class="alert" style="--a: var(--error)" role="alert">${ic("alert-circle")}<div class="body">${esc(problem)}</div></div>` : ""}<div class="form oh-form">${field("name", { max: 60 })}${field("url", { ph: "http://192.0.2.10:9098" })}${field("token", { type: "password", max: 128, ph: h ? t("homes.token_keep") : "" })}${field("open_url", { ph: "https://…" })}</div>` });
+      $("#oh-name")?.focus();
+      // Enter saves. Left alone it would press the dialog's first button, Cancel.
+      $(".oh-form")?.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("#cOk").click(); } });
+      const ok = await answer;
+      const typed = (key) => $(`#oh-${key}`)?.value.trim() || "";
+      form = { name: typed("name"), url: typed("url"), open_url: typed("open_url"), token: "" };
+      const token = typed("token");
+      $("#cText").innerHTML = "";
+      if (!ok) return;
+      try {
+        const res = await homesPost("api/other_homes/save", { ...form, token, ...(h ? { id: h.id } : {}) });
+        const now = res.homes.find((x) => x.id === res.id);
+        snack(t(now?.error ? "homes.saved_no_answer" : "homes.saved"), now?.error ? 5000 : 2600);
+        return;
+      } catch (err) { problem = err.message; }
+    }
+  };
+  const homesToken = async () => {
+    if (HOMES.data?.share.token_created && !(await confirmDialog({ title: t("homes.token_replace"), ok: t("homes.token_replace"), danger: true, html: `<p>${th("homes.token_replace_text")}</p>` }))) return;
+    let token;
+    try { ({ token } = await homesPost("api/summary_token", { action: "make" }, '[data-act="homes-token"]')); } catch (err) { snack(err.message, ERR_MS); return; }
+    const shown = confirmDialog({ title: t("homes.token_title"), ok: t("common.done"), filled: true,
+      html: `<p>${th("homes.token_once")}</p><div class="form"><label class="wide">${th("homes.token")}<input class="field mono" id="ohToken" readonly translate="no" value="${esc(token)}"></label></div><button type="button" class="btn outlined" data-act="homes-copy">${ic("content-copy", "s18")}${th("homes.copy")}</button>` });
+    $("#ohToken").addEventListener("focus", (e) => e.target.select());
+    await shown;
+    // Shown once: it doesn't stay behind in the closed dialog.
+    $("#cText").innerHTML = "";
+  };
+  Object.assign(actions, {
+    "homes-token"() { return homesToken(); },
+    async "homes-token-remove"() {
+      if (!(await confirmDialog({ title: t("homes.token_remove_title"), ok: t("common.remove"), danger: true, html: `<p>${th("homes.token_remove_text")}</p>` }))) return;
+      try { await homesPost("api/summary_token", { action: "remove" }, '[data-act="homes-token"]'); } catch (err) { snack(err.message, ERR_MS); }
+    },
+    async "homes-copy"() {
+      const el = $("#ohToken");
+      if (!el) return;
+      try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(el.value); snack(t("feedback.copied")); return; } } catch (e) { /* plain http: fall back */ }
+      // A modal dialog holds the focus, so the text is copied from its own field.
+      el.focus(); el.select();
+      let ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      snack(t(ok ? "feedback.copied" : "feedback.copy_failed"));
+    },
+    "homes-add"() { return homeDialog(null); },
+    "homes-edit"(b) { const h = homeOf(b); return h && homeDialog(h); },
+    "homes-check"(b) { b.disabled = true; return homeAct(b, "check"); },
+    async "homes-http"(b) {
+      const h = homeOf(b);
+      if (h && (await confirmDialog({ title: t("homes.insecure_title"), ok: t("homes.insecure_ok"), danger: true, html: `<p>${th("homes.insecure_text")}</p>` }))) await homeAct(b, "allow_http");
+    },
+    async "homes-remove"(b) {
+      const h = homeOf(b);
+      if (h && (await confirmDialog({ title: t("homes.remove_title"), ok: t("common.remove"), danger: true, html: `<p>${th("homes.remove_text", { name: esc(h.name) })}</p>` }))) await homeAct(b, "remove");
+    },
+  });
   // The settings file read at start (settings_file.py): one info row, and every control whose setting
   // the file decides is switched off with a note. The app refuses those changes too (HTTP 409).
   const managedRow = (S) => {
@@ -462,6 +558,7 @@
         <div class="card-actions"><button class="btn" data-act="test-notify" ${off ? "disabled" : ""}>${ic("bell", "s18")}${th("settings.test_notification")}</button><button class="btn" data-act="replay-open">${ic("history", "s18")}${th("replay.open")}</button></div>
       </div>
       ${outboundCard(S)}
+      ${homesSettings(sw("share_summary", s.share_summary === true, t("homes.share"), th("homes.share_desc")), sw("other_home_alert", s.other_home_alert === true, t("homes.alert"), th("homes.alert_desc"), off))}
       <div class="card" data-section="summary"><div class="card-header"><div><h2 class="ch">${th("settings.weekly")}</h2><small>${th("settings.weekly_desc")}</small></div></div>
         ${sw("weekly_summary", s.weekly_summary, t("settings.weekly_send"), th("settings.weekly_send_desc", { event: "z2m_tracker_summary" }))}
         <div class="set-row ${s.weekly_summary ? "" : "disabled"}"><div class="text"><div class="t1">${th("settings.when")}</div><div class="t2">${th("settings.when_desc")}</div></div><div class="ctl">
@@ -580,6 +677,7 @@
     markDefaults(S);
     applySetSearch();
     fbRefresh();
+    homesRefresh();
     if (refetch || !state.disk) diskRefresh();
     markSetNav();
     fadeEdges();

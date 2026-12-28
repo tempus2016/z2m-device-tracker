@@ -644,6 +644,8 @@ def apply_settings(changes: dict) -> dict:
     options["alert_on_join"] = "joined" in (options.get("notify_checks") or [])
     if "ha_entities" in clean:
         discovery.enabled = clean["ha_entities"]
+    if "share_summary" in clean:
+        sharing.apply()
     if "broker_stats" in clean and mqtt_client is not None and mqtt_client.is_connected():
         if clean["broker_stats"]:
             mqtt_client.subscribe(SYS_FILTER, 0)
@@ -788,6 +790,7 @@ def scheduler() -> None:
                 zha_control.read_at = now + RETRY_AFTER  # not again while this read runs
                 threading.Thread(target=zha_control.read_backups, name="zha-backups", daemon=True).start()
             tracker.metrics.decay_rhythm()
+            homes_tick()
             hour = int(options.get("networkmap_hour", -1))
             local = datetime.now(tracker.local_tz)
             if stack == "z2m" and hour >= 0 and local.hour == hour and last_scan_day != local.date():
@@ -960,6 +963,7 @@ def main() -> None:
     server = BoundedServer(("0.0.0.0", PORT), Handler)
     server.daemon_threads = True
     metrics_server = start_metrics_server()
+    sharing.apply()
 
     def shutdown(signum, frame):
         _LOGGER.info("Stopping, saving history")
@@ -967,6 +971,7 @@ def main() -> None:
         threading.Thread(target=server.shutdown, daemon=True).start()
         if metrics_server is not None:
             threading.Thread(target=metrics_server.shutdown, daemon=True).start()
+        threading.Thread(target=sharing.stop, daemon=True).start()
 
     signal.signal(signal.SIGTERM, shutdown)
     signal.signal(signal.SIGINT, shutdown)
@@ -995,8 +1000,10 @@ import routes_devices  # noqa: E402, F401
 import routes_network  # noqa: E402, F401
 import routes_settings  # noqa: E402, F401
 import routes_upkeep  # noqa: E402, F401
+import web_summary  # noqa: E402, F401
 from app_alerts import alerts, on_notification_action  # noqa: E402
 from app_demo import demo_state  # noqa: E402
+from app_homes import homes_tick, sharing  # noqa: E402
 from app_jobs import (  # noqa: E402
     entity_usage_lock,
     fetch_community,

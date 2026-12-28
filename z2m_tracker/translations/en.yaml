@@ -212,6 +212,12 @@ configuration:
   saved_views:
     name: Saved views
     description: The views saved on the Devices tab - a name with its search, filter, protocol, sort order and List or Rooms. Add, rename and delete them on the Devices tab, not here.
+  share_summary:
+    name: Share this home's summary
+    description: Let another Shepherd read a small summary of this home on port 9098, with the token made under Settings, Other homes. Off by default.
+  other_home_alert:
+    name: Alert when another home doesn't answer
+    description: Send one alert when a home added under Settings, Other homes hasn't answered for an hour. Off by default.
   webhook_enabled:
     name: Send alerts to a webhook
     description: Post every alert as JSON to the webhook address. Easier to set in the app's Settings → Where alerts go.

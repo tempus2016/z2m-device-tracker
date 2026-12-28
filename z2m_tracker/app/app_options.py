@@ -81,6 +81,8 @@ DEFAULT_OPTIONS = {
     "energy_price": 0,
     "community_ratings_fetch": True,
     "saved_views": [],
+    "share_summary": False,
+    "other_home_alert": False,
     **outbound.DEFAULTS,
 }
 
@@ -197,6 +199,9 @@ SETTINGS = {
     "zwave_dropped_percent": _int(1, 100),
     # The Devices tab's saved views (saved_views.py): they follow the user to every browser.
     "saved_views": saved_views.clean_views,
+    # Other homes (app_homes.py). The homes and the tokens are not settings: they are in files of their own.
+    "share_summary": _bool,
+    "other_home_alert": _bool,
     # Places alerts are posted to without Home Assistant (outbound.py). Their secrets never go back to the page.
     **outbound.VALIDATORS,
 }

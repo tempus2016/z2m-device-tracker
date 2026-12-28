@@ -22,6 +22,7 @@
 - [Batteries](Batteries.md)
 - [Community ratings](Community-Ratings.md)
 - [Monthly review](Monthly-Review.md)
+- [Other homes](Other-Homes.md)
 
 **Home Assistant**
 
