@@ -773,8 +773,8 @@
   .slog-list { margin: 6px 0; padding: 0 0 0 18px; font-size: 13px; color: var(--text-2); }
   .slog-list li { margin: 0 0 4px; }
   .slog-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 6px 0 0 -8px; }
-  .slog-names { padding: 0 16px 8px; flex-wrap: wrap; }
-  .slog-names .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .chips.slog-names { padding: 0 16px 8px; margin: 0; flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  .slog-names .chip { height: auto; min-height: 32px; max-width: 100%; padding: 4px 12px; text-align: start; white-space: normal; overflow-wrap: anywhere; }
   .slog-kinds { display: grid; gap: 4px; padding: 0 16px; }
   .slog-kind { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; cursor: pointer; }
   .slog-kind b { font-weight: 500; }
