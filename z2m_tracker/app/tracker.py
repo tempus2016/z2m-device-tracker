@@ -58,6 +58,7 @@ from tracker_marks import MarksMixin
 from tracker_motion import MotionMixin
 from tracker_network import NetworkMixin
 from tracker_persistence import PersistenceMixin
+from tracker_picks import PicksMixin
 from tracker_power_on import PowerOnMixin
 from tracker_removal import RemovalMixin
 from tracker_repairs import RepairsMixin
@@ -69,6 +70,7 @@ from tracker_sources import SourcesMixin
 from tracker_stand_in import StandInMixin
 from tracker_topology import TopologyMixin
 from tracker_upkeep import UpkeepMixin
+from tracker_zha_network import ZhaNetworkMixin
 
 _LOGGER = logging.getLogger("z2m_tracker")
 
@@ -106,6 +108,8 @@ PARTS = (
     "tracker_removal",
     "tracker_motion",
     "tracker_stand_in",
+    "tracker_picks",
+    "tracker_zha_network",
 )
 
 
@@ -141,6 +145,8 @@ class Tracker(
     RemovalMixin,
     MotionMixin,
     StandInMixin,
+    PicksMixin,
+    ZhaNetworkMixin,
 ):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
 
@@ -214,8 +220,15 @@ class Tracker(
         self.ha_device_ids: dict[str, str] = {}
         # Devices read through HA's registries (Wi-Fi, Bluetooth): network -> {HA device id: key}.
         self.ha_source_ids: dict[str, dict[str, str]] = {}
+        # The same the other way round, all networks together: key -> HA device id.
+        self.ha_source_keys: dict[str, str] = {}
+        # What the last read found for each picked device or entity (tracker_picks.py).
+        self.pick_info: dict[str, dict] = {}
         # IEEE -> the device's Identify button in Home Assistant (ZHA, Matter and others).
         self.ha_identify: dict[str, str] = {}
+        # IEEE -> a ZHA device's firmware entity, and which ZHA devices are a lock or an alarm (zha_firmware.py).
+        self.zha_updates: dict[str, str] = {}
+        self.zha_guarded: dict[str, str] = {}
         # SMLIGHT devices with a temperature sensor, from HA's registries (coordinator_temp.smlight_candidates).
         self.coordinator_candidates: list[dict] = []
         self.ha_battery: dict[str, dict] = {}

@@ -17,8 +17,14 @@ from main import (
     ota_manager,
     scan_retained,
     tracker,
+    zha_control,
+    zha_devices,
+    zha_pairing,
 )
 from routes import post
+from zha import ZHA_INSTANCE
+from zha_code import check_zha_code
+from zha_control import NOT_ALLOWED
 from zwave import ZWAVE_INSTANCE
 
 
@@ -92,6 +98,24 @@ def _post_pairing_install_code(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if result["ok"] else (502 if result["added"] else 400), result
 
 
+@post("/api/zha/pairing")
+def _post_zha_pairing(body: dict, ieee: str) -> tuple[int, dict]:
+    """Pairing on the ZHA network: {"seconds", "via"} opens it, 0 seconds closes it, "code" (with "address")
+    opens it for a device with an install code, and "check": true only looks at the code."""
+    if body.get("check"):
+        checked = check_zha_code(body.get("code"))
+        return 200, {k: checked[k] for k in ("ok", "code", "kind", "length", "message")}
+    with_code = "code" in body
+    if not with_code and body.get("seconds") in (0, "0", None):
+        result = zha_pairing.close()
+        return 200 if result["ok"] else 502 if zha_control.allowed else 403, result
+    if not zha_control.allowed:
+        return 403, {"ok": False, "error": NOT_ALLOWED}
+    via = str(body.get("via") or "") or None
+    result = zha_pairing.open(body.get("seconds"), via, body.get("code"), body.get("address"), with_code)
+    return 200 if result["ok"] else 502 if result["sent"] else 400, result
+
+
 def _touchlink_network(body: dict) -> str | None:
     instance = str(body.get("instance") or "")
     return instance if instance in mqtt_topics else None
@@ -133,10 +157,12 @@ def _post_ota(body: dict, ieee: str) -> tuple[int, dict]:
         # The page asks first, and says so. An automation's request leaves out a lock, an alarm and a
         # sleeping node on Z-Wave.
         force = tracker.instance_of(ieee) != ZWAVE_INSTANCE or body.get("confirmed") is True
-        result = ota_manager.enqueue([ieee], force=force)
+        result = ota_manager.enqueue([ieee], force=force, confirmed=body.get("confirmed") is True)
         result["ok"] = bool(result["queued"])
         if not result["ok"]:
             result["error"] = (result["skipped"] or [{}])[0].get("reason") or "Already queued"
+    elif body.get("action") == "check" and tracker.instance_of(ieee) == ZHA_INSTANCE:
+        result = zha_devices.check()
     else:
         result = tracker.ota(ieee, str(body.get("action") or ""))
     return 200 if result["ok"] else 502, result
@@ -155,7 +181,8 @@ def _post_ota_queue(body: dict, ieee: str) -> tuple[int, dict]:
         result = ota_manager.enqueue_all(force)
     else:
         ieees = [str(x) for x in body.get("ieees") or [] if isinstance(x, str)][:500]
-        result = ota_manager.enqueue(ieees, force)
+        # A lock, an alarm or a critical ZHA device only goes in when the page asked about that one device.
+        result = ota_manager.enqueue(ieees, force, confirmed=body.get("confirmed") is True and len(ieees) == 1)
     return 200, result
 
 

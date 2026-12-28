@@ -120,7 +120,7 @@
   const pingMedian = (xs) => { const o = [...xs].sort((a, b) => a - b), m = o.length >> 1; return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2; };
   const pingChart = (d) => {
     const pts = d.metrics?.ping_daily || [];
-    if (!pts.length) return d.can_ping && d.type === "Router" ? `<div class="sub-h">${th("ping.chart_title")}</div><div class="card-content muted">${th("ping.chart_empty")}</div>` : "";
+    if (!pts.length) return d.can_ping && d.type === "Router" && !viaHa(d) ? `<div class="sub-h">${th("ping.chart_title")}</div><div class="card-content muted">${th("ping.chart_empty")}</div>` : "";
     const byDay = new Map(pts.map((p) => [p[0], p[1]]));
     const last = pts[pts.length - 1][0], days = Array.from({ length: 14 }, (_, i) => last - (13 - i) * 86400);
     const vals = pts.map((p) => p[1]).filter((v) => v !== null);
@@ -179,14 +179,16 @@
     const z2m = state.data.panels?.[d.instance];
     // Actions that go through Zigbee2MQTT: not for ZHA, nor for a device of a network not listened to.
     const viaZ2m = !isZha() && !d.frozen && !viaHa(d);
+    // ZHA devices have some of them through Home Assistant, with "Allow changes to ZHA" on.
+    const tools = viaZ2m || d.zha_tools;
     const all = [
       // The problem has the same button: this one is for a device whose offline alert isn't due yet.
       canGuide(d) && d.availability === "offline" && !(d.issues || []).some((i) => GUIDE_KINDS.has(i.kind)) && { k: "guide", a: `data-act="guide-open" data-ieee="${id}"`, i: "help-circle-outline", l: th("guide.button") },
-      viaZ2m && !gone && d.availability !== "offline" && { k: "reconfigure", a: `data-act="reconfigure" data-ieee="${id}"`, i: "refresh", l: th("common.reconfigure") },
-      viaZ2m && !gone && { k: "rename", a: 'data-act="rename"', i: "pencil", l: th("more.rename") },
+      tools && !gone && d.availability !== "offline" && { k: "reconfigure", a: `data-act="reconfigure" data-ieee="${id}"`, i: "refresh", l: th("common.reconfigure") },
+      tools && !gone && { k: "rename", a: 'data-act="rename"', i: "pencil", l: th("more.rename") },
       lowBat && { k: "battery", a: 'data-act="battery-replaced"', i: "battery-sync", l: th("battery.replaced") },
       !gone && d.can_identify && { k: "identify", a: `data-act="identify" data-ieee="${id}"`, i: "lightbulb-on-outline", l: th("identify.button") },
-      (viaZ2m || (["matter", "zwave"].includes(d.instance) && !d.frozen)) && d.can_ping && { k: "ping", a: `data-act="ping" data-ieee="${id}" ${PING.get(d.ieee)?.busy ? "disabled" : ""}`, i: "refresh", l: th("ping.button") },
+      (tools || (["matter", "zwave"].includes(d.instance) && !d.frozen)) && d.can_ping && { k: "ping", a: `data-act="ping" data-ieee="${id}" ${PING.get(d.ieee)?.busy ? "disabled" : ""}`, i: "refresh", l: th("ping.button") },
       !gone && d.can_rebuild && { k: "rebuild", a: `data-act="zwave-rebuild" data-ieee="${id}" ${REBUILD.get(d.ieee)?.busy ? "disabled" : ""}`, i: "sitemap", l: th("zwave.rebuild") },
       viaZ2m && canSwap(d) && { k: "replace", a: `data-act="replace" data-ieee="${id}"`, i: "swap-horizontal", l: th("replace.button") },
       viaZ2m && !gone && d.type === "EndDevice" && { k: "move", a: `data-act="move" data-ieee="${id}"`, i: "swap-horizontal", l: th("more.change_router") },
@@ -216,10 +218,10 @@
     const o = state.data.options || {};
     // What the device's problem breaks in HA, once, under its first alert.
     const alerts = (d.issues || []).map((i, n) => `<div class="alert" style="--a:${i.severity !== "warning" ? "var(--info)" : severe(i, d) ? "var(--error)" : "var(--warning)"}">${ic(KIND_ICON[i.kind] || "alert")}<div class="body"><b>${esc(issueTitle(i))}.</b> ${esc(issueDetail(i))}${n === 0 ? lastRepair(d) + usedBy(d) : ""}</div><div class="alert-acts">${issueActions(i)}</div></div>`).join("")
-      + dutyNote(d) + removalNote(d)
+      + dutyNote(d) + removalNote(d) + pickedNote(d)
       + (st === "removed" ? `<div class="alert" style="--a:var(--text-2)">${ic("information-outline")}<div class="body"><b>${th("more.removed")}</b> ${d.removed_at ? th("more.removed_on", { date: esc(fmtDate(d.removed_at)) }) : th("more.removed_no_date")}.${d.successor ? ` ${th("more.replaced_by", { device: devLink(d.successor) })}.` : ""}</div>${forgetAct()}</div>` : "");
     return `
-      <div class="more-hero">${stateIc(d)}<div class="big">${esc(bigState)}</div><div class="sub">${th("more.last_seen", { when: esc(relTime(d.last_seen, true)) })}</div></div>
+      <div class="more-hero">${stateIc(d)}<div class="big">${esc(bigState)}</div><div class="sub">${isHub(d) ? `${th("hub.last_changed")}: ${esc(seenAgo(d))}` : th("more.last_seen", { when: esc(relTime(d.last_seen, true)) })}</div></div>
       ${alerts ? `<div class="alerts">${alerts}</div>` : ""}
       ${infoActions(d)}
       ${d.status !== "removed" ? `<div class="set-row"><div class="text"><div class="t1">${th("more.critical")}</div><div class="t2">${th("more.critical_desc", { minutes: esc(o.critical_offline_minutes ?? 5), normal: esc(o.offline_alert_minutes ?? 60) })}</div></div>
@@ -230,15 +232,15 @@
       ${storeRow(d)}
       ${pingResult(d)}${rebuildResult(d)}
       ${u.state === "updating" ? `<div class="alerts"><div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("more.updating")}${u.progress !== undefined && u.progress !== null ? ` · ${Math.round(u.progress)} %` : ""}</b>${u.remaining ? ` · ${th("more.time_left", { duration: esc(span(u.remaining)) })}` : ""}. ${th(zwWaits(d) ? "zwave.fw_waits" : "more.keep_powered")}<div class="bar"><i style="width:${Math.max(2, Math.min(100, u.progress || 0))}%"></i></div></div></div></div>` : ""}
-      ${u.state === "available" && d.status !== "removed" ? `<div class="alerts"><div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("issue.update.title")}</b> · ${esc(u.installed_version)} → ${esc(u.latest_version)}</div><button class="btn" data-act="ota-update">${th("common.update")}</button></div></div>` : ""}
+      ${u.state === "available" && d.status !== "removed" ? `<div class="alerts"><div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("issue.update.title")}</b> · ${esc(u.installed_version)} → ${esc(u.latest_version)}</div>${otaButton(d)}</div></div>` : ""}
       ${(() => { const fn = notesFor(d); return fn.runs.length || fn.offered.length ? `<div class="alerts">${fn.runs.map((n) => `<div class="alert" style="--a:var(--warning)">${ic("note-text-outline")}<div class="body">${th("fwnote.device_runs", { version: esc(n.version), text: esc(n.text) })}</div><button class="btn" data-view="updates">${th("fwnote.notes")}</button></div>`).join("")}${fn.offered.map((n) => `<div class="alert" style="--a:var(--warning)">${ic("note-text-outline")}<div class="body">${th("fwnote.device_offered", { version: esc(n.version), text: esc(n.text) })}</div><button class="btn" data-view="updates">${th("fwnote.notes")}</button></div>`).join("")}</div>` : ""; })()}
       ${kv([[th("devices.col.model"), deviceLine(d) || t("common.unknown")], [th("more.description"), d.description], [th("devices.col.area"), d.area], [th("more.network"), netLabel(d.instance)], [term("lqi", th("more.signal_24h"), ...termLqi(d, lqi)), lqi === null ? null : Math.round(lqi)],
-        [th("devices.col.battery"), typeof d.battery === "number" ? `${Math.round(d.battery)} %` : power], [th("more.first_seen"), fmtDate(d.first_seen) || t("common.unknown")], [th("devices.col.last_seen"), fmtDate(d.last_seen) || t("time.never")],
-        [th("more.availability"), d.availability ? t("more.availability_since", { state: tx(`more.availability.${d.availability}`, null, cap(d.availability)), date: fmtDate(d.availability_since) }) : null], [d.instance === "matter" ? th("page.matter_key") : d.instance === "wifi" ? th("page.wifi_key") : d.instance === "zwave" ? th("page.zwave_key") : term("ieee", th("more.ieee")), d.ieee, true], [th(d.instance === "matter" || dbmNet(d) ? "page.matter_model_id" : "more.model_id"), d.model_id, true], [th("more.manufacturer"), d.manufacturer, true],
+        [th("devices.col.battery"), typeof d.battery === "number" ? `${Math.round(d.battery)} %` : power], [th("more.first_seen"), fmtDate(d.first_seen) || t("common.unknown")], [seenLabel(d, "devices.col.last_seen"), fmtDate(d.last_seen) || seenAgo(d)],
+        [th("more.availability"), d.availability ? t("more.availability_since", { state: tx(`more.availability.${d.availability}`, null, cap(d.availability)), date: fmtDate(d.availability_since) }) : null], [d.instance === "matter" ? th("page.matter_key") : d.instance === "wifi" ? th("page.wifi_key") : d.instance === "zwave" ? th("page.zwave_key") : isPicked(d) ? th("picks.key") : isHub(d) ? th("page.hub_key") : term("ieee", th("more.ieee")), d.ieee, true], [th("hub.address"), d.hub?.address, true], [th(d.instance === "matter" || dbmNet(d) ? "page.matter_model_id" : "more.model_id"), d.model_id, true], [th("more.manufacturer"), d.manufacturer, true],
         [th("more.radio_maker"), d.oui_vendor], [term(d.instance === "matter" || dbmNet(d) ? "" : termOfType(d.type), th("more.type")), d.instance === "matter" ? t(d.type === "Router" ? "page.matter_router" : "page.matter_device") : dbmNet(d) ? null : typeLabel(d.type)], [th("more.power_source"), d.power_source], [term("firmware", th("more.firmware")), [d.software_build_id, d.date_code].filter(Boolean).join(" · ")],
         [term("ota", th("more.ota")), u.installed_version !== undefined && u.installed_version !== -1 ? (u.state === "available" ? t("more.ota_available", { installed: u.installed_version, latest: u.latest_version }) : t("more.ota_latest", { installed: u.installed_version })) : null],
         [term("interview", th("more.interview")), d.interview_state && d.instance !== "matter" && !dbmNet(d) ? tx(`more.interview.${d.interview_state.toLowerCase()}`, null, cap(d.interview_state.toLowerCase().replace(/_/g, " "))) : null], [th("more.ha_name"), d.ha_name]])}
-      ${d.status !== "removed" && !isZwave(d) && u.installed_version !== undefined && u.installed_version !== -1 && u.state !== "updating" ? `<div class="row-actions"><button class="btn" data-act="ota-check">${ic("refresh", "s18")}${th("more.ota_check")}</button></div>` : ""}
+      ${d.status !== "removed" && !isZwave(d) && u.installed_version !== undefined && u.installed_version !== -1 && u.state !== "updating" && !zhaListed(d) ? `<div class="row-actions"><button class="btn" data-act="ota-check">${ic("refresh", "s18")}${th("more.ota_check")}</button></div>` : ""}
       ${showSettings(d) && settingsBody(d) ? `<div class="sub-h">${th("devset.title")}</div>${settingsBody(d)}` : ""}
       ${expertOn(d) ? `<div class="sub-h">${term("route", th("more.routing"))}</div>
       ${r ? kv([[d.type === "EndDevice" ? term("parent", th("map.connects_through")) : term("children", th("more.children")), d.type === "EndDevice" ? (r.parent ? nameOf(state.byIeee.get(r.parent.ieee)) || r.parent.ieee : t("more.not_in_scan")) : r.children], [term("hops", th("more.depth")), r.depth], [th("more.scanned"), fmtDate(r.scanned_at)]]) +
@@ -268,6 +270,12 @@
   const bindIcon = (tgt) => (tgt.startsWith("group:") ? "account-group-outline" : (() => { const o = state.byIeee.get(tgt.split("/")[0]); return o ? kindIcon(o) : "zigbee"; })());
   const sourceName = (d, ep) => { const s = (d.binding?.sources || []).find((x) => x.ep === String(ep)); return s?.name ? cap(s.name) : t("bindings.button", { ep }); };
   const isCoordTarget = (tgt) => state.byIeee.get(String(tgt).split("/")[0])?.type === "Coordinator";
+  // ZHA: when Shepherd asked for it, and the buttons to ask again or to unbind (zhanet.js).
+  const zhaBoundActs = (d, g, can) => {
+    const asked = (d.bindings || []).filter((b) => b.ep === g.ep && b.target === g.target).map((b) => b.asked || "").sort().pop();
+    const btn = (act, icon, text) => `<button class="btn" data-act="${act}" data-ieee="${esc(d.ieee)}" data-target="${esc(g.target)}" data-ep="${esc(g.ep)}">${ic(icon, "s18")}${th(text)}</button>`;
+    return `<span class="lost-act">${asked ? `<span class="muted">${th("zhanet.asked", { when: esc(relTime(asked, true)) })}</span>` : ""}${can ? btn("zbind-again", "refresh", "zhanet.ask_again") + btn("zunbind", "link-variant-off", "bindings.unbind") : ""}</span>`;
+  };
   const boundRows = (d) => {
     const groups = new Map();
     for (const b of d.bindings || []) {
@@ -276,11 +284,12 @@
       groups.get(k).clusters.push(b.cluster);
     }
     const many = (d.binding?.sources || []).length > 1;
-    const canUnbind = d.status === "active" && !viaHa(d) && !d.frozen;
+    const zha = d.instance === "zha", canUnbind = d.status === "active" && canBindNet(d) && !d.frozen;
     return [...groups.values()].map((g) => {
       const coord = isCoordTarget(g.target);
       const cs = [...g.clusters].sort((a, b) => (BIND_CAPS.indexOf(a) + 1 || 99) - (BIND_CAPS.indexOf(b) + 1 || 99));
-      return `<div><span class="bind-line">${ic(bindIcon(g.target), "s18")}<span>${bindLabel(d, g.target)}${many ? ` <span class="muted">· ${esc(sourceName(d, g.ep))}</span>` : ""}</span><span class="bind-caps">${coord ? cs.map((c) => `<span class="pill">${esc(c)}</span>`).join("") : capPills(cs)}</span></span>${coord ? `<span class="muted">${th("bindings.endpoint", { ep: esc(g.ep) })}</span>`
+      return `<div${zha ? ' class="zb-item"' : ""}><span class="bind-line">${ic(bindIcon(g.target), "s18")}<span>${bindLabel(d, g.target)}${many ? ` <span class="muted">· ${esc(sourceName(d, g.ep))}</span>` : ""}</span><span class="bind-caps">${coord ? cs.map((c) => `<span class="pill">${esc(c)}</span>`).join("") : capPills(cs)}</span></span>${coord ? `<span class="muted">${th("bindings.endpoint", { ep: esc(g.ep) })}</span>`
+        : zha ? zhaBoundActs(d, g, canUnbind && zhaAllowed())
         : canUnbind ? `<button class="btn" data-act="unbind" data-ieee="${esc(d.ieee)}" data-target="${esc(g.target)}" data-ep="${esc(g.ep)}">${ic("link-variant-off", "s18")}${th("bindings.unbind")}</button>` : ""}</div>`;
     }).join("");
   };
@@ -304,20 +313,21 @@
   const offerTargets = (d) => (bindView(d)?.targets || []).filter((x) => x.pairs.some((p) => p.offer.length));
   const bindRows = (d) => offerTargets(d).map((x) => {
     const caps = BIND_CAPS.filter((c) => x.pairs.some((p) => p.offer.includes(c)));
-    return `<div><span class="bind-line">${ic(bindIcon(x.target), "s18")}<span>${x.kind === "group" ? th("bindings.group", { name: esc(bindName(d, `group:${x.target.slice(6)}`)) }) : devLink(x.target)}</span><span class="bind-caps">${capPills(caps)}</span></span><button class="btn outlined" data-act="bind" data-ieee="${esc(d.ieee)}" data-target="${esc(x.target)}">${ic("link-variant", "s18")}${th("bindings.bind")}</button></div>`;
+    return `<div><span class="bind-line">${ic(bindIcon(x.target), "s18")}<span>${x.kind === "group" ? th("bindings.group", { name: esc(bindName(d, `group:${x.target.slice(6)}`)) }) : devLink(x.target)}</span><span class="bind-caps">${capPills(caps)}</span></span>${d.instance === "zha" && !zhaAllowed() ? "" : `<button class="btn outlined" data-act="${d.instance === "zha" ? "zbind" : "bind"}" data-ieee="${esc(d.ieee)}" data-target="${esc(x.target)}">${ic("link-variant", "s18")}${th("bindings.bind")}</button>`}</div>`;
   }).join("");
   const canControlHtml = (d) => {
     const b = d.binding;
-    if (!b || viaHa(d) || d.status !== "active" || d.frozen) return "";
+    if (!b || !canBindNet(d) || d.status !== "active" || d.frozen) return "";
+    const zha = d.instance === "zha" ? "_zha" : "";
     const note = (k) => `<div class="card-content muted">${th(k)}</div>`;
     const head = `<div class="sub-h">${th("bindings.can_control")}</div>`;
-    if (b.sends === null) return head + note("bindings.no_endpoints");
-    if (b.sends === false) return head + note("bindings.reports_only");
+    if (b.sends === null) return head + note(`bindings.no_endpoints${zha}`);
+    if (b.sends === false) return head + note(`bindings.reports_only${zha}`);
     if (!b.can) return `${head}${b.group_only ? note("bindings.group_only") : ""}${note("bindings.nothing_to_offer")}`;
     const c = BINDV.cache.get(d.ieee);
     if (!bindView(d)) return head + note(c?.error ? "bindings.load_failed" : "bindings.loading");
     const rows = bindRows(d);
-    return `${head}${b.group_only ? note("bindings.group_only") : ""}${rows ? `<div class="card-content muted small">${th("bindings.can_control_hint")}</div><div class="rep-list">${rows}</div>` : note("bindings.nothing_to_offer")}`;
+    return `${head}${b.group_only ? note("bindings.group_only") : ""}${rows ? `${zha && !zhaAllowed() ? zhaAllowRow("zhanet.bind_off") : ""}<div class="card-content muted small">${th(`bindings.can_control_hint${zha}`)}</div><div class="rep-list">${rows}</div>` : note("bindings.nothing_to_offer")}`;
   };
   // Bindings still on the device that point at a device removed from Zigbee2MQTT (it no longer lists them).
   const clearRemovedBtn = (ieee, list, key) => `<button class="btn" data-act="clear-removed-bindings" data-ieee="${esc(ieee)}"${key ? ` data-key="${esc(key)}"` : ""}>${ic("link-variant-off", "s18")}${th(!key && list.length > 1 ? "bindings.clear_all" : "bindings.clear")}</button>`;
@@ -326,6 +336,8 @@
     const lost = d.lost_bindings || [];
     const orphaned = d.removed_target_bindings || [];
     const bindings = d.bindings;
+    // ZHA can't list what a device is bound to, so only what was asked for here shows, and the card says so.
+    if (d.instance === "zha") return `<div class="card-content muted small">${th("zhanet.only_ours")}</div>${bindings?.length ? `<div class="rep-list">${boundRows(d)}</div>` : ""}${canControlHtml(d)}`;
     const list = bindings === null || bindings === undefined ? `<div class="card-content muted">${th("bindings.not_reported")}</div>`
       : !bindings.length && !lost.length && !orphaned.length ? `<div class="card-content muted">${th("bindings.none")}</div>`
       : `<div class="rep-list">${boundRows(d)}${removedTargetRows(d)}${lost.map((b) => `<div><span style="color:var(--error-text)">${esc(b.cluster)} → ${bindLabel(d, b.target || "")}</span><span class="lost-act"><span class="muted">${th("bindings.lost", { when: esc(relTime(b.lost_at, true)) })}</span>${d.status === "active" ? `<button class="btn" data-act="restore-bindings" data-ieee="${esc(d.ieee)}" data-key="${esc(b.key)}">${ic("refresh", "s18")}${th("common.restore")}</button>` : ""}</span></div>`).join("")}</div>`;
@@ -343,7 +355,7 @@
     const pair = usable.find((p) => p.from_ep === bindCtx.from && p.to_ep === bindCtx.to) || usable[0];
     const src = esc(nameOf(d) || d.ieee), tgt = esc(bindName(d, x.kind === "group" ? x.target : x.target));
     const pick = (id, label, opts, cur, name) => `<label class="bind-pick"><span class="muted">${th(label)}</span><select class="field" id="${id}">${opts.map((o) => `<option value="${esc(o ?? "")}"${o === cur ? " selected" : ""}>${esc(name(o))}</option>`).join("")}</select></label>`;
-    return `<p>${th("bindings.bind_intro", { source: src, target: tgt })}</p>
+    return `<p>${th(d.instance === "zha" ? "bindings.bind_intro_zha" : "bindings.bind_intro", { source: src, target: tgt })}</p>
       ${froms.length > 1 ? pick("bindFrom", "bindings.from", froms, bindCtx.from, (e) => sourceName(d, e)) : ""}
       ${tos.length > 1 ? pick("bindTo", "bindings.to", tos, bindCtx.to, (e) => t("bindings.endpoint", { ep: e })) : ""}
       <div class="muted small">${th("bindings.what")}</div>
@@ -511,7 +523,7 @@
   // The device's own Custom interval; one kept from before it picked another profile doesn't count.
   const customEvery = (d) => (d.reporting_profile?.profile === "custom" ? d.report_every || 0 : 0);
   const reportEvery = (d) => {
-    if (d.status === "removed" || d.type === "Coordinator") return "";
+    if (d.status === "removed" || d.type === "Coordinator" || isHub(d)) return "";
     const rp = d.reporting_profile || {};
     const cur = state.profCustom === d.ieee ? "custom" : rp.profile || "default";
     const every = d.report_every || 0;
@@ -956,7 +968,7 @@
       ${trendLegend([["var(--primary)", th(h.range === "24h" || h.range === "7d" ? "trends.hourly_avg" : "trends.daily_avg")], ["var(--primary)", th("trends.daily_range"), "opacity:.3;height:8px;vertical-align:0"], ["var(--warning)", th("trends.weak")]])}` : ""}
       ${pingChart(d)}
       ${isBat ? `<div class="sub-h">${batLabel}</div>${batteryChart(h, d)}${trendLegend([["var(--success)", th("trends.battery_pct")], ["var(--text-2)", th("trends.projection")], ["var(--state-icon)", th("trends.replaced"), "background:repeating-linear-gradient(90deg,var(--state-icon) 0 4px,transparent 4px 7px);opacity:.8"]])}` : ""}
-      ${!hasLqi && !isBat ? `<div class="card-content muted">${th(d.instance === "wifi" ? "page.wifi_no_trends" : d.instance === "zwave" ? "page.zwave_no_trends" : d.instance === "bluetooth" ? "page.bt_no_trends" : "page.matter_no_trends")}</div>` : ""}
+      ${!hasLqi && !isBat ? `<div class="card-content muted">${th(d.instance === "wifi" ? "page.wifi_no_trends" : d.instance === "zwave" ? "page.zwave_no_trends" : d.instance === "bluetooth" ? "page.bt_no_trends" : isHub(d) ? "page.hub_no_trends" : "page.matter_no_trends")}</div>` : ""}
       ${stats.length ? `<div class="trend-stats-wrap"><div class="trend-stats" style="--n:${stats.length}">${stats.map(([k, v, color]) => `<div><small>${esc(k)}</small><b${color ? ` style="color:${color}"` : ""}>${esc(v)}</b></div>`).join("")}</div></div>` : ""}
       ${isBat && (b.estimate_days === null || b.estimate_days === undefined) ? `<div class="card-content muted" style="font-size:13px">${th("trends.estimate_needs")}</div>` : ""}`;
   };
@@ -1333,11 +1345,11 @@
   const aboutCard = (d) => {
     const u = d.update || {}, o = state.data.options || {};
     const fw = (() => { const fn = notesFor(d); return fn.runs.map((n) => `<div class="alert" style="--a:var(--warning)">${ic("note-text-outline")}<div class="body">${th("fwnote.device_runs", { version: esc(n.version), text: esc(n.text) })}</div></div>`).join(""); })();
-    const ota = u.state === "available" && d.status !== "removed" ? `<div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("issue.update.title")}</b> · ${esc(u.installed_version)} → ${esc(u.latest_version)}</div><button class="btn" data-act="ota-update">${th("common.update")}</button></div>`
+    const ota = u.state === "available" && d.status !== "removed" ? `<div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("issue.update.title")}</b> · ${esc(u.installed_version)} → ${esc(u.latest_version)}</div>${otaButton(d)}</div>`
       : u.state === "updating" ? `<div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("more.updating")}${u.progress != null ? ` · ${Math.round(u.progress)} %` : ""}</b>${zwWaits(d) ? ` · ${th("zwave.fw_waits")}` : ""}</div></div>` : "";
     return `${fw || ota ? `<div class="alerts">${ota}${fw}</div>` : ""}
       ${kv([[th("devices.col.model"), deviceLine(d) || t("common.unknown")], [th("more.description"), d.description], [term(d.instance === "matter" || dbmNet(d) ? "" : termOfType(d.type), th("more.type")), d.instance === "matter" ? t(d.type === "Router" ? "page.matter_router" : "page.matter_device") : dbmNet(d) ? null : typeLabel(d.type)], [th("more.power_source"), d.power_source],
-        [term("firmware", th("more.firmware")), [d.software_build_id, d.date_code].filter(Boolean).join(" · ")], [th("more.first_seen"), fmtDate(d.first_seen) || t("common.unknown")], [d.instance === "matter" ? th("page.matter_key") : d.instance === "wifi" ? th("page.wifi_key") : d.instance === "zwave" ? th("page.zwave_key") : term("ieee", th("more.ieee")), d.ieee, true],
+        [term("firmware", th("more.firmware")), [d.software_build_id, d.date_code].filter(Boolean).join(" · ")], [th("more.first_seen"), fmtDate(d.first_seen) || t("common.unknown")], [d.instance === "matter" ? th("page.matter_key") : d.instance === "wifi" ? th("page.wifi_key") : d.instance === "zwave" ? th("page.zwave_key") : isPicked(d) ? th("picks.key") : isHub(d) ? th("page.hub_key") : term("ieee", th("more.ieee")), d.ieee, true], [th("hub.address"), d.hub?.address, true],
         [th(d.instance === "matter" || dbmNet(d) ? "page.matter_model_id" : "more.model_id"), d.model_id, true], [th("more.radio_maker"), d.oui_vendor], [th("more.ha_name"), d.ha_name],
         [term("interview", th("more.interview")), d.interview_state && d.instance !== "matter" && !dbmNet(d) ? tx(`more.interview.${d.interview_state.toLowerCase()}`, null, cap(d.interview_state.toLowerCase().replace(/_/g, " "))) : null]])}
       ${d.status !== "removed" ? `<div class="set-row"><div class="text"><div class="t1">${th("more.critical")}</div><div class="t2">${th("more.critical_desc", { minutes: esc(o.critical_offline_minutes ?? 5), normal: esc(o.offline_alert_minutes ?? 60) })}</div></div>
@@ -1460,7 +1472,7 @@
     const batTone = typeof d.battery === "number" ? (d.battery <= batLow(d) ? "bad" : d.battery <= batLow(d) + 20 ? "warn" : "") : "";
     const facts = [
       [th("devices.col.status"), `<span class="sdot"></span><span class="fact-st">${esc(stTxt)}</span>`, `tone-${tone}`],
-      [th("page.last_message"), esc(d.last_seen ? relTime(d.last_seen) : t("time.never"))],
+      [seenLabel(d, "page.last_message"), esc(seenAgo(d))],
       ...(typeof d.battery === "number" ? [[th("devices.col.battery"), `<span class="tnum">${Math.round(d.battery)} %</span>${d.battery_record?.unreliable ? `<small>${th("battery.unreliable_short")}</small>` : est != null ? `<small>${esc(est <= 0 ? t("battery.due_now") : t("battery.days_left", { n: Math.round(est) }))}</small>` : ""}`, batTone ? `tone-${batTone} colored` : ""]] : []),
       ...(lqi !== null && lqi !== undefined && d.type !== "Coordinator" ? [[term("lqi", th("page.link_quality"), ...termLqi(d, lqi)), `${bars(lqi)}<span class="tnum">${Math.round(lqi)}</span><small>${esc(t("page.of_255", { word: lqiWord(lqi) }))}</small>`]] : []),
       ...(dbmNet(d) && rssiOf(d) != null ? [[term("rssi", th("wifi.col.signal"), ...termDbm(rssiOf(d), dbmCut(d))), `${dbmBars(rssiOf(d), dbmCut(d))}<span class="tnum">${Math.round(rssiOf(d))}</span><small>dBm</small>`]] : []),
@@ -1468,13 +1480,13 @@
     const body = state.moreTab === "overview"
       ? `<div class="page-grid">
           ${d.type !== "Coordinator" && d.status !== "removed" ? pageCard("health", th("page.when_alerts"), offlineTiming(d, false) + reportEvery(d) + openTime(d) + motionCheck(d)) : ""}
-          ${isWifi(d) ? pageCard("connection", th("page.connection.title"), connectionCard(d)) : isZwave(d) ? pageCard("connection", th("page.zwave.title"), zwaveCard(d)) : isBt(d) ? pageCard("connection", th("bt.heard_title"), heardByCard(d), esc(t("bt.heard_sub"))) : d.instance === "matter" && lqiOf(d) == null ? "" : pageCard("signal", th("page.link_quality"), linkCard(d), esc(t("page.higher_better")))}
+          ${isWifi(d) ? pageCard("connection", th("page.connection.title"), connectionCard(d)) : isZwave(d) ? pageCard("connection", th("page.zwave.title"), zwaveCard(d)) : isBt(d) ? pageCard("connection", th("bt.heard_title"), heardByCard(d), esc(t("bt.heard_sub"))) : isPicked(d) ? pageCard("connection", th("picks.card"), pickedCard(d)) : isHub(d) ? pageCard("connection", esc(HUBS[d.protocol]), hubCard(d)) : d.instance === "matter" && lqiOf(d) == null ? "" : pageCard("signal", th("page.link_quality"), linkCard(d), esc(t("page.higher_better")))}
           ${isBat ? pageCard("battery", th("more.tab.battery"), tabBattery(d, true)) : ""}
           ${pageCard("reporting", th("page.readings"), readingsCard(d))}
           ${d.cold && (d.cold.kind || d.cold.suggest) && d.status !== "removed" ? pageCard("cold", th("cold.title"), coldBody(d)) : ""}
           ${pageCard("appliance", th("appliance.title"), appBody(d))}
           ${d.stand_ins?.length ? pageCard("standin", th("standin.title"), standInCard(d)) : ""}
-          ${d.binding && !viaHa(d) && expertOn(d) ? pageCard("bindings", term("binding", th("bindings.title")), bindingsBody(d)) : ""}
+          ${d.binding && canBindNet(d) && expertOn(d) ? pageCard("bindings", term("binding", th("bindings.title")), bindingsBody(d)) : ""}
           ${d.repairs?.length || (d.status !== "removed" && warnings(d).length) ? pageCard("repairs", th("repair.title"), repairSection(d)) : ""}
           ${showSettings(d) ? pageCard("settings", th("devset.title"), settingsBody(d)) : ""}
           ${pageCard("info", th("page.about"), aboutCard(d))}
@@ -1489,7 +1501,7 @@
           <div class="titles"><h2 id="moreTitle" class="${name ? "" : "unknown"}">${esc(name || t("devices.unnamed"))}${d.critical && d.status !== "removed" ? ` ${critTag()}` : ""}${d.stored && d.status !== "removed" ? ` ${storeTag()}` : ""}</h2>
             <div class="meta"><span>${esc([d.area, t("net.network", { name: netLabel(d.instance) }), deviceLine(d)].filter(Boolean).join(" · "))}</span></div><div class="meta"${d.instance === "matter" || dbmNet(d) ? " hidden" : ""}><span translate="no" class="mono">${esc(d.ieee)}</span><button class="icon-btn sm" data-act="copy" data-ieee="${esc(d.ieee)}" aria-label="${esc(t("more.copy_ieee"))}" title="${esc(t("more.copy", { ieee: d.ieee }))}">${ic("content-copy", "s18")}</button></div></div></div>
         <dl class="facts">${facts.map(([k, v, cls = ""]) => `<div class="${cls}"><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
-        ${removed || dutyNote(d) || removalNote(d) ? `<div class="alerts">${removed}${dutyNote(d)}${removalNote(d)}</div>` : ""}
+        ${removed || dutyNote(d) || removalNote(d) || pickedNote(d) ? `<div class="alerts">${removed}${dutyNote(d)}${removalNote(d)}${pickedNote(d)}</div>` : ""}
         ${todoBlock(d)}
         ${stripHtml(d)}
         ${tabStrip(tabs)}
@@ -1552,16 +1564,32 @@
   // Sections that only exist with Zigbee2MQTT: its coordinator info, the MQTT broker and Zigbee2MQTT groups.
   const Z2M_ONLY_SUBS = new Set(["coordinator", "broker", "groups", "bindings", "updates"]);
   const isZha = () => state.data?.stack === "zha";
-  // ZHA is one of the networks read, and whether Shepherd may ask it for a scan or a backup (zha_control.py).
+  // ZHA is one of the networks read, and whether Shepherd may ask it for something (zha_control.py, zha_devices.py).
   const hasZha = () => (state.data?.instances || []).includes("zha");
+  // The networks Shepherd can open pairing on: Zigbee2MQTT's and ZHA's (which first asks to allow changes).
+  const pairNets = () => (state.data?.instances || []).filter((net) => net === "zha" || !(state.data.ha_instances || ["zha", "matter"]).includes(net));
+  // A ZHA device Shepherd only reads: its updates are listed, not installed.
+  const zhaListed = (d) => d?.instance === "zha" && !d.zha_tools;
+  const otaButton = (d) => (zhaListed(d) ? `<button class="btn" data-act="zha-allow">${th("zha.allow_open")}</button>` : `<button class="btn" data-act="ota-update">${th("common.update")}</button>`);
+  // The warning before anything is sent to a ZHA device that is a lock, an alarm or marked critical, or "".
+  const zhaGuard = (d) => {
+    const kind = d?.zha_tools && (d.guarded || (d.critical ? "critical" : ""));
+    return ["lock", "alarm", "critical"].includes(kind) ? `<div class="alert" style="--a:var(--error)">${ic("alert")}<div class="body">${th(`zha.guard.${kind}`)}</div></div>` : "";
+  };
   const zhaAllowed = () => hasZha() && state.data.options?.zha_actions === true;
   // The same for Z-Wave: pinging a node, rebuilding one node's routes and its firmware (zwave_control.py).
   const zwaveAllowed = () => (state.data?.instances || []).includes("zwave") && state.data.options?.zwave_actions === true;
   // Is there a network whose routing scan can be started from here? With ZHA only, not until it is allowed.
   const scanNetZha = () => state.view === "network" && pickedNet() === "zha";
+  // What needs the setting, with the button to it, while it is off.
+  const zhaAllowRow = (key) => `<div class="zha-note"><span class="muted">${th(key)}</span><button class="btn" data-act="zha-allow">${th("zha.allow_open")}</button></div>`;
+  // Bindings: Zigbee2MQTT's devices and ZHA's.
+  const canBindNet = (d) => !viaHa(d) || d?.instance === "zha";
   const canScan = () => (scanNetZha() || isZha() ? zhaAllowed() : true);
-  // The coordinator section also shows what ZHA has, and Updates what Shepherd may install on Z-Wave nodes.
-  const subGone = (k) => isZha() && Z2M_ONLY_SUBS.has(k) && !(k === "coordinator" && hasZha()) && !(k === "updates" && zwaveAllowed());
+  // The coordinator section, the groups, the bindings and the updates also show what ZHA has, and the updates what
+  // Shepherd may install on Z-Wave nodes.
+  const ZHA_SUBS = new Set(["coordinator", "groups", "bindings", "updates"]);
+  const subGone = (k) => isZha() && Z2M_ONLY_SUBS.has(k) && !(ZHA_SUBS.has(k) && hasZha()) && !(k === "updates" && zwaveAllowed());
   // A device read from Home Assistant (ZHA or Matter) rather than Zigbee2MQTT: none of Zigbee2MQTT's tools.
   const viaHa = (d) => (state.data?.ha_instances || ["zha", "matter"]).includes(d?.instance);
   // Simple mode leaves out the expert sub-tabs, except the one that is open (a link or button asked for it).
@@ -1579,7 +1607,7 @@
   let histNav = false;
   // The Devices filters ride in the address, so a filtered list can be bookmarked, shared or reloaded.
   // Changing a filter rewrites the current history entry: Back still means "the last tab", not "the last filter".
-  const PROTOCOLS = ["zigbee", "matter", "wifi", "zwave", "bluetooth"];
+  const PROTOCOLS = ["zigbee", ...OTHER_NETS.filter((n) => n !== "zha")];
   const filterQuery = () => {
     if (state.view !== "devices") return "";
     const p = new URLSearchParams();

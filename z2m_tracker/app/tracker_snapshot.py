@@ -285,7 +285,7 @@ class SnapshotMixin:
         )
         item["uptime_30d"] = uptime(record, now)
         item["oui_vendor"] = self._oui_vendor(ieee)
-        item["ha_device_id"] = self.ha_device_ids.get(ieee)
+        item["ha_device_id"] = self.ha_device_ids.get(ieee) or self.ha_source_keys.get(ieee)
         item["battery_notes"] = self.ha_battery.get(ieee)
         used_by = self.used_by(ieee)
         if used_by:
@@ -322,12 +322,17 @@ class SnapshotMixin:
             item["reporting_profile"]["every"] or 0,
         )
         item["can_ping"] = self.can_ping(record) is None
+        if self.zha_tools(record):
+            item["zha_tools"] = True
+            if ieee in self.zha_guarded:
+                item["guarded"] = self.zha_guarded[ieee]
         item["can_identify"] = self.identify_route(record) is not None
         item["reporting_audit"] = self.reporting_audit(record, item["metrics"].get("msg_rate_6h"))
         item["kind"] = kind_of(record)
         item["frozen"] = self.is_frozen(record)
         item["protocol"] = sources.protocol_of(record.get("instance"))
-        if record.get("status") != STATUS_REMOVED and record.get("type") != "Coordinator":
+        quiet = not sources.can_fire("late", record.get("instance"))  # no signal and no reports to draw
+        if record.get("status") != STATUS_REMOVED and record.get("type") != "Coordinator" and not quiet:
             strip = self._strip(record, item["protocol"], bool(item["rhythm"].get("learned")), now)
             if strip:
                 item["strip"] = strip
@@ -409,6 +414,7 @@ class SnapshotMixin:
             # Only a new install that has not finished or skipped the setup guide (setup_guide.py).
             **({"setup_guide": True} if self.data.get("setup_done") is False else {}),
             **({"wifi": {"choices": self.wifi_choices or []}} if "wifi" in self.base_topics else {}),
+            **({"picks": self.pick_rows()} if "picked" in self.base_topics else {}),
             **({"zwave": self.zwave_info or {}} if "zwave" in self.base_topics else {}),
             **(
                 {

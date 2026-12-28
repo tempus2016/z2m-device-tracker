@@ -201,7 +201,13 @@ class GroupsMixin:
             names = self.groups.get(bt) or {}
             for gid, ieees in (self.group_members.get(bt) or {}).items():
                 left = left_by.get((bt, gid), [])
-                if not ieees and not left and not ((self.data.get("group_history") or {}).get(bt) or {}).get(gid):
+                # An empty ZHA group shows too: it is filled or deleted from there.
+                if (
+                    bt != "zha"
+                    and not ieees
+                    and not left
+                    and not ((self.data.get("group_history") or {}).get(bt) or {}).get(gid)
+                ):
                     continue
                 members = []
                 for ieee in ieees:
@@ -260,13 +266,17 @@ class GroupsMixin:
             for ieee, record in self.data["devices"].items()
             if record.get("instance") == base_topic
         }
-        return group_audit.audit(
+        result = group_audit.audit(
             names,
             self.group_endpoints.get(base_topic) or {},
             self.group_scenes.get(base_topic) or {},
             devices,
             self.endpoint_io,
         )
+        if base_topic == "zha":
+            # ZHA can't take out a member it no longer has as a device.
+            result["findings"] = [{**f, "action": None} for f in result["findings"]]
+        return result
 
     def group_audit(self) -> dict:
         """Groups out of step with the device list on every Zigbee2MQTT network (see group_audit.py).

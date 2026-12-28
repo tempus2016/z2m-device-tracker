@@ -10,6 +10,7 @@ import sources
 import wifi
 import yaml
 from conftest import START
+from zha import ZHA_BLOCKED_PATHS, path_blocked
 from zha import sources as read_sources
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,9 +52,11 @@ def test_wifi_integrations_live_setting_saved():
 
 
 def test_wifi_device_post_actions_are_409():
-    # main.py can't be imported in tests: the guard is checked in the source (see test_header_injection).
     assert sources.via_ha("wifi")
-    assert 'stack == "zha" or via_ha)' in WEB_SERVER
+    assert "path_blocked(path, stack, network, tracker.base_topics)" in WEB_SERVER
+    for path in ZHA_BLOCKED_PATHS:
+        for stack, networks in (("z2m", ["zigbee2mqtt", "wifi"]), ("z2m", ["zigbee2mqtt", "zha", "wifi"])):
+            assert path_blocked(path, stack, "wifi", networks), path
 
 
 def test_state_has_protocols_and_wifi_choices(make_tracker):

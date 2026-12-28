@@ -33,6 +33,9 @@ options:
   zwave: false
   zwave_dropped_percent: 5
   bluetooth: false
+  hue: false
+  deconz: false
+  picked: false
   base_topics:
     - zigbee2mqtt
   z2m_panels: []
@@ -130,6 +133,9 @@ schema:
   zwave: bool?
   zwave_dropped_percent: int(1,100)?
   bluetooth: bool?
+  hue: bool?
+  deconz: bool?
+  picked: bool?
   zigbee_stack: list(z2m|zha)?
   base_topics:
     - str
