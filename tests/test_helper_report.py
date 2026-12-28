@@ -15,7 +15,7 @@ from health import KIND_LABELS
 SECRETS = [
     "Zanzibar Sensor", "Quokka Lamp", "Old Wombat", "Ha Numbat", "Pangolin Room", "noteaardvark", "serialokapi",
     "descnarwhal", "axolotl.local", "ssidtapir", "tokencapybara", "keydugong", "entityibex", "topicgecko",
-    "usermarmot", "titlejerboa", "detailkakapo", "paramfossa", "192.168.77.88", "00:11:22:aa:bb:cc", "0xbeef",
+    "usermarmot", "titlejerboa", "detailkakapo", "paramfossa", "10.77.88.99", "00:11:22:aa:bb:cc", "0xbeef",
     "48879", "incidentlynx", "reasondingo", "f00dcafe",
 ]  # fmt: skip
 ENV = {
@@ -42,7 +42,7 @@ def plant(record: dict, name: str) -> None:
         z2m_description="descnarwhal",
         predecessors=[{"name": "Old Wombat", "ieee": "0xf00dcafe000000aa"}],
         readings={"ssid": "ssidtapir", "network_key": "keydugong"},
-        wifi={"ssid": "ssidtapir", "ip": "192.168.77.88", "mac": "00:11:22:aa:bb:cc"},
+        wifi={"ssid": "ssidtapir", "ip": "10.77.88.99", "mac": "00:11:22:aa:bb:cc"},
         network_address=48879,
         user="usermarmot",
         lost_bindings=[{"target": "Old Wombat"}],
@@ -51,7 +51,7 @@ def plant(record: dict, name: str) -> None:
         supported=None,
         vendor="Vend Zanzibar Sensor 00:11:22:aa:bb:cc",
         model="Mod-1 light.entityibex 0xbeef",
-        software_build_id="1.2.3.4 http://axolotl.local/x axolotl.local 192.168.77.88 token=tokencapybara",
+        software_build_id="1.2.3.4 http://axolotl.local/x axolotl.local 10.77.88.99 token=tokencapybara",
     )
 
 
