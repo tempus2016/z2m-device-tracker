@@ -11,7 +11,8 @@ import threading
 import time
 from array import array
 from bisect import bisect_left
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone, tzinfo
 from datetime import time as clock_time
 from statistics import median
@@ -19,6 +20,7 @@ from typing import Any
 
 import battery_cold
 import energy_use
+import motion_blind
 import odd_behaviour
 import open_time
 import report_pattern
@@ -144,6 +146,7 @@ class Metrics:
         # "rhythm_count" is the number of gaps filed (never decayed), "rhythm_day" the local day (ordinal) the table
         # last decayed, and "rhythm_excused" the start of a silence the user called normal (see teach()).
         # "open" is how long the door of a contact sensor stays open, see open_time.py.
+        # "motion" is how often a motion sensor sees somebody when its area does, see motion_blind.py.
         self.series: dict[str, dict[str, Any]] = {}
         # Every change to the series sets `dirty`, and that moves `_rev` on: a summary worked out at one
         # revision is good until the next (see summary()). Both are read and written under the lock.
@@ -223,6 +226,10 @@ class Metrics:
                     kept = open_time.clean(device.pop("open"))
                     if kept:
                         device["open"] = kept
+                if "motion" in device:
+                    kept = motion_blind.clean(device.pop("motion"))
+                    if kept:
+                        device["motion"] = kept
                 if "gaps" in device:
                     device["gaps"] = rhythm.clean(device["gaps"])
                 for key in ("rhythm_since", "rhythm_excused"):
@@ -594,6 +601,23 @@ class Metrics:
                 counts[key] = (kept if _finite(kept) else 0) + 1
             self._touch(ieee)
 
+    def message_hours(self, first: int, before: int, skip: set[str]) -> dict[int, int]:
+        """Messages per hour over every device but those in `skip`, for hours from `first` up to `before`."""
+        out: dict[int, int] = {}
+        with self.lock:
+            for ieee, data in self.series.items():
+                rows = data.get("msg")
+                if ieee in skip or not isinstance(rows, list):
+                    continue
+                for row in reversed(rows):
+                    if not isinstance(row, list) or len(row) != 2 or not _finite(row[0]) or not _finite(row[1]):
+                        continue
+                    if row[0] < first:
+                        break
+                    if row[0] < before:
+                        out[int(row[0])] = out.get(int(row[0]), 0) + int(row[1])
+        return out
+
     def pattern_rows(self, ieee: str) -> tuple[list, list]:
         """Copies of the hourly message counts and of what changed, for report_pattern.build."""
         with self.lock:
@@ -693,6 +717,29 @@ class Metrics:
             # A move, not a copy: running Replace again for the same pair adds nothing twice.
             store.pop("rows")
             self.dirty = True
+
+    # ----------------------------------------------------------------- motion
+
+    @contextmanager
+    def motion_store(self, ieee: str, area: str, keep: bool = True) -> Iterator[dict]:
+        """A motion sensor's store (motion_blind.py), with the lock held. What was learned in another area says
+        nothing about this one, so it starts afresh there. keep=False: only to look at it."""
+        with self.lock:
+            store = (self.series.get(ieee) or {}).get("motion")
+            if not isinstance(store, dict) or store.get("area") != area:
+                store = {"area": area}
+                if keep:
+                    self.series.setdefault(ieee, {})["motion"] = store
+            yield store
+            if keep:
+                self._touch(ieee)
+
+    def motion_unheard(self, ieees: Iterable[str]) -> None:
+        with self.lock:
+            for ieee in ieees:
+                store = (self.series.get(ieee) or {}).get("motion")
+                if isinstance(store, dict):
+                    motion_blind.unheard(store)
 
     # ------------------------------------------------------------------ rhythm
 

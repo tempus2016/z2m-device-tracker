@@ -174,6 +174,7 @@ From a device you can:
 - **Ping** it (mains devices only). See [Ping](#ping).
 - **Change router**: move it to another router. See [Pairing and moving devices](Pairing-and-Moving-Devices.md).
 - **What if it goes?** (routers only): see what would happen to the mesh if it lost power. See [What if a router goes](Network-Map.md#what-if-a-router-goes).
+- **Can I do without it?** (Zigbee routers only): unplug it for a day and see how the other devices cope. See [Can I do without this router](Network-Map.md#can-i-do-without-this-router).
 - **Replace…** it with a new device, working or not, of the same or another model. See [Replacing a device](Replacing-a-Device.md).
 - **Help me fix this** (offline, silent or weak devices): one thing to try at a time, checked live. See [Help me fix this](Health-Checks.md#help-me-fix-this).
 - **Report for a helper**: a summary of the device to post when you ask for help, with the names left out. See [Report for a helper](Troubleshooting.md#report-for-a-helper).
@@ -422,6 +423,7 @@ For each device the tracker keeps:
 - **Traffic.** Hourly message counts, for the message rates, the [chatty device](Health-Checks.md#chatty-device) check and the usual gap shown under [Expected reporting](#expected-reporting). For Zigbee2MQTT devices also which fields changed in each hour, and how many messages repeated the same values, kept for 8 days for the [Reports tab](#reports-tab).
 - **Rhythm.** The gaps between its messages, by time of week, for the [learned rhythm](#learned-rhythm).
 - **Time open.** For Zigbee2MQTT contact sensors: per day and part of the day, how often the door was opened and its longest time open, kept for 45 days. See [Open longer than usual](Health-Checks.md#open-longer-than-usual).
+- **Seeing motion.** For Zigbee2MQTT motion and presence sensors with an area: per day and part of the day, how often others in the area noticed somebody and how often the sensor did too, kept for 45 days. See [Motion sensor not seeing right](Health-Checks.md#motion-sensor-not-seeing-right).
 - **Reply times.** For routers, the nightly [ping](#ping) time, kept for 30 nights.
 - **Readings.** For temperature, humidity, pressure, CO₂, VOC, PM2.5 and soil moisture: the last value and when it last changed, for the frozen-reading check.
 - **Commands.** How long the device took to answer each command, and which it missed. See [Commands](#commands).
@@ -475,7 +477,7 @@ The worst models come first. **Sort models** also sorts by most devices or short
 
 ## Review of a month, three months or the year
 
-**Upkeep → Review** sums up a month, three months or the year: time online, devices added and removed, batteries changed, the network score and the most and least reliable devices. See [Monthly review](Monthly-Review.md).
+**Upkeep → Review** sums up a month, three months or the year: time online, devices added and removed, batteries changed, messages, problems solved, the network score and the most and least reliable devices. See [Monthly review](Monthly-Review.md).
 
 ## Notes and asset details
 

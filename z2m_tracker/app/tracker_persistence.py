@@ -14,8 +14,10 @@ from typing import Any
 import assignments as owners
 import firmware_notes
 import floorplan
+import month_totals
 import rollout
 import signal_marks
+from battery_verdict import clean_brand_prices
 from costs import MAX_BATTERY_TYPES
 from group_history import clean as clean_group_history
 from group_history import clean_state as clean_group_state
@@ -123,12 +125,16 @@ class PersistenceMixin:
                         self.data[key] = value
                 if isinstance(self.data.get("battery_brand_list"), list):
                     self.data["battery_brand_list"] = _brand_list(self.data["battery_brand_list"])
+                if "battery_brand_prices" in self.data:
+                    self.data["battery_brand_prices"] = clean_brand_prices(self.data["battery_brand_prices"])
                 if "upgrades" in self.data:
                     self.data["upgrades"] = clean_upgrades(self.data["upgrades"])
                 if "ota_rollouts" in self.data:
                     self.data["ota_rollouts"] = rollout.clean(self.data["ota_rollouts"])
                 if "mesh_scores" in self.data:
                     self.data["mesh_scores"] = clean_mesh_scores(self.data["mesh_scores"])
+                if "month_totals" in self.data:
+                    self.data["month_totals"] = month_totals.clean(self.data["month_totals"])
                 if "router_failures" in self.data:
                     self.data["router_failures"] = clean_router_failures(self.data["router_failures"])
                 if "group_history" in self.data:
@@ -137,6 +143,7 @@ class PersistenceMixin:
                     self.data["group_state"] = clean_group_state(self.data["group_state"])
                 self._load_safety_test()
                 self._load_signal_marks()
+                self._load_removal()
                 if "storage_groups" in self.data:
                     self.data["storage_groups"] = clean_groups(self.data["storage_groups"])
                 if "floorplan" in self.data:
@@ -245,12 +252,16 @@ class PersistenceMixin:
             restored["bridges"] = _clean_bridges(restored["bridges"])
         if "battery_brand_list" in restored:
             restored["battery_brand_list"] = _brand_list(restored["battery_brand_list"])
+        if "battery_brand_prices" in restored:
+            restored["battery_brand_prices"] = clean_brand_prices(restored["battery_brand_prices"])
         if "upgrades" in restored:
             restored["upgrades"] = clean_upgrades(restored["upgrades"])
         if "ota_rollouts" in restored:
             restored["ota_rollouts"] = rollout.clean(restored["ota_rollouts"])
         if "mesh_scores" in restored:
             restored["mesh_scores"] = clean_mesh_scores(restored["mesh_scores"])
+        if "month_totals" in restored:
+            restored["month_totals"] = month_totals.clean(restored["month_totals"])
         if "router_failures" in restored:
             restored["router_failures"] = clean_router_failures(restored["router_failures"])
         if "group_history" in restored:
@@ -278,6 +289,7 @@ class PersistenceMixin:
             for key, value in kept.items():
                 if value or key == "quiet":
                     self.data[key] = value
+            self._load_removal()
             self.names = {}
             for record in self.data["devices"].values():
                 if record["status"] == STATUS_ACTIVE and record["friendly_name"] and record["instance"]:
@@ -331,6 +343,8 @@ class PersistenceMixin:
                 "brands": list(self.data.get("battery_brand_list") or []),
                 "prices": dict(self.data.get("battery_prices") or {}),
             }
+            if self.data.get("battery_brand_prices"):
+                battery["brand_prices"] = {k: dict(v) for k, v in self.data["battery_brand_prices"].items()}
         return {"devices": devices, "battery": battery}
 
     def apply_settings_file(self, planned: dict, groups: set[str]) -> dict:
@@ -385,6 +399,9 @@ class PersistenceMixin:
                         prices.pop(old, None)
                         prices[name] = price
                     self.data["battery_prices"] = dict(list(prices.items())[-MAX_BATTERY_TYPES:])
+                for btype, brands in (battery.get("brand_prices") or {}).items():
+                    for brand, price in brands.items():
+                        self._put_brand_price(btype, brand, price)
             self._changed(structural=True)
         self._health_changed()
         return counts

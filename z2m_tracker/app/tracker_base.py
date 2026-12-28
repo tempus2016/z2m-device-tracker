@@ -119,6 +119,7 @@ MAX_BRANDS = 50
 RESTORE_KEYS = {
     "alerts_initialised": bool,
     "battery_brand_list": list,
+    "battery_brand_prices": dict,
     "battery_prices": dict,
     "battery_stock": dict,
     "bridges": dict,
@@ -131,6 +132,7 @@ RESTORE_KEYS = {
     "ota_failures": dict,
     "ota_history": list,
     "signal_marks": list,
+    "removal_results": dict,
     "ota_last_check": (str, int, float),
     "ota_rollouts": dict,
     "summary_sent": (str, dict),
@@ -144,6 +146,7 @@ RESTORE_KEYS = {
     "firmware_notes": list,
     "report_profile_defaults": dict,
     "mesh_scores": dict,
+    "month_totals": dict,
     "router_failures": dict,
     "group_history": dict,
     "group_state": dict,
@@ -163,6 +166,7 @@ RESTORE_KEEPS = (
     "issue_log",
     "automation_check",
     "safety_test",
+    "removal_tests",
 )
 
 # Problems hidden by their key rather than by device: settings advice on the Health tab, and ghost routers
@@ -450,6 +454,8 @@ def _clean_record(record: dict) -> dict:
             replacements = []
         replacements = [entry for entry in replacements if isinstance(entry, dict)]
         for entry in replacements:
+            if "early" in entry and entry["early"] is not True:
+                del entry["early"]
             if "brand" in entry:
                 brand = _text(entry["brand"], MAX_BRAND)
                 if brand:

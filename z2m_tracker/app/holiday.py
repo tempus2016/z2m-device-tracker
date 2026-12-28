@@ -93,7 +93,7 @@ def margin(until_back: int) -> int:
     return max(7, math.ceil(until_back / 4))
 
 
-def _number(value: Any) -> float | None:
+def number(value: Any) -> float | None:
     return value if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) else None
 
 
@@ -109,7 +109,7 @@ def _drops(device: dict, now: float) -> int:
     return count
 
 
-def _battery(device: dict, options: dict, leaving: int, back: int, fresh: bool) -> tuple[dict | None, dict | None]:
+def battery(device: dict, options: dict, leaving: int, back: int, fresh: bool) -> tuple[dict | None, dict | None]:
     """(reason, None), (None, why it can't be judged) or (None, None) when the estimate covers the trip."""
     info = device["battery_record"]
     metrics = device.get("metrics") or {}
@@ -119,7 +119,7 @@ def _battery(device: dict, options: dict, leaving: int, back: int, fresh: bool) 
         return None, {"why": "new_battery"}
     if info.get("unreliable"):
         return None, {"why": "unreliable"}
-    level, left = _number(device.get("battery")), _number(metrics.get("battery_estimate_days"))
+    level, left = number(device.get("battery")), number(metrics.get("battery_estimate_days"))
     under = level is not None and level <= limit_of(device, options, "battery_percent")
     facts = {"charge": charge, "level": None if level is None else round(level)}
     if under or device.get("battery_low") is True:
@@ -215,7 +215,7 @@ def build(
         why = None
         if device.get("battery_record"):
             counts["batteries"] += 1
-            reason, why = _battery(device, options, leaving, back, ieee in fresh)
+            reason, why = battery(device, options, leaving, back, ieee in fresh)
             if reason:
                 found.append(reason)
         muted = set(active_mutes(device, now))

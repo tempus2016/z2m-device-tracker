@@ -186,6 +186,7 @@
       viaZ2m && canSwap(d) && { k: "replace", a: `data-act="replace" data-ieee="${id}"`, i: "swap-horizontal", l: th("replace.button") },
       viaZ2m && !gone && d.type === "EndDevice" && { k: "move", a: `data-act="move" data-ieee="${id}"`, i: "swap-horizontal", l: th("more.change_router") },
       !gone && d.type === "Router" && d.routing?.scanned_at && d.routing.scanned_at === state.data.networkmap?.[d.instance]?.scanned_at && { k: "whatif", a: `data-act="whatif" data-ieee="${id}"`, i: "lan-disconnect", l: th("whatif.button") },
+      canUnplug(d) && { k: "removal", a: `data-act="removal-open" data-ieee="${id}"`, i: "power-plug-outline", l: th("removal.button") },
       viaZ2m && d.model && d.supported !== false && { href: `https://www.zigbee2mqtt.io/devices/${encodeURIComponent(String(d.model).replace(/\//g, "_"))}.html" target="_blank" rel="noopener`, i: "information-outline", l: th("more.docs") },
       { k: "helper", a: `data-act="helper-open" data-ieee="${id}"`, i: "note-text-outline", l: th("helper.title") },
       d.ha_device_id && { href: `/config/devices/device/${esc(d.ha_device_id)}" target="_top`, i: "home-assistant", l: th("more.device_page") },
@@ -210,7 +211,7 @@
     const o = state.data.options || {};
     // What the device's problem breaks in HA, once, under its first alert.
     const alerts = (d.issues || []).map((i, n) => `<div class="alert" style="--a:${i.severity !== "warning" ? "var(--info)" : severe(i, d) ? "var(--error)" : "var(--warning)"}">${ic(KIND_ICON[i.kind] || "alert")}<div class="body"><b>${esc(issueTitle(i))}.</b> ${esc(issueDetail(i))}${n === 0 ? lastRepair(d) + usedBy(d) : ""}</div><div class="alert-acts">${issueActions(i)}</div></div>`).join("")
-      + dutyNote(d)
+      + dutyNote(d) + removalNote(d)
       + (st === "removed" ? `<div class="alert" style="--a:var(--text-2)">${ic("information-outline")}<div class="body"><b>${th("more.removed")}</b> ${d.removed_at ? th("more.removed_on", { date: esc(fmtDate(d.removed_at)) }) : th("more.removed_no_date")}.${d.successor ? ` ${th("more.replaced_by", { device: devLink(d.successor) })}.` : ""}</div>${forgetAct()}</div>` : "");
     return `
       <div class="more-hero">${stateIc(d)}<div class="big">${esc(bigState)}</div><div class="sub">${th("more.last_seen", { when: esc(relTime(d.last_seen, true)) })}</div></div>
@@ -420,7 +421,7 @@
       ${sparkline(m.lqi_spark, { min: 0, max: 255, hover: { key: "spark-lqi", hourly: true, value: (v) => t("chart.lqi", { value: Math.round(v) }) } })}
       <div class="sub-h">${th("more.availability")}${d.uptime_30d !== null && d.uptime_30d !== undefined ? ` · ${th("dhealth.uptime", { percent: esc(d.uptime_30d) })}` : ""}</div>
       ${outages.length ? `<div class="rep-list">${outages.map((o) => { const s = (new Date(o.end || Date.now()) - new Date(o.start)) / 1000; return `<div><span>${esc(fmtDate(o.start))}</span><span class="muted">${o.end ? esc(span(s)) : th("dhealth.ongoing", { duration: esc(span(s)) })}</span></div>`; }).join("")}</div>` : `<div class="card-content muted">${th(d.availability ? "dhealth.no_outages" : "dhealth.no_outages_no_avail")}</div>`}
-      ${reportEvery(d)}${openTime(d)}
+      ${reportEvery(d)}${openTime(d)}${motionCheck(d)}
       ${expertOn(d) ? cmdSection(d) + reportingSection(d) : ""}
       <div class="sub-h">${th("dhealth.readings")}</div>
       ${readings.length ? `<div class="rep-list">${readings.map(([k, r]) => `<div><span>${esc(readingName(k))}: ${esc(r.value)}</span><span class="muted">${th("dhealth.changed", { when: esc(relTime(r.changed_at, true)), n: esc(r.reports) })}</span></div>`).join("")}</div>` : `<div class="card-content muted">${th("dhealth.no_readings")}</div>`}
@@ -655,6 +656,20 @@
         [th("opentime.alert"), !limits.length ? t("opentime.left_open") : low === high ? t("opentime.after", { limit: span(low) }) : t("opentime.after_range", { low: span(low), high: span(high) })]);
     } else rows.unshift([th("opentime.usual"), t("opentime.learning", { days: o.days, need_days: o.need_days, n: o.openings, need_n: o.need_openings })]);
     return `<div class="sub-h">${th("opentime.title")}</div>${kv(rows)}`;
+  };
+  // Does a motion sensor still see what the rest of its area notices (motion_blind.py), under Time open.
+  const motionCheck = (d) => {
+    const m = d.motion_check;
+    if (!m || d.status !== "active") return "";
+    const params = { area: m.area, days: m.days, need_days: m.need_days, n: m.chances, need_n: m.need_chances, percent: m.rate, missed: m.missed };
+    const rows = [[th("motioncheck.state"), t(`motioncheck.state.${m.state}`, params)]];
+    if (m.others) {
+      rows.push([th("motioncheck.others"), m.others.join(", ") + (m.more ? ` ${t("motioncheck.more", { n: m.more })}` : "")],
+        [th("motioncheck.rate"), typeof m.rate === "number" ? t("motioncheck.rate_value", params) : null],
+        [th("motioncheck.missed"), m.missed && m.state !== "learning" ? String(m.missed) : null],
+        [th("motioncheck.last"), m.moved ? relTime(new Date(m.moved * 1000).toISOString()) : null]);
+    }
+    return `<div class="sub-h">${th("motioncheck.title")}</div>${kv(rows)}`;
   };
   // Settings > Checks: the default profile for each device type, summed up on one line, edited in place.
   const profileDefaults = () => {
@@ -1433,7 +1448,7 @@
     ];
     const body = state.moreTab === "overview"
       ? `<div class="page-grid">
-          ${d.type !== "Coordinator" && d.status !== "removed" ? pageCard("health", th("page.when_alerts"), offlineTiming(d, false) + reportEvery(d) + openTime(d)) : ""}
+          ${d.type !== "Coordinator" && d.status !== "removed" ? pageCard("health", th("page.when_alerts"), offlineTiming(d, false) + reportEvery(d) + openTime(d) + motionCheck(d)) : ""}
           ${isWifi(d) ? pageCard("connection", th("page.connection.title"), connectionCard(d)) : isZwave(d) ? pageCard("connection", th("page.zwave.title"), zwaveCard(d)) : isBt(d) ? pageCard("connection", th("bt.heard_title"), heardByCard(d), esc(t("bt.heard_sub"))) : d.instance === "matter" && lqiOf(d) == null ? "" : pageCard("signal", th("page.link_quality"), linkCard(d), esc(t("page.higher_better")))}
           ${isBat ? pageCard("battery", th("more.tab.battery"), tabBattery(d, true)) : ""}
           ${pageCard("reporting", th("page.readings"), readingsCard(d))}
@@ -1454,7 +1469,7 @@
           <div class="titles"><h2 id="moreTitle" class="${name ? "" : "unknown"}">${esc(name || t("devices.unnamed"))}${d.critical && d.status !== "removed" ? ` ${critTag()}` : ""}${d.stored && d.status !== "removed" ? ` ${storeTag()}` : ""}</h2>
             <div class="meta"><span>${esc([d.area, t("net.network", { name: netLabel(d.instance) }), deviceLine(d)].filter(Boolean).join(" · "))}</span></div><div class="meta"${d.instance === "matter" || dbmNet(d) ? " hidden" : ""}><span translate="no" class="mono">${esc(d.ieee)}</span><button class="icon-btn sm" data-act="copy" data-ieee="${esc(d.ieee)}" aria-label="${esc(t("more.copy_ieee"))}" title="${esc(t("more.copy", { ieee: d.ieee }))}">${ic("content-copy", "s18")}</button></div></div></div>
         <dl class="facts">${facts.map(([k, v, cls = ""]) => `<div class="${cls}"><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
-        ${removed || dutyNote(d) ? `<div class="alerts">${removed}${dutyNote(d)}</div>` : ""}
+        ${removed || dutyNote(d) || removalNote(d) ? `<div class="alerts">${removed}${dutyNote(d)}${removalNote(d)}</div>` : ""}
         ${todoBlock(d)}
         ${stripHtml(d)}
         ${tabStrip(tabs)}

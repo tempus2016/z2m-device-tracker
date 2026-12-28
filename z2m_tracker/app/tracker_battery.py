@@ -17,11 +17,13 @@ from pathlib import Path
 from typing import Any
 
 import battery_cold
+import battery_day
 import battery_trust
 import energy_use
-from battery_model import model_estimate, model_key, model_table, with_model_estimate
+from battery_model import MIN_LIFE_DAYS, model_estimate, model_key, model_table, with_model_estimate
+from battery_verdict import clean_brand_prices, compare, cost_per_month
 from community import record_model
-from costs import clean_battery_prices, running_costs
+from costs import MAX_BATTERY_PRICE, clean_battery_prices, price_of, running_costs
 from health import (
     limit_of,
 )
@@ -157,7 +159,7 @@ class BatteryMixin:
             return True
 
     def _record_replacement(
-        self, record: dict, date: str, source: str, note: str = "", brand: str | None = None
+        self, record: dict, date: str, source: str, note: str = "", brand: str | None = None, early: bool = False
     ) -> dict:
         info = record.setdefault("battery_info", {})
         # Recording a change answers any detected change still waiting to be confirmed.
@@ -167,6 +169,9 @@ class BatteryMixin:
         brand = _text(brand, MAX_BRAND)
         if brand:
             entry["brand"] = brand
+        if early:
+            # It was changed with life left in it (battery day): not a life to judge a brand or a model by.
+            entry["early"] = True
         if replacements and replacements[-1].get("date") == date and source == "Detected":
             return replacements[-1]
         replacements.append(entry)
@@ -276,6 +281,42 @@ class BatteryMixin:
             self._changed(structural=True)
             return {"ok": True, "prices": dict(self.data["battery_prices"])}
 
+    def set_brand_price(self, btype: Any, brand: Any, price: Any) -> dict:
+        """The price of one battery of a brand and type. None goes back to the price of the type."""
+        btype, brand = _text(btype, 40), _text(brand, MAX_BRAND)
+        if not btype or not brand or btype.casefold() == UNKNOWN_BATTERY_TYPE.casefold():
+            return {"ok": False, "error": "Give a battery type and a brand"}
+        if price is not None and (
+            isinstance(price, bool) or not isinstance(price, (int, float)) or not 0 <= price <= MAX_BATTERY_PRICE
+        ):
+            return {"ok": False, "error": f"The price must be from 0 to {MAX_BATTERY_PRICE:g}"}
+        with self.lock:
+            self._put_brand_price(btype, brand, price)
+            self._changed(structural=True)
+        return {"ok": True}
+
+    def _put_brand_price(self, btype: str, brand: str, price: float | None) -> None:
+        """Store or clear one brand price, matched without regard to case. Call with the lock held."""
+        prices = clean_brand_prices(self.data.get("battery_brand_prices"))
+        tkey = next((k for k in prices if k.casefold() == btype.casefold()), btype)
+        kept = {k: v for k, v in prices.get(tkey, {}).items() if k.casefold() != brand.casefold()}
+        if price is not None:
+            kept[brand] = price
+        prices[tkey] = kept
+        self.data["battery_brand_prices"] = clean_brand_prices(prices)
+
+    def battery_day(self, day: Any, months: Any) -> dict:
+        """What to change on one battery day (battery_day.py). The day is used and forgotten."""
+        today = self._today()
+        chosen, error = battery_day.when(day, months, today)
+        if chosen is None:
+            return {"ok": False, "error": error}
+        page = json.loads(self.snapshot_json())
+        with self.lock:
+            fresh = [r["ieee"] for r in self.data["devices"].values() if self._replaced_since_reading(r)]
+            options = dict(self.options)
+        return {"ok": True, **battery_day.build(page, *chosen, today, options, fresh)}
+
     def running_costs(self, now: float | None = None) -> dict:
         """Device and battery spend (see costs.running_costs), plus the battery types in use for Settings."""
         now = time.time() if now is None else now
@@ -342,7 +383,7 @@ class BatteryMixin:
             return True
 
     def add_battery_replacement(
-        self, ieee: str, date: str, source: str, note: str = "", brand: str | None = None
+        self, ieee: str, date: str, source: str, note: str = "", brand: str | None = None, early: bool = False
     ) -> dict | None:
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date or ""):
             return None
@@ -350,7 +391,7 @@ class BatteryMixin:
             record = self.data["devices"].get(ieee)
             if record is None:
                 return None
-            entry = self._record_replacement(record, date, source, note, brand)
+            entry = self._record_replacement(record, date, source, note, brand, early)
             if entry.get("brand"):
                 self._remember_brand(entry["brand"])
             self._changed(structural=True)
@@ -448,12 +489,34 @@ class BatteryMixin:
                 changes.append((day, brand))
         return changes
 
+    @staticmethod
+    def _ended_early(replacements: list, changes: list[tuple[date_cls, str | None]]) -> set[date_cls]:
+        """The changes (as _battery_changes gives them) that took out a battery with life left in it."""
+        early = {str(r.get("date"))[:10] for r in replacements if isinstance(r, dict) and r.get("early") is True}
+        return {
+            day
+            for day, _ in changes
+            if any((day + timedelta(days=n)).isoformat() in early for n in range(STOCK_WINDOW_DAYS + 1))
+        }
+
+    def _life_runs(self, replacements: list) -> list[list[date_cls]]:
+        """The change days cut before every early change, so that no completed life ends at one."""
+        changes = self._battery_changes(replacements)
+        early = self._ended_early(replacements, changes)
+        runs: list[list[date_cls]] = [[]]
+        for day, _ in changes:
+            if day in early:
+                runs.append([])
+            runs[-1].append(day)
+        return [run for run in runs if run]
+
     def battery_brands(self) -> dict:
         """Average life per battery brand, per battery type, from completed intervals only.
 
         An interval runs from one change to the next on the same device and belongs to the brand put in
-        at the start of it. The battery in now hasn't run out yet, so it isn't counted. Also returns the
-        brand used most recently per type, to prefill the next change.
+        at the start of it. The battery in now hasn't run out yet, so it isn't counted, and neither is one
+        changed early. Also returns the brand used most recently per type, to prefill the next change, and
+        what a battery costs a month and how the brands compare (battery_verdict.py).
         """
         stats: dict[str, dict[str, dict]] = {}
         latest: dict[str, tuple[str, str]] = {}
@@ -470,25 +533,43 @@ class BatteryMixin:
                     if brand and (tkey not in latest or when >= latest[tkey][0]):
                         latest[tkey] = (when, brand)
                 changes = self._battery_changes(replacements)
+                early = self._ended_early(replacements, changes)
+                spent = not battery_is_rechargeable(record, {"type": btype})
+                model = record_model(record) or record["ieee"]
                 per_type = stats.setdefault(tkey, {"type": btype, "brands": {}})
                 for i, (day, brand) in enumerate(changes):
                     if not brand:
                         continue
                     item = per_type["brands"].setdefault(
-                        brand.casefold(), {"brand": brand, "days": [], "in_use": 0, "seen": day}
+                        brand.casefold(),
+                        {"brand": brand, "days": [], "in_use": 0, "seen": day, "early": 0, "models": {}},
                     )
                     if day >= item["seen"]:
                         item["brand"], item["seen"] = brand, day
                     if i + 1 < len(changes):
-                        item["days"].append((changes[i + 1][0] - day).days)
+                        end = changes[i + 1][0]
+                        life = (end - day).days
+                        if end in early:
+                            item["early"] += 1
+                            continue
+                        item["days"].append(life)
+                        if spent and life >= MIN_LIFE_DAYS:
+                            item["models"].setdefault(model, []).append(life)
                     elif record.get("status") == STATUS_ACTIVE:
                         item["in_use"] += 1
+            type_prices = clean_battery_prices(self.data.get("battery_prices"))
+            brand_prices = clean_brand_prices(self.data.get("battery_brand_prices"))
         types = []
         for per_type in stats.values():
             brands = []
+            own = price_of(brand_prices, per_type["type"]) or {}
+            prices: dict[str, float | None] = {}
             for item in per_type["brands"].values():
                 n = len(item["days"])
                 enough = n >= BRAND_MIN_INTERVALS
+                own_price = price_of(own, item["brand"])
+                price = own_price if own_price is not None else price_of(type_prices, per_type["type"])
+                prices[item["brand"]] = price
                 brands.append(
                     {
                         "brand": item["brand"],
@@ -497,12 +578,17 @@ class BatteryMixin:
                         "average_days": round(sum(item["days"]) / n) if enough else None,
                         "shortest_days": min(item["days"]) if enough else None,
                         "longest_days": max(item["days"]) if enough else None,
+                        "early": item["early"],
+                        "price": price,
+                        "own_price": own_price is not None,
+                        "month_cost": cost_per_month(price, [d for days in item["models"].values() for d in days]),
                     }
                 )
             if not brands:
                 continue
             brands.sort(key=lambda b: (b["average_days"] is None, -(b["average_days"] or 0), b["brand"].casefold()))
-            types.append({"type": per_type["type"], "brands": brands})
+            lives = {item["brand"]: item["models"] for item in per_type["brands"].values()}
+            types.append({"type": per_type["type"], "brands": brands, "compare": compare(lives, prices)})
         types.sort(key=lambda x: (x["type"] == UNKNOWN_BATTERY_TYPE, x["type"].casefold()))
         last = {stats[k]["type"] if k in stats else k: brand for k, (_, brand) in latest.items()}
         return {"types": types, "last_brand": last}
@@ -541,8 +627,8 @@ class BatteryMixin:
             replacements = (record.get("battery_info") or {}).get("replacements") or []
             if len(replacements) < 2:
                 continue
-            changes = [day for day, _ in self._battery_changes(replacements)]
-            entries.append((self._battery_model_key(record), record["ieee"], changes))
+            key = self._battery_model_key(record)
+            entries.extend((key, record["ieee"], run) for run in self._life_runs(replacements))
         return model_table(entries)
 
     def model_battery_estimate(self, record: dict, models: dict, today: date_cls) -> dict | None:
@@ -612,6 +698,7 @@ class BatteryMixin:
                     "key": battery_trust.model_key(*found) if found else None,
                     "reason": why,
                     "changes": changes,
+                    "runs": self._life_runs(info["replacements"]),
                 }
             )
         self._trust_reasons = reasons

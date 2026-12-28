@@ -309,6 +309,12 @@ CHECKS = [
         False,
     ),
     (
+        "motion_blind",
+        "Motion sensor not seeing right",
+        "A motion or presence sensor that still reports but has seen nobody at least 6 times in a row, over more than a day, when other sensors, doors or buttons in its area noticed somebody and it usually sees them too. Also one that has reported motion for 24 hours while nothing else in its area noticed anybody. Learned over 7 days and 20 such times. Zigbee2MQTT only.",
+        False,
+    ),
+    (
         "cold_storage",
         "Freezer or fridge too warm",
         "A sensor you marked as being in a freezer or fridge reads above its limit for 2 hours, well above its own normal for 4 hours, or higher and higher over two weeks. Also when it has sent no temperature for 6 hours, because then nothing is being watched.",
@@ -505,6 +511,7 @@ KIND_LABELS = {
     "sensor_disagree": "Sensors that disagree",
     "group_member_offline": "Group members offline",
     "left_open": "Open longer than usual",
+    "motion_blind": "Motion sensor not seeing right",
     "cold_storage": "Freezer or fridge too warm",
     "appliance_power": "Appliance not running as usual",
     "settings_drift": "Settings changed by themselves",
@@ -1054,8 +1061,16 @@ def mutes_of(record: dict) -> dict[str, str | None]:
     return dict(muted)
 
 
+# What an unplugged router would raise about itself while it is tested whether the network can do without it.
+UNPLUG_QUIET = ("offline", "silent", "late")
+
+
 def active_mutes(record: dict, now: float) -> list[str]:
     out = []
+    # A time of its own (tracker_removal.py), so the mutes the user set stay as they are.
+    left = _age(record.get("unplug_test"), now)
+    if left is not None and left < 0:
+        out += UNPLUG_QUIET
     for kind, until in mutes_of(record).items():
         if until is None:
             out.append(kind)
@@ -1646,6 +1661,33 @@ def device_issues(
             seconds=left_open["seconds"],
             usual=left_open["usual"],
         )
+
+    motion = summary.get("motion")
+    if motion and record.get("availability") != "offline" and not raised & {"silent", "late"}:
+        if motion["state"] == "stuck":
+            stuck = int(now - motion["on_since"])
+            add(
+                "motion_blind",
+                INFO,
+                "Always sees motion",
+                f"It has reported motion for {_span(stuck)} without a break, while nothing else in {motion['area']} "
+                "noticed anybody. It used to clear.",
+                "motion_stuck",
+                seconds=stuck,
+                area=motion["area"],
+            )
+        else:
+            add(
+                "motion_blind",
+                INFO,
+                "Doesn't see motion any more",
+                f"It still reports, but saw nobody the last {motion['missed']} times something else in "
+                f"{motion['area']} did. It usually sees motion {motion['rate']} % of those times.",
+                "motion_blind",
+                n=motion["missed"],
+                area=motion["area"],
+                percent=motion["rate"],
+            )
 
     cold = summary.get("cold")
     if cold and cold["state"] not in ("ok", "learning"):

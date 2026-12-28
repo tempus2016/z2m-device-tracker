@@ -174,6 +174,30 @@ The map marks the router taken away, the devices that move, their likely new rou
 
 The mesh picks its own routes, so this is the likely outcome, not a promise. Sleepy battery devices that weren't in the scan aren't counted. What if only works on the latest scan, not one picked in **Showing**.
 
+## Can I do without this router
+
+**What if it goes?** works from one scan. To know for sure, unplug the router for a day and let Shepherd watch the rest. Open the router (or select it on the map) and choose **Can I do without it?**. It works with Zigbee2MQTT and ZHA, for one router per network at a time.
+
+1. **Start test.** Shepherd shows what the last scan expects and notes how every other device is doing.
+2. **Unplug the router yourself.** Shepherd notices when it goes offline. That can take 10 to 15 minutes, so you can also choose **I've unplugged it**. If availability isn't tracked for the router, you have to. A test that isn't started this way within 24 hours is dropped.
+3. **Leave it for 24 hours.** The window shows what was seen so far. You can close it, and a restart of the app doesn't end the test.
+
+The result is one of these:
+
+| Result | What it means |
+|---|---|
+| Fine without it | Every device was heard from, and none did clearly worse than on ordinary days. |
+| Fine so far, some not heard yet | The devices that were heard from are fine. Battery devices can sleep for hours, so the ones listed aren't known yet. |
+| Devices got worse | They dropped out more often than on any day of the week before, or their signal is clearly lower than in the same hours of earlier days. |
+| Devices were lost | They are offline, or silent for longer than they normally are. |
+| Too short for an answer | Nothing went wrong, but Shepherd listened for less than about a full day. |
+
+A few devices have a poor signal on any day. Lower signals only count when there are more of them than on the worst of the days before. Even then, something else that changed on the same day can be the cause.
+
+During the test the router's own alerts for being offline or silent are off. They come back when the test ends, also after you stop it, and mutes you set yourself stay as they are. Alerts for all other devices stay on. If the router comes back online, the test ends and says so.
+
+Shepherd never removes the router or changes anything in Zigbee2MQTT or ZHA. If the router is still unplugged when the test ends, its Offline alert returns: plug it back in, or remove it from the network yourself.
+
 ## Where to add a router
 
 Under the advice, **Where to add a router** ranks your Home Assistant areas by how much an extra router would help, and flags the top 3 on the Rooms layout. Each line names the area, what counts against it and what to do, for example "Hallway: 2 with no backup route, 1 weak device → add a plug-in router here". An area that has routers already gets "move one closer to them, or add another" instead.
