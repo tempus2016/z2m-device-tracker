@@ -15,6 +15,7 @@ import assignments as owners
 import firmware_notes
 import floorplan
 import rollout
+import signal_marks
 from costs import MAX_BATTERY_TYPES
 from group_history import clean as clean_group_history
 from group_history import clean_state as clean_group_state
@@ -135,6 +136,7 @@ class PersistenceMixin:
                 if "group_state" in self.data:
                     self.data["group_state"] = clean_group_state(self.data["group_state"])
                 self._load_safety_test()
+                self._load_signal_marks()
                 if "storage_groups" in self.data:
                     self.data["storage_groups"] = clean_groups(self.data["storage_groups"])
                 if "floorplan" in self.data:
@@ -263,6 +265,8 @@ class PersistenceMixin:
             restored["assignments"] = owners.load(restored["assignments"])
         if "assignment_people" in restored:
             restored["assignment_people"] = owners.load_people(restored["assignment_people"])
+        if "signal_marks" in restored:
+            restored["signal_marks"] = signal_marks.clean(restored["signal_marks"])
         if "device_spares" in restored:
             restored["device_spares"] = clean_spares(restored["device_spares"])
         with self.lock:

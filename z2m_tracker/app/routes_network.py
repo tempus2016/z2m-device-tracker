@@ -21,6 +21,26 @@ from main import (
 from routes import post
 
 
+@post("/api/signal_marks")
+def _post_signal_mark(body: dict, ieee: str) -> tuple[int, dict]:
+    """Mark a moment or a period in the interference log: {"label", "start", "end", "lasting"}, times in
+    epoch seconds. No start means now; no end means still going."""
+    result = tracker.add_signal_mark(body.get("label"), body.get("start"), body.get("end"), body.get("lasting"))
+    return 200 if result["ok"] else 400, result
+
+
+@post("/api/signal_marks/end")
+def _post_signal_mark_end(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.end_signal_mark(body.get("id"))
+    return 200 if result["ok"] else 409, result
+
+
+@post("/api/signal_marks/delete")
+def _post_signal_mark_delete(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.delete_signal_mark(body.get("id"))
+    return 200 if result["ok"] else 404, result
+
+
 @post("/api/pairing")
 def _post_pairing(body: dict, ieee: str) -> tuple[int, dict]:
     instance = body.get("instance") if body.get("instance") in mqtt_topics else (mqtt_topics or [""])[0]

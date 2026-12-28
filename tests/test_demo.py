@@ -26,6 +26,7 @@ REFUSED_GETS = {
     "/api/since",
     "/api/storage",
     "/api/storage/plan",
+    "/api/signal_marks",
 }
 
 

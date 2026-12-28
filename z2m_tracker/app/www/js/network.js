@@ -683,7 +683,7 @@
     if (k === "map") { renderMap(); return; }
     const body = k === "coordinator" ? coordinatorsCard()
       : k === "broker" ? brokerCard() + retainedCard() + (leftoverCard() || leftoverNone())
-      : k === "radio" ? radioCard() || subEmpty("signal", "radio")
+      : k === "radio" ? (radioCard() || subEmpty("signal", "radio")) + slogCard()
       : k === "thread" ? threadCard()
       : k === "bindings" ? bindingsCard()
       : groupsCard() || subEmpty("lightbulb", "groups");

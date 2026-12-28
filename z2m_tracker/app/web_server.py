@@ -541,6 +541,13 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "Unknown device or network"})
             else:
                 self._json(200, {"markdown": text})
+        elif path == "/api/signal_marks":
+            # The interference log for one network (signal_marks.py).
+            found = tracker.signal_marks_view(unquote_plus(self._query().get("net", "")))
+            if found is None:
+                self._json(400, {"error": "Unknown network"})
+            else:
+                self._json(200, found)
         elif path == "/api/report_pattern":
             ieee = unquote(self._query().get("ieee", "")).lower()
             pattern = tracker.report_pattern(ieee) if IEEE_RE.match(ieee) else None
@@ -555,6 +562,8 @@ class Handler(BaseHTTPRequestHandler):
             if result is None:
                 self._json(400, {"error": "Unknown device or range"})
             else:
+                if view is None:
+                    result["marks"] = tracker.chart_marks(result["start"], result["end"])
                 self._json(200, result)
         elif path == "/api/backup":
             stamp = datetime.now().strftime("%Y-%m-%d")

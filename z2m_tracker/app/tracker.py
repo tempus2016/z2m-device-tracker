@@ -51,6 +51,7 @@ from tracker_groups import GroupsMixin
 from tracker_health import HealthMixin
 from tracker_helper_report import HelperReportMixin
 from tracker_intake import IntakeMixin
+from tracker_marks import MarksMixin
 from tracker_network import NetworkMixin
 from tracker_persistence import PersistenceMixin
 from tracker_power_on import PowerOnMixin
@@ -88,6 +89,7 @@ PARTS = (
     "tracker_power_on",
     "tracker_safety",
     "tracker_helper_report",
+    "tracker_marks",
 )
 
 
@@ -114,6 +116,7 @@ class Tracker(
     PowerOnMixin,
     SafetyMixin,
     HelperReportMixin,
+    MarksMixin,
 ):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
 

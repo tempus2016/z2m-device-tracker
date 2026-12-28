@@ -127,6 +127,7 @@ RESTORE_KEYS = {
     "ui_mode": str,
     "ota_failures": dict,
     "ota_history": list,
+    "signal_marks": list,
     "ota_last_check": (str, int, float),
     "ota_rollouts": dict,
     "summary_sent": (str, dict),
