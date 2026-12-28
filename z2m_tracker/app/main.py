@@ -734,6 +734,7 @@ def scheduler() -> None:
                 # Before the checks, so a device that was just switched off on purpose raises nothing.
                 last_off_duty = now
                 refresh_off_duty()
+            tracker.end_safety_test(now)
             if now - last_health >= HEALTH_INTERVAL or tracker.late_due(now):
                 alerts.check()
                 if stack == "z2m":

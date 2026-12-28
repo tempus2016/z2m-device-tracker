@@ -759,6 +759,11 @@
   .rp-diff { display: flex; align-items: flex-start; gap: 12px; padding: 6px 16px; }
   .rp-diff .mdi { flex: none; margin-top: 2px; color: var(--text-2); }
   .rp-diff .text { min-width: 0; overflow-wrap: anywhere; }
+  .hc-dates { display: flex; flex-wrap: wrap; gap: 12px 16px; padding: 8px 16px; }
+  .hc-date { display: grid; gap: 4px; flex: 1 1 150px; min-width: 0; font-size: 14px; color: var(--text-2); }
+  .hc-date .field { width: 100%; min-width: 0; }
+  .hc-row { align-items: flex-start; }
+  .hc-row .t1, .hc-row .t2 { white-space: normal; overflow-wrap: anywhere; }
   .rp-skips { margin: 0; padding: 0 16px 16px 34px; font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
   .rp-skips li { margin: 0 0 6px; }
   /* Settings > Notifications: suggestions for quieter alerts. */
@@ -774,6 +779,9 @@
   .po-row { min-height: 56px; padding: 4px 16px 4px 8px; gap: 8px; border-bottom: 0; }
   .po-row .tick { flex: none; }
   .po-row .t1 { white-space: normal; overflow-wrap: anywhere; }
+  .st-run { display: grid; gap: 4px; margin: 0 16px 12px; padding: 12px 16px; border: 1px solid var(--divider); border-radius: 12px; font-size: 14px; }
+  .st-row .t2 { white-space: normal; overflow-wrap: anywhere; } .st-row .pill { flex: none; }
+  .st-log { font-size: 13px; color: var(--text-2); } .st-log summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
   .po-bar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; background: var(--card); border-top: 1px solid var(--divider); font-size: 14px; }
   @media (max-width: 600px) { .po-bar { bottom: calc(56px + var(--sab, env(safe-area-inset-bottom, 0px))); } }
   .sub-h { padding: 16px 16px 4px; font-size: 14px; font-weight: 500; color: var(--text-2); }

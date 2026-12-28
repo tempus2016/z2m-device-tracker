@@ -24,6 +24,7 @@ from outbound import OPTION_KEYS as OUTBOUND_OPTIONS
 from payload_keys import clean as clean_payload_keys
 from reporting import clean as clean_reportings
 from reporting import clean_sent as clean_reporting_sent
+from safety_tests import clean_log as clean_safety_log
 from scan_after_change import clean_trigger
 from storage import clean_stored
 
@@ -157,6 +158,7 @@ RESTORE_KEEPS = (
     "alert_cleared",
     "issue_log",
     "automation_check",
+    "safety_test",
 )
 
 # Problems hidden by their key rather than by device: settings advice on the Health tab, and ghost routers
@@ -389,6 +391,9 @@ def clean_task(raw: Any, today: date | None = None) -> tuple[dict | None, str | 
         "created": created or (today or datetime.now(timezone.utc).date()).isoformat(),
         "note": (_text(note, MAX_TASK_NOTE) or "") if note is not None else "",
     }
+    # The task a safety test ticks off (tracker_safety.py).
+    if raw.get("safety") is True:
+        task["safety"] = True
     return task, None
 
 
@@ -458,6 +463,11 @@ def _clean_record(record: dict) -> dict:
         if isinstance(kind, str) and re.fullmatch(r"[a-z_]{2,30}", kind) and (until is None or isinstance(until, str))
     }
     record["maintenance"] = _clean_tasks(record.get("maintenance"))
+    if "safety_log" in record:
+        record["safety_log"] = clean_safety_log(record["safety_log"])
+    if "safety_on" in record:
+        kept = record["safety_on"] if isinstance(record["safety_on"], dict) else {}
+        record["safety_on"] = {k: v for k, v in kept.items() if isinstance(k, str) and isinstance(v, bool)}
     if "stored" in record:
         stored = clean_stored(record["stored"])
         if stored is None:
