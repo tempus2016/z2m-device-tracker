@@ -450,7 +450,7 @@ class ReplaceMixin:
         }
 
     def carry_over(self, old_ieee: str, new_ieee: str, notes: bool, battery: bool, keep_old: bool = False) -> list[str]:
-        """Copy notes, asset details, the battery record and the critical mark. Returns what was copied.
+        """Copy notes, asset details, the repair log, the battery record and the critical mark. Returns what was copied.
 
         keep_old: the old device stays in use, so its maintenance tasks are copied rather than moved.
         """
@@ -469,6 +469,8 @@ class ReplaceMixin:
                 if asset:
                     new["asset"] = {**asset, **(new.get("asset") or {})}
                     copied.append("asset")
+                if self._carry_repairs(old, new):
+                    copied.append("repair log")
                 # Maintenance belongs to the spot, not the hardware: the new device takes over the jobs.
                 tasks = [t for t in old.get("maintenance") or [] if isinstance(t, dict)]
                 if tasks:

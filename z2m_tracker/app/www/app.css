@@ -856,6 +856,8 @@
   .hop .chg { font-size: 12px; color: var(--warning-text); font-weight: 500; }
   .rep-list .lost-act { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
   .rep-list > div.mt-item { flex-wrap: wrap; }
+  .last-repair { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
+  .last-repair .mdi { flex: none; }
   .mt-text { flex: 1 1 180px; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
   .mt-text .muted { font-size: 13px; }
   .chips.mt-picks { flex-wrap: wrap; overflow: visible; padding: 4px 16px 12px; margin: 0; -webkit-mask-image: none; mask-image: none; }
