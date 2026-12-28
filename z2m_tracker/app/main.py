@@ -738,6 +738,7 @@ def scheduler() -> None:
             tracker.end_safety_test(now)
             tracker.settle_marks(now)
             tracker.check_removal_tests(now)
+            tracker.check_walk(now)
             if now - last_health >= HEALTH_INTERVAL or tracker.late_due(now):
                 alerts.check()
                 if stack == "z2m":

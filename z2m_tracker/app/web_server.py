@@ -583,6 +583,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "Not a router of a Zigbee network"})
             else:
                 self._json(200, found)
+        elif path == "/api/walk":
+            # The walk test (walk_test.py): the running one, the kept ones and the devices to choose from.
+            self._json(200, tracker.walk_view())
         elif path == "/api/signal_marks":
             # The interference log for one network (signal_marks.py).
             found = tracker.signal_marks_view(unquote_plus(self._query().get("net", "")))

@@ -132,6 +132,8 @@
   const storeTag = () => `<span class="pill">${ic("archive-outline")}${th("storage.tag")}</span>`;
   // Off on purpose, as the Off Duty integration says. Offline then isn't a problem, and no check runs.
   const dutyNote = (d) => d.off_duty && d.status !== "removed" ? `<div class="alert" style="--a:var(--text-2)">${ic("pause")}<div class="body"><b>${th("offduty.title")}</b> ${th("offduty.since", { date: esc(fmtDate(d.off_duty.since)) })}${d.off_duty.reason ? ` ${esc(d.off_duty.reason)}.` : ""} ${th("offduty.text")}</div></div>` : "";
+  // Carried about in a walk test (walk.js): its offline and silent alerts wait, unless it is critical.
+  const walkNote = (d) => (state.data.walk?.ieee !== d.ieee ? "" : `<div class="alert" style="--a:var(--info)">${ic("signal")}<div class="body"><b>${th("walk.title")}:</b> ${th(d.critical ? "walk.critical" : "walk.note")}</div><button class="btn" data-act="walk-open">${th("walk.open")}</button></div>`);
   // "Can I do without this router?" (removal.js): Zigbee routers only. The note says a test runs, or how the last one ended.
   const canUnplug = (d) => Boolean(d) && d.type === "Router" && d.status === "active" && !d.frozen && !d.stored && !d.off_duty && d.instance !== "matter" && !dbmNet(d) && !state.data.demo;
   const removalBtn = (d, cls = "btn", label = "removal.button") => `<button class="${cls}" data-act="removal-open" data-ieee="${esc(d.ieee)}">${ic("power-plug-outline", "s18")}${th(label)}</button>`;

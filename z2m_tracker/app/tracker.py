@@ -69,6 +69,7 @@ from tracker_sources import SourcesMixin
 from tracker_stand_in import StandInMixin
 from tracker_topology import TopologyMixin
 from tracker_upkeep import UpkeepMixin
+from tracker_walk import WalkMixin
 
 _LOGGER = logging.getLogger("z2m_tracker")
 
@@ -106,6 +107,7 @@ PARTS = (
     "tracker_removal",
     "tracker_motion",
     "tracker_stand_in",
+    "tracker_walk",
 )
 
 
@@ -141,6 +143,7 @@ class Tracker(
     RemovalMixin,
     MotionMixin,
     StandInMixin,
+    WalkMixin,
 ):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
 
@@ -317,6 +320,9 @@ class Tracker(
         self.safety_signals: dict[str, dict] = {}
         # After a start with an unplug test running: when it may be moved on (tracker_removal.py). None: not set yet.
         self._removal_hold: float | None = 0.0
+        # The devices nobody should carry about (walk_test.fixed), and the running walk's own state. Not saved.
+        self.walk_fixed: set[str] = set()
+        self._load_walk()
         # IEEE -> the readings that show somebody is there (motion_blind.signals), their last known state and
         # when each device last noticed somebody. Memory only.
         self.presence_signals: dict[str, dict] = {}

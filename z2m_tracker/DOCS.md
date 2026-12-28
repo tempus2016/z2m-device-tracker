@@ -508,6 +508,10 @@ Ping uses Zigbee2MQTT's `bridge/request/action` API, so it needs Zigbee2MQTT 2.7
 
 A Zigbee router's page and the network map have a **Can I do without it?** button. Start the test, unplug the router yourself, and Shepherd watches the other devices on that network for 24 hours. It then says whether the network is fine without it, or which devices got worse or were lost, compared with earlier days. Battery devices that weren't heard yet are listed as not known. The router's own offline and silent alerts are off during the test and come back afterwards. Nothing is changed in Zigbee2MQTT or ZHA. The guide has the details under **Network map**.
 
+## Walk test
+
+**Walk test** in the **⋮** menu, or on a device's page, lets you carry one Zigbee2MQTT device round your home with your phone. Tap the room you are in and Shepherd says whether the network hears the device there: good, weak or no answer. At the end you get the rooms from best to worst, and can compare them with an earlier walk (10 are kept). A mains device is asked for five answers per room, at most one every 4 seconds and only while the window is open. A battery device is never asked: you press its button. Locks, covers, alarms and safety devices can't be chosen. The carried device's offline and silent alerts wait until 15 minutes after the walk, unless it is marked critical. The guide has the details under **Network map**.
+
 ## Help me fix this
 
 A device that is offline, silent or has a weak signal has a **Help me fix this** button. It shows one thing to try at a time, in the order that fits what Shepherd knows (a router or a room that is down, a low battery, a weak last signal), and checks every few seconds whether it worked. Where the app can't see a step, it asks you. Nothing is sent to a device unless you press the button on a step, and nothing about it is stored.

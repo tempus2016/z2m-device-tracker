@@ -322,6 +322,7 @@ class SnapshotMixin:
             item["reporting_profile"]["every"] or 0,
         )
         item["can_ping"] = self.can_ping(record) is None
+        item["can_walk"] = self._walk_why_not(record) is None
         item["can_identify"] = self.identify_route(record) is not None
         item["reporting_audit"] = self.reporting_audit(record, item["metrics"].get("msg_rate_6h"))
         item["kind"] = kind_of(record)
@@ -458,6 +459,7 @@ class SnapshotMixin:
             "power_on": self.power_on_rows(),
             "safety": self.safety_view(),
             "removal": self.removal_brief(),
+            "walk": self.walk_brief(),
             "bridges": self.data.get("bridges") or {},
             "radio": self.radio(),
             "network_hours": self.network_hours(now),
