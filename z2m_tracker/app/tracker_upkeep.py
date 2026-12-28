@@ -5,12 +5,15 @@ Part of Tracker (tracker.py): these methods use its lock, data and metrics.
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 import time
 from datetime import datetime, timezone
 from typing import Any
 
+import holiday
+import sources
 from health import (
     REPORT_EVERY_MAX,
     REPORT_EVERY_MIN,
@@ -157,6 +160,18 @@ class UpkeepMixin:
                         }
                     )
         return sorted(out, key=lambda x: (x["due"], x["name"].lower(), x["title"].lower()))
+
+    def holiday_check(self, leave: Any, back: Any) -> dict:
+        """What is likely to fail between two dates (holiday.py). The dates are used and forgotten: never
+        stored, logged or sent anywhere."""
+        when, error = holiday.trip(leave, back, self._today())
+        if when is None:
+            return {"ok": False, "error": error}
+        page = json.loads(self.snapshot_json())
+        with self.lock:
+            fresh = [r["ieee"] for r in self.data["devices"].values() if self._replaced_since_reading(r)]
+            options = dict(self.options)
+        return {"ok": True, **holiday.build(page, *when, time.time(), options, fresh, sources.protocol_of)}
 
     def warranty_list(self) -> list[dict]:
         """Active devices whose warranty ends in the next WARRANTY_AHEAD_DAYS or ended in the last
