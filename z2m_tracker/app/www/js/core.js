@@ -132,6 +132,16 @@
   const storeTag = () => `<span class="pill">${ic("archive-outline")}${th("storage.tag")}</span>`;
   // Off on purpose, as the Off Duty integration says. Offline then isn't a problem, and no check runs.
   const dutyNote = (d) => d.off_duty && d.status !== "removed" ? `<div class="alert" style="--a:var(--text-2)">${ic("pause")}<div class="body"><b>${th("offduty.title")}</b> ${th("offduty.since", { date: esc(fmtDate(d.off_duty.since)) })}${d.off_duty.reason ? ` ${esc(d.off_duty.reason)}.` : ""} ${th("offduty.text")}</div></div>` : "";
+  // "Can I do without this router?" (removal.js): Zigbee routers only. The note says a test runs, or how the last one ended.
+  const canUnplug = (d) => Boolean(d) && d.type === "Router" && d.status === "active" && !d.frozen && !d.stored && !d.off_duty && d.instance !== "matter" && !dbmNet(d) && !state.data.demo;
+  const removalBtn = (d, cls = "btn", label = "removal.button") => `<button class="${cls}" data-act="removal-open" data-ieee="${esc(d.ieee)}">${ic("power-plug-outline", "s18")}${th(label)}</button>`;
+  const removalNote = (d, named = false) => {
+    if (!canUnplug(d)) return "";
+    const r = state.data.removal, run = r?.running[d.instance], mine = run?.ieee === d.ieee, last = r?.last[d.ieee];
+    if (!mine && !last) return "";
+    const text = mine ? th(run.ends ? "removal.note_running" : "removal.note_waiting", { ends: esc(fmtDate(run.ends)) }) : th("removal.note_last", { date: esc(fmtDate(last.at, false)), result: th(`removal.short.${last.verdict}`) });
+    return `<div class="alert" style="--a:${mine ? "var(--info)" : "var(--text-2)"}">${ic("power-plug-outline")}<div class="body"><b>${named ? `${esc(nameOf(d))}: ` : ""}${th("removal.note")}</b> ${text}</div>${removalBtn(d, "btn", "removal.show")}</div>`;
+  };
   const storeRow = (d) => d.status !== "removed" && d.type !== "Coordinator" ? `<div class="set-row"><div class="text"><div class="t1">${th("storage.device")}</div><div class="t2">${d.stored ? th("storage.device_since", { date: esc(fmtDate(d.stored.since, false)) }) : th("storage.device_desc")}</div></div>
         <label class="switch"><input type="checkbox" id="storeSw" data-ieee="${esc(d.ieee)}" ${d.stored ? "checked" : ""} aria-label="${esc(t("storage.device"))}"><span class="track"></span><span class="thumb"></span></label></div>` : "";
   const vendorOf = (d) => d.vendor || (/^_T[ZY]/.test(d.manufacturer || "") ? "Tuya" : d.manufacturer);

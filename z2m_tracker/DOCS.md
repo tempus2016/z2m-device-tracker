@@ -177,7 +177,7 @@ The sidebar has four tabs. On a phone they sit in a bar at the bottom of the scr
 | **Health** | Problems, worst first, grouped into **New**, **Ongoing** and **Network**, with a score ring per network, **This week** and **Recent** beside them. **Activity** (the logbook and incidents) opens from **All activity**. |
 | **Devices** | Every device, with its own page: **Overview** (when it alerts, link quality or connection, battery, readings and reporting, about, trends), **Timeline**, **Reports**, **Messages**, **Community** and **Notes**. |
 | **Network** | **Map** (routing map as a graph or by room, what-if), **Floor plan** (devices on your own floor images, with a 30-day day slider), **Coordinator** (each Zigbee2MQTT and its coordinator, and copies of its backup), **Broker** (MQTT broker statistics, stale retained messages and devices left behind in Home Assistant), **Radio** (channels and Wi-Fi overlap), **Groups**, and **Thread** for the Matter network. Wi-Fi, Z-Wave and Bluetooth networks have **Signal** and **Floor plan** instead. |
-| **Upkeep** | **Batteries** (what to buy, and how long each brand lasts), **Updates** (firmware updates), **Maintenance** (recurring tasks and warranties), **Models** (reliability by model and device age), **Costs** (running costs), **Community** (community ratings, and your models nobody has rated yet) and **Review** (a month, three months or the year summed up). |
+| **Upkeep** | **Batteries** (what to buy, a list for changing them all on one battery day, and how long each brand lasts and what it costs a month), **Updates** (firmware updates), **Maintenance** (recurring tasks and warranties), **Models** (reliability by model and device age), **Costs** (running costs), **Community** (community ratings, and your models nobody has rated yet) and **Review** (a month, three months or the year summed up). |
 
 **Settings** (alerts, checks, limits, sources, naming and the rest) is behind the gear at the top. The **⋮** menu next to it has **Export CSV**, **Run routing scan**, **Import history**, **Pause alerts** and the theme.
 
@@ -502,6 +502,10 @@ Every night, the hour after the routing scan (04:00 when `networkmap_hour` is `-
 
 Ping uses Zigbee2MQTT's `bridge/request/action` API, so it needs Zigbee2MQTT 2.7 or newer. The time includes the trip through MQTT and Zigbee2MQTT, a few milliseconds.
 
+## Can I do without this router?
+
+A Zigbee router's page and the network map have a **Can I do without it?** button. Start the test, unplug the router yourself, and Shepherd watches the other devices on that network for 24 hours. It then says whether the network is fine without it, or which devices got worse or were lost, compared with earlier days. Battery devices that weren't heard yet are listed as not known. The router's own offline and silent alerts are off during the test and come back afterwards. Nothing is changed in Zigbee2MQTT or ZHA. The guide has the details under **Network map**.
+
 ## Help me fix this
 
 A device that is offline, silent or has a weak signal has a **Help me fix this** button. It shows one thing to try at a time, in the order that fits what Shepherd knows (a router or a room that is down, a low battery, a weak last signal), and checks every few seconds whether it worked. Where the app can't see a step, it asks you. Nothing is sent to a device unless you press the button on a step, and nothing about it is stored.
@@ -571,22 +575,23 @@ Set the price of one battery per type in **Settings → Battery brands → Batte
 
 ## Review of a month, three months or the year
 
-**Upkeep → Review** sums up what Shepherd has on record for **Last month**, **Last 3 months** or **This year**:
+**Upkeep → Review** sums up what Shepherd has on record for **Last month**, **Last 3 months** or **This year**. An earlier year with at least 7 days of history has a button of its own (**2025**):
 
 - **Time online, all devices**: the share of the period your devices were online, with the number of drop-outs.
-- **Devices tracked**, with how many were added, removed or replaced.
+- **Devices tracked**, with how many were added, removed or replaced, and for this year how many there are now.
 - **Batteries changed**, by battery type, with the cost when every type changed has a price in **Settings → Battery brands → Battery prices**.
+- **Messages received** and **Problems solved**, over all devices. Shepherd keeps these as monthly totals for 3 years. The counting starts with the version that added it (with up to 14 days of messages and 31 days of problems from before), and the tile says "Counted since" that date when the period began earlier.
 - **Network score by month**: the average of the daily network score. Daily scores are kept for 90 days, so a longer period starts later and says so.
 - **Most and least reliable**: devices by time online. A device is ranked only if it was tracked for 80 % of the period (never less than 7 days), so a new device with one bad day doesn't top the list.
-- **What happened**: power cuts and the longest one, firmware updates, Zigbee2MQTT and coordinator updates and whether any made the network less reliable, the longest-lasting battery and the device that gets through batteries fastest. A row with nothing on record is left out.
+- **What happened**: the longest outage of one device, the best and worst month by time online, the most and least reliable models, power cuts and the longest one, firmware updates, Zigbee2MQTT and coordinator updates and whether any made the network less reliable, the longest-lasting battery and the device that gets through batteries fastest. A year also has the day the first device was seen. A row with nothing on record is left out.
 
 Every network counts: Zigbee2MQTT, ZHA, Matter and Wi-Fi. A removed device counts until it was removed and a stored device until it was put in storage. The coordinator and forgotten devices are not counted.
 
 If Shepherd's history starts inside the period, the review counts from the first day it has and says "Counted from" that date. It needs 7 days of history in the period. Power cuts and firmware updates come from the event log, which keeps the newest 3,000 events; when it starts later than the period, the review says so.
 
-**Copy as text** puts the review on the clipboard. **Save as image** draws a picture of the tiles and the ranked devices to download, or to press and hold on a phone. Tick **Hide device names** first to write "Device 1", "Device 2" and so on in both, which makes them safe to post on a forum.
+**Copy as text** puts the review on the clipboard. **Save as image** draws a picture to share and shows it before you download it, or press and hold it on a phone. It is made in your browser and sent nowhere.
 
-There is no message count in the review: message counts are kept for 14 days, which is less than any of the periods.
+**Hide device names** is on until you turn it off. The picture then has models and counts only: no device names, areas, addresses, network names or battery cost. A device whose model isn't known, or whose model is its own name, is "Device 1". The copied text and the PDF have "Device 1", "Device 2" and so on. Turn it off for a copy with the names in it.
 
 ## Critical devices
 

@@ -58,6 +58,7 @@ from tracker_motion import MotionMixin
 from tracker_network import NetworkMixin
 from tracker_persistence import PersistenceMixin
 from tracker_power_on import PowerOnMixin
+from tracker_removal import RemovalMixin
 from tracker_repairs import RepairsMixin
 from tracker_replace import ReplaceMixin
 from tracker_safety import SafetyMixin
@@ -99,6 +100,7 @@ PARTS = (
     "tracker_repairs",
     "tracker_settings",
     "tracker_marks",
+    "tracker_removal",
     "tracker_motion",
 )
 
@@ -131,6 +133,7 @@ class Tracker(
     RepairsMixin,
     SettingsMixin,
     MarksMixin,
+    RemovalMixin,
     MotionMixin,
 ):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
@@ -305,6 +308,8 @@ class Tracker(
         self._power_on_asked: dict[tuple[str, str], float] = {}
         # IEEE -> the alarm readings of a smoke, gas, CO or leak sensor (safety_tests.signals). Not saved either.
         self.safety_signals: dict[str, dict] = {}
+        # After a start with an unplug test running: when it may be moved on (tracker_removal.py). None: not set yet.
+        self._removal_hold: float | None = 0.0
         # IEEE -> the readings that show somebody is there (motion_blind.signals), their last known state and
         # when each device last noticed somebody. Memory only.
         self.presence_signals: dict[str, dict] = {}

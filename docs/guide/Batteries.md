@@ -2,7 +2,7 @@
 
 Battery devices get a **Battery** card under **Overview** on their device page, and the tracker keeps a daily battery reading for each one for 400 days. If you chose the side panel or pop-up in **Settings → Device details**, it's the device's **Battery** tab instead.
 
-**Upkeep → Batteries** has the batteries to buy, your spares and how long each brand lasts.
+**Upkeep → Batteries** has the batteries to buy, your spares, a list for changing them all in one go and how long each brand lasts.
 
 ## Battery type
 
@@ -50,6 +50,15 @@ A battery change can record the brand of the new batteries, so you can see which
 - The [CSV export](Backup-and-Data.md) has a `battery_brand` column.
 
 The **Battery life by brand** card on **Upkeep → Batteries** compares brands for each battery type: the average time from one battery change to the next on the same device, the shortest and longest, and how many batteries were used up. Only batteries that have run out count. The battery in a device now hasn't run out yet, so it's shown as "in use now" but not in the average. Changes within 3 days of each other count as one.
+
+### Which brand costs least
+
+- **Set price** under a brand holds what one battery of that brand and type costs you. Without it, the brand uses the price for the battery type from **Settings → Battery brands → Battery prices**, and the card says so. Clear the field to go back to that price.
+- With a price and at least 3 used-up batteries, the brand shows **about … a month for each battery**: the price divided by the average life. Batteries that lasted under 14 days don't count here.
+- Below the brands, one line per pair says which costs less a month, or which lasts longer when a price is missing. Brands are only compared **within the same device model and battery type**, so a device that eats batteries doesn't make its brand look bad. It takes at least 3 used-up batteries of each brand, in models that have used both. Until then the card says there are not enough changes yet.
+- **No clear difference** means the gap is under 15 %, or could be chance given how much the battery lives vary.
+- Rechargeable devices get no cost and aren't compared. A battery changed early on a [battery day](#battery-day) didn't run out, so its life isn't counted for its brand or its model.
+- These figures are only as good as your records: a change you never recorded makes a battery look as if it lasted longer.
 
 ## Estimates
 
@@ -120,6 +129,28 @@ The [weekly summary](Alerts-and-Notifications.md#weekly-summary) and the summary
 Devices without a battery type are grouped as **Unknown type**, so add types to make the list useful.
 
 Rechargeable devices are kept out of this list: you charge them, you don't buy batteries for them. See [Rechargeable devices](#rechargeable-devices).
+
+## Battery day
+
+**Upkeep → Batteries → Plan a battery day** makes one list for changing every battery that needs it in a single walk round the house.
+
+1. Pick the day, and how long you want no more changes for: 1, 3 or 6 months.
+2. **Make the list** shows what to take with you (batteries per type against your [stock](#battery-stock), and what to buy) and the devices grouped by area.
+3. Pick the brand you are fitting for each battery type, if you keep a list of brands. It starts on the brand you used last.
+4. Tap **Battery replaced** on each device as you go. It is recorded with today's date and that brand, and the battery comes out of stock, the same as from the device's page. **Undo** on the row removes the record and puts the battery back in stock. If the device is in Battery Notes too, the date set there stays.
+
+What is on the list:
+
+- **To change:** the battery is low now, or its estimate ends before your next battery day. Each row says how much life changing it that day throws away.
+- **Could wait:** the estimate ends before then, but more than a quarter of the battery's whole life would be thrown away. The whole life is the time since its last recorded change plus the estimate. Without a recorded change the level is used, and without a level anything with more than 60 days left waits. These are not in the totals.
+- **Batteries that can't be judged:** no estimate, a level that can't be trusted, or the device is offline, which can mean the battery is empty.
+- **Rechargeable devices** say **Charge**. **Charged** only ticks the row off; nothing is recorded.
+
+Batteries expected to last, ones changed since their last reading and devices in storage or off duty are only counted at the bottom.
+
+Shepherd doesn't save the day or the list. Each change is saved as you tick it, so if you close the page, make the list again and it shows what is left.
+
+A battery ticked off with more than 30 days left on its estimate is marked as changed early in Shepherd's records, so it doesn't lower the average life of its brand or model. Changes you record anywhere else are not marked.
 
 ## Rechargeable devices
 

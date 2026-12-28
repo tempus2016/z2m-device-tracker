@@ -14,6 +14,7 @@ from typing import Any
 
 import assignments as owners
 import firmware_notes
+import month_totals
 import since as since_last
 import sources
 from community import build_report, community_issues, issue_url, model_key, record_model, report_text
@@ -630,6 +631,7 @@ class HealthMixin:
                 self.data["issue_log"], logged = since_last.track_issues(self.data.get("issue_log"), issues, now)
                 if logged:
                     self._soft_change()
+                self._count_months(now)
                 if self._follow_repairs(issues, now):
                     self.dirty = True
                     changed = True
@@ -638,6 +640,20 @@ class HealthMixin:
             if changed:
                 self.revision += 1
         return issues, changed
+
+    def _count_months(self, now: float) -> None:
+        """Add new messages and solved problems to the monthly totals for the review (month_totals.py)."""
+        skip = {ieee for ieee, r in self.data["devices"].items() if r.get("type") == "Coordinator"}
+        totals = month_totals.update(
+            self.data.get("month_totals"),
+            lambda first, before: self.metrics.message_hours(first, before, skip),
+            self.data.get("issue_log"),
+            now,
+            self.local_tz,
+        )
+        if totals is not None:
+            self.data["month_totals"] = totals
+            self._soft_change()
 
     def _mesh_inputs(
         self, bt: str, issues: list[dict], lqis: list[float], signals: list[float] | None = None

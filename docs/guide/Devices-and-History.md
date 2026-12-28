@@ -174,6 +174,7 @@ From a device you can:
 - **Ping** it (mains devices only). See [Ping](#ping).
 - **Change router**: move it to another router. See [Pairing and moving devices](Pairing-and-Moving-Devices.md).
 - **What if it goes?** (routers only): see what would happen to the mesh if it lost power. See [What if a router goes](Network-Map.md#what-if-a-router-goes).
+- **Can I do without it?** (Zigbee routers only): unplug it for a day and see how the other devices cope. See [Can I do without this router](Network-Map.md#can-i-do-without-this-router).
 - **Replace…** it with a new device, working or not, of the same or another model. See [Replacing a device](Replacing-a-Device.md).
 - **Help me fix this** (offline, silent or weak devices): one thing to try at a time, checked live. See [Help me fix this](Health-Checks.md#help-me-fix-this).
 - **Report for a helper**: a summary of the device to post when you ask for help, with the names left out. See [Report for a helper](Troubleshooting.md#report-for-a-helper).
@@ -449,7 +450,7 @@ The worst models come first. **Sort models** also sorts by most devices or short
 
 ## Review of a month, three months or the year
 
-**Upkeep → Review** sums up a month, three months or the year: time online, devices added and removed, batteries changed, the network score and the most and least reliable devices. See [Monthly review](Monthly-Review.md).
+**Upkeep → Review** sums up a month, three months or the year: time online, devices added and removed, batteries changed, messages, problems solved, the network score and the most and least reliable devices. See [Monthly review](Monthly-Review.md).
 
 ## Notes and asset details
 

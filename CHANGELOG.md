@@ -1,5 +1,27 @@
 # Changelog
 
+## 4.3.0
+
+Shepherd now helps you fix a device, step by step, and remembers what worked. It can watch a freezer or fridge, put back settings a device lost, show which automations depend on your weakest devices, and tell you what the microwave really does to your signal. Update the app and the integration together.
+
+### Added
+- **Help me fix this**, on Health and on the device page, for a device that is offline, stopped reporting or has a weak signal. One thing to try at a time, in the order your data suggests, and Shepherd checks live whether it helped. Nothing is sent to a device unless you press a button. ([#451](https://github.com/tempus2016/z2m-device-tracker/pull/451))
+- **Repair log** on the device page: what you tried and whether it worked. Shepherd adds battery changes, pairing again, reconfigures and firmware updates itself when the device had a problem, and works out the result after 3 days. When the problem returns it says, for example, "Last time: New battery, worked for 4 months". Notes stay in Shepherd and its backups. ([#452](https://github.com/tempus2016/z2m-device-tracker/pull/452))
+- **Freezer or fridge.** Mark the sensor in it on its device page, and the new check **Freezer or fridge too warm** speaks up when it is above its limit for 2 hours, well above its own normal for 4 hours, slowly warming over two weeks, or silent for 6 hours. Zigbee2MQTT and ZHA. ([#450](https://github.com/tempus2016/z2m-device-tracker/pull/450))
+- **Device settings** on the device page. Pairing again or new firmware can put a device's own settings back to factory values. Shepherd lists what changed, with **Put back** and **Keep the new value**, and the new check **Settings changed by themselves** shows it on Health. Zigbee2MQTT devices only. ([#453](https://github.com/tempus2016/z2m-device-tracker/pull/453))
+- **Copy settings to others**: give chosen settings to other devices of the same model, with the old and new values shown first. Zigbee2MQTT devices only, never to locks or critical devices. ([#453](https://github.com/tempus2016/z2m-device-tracker/pull/453))
+- **Automations at risk** (**Upkeep → Maintenance**). Ranks the automations, scripts and scenes that depend on a device with a real problem, with the weakest device, why, and what to do. ([#449](https://github.com/tempus2016/z2m-device-tracker/pull/449))
+- **Interference log** (**Network → Radio**, Advanced mode). Mark when the microwave runs or when you add an access point, and Shepherd compares link quality with ordinary times. It says "no clear effect" when there is none, and never claims a cause. Zigbee networks only. ([#454](https://github.com/tempus2016/z2m-device-tracker/pull/454))
+
+### Changed
+- An offline device on Health now leads with **Help me fix this**. **Replace** moved into its menu.
+- The new checks show on Health but don't notify unless you turn that on.
+- The new text is translated into every language.
+
+### Fixed
+- The list of ignored alerts on a device's page never showed. ([#448](https://github.com/tempus2016/z2m-device-tracker/pull/448))
+- **Battery draining fast** could give the usual rate as "-0.00% a day". ([#447](https://github.com/tempus2016/z2m-device-tracker/pull/447))
+
 ## 4.2.0
 
 Shepherd now helps before something breaks: check your home before a holiday, test your smoke and leak sensors, try a firmware update on one device first, and see which automations point at something that is gone. ZHA gets routing scans, coordinator backups and the reading checks. Update the app and the integration together.
