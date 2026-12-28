@@ -237,6 +237,8 @@ class UpkeepMixin:
         """MQTT is (re)connected: silences are counted from now, not from before the drop."""
         self._mqtt_back = time.time()
         if self._mqtt_gone:
+            with self.lock:
+                self._note_listening(self._mqtt_back)
             self.stand_in_gap(self._mqtt_back - self._mqtt_gone)
             self._mqtt_gone = 0.0
 

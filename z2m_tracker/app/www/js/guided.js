@@ -52,13 +52,14 @@
   const gfButton = (act, icon, label, cls = "outlined", extra = "") => `<button class="btn ${cls}" data-act="${act}" ${extra}>${icon ? ic(icon, "s18") : ""}${th(label)}</button>`;
   const gfStepHtml = (g) => {
     const s = gfStep(g), p = gfVars(g, s), why = gfWhy(g, s), d = gfDev(g), every = d.reporting_profile?.every;
-    const ACT = { ping: ["radar", "ping.button"], identify: ["lightbulb-on-outline", "identify.button"], reconfigure: ["refresh", "common.reconfigure"], battery: ["battery-sync", "battery.replaced"] };
+    const ACT = { ping: ["radar", "ping.button"], identify: ["lightbulb-on-outline", "identify.button"], reconfigure: ["refresh", "common.reconfigure"], battery: ["battery-sync", "battery.replaced"], rebuild: ["sitemap", "zwave.rebuild"] };
     const acts = s.acts.map((a) => gfButton("guide-do", ...ACT[a], "outlined", `data-do="${a}" ${g.busy ? "disabled" : ""}`)).join("")
       + (s.params.ieee && state.byIeee.get(s.params.ieee)?.type === "Router" ? gfButton("guide-router", "open-in-new", "guide.open_router", "outlined", `data-ieee="${esc(s.params.ieee)}"`) : "")
       + (["integration", "zwave_routes"].includes(s.key) && d.ha_device_id ? `<a class="btn outlined" href="/config/devices/device/${esc(d.ha_device_id)}" target="_top">${ic("home-assistant", "s18")}${th("more.device_page")}</a>` : "");
     return `<p class="gf-count">${th("guide.count", { n: g.i + 1, total: g.steps.length })}</p>
       <div class="gf-step"><span class="disc">${ic(GF_ICON[s.key] || "information-outline", "s20")}</span><div><h3 id="gfHead" tabindex="-1">${esc(t(`guide.step.${s.key}.title`, p))}</h3>
-      ${why ? `<p class="gf-why">${esc(why)}</p>` : ""}<p>${esc(t(`guide.step.${s.key}.text`, p))}</p></div></div>
+      ${why ? `<p class="gf-why">${esc(why)}</p>` : ""}<p>${esc(t(s.acts.includes("rebuild") ? "guide.step.zwave_routes.text_here" : `guide.step.${s.key}.text`, p))}</p></div></div>
+      ${photoThumb(d)}
       ${acts ? `<div class="gf-acts">${acts}</div>` : ""}<p class="gf-said" id="gfSaid" role="status">${esc(g.said || "")}</p>
       <div class="gf-live" id="gfLive" role="status">${gfCheckLine(g)}</div>
       ${s.check === "heard" && every > GF_SLOW ? `<p class="tnote">${th("guide.every", { span: esc(span(every)) })}</p>` : ""}
@@ -157,11 +158,13 @@
       if (!g || g.busy) return;
       // Recording a battery change asks for the date and the brand, over this dialog.
       if (what === "battery") { await actions["battery-replaced"]({ dataset: { ieee: g.ieee } }); return; }
+      if (what === "rebuild" && !(await confirmRebuild(gfDev(g)))) return;
       const here = () => state.guide === g && !g.end && gfStep(g) === step;
       const say = (text, busy = false) => { if (!here()) return; g.busy = busy; g.said = text; $("#gfSaid").textContent = text; document.querySelectorAll("#guideDlg [data-do]").forEach((x) => { x.disabled = busy; }); };
       say(t(`guide.do.${what}`), true);
       try {
-        const res = await api(`api/${what}`, { ieee: g.ieee });
+        const res = await api(what === "rebuild" ? "api/zwave/rebuild" : `api/${what}`, { ieee: g.ieee });
+        if (what === "rebuild") { REBUILD.set(g.ieee, res); say(rebuildText(res)); return; }
         if (what === "ping") {
           PING.set(g.ieee, res);
           if (res.ms === undefined) { say(res.timeout ? t("ping.no_reply", { s: res.seconds || 10 }) : res.error || ""); return; }

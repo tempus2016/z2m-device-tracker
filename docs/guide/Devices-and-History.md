@@ -181,7 +181,7 @@ From a device you can:
 - **Report for a helper**: a summary of the device to post when you ask for help, with the names left out. See [Report for a helper](Troubleshooting.md#report-for-a-helper).
 - **Forget** it. See [Forgetting a device](#forgetting-a-device).
 
-Reconfigure, rename, firmware updates, ping, change router, replace and the Messages tab need Zigbee2MQTT. They aren't there for ZHA or Matter devices. See [ZHA and Matter](ZHA-and-Matter.md).
+Change router, replace and the Messages tab need Zigbee2MQTT. Reconfigure, rename, firmware updates and ping work for ZHA devices too, once you [allow changes to ZHA](ZHA-and-Matter.md#allow-changes-to-zha). See [ZHA and Matter](ZHA-and-Matter.md).
 
 ### Restoring lost bindings
 
@@ -508,6 +508,30 @@ The worst models come first. **Sort models** also sorts by most devices or short
 
 The **Notes** tab has a free-text note (up to 2000 characters) and asset fields: purchase date, shop, price, warranty end date, location and serial number. The note is saved when you leave the field, or with **Save note**, and a background refresh never clears what you're typing. Notes are a good place for "what is this, where is it, why was it removed?". They are included in the [CSV export](Backup-and-Data.md).
 
+## Photo of where it is
+
+A sensor behind the washing machine or above a ceiling panel is hard to find two years later. Add one photo per device that shows where it is, with a caption of up to 120 characters if you like. Use **Add a photo of where it is** on the device's **Notes** tab or in its **More** menu. On a phone or tablet you can take the photo there and then, or pick one you have; on a computer you pick a file.
+
+Once a device has a photo, you see it where you are about to go looking. Press it to open it large:
+
+- on the device's own page, under **Where it is**
+- in [Help me fix this](Health-Checks.md#help-me-fix-this)
+- in the **Battery replaced** dialog
+- on a [battery day](Batteries.md#battery-day), as **See where it is** under the device
+
+**Change photo** replaces the photo or only its caption. **Remove photo** deletes it at once.
+
+A photo shows the inside of your home, so:
+
+- It stays in Shepherd's own data folder. Shepherd never sends it anywhere. It is not in a copied report, a report for a helper, a community rating, the integration's diagnostics or the app's log.
+- The page makes the photo smaller before it is sent to the app (at most 1280 pixels on the long side). Shepherd then keeps only the picture itself: the place it was taken, the time, the camera and everything else a phone writes into the file are removed.
+- Anyone who can open Shepherd can see the photos. A browser may keep a copy for up to an hour after showing one.
+- Shepherd's own backup file and settings file don't have the photos. Home Assistant's backup of the app does. See [Backup and data](Backup-and-Data.md#photos-of-devices).
+
+A photo may be 1 MB after it is made smaller, and all photos together 60 MB, which is room for about 300. If that is full, or the disk has less than 100 MB free, the app says so and keeps what it has.
+
+Renaming a device doesn't change its photo. When you [replace](Replacing-a-Device.md) a device with **Notes and asset details** ticked, the new one gets the photo, unless it has its own. A device you [forget](#forgetting-a-device) loses its photo: the file is deleted within about 20 minutes, once **Undo** is no longer possible.
+
 ## Maintenance tasks
 
 ![The Maintenance card on the Health tab: overdue and due-soon tasks with Mark done](../images/maintenance.png)
@@ -619,7 +643,7 @@ The easiest way to swap a device for a new one is the [replacement wizard](Repla
 If you replace a device yourself and give the new one the same name, the tracker notices that a removed device had that name and shows **Possibly replaces …** with a **Link** button on the **Timeline** tab. Linking:
 
 - shows the old device's history on the new one;
-- copies the note and asset details across if the new device has none;
+- copies the note, asset details and [photo](#photo-of-where-it-is) across if the new device has none;
 - adds a "linked" entry to both logbooks.
 
 You can unlink them again from the new device.
@@ -636,7 +660,7 @@ When the app stops listening to a network, its devices are frozen and marked **N
 
 ### Forgetting a device
 
-**Forget** deletes a device and all its history from the tracker. It's on the **Removed from Zigbee2MQTT** notice of a removed device, and as **Forget device** at the bottom of the **Notes** tab. It asks first and says what goes: former names, events and the note. If the device is still in Zigbee2MQTT, it reappears straight away with an empty history, so only forget a device you never want to see again.
+**Forget** deletes a device and all its history from the tracker. It's on the **Removed from Zigbee2MQTT** notice of a removed device, and as **Forget device** at the bottom of the **Notes** tab. It asks first and says what goes: former names, events, the note and the photo. If the device is still in Zigbee2MQTT, it reappears straight away with an empty history, so only forget a device you never want to see again.
 
 The message that confirms it has an **Undo** button, which brings the device back with its history, notes and replacement links. The app holds a forgotten device for 10 minutes, or until it restarts; after that it is gone for good.
 

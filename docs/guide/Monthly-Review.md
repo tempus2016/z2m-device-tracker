@@ -20,6 +20,39 @@ If Shepherd's history starts inside the period, the review counts from the first
 
 **Hide device names** is on until you turn it off. The picture then has models and counts only: no device names, areas, addresses, network names or battery cost. A device whose model isn't known, or whose model is its own name, is "Device 1". The copied text and the PDF have "Device 1", "Device 2" and so on. Turn it off for a copy with the names in it.
 
+## Reliability goals
+
+**Upkeep → Review → Reliability goals** follows a goal such as "99.5 % online" for a group of devices, month by month. Press **Add a goal**, pick the devices and type the percentage (90 to 99.99). The dialog says what it means in time: 99.5 % leaves each device 3 h 36 min of offline time in a 30-day month.
+
+A goal can be for all devices, your [critical devices](Devices-and-History.md#critical-devices), a Home Assistant area, a Zigbee group or a storage group. One goal per group, 10 goals at most.
+
+Each goal shows:
+
+- the time online this month so far, and whether it is **On course**, **Behind** (at this pace it will be missed), **Nearly missed** (behind, with at most a fifth of the offline time left), **Missed** or **Too early to say**;
+- how much offline time is left before the goal is missed, such as "2 h 10 min of offline time left this month";
+- the devices that used most of it;
+- the past months as met or missed, up to 36 of them.
+
+### How it is counted
+
+- **A group** is the average over all its device time, not its worst device. Ten devices with one offline all month are 90 % online. The offline time that is allowed is also for all devices added together: at 99.5 %, ten devices share 36 hours in a 30-day month.
+- **The month** runs from midnight on the 1st in your own time zone. A month in which the clocks change is an hour shorter or longer.
+- **A new goal** counts the whole month it is set in, because the outages are on record already. It can be missed from the start. Months before it are not filled in.
+- **Devices added** count from when they were first seen or joined the group, and add their share of allowed offline time. **Devices removed**, or taken out of the group, count until then, and so does what they used. A device you forget leaves no record, so its time this month is gone from the figure.
+- **Time off on purpose** is left out: in storage, off duty, during a [router test](Network-Map.md#can-i-do-without-this-router), or in a Wi-Fi integration Shepherd no longer reads. Storage time that ended before the goal was set is not known and counts like any other time.
+- **Time nobody was listening** is unknown, not offline: Shepherd stopped for more than 5 minutes, no MQTT connection, or the network itself down (Zigbee2MQTT, or Home Assistant for devices read through it). It is left out both ways, and the card says how much it was. Shepherd keeps track of its own stops from the version that added goals.
+- **Ignored checks, paused alerts and holidays** change nothing: they silence messages, but the device is still offline. So is a sensor whose [stand-in](Devices-and-History.md#stand-in) has taken over.
+- **Too little data**: no percentage until a device has a full day this month. A past month needs 7 days, or it is listed as not judged.
+- **A past month** is worked out once, when it ends, and kept. Changing the group or the goal later doesn't change it. A month in which Shepherd never ran is not listed.
+
+The figure is the same as **Time online** in the review for the same devices and month, except for the time that is left out above, which the review counts. The percentage on a device's own page covers the last 30 days and leaves nothing out either, so it can differ too.
+
+### Being told
+
+A goal that is nearly missed, or missed, shows on **Health** as [Reliability goal at risk](Health-Checks.md) until the month ends. It sends no notification unless you turn that check on under **Settings → Notifications**. Then it follows your usual alert settings, and tells you once a month per goal. The weekly summary has a line for goals that are behind or missed.
+
+Goals and their past months are in the backup. The [Settings only](Backup-and-Data.md#settings-only) file has the goals without past months.
+
 ## Save PDF
 
 **Save PDF** makes a one-page A4 version of the review: the period and the networks counted, the headline numbers, the network score by month, devices added, removed and replaced, batteries changed, the most and least reliable devices, what happened, and the date it was made. It opens your browser's print dialog; pick **Save as PDF** as the printer there. Shepherd does not make the file itself, so the name and the folder are whatever the browser offers.

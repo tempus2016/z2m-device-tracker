@@ -23,15 +23,15 @@
     removed: { get label() { return t("status.removed"); }, c: "var(--disabled)" },
     frozen: { get label() { return t("status.frozen"); }, c: "var(--disabled)" },
   };
-  const KIND_ICON = { stand_in: "swap-horizontal", appliance_power: "power-plug", settings_drift: "tune", cold_storage: "thermometer", left_open: "door", motion_blind: "motion-sensor", odd_behaviour: "heart-pulse", sensor_disagree: "thermometer", ghost_router: "router-wireless", coordinator_hot: "thermometer", replacement_silent: "swap-horizontal", channel_overlap: "wifi", zwave_dropped: "signal", receiver_offline: "bluetooth", receiver_full: "bluetooth", single_receiver: "bluetooth", community_avoid: "thumb-down-outline", offline: "wifi-off", silent: "wifi-off", late: "history", frozen: "thermometer", stuck_measurement: "meter-electric", impossible_reading: "alert", weak_signal: "signal", signal_drop: "signal", lqi_stuck: "signal", battery_low: "battery-alert-variant-outline", battery_soon: "battery-alert-variant-outline", update: "chip", unidentified: "help-circle-outline", replacement: "link-variant",
+  const KIND_ICON = { reliability_goal: "heart-pulse", stand_in: "swap-horizontal", appliance_power: "power-plug", settings_drift: "tune", cold_storage: "thermometer", left_open: "door", motion_blind: "motion-sensor", odd_behaviour: "heart-pulse", sensor_disagree: "thermometer", ghost_router: "router-wireless", coordinator_hot: "thermometer", replacement_silent: "swap-horizontal", channel_overlap: "wifi", zwave_dropped: "signal", receiver_offline: "bluetooth", receiver_full: "bluetooth", single_receiver: "bluetooth", community_avoid: "thumb-down-outline", offline: "wifi-off", silent: "wifi-off", late: "history", frozen: "thermometer", stuck_measurement: "meter-electric", impossible_reading: "alert", weak_signal: "signal", signal_drop: "signal", lqi_stuck: "signal", battery_low: "battery-alert-variant-outline", battery_soon: "battery-alert-variant-outline", update: "chip", unidentified: "help-circle-outline", replacement: "link-variant",
     flapping: "swap-horizontal", chatty: "signal", battery_drain: "battery-alert-variant-outline", binding_lost: "link-variant", binding_removed_target: "link-variant-off", broken_automation: "robot-outline", single_point: "router-wireless", router_filling: "sitemap", router_hopping: "swap-horizontal", coordinator_backup: "download", thread_split: "sitemap", thread_mesh_pieces: "lan-disconnect", thread_single_border_router: "router-wireless", z2m_memory: "chip", signal_dip: "signal", group_member_offline: "lightbulb", slow_router: "router-wireless", maintenance_due: "calendar-clock", upgrade_worse: "update", slow_commands: "history", missed_commands: "gesture-tap-button", reporting_config: "tune", naming: "pencil", stale_retained: "content-copy", retained_command: "alert", availability_mismatch: "swap-horizontal", payload_changed: "pencil", warranty_ending: "calendar-clock" };
   const EVENT_ICON = (k) => {
     if (k.startsWith("interview")) return k.endsWith("successful") ? ["check", "var(--success)"] : ["alert-circle", "var(--error)"];
     return ({ joined: ["plus", "var(--success)"], added: ["plus", "var(--success)"], rejoined: ["plus", "var(--success)"], online: ["wifi", "var(--success)"], offline: ["wifi-off", "var(--error)"],
       left: ["minus", "var(--warning)"], removed: ["delete", "var(--text-2)"], renamed: ["pencil", "var(--state-icon)"], "model changed": ["swap-horizontal", "var(--state-icon)"], moved: ["swap-horizontal", "var(--state-icon)"],
       linked: ["link-variant", "var(--state-icon)"], replaced: ["swap-horizontal", "var(--state-icon)"], "replaced by": ["swap-horizontal", "var(--text-2)"], reconfigured: ["refresh", "var(--success)"], "reconfigure failed": ["refresh", "var(--error)"], "battery replaced": ["battery-sync", "var(--success)"], "battery change suggested": ["battery-sync", "var(--info)"], "maintenance done": ["calendar-clock", "var(--success)"], "stand-in took over": ["swap-horizontal", "var(--warning)"], "back from stand-in": ["swap-horizontal", "var(--success)"], "no stand-in left": ["alert-circle", "var(--error)"], stored: ["archive-outline", "var(--text-2)"], unstored: ["archive-arrow-up-outline", "var(--success)"],
-      "update available": ["chip", "var(--info)"], "routing scanned": ["sitemap", "var(--state-icon)"],
-      "binding added": ["link-variant", "var(--success)"], "binding restored": ["link-variant", "var(--success)"], "binding removed": ["link-variant", "var(--error)"], unbound: ["link-variant", "var(--text-2)"], "binding change accepted": ["check", "var(--text-2)"],
+      "update available": ["chip", "var(--info)"], "routing scanned": ["sitemap", "var(--state-icon)"], "routes rebuilt": ["sitemap", "var(--success)"], "rebuilding routes failed": ["sitemap", "var(--error)"],
+      "binding added": ["link-variant", "var(--success)"], "binding restored": ["link-variant", "var(--success)"], "binding removed": ["link-variant", "var(--error)"], unbound: ["link-variant", "var(--text-2)"], "binding asked": ["link-variant", "var(--state-icon)"], "unbind asked": ["link-variant-off", "var(--state-icon)"], "binding forgotten": ["link-variant-off", "var(--text-2)"], "binding change accepted": ["check", "var(--text-2)"],
       "payload changed": ["pencil", "var(--warning)"], "reporting changed": ["tune", "var(--success)"], "reporting change failed": ["tune", "var(--error)"], "settings changed": ["cog", "var(--state-icon)"], "install code added": ["link-variant", "var(--success)"], "touchlink reset": ["lightbulb", "var(--warning)"] })[k] || ["information-outline", "var(--text-2)"];
   };
 
@@ -103,12 +103,19 @@
   const fmtDate = (iso, time = true) => { if (!iso) return ""; const d = new Date(typeof iso === "number" ? iso * 1000 : iso); return isNaN(d) ? "" : (time ? fmtr("dt", (l) => new Intl.DateTimeFormat(l, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })) : fmtr("d", (l) => new Intl.DateTimeFormat(l, { day: "numeric", month: "short", year: "numeric" }))).format(d); };
   const fmtTime = (iso) => intl((l) => new Date(iso).toLocaleTimeString(l, { hour: "2-digit", minute: "2-digit" }));
   const ago = (iso) => { if (!iso) return null; const t = new Date(iso).getTime(); return isNaN(t) ? null : (Date.now() - t) / 1000; };
+  // A length of time with its minutes, for one that is used up bit by bit: "2 h 10 min", "5 days 4 h".
+  const spanExact = (s) => { const m = Math.floor(s / 60), h = Math.floor(m / 60), d = Math.floor(h / 24); return d >= 4 ? [t("unit.days", { n: d }), h % 24 ? t("unit.hours", { n: h % 24 }) : ""].filter(Boolean).join(" ") : h ? [t("unit.hours", { n: h }), m % 60 ? t("unit.minutes", { n: m % 60 }) : ""].filter(Boolean).join(" ") : t("unit.minutes", { n: m }); };
   const span = (s) => (s < 90 ? t("unit.seconds", { n: Math.max(1, Math.round(s)) }) : s < 3600 ? t("unit.minutes", { n: Math.max(1, Math.round(s / 60)) }) : s < 172800 ? t("unit.hours", { n: Math.round(s / 3600) }) : t("unit.days", { n: Math.round(s / 86400) }));
   const unit = (n, word) => relFmt.format(-n, word);
   // inline: for use mid-sentence ("Last seen just now"); Intl output is already lower case where the language wants it.
   const relTime = (iso, inline = false) => { const s = ago(iso); if (s === null) return t(inline ? "time.never_inline" : "time.never"); if (s < 60) return t(inline ? "time.just_now_inline" : "time.just_now"); if (s < 3600) return unit(Math.round(s / 60), "minute"); if (s < 172800) return unit(Math.round(s / 3600), "hour"); if (s < 5184000) return unit(Math.round(s / 86400), "day"); if (s < 63072000) return unit(Math.round(s / 2592000), "month"); return unit(Math.round(s / 31536000), "year"); };
   const todayIso = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
-  const netLabel = (bt) => (!bt || bt === "unknown" ? t("common.unknown") : bt === "zha" ? "ZHA" : bt === "matter" ? "Matter" : bt === "wifi" ? "Wi-Fi" : bt === "zwave" ? "Z-Wave" : bt === "bluetooth" ? "Bluetooth" : bt === "zigbee2mqtt" ? t("net.main") : cap(bt.replace(/^zigbee2mqtt[_-]?/, "").replace(/[_-]/g, " ").trim()) || bt);
+  // Networks behind another maker's hub, read from Home Assistant (hub_devices.py): no signal and no map.
+  // The time they have is when a value last changed, not when the device was heard.
+  const HUBS = { hue: "Philips Hue", deconz: "deCONZ" };
+  // The networks that are not a Zigbee2MQTT base topic.
+  const OTHER_NETS = ["zha", "matter", "wifi", "zwave", "bluetooth", ...Object.keys(HUBS), "picked"];
+  const netLabel = (bt) => (!bt || bt === "unknown" ? t("common.unknown") : bt === "zha" ? "ZHA" : bt === "matter" ? "Matter" : bt === "wifi" ? "Wi-Fi" : bt === "zwave" ? "Z-Wave" : bt === "bluetooth" ? "Bluetooth" : HUBS[bt] ? HUBS[bt] : bt === "picked" ? t("net.picked") : bt === "zigbee2mqtt" ? t("net.main") : cap(bt.replace(/^zigbee2mqtt[_-]?/, "").replace(/[_-]/g, " ").trim()) || bt);
   const nameOf = (d) => {
     if (!d) return null;
     if (d.friendly_name && !IEEE_RE.test(d.friendly_name)) return d.friendly_name;
@@ -137,12 +144,33 @@
   // "Can I do without this router?" (removal.js): Zigbee routers only. The note says a test runs, or how the last one ended.
   const canUnplug = (d) => Boolean(d) && d.type === "Router" && d.status === "active" && !d.frozen && !d.stored && !d.off_duty && d.instance !== "matter" && !dbmNet(d) && !state.data.demo;
   const removalBtn = (d, cls = "btn", label = "removal.button") => `<button class="${cls}" data-act="removal-open" data-ieee="${esc(d.ieee)}">${ic("power-plug-outline", "s18")}${th(label)}</button>`;
+  // A picked device: why it counts as offline when Home Assistant doesn't say so itself, and a second source for it.
+  const pickedNote = (d) => {
+    const p = d.picked;
+    if (!p || d.status === "removed") return "";
+    const note = (tone, icon, html) => `<div class="alert" style="--a:var(--${tone})">${ic(icon)}<div class="body">${html}</div></div>`;
+    return (p.covered ? note("warning", "alert", th("picks.covered_note", { source: esc(p.covered) })) : "")
+      + (p.why === "no_change" ? note("info", "information-outline", th("picks.why.no_change", { n: esc(p.every) })) : "");
+  };
   const removalNote = (d, named = false) => {
     if (!canUnplug(d)) return "";
     const r = state.data.removal, run = r?.running[d.instance], mine = run?.ieee === d.ieee, last = r?.last[d.ieee];
     if (!mine && !last) return "";
     const text = mine ? th(run.ends ? "removal.note_running" : "removal.note_waiting", { ends: esc(fmtDate(run.ends)) }) : th("removal.note_last", { date: esc(fmtDate(last.at, false)), result: th(`removal.short.${last.verdict}`) });
     return `<div class="alert" style="--a:${mine ? "var(--info)" : "var(--text-2)"}">${ic("power-plug-outline")}<div class="body"><b>${named ? `${esc(nameOf(d))}: ` : ""}${th("removal.note")}</b> ${text}</div>${removalBtn(d, "btn", "removal.show")}</div>`;
+  };
+  // Moving between ZHA and Zigbee2MQTT (migration.js): the note on a device that is in the plan and not finished.
+  const migrationNote = (d) => {
+    const m = state.data.migration, at = m?.devices[d.ieee];
+    if (!at || at === "done" || at === "skipped") return "";
+    return `<div class="alert" style="--a:var(--info)">${ic("swap-horizontal")}<div class="body"><b>${th("migration.note")}</b> ${th(m.paused ? "migration.paused" : `migration.s.${at}`, { from: esc(netLabel(m.from)), to: esc(netLabel(m.to)) })}</div><button class="btn" data-act="migration-open">${th("migration.show")}</button></div>`;
+  };
+  // A new channel (Network > Radio) or coordinator (Network > Coordinator), step by step (netchange.js): the button, and what is followed now.
+  const netChangeRow = (net, kind) => {
+    if (state.data.demo) return "";
+    const run = state.data.network_change?.running[net], mine = run?.kind === kind;
+    const text = mine ? th(run.at ? "netchange.row_running" : "netchange.row_waiting") : th(`netchange.row_${kind}`, { net: esc(netLabel(net)) });
+    return `<div class="zha-note"><span class="muted">${text}</span><button class="btn" data-act="netchange-open" data-net="${esc(net)}" data-kind="${kind}">${ic("swap-horizontal", "s18")}${th(mine ? "removal.show" : `netchange.button.${kind}`)}</button></div>`;
   };
   const storeRow = (d) => d.status !== "removed" && d.type !== "Coordinator" ? `<div class="set-row"><div class="text"><div class="t1">${th("storage.device")}</div><div class="t2">${d.stored ? th("storage.device_since", { date: esc(fmtDate(d.stored.since, false)) }) : th("storage.device_desc")}</div></div>
         <label class="switch"><input type="checkbox" id="storeSw" data-ieee="${esc(d.ieee)}" ${d.stored ? "checked" : ""} aria-label="${esc(t("storage.device"))}"><span class="track"></span><span class="thumb"></span></label></div>` : "";
@@ -172,9 +200,18 @@
   const rssiOf = (d) => (d.status === "removed" ? null : d.rssi_summary?.avg_24h ?? d.rssi ?? null);
   const isWifi = (d) => d?.protocol === "wifi";
   const isZwave = (d) => d?.protocol === "zwave";
+  // Only a node that can sleep is ever asleep or awake. Its firmware update starts when it wakes up.
+  const zwSleeps = (d) => isZwave(d) && ["asleep", "awake"].includes(d.zwave?.status);
+  const zwWaits = (d) => zwSleeps(d) && d.update?.state === "updating" && !d.update.progress;
   const isBt = (d) => d?.protocol === "bluetooth";
-  // Networks whose signal is in dBm, and whose devices have no Zigbee address, type or interview.
-  const dbmNet = (d) => isWifi(d) || isZwave(d) || isBt(d);
+  // Behind a hub, or picked from Home Assistant (picked.py): both have no signal, and a last change instead of a last message.
+  const isHub = (d) => Boolean(HUBS[d?.protocol]) || d?.protocol === "picked";
+  const isPicked = (d) => d?.protocol === "picked";
+  const quietNet = (net) => isHub({ protocol: net });
+  // Networks without link quality (their signal is in dBm, or there is none), and whose devices have no Zigbee type or interview.
+  const dbmNet = (d) => isWifi(d) || isZwave(d) || isBt(d) || isHub(d);
+  const seenLabel = (d, key) => th(isHub(d) ? "hub.last_changed" : key);
+  const seenAgo = (d) => (d.last_seen ? relTime(d.last_seen) : t(isHub(d) ? "hub.no_change" : "time.never"));
   const WIFI_EXTRAS = ["esphome", "shelly", "wled"];
   // The protocol chip and filter only show once more than one protocol is in use.
   const multiProto = () => (state.data?.protocols || []).length > 1;
@@ -190,7 +227,7 @@
       ["mini switch", "gesture-tap-button"], ["push button", "gesture-tap-button"], ["switch", "light-switch"], ["dimmer", "light-switch"], ["door", "door"], ["window", "window-closed-variant"], ["contact", "door"],
       ["motion", "motion-sensor"], ["presence", "motion-sensor"], ["temperature", "thermometer"], ["humidity", "thermometer"], ["air quality", "thermometer"], ["meter", "meter-electric"], ["repeater", "router-wireless"]];
     const hit = map.find(([w]) => t.includes(w));
-    return hit ? hit[1] : d.instance === "wifi" ? "wifi" : d.instance === "zwave" ? "router-wireless" : d.instance === "bluetooth" ? "bluetooth" : d.type === "Router" ? "router-wireless" : "zigbee";
+    return hit ? hit[1] : d.instance === "wifi" ? "wifi" : d.instance === "zwave" ? "router-wireless" : d.instance === "bluetooth" ? "bluetooth" : isHub(d) && /\b(lamp|light|spot|bulb|candle|filament|lightstrip)\b/.test(t) ? "lightbulb" : isPicked(d) ? "home-assistant" : d.type === "Router" ? "router-wireless" : "zigbee";
   };
   const stateIc = (d, cls = "") => {
     const st = statusOf(d);
@@ -229,6 +266,8 @@
     ghost_router: (p) => { p.removed = fmtDate(p.removed, false); },
     single_point: (p) => { p.extra = p.devices ? t("issue.single_point.extra", { n: p.devices }) : ""; },
     receiver_offline: (p) => { p.only = p.n ? t("issue.receiver_offline.only", { n: p.n, names: listOf(p.names || []) }) : ""; },
+    reliability_goal: (p) => { p.left = spanExact(p.left); p.goal = num2(p.goal); },
+    reliability_goal_missed: (p) => { p.goal = num2(p.goal); },
     late: (p) => { p.every = span(p.every); },
     late_learned: (p) => { p.every = span(p.every); p.longest = span(p.longest); },
     left_open: (p) => { p.usual = span(p.usual); },
@@ -315,7 +354,7 @@
   const takenNames = (except) => new Set((state.data?.devices || []).filter((d) => d.status === "active" && d.type !== "Coordinator" && d.friendly_name && d.ieee !== except).map((d) => d.friendly_name.toLowerCase()));
   const NAME_TOKENS_HTML = Object.fromEntries(["area", "type", "model", "n"].map((k) => [k, `<span translate="no" class="mono">{${k}}</span>`]));
   // Naming issues with a suggested name: what Rename to pattern offers.
-  const namingRenames = () => (state.data?.issues || []).filter((i) => i.kind === "naming" && i.params?.suggested && state.byIeee.get(i.ieee)?.status === "active");
+  const namingRenames = () => (state.data?.issues || []).filter((i) => { const d = state.byIeee.get(i.ieee); return i.kind === "naming" && i.params?.suggested && d?.status === "active" && (!viaHa(d) || d.zha_tools); });
   const namingOk = () => { const n = document.querySelectorAll('#cText input[name="nm"]:checked').length; $("#cOk").textContent = t("naming.rename_n", { n }); $("#cOk").disabled = !n; };
   const namingExample = (pattern) => (pattern ? renderPattern(pattern, { area: t("settings.naming_sample_area"), type: "Motion", model: "RTCGQ11LM" }, new Set()) || t("settings.naming_example_none") : t("settings.naming_off"));
   // Simple mode: a plain-words variant ("issue.<msg>.title.simple") when this language has one, else the usual text.
@@ -328,7 +367,9 @@
   const issueDetail = (i) => issueText(i, "detail");
   const isNetIssue = (i) => /^(network|group):/.test(String(i.ieee));
   const groupName = (name, bt) => (state.data.instances.length > 1 ? `${name} (${netLabel(bt)})` : name);
-  const issueName = (i) => (String(i.ieee).startsWith("network:") && i.instance ? t("net.network", { name: netLabel(i.instance) }) : String(i.ieee).startsWith("group:") && i.instance ? groupName(i.name, i.instance) : i.name);
+  // "All devices" and "Critical devices" in the page's language; every other goal has its group's own name.
+  const goalName = (kind, name) => (["all", "critical"].includes(kind) ? t(`goals.kind.${kind}`) : name);
+  const issueName = (i) => (String(i.ieee).startsWith("network:") && i.instance ? t("net.network", { name: netLabel(i.instance) }) : String(i.ieee).startsWith("group:") && i.instance ? groupName(i.name, i.instance) : i.kind === "reliability_goal" ? goalName(i.params?.group, i.name) : i.name);
   const findingText = (f) => {
     if (!f.msg) return f.text;
     const p = { ...(f.params || {}) };

@@ -331,7 +331,8 @@ Once a week the app sends a short summary:
 - what needs attention (up to eight, by name);
 - batteries to buy for the next 60 days;
 - devices that joined or were removed this week;
-- how many times each network went offline this week.
+- how many times each network went offline this week;
+- the [reliability goals](Monthly-Review.md#reliability-goals) that are behind or missed this month.
 
 Turn it on or off with **Send a weekly summary** in **Settings → Weekly summary**, set the day and hour under **When**, or **Send one now** to see it. It goes to the same notification channels as alerts, and also fires a `z2m_tracker_summary` event with `title` and `message`, so you can send it anywhere:
 
