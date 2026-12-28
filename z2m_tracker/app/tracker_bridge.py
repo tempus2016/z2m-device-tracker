@@ -75,9 +75,11 @@ class BridgeMixin:
         bridge["since"] = now
         if state == "offline":
             # Nothing is heard from this network now: the gap each device's next message ends isn't its rhythm.
-            self.metrics.deaf(
-                [r["ieee"] for r in self.data["devices"].values() if r.get("instance") == base_topic and r.get("ieee")]
-            )
+            unheard = [
+                r["ieee"] for r in self.data["devices"].values() if r.get("instance") == base_topic and r.get("ieee")
+            ]
+            self.metrics.deaf(unheard)
+            self._motion_unheard(unheard)
             bridge["outages"].append({"start": now, "end": None})
             del bridge["outages"][: max(0, len(bridge["outages"]) - 100)]
             self._add_event(

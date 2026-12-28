@@ -54,6 +54,7 @@ from tracker_health import HealthMixin
 from tracker_helper_report import HelperReportMixin
 from tracker_intake import IntakeMixin
 from tracker_marks import MarksMixin
+from tracker_motion import MotionMixin
 from tracker_network import NetworkMixin
 from tracker_persistence import PersistenceMixin
 from tracker_power_on import PowerOnMixin
@@ -98,6 +99,7 @@ PARTS = (
     "tracker_repairs",
     "tracker_settings",
     "tracker_marks",
+    "tracker_motion",
 )
 
 
@@ -129,6 +131,7 @@ class Tracker(
     RepairsMixin,
     SettingsMixin,
     MarksMixin,
+    MotionMixin,
 ):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
 
@@ -302,6 +305,11 @@ class Tracker(
         self._power_on_asked: dict[tuple[str, str], float] = {}
         # IEEE -> the alarm readings of a smoke, gas, CO or leak sensor (safety_tests.signals). Not saved either.
         self.safety_signals: dict[str, dict] = {}
+        # IEEE -> the readings that show somebody is there (motion_blind.signals), their last known state and
+        # when each device last noticed somebody. Memory only.
+        self.presence_signals: dict[str, dict] = {}
+        self._presence_known: dict[str, dict[str, bool]] = {}
+        self._presence_at: dict[str, float] = {}
         # The "devices" part of each network's last bridge/info config (memory only).
         self._config_devices: dict[str, dict] = {}
         self._save_lock = threading.Lock()
@@ -552,6 +560,8 @@ class Tracker(
         self._commands.pop(ieee, None)
         self._last_reported.pop(ieee, None)
         self._recent.pop(ieee, None)
+        self._presence_known.pop(ieee, None)
+        self._presence_at.pop(ieee, None)
         self.messages.forget(ieee)
         self._reported_values.pop(ieee, None)
         return {

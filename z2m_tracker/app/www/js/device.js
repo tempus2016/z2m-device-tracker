@@ -419,7 +419,7 @@
       ${sparkline(m.lqi_spark, { min: 0, max: 255, hover: { key: "spark-lqi", hourly: true, value: (v) => t("chart.lqi", { value: Math.round(v) }) } })}
       <div class="sub-h">${th("more.availability")}${d.uptime_30d !== null && d.uptime_30d !== undefined ? ` · ${th("dhealth.uptime", { percent: esc(d.uptime_30d) })}` : ""}</div>
       ${outages.length ? `<div class="rep-list">${outages.map((o) => { const s = (new Date(o.end || Date.now()) - new Date(o.start)) / 1000; return `<div><span>${esc(fmtDate(o.start))}</span><span class="muted">${o.end ? esc(span(s)) : th("dhealth.ongoing", { duration: esc(span(s)) })}</span></div>`; }).join("")}</div>` : `<div class="card-content muted">${th(d.availability ? "dhealth.no_outages" : "dhealth.no_outages_no_avail")}</div>`}
-      ${reportEvery(d)}${openTime(d)}
+      ${reportEvery(d)}${openTime(d)}${motionCheck(d)}
       ${expertOn(d) ? cmdSection(d) + reportingSection(d) : ""}
       <div class="sub-h">${th("dhealth.readings")}</div>
       ${readings.length ? `<div class="rep-list">${readings.map(([k, r]) => `<div><span>${esc(readingName(k))}: ${esc(r.value)}</span><span class="muted">${th("dhealth.changed", { when: esc(relTime(r.changed_at, true)), n: esc(r.reports) })}</span></div>`).join("")}</div>` : `<div class="card-content muted">${th("dhealth.no_readings")}</div>`}
@@ -615,6 +615,20 @@
         [th("opentime.alert"), !limits.length ? t("opentime.left_open") : low === high ? t("opentime.after", { limit: span(low) }) : t("opentime.after_range", { low: span(low), high: span(high) })]);
     } else rows.unshift([th("opentime.usual"), t("opentime.learning", { days: o.days, need_days: o.need_days, n: o.openings, need_n: o.need_openings })]);
     return `<div class="sub-h">${th("opentime.title")}</div>${kv(rows)}`;
+  };
+  // Does a motion sensor still see what the rest of its area notices (motion_blind.py), under Time open.
+  const motionCheck = (d) => {
+    const m = d.motion_check;
+    if (!m || d.status !== "active") return "";
+    const params = { area: m.area, days: m.days, need_days: m.need_days, n: m.chances, need_n: m.need_chances, percent: m.rate, missed: m.missed };
+    const rows = [[th("motioncheck.state"), t(`motioncheck.state.${m.state}`, params)]];
+    if (m.others) {
+      rows.push([th("motioncheck.others"), m.others.join(", ") + (m.more ? ` ${t("motioncheck.more", { n: m.more })}` : "")],
+        [th("motioncheck.rate"), typeof m.rate === "number" ? t("motioncheck.rate_value", params) : null],
+        [th("motioncheck.missed"), m.missed && m.state !== "learning" ? String(m.missed) : null],
+        [th("motioncheck.last"), m.moved ? relTime(new Date(m.moved * 1000).toISOString()) : null]);
+    }
+    return `<div class="sub-h">${th("motioncheck.title")}</div>${kv(rows)}`;
   };
   // Settings > Checks: the default profile for each device type, summed up on one line, edited in place.
   const profileDefaults = () => {
@@ -1392,7 +1406,7 @@
     ];
     const body = state.moreTab === "overview"
       ? `<div class="page-grid">
-          ${d.type !== "Coordinator" && d.status !== "removed" ? pageCard("health", th("page.when_alerts"), offlineTiming(d, false) + reportEvery(d) + openTime(d)) : ""}
+          ${d.type !== "Coordinator" && d.status !== "removed" ? pageCard("health", th("page.when_alerts"), offlineTiming(d, false) + reportEvery(d) + openTime(d) + motionCheck(d)) : ""}
           ${isWifi(d) ? pageCard("connection", th("page.connection.title"), connectionCard(d)) : isZwave(d) ? pageCard("connection", th("page.zwave.title"), zwaveCard(d)) : isBt(d) ? pageCard("connection", th("bt.heard_title"), heardByCard(d), esc(t("bt.heard_sub"))) : d.instance === "matter" && lqiOf(d) == null ? "" : pageCard("signal", th("page.link_quality"), linkCard(d), esc(t("page.higher_better")))}
           ${isBat ? pageCard("battery", th("more.tab.battery"), tabBattery(d, true)) : ""}
           ${pageCard("reporting", th("page.readings"), readingsCard(d))}

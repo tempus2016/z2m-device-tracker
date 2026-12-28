@@ -240,6 +240,8 @@ class UpkeepMixin:
     def mqtt_lost(self) -> None:
         """MQTT dropped: whatever devices send now is not heard, so no rhythm gap spans it."""
         self.metrics.deaf()
+        with self.lock:
+            self._motion_unheard()
 
     def set_report_profile(self, ieee: str, profile: Any, seconds: Any = None) -> dict:
         """Pick a device's reporting profile. "default" goes back to its type's default; "custom" keeps
