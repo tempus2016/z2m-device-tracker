@@ -26,6 +26,26 @@ def _post_power_on_read(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if result["ok"] else 409 if result.get("busy") else 400, result
 
 
+@post("/api/safety/start")
+def _post_safety_start(body: dict, ieee: str) -> tuple[int, dict]:
+    """Listen for the test signals of smoke, gas, CO and leak sensors: {"devices": [ieee], "minutes"}."""
+    result = tracker.start_safety_test(body.get("devices"), body.get("minutes"))
+    return 200 if result["ok"] else 409 if result.get("busy") or result.get("alarm") else 400, result
+
+
+@post("/api/safety/stop")
+def _post_safety_stop(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.stop_safety_test()
+    return 200 if result["ok"] else 409, result
+
+
+@post("/api/safety/reminder")
+def _post_safety_reminder(body: dict, ieee: str) -> tuple[int, dict]:
+    """A recurring test task for the chosen devices: {"devices": [ieee], "title", "days"}."""
+    result = tracker.set_safety_reminder(body.get("devices"), body.get("title"), body.get("days"))
+    return 200 if result["ok"] else 400, result
+
+
 @post("/api/battery")
 def _post_battery(body: dict, ieee: str) -> tuple[int, dict]:
     ok = tracker.set_battery_info(ieee, body.get("info") if isinstance(body.get("info"), dict) else {})
