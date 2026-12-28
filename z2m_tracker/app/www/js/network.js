@@ -76,6 +76,21 @@
     return `${chips}<div class="card"><div class="card-header">${ic("wifi")}<div><h2 class="ch">${th("wifi.card_title")}</h2><small>${th("wifi.card_sub")}</small></div></div>
       <div class="table-wrap"><table class="dt"><thead><tr><th scope="col">${th("devices.col.name")}</th><th scope="col" class="hide-sm">${th("devices.col.area")}</th><th scope="col" class="hide-sm">${th("wifi.col.integration")}</th><th scope="col">${term("rssi", th("wifi.col.signal"))}</th><th scope="col" class="hide-md">${th("wifi.col.ip")}</th><th scope="col" class="num hide-md">${th("wifi.col.reboots")}</th><th scope="col">${th("wifi.col.last_seen")}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
   };
+  // Devices behind a hub: offline ones first, then the lowest battery. No signal and no map: Home Assistant has neither.
+  const hubDevicesCard = (net) => {
+    const devs = state.data.devices.filter((d) => d.instance === net && d.status === "active"), hub = HUBS[net];
+    if (!devs.length) return `<div class="card">${emptyState("lightbulb", th("hub.empty", { hub: esc(hub) }), `<p>${th("hub.empty_text", { hub: esc(hub) })}</p>`)}</div>`;
+    const rank = (d) => (d.availability === "offline" ? -1 : d.battery ?? Infinity);
+    const rows = [...devs].sort((a, b) => (rank(a) === rank(b) ? 0 : rank(a) < rank(b) ? -1 : 1) || collator.compare(nameOf(a) || "", nameOf(b) || "")).map((d) => {
+      const off = d.availability === "offline";
+      return `<tr data-open="${esc(d.ieee)}" tabindex="0"><td><div class="name">${esc(nameOf(d) || t("devices.unnamed"))}</div><div class="cell-sub">${esc(deviceLine(d))}</div></td>
+        <td class="cell-sub hide-sm">${esc(d.area || "—")}</td><td class="cell-sub hide-md">${esc(d.software_build_id || "—")}</td>
+        <td class="num">${typeof d.battery === "number" ? `<span style="color:${batColor(d.battery, batLow(d))}">${Math.round(d.battery)} %</span>` : '<span class="muted">—</span>'}</td>
+        <td class="cell-sub"${off ? ' style="color:var(--error-text)"' : ""}>${esc(off ? `${t("wifi.offline")} · ${relTime(d.availability_since)}` : seenAgo(d))}</td></tr>`;
+    }).join("");
+    return `<div class="card"><div class="card-header">${ic("lightbulb")}<div><h2 class="ch">${esc(hub)}</h2><small>${th("hub.card_sub")}</small></div></div>
+      <div class="table-wrap"><table class="dt"><thead><tr><th scope="col">${th("devices.col.name")}</th><th scope="col" class="hide-sm">${th("devices.col.area")}</th><th scope="col" class="hide-md">${th("page.connection.firmware")}</th><th scope="col" class="num">${th("devices.col.battery")}</th><th scope="col">${th("hub.last_changed")}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  };
   // Network > Bindings: every Zigbee2MQTT device that can control others, what it is bound to and what else
   // it could control (the device page's rows), plus one card naming the devices that only report.
   const bindingsCard = () => {
@@ -106,7 +121,7 @@
     const B = state.data.bridges || {}, scores = state.data.mesh_scores || {};
     const devs = state.data.devices.filter((d) => d.status === "active" && d.type !== "Coordinator");
     const own = healthRows(ownIssues(state.data.issues || [])).filter((g) => g[0].severity === "warning");
-    // ZHA, Matter, Wi-Fi, Z-Wave and Bluetooth are read from Home Assistant: they never wait for Zigbee2MQTT.
+    // ZHA, Matter, Wi-Fi, Z-Wave, Bluetooth and hubs are read from Home Assistant: they never wait for Zigbee2MQTT.
     const fromHa = (bt) => (state.data.ha_instances || ["zha", "matter"]).includes(bt);
     const cards = state.data.instances.map((bt) => {
       const mine = devs.filter((d) => d.instance === bt), info = B[bt]?.info || {};
@@ -679,7 +694,7 @@
     if (state.sub.network === "thread" && !netIsMatter()) state.sub.network = "map";
     const k = state.sub.network;
     if (pickedNet() === "all") { $("#view").innerHTML = `${netPick()}${allNetsCard()}`; return; }
-    if (k === "signal") { $("#view").innerHTML = `${netPick()}${subNav("network")}${listNet() === "zwave" ? zwaveNodesCard() : listNet() === "bluetooth" ? btReceiversCard() + btDevicesCard() : wifiSignalCard()}`; return; }
+    if (k === "signal") { $("#view").innerHTML = `${netPick()}${subNav("network")}${listNet() === "zwave" ? zwaveNodesCard() : listNet() === "bluetooth" ? btReceiversCard() + btDevicesCard() : HUBS[listNet()] ? hubDevicesCard(listNet()) : wifiSignalCard()}`; return; }
     if (k === "map") { renderMap(); return; }
     const body = k === "coordinator" ? coordinatorsCard()
       : k === "broker" ? brokerCard() + retainedCard() + (leftoverCard() || leftoverNone())

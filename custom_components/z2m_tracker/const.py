@@ -52,7 +52,14 @@ STATUS_ACTIVE = "active"
 STATUS_REMOVED = "removed"
 
 
-_RADIO_NAMES = {"bluetooth": "Bluetooth", "wifi": "Wi-Fi", "matter": "Matter", "zwave": "Z-Wave"}
+_RADIO_NAMES = {
+    "bluetooth": "Bluetooth",
+    "wifi": "Wi-Fi",
+    "matter": "Matter",
+    "zwave": "Z-Wave",
+    "hue": "Philips Hue",
+    "deconz": "deCONZ",
+}
 
 
 def radio_name(instance: object) -> str:

@@ -75,7 +75,7 @@
       </div>`;
   };
   // Settings → Sources: what is read, and the Wi-Fi integration tick list (saved live, no restart).
-  const SOURCE_ROWS = [["z2m", "Zigbee2MQTT", "zigbee"], ["zha", "ZHA", "zigbee"], ["matter", "Matter", "chip"], ["bluetooth", "Bluetooth", "bluetooth"], ["wifi", null, "wifi"], ["zwave", "Z-Wave", "router-wireless"]];
+  const SOURCE_ROWS = [["z2m", "Zigbee2MQTT", "zigbee"], ["zha", "ZHA", "zigbee"], ["matter", "Matter", "chip"], ["bluetooth", "Bluetooth", "bluetooth"], ["wifi", null, "wifi"], ["zwave", "Z-Wave", "router-wireless"], ...Object.entries(HUBS).map(([key, label]) => [key, label, "lightbulb"])];
   const sourcesCard = (S, zhaSwitch = "") => {
     const d = state.data;
     if (!d) return "";
@@ -86,11 +86,13 @@
       ? `<div class="src-sub">${srcGroups(choices, ticked)}<p class="tnote">${th("sources.wifi_note")}</p></div>`
       : `<p class="tnote src-sub">${th("sources.wifi_waiting")}</p>`;
     // The Wi-Fi tick list sits right under its own row, not after the last source.
-    const rows = SOURCE_ROWS.map(([key, label, icon]) => {
+    // A hub is only listed while it is read, or when Home Assistant has devices of one.
+    const hubs = S.hubs_found || {};
+    const rows = SOURCE_ROWS.filter(([key]) => !HUBS[key] || on.has(key) || hubs[key]).map(([key, label, icon]) => {
       const nets = d.instances.filter((bt) => stackOfNet(bt) === key).length;
       const n = devs.filter((x) => stackOfNet(x.instance) === key).length;
       const rx = key === "bluetooth" ? d.bluetooth?.receivers || [] : [];
-      const line = !on.has(key) ? t("sources.off") : [key === "z2m" && nets > 1 ? t("sources.networks", { n: nets }) : null, t("sources.devices", { n }), rx.length ? t("sources.bt_receivers", { n: rx.length, names: rx.map((r) => r.name || r.source).join(", ") }) : null].filter(Boolean).join(" · ");
+      const line = !on.has(key) && hubs[key] ? t("sources.hub_found", { n: hubs[key] }) : !on.has(key) ? t("sources.off") : [key === "z2m" && nets > 1 ? t("sources.networks", { n: nets }) : null, t("sources.devices", { n }), rx.length ? t("sources.bt_receivers", { n: rx.length, names: rx.map((r) => r.name || r.source).join(", ") }) : null].filter(Boolean).join(" · ");
       return `<div class="set-row"><span class="src-ic">${ic(icon)}</span><div class="text"><div class="t1">${esc(label || t("sources.wifi"))}</div><div class="t2">${esc(line)}</div></div><span class="pill">${th(on.has(key) ? "sources.on" : "sources.off_short")}</span></div>${key === "wifi" ? ticks : key === "zha" && on.has("zha") ? zhaSwitch : ""}`;
     }).join("");
     return `<div class="card"><div class="card-header"><div><h2 class="ch">${th("sources.title")}</h2><small>${th("sources.desc")}</small></div></div>${rows}<p class="tnote src-foot">${th("sources.restart_note")}</p></div>`;

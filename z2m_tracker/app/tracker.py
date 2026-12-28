@@ -214,6 +214,8 @@ class Tracker(
         self.ha_device_ids: dict[str, str] = {}
         # Devices read through HA's registries (Wi-Fi, Bluetooth): network -> {HA device id: key}.
         self.ha_source_ids: dict[str, dict[str, str]] = {}
+        # The same the other way round, all networks together: key -> HA device id.
+        self.ha_source_keys: dict[str, str] = {}
         # IEEE -> the device's Identify button in Home Assistant (ZHA, Matter and others).
         self.ha_identify: dict[str, str] = {}
         # SMLIGHT devices with a temperature sensor, from HA's registries (coordinator_temp.smlight_candidates).

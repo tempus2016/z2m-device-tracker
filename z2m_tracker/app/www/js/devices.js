@@ -296,10 +296,10 @@
         : d.status !== "removed" && power ? `<span class="muted">${esc(power)}</span>` : `<span class="muted">—</span>`;
       const prev = former.length ? t("devices.previously", { names: former.join(", ") }) : null;
       const second = pane ? [d.area, prev || deviceLine(d)].filter(Boolean).join(" · ") : prev || d.ieee;
-      const seen = esc(relTime(d.last_seen)), seenTitle = esc(fmtDate(d.last_seen));
+      const seen = esc(seenAgo(d)), seenTitle = `${isHub(d) ? `${th("hub.last_changed")}: ` : ""}${esc(fmtDate(d.last_seen) || seenAgo(d))}`;
       // Phones hide the battery, signal and last seen columns, so they move into the second line instead of the IEEE address.
       // A Wi-Fi device's name is whatever its integration gave it, so the model leads its line.
-      const phoneLine = d.status === "removed" ? esc(second) : [d.protocol === "wifi" && deviceLine(d) ? esc(deviceLine(d)) : null, typeof d.battery === "number" ? bat : power ? esc(power) : null, sigCell(d), `<span title="${seenTitle}">${seen}</span>`].filter(Boolean).join('<span class="sep"></span>');
+      const phoneLine = d.status === "removed" ? esc(second) : [(isWifi(d) || isHub(d)) && deviceLine(d) ? esc(deviceLine(d)) : null, typeof d.battery === "number" ? bat : power ? esc(power) : null, sigCell(d), `<span title="${seenTitle}">${seen}</span>`].filter(Boolean).join('<span class="sep"></span>');
       const html = `<tr class="${st === "removed" || st === "frozen" ? "removed" : ""}" data-open="${esc(d.ieee)}" tabindex="0" aria-selected="${state.open === d.ieee}">
         <td class="pick-cell"><label class="tick"><input type="checkbox" data-pick="${esc(d.ieee)}" ${state.picked.has(d.ieee) ? "checked" : ""} aria-label="${esc(t("select.one", { name: nameOf(d) || d.ieee }))}"></label></td>
         <td class="ic-cell">${stateIc(d)}</td>

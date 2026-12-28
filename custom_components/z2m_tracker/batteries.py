@@ -269,6 +269,8 @@ def network_label(topic: str) -> str:
         "wifi": "Wi-Fi",
         "zwave": "Z-Wave",
         "bluetooth": "Bluetooth",
+        "hue": "Philips Hue",
+        "deconz": "deCONZ",
     }
     if topic in known:
         return known[topic]

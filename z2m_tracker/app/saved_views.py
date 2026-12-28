@@ -24,7 +24,7 @@ MAX_QUERY = 100
 
 # The Devices tab's filter chips (CHIPS in www/js/core.js). "all" is the list with no filter.
 FILTERS = frozenset({"attention", "offline", "ghost", "battery", "critical", "stored", "removed"})
-PROTOCOLS = frozenset({"zigbee", "matter", "wifi", "zwave", "bluetooth"})
+PROTOCOLS = frozenset({"zigbee", "matter", "wifi", "zwave", "bluetooth", "hue", "deconz"})
 # The Devices table's sortable columns (keyFns in www/js/core.js).
 SORTS = frozenset({"name", "area", "model", "status", "battery", "signal", "last_seen"})
 DIRS = frozenset({"asc", "desc"})

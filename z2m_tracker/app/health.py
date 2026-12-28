@@ -2105,7 +2105,13 @@ def nested(issue: dict, keys: set[str]) -> bool:
     return bool(issue.get("behind")) and f"offline:{issue['behind']}" in keys
 
 
-_RADIO_NAMES = {"zigbee": "Zigbee", "matter": "Matter", "wifi": "Wi-Fi", "zwave": "Z-Wave", "bluetooth": "Bluetooth"}
+_RADIO_NAMES = {
+    "zigbee": "Zigbee",
+    "matter": "Matter",
+    "wifi": "Wi-Fi",
+    "zwave": "Z-Wave",
+    "bluetooth": "Bluetooth",
+} | {key: source.label for key, source in sources.REGISTRY.items() if source.hub}
 
 
 def radio_name(instance: Any) -> str:

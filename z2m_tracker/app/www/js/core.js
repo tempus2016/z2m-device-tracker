@@ -108,7 +108,12 @@
   // inline: for use mid-sentence ("Last seen just now"); Intl output is already lower case where the language wants it.
   const relTime = (iso, inline = false) => { const s = ago(iso); if (s === null) return t(inline ? "time.never_inline" : "time.never"); if (s < 60) return t(inline ? "time.just_now_inline" : "time.just_now"); if (s < 3600) return unit(Math.round(s / 60), "minute"); if (s < 172800) return unit(Math.round(s / 3600), "hour"); if (s < 5184000) return unit(Math.round(s / 86400), "day"); if (s < 63072000) return unit(Math.round(s / 2592000), "month"); return unit(Math.round(s / 31536000), "year"); };
   const todayIso = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
-  const netLabel = (bt) => (!bt || bt === "unknown" ? t("common.unknown") : bt === "zha" ? "ZHA" : bt === "matter" ? "Matter" : bt === "wifi" ? "Wi-Fi" : bt === "zwave" ? "Z-Wave" : bt === "bluetooth" ? "Bluetooth" : bt === "zigbee2mqtt" ? t("net.main") : cap(bt.replace(/^zigbee2mqtt[_-]?/, "").replace(/[_-]/g, " ").trim()) || bt);
+  // Networks behind another maker's hub, read from Home Assistant (hub_devices.py): no signal and no map.
+  // The time they have is when a value last changed, not when the device was heard.
+  const HUBS = { hue: "Philips Hue", deconz: "deCONZ" };
+  // The networks that are not a Zigbee2MQTT base topic.
+  const OTHER_NETS = ["zha", "matter", "wifi", "zwave", "bluetooth", ...Object.keys(HUBS)];
+  const netLabel = (bt) => (!bt || bt === "unknown" ? t("common.unknown") : bt === "zha" ? "ZHA" : bt === "matter" ? "Matter" : bt === "wifi" ? "Wi-Fi" : bt === "zwave" ? "Z-Wave" : bt === "bluetooth" ? "Bluetooth" : HUBS[bt] ? HUBS[bt] : bt === "zigbee2mqtt" ? t("net.main") : cap(bt.replace(/^zigbee2mqtt[_-]?/, "").replace(/[_-]/g, " ").trim()) || bt);
   const nameOf = (d) => {
     if (!d) return null;
     if (d.friendly_name && !IEEE_RE.test(d.friendly_name)) return d.friendly_name;
@@ -171,8 +176,11 @@
   const isWifi = (d) => d?.protocol === "wifi";
   const isZwave = (d) => d?.protocol === "zwave";
   const isBt = (d) => d?.protocol === "bluetooth";
-  // Networks whose signal is in dBm, and whose devices have no Zigbee address, type or interview.
-  const dbmNet = (d) => isWifi(d) || isZwave(d) || isBt(d);
+  const isHub = (d) => Boolean(HUBS[d?.protocol]);
+  // Networks without link quality (their signal is in dBm, or there is none), and whose devices have no Zigbee type or interview.
+  const dbmNet = (d) => isWifi(d) || isZwave(d) || isBt(d) || isHub(d);
+  const seenLabel = (d, key) => th(isHub(d) ? "hub.last_changed" : key);
+  const seenAgo = (d) => (d.last_seen ? relTime(d.last_seen) : t(isHub(d) ? "hub.no_change" : "time.never"));
   const WIFI_EXTRAS = ["esphome", "shelly", "wled"];
   // The protocol chip and filter only show once more than one protocol is in use.
   const multiProto = () => (state.data?.protocols || []).length > 1;
@@ -188,7 +196,7 @@
       ["mini switch", "gesture-tap-button"], ["push button", "gesture-tap-button"], ["switch", "light-switch"], ["dimmer", "light-switch"], ["door", "door"], ["window", "window-closed-variant"], ["contact", "door"],
       ["motion", "motion-sensor"], ["presence", "motion-sensor"], ["temperature", "thermometer"], ["humidity", "thermometer"], ["air quality", "thermometer"], ["meter", "meter-electric"], ["repeater", "router-wireless"]];
     const hit = map.find(([w]) => t.includes(w));
-    return hit ? hit[1] : d.instance === "wifi" ? "wifi" : d.instance === "zwave" ? "router-wireless" : d.instance === "bluetooth" ? "bluetooth" : d.type === "Router" ? "router-wireless" : "zigbee";
+    return hit ? hit[1] : d.instance === "wifi" ? "wifi" : d.instance === "zwave" ? "router-wireless" : d.instance === "bluetooth" ? "bluetooth" : isHub(d) && /\b(lamp|light|spot|bulb|candle|filament|lightstrip)\b/.test(t) ? "lightbulb" : d.type === "Router" ? "router-wireless" : "zigbee";
   };
   const stateIc = (d, cls = "") => {
     const st = statusOf(d);

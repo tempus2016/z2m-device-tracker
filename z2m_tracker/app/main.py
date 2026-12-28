@@ -23,6 +23,7 @@ import demo
 import disk_usage
 import energy_use
 import feedback
+import hub_devices
 import outbound
 import paho.mqtt.client as mqtt
 import saved_views
@@ -54,7 +55,7 @@ from retained import collect as collect_retained
 from tracker import Tracker
 from tracker_base import base_topic_list
 from usage import UsageRefresher
-from zha import ZHA_INSTANCE, ZhaSource, sources
+from zha import SOURCE_SWITCHES, ZHA_INSTANCE, ZhaSource, sources
 from zha_control import RETRY_AFTER, ZhaControl
 
 # The modules this file is split into import names from `main`. Run as a script this module is
@@ -327,13 +328,12 @@ base_topics = (
     + ([wifi.WIFI_INSTANCE] if "wifi" in SOURCES else [])
     + ([zwave.ZWAVE_INSTANCE] if "zwave" in SOURCES else [])
     + ([bluetooth.BLUETOOTH_INSTANCE] if "bluetooth" in SOURCES else [])
+    + [name for name in hub_devices.HUBS if name in SOURCES]
 )
 # The Zigbee2MQTT base topics only: what is read and sent over MQTT. The ZHA network is not a topic.
 mqtt_topics = [t for t in base_topics if not source_registry.via_ha(t)]
 if not SOURCES:
-    _LOGGER.warning(
-        "zigbee2mqtt, zha, matter, wifi, zwave and bluetooth are all switched off: there is nothing to read"
-    )
+    _LOGGER.warning("%s are all switched off: there is nothing to read", ", ".join(key for key, _ in SOURCE_SWITCHES))
 for _topic in base_topics:
     if _topic != _topic.strip():
         _LOGGER.warning("Base topic %r starts or ends with a space; it is used exactly as written", _topic)
@@ -617,6 +617,8 @@ def settings_payload(view: demo.DemoSource | None = None) -> dict:
         "home_assistant": home_assistant.available,
         "stack": stack,
         "sources": sorted(SOURCES),
+        # Hubs Home Assistant has devices of, read or not: Settings offers only these.
+        "hubs_found": {} if view is not None else home_assistant.hubs,
         "demo": demo_state(),
     }
 
@@ -936,6 +938,15 @@ def main() -> None:
             threading.Thread(target=bluetooth_source.run, name="bluetooth", daemon=True).start()
         else:
             _LOGGER.error("Bluetooth needs Home Assistant access, which the app doesn't have")
+    for name, hub in hub_devices.HUBS.items():
+        if name not in SOURCES:
+            continue
+        _LOGGER.info("Reading Home Assistant's %s integration (beta)", hub.label)
+        if home_assistant.available:
+            hub_source = hub_devices.HubSource(hub, tracker, home_assistant._ws_connect, stop_event)
+            threading.Thread(target=hub_source.run, name=name, daemon=True).start()
+        else:
+            _LOGGER.error("%s needs Home Assistant access, which the app doesn't have", hub.label)
     if stack == "z2m":
         client = start_mqtt()
         threading.Thread(target=command_worker, name="commands", daemon=True).start()

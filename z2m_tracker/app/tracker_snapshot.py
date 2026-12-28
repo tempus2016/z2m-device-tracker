@@ -285,7 +285,7 @@ class SnapshotMixin:
         )
         item["uptime_30d"] = uptime(record, now)
         item["oui_vendor"] = self._oui_vendor(ieee)
-        item["ha_device_id"] = self.ha_device_ids.get(ieee)
+        item["ha_device_id"] = self.ha_device_ids.get(ieee) or self.ha_source_keys.get(ieee)
         item["battery_notes"] = self.ha_battery.get(ieee)
         used_by = self.used_by(ieee)
         if used_by:
@@ -327,7 +327,8 @@ class SnapshotMixin:
         item["kind"] = kind_of(record)
         item["frozen"] = self.is_frozen(record)
         item["protocol"] = sources.protocol_of(record.get("instance"))
-        if record.get("status") != STATUS_REMOVED and record.get("type") != "Coordinator":
+        hub = sources.is_hub(record.get("instance"))  # no signal and no reports to draw
+        if record.get("status") != STATUS_REMOVED and record.get("type") != "Coordinator" and not hub:
             strip = self._strip(record, item["protocol"], bool(item["rhythm"].get("learned")), now)
             if strip:
                 item["strip"] = strip

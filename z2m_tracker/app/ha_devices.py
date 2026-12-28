@@ -1,7 +1,7 @@
 """Devices of any Home Assistant integration, read from HA's registries and states.
 
-The shared core of the sources read through Home Assistant's device registry (Wi-Fi now, Bluetooth
-next). The functions here are pure: they take what the websocket returned and give the shapes the
+The shared core of the sources read through Home Assistant's device registry (Wi-Fi, Bluetooth, and the
+hubs of hub_devices.py). The functions here are pure: they take what the websocket returned and give the shapes the
 tracker understands from Zigbee2MQTT, the way matter.py does for Matter.
 
 Device keys: the tracker keys devices by a 64-bit Zigbee address. A device here gets a 2-byte prefix
@@ -43,6 +43,7 @@ STATES_TEMPLATE = (
     " 'source_type': s.attributes.source_type | default('', true), 'band': s.attributes.band | default('', true),"
     " 'connection': s.attributes.connection | default('', true),"
     " 'online_time': s.attributes.online_time | default('', true),"
+    " 'battery_level': s.attributes.battery_level | default('', false),"
     " 'tx_rate': s.attributes.tx_rate | default('', true), 'rx_rate': s.attributes.rx_rate | default('', true)}}] %}"
     "{% endif %}{% endfor %}{{ ns.out | tojson }}"
 )
@@ -103,7 +104,10 @@ def has_connection(device: dict, kind: str) -> str | None:
 
 def device_key(prefix: str, device: dict, kind: str = "mac") -> str | None:
     """The tracker's key: prefix plus the MAC (12 hex) of the device's `kind` connection ("mac", or
-    "bluetooth" for the Bluetooth source), else 12 hex of sha1 of the HA device id."""
+    "bluetooth" for the Bluetooth source), else 12 hex of sha1 of the HA device id. A source that worked
+    out its own key put it in "_key"."""
+    if device.get("_key"):
+        return device["_key"]
     mac = has_connection(device, kind)
     if mac:
         digits = "".join(c for c in mac.lower() if c in "0123456789abcdef")

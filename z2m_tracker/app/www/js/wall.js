@@ -42,7 +42,7 @@
     else if (WALL.themed) { WALL.themed = false; applyTheme(); }
     if (!on) WALL.forced = null;
   };
-  const wallNetIcon = (bt) => (bt === "wifi" ? "wifi" : bt === "bluetooth" ? "bluetooth" : bt === "zwave" ? "router-wireless" : bt === "matter" ? "sitemap" : "zigbee");
+  const wallNetIcon = (bt) => (HUBS[bt] ? "lightbulb" : bt === "wifi" ? "wifi" : bt === "bluetooth" ? "bluetooth" : bt === "zwave" ? "router-wireless" : bt === "matter" ? "sitemap" : "zigbee");
   const wallNetName = (bt, z2m) => (/^zigbee2mqtt/.test(bt) ? (z2m > 1 ? t("wall.zigbee_named", { name: netLabel(bt) }) : t("wall.zigbee")) : netLabel(bt));
   const wallNetLine = (n) => (n.down ? t("wall.net_down") : !n.count ? t("wall.net_none") : n.offline ? t("wall.net_offline", { n: n.count, offline: n.offline }) : t("wall.net_ok", { n: n.count }));
   const wallClock = () => { const now = new Date(); return [fmtTime(now), intl((l) => now.toLocaleDateString(l, { weekday: "short", day: "numeric", month: "short" }))]; };
