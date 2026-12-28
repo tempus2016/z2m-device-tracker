@@ -699,6 +699,7 @@ Retained discovery topics: Zigbee2MQTT clears a device's discovery messages when
 - **Check now** asks Zigbee2MQTT to check every device that supports updates, one at a time. Sleeping battery devices often don't answer.
 - **Update now** and **Update all** add devices to a queue. The queue installs one device at a time.
 - With `ota_window` set, updates still waiting are installed inside that window each night, one at a time. A device that fails is tried once more the next night. If that fails too, it stays failed until you press **Retry**. Retry starts the count again.
+- **Try one first** shows when two or more devices of one model have the same update waiting. It updates one, watches it for 48 hours against the week before, and then offers **Update the rest**. Until you press that or **Stop**, the others are left out of **Update all** and the `ota_window` run. The rest is never updated without your click.
 - Each update is recorded under **Recent updates** (last 200) and in the device's logbook in Home Assistant.
 
 ### Firmware notes

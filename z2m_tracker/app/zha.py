@@ -43,6 +43,7 @@ ZHA_BLOCKED_PATHS = frozenset(
         "/api/ota/check",
         "/api/ota/queue",
         "/api/ota/cancel",
+        "/api/ota/rollout",
         "/api/retained/clear",
         "/api/retained/scan",
         "/api/retained_command/clear",

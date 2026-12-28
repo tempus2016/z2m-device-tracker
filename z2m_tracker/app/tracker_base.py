@@ -127,6 +127,7 @@ RESTORE_KEYS = {
     "ota_failures": dict,
     "ota_history": list,
     "ota_last_check": (str, int, float),
+    "ota_rollouts": dict,
     "summary_sent": (str, dict),
     "daily_summary": dict,
     "z2m_config": dict,

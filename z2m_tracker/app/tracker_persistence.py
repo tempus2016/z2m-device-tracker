@@ -14,6 +14,7 @@ from typing import Any
 import assignments as owners
 import firmware_notes
 import floorplan
+import rollout
 from costs import MAX_BATTERY_TYPES
 from group_history import clean as clean_group_history
 from group_history import clean_state as clean_group_state
@@ -123,6 +124,8 @@ class PersistenceMixin:
                     self.data["battery_brand_list"] = _brand_list(self.data["battery_brand_list"])
                 if "upgrades" in self.data:
                     self.data["upgrades"] = clean_upgrades(self.data["upgrades"])
+                if "ota_rollouts" in self.data:
+                    self.data["ota_rollouts"] = rollout.clean(self.data["ota_rollouts"])
                 if "mesh_scores" in self.data:
                     self.data["mesh_scores"] = clean_mesh_scores(self.data["mesh_scores"])
                 if "router_failures" in self.data:
@@ -241,6 +244,8 @@ class PersistenceMixin:
             restored["battery_brand_list"] = _brand_list(restored["battery_brand_list"])
         if "upgrades" in restored:
             restored["upgrades"] = clean_upgrades(restored["upgrades"])
+        if "ota_rollouts" in restored:
+            restored["ota_rollouts"] = rollout.clean(restored["ota_rollouts"])
         if "mesh_scores" in restored:
             restored["mesh_scores"] = clean_mesh_scores(restored["mesh_scores"])
         if "router_failures" in restored:
