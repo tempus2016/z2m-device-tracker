@@ -94,7 +94,7 @@ This is separate from Home Assistant's own backups, so you can move the history 
 The file holds five groups:
 
 - **Thresholds and check switches**: every setting on the Settings page that isn't about where alerts go.
-- **Per-device limits**: each device's own low battery, frozen reading and weak signal limits.
+- **Per-device limits**: each device's own low battery, frozen reading and weak signal limits, and the most end devices a router takes.
 - **Battery types and stock**: each device's battery type, count and fit date, your spare stock, brand list and prices.
 - **Notes, warranty, price and purchase date**: each device's note, the other device details (shop, location, serial) and the critical mark.
 - **Where alerts go**: the notify service, Home Assistant notifications, events and repairs, and the webhook, ntfy and Telegram switches, ntfy server and topic and Telegram chat.

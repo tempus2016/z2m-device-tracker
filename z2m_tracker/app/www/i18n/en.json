@@ -601,6 +601,7 @@
   "issue.label.binding_lost": "Binding lost",
   "issue.label.binding_removed_target": "Bound to a removed device",
   "issue.label.single_point": "Single point of failure",
+  "issue.label.router_filling": "Router filling up",
   "issue.label.router_hopping": "Changes router often",
   "issue.label.ghost_router": "Ghost router",
   "issue.label.coordinator_backup": "Coordinator backup",
@@ -747,6 +748,26 @@
   "issue.single_point.extra": {
     "one": ", plus {n} battery device behind them",
     "other": ", plus {n} battery devices behind them"
+  },
+  "issue.router_filling.title": "Router filling up",
+  "issue.router_filling.detail": {
+    "one": "{n} end device connects through it; the guide limit is {limit}. When a router is full, it turns new devices away. Another router nearby gives new devices somewhere to go. The real limit depends on the model: set your own on the device's page.",
+    "other": "{n} end devices connect through it; the guide limit is {limit}. When a router is full, it turns new devices away. Another router nearby gives new devices somewhere to go. The real limit depends on the model: set your own on the device's page."
+  },
+  "issue.router_filling_soon.title": "Router filling up",
+  "issue.router_filling_soon.detail": {
+    "one": "{n} end device connects through it and the number keeps growing. At this pace it reaches the guide limit of {limit} in about {days} days. Another router nearby gives new devices somewhere to go. The real limit depends on the model: set your own on the device's page.",
+    "other": "{n} end devices connect through it and the number keeps growing. At this pace it reaches the guide limit of {limit} in about {days} days. Another router nearby gives new devices somewhere to go. The real limit depends on the model: set your own on the device's page."
+  },
+  "issue.router_filling_own.title": "Router filling up",
+  "issue.router_filling_own.detail": {
+    "one": "{n} end device connects through it; the limit you set is {limit}. When a router is full, it turns new devices away. Another router nearby gives new devices somewhere to go.",
+    "other": "{n} end devices connect through it; the limit you set is {limit}. When a router is full, it turns new devices away. Another router nearby gives new devices somewhere to go."
+  },
+  "issue.router_filling_soon_own.title": "Router filling up",
+  "issue.router_filling_soon_own.detail": {
+    "one": "{n} end device connects through it and the number keeps growing. At this pace it reaches the limit you set of {limit} in about {days} days. Another router nearby gives new devices somewhere to go.",
+    "other": "{n} end devices connect through it and the number keeps growing. At this pace it reaches the limit you set of {limit} in about {days} days. Another router nearby gives new devices somewhere to go."
   },
   "issue.router_hopping.title": "Changes router often",
   "issue.ghost_router.title": "A removed router is still relaying",
@@ -907,6 +928,8 @@
   "check.binding_removed_target.description": "A binding still points at a device that was removed from Zigbee2MQTT. It takes a slot in the device's binding table and sends commands to nobody.",
   "check.single_point.label": "Single point of failure",
   "check.single_point.description": "A router that is the only path to the coordinator for other routers in the last routing scan.",
+  "check.router_filling.label": "Router filling up",
+  "check.router_filling.description": "A router or coordinator that carries nearly as many end devices as its limit, or will within about 30 days at the current pace. The limit is a guide until you set your own on the device's page.",
   "check.router_hopping.label": "Changes router often",
   "check.router_hopping.description": "An end device whose parent router changed 3 or more times in the routing scans of the last 7 days. Usually a weak link or a router that keeps dropping.",
   "check.ghost_router.label": "Ghost router",
@@ -1322,6 +1345,24 @@
   "fail.no_log": "No log lines from Zigbee2MQTT have reached Shepherd in the last {days} days, so there is nothing to count. Zigbee2MQTT publishes its log on {topic}. In Zigbee2MQTT's settings, set {setting} to info or warning and restart it.",
   "fail.partial": "Zigbee2MQTT's log level is {level}, so some failures are left out of its log. Set {setting} to info or warning to count them all.",
   "fail.note": "Counted from the delivery errors in Zigbee2MQTT's log (no reply, no route). Each one is put on the router the device was behind in the last routing scan; the log does not name the router. Timeouts and devices that are offline are not counted.",
+  "load.title": "End devices per router",
+  "load.full": "Full",
+  "load.near": "Nearly full",
+  "load.filling": "Filling up",
+  "load.count": {
+    "one": "{n} end device",
+    "other": "{n} end devices"
+  },
+  "load.limit_guide": "guide limit {limit}",
+  "load.limit_own": "your limit {limit}",
+  "load.forecast": "reaches it in about {days} days",
+  "load.above_guide": "already holds more than the guide, so its real limit is higher",
+  "load.few_scans": "needs 3 routing scans to judge",
+  "load.more": {
+    "one": "{n} more router with more room",
+    "other": "{n} more routers with more room"
+  },
+  "load.note": "The middle count of the last 3 routing scans. Routers don't report how many devices they take, so the limit is a guide, not a measurement. Open a router to set its own limit if you know it.",
   "place.flag": "#{rank} place to add a router",
   "activity.empty": "No activity yet",
   "activity.empty_text": "Joins, leaves, renames, removals, battery changes and online/offline changes appear here.",
@@ -1837,6 +1878,139 @@
   "asset.save_note": "Save note",
   "asset.forget": "Forget device",
   "asset.sources": "Sources: {sources}",
+  "safety.title": "Safety tests",
+  "safety.n_due": {
+    "one": "{n} test due",
+    "other": "{n} tests due"
+  },
+  "safety.n_sensors": {
+    "one": "{n} sensor",
+    "other": "{n} sensors"
+  },
+  "safety.note": "Checks that a sensor's signal gets through to Shepherd. It can't tell whether the sensor detects smoke, gas or water.",
+  "safety.kind.smoke": "Smoke",
+  "safety.kind.gas": "Gas",
+  "safety.kind.carbon_monoxide": "CO",
+  "safety.kind.water_leak": "Water leak",
+  "safety.task.gas": "Test gas alarm",
+  "safety.task.co": "Test CO alarm",
+  "safety.never": "Never tested here",
+  "safety.result.ok": "Signal arrived {date}",
+  "safety.result.none": "No signal in the test of {date}",
+  "safety.result.cut": "Not known: Shepherd restarted during the test of {date}",
+  "safety.no_reminder": "No reminder",
+  "safety.earlier": {
+    "one": "{n} earlier test",
+    "other": "{n} earlier tests"
+  },
+  "safety.alarm_now": "Alarm is on",
+  "safety.heard": "Signal arrived",
+  "safety.waiting": "Waiting",
+  "safety.running": "Test running until {time}",
+  "safety.progress": "{n} of {total} arrived.",
+  "safety.press": "Press the test button on each sensor, or put a damp cloth on a leak sensor. An alarm in this time counts as a test, so check that it is yours.",
+  "safety.stop": "Stop the test",
+  "safety.stopped": "Test stopped",
+  "safety.start": "Start test",
+  "safety.started": "Shepherd is listening",
+  "safety.start_title": {
+    "one": "Test {n} sensor?",
+    "other": "Test {n} sensors?"
+  },
+  "safety.warn": "Your automations and sirens react as in a real alarm. Shepherd doesn't hold anything back.",
+  "safety.how": "Shepherd listens for the time you choose. A sensor whose signal arrives is ticked off. The others are noted as “no signal” and stay due.",
+  "safety.limits": "This shows that the signal reaches Shepherd. It doesn't show that the sensor detects smoke, gas or water.",
+  "safety.minutes": "Listen for (minutes)",
+  "safety.remind": "Set reminder",
+  "safety.remind_title": {
+    "one": "Remind you to test {n} sensor?",
+    "other": "Remind you to test {n} sensors?"
+  },
+  "safety.remind_text": "Adds a recurring maintenance task to each sensor, or changes the one it has. A test ticks it off when the signal arrives.",
+  "safety.days": "Repeat every (days)",
+  "safety.reminded": {
+    "one": "Reminder set for {n} sensor",
+    "other": "Reminder set for {n} sensors"
+  },
+  "holiday.title": "Holiday check",
+  "holiday.card": "What is likely to fail while you are away",
+  "holiday.open": "Check my dates",
+  "holiday.intro": "Pick your dates. Shepherd lists what may need attention before you go.",
+  "holiday.leave": "Leaving",
+  "holiday.back": "Back home",
+  "holiday.private": "The dates are used for this check only. Shepherd doesn't save them or send them anywhere.",
+  "holiday.run": "Check",
+  "holiday.running": "Checking…",
+  "holiday.found": "{n} to look at",
+  "holiday.none": "Nothing found in what was checked",
+  "holiday.group.safety": "Safety sensors",
+  "holiday.group.fix": "Fix before you leave",
+  "holiday.group.look": "Worth a look",
+  "holiday.group.unknown": "Batteries that can't be judged",
+  "holiday.unknown_note": "Shepherd can't tell whether these last. Look at them yourself, or fit a new battery.",
+  "holiday.safety": "Safety",
+  "holiday.charge": "Rechargeable: charge it before you leave.",
+  "holiday.r.network_offline": "This network is offline.",
+  "holiday.r.offline": "Offline, or silent for much longer than usual.",
+  "holiday.r.battery_low": "Battery low now ({level}%).",
+  "holiday.r.battery_low_flag": "The device says its battery is low.",
+  "holiday.r.battery_now": "The battery is expected to be nearly empty now.",
+  "holiday.r.battery_before": "The battery is expected to be nearly empty in about {span}, before you leave.",
+  "holiday.r.battery_out": "The battery is expected to be nearly empty in about {span}, while you are away.",
+  "holiday.r.battery_close": "The battery has about {span} left. That is close to your return.",
+  "holiday.r.battery_level": "Battery at {level}%, with no estimate of how long it lasts.",
+  "holiday.r.dropping": "Went offline {n} times in the last 30 days.",
+  "holiday.r.dropping_now": "Keeps dropping out.",
+  "holiday.r.only_path": {
+    "one": "{n} device has no other way to the coordinator.",
+    "other": "{n} devices have no other way to the coordinator."
+  },
+  "holiday.r.task": {
+    "one": "{title}: due in {n} day.",
+    "other": "{title}: due in {n} days."
+  },
+  "holiday.r.task_overdue": {
+    "one": "{title}: overdue by {n} day.",
+    "other": "{title}: overdue by {n} days."
+  },
+  "holiday.why.new_battery": "New battery, no reading since.",
+  "holiday.why.unreliable": "You marked its battery level as not to be trusted.",
+  "holiday.why.untrusted": "Its level can't be trusted, and there is no earlier battery to go by.",
+  "holiday.why.no_level": "It doesn't report a battery level.",
+  "holiday.why.no_estimate": "Battery at {level}%, but not enough history for an estimate.",
+  "holiday.checked": "What was checked",
+  "holiday.c.devices": {
+    "one": "{n} device: offline now, dropping out and weak signal.",
+    "other": "{n} devices: offline now, dropping out and weak signal."
+  },
+  "holiday.c.batteries": {
+    "one": "{n} battery device.",
+    "other": "{n} battery devices."
+  },
+  "holiday.c.safety": {
+    "one": "{n} leak, smoke, gas or CO sensor.",
+    "other": "{n} leak, smoke, gas or CO sensors."
+  },
+  "holiday.c.tasks": {
+    "one": "{n} maintenance task.",
+    "other": "{n} maintenance tasks."
+  },
+  "holiday.c.no_scan": "Routers that others depend on were not checked: no routing scan yet for {names}.",
+  "holiday.c.off": "Not checked, because the health check is switched off: {names}.",
+  "holiday.c.resting": {
+    "one": "{n} device in storage or off duty was left out.",
+    "other": "{n} devices in storage or off duty were left out."
+  },
+  "holiday.c.ignored": {
+    "one": "{n} problem you ignored was left out.",
+    "other": "{n} problems you ignored were left out."
+  },
+  "holiday.c.long": "This is a long way ahead, so the battery estimates are rough.",
+  "holiday.no_promise": "This covers what Shepherd can see today. A device can still fail without a warning.",
+  "holiday.bad.both": "Enter both dates.",
+  "holiday.bad.past": "The leaving date is in the past.",
+  "holiday.bad.order": "The return date is before the leaving date.",
+  "holiday.bad.far": "The return date is more than a year away.",
   "poweron.title": "After a power cut",
   "poweron.summary": {
     "one": "{on} of {n} light or switch comes on when the power is back",
@@ -2866,6 +3040,9 @@
   "dhealth.limit_battery": "Low battery at",
   "dhealth.limit_frozen": "Reading unchanged for",
   "dhealth.limit_weak": "Weak signal below",
+  "dhealth.limit_children": "Most end devices",
+  "dhealth.limit_children_now": "Now {n}",
+  "dhealth.limit_children_hint": "The grey number is a guide: routers don't report their limit",
   "dhealth.limit_settings": "Settings: {value}",
   "dhealth.use_settings": "Use Settings values",
   "issue.label.slow_router": "Router getting slower",
@@ -4931,6 +5108,44 @@
   "replay.skip.event_days": "Joined, left and interview failed: counted for the last {days} days only.",
   "replay.skip.pauses": "Times you paused alerts, and ignores that have ended since: both columns count those alerts.",
   "replay.skip.gone": "Devices that are removed, stored or off duty now, and changes made in between, such as a router moved or a limit changed: today's devices, limits and routes are used.",
+  "tune.title": "Suggestions for quieter alerts",
+  "tune.stop": "Stop notifications for {check}",
+  "tune.raise": "Wait {to} minutes instead of {from} before an Offline alert",
+  "tune.mute": "Ignore {check} on {name} for {days}",
+  "tune.do_stop": "Stop notifying",
+  "tune.do_raise": "Set to {to} minutes",
+  "tune.do_mute": "Ignore for {days}",
+  "tune.stop_note": "It would still show on the Health tab.",
+  "tune.not_now": "Not now",
+  "tune.hidden": "Hidden for 90 days",
+  "tune.devices": {
+    "one": "{n} device",
+    "other": "{n} devices"
+  },
+  "tune.why_ignored": {
+    "one": "You ignored it {n} time on {on} in the last {span}.",
+    "other": "You ignored it {n} times on {on} in the last {span}."
+  },
+  "tune.why_ignored_one": {
+    "one": "You ignored it {n} time on this device in the last {span}.",
+    "other": "You ignored it {n} times on this device in the last {span}."
+  },
+  "tune.why_short": {
+    "one": "{n} of these problems on {on} cleared within {minutes} minutes in the last {span}.",
+    "other": "{n} of these problems on {on} cleared within {minutes} minutes in the last {span}."
+  },
+  "tune.why_short_one": {
+    "one": "It cleared within {minutes} minutes {n} time in the last {span}.",
+    "other": "It cleared within {minutes} minutes {n} times in the last {span}."
+  },
+  "tune.why_outages": {
+    "one": "{n} time in the last {span}, on {on}, a device came back within {minutes} minutes of passing your {delay} minute delay.",
+    "other": "{n} times in the last {span}, on {on}, a device came back within {minutes} minutes of passing your {delay} minute delay."
+  },
+  "tune.why_outages_one": {
+    "one": "{n} time in the last {span}, it came back within {minutes} minutes of passing your {delay} minute delay.",
+    "other": "{n} times in the last {span}, it came back within {minutes} minutes of passing your {delay} minute delay."
+  },
   "helper.title": "Report for a helper",
   "helper.settings_desc": "A summary of your network to post on a forum or on GitHub when you ask for help. Open a device to make one about that device.",
   "helper.make": "Make a report",

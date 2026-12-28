@@ -184,7 +184,10 @@ def device_entry(row: tuple, days_ago: float = 0.0) -> dict:
             "model": model,
             "vendor": "SimWorks",
             "description": description,
-            "exposes": [{"property": p} for p in (*readings, "linkquality")] + _power_on_exposes(key),
+            "exposes": [
+                {"property": p, **({"type": "binary"} if p == "water_leak" else {})} for p in (*readings, "linkquality")
+            ]
+            + _power_on_exposes(key),
             "supports_ota": dtype == "Router",
         },
         "endpoints": {},

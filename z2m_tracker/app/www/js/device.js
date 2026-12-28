@@ -384,6 +384,13 @@
     return `<div class="sub-h">${th("traffic.title")}</div>${traffic}${withBindings ? `<div class="sub-h">${term("binding", th("bindings.title"))}</div>${bindingsBody(d)}` : ""}`;
   };
 
+  // How many end devices the router takes. Shepherd's own number is a guide, so the row says so.
+  const loadRow = (d, lim) => {
+    const load = state.data.router_load?.[d.instance]?.[d.ieee];
+    if (!load && lim.max_children === undefined) return "";
+    const hint = load ? th("dhealth.limit_children_now", { n: load.children }) : "";
+    return `<div class="set-row"><div class="text"><div class="t1">${th("dhealth.limit_children")}</div><div class="t2">${[hint, th("dhealth.limit_children_hint")].filter(Boolean).join(" · ")}</div></div><div class="ctl"><input class="field num" type="number" inputmode="numeric" id="limKids" data-limit="max_children" min="1" max="250" step="1" value="${esc(lim.max_children ?? "")}" placeholder="${esc(load && !load.own ? load.limit : "")}" aria-label="${esc(t("dhealth.limit_children"))}"><span class="unit" style="min-width:16px"></span></div></div>`;
+  };
   const limitsHtml = (d, hasReadings) => {
     const o = state.data.options || {}, lim = d.limits || {};
     const row = (id, key, label, min, max, unit, global) => `<div class="set-row"><div class="text"><div class="t1">${th(label)}</div><div class="t2">${th("dhealth.limit_settings", { value: esc(key === "frozen_hours" && global === 0 ? t("settings.check.off") : `${global ?? "—"} ${unit}`) })}</div></div><div class="ctl"><input class="field num" type="number" ${min < 0 ? "" : 'inputmode="numeric" '}id="${id}" data-limit="${key}" min="${min}" max="${max}" step="1" value="${esc(lim[key] ?? "")}" placeholder="${esc(global ?? "")}" aria-label="${esc(t(label))}"><span class="unit" style="min-width:16px">${unit}</span></div></div>`;
@@ -391,6 +398,7 @@
       d.battery_record ? row("limBat", "battery_percent", "dhealth.limit_battery", 0, 100, "%", o.battery_alert_percent) : "",
       hasReadings ? row("limFrozen", "frozen_hours", "dhealth.limit_frozen", 1, 720, t("settings.unit_h"), o.frozen_alert_hours) : "",
       typeof d.lqi === "number" && d.type !== "Coordinator" ? row("limWeak", "weak_lqi", "dhealth.limit_weak", 1, 255, "LQI", o.weak_signal_lqi ?? 30) : "",
+      loadRow(d, lim),
     ].join("");
     if (!rows) return "";
     return `<div class="sub-h">${th("dhealth.limits")}</div>${rows}
