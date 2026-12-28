@@ -582,7 +582,9 @@
     const c = d.cold;
     if (!c || d.status === "removed") return "";
     if (!c.kind) return coldRow(d);
-    const alerts = (d.muted || []).includes("cold_storage") ? "muted" : coldAlerts(state.data.options || {});
+    // Ignored checks are {kind: until, or null for good}.
+    const until = d.muted?.cold_storage, ignored = until !== undefined && (!until || new Date(until) > Date.now());
+    const alerts = ignored ? "muted" : coldAlerts(state.data.options || {});
     // Above the limit, but not for long enough to be a problem yet: a defrost, or a door that was open.
     const now = ["ok", "learning"].includes(c.state) && c.value > c.limit ? "over" : c.state;
     const [min, max] = c.kind === "freezer" ? [-30, 0] : [0, 15];

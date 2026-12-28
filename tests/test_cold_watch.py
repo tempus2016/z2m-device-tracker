@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import json
 import random
+import shutil
+import subprocess
+from pathlib import Path
 
 import cold_watch
 import health
@@ -262,3 +265,23 @@ def test_not_notifying_by_default_and_only_where_temperatures_are_read():
     assert ("cold_storage", False) in [(c[0], c[3]) for c in health.CHECKS]
     assert "cold_storage" not in health.ALERT_KINDS
     assert {k for k, s in sources.REGISTRY.items() if "cold_storage" not in s.unused_checks} == {"z2m", "zha"}
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_the_card_draws_with_the_ignored_checks_as_the_server_sends_them():
+    """They come as {kind: until}, not as a list: the whole device page failed on that."""
+    source = (Path(health.__file__).parent / "www/js/device.js").read_text(encoding="utf-8")
+    part = source[source.index("  const coldRow = (d)") : source.index("  // How long the door of a contact sensor")]
+    cold = {"kind": "fridge", "limit": 8, "own_limit": False, "state": "limit", "value": 18.8, "last": 1, "seconds": 9}
+    cold.update(normal=None, days=0, need_days=5)
+    mutes = [{}, {"cold_storage": None}, {"cold_storage": "2999-01-01T00:00:00+00:00"}]
+    mutes += [{"cold_storage": "2020-01-01T00:00:00+00:00"}, {"offline": None}]
+    cases = [{"ieee": "0xf00dcafe00000001", "status": "active", "muted": m, "cold": cold} for m in mutes]
+    script = (
+        "const esc=String,t=(k)=>k,th=t,ic=()=>'',span=String,num1=String,degBoth=String,relTime=String;"
+        "const kv=(rows)=>rows.map(String).join();"
+        "const state={data:{options:{notify_checks:[]}}};"
+        f"{part}process.stdout.write(JSON.stringify({json.dumps(cases)}.map(coldBody)));"
+    )
+    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout  # noqa: S603, S607
+    assert ["cold.alerts.muted" in html for html in json.loads(out)] == [False, True, True, False, False]
