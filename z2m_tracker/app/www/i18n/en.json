@@ -5107,5 +5107,43 @@
   },
   "replay.skip.event_days": "Joined, left and interview failed: counted for the last {days} days only.",
   "replay.skip.pauses": "Times you paused alerts, and ignores that have ended since: both columns count those alerts.",
-  "replay.skip.gone": "Devices that are removed, stored or off duty now, and changes made in between, such as a router moved or a limit changed: today's devices, limits and routes are used."
+  "replay.skip.gone": "Devices that are removed, stored or off duty now, and changes made in between, such as a router moved or a limit changed: today's devices, limits and routes are used.",
+  "tune.title": "Suggestions for quieter alerts",
+  "tune.stop": "Stop notifications for {check}",
+  "tune.raise": "Wait {to} minutes instead of {from} before an Offline alert",
+  "tune.mute": "Ignore {check} on {name} for {days}",
+  "tune.do_stop": "Stop notifying",
+  "tune.do_raise": "Set to {to} minutes",
+  "tune.do_mute": "Ignore for {days}",
+  "tune.stop_note": "It would still show on the Health tab.",
+  "tune.not_now": "Not now",
+  "tune.hidden": "Hidden for 90 days",
+  "tune.devices": {
+    "one": "{n} device",
+    "other": "{n} devices"
+  },
+  "tune.why_ignored": {
+    "one": "You ignored it {n} time on {on} in the last {span}.",
+    "other": "You ignored it {n} times on {on} in the last {span}."
+  },
+  "tune.why_ignored_one": {
+    "one": "You ignored it {n} time on this device in the last {span}.",
+    "other": "You ignored it {n} times on this device in the last {span}."
+  },
+  "tune.why_short": {
+    "one": "{n} of these problems on {on} cleared within {minutes} minutes in the last {span}.",
+    "other": "{n} of these problems on {on} cleared within {minutes} minutes in the last {span}."
+  },
+  "tune.why_short_one": {
+    "one": "It cleared within {minutes} minutes {n} time in the last {span}.",
+    "other": "It cleared within {minutes} minutes {n} times in the last {span}."
+  },
+  "tune.why_outages": {
+    "one": "{n} time in the last {span}, on {on}, a device came back within {minutes} minutes of passing your {delay} minute delay.",
+    "other": "{n} times in the last {span}, on {on}, a device came back within {minutes} minutes of passing your {delay} minute delay."
+  },
+  "tune.why_outages_one": {
+    "one": "{n} time in the last {span}, it came back within {minutes} minutes of passing your {delay} minute delay.",
+    "other": "{n} times in the last {span}, it came back within {minutes} minutes of passing your {delay} minute delay."
+  }
 }

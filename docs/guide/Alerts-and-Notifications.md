@@ -65,6 +65,23 @@ The test runs the real alert rules on what Shepherd has stored, with quiet hours
 - Times you paused alerts aren't kept, so both numbers include alerts you didn't get then.
 - On a very large or unstable network the test may cover fewer days to stay quick. It says so.
 
+## Suggestions for quieter alerts
+
+When your own habits show that an alert is more noise than help, **Settings → Notifications** lists up to five suggestions at the top, each with the numbers behind it:
+
+| Suggestion | Shown when |
+| --- | --- |
+| Stop notifications for a check | You ignored it at least 5 times, on 3 or more devices and on different days, in the last 90 days. Or at least 10 of its problems on 3 or more devices cleared within 15 minutes in the last 30 days, and most of them did. |
+| A longer offline delay | At least 10 times in the last 30 days, on 3 or more devices, a device came back within 15 minutes of passing the delay, and most did. |
+| Ignore a check on one device for 30 days | You ignored it there on 3 different days, or it cleared within 15 minutes at least 5 times. |
+
+Nothing changes until you press the button, and the message that follows has **Undo**. **Test these settings** opens the [test window](#test-settings-before-you-save-them) with the change filled in. **Not now** hides a suggestion for 90 days. A check that no longer notifies still shows on the Health tab.
+
+- Shepherd keeps a list of the problems you ignore from this version on, so suggestions based on that take a while to appear.
+- It can't see whether you read a notification, or whether you fixed a problem yourself. It only counts what you ignored and how fast problems cleared.
+- Smoke, gas, CO and leak detectors and [critical devices](#critical-devices) are protected. Shepherd never suggests ignoring anything on them. If you have one, it only suggests stopping checks that say nothing about whether a device works, such as firmware updates. A detector that isn't marked critical also rules out a longer offline delay.
+- Problems with a network or the coordinator are never in the suggestions.
+
 ## When alerts are sent
 
 - A problem alerts **once**, when it first appears. It doesn't repeat while the problem lasts.

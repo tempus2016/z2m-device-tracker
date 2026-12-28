@@ -398,6 +398,18 @@
     applySetSec(); window.scrollTo(0, state.setIdxY || 0);
     document.querySelector(`#view .set-nav [data-jump="set-${was}"]`)?.focus({ preventScroll: true });
   };
+  // Quieter alerts suggested from the user's own ignores and from problems that clear within minutes (alert_tuning.py).
+  const tuneCheck = (kind) => { const c = state.settings.checks.find((x) => x.key === kind); return c ? checkLabel(c) : kind; };
+  const tuneRow = (x) => {
+    const what = { check: esc(tuneCheck(x.kind)), name: esc(x.name || ""), to: x.value ?? "", from: x.current ?? "", days: th("unit.days", { n: x.for_days || 0 }) };
+    const why = { n: x.n, minutes: 15, delay: x.current ?? "", check: what.check, span: th("unit.days", { n: x.days }), on: th("tune.devices", { n: x.devices }) };
+    const btn = (act, label, cls = "") => `<button class="btn ${cls}" data-act="${act}" data-id="${esc(x.id)}">${label}</button>`;
+    return `<div class="tune-row">${ic("lightbulb", "s18")}<div class="text"><div class="t1">${th(`tune.${x.action}`, what)}</div><div class="t2">${th(`tune.why_${x.why}${x.action === "mute" ? "_one" : ""}`, why)}${x.action === "stop" ? ` ${th("tune.stop_note")}` : ""}</div>
+      <div class="tune-acts">${btn("tune-apply", th(`tune.do_${x.action}`, what), "outlined")}${x.action === "mute" ? "" : btn("replay-open", th("replay.open"))}${btn("tune-hide", th("tune.not_now"))}</div></div></div>`;
+  };
+  const tuningRows = (S) => (S.tuning?.length ? `<div class="tune" role="group" aria-labelledby="tuneH"><div class="sub-h" id="tuneH">${th("tune.title")}</div>${S.tuning.map(tuneRow).join("")}</div>` : "");
+  // The settings a suggestion would change, for Apply and for the test window (replay.js).
+  const tuneChanges = (x) => (x.action === "raise" ? { [x.setting]: x.value } : { notify_checks: setMember(state.settings.settings.notify_checks, x.kind, false) });
   const renderSettings = async (refetch = true) => {
     if (refetch || !state.settings) {
       if (!state.settings) $("#view").innerHTML = `<div class="card">${emptyState("cog", th("settings.loading"), "")}</div>`;
@@ -429,6 +441,7 @@
       ${sourcesCard(S, sw("zha_actions", s.zha_actions === true, t("settings.zha_actions"), th("settings.zha_actions_desc")))}
       ${rulesCard(S)}
       <div class="card" data-section="alerts"><div class="card-header"><h2 class="ch">${th("settings.notifications")}</h2></div>
+        ${off ? "" : tuningRows(S)}
         ${off ? `<div class="card-content"><div class="alert" style="--a: var(--warning)">${ic("bell-off")}<div class="body"><b>${th("settings.alerts_off")}</b> ${th("settings.alerts_off_text")}</div></div></div>` : ""}
         ${sw("alerts_enabled", s.alerts_enabled, t("settings.send_alerts"), th("settings.send_alerts_desc"))}
         ${sw("persistent_notifications", s.persistent_notifications, t("settings.ha_notifications"), th("settings.ha_notifications_desc"), off)}
@@ -674,3 +687,36 @@
       ${rows ? `<div class="card-actions"><button class="btn" data-act="save-battery-prices">${th("common.save")}</button></div>` : ""}`;
   };
 
+  // ------------------------------------------------------------ quieter alert suggestions
+  const tuneOf = (b) => (state.settings?.tuning || []).find((x) => x.id === b.dataset.id);
+  const tuneDone = async (msg, ms, undo) => {
+    snack(msg, ms, async () => { await undo(); load(); if (state.view === "settings") await renderSettings(); });
+    load();
+    if (state.view !== "settings") return;
+    await renderSettings();
+    // The row that had the focus is gone: go to the next suggestion, or the test button when that was the last.
+    $('#view .tune .btn, #view [data-section="alerts"] [data-act="replay-open"]')?.focus({ preventScroll: true });
+  };
+  Object.assign(actions, {
+    async "tune-apply"(b) {
+      const x = tuneOf(b);
+      if (!x) return;
+      b.disabled = true;
+      try {
+        if (x.action === "mute") {
+          await api("api/mute", { ieee: x.ieee, kind: x.kind, muted: true, days: x.for_days });
+          await tuneDone(t("mute.done_days", { n: x.for_days }), 0, () => api("api/mute", { ieee: x.ieee, kind: x.kind, muted: false }));
+        } else {
+          const done = await api("api/settings", { changes: tuneChanges(x) });
+          // Undo changes this one setting back and leaves whatever else was changed since.
+          const back = () => api("api/settings", { changes: x.action === "raise" ? { [x.setting]: x.current } : { notify_checks: setMember(state.settings.settings.notify_checks, x.kind, true) } });
+          await tuneDone(t(done.persisted ? "common.saved" : "settings.not_persisted"), done.persisted ? 0 : 5000, back);
+        }
+      } catch (err) { b.disabled = false; snack(err.message, ERR_MS); }
+    },
+    async "tune-hide"(b) {
+      const id = b.dataset.id;
+      b.disabled = true;
+      try { await api("api/alerts/tuning", { id }); await tuneDone(t("tune.hidden"), 0, () => api("api/alerts/tuning", { id, restore: true })); } catch (err) { b.disabled = false; snack(err.message, ERR_MS); }
+    },
+  });

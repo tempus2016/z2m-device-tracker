@@ -14,6 +14,7 @@ from typing import Any
 
 import holiday
 import sources
+from alert_tuning import note_mute
 from health import (
     REPORT_EVERY_MAX,
     REPORT_EVERY_MIN,
@@ -372,6 +373,7 @@ class UpkeepMixin:
             else:
                 current.pop(kind, None)
             record["muted"] = current
+            self.data["mute_log"] = note_mute(self.data.get("mute_log"), ieee, kind, muted, time.time())
             self._changed(structural=True)
         self._health_changed()
         return True
