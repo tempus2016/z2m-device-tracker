@@ -65,7 +65,6 @@ FIXABLE = frozenset(
         "slow_commands",
         "missed_commands",
         "binding_lost",
-        "left_open",
         "upgrade_worse",
         "reporting_config",
         "odd_behaviour",

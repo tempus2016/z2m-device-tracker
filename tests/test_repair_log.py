@@ -381,3 +381,8 @@ def test_what_the_page_writes():
         True,
         "",
     ]
+
+
+def test_a_door_left_open_is_no_reason_for_a_repair():
+    """Someone left it open: a new battery that day has nothing to do with it."""
+    assert "left_open" not in repair_log.FIXABLE
