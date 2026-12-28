@@ -16,6 +16,7 @@ from typing import Any
 import sources
 from appliance_power import clean as clean_appliance
 from cold_watch import clean as clean_cold
+from device_photo import clean as clean_photo
 from health import (
     mutes_of,
 )
@@ -476,6 +477,12 @@ def _clean_record(record: dict) -> dict:
     record["maintenance"] = _clean_tasks(record.get("maintenance"))
     if "repairs" in record:
         record["repairs"] = clean_repairs(record["repairs"])
+    if "photo" in record:
+        photo = clean_photo(record["photo"])
+        if photo is None:
+            del record["photo"]
+        else:
+            record["photo"] = photo
     if "safety_log" in record:
         record["safety_log"] = clean_safety_log(record["safety_log"])
     if "safety_on" in record:

@@ -139,6 +139,8 @@ Rechargeable devices are kept out of this list: you charge them, you don't buy b
 3. Pick the brand you are fitting for each battery type, if you keep a list of brands. It starts on the brand you used last.
 4. Tap **Battery replaced** on each device as you go. It is recorded with today's date and that brand, and the battery comes out of stock, the same as from the device's page. **Undo** on the row removes the record and puts the battery back in stock. If the device is in Battery Notes too, the date set there stays.
 
+**See where it is** under a device opens its [photo](Devices-and-History.md#photo-of-where-it-is), if it has one.
+
 What is on the list:
 
 - **To change:** the battery is low now, or its estimate ends before your next battery day. Each row says how much life changing it that day throws away.

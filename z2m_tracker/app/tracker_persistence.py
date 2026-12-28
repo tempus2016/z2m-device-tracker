@@ -213,7 +213,7 @@ class PersistenceMixin:
                     "format": "z2m-tracker-backup",
                     "version": 1,
                     "created": _now(),
-                    "history": self.data,
+                    "history": self._backup_history(),
                     "metrics": self.metrics.series,
                     "floorplan_images": self._floorplan_backup_images(),
                 },
@@ -289,6 +289,7 @@ class PersistenceMixin:
             # the backup was made. The published entities are kept so the next sync removes the ones
             # the backup doesn't need.
             kept = {key: self.data.get(key) for key in RESTORE_KEEPS}
+            self._photos_through_restore(devices)
             self.data = restored
             for key, value in kept.items():
                 if value or key == "quiet":

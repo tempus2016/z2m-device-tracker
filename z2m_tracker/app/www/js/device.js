@@ -188,6 +188,7 @@
       !gone && d.type === "Router" && d.routing?.scanned_at && d.routing.scanned_at === state.data.networkmap?.[d.instance]?.scanned_at && { k: "whatif", a: `data-act="whatif" data-ieee="${id}"`, i: "lan-disconnect", l: th("whatif.button") },
       canUnplug(d) && { k: "removal", a: `data-act="removal-open" data-ieee="${id}"`, i: "power-plug-outline", l: th("removal.button") },
       viaZ2m && d.model && d.supported !== false && { href: `https://www.zigbee2mqtt.io/devices/${encodeURIComponent(String(d.model).replace(/\//g, "_"))}.html" target="_blank" rel="noopener`, i: "information-outline", l: th("more.docs") },
+      !gone && !d.photo && { k: "photo", a: `data-act="photo-edit" data-ieee="${id}"`, i: "map-marker-outline", l: th("photo.add") },
       { k: "helper", a: `data-act="helper-open" data-ieee="${id}"`, i: "note-text-outline", l: th("helper.title") },
       d.ha_device_id && { href: `/config/devices/device/${esc(d.ha_device_id)}" target="_top`, i: "home-assistant", l: th("more.device_page") },
       z2m && !gone && { href: `${esc(z2m)}" target="_top`, i: "zigbee", l: "Zigbee2MQTT" },
@@ -216,6 +217,7 @@
     return `
       <div class="more-hero">${stateIc(d)}<div class="big">${esc(bigState)}</div><div class="sub">${th("more.last_seen", { when: esc(relTime(d.last_seen, true)) })}</div></div>
       ${alerts ? `<div class="alerts">${alerts}</div>` : ""}
+      ${photoThumb(d)}
       ${infoActions(d)}
       ${d.status !== "removed" ? `<div class="set-row"><div class="text"><div class="t1">${th("more.critical")}</div><div class="t2">${th("more.critical_desc", { minutes: esc(o.critical_offline_minutes ?? 5), normal: esc(o.offline_alert_minutes ?? 60) })}</div></div>
         <label class="switch"><input type="checkbox" id="critSw" data-ieee="${esc(d.ieee)}" ${d.critical ? "checked" : ""} aria-label="${esc(t("more.critical"))}"><span class="track"></span><span class="thumb"></span></label></div>` : ""}
@@ -963,6 +965,21 @@
     const days = Math.round((end - now) / 86400000);
     return `<div class="card-content muted" style="font-size:13px">${th("warranty.line", { when: esc(warrantyWhen(days, a.warranty_until)) })}</div>`;
   };
+  // ------------------------------------------------------------ photo of where it is
+  // One photo per device (device_photo.py). The dialogs are in photo.js. Each new photo has a new id, and so a new address.
+  const photoSrc = (d) => `api/photo?ieee=${encodeURIComponent(d.ieee)}&v=${encodeURIComponent(d.photo.id)}`;
+  const photoAlt = (d) => { const name = nameOf(d) || d.ieee; return d.photo.caption ? t("photo.alt_caption", { name, caption: d.photo.caption }) : t("photo.alt", { name }); };
+  // Where someone is about to go looking: a small picture that opens large.
+  const photoThumb = (d) => (d?.photo ? `<button type="button" class="ph-thumb" data-act="photo-view" data-ieee="${esc(d.ieee)}" aria-haspopup="dialog"><img src="${esc(photoSrc(d))}" alt="" width="56" height="56" loading="lazy" decoding="async"><span><b>${th("photo.see")}</b>${d.photo.caption ? `<span>${esc(d.photo.caption)}</span>` : ""}</span></button>` : "");
+  // The same in a list with many rows: words only, so a list doesn't load a picture per row.
+  const photoLink = (d) => (d?.photo ? `<button type="button" class="ph-link" data-act="photo-view" data-ieee="${esc(d.ieee)}" aria-haspopup="dialog">${ic("map-marker-outline", "s18")}<span>${th("photo.see")}<span class="sr">: ${esc(nameOf(d) || d.ieee)}</span></span></button>` : "");
+  const photoBody = (d) => {
+    const at = `data-ieee="${esc(d.ieee)}"`;
+    if (!d.photo) return d.status === "removed" ? "" : `<div class="card-content muted">${th("photo.none")}</div><div class="row-actions"><button class="btn" data-act="photo-edit" ${at}>${ic("plus", "s18")}${th("photo.add")}</button></div>`;
+    return `<button type="button" class="ph-big" data-act="photo-view" ${at} aria-haspopup="dialog"><img src="${esc(photoSrc(d))}" alt="${esc(photoAlt(d))}" loading="lazy" decoding="async"></button>
+      ${d.photo.caption ? `<p class="ph-cap">${esc(d.photo.caption)}</p>` : ""}
+      <div class="row-actions"><button class="btn" data-act="photo-edit" ${at}>${ic("pencil", "s18")}${th("photo.edit")}</button><button class="btn danger" data-act="photo-remove" ${at}>${ic("delete", "s18")}${th("photo.remove")}</button></div>`;
+  };
   // ------------------------------------------------------------ repair log
   // What was tried on the device and whether it helped (repair_log.py works out the results). The dialogs are in repairs.js.
   const REPAIR_ACTIONS = ["battery", "repaired", "moved", "power_cycled", "reconfigured", "firmware", "other"];
@@ -999,7 +1016,8 @@
   const tabAsset = (d) => {
     const a = d.asset || {};
     const f = (k, key, type = "text", cls = "") => `<label class="${cls}">${th(key)}<input class="field" name="${k}" type="${type}" value="${esc(a[k] || "")}" autocomplete="off"></label>`;
-    return `${maintSection(d)}
+    return `${photoBody(d) ? `<div class="sub-h">${th("photo.title")}</div>${photoBody(d)}` : ""}
+      ${maintSection(d)}
       ${d.type === "Coordinator" ? "" : `<div class="sub-h">${th("repair.title")}</div>${repairSection(d)}`}
       <div class="sub-h">${th("asset.title")}</div>${ageLine(d)}
       <form class="form" id="assetForm">${f("location", "asset.location", "text", "wide")}${f("purchase_date", "asset.purchased", "date")}${f("warranty_until", "asset.warranty", "date")}${f("shop", "asset.shop")}${f("price", "asset.price")}${f("serial", "asset.serial", "text", "wide")}</form>
@@ -1462,6 +1480,7 @@
     ];
     const body = state.moreTab === "overview"
       ? `<div class="page-grid">
+          ${d.photo ? pageCard("photo", th("photo.title"), photoBody(d)) : ""}
           ${d.type !== "Coordinator" && d.status !== "removed" ? pageCard("health", th("page.when_alerts"), offlineTiming(d, false) + reportEvery(d) + openTime(d) + motionCheck(d)) : ""}
           ${isWifi(d) ? pageCard("connection", th("page.connection.title"), connectionCard(d)) : isZwave(d) ? pageCard("connection", th("page.zwave.title"), zwaveCard(d)) : isBt(d) ? pageCard("connection", th("bt.heard_title"), heardByCard(d), esc(t("bt.heard_sub"))) : d.instance === "matter" && lqiOf(d) == null ? "" : pageCard("signal", th("page.link_quality"), linkCard(d), esc(t("page.higher_better")))}
           ${isBat ? pageCard("battery", th("more.tab.battery"), tabBattery(d, true)) : ""}

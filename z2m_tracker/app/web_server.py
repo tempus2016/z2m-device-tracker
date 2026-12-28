@@ -20,6 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, unquote_plus
 
 import demo
+import device_photo
 import disk_usage
 import floorplan
 import main
@@ -97,6 +98,8 @@ RESTORE_LIMIT = 50_000_000
 # A settings file is sent inside {"file": ..., "groups": [...]}: room for the wrapper too.
 SETTINGS_FILE_PATHS = ("/api/settings_file/preview", "/api/settings_file/import")
 SETTINGS_FILE_BODY = settings_file.MAX_BYTES + 10_000
+# Requests with an image in them may be larger than the usual limit, by path.
+BODY_LIMITS = {**floorplan.BODY_LIMITS, device_photo.UPLOAD_PATH: device_photo.BODY_LIMIT}
 
 
 class ClientLeft(ConnectionAbortedError):
@@ -310,7 +313,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        if "Cache-Control" not in (extra or {}):
+            self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         for key, value in (extra or {}).items():
             # A header value never holds a line break: one taken from a request can't add headers.
@@ -662,6 +666,18 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "No such floor image"})
             else:
                 self._send(200, found[0], found[1], {"Content-Security-Policy": "default-src 'none'; sandbox"})
+        elif path == "/api/photo":
+            # One device's photo. Each new photo has another address (v), so a browser may keep it a while.
+            found = tracker.photo_file(unquote(self._query().get("ieee", "")))
+            if found is None:
+                self._json(404, {"error": "This device has no photo"})
+            else:
+                headers = {
+                    "Cache-Control": "private, max-age=3600",
+                    "Content-Security-Policy": "default-src 'none'; sandbox",
+                    "Cross-Origin-Resource-Policy": "same-origin",
+                }
+                self._send(200, found, "image/jpeg", headers)
         elif path == "/api/floorplan/timeline":
             result = tracker.floorplan_timeline(unquote(self._query().get("floor", "")), time.time())
             if result is None:
@@ -746,14 +762,16 @@ class Handler(BaseHTTPRequestHandler):
                 threading.Thread(target=discovery.sync, kwargs={"force": True}, daemon=True).start()
             self._json(200 if result["ok"] else 400, result)
             return
-        limit = SETTINGS_FILE_BODY if path in SETTINGS_FILE_PATHS else floorplan.BODY_LIMITS.get(path, 100_000)
-        if path in SETTINGS_FILE_PATHS:
+        limit = SETTINGS_FILE_BODY if path in SETTINGS_FILE_PATHS else BODY_LIMITS.get(path, 100_000)
+        if path in SETTINGS_FILE_PATHS or path == device_photo.UPLOAD_PATH:
             try:
                 too_large = int(self.headers.get("Content-Length") or 0) > limit
             except ValueError:
                 too_large = False
             if too_large:
                 error = f"The settings file is too large ({settings_file.MAX_BYTES // 1_000_000} MB at most)"
+                if path == device_photo.UPLOAD_PATH:
+                    error = device_photo.TOO_LARGE
                 self._json(413, {"ok": False, "error": error})
                 return
         body = self._body(limit)

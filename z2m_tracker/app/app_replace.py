@@ -304,7 +304,7 @@ def replace_device(old_ieee: str, new_ieee: str, carry: dict) -> dict:
     keep_old = old["status"] == "active" and not want["remove"]
     copied = tracker.carry_over(old_ieee, new_ieee, want["notes"], want["battery"], keep_old=keep_old)
     if want["notes"]:
-        got = [x for x in copied if x in ("note", "asset", "repair log")]
+        got = [x for x in copied if x in ("note", "asset", "repair log", "photo")]
         carried += ["notes"] if got else []
         step("notes", "Notes and asset details", True, "Copied" if got else "Nothing to copy")
     if want["battery"]:

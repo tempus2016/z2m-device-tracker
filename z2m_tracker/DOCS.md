@@ -538,6 +538,10 @@ With the integration, `todo.z2m_tracker_maintenance` lists the same tasks (ticki
 
 What was tried on a device when it had a problem, and whether it helped: on the device page's **Notes** tab, and on **Overview** while the device has a warning or has entries. Shepherd adds battery changes, pairing again, **Reconfigure** and firmware updates by itself when the device has a problem at the time; add anything else with **Add a repair**. After 3 days it works out the result from whether the problem stayed away, and your own answer always wins. When the same problem returns, the page says what helped last time, such as "Last time: New battery, worked for 4 months". A device keeps its 30 newest entries. Notes stay in the app and its backups; they are never in a report you share, the metrics or the log.
 
+## Photo of where it is
+
+One photo per device that shows where it is hidden, with an optional caption: **Add a photo of where it is** on the device page's **Notes** tab or in its **More** menu. It shows on the device's page, in **Help me fix this**, in the **Battery replaced** dialog and on a battery day. Photos are kept in `/data/photos` and never leave the app: they are in no report, rating, diagnostics or log. Location and camera data are removed from the file. The limits are 1 MB a photo and 60 MB together. They are not in the file **Settings → Backup** makes, but Home Assistant's backup of the app has them.
+
 ## Warranties
 
 Set **Warranty until** in a device's asset details on its **Notes** tab (next to the purchase date, shop and price). The Notes tab then says how long the warranty has left. **Upkeep → Maintenance** has a **Warranties** list: warranties ending in the next 60 days, soonest first, then those that ended in the last 90 days. **Details** opens the device's Notes tab. A warranty 30 days or less from its end is the **Warranty ending** check; it shows in Health but doesn't notify unless you turn that on in Settings → Checks.
