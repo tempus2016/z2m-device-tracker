@@ -498,3 +498,9 @@ def test_the_routes(home, monkeypatch):
     assert add(body, A)[0] == 400 and add(body, "0xf00dcafe00000fff")[0] == 404 and add({}, A)[0] == 400
     assert remove({"id": result["id"]}, A)[0] == 200 and remove({"id": result["id"]}, A)[0] == 404
     assert remove({"id": ["x"]}, A)[0] == 404
+
+
+def test_what_a_plug_measures_is_not_offered():
+    # Two meters never measure the same thing, so one can't fill in for the other.
+    exposes = [numeric("power", "W"), numeric("current", "A"), numeric("energy", "kWh"), numeric("temperature", "°C")]
+    assert set(stand_in.readings(exposes)) == {"temperature"}

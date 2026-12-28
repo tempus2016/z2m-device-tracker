@@ -40,15 +40,13 @@ class Kind(NamedTuple):
     units: tuple[str, ...] = ()  # none: an on/off reading
 
 
-# By the name Zigbee2MQTT gives the reading. A running total (energy) is left out: a jump from one meter's
-# total to another's would be counted as use.
+# By the name Zigbee2MQTT gives the reading. What a plug or meter measures (power, current, energy) is left out:
+# two of them never measure the same thing.
 KINDS = {
     "temperature": Kind("temperature", ("°C",)),
     "humidity": Kind("humidity", ("%",)),
     "pressure": Kind("pressure", ("hPa", "kPa")),
     "illuminance": Kind("illuminance", ("lx",)),
-    "power": Kind("power", ("W", "kW")),
-    "current": Kind("current", ("A", "mA")),
     "co2": Kind("carbon_dioxide", ("ppm",)),
     "pm25": Kind("pm25", ("µg/m³",)),
     "pm10": Kind("pm10", ("µg/m³",)),

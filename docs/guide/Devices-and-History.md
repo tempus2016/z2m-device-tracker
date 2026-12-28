@@ -226,7 +226,7 @@ The **Stand-in** card on both devices' pages shows which one is in use, since wh
 
 Good to know:
 
-- Only the same reading in the same unit can be paired: motion, presence, door, vibration, leak, temperature, humidity, pressure, illuminance, power, current, CO₂, PM2.5, PM10 and soil moisture. A device can have a stand-in for each of its readings.
+- Only the same reading in the same unit can be paired: motion, presence, door, vibration, leak, temperature, humidity, pressure, illuminance, CO₂, PM2.5, PM10 and soil moisture. A device can have a stand-in for each of its readings.
 - **Leak sensors:** the entity is wet when either sensor says so, whichever is in use. The alarm stays when the wet sensor then goes quiet.
 - **Smoke, gas and CO alarms** are never offered. Keep every one of them in your automations.
 - The switch is only as quick as the failure is noticed. Zigbee2MQTT calls a battery device offline after about a day unless you set a shorter time, so a motion sensor with a dead battery can be missed for that long. Shepherd's **Stopped reporting** check is often quicker.
