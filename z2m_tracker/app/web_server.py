@@ -30,7 +30,7 @@ import sources as source_registry
 import standalone
 import tracker_delta
 from app_demo import _demo
-from app_feedback import _integration_seen
+from app_feedback import _integration_seen, feedback_environment, feedback_hosts
 from app_jobs import refresh_leftovers
 from app_options import SETTINGS
 from app_replace import replace_check
@@ -527,6 +527,20 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "Unknown device"})
             else:
                 self._json(200, {"ieee": ieee, "messages": messages, "now": time.time()})
+        elif path == "/api/helper_report":
+            # Text to share, about one device (?ieee=) or a whole network (?net=). It is only shown, never sent.
+            query = self._query()
+            env = feedback_environment() if view is None else {"app_version": VERSION}
+            text = tracker.helper_report(
+                env,
+                feedback_hosts() if view is None else [],
+                ieee=unquote(query.get("ieee", "")),
+                instance=unquote_plus(query.get("net", "")),
+            )
+            if text is None:
+                self._json(404, {"error": "Unknown device or network"})
+            else:
+                self._json(200, {"markdown": text})
         elif path == "/api/report_pattern":
             ieee = unquote(self._query().get("ieee", "")).lower()
             pattern = tracker.report_pattern(ieee) if IEEE_RE.match(ieee) else None

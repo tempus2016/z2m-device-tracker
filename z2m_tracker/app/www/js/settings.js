@@ -616,6 +616,7 @@
         <button class="btn" data-act="fb-copy">${ic("content-copy", "s18")}${th("feedback.copy")}</button>
         <a class="btn filled" id="fbGo" href="#" target="_blank" rel="noopener" aria-disabled="true">${ic("open-in-new", "s18")}${th("feedback.open")}</a></div>
       <p class="cm-note" id="fbStatus" aria-live="polite"></p>
+      <div class="set-row"><div class="text"><div class="t1">${th("helper.title")}</div><div class="t2">${th("helper.settings_desc")}</div></div><div class="ctl"><button class="btn" data-act="helper-open">${ic("note-text-outline", "s18")}${th("helper.make")}</button></div></div>
     </div>`;
   };
   let fbTimer = null, fbSeq = 0;

@@ -171,6 +171,21 @@ The sidebar app is built to meet WCAG 2.2 level AA.
 
 Found something you can't reach, read or see? Report it as a bug with **Settings → Help & feedback**, and say which screen reader, browser or setting you use.
 
+## Report for a helper
+
+Asking for help on a forum or on GitHub usually starts with the same questions: which device, which firmware, how good is the signal, what does it connect through? **Report for a helper** answers them in one text you can paste.
+
+- **About one device:** open the device, then **More → Report for a helper**.
+- **About a whole network:** **Settings → Help & feedback → Make a report**. With several networks, pick one at the top.
+
+The window shows the whole text before anything happens with it. **Copy** and **Download** use exactly that text, and Shepherd doesn't send it anywhere.
+
+A device report has its model, firmware, power, open problems, time online, signal, message rate and its route to the coordinator. A network report has the versions, adapter and channel, how many devices there are, open problems, signal, recent outages, the devices offline now and the routers.
+
+Left out are device names, areas, notes, asset details, entity ids, network names, IEEE and network addresses, PAN IDs, server names, IP addresses, tokens and keys. Devices are called *This device*, *Router A* or *Device 1* instead, the same in the whole report, and times are written as "3 days ago". Problems are listed by the name of their check only, because the full text can hold names.
+
+Models, vendors and firmware versions are shown as the device reports them, with anything that looks like an address, a link or one of your device names taken out. An unusual device can still be recognised by its model, so read the text through before you post it. The report is always in English.
+
 ## Still stuck
 
 Use **Settings → Help & feedback** in the app. Choose **Report a bug** or **Request a feature** and fill in the form. The app adds your versions, setup and recent warnings, with device names, IEEE addresses, e-mail addresses, tokens and phone notify services taken out. Turn off **Include my setup** or **Include recent app warnings** to leave them out. **Search issues** checks whether someone has reported it already. **Open on GitHub** opens the filled-in issue in a new tab; nothing is sent until you post it there, and you need a GitHub account. If the text is too long for a link, use **Copy as Markdown** and paste it into a [new issue](https://github.com/tempus2016/z2m-device-tracker/issues/new/choose).
