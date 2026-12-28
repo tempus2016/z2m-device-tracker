@@ -128,6 +128,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `sensor_disagree` | Sensors that disagree | Info | It reads a steady 1.0 °C or more above another device in the same Home Assistant area (5 % for humidity), over at least 7 of the last 14 days. One row per pair. See [Sensors that disagree](#sensors-that-disagree). |
 | `upgrade_worse` | Worse since the upgrade | Info | After a Zigbee2MQTT or coordinator firmware upgrade, the week after looks clearly worse than the week before, once at least 2 days of it have passed. Shown for 30 days. One per network. See [Effect of an upgrade](#effect-of-an-upgrade). |
 | `group_member_offline` | Group members offline | Info | A Zigbee2MQTT group has members that have been offline for longer than `offline_alert_minutes`. One per group, listing the offline members. Members whose Offline check is ignored don't count. |
+| `left_open` | Open longer than usual | Info | A door or window has been open for at least 3 times as long as is usual for it at that time of day, and at least 30 minutes. Zigbee2MQTT contact sensors only. See [Open longer than usual](#open-longer-than-usual). |
 | `maintenance_due` | Maintenance overdue | Info | One of its [maintenance tasks](Devices-and-History.md#maintenance-tasks) is past its due date. |
 | `warranty_ending` | Warranty ending | Info | The warranty date in its asset details (**Notes** tab) is 30 days away or less. |
 | `replacement_silent` | Not heard from since replacing | Warning | It replaced another device with the [Replace wizard](Replacing-a-Device.md) and has sent nothing since: 10 minutes for a mains device, 4 hours for a battery one. Watched for 2 days after replacing. |
@@ -419,6 +420,18 @@ After a firmware update or a converter change, the device renamed or dropped a v
 ### Naming
 
 The device still has the name it joined with, or a name that doesn't follow your pattern. **Rename to pattern** in the **Elsewhere** card lists each device with its suggested name. Untick any you want to keep, then confirm. They're renamed one at a time, in Home Assistant too. See [Pairing and moving devices](Pairing-and-Moving-Devices.md).
+
+### Open longer than usual
+
+Shepherd learns how long each door or window stays open from its contact sensor, for the night, morning, afternoon and evening apart. The usual time is what the longest opening of the day stays under on most days. It says nothing until it has seen 20 openings on 7 different days, and a part of the day with too few openings of its own uses the usual time of the whole day.
+
+The line shows when the door has been open for at least 3 times its usual time, and never before 30 minutes. It clears within a minute of the sensor reporting closed. A door that is often left open for 4 hours or more is not checked.
+
+Only what the sensor really sent counts. After a restart of Shepherd, a lost MQTT connection or the sensor being offline, the time open starts again at its next message, and that opening is not learned from. An offline or silent sensor is never listed. Turn on `last_seen` in Zigbee2MQTT, so messages it repeats after a Home Assistant restart can be told from new ones.
+
+The device page shows what was learned under **Time open** in the **When it alerts** card. If a door has a new habit, ignore the line on that device for a while: the last 45 days count, so the usual time follows.
+
+This check doesn't notify unless you turn that on. It is no alarm: use a Home Assistant automation for a door that must never be open.
 
 ### Maintenance overdue
 

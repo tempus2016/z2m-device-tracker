@@ -274,6 +274,9 @@ class SnapshotMixin:
         item["suggestions"] = suggestions.get(ieee, [])
         bridge_info = (self.data.get("bridges") or {}).get(record.get("instance")) or {}
         item["rhythm"] = self._rhythm(record, now)
+        open_info = self.metrics.open_info(ieee)
+        if open_info:
+            item["open_time"] = open_info
         item["reporting_profile"] = self.report_profile(record, item["metrics"], now, item["rhythm"])
         item["offline_timing"] = offline_timing(
             record,

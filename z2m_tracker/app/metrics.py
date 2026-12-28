@@ -19,6 +19,7 @@ from typing import Any
 import battery_cold
 import energy_use
 import odd_behaviour
+import open_time
 import report_pattern
 import rhythm
 import sensor_disagree
@@ -137,6 +138,7 @@ class Metrics:
         # time of its last real message. "rhythm_last" is only a clock: load() drops it, since a restart is a deaf period.
         # "rhythm_count" is the number of gaps filed (never decayed), "rhythm_day" the local day (ordinal) the table
         # last decayed, and "rhythm_excused" the start of a silence the user called normal (see teach()).
+        # "open" is how long the door of a contact sensor stays open, see open_time.py.
         self.series: dict[str, dict[str, Any]] = {}
         # Every change to the series sets `dirty`, and that moves `_rev` on: a summary worked out at one
         # revision is good until the next (see summary()). Both are read and written under the lock.
@@ -211,6 +213,10 @@ class Metrics:
                 if not isinstance(device, dict):
                     continue
                 device.pop("rhythm_last", None)
+                if "open" in device:
+                    kept = open_time.clean(device.pop("open"))
+                    if kept:
+                        device["open"] = kept
                 if "gaps" in device:
                     device["gaps"] = rhythm.clean(device["gaps"])
                 for key in ("rhythm_since", "rhythm_excused"):
@@ -591,6 +597,65 @@ class Metrics:
                 device = self.series.get(ieee)
                 if device is not None:
                     device.pop("rhythm_last", None)
+                    self._open_unknown(device)
+
+    # --------------------------------------------------------------- open time
+
+    def note_open(self, ieee: str, is_open: bool, now: float | None = None) -> bool:
+        """A contact sensor sent its state. True when the door was opened or closed."""
+        with self.lock:
+            device = self.series.setdefault(ieee, {})
+            store = device.get("open")
+            if not isinstance(store, dict):
+                store = device["open"] = {}
+            changed = open_time.note(store, is_open, now or time.time(), self.local_tz)
+            if changed:
+                self._touch(ieee)
+            return changed
+
+    @staticmethod
+    def _open_unknown(device: dict) -> None:
+        store = device.get("open")
+        if isinstance(store, dict):
+            store.pop("now", None)
+
+    def open_unknown(self, ieee: str) -> None:
+        """The sensor can't be heard: how long the door has been open is no longer known."""
+        with self.lock:
+            self._open_unknown(self.series.get(ieee) or {})
+
+    def open_too_long(self, ieee: str, now: float) -> dict[str, Any] | None:
+        with self.lock:
+            store = (self.series.get(ieee) or {}).get("open")
+            return open_time.too_long(store, now, self.local_tz) if isinstance(store, dict) else None
+
+    def open_info(self, ieee: str) -> dict[str, Any] | None:
+        """What was learned (open_time.describe), with "since" while the door is open. None for a device that
+        never sent a contact state."""
+        with self.lock:
+            store = (self.series.get(ieee) or {}).get("open")
+            if not isinstance(store, dict):
+                return None
+            out = open_time.describe(store)
+            last = store.get("now")
+            if last and last[0]:
+                out["since"] = int(last[1])
+                out["part"] = open_time.slot(last[1], self.local_tz)[1]
+            return out
+
+    def merge_open(self, old: str, new: str) -> None:
+        """A replacement: what the old sensor learned about the door moves to the new one."""
+        with self.lock:
+            store = (self.series.get(old) or {}).get("open")
+            if not isinstance(store, dict) or not store.get("rows"):
+                return
+            mine = self.series.setdefault(new, {}).setdefault("open", {})
+            open_time.merge(mine, store)
+            # A move, not a copy: running Replace again for the same pair adds nothing twice.
+            store.pop("rows")
+            self.dirty = True
+
+    # ------------------------------------------------------------------ rhythm
 
     def teach(self, ieee: str, last_seen: float | None = None) -> bool:
         """ "This is normal for this device": the silence it is in now raises no Stopped reporting until it next

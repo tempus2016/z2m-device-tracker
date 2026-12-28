@@ -731,6 +731,9 @@ class NetworkMixin:
             ]
             if overdue:
                 extra["maintenance_overdue"] = sorted(overdue, key=lambda x: -x["days"])
+            left_open = self.metrics.open_too_long(ieee, now)
+            if left_open:
+                extra["left_open"] = left_open
             recent = self._recent.get(ieee)
             if recent:
                 extra["recent_messages"] = list(recent)
