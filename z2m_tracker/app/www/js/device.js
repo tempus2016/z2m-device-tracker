@@ -176,6 +176,8 @@
     // Actions that go through Zigbee2MQTT: not for ZHA, nor for a device of a network not listened to.
     const viaZ2m = !isZha() && !d.frozen && !viaHa(d);
     const all = [
+      // The problem has the same button: this one is for a device whose offline alert isn't due yet.
+      canGuide(d) && d.availability === "offline" && !(d.issues || []).some((i) => GUIDE_KINDS.has(i.kind)) && { k: "guide", a: `data-act="guide-open" data-ieee="${id}"`, i: "help-circle-outline", l: th("guide.button") },
       viaZ2m && !gone && d.availability !== "offline" && { k: "reconfigure", a: `data-act="reconfigure" data-ieee="${id}"`, i: "refresh", l: th("common.reconfigure") },
       viaZ2m && !gone && { k: "rename", a: 'data-act="rename"', i: "pencil", l: th("more.rename") },
       lowBat && { k: "battery", a: 'data-act="battery-replaced"', i: "battery-sync", l: th("battery.replaced") },
@@ -189,7 +191,7 @@
       d.ha_device_id && { href: `/config/devices/device/${esc(d.ha_device_id)}" target="_top`, i: "home-assistant", l: th("more.device_page") },
       z2m && !gone && { href: `${esc(z2m)}" target="_top`, i: "zigbee", l: "Zigbee2MQTT" },
     ].filter(Boolean);
-    const lead = [canReplace(d) && "replace", "battery", "rename"].map((k) => k && all.find((x) => x.k === k)).filter(Boolean);
+    const lead = ["guide", canReplace(d) && "replace", "battery", "rename"].map((k) => k && all.find((x) => x.k === k)).filter(Boolean);
     const shown = lead.slice(0, 2), rest = all.filter((x) => !shown.includes(x));
     if (rest.length === 1) shown.push(rest.pop());
     const el = (x, cls, extra = "") => x.href ? `<a class="${cls}" href="${x.href}" ${extra}>${ic(x.i, "s18")}${x.l}</a>` : `<button class="${cls}" ${x.a} ${extra}>${ic(x.i, "s18")}${x.l}</button>`;

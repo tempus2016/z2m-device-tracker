@@ -376,10 +376,18 @@
 
   const restoreBindingsBtn = (ieee, lost) => `<button class="btn" data-act="restore-bindings" data-ieee="${esc(ieee)}">${ic("refresh", "s18")}${th(lost.length > 1 ? "bindings.restore_all" : "common.restore")}</button>`;
 
+  // "Help me fix this" (guided.js): for a device that is offline, silent or has a weak signal. The app has the same
+  // rule (tracker_guided_fix.py): nothing for one that is gone or off on purpose.
+  const GUIDE_KINDS = new Set(["offline", "silent", "late", "weak_signal", "signal_drop"]);
+  const canGuide = (d) => Boolean(d) && d.type !== "Coordinator" && d.status === "active" && !d.frozen && !d.stored && !d.off_duty;
+  const guideBtn = (d) => `<button class="btn" data-act="guide-open" data-ieee="${esc(d.ieee)}">${th("guide.button")}</button>`;
   const issueActions = (i) => issueActionList(i).join("");
   const issueActionList = (i) => {
     const d = state.byIeee.get(i.ieee);
     const out = [];
+    // Offline or silent: the steps lead. For a weak signal the map stays first and they follow it.
+    const silent = ["offline", "silent", "late"].includes(i.kind);
+    if (silent && canGuide(d)) out.push(guideBtn(d));
     // Never identified: pairing it again is the fix, so that leads; Snooze stays in the menu.
     if (i.kind === "unidentified") out.push(`<button class="btn" data-act="pair">${th("health.pair_again")}</button>`);
     if (i.kind === "battery_low" && d && isBattery(d)) out.push(`<button class="btn" data-act="battery-replaced" data-ieee="${esc(i.ieee)}">${th("battery.replaced")}</button>`);
@@ -405,6 +413,7 @@
     // an update at the Updates list.
     if (i.kind === "chatty" && d) out.push(`<button class="btn" data-act="open-reporting" data-ieee="${esc(i.ieee)}">${th("page.review_settings")}</button>`);
     if ((i.kind === "weak_signal" || i.kind === "signal_drop") && d && !isWifi(d) && !viaHa(d)) out.push(`<button class="btn" data-view="network/map" data-net="${esc(d.instance)}">${th("health.show_map")}</button>`);
+    if (!silent && GUIDE_KINDS.has(i.kind) && canGuide(d)) out.push(guideBtn(d));
     if (["receiver_offline", "receiver_full", "single_receiver"].includes(i.kind)) out.push(`<button class="btn" data-view="network/signal" data-net="bluetooth">${th("health.show_receivers")}</button>`);
     if (i.kind === "zwave_dropped") out.push(`<button class="btn" data-view="network/signal" data-net="zwave">${th("health.show_nodes")}</button>`);
     if ((i.kind === "flapping" || i.kind === "reboots") && !(state.open === i.ieee && state.moreTab === "history")) out.push(`<button class="btn" data-act="open-history" data-ieee="${esc(i.ieee)}">${th("more.tab.history")}</button>`);

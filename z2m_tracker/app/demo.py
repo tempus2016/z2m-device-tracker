@@ -67,6 +67,8 @@ GET_PATHS = frozenset(
         "/api/messages",
         "/api/report_pattern",
         "/api/helper_report",
+        "/api/guide",
+        "/api/guide/check",
         "/api/metrics",
         "/api/floorplan/image",
         "/api/floorplan/timeline",

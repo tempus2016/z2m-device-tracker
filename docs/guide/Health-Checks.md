@@ -172,6 +172,24 @@ Many checks need what only Zigbee2MQTT provides: firmware, bindings, commands, i
 
 ## What to do about each
 
+### Help me fix this
+
+A device that is offline, not heard from, stopped reporting, or has a weak or dropping signal has a **Help me fix this** button, on its Health row and on its own page. It opens a window with one thing to try at a time.
+
+The order comes from what Shepherd knows about the device:
+
+- **What it shares with others comes first**: the network is down, other devices in the room went offline at about the same time, or the router it last connected through is offline.
+- **Then the device itself**: a low battery, waking a battery device up, a ping, power, distance. When its last signal was weak, the distance step moves up.
+- **For a weak signal**: what changed when the signal fell, moving the device a little, a router in between, letting it pick another router, and the place of the coordinator. Wi-Fi and Bluetooth devices get steps about the access point or the receiver instead.
+
+While a step is open, Shepherd looks every few seconds whether it worked. A device that was silent counts as fixed when a message comes in, when it is back online, or, for an offline device, when it answers a ping. For a weak signal it compares each new reading with the average from before. One reading can be lucky, so there you decide when it is good enough. The problem itself goes away once the average over 24 hours is over the limit.
+
+Some steps can't be seen from the app, such as a look at your router's list of Wi-Fi devices. Then the window says so and asks whether you did it.
+
+Nothing is sent to a device unless you press the button on a step (**Ping**, **Identify** or **Reconfigure**). Those buttons are only there when the device can take them: most need Zigbee2MQTT. For ZHA, Z-Wave, Matter, Wi-Fi and Bluetooth devices the steps point to Home Assistant where the app can't act.
+
+When all steps are done and it still doesn't work, the window lists what is left: pairing the device again, replacing it, or a [report for a helper](Troubleshooting.md#report-for-a-helper). Your place in the steps isn't saved: closing the window ends it.
+
 ### Offline
 
 Check the device has power. For a battery device, check the battery. If it's a router, devices that route through it may go offline too. If it comes back and drops again, look at its signal on the [network map](Network-Map.md). If it has died, [replace it](Replacing-a-Device.md).
