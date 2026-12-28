@@ -145,6 +145,10 @@ def test_marks_at_the_same_time_are_named():
     point = mark(NOW - DAY, lasting=True, label="Access point", key="c" * 12)
     assert sm.together(micro, [kettle, point], NOW) == ["Kettle", "Access point"]
     assert sm.together(point, [micro, kettle], NOW) == []
+    # Compared with the minutes just before it, a change from yesterday is on both sides. One just made isn't.
+    assert sm.together(micro, [kettle, point], NOW, "minutes") == ["Kettle"]
+    fresh = {**point, "start": micro["start"] - 600}
+    assert sm.together(micro, [fresh], NOW, "minutes") == ["Access point"]
 
 
 def test_repeats_are_counted_by_name():

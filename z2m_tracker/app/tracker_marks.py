@@ -102,7 +102,9 @@ class MarksMixin:
                 **{k: m[k] for k in ("id", "label", "start", "end", "lasting")},
                 "final": "results" in m,
                 "result": results[m["id"]],
-                "with": signal_marks.together(m, [x for x in marks if x["id"] != m["id"]], now),
+                "with": signal_marks.together(
+                    m, [x for x in marks if x["id"] != m["id"]], now, results[m["id"]].get("way")
+                ),
             }
             for m in sorted(marks, key=lambda m: -m["start"])
         ]

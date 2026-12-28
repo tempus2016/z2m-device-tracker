@@ -325,10 +325,13 @@ def is_final(mark: dict, now: float) -> bool:
     return mark["end"] is not None
 
 
-def together(mark: dict, others: list[dict], now: float) -> list[str]:
-    """Labels of the other marks at the same time: their effect can't be told apart."""
+def together(mark: dict, others: list[dict], now: float, way: str | None = None) -> list[str]:
+    """Labels of the other marks at the same time: their effect can't be told apart. way: how the mark was
+    judged. By minutes, a lasting change from before the readings it is compared with is on both sides."""
 
     def span(m: dict) -> Window:
+        if m["lasting"] and way == "minutes" and m is not mark:
+            return m["start"], m["start"] + max(FINE_BEFORE, (mark["end"] or now) - mark["start"])
         if m["lasting"]:
             return m["start"], min(now, m["start"] + (AFTER_DAYS + 1) * DAY)
         return m["start"], m["end"] or now
