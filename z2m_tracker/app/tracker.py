@@ -25,6 +25,7 @@ from live_messages import MessageLog
 from metrics import Metrics
 from tracker_actions import ActionsMixin
 from tracker_alerts import AlertsMixin
+from tracker_automations import AutomationsMixin
 from tracker_base import (
     FORGET_UNDO_SECONDS,
     MAX_EVENTS,
@@ -75,6 +76,7 @@ PARTS = (
     "tracker_intake",
     "tracker_sources",
     "tracker_groups",
+    "tracker_automations",
     "tracker_bindings",
     "tracker_network",
     "tracker_health",
@@ -97,6 +99,7 @@ class Tracker(
     IntakeMixin,
     SourcesMixin,
     GroupsMixin,
+    AutomationsMixin,
     BindingsMixin,
     NetworkMixin,
     HealthMixin,
@@ -181,6 +184,8 @@ class Tracker(
         self.coordinator_candidates: list[dict] = []
         self.ha_battery: dict[str, dict] = {}
         self.ha_leftovers: list[dict] = []
+        # Set by main.py when there is a Home Assistant whose automations can be read (automation_refs.py).
+        self.reads_automations = False
         # IEEE -> {"automations", "scripts", "scenes", "at"} for devices with a problem (see usage_wanted).
         self.ha_usage: dict[str, dict] = {}
         # IEEE -> {Zigbee2MQTT unique id after "<ieee>_" -> HA entity id}, merged at each registry read and
@@ -232,6 +237,8 @@ class Tracker(
         self._placement_cache: dict[str, tuple] = {}
         self._backups: dict[str, dict] = {}
         self._backups_at = 0.0
+        # ZHA's newest coordinator backup, without its content (set_zha_backup). Empty until read.
+        self.zha_backup: dict = {}
         # Last copies of each network's coordinator_backup.json, next to history.json.
         self.backup_history = BackupHistory(os.path.join(os.path.dirname(data_path) or ".", "coordinator_backups"))
         # Current mesh score per network (mesh_score.summary), set by evaluate_health.

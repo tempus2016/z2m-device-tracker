@@ -329,6 +329,7 @@
   .row .t1 { font-size: 16px; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
   .row .t2 { font-size: 14px; color: var(--text-2); }
   .row .acts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .auto-row .t2 { overflow-wrap: anywhere; } .auto-row .t2 b { color: var(--text); font-weight: 500; } .auto-row ~ .tnote { padding-top: 10px; }
   .also-list { padding: 0 16px 8px 72px; border-bottom: 1px solid var(--divider); }
   .row:has(+ .also-list) { padding-bottom: 0; min-height: 0; }
   .also-list:last-child { border-bottom: 0; }
@@ -1279,9 +1280,13 @@
   .sm-only { display: none; }
   /* ZHA mode (beta): Zigbee2MQTT-only tabs, settings and actions are hidden. */
   body[data-stack="zha"] #tab-updates, body[data-stack="zha"] .z2m-only,
-  body[data-stack="zha"] :is([data-act="scan"], [data-act^="ota-"], [data-act^="pair"], [data-act="reconfigure"], [data-act="replace"], [data-act^="rep-"],
+  body[data-stack="zha"] :is([data-act^="ota-"], [data-act^="pair"], [data-act="reconfigure"], [data-act="replace"], [data-act^="rep-"],
     [data-act="restore-bindings"], [data-act="bindings-ack"], [data-act="ping"], [data-act="rename"],
     [data-act^="ret-"], [data-act="retcmd-clear"], [data-act="import"], [data-act="last-seen-on"], [data-act="reporting-fix"], [data-act="leftovers"], [data-act="move"]) { display: none !important; }
+  .zha-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 0 16px 12px; font-size: 13px; }
+  .zha-note > span { flex: 1 1 240px; min-width: 0; }
+  /* No network here whose routing scan Shepherd may start. */
+  body[data-scan="off"] [data-act="scan"] { display: none !important; }
   /* Section tabs: Updates, Activity and Settings sit behind "More" on a phone. */
   .tabs .sm-tab { display: none; }
   /* Health: status line, one inbox, a side column for the week. */

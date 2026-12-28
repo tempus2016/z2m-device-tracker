@@ -162,13 +162,14 @@
   const render = (background = false) => {
     wallMode();
     if (!state.data) return;
+    document.body.dataset.scan = canScan() ? "on" : "off";
     const fk = focusKey(document.activeElement);
     const keepView = background && state.view !== "devices" && typingInView();
     const issues = ownIssues(state.data.issues || []);
     // ZHA has no firmware updates tab or Zigbee2MQTT sections: send an old link or saved tab elsewhere.
     if (isZha()) {
       if (state.view === "updates") state.view = "health";
-      if (Z2M_ONLY_SUBS.has(state.sub.network)) state.sub.network = "map";
+      if (subGone(state.sub.network)) state.sub.network = "map";
     }
     // The badge is the "Needs attention" count Health opens on, so the two always match.
     const warn = healthRows(issues).filter((g) => g[0].severity === "warning").length;

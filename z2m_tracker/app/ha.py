@@ -273,6 +273,8 @@ def _names_device(node: Any, device_id: str, depth: int = 0) -> bool:
 
 
 DEVICE_REFERENCES_MAX = 20
+# Automation and script configs asked for at a time.
+AUTOMATION_BATCH = 50
 
 
 class HomeAssistant:
@@ -509,6 +511,90 @@ class HomeAssistant:
             if isinstance(listed, list):
                 states = {s.get("entity_id"): s for s in listed if isinstance(s, dict)}
         return {e: build_usage(hits, states) for e, hits in zip(entity_ids, related, strict=True)}
+
+    def automation_sources(self) -> dict | None:
+        """What automation_refs.check needs, over one connection: the configs of every automation and
+        script, the entities of every scene, and the devices, entities, states and actions there are.
+        None while Home Assistant is still starting. Raises when it can't be asked. "unread" lists the
+        automations whose config Home Assistant wouldn't give."""
+        ws = self._ws_connect(30)
+        last_id = 0
+
+        def batch(messages: list[dict]) -> list[dict]:
+            """Send all, then collect the replies: hundreds of configs without a round trip each."""
+            nonlocal last_id
+            first = last_id + 1
+            for message in messages:
+                last_id += 1
+                ws.send(json.dumps({"id": last_id, **message}))
+            replies: dict[int, dict] = {}
+            while len(replies) < len(messages):
+                reply = json.loads(ws.recv())
+                if reply.get("type") == "result" and first <= (reply.get("id") or 0) <= last_id:
+                    replies[reply["id"]] = reply
+            return [replies[i] for i in range(first, last_id + 1)]
+
+        def needed(replies: list[dict]) -> list:
+            for reply in replies:
+                if not reply.get("success") or not reply.get("result"):
+                    raise RuntimeError((reply.get("error") or {}).get("message") or "Home Assistant sent an empty list")
+            return [reply["result"] for reply in replies]
+
+        try:
+            if needed(batch([{"type": "get_config"}]))[0].get("state") != "RUNNING":
+                return None
+            devices, entities, states, services = needed(
+                batch(
+                    [
+                        {"type": "config/device_registry/list"},
+                        {"type": "config/entity_registry/list"},
+                        {"type": "get_states"},
+                        {"type": "get_services"},
+                    ]
+                )
+            )
+            sources, unread = [], []
+            for state in states:
+                entity_id = str(state.get("entity_id") or "")
+                kind, _, object_id = entity_id.partition(".")
+                if kind not in ("automation", "script", "scene"):
+                    continue
+                attributes = state.get("attributes") or {}
+                if attributes.get("restored"):
+                    continue  # only its registry entry is left: there is no automation to read
+                edit_id = object_id if kind == "script" else attributes.get("id")
+                source = {
+                    "entity_id": entity_id,
+                    "kind": kind,
+                    "name": str(attributes.get("friendly_name") or object_id),
+                    "id": str(edit_id) if edit_id not in (None, "") else None,
+                    # Scripts read "off" whenever they aren't running, so only an automation can be turned off.
+                    "off": kind == "automation" and state.get("state") == "off",
+                }
+                if kind == "scene":
+                    listed = attributes.get("entity_id")
+                    source["entities"] = listed if isinstance(listed, list) else []
+                sources.append(source)
+            configs = [s for s in sources if s["kind"] != "scene"]
+            for start in range(0, len(configs), AUTOMATION_BATCH):
+                part = configs[start : start + AUTOMATION_BATCH]
+                replies = batch([{"type": f"{s['kind']}/config", "entity_id": s["entity_id"]} for s in part])
+                for source, reply in zip(part, replies, strict=True):
+                    config = (reply.get("result") or {}).get("config") if reply.get("success") else None
+                    if isinstance(config, dict):
+                        source["config"] = config
+                    else:
+                        unread.append(source["entity_id"])
+            return {
+                "devices": devices,
+                "entities": entities,
+                "states": states,
+                "services": {f"{domain}.{name}" for domain, names in services.items() for name in names},
+                "sources": sources,
+                "unread": unread,
+            }
+        finally:
+            ws.close()
 
     def remove_leftovers(self, device_ids: list[str], known: dict[str, dict]) -> dict:
         """Remove the given HA devices, but only those that are still leftovers now.

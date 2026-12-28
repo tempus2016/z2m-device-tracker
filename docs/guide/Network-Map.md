@@ -14,13 +14,13 @@ A routing scan is what the map is drawn from. Where it comes from depends on the
 
 **Zigbee2MQTT.** The app asks Zigbee2MQTT for its network map. That adds radio traffic for a few minutes, and can take several minutes on a large network, so by default it runs once a night at 03:00. Change the time, or turn the nightly scan off, in **Settings → Routing scan** (`networkmap_hour`). You can also start one with **Run routing scan** on the map, in the menu, or in Health's **Elsewhere** card. Only one scan runs at a time.
 
-**ZHA.** The map comes from ZHA's own neighbour scans, which ZHA runs by itself every few hours. The app has no scan button for ZHA. Until ZHA has scanned, the map says it's waiting for one.
+**ZHA.** The map comes from ZHA's own neighbour scans, which ZHA runs by itself every few hours. To start one yourself, turn on **Allow changes to ZHA** in **Settings → Sources**: the map then has **Run routing scan** for ZHA too. ZHA doesn't say when a scan is done, so the app waits until the link tables have stayed the same for a minute, and at least as long as your number of routers needs. A scan that hasn't settled within `networkmap_timeout_minutes` ends as failed and the last map stays. Until ZHA has scanned, the map says it's waiting for one.
 
 **Matter.** With a recent Matter server (Home Assistant's Matter Server app 9 or newer), the app reads each device's role and, for Thread, the links between devices. Devices whose role is router, leader, routing end device or bridge are drawn as routers; the others as end devices. Border routers are drawn too, in the coordinator's colour, with a line to each Thread device that talks to them, so a network where every device connects straight to its border router still has a map. They show on the live map only, not in older scans or on the floor plan, because Shepherd doesn't track a border router as a device. Matter devices on Wi-Fi have no mesh links, so they don't show lines. Thread reports link quality from 0 to 3; the map shows it on the same 0-255 scale as Zigbee, so 3 shows as 255. With an older Matter server there's no Thread map. The routing scan doesn't apply to Matter: the Matter map comes from the Matter server by itself.
 
 ![The Matter map with a border router in the middle and a line to each Thread device, coloured by link quality, and the border router's details open](../images/matter-map-border-routers.png)
 
-ZHA and Matter are read every minute, but a new scan is only stored when the links have changed and settled (two reads in a row show the same links), or once a day so link quality stays current.
+ZHA and Matter are read every minute, but a new scan is only stored when the links have changed and settled (two reads in a row show the same links), or once a day so link quality stays current. A ZHA scan started from the app is always stored.
 
 Sleepy battery devices often miss a scan. That's normal; the advice lists them so you can spot one that keeps missing.
 
@@ -28,10 +28,10 @@ The last 40 scans of each network are kept.
 
 ### Scan after a change
 
-Zigbee2MQTT only. The nightly scan can be most of a day behind the mesh. With **Scan after a change** on (**Settings → Routing scan**, on by default), the app also runs one scan by itself after:
+For Zigbee2MQTT, and for ZHA with **Allow changes to ZHA** on. The nightly scan can be most of a day behind the mesh. With **Scan after a change** on (**Settings → Routing scan**, on by default), the app also runs one scan by itself after:
 
-- a device joins and finishes its interview,
-- a device is moved to another router with the **Move** action,
+- a device joins (with Zigbee2MQTT, when its interview is finished),
+- a device is moved to another router with the **Move** action (Zigbee2MQTT only),
 - a router goes offline or comes back,
 - a device is removed.
 
@@ -42,7 +42,7 @@ A scan adds radio traffic and wakes nothing up for free, so the app skips it whe
 - a scan finished in the last 20 minutes, or one is running,
 - pairing is open,
 - 4 scans after a change already ran on that network in the last 24 hours,
-- the nightly scan is off (**Schedule** set to **Off (manual only)**).
+- the nightly scan is off (**Schedule** set to **Off (manual only)**). With ZHA only there is no schedule, so this doesn't apply.
 
 A skipped scan is not run later; the next change starts a new wait.
 

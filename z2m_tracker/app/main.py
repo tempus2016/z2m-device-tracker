@@ -35,6 +35,7 @@ import ui_mode
 import wifi
 import zwave
 from app_options import DEFAULT_OPTIONS, SETTINGS, _service
+from automation_refs import AutomationCheck
 from battery_library import BatteryLibrary, clean_shop_url
 from broker_stats import FILTER as SYS_FILTER
 from broker_stats import BrokerStats
@@ -54,6 +55,7 @@ from tracker import Tracker
 from tracker_base import base_topic_list
 from usage import UsageRefresher
 from zha import ZHA_INSTANCE, ZhaSource, sources
+from zha_control import RETRY_AFTER, ZhaControl
 
 # The modules this file is split into import names from `main`. Run as a script this module is
 # `__main__`: without this line their import would load and start a second copy of it.
@@ -374,6 +376,9 @@ scan_lock = threading.Lock()
 ping_lock = threading.Lock()
 ota_manager = OtaManager(tracker, options, home_assistant.logbook)
 usage_refresher = UsageRefresher(tracker, home_assistant)
+zha_control = ZhaControl(tracker, options, home_assistant._ws_call, home_assistant._ws_connect)
+automation_check = AutomationCheck(tracker, home_assistant)
+tracker.reads_automations = home_assistant.available
 
 
 # ---------------------------------------------------------------------- MQTT
@@ -586,8 +591,8 @@ def settings_payload(view: demo.DemoSource | None = None) -> dict:
             for kind, until in mutes_of(r).items()
             if until is None or datetime.fromisoformat(until).timestamp() > now_ts
         ]
-        # Ghost routers and groups are in no device list, so they are hidden by the problem's key.
-        muted += tracker.hidden_ghost_routers() + tracker.hidden_groups()
+        # Ghost routers, groups and automations are in no device list, so they are hidden by the problem's key.
+        muted += tracker.hidden_ghost_routers() + tracker.hidden_groups() + tracker.hidden_automations()
         networkmap = dict(tracker.data.get("networkmap") or {})
     return {
         "settings": {key: options.get(key) for key in SETTINGS if key not in outbound.SECRETS},
@@ -714,6 +719,7 @@ def scheduler() -> None:
                 refresh_home_assistant()
                 leftovers_due = True
                 usage_refresher.request_full()
+                automation_check.request()
                 last_ha = now
             # Waits for every network's device list; until then all devices look unknown.
             if leftovers_due and tracker.lists_ready.is_set():
@@ -750,6 +756,7 @@ def scheduler() -> None:
             # What uses devices with a problem: after a registry refresh, for new issues,
             # and retries after a failure. Kept for the next round while a lookup runs.
             usage_refresher.start_due()
+            automation_check.start_due()
             if home_assistant.available and not entity_usage_lock.locked():
                 wanted = tracker.entity_usage_wanted()
                 if wanted:
@@ -771,6 +778,9 @@ def scheduler() -> None:
             if home_assistant.available and now - last_coordinator_temp >= COORDINATOR_TEMP_INTERVAL:
                 last_coordinator_temp = now
                 threading.Thread(target=poll_coordinator_temps, name="coordinator-temp", daemon=True).start()
+            if home_assistant.available and zha_control.read_due(now):
+                zha_control.read_at = now + RETRY_AFTER  # not again while this read runs
+                threading.Thread(target=zha_control.read_backups, name="zha-backups", daemon=True).start()
             tracker.metrics.decay_rhythm()
             hour = int(options.get("networkmap_hour", -1))
             local = datetime.now(tracker.local_tz)
@@ -886,6 +896,7 @@ def main() -> None:
             _LOGGER.info("Reading Zigbee2MQTT and Home Assistant's ZHA integration (beta) side by side")
         if home_assistant.available:
             source = ZhaSource(tracker, home_assistant._ws_connect, stop_event)
+            zha_control.source = source
             threading.Thread(target=source.run, name="zha", daemon=True).start()
         else:
             _LOGGER.error("ZHA mode needs Home Assistant access, which the app doesn't have")

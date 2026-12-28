@@ -63,7 +63,7 @@ _GROUP_KINDS = {
         "channel_overlap coordinator_backup coordinator_hot z2m_memory reporting_config last_seen_off "
         "pairing_open maintenance_due warranty_ending community_avoid"
     ),
-    "tidy": "naming stale_retained retained_command binding_lost binding_removed_target replacement",
+    "tidy": "naming stale_retained retained_command binding_lost binding_removed_target replacement broken_automation",
 }
 KIND_GROUP = {kind: group for group, kinds in _GROUP_KINDS.items() for kind in kinds.split()}
 
