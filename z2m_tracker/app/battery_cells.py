@@ -331,11 +331,11 @@ def _usual(runs: list[dict]) -> float:
     return median(_days(r) for r in runs)
 
 
-def _others(cell: dict, runs: list[dict], cells: dict[str, dict]) -> list[dict]:
-    """The newest runs of other cells like this one, never one it was part of. Cells put in together are one run."""
+def _others(cell: dict, runs: list[dict], like: set[str]) -> list[dict]:
+    """The newest runs of other cells like this one (`like`, their ids), never one it was part of. Cells put in together are one run."""
     seen: dict[tuple, dict] = {}
     for run in runs:
-        if run["cell"] != cell["id"] and cell["id"] not in run["with"] and alike(cell, cells[run["cell"]]):
+        if run["cell"] in like and cell["id"] not in run["with"]:
             seen.setdefault((run["ieee"], run["start"], run["at"]), run)
     return sorted(seen.values(), key=lambda r: r["end"])[-OTHER_RUNS:]
 
@@ -346,7 +346,9 @@ def _verdict(
     newest = runs[-1]
     here = [r for r in runs if r["ieee"] == newest["ieee"]]
     recent = here[-RECENT:]
-    around = _others(cell, by_place[newest["ieee"]], cells)
+    # Compared once per cell: a full list has thousands of runs.
+    like = {i for i, other in cells.items() if i != cell["id"] and alike(cell, other)}
+    around = _others(cell, by_place[newest["ieee"]], like)
 
     def short(those: list[dict], usual: float) -> bool:
         return len(those) == RECENT and all(_days(r) < SHARE * usual for r in those)
@@ -383,7 +385,7 @@ def _verdict(
     if not newest["model"]:
         return None
     recent = [r for r in runs if r["model"] == newest["model"]][-RECENT:]
-    elsewhere = [r for r in _others(cell, by_model[newest["model"]], cells) if r["ieee"] != newest["ieee"]]
+    elsewhere = [r for r in _others(cell, by_model[newest["model"]], like) if r["ieee"] != newest["ieee"]]
     if len(elsewhere) < MODEL_RUNS or len({r["ieee"] for r in elsewhere}) < MODEL_DEVICES:
         return None
     usual = _usual(elsewhere)
