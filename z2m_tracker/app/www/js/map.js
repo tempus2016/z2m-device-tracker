@@ -276,6 +276,22 @@
     const partial = f.log_seen && !f.log_full ? `<div class="wi-note">${th("fail.partial", { level: esc(f.log_level), setting })}</div>` : "";
     return `<div class="sub-h">${th("fail.title")}</div><div class="advice">${body}${partial}<div class="wi-note">${th("fail.note")}</div></div>`;
   };
+  // ------------------------------------------------------------ end devices per router, against a limit that is
+  // a guide until the user sets one (router_load.py). Fullest first; routers with plenty of room are only counted.
+  const LOAD_ROWS = 6;
+  const loadHtml = (bt) => {
+    const rows = Object.entries(state.data.router_load?.[bt] || {}).map(([ieee, r]) => ({ ieee, ...r })).sort((a, b) => b.children / b.limit - a.children / a.limit || b.children - a.children);
+    if (!rows.length) return "";
+    const PILL = { full: ["err", "load.full"], near: ["warn", "load.near"], filling: ["warn", "load.filling"] };
+    const list = rows.slice(0, LOAD_ROWS).map((r) => {
+      const pill = PILL[r.state] ? ` <span class="pill ${PILL[r.state][0]}">${th(PILL[r.state][1])}</span>` : "";
+      const facts = [th("load.count", { n: r.children }), th(r.own ? "load.limit_own" : "load.limit_guide", { limit: r.limit }),
+        r.state === "filling" ? th("load.forecast", { days: r.days }) : r.state === "above_guide" ? th("load.above_guide") : r.state === "few_scans" ? th("load.few_scans") : null].filter(Boolean).join(" · ");
+      return `<div class="adv"><span class="state-ic" style="color:var(--${r.state === "full" ? "error" : PILL[r.state] ? "warning" : "info"})">${ic("sitemap")}</span><div class="text"><a href="#${esc(r.ieee)}" data-open="${esc(r.ieee)}"><b>${esc(nameOf(state.byIeee.get(r.ieee)) || r.ieee)}</b></a>${pill}<div class="t2">${facts}</div></div></div>`;
+    }).join("");
+    const more = rows.length > LOAD_ROWS ? `<div class="wi-note">${th("load.more", { n: rows.length - LOAD_ROWS })}</div>` : "";
+    return `<div class="sub-h">${th("load.title")}</div><div class="advice">${list}${more}<div class="wi-note">${th("load.note")}</div></div>`;
+  };
   // Area name -> 1-based rank among the suggested areas, for the floor plan flags.
   const placeRank = (bt) => new Map((state.data.router_placement?.[bt]?.areas || []).map((a, i) => [a.area, i + 1]));
 
@@ -285,7 +301,7 @@
     : !info.running_since && (info.status === "timeout" || info.status === "error") ? `<div class="zha-note"><span class="muted">${th(`map.zha_scan_${info.status}`)}</span></div>` : "");
   const renderMap = (force = false) => {
     const nm = state.data.networkmap || {};
-    const sig = JSON.stringify(netsShown().map((bt) => [bt, nm[bt]?.scanned_at, nm[bt]?.running_since, bt === "zha" && [nm[bt]?.status, zhaAllowed()], MAP.scanSel[bt], MAP.cmpSel[bt], (MAP.hist[bt] || []).length, MAP.opts[bt], state.data.router_failures?.[bt]])) + (state.data.thread?.links || []).map((l) => l.ieee + l.router).join() + MAP.allLinks + MAP.layout + !!FP.floors + PHONE();
+    const sig = JSON.stringify(netsShown().map((bt) => [bt, nm[bt]?.scanned_at, nm[bt]?.running_since, bt === "zha" && [nm[bt]?.status, zhaAllowed()], MAP.scanSel[bt], MAP.cmpSel[bt], (MAP.hist[bt] || []).length, MAP.opts[bt], state.data.router_failures?.[bt], state.data.router_load?.[bt]])) + (state.data.thread?.links || []).map((l) => l.ieee + l.router).join() + MAP.allLinks + MAP.layout + !!FP.floors + PHONE();
     if (!force && MAP.rendered === sig && $("#view .map-card")) { refreshMapInfo(); return; }
     MAP.rendered = sig;
     // A what-if belongs to one scan; a newer scan makes it stale.
@@ -345,6 +361,7 @@
           ${changes}
           ${advice.length ? `<div class="sub-h">${th("map.advice")}</div>` : ""}
           <div class="advice">${advice.map((a) => `<div class="adv"><span class="state-ic" style="color:${a.sev >= 2 ? "var(--warning)" : a.sev === 1 ? "var(--info)" : "var(--success)"}">${ic(a.icon)}</span><div class="text">${a.text}</div>${a.action || ""}</div>`).join("")}</div>
+          ${loadHtml(bt)}
           ${failuresHtml(bt)}
           ${placementHtml(bt)}
         </div>`;

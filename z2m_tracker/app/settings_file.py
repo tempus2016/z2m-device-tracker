@@ -7,7 +7,7 @@ What the file holds, in groups the import dialog can tick one by one:
 
 settings   thresholds and check switches: every sidebar setting that isn't an alert route
            (the Devices tab's saved views are one of them)
-limits     each device's own battery, frozen and weak signal limits
+limits     each device's own battery, frozen and weak signal limits, and the most end devices a router takes
 battery    each device's battery type, count and fit date; spare stock, brand list and prices
 details    each device's note, warranty, price, purchase date and other asset fields, critical mark
 routes     where alerts go: the notify service and the places without Home Assistant, never their secrets

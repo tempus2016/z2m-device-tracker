@@ -238,6 +238,7 @@ class Tracker(
         self._unbinds: dict[str, float] = {}
         self._spof_cache: dict[str, tuple] = {}
         self._placement_cache: dict[str, tuple] = {}
+        self._load_cache: dict[str, tuple] = {}
         self._backups: dict[str, dict] = {}
         self._backups_at = 0.0
         # ZHA's newest coordinator backup, without its content (set_zha_backup). Empty until read.

@@ -12,12 +12,15 @@ from datetime import datetime, timezone
 from typing import Any
 
 import ghost_routers
+import router_load
 import sources
 from health import (
     FLAP_LEAVES,
     FLAP_OUTAGES,
     HOP_CHANGES,
     HOP_DAYS,
+    KIND_LABELS,
+    active_mutes,
 )
 from route_whatif import what_if
 from router_failures import attribute as attribute_failure
@@ -27,6 +30,7 @@ from router_failures import saw_log
 from router_failures import summary as failure_summary
 from router_placement import rank_areas
 from scan_after_change import DAY_SECONDS, MAX_NAMED, changes, clean_trigger, decide, describe
+from storage import is_resting
 from tracker_base import (
     MAX_DETAIL,
     STATUS_ACTIVE,
@@ -440,6 +444,50 @@ class TopologyMixin:
             result.sort(key=lambda x: -(len(x["routers"]) + x["devices"]))
         self._spof_cache[base_topic] = (scanned_at, self.revision, result)
         return result
+
+    # ------------------------------------------------- how full the routers are
+
+    def router_load(self, base_topic: str, now: float) -> dict[str, dict]:
+        """How many end devices each router carries and whether it is filling up (see router_load.loads)."""
+        scans = self.scans.get(base_topic)
+        protocol = sources.protocol_of(base_topic)
+        if not scans or protocol not in router_load.DEFAULT_LIMITS:
+            return {}
+        # The day is in the key because a forecast, and a last scan that gets old, depend on it.
+        key = (scans[-1].get("at"), len(scans), self.revision, int(now // 86400))
+        cached = self._load_cache.get(base_topic)
+        if cached and cached[0] == key:
+            return cached[1]
+        records = {i: r for i, r in self.data["devices"].items() if r.get("instance") == base_topic}
+        types = {i: r.get("type") for i, r in records.items() if r["status"] == STATUS_ACTIVE and not is_resting(r)}
+        limits = {i: n for i, r in records.items() if (n := (r.get("limits") or {}).get("max_children"))}
+        rows = router_load.loads(scans, types, limits, protocol, now)
+        self._load_cache[base_topic] = (key, rows)
+        return rows
+
+    def _router_load_issues(self, base_topic: str, now: float) -> list[dict]:
+        """router_filling, one per router or coordinator. Here rather than in device_issues, which skips
+        coordinators."""
+        out = []
+        for ieee, row in self.router_load(base_topic, now).items():
+            found = router_load.problem(row)
+            record = self.data["devices"][ieee]
+            if not found or "router_filling" in active_mutes(record, now):
+                continue
+            issue = {
+                "key": f"router_filling:{ieee}",
+                "kind": "router_filling",
+                "label": KIND_LABELS["router_filling"],
+                "severity": "info",
+                "ieee": ieee,
+                **found,
+                "name": _display_name(record) or ieee,
+                "instance": base_topic,
+            }
+            if record.get("critical"):
+                issue["critical"] = True
+            out.append(issue)
+        return out
 
     # ----------------------------------------------------- router what-if
 
