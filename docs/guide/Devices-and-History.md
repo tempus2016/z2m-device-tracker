@@ -175,6 +175,7 @@ From a device you can:
 - **Change router**: move it to another router. See [Pairing and moving devices](Pairing-and-Moving-Devices.md).
 - **What if it goes?** (routers only): see what would happen to the mesh if it lost power. See [What if a router goes](Network-Map.md#what-if-a-router-goes).
 - **Replace…** it with a new device, working or not, of the same or another model. See [Replacing a device](Replacing-a-Device.md).
+- **Report for a helper**: a summary of the device to post when you ask for help, with the names left out. See [Report for a helper](Troubleshooting.md#report-for-a-helper).
 - **Forget** it. See [Forgetting a device](#forgetting-a-device).
 
 Reconfigure, rename, firmware updates, ping, change router, replace and the Messages tab need Zigbee2MQTT. They aren't there for ZHA or Matter devices. See [ZHA and Matter](ZHA-and-Matter.md).

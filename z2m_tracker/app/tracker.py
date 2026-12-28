@@ -49,6 +49,7 @@ from tracker_delta import DELTA_LOG, DeltaMixin
 from tracker_disagree import DisagreeMixin
 from tracker_groups import GroupsMixin
 from tracker_health import HealthMixin
+from tracker_helper_report import HelperReportMixin
 from tracker_intake import IntakeMixin
 from tracker_network import NetworkMixin
 from tracker_persistence import PersistenceMixin
@@ -86,6 +87,7 @@ PARTS = (
     "tracker_bridge",
     "tracker_power_on",
     "tracker_safety",
+    "tracker_helper_report",
 )
 
 
@@ -111,6 +113,7 @@ class Tracker(
     BridgeMixin,
     PowerOnMixin,
     SafetyMixin,
+    HelperReportMixin,
 ):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
 
