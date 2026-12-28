@@ -216,7 +216,7 @@ const EN = %s;
 const t = (k, v = {}) => { let s = EN[k]; if (s === undefined) throw new Error("no text " + k); if (typeof s === "object") s = v.n === 1 ? s.one : s.other;
   return s.replace(/\\{(\\w+)\\}/g, (m, x) => { if (v[x] === undefined) throw new Error(k + " needs " + x); return v[x]; }); };
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-const th = t, ic = (x) => `[${x}]`, collator = new Intl.Collator("en"), nameOf = (d) => d?.name, brandList = () => ["Sim One", "Sim Two"], batSpan = (n) => `${n}d`;
+const th = t, ic = (x) => `[${x}]`, collator = new Intl.Collator("en"), nameOf = (d) => d?.name, brandList = () => ["Sim One", "Sim Two"], batSpan = (n) => `${n}d`, photoLink = () => "";
 const state = { byIeee: new Map([["%s", { name: "<img>" }]]) };
 """ % (json.dumps(english), A)
     run = f"""{stubs}{source}

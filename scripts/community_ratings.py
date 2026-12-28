@@ -14,7 +14,10 @@ so a verdict can't be set with accounts made for the purpose. When RATINGS_CHANG
 the verdicts that changed are written there as Markdown with the issues behind each, for the
 pull request a maintainer reviews.
 
-The report format lives in z2m_tracker/app/community.py, so the app and this script always agree.
+A firmware report (`type: firmware`) comes through the same issues with the same label: it is checked
+and counted here too, into the file's `firmware` part, one per GitHub account per model and version.
+
+The report formats live in z2m_tracker/app/community.py and firmware_reports.py, so the app and this script always agree.
 """
 
 from __future__ import annotations
@@ -32,6 +35,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "z2m_tracker" / "app"))
 
 import community  # noqa: E402 - needs the path above
+import firmware_reports  # noqa: E402
 
 TARGET = ROOT / "z2m_tracker" / "app" / "community_ratings.json"
 API = f"https://api.github.com/repos/{community.REPO}/issues"
@@ -42,12 +46,17 @@ MIN_ACCOUNT_DAYS = 30
 
 
 def read_issue(issue: dict) -> tuple[dict | None, list[str]]:
-    """The clean report in an issue, with its comment and date, or None and the problems."""
+    """The clean report in an issue, with its comment and date, or None and the problems.
+
+    A firmware report has `type: firmware` and no comment: text typed into the form's comment box is dropped."""
     sections = community.parse_issue(issue.get("body") or "")
-    report, errors = community.validate(community.parse_report(sections.get("report", "")))
+    parsed = community.parse_report(sections.get("report", ""))
+    firmware = firmware_reports.is_firmware(parsed)
+    report, errors = firmware_reports.validate(parsed) if firmware else community.validate(parsed)
     if report is None:
         return None, errors
-    report["comment"] = community.clean_comment(sections.get("comment", ""))
+    if not firmware:
+        report["comment"] = community.clean_comment(sections.get("comment", ""))
     report["date"] = str(issue.get("created_at") or "")[:10] or None
     return report, []
 
@@ -59,13 +68,22 @@ def check(event_path: str) -> dict:
         problems = "\n".join(f"- {e}" for e in errors)
         return {
             "valid": False,
-            "message": "Thanks for the rating. The report couldn't be read, so it isn't counted yet:\n\n"
-            f"{problems}\n\nThe easiest fix is to open **Share your experience** from the device's **Community** tab "
+            "message": "Thanks for the report. It couldn't be read, so it isn't counted yet:\n\n"
+            f"{problems}\n\nThe easiest fix is to open **Share your experience** (or **How did the update go?** for "
+            "a firmware update) from the device's **Community** tab "
             "in the Shepherd sidebar again, which fills the report in for you. Editing this issue so the "
             "report is right also works: it's checked again after every edit.",
         }
     # In a code span, so a vendor or model can't add links or @mentions to the bot's comment.
     name = f"{report['vendor']} {report['model']}".replace("`", "'")
+    if report.get("type") == firmware_reports.TYPE:
+        # The version can only hold letters, digits and version punctuation (firmware_reports.VERSION_RE).
+        return {
+            "valid": True,
+            "message": f"Thanks for reporting on firmware `{report['version']}` for the `{name}`. It's counted from "
+            "the next weekly rebuild, which reaches Shepherd within a day after that. To change your report later, "
+            "send it again from the sidebar: your newest one for a version replaces the one before.",
+        }
     return {
         "valid": True,
         "message": f"Thanks for rating the `{name}`. It's counted in the community "
@@ -117,31 +135,70 @@ def fetch_issues() -> list[dict]:
     return issues
 
 
+def newest_first(issues: list[dict]) -> list[dict]:
+    return sorted(issues, key=lambda i: str(i.get("created_at") or ""), reverse=True)
+
+
+def newest_account(accounts: dict[str, str] | None, today: str) -> str:
+    """The last day an account can have been made on for its reports to count."""
+    if accounts is None:
+        return ""
+    day = datetime.strptime(today[:10], "%Y-%m-%d") if today else datetime.now(timezone.utc)
+    return (day - timedelta(days=MIN_ACCOUNT_DAYS)).strftime("%Y-%m-%d")
+
+
+def labelled(issue: dict) -> bool:
+    labels = {str(label.get("name")) for label in issue.get("labels") or [] if isinstance(label, dict)}
+    return community.LABEL in labels and not labels & EXCLUDED
+
+
+def old_enough(issue: dict, accounts: dict[str, str] | None, newest: str) -> bool:
+    return accounts is None or "" < accounts.get(author(issue), "")[:10] <= newest
+
+
+def collect_firmware(issues: list[dict], accounts: dict[str, str] | None = None, today: str = "") -> list[dict]:
+    """Valid firmware reports, newest first, one per GitHub account per model and version.
+
+    The same rules as collect(): the label, and an account that is MIN_ACCOUNT_DAYS old."""
+    newest = newest_account(accounts, today)
+    reports, seen = [], set()
+    for issue in newest_first(issues):
+        report, _ = read_issue(issue) if labelled(issue) else (None, [])
+        if report is None or report.get("type") != firmware_reports.TYPE or not old_enough(issue, accounts, newest):
+            continue
+        once = (author(issue), community.model_key(report["vendor"], report["model"]), report["version"])
+        if once in seen:
+            continue
+        seen.add(once)
+        report["issue"] = issue.get("number")
+        reports.append(report)
+    return reports
+
+
 def collect(issues: list[dict], accounts: dict[str, str] | None = None, today: str = "") -> tuple[list[dict], int]:
     """Valid reports, newest first, one per GitHub account per model and one per install per model.
 
     With accounts ({login: when the account was made}), a report only counts once its author's
     account is MIN_ACCOUNT_DAYS old; an author missing from it (a deleted account) doesn't count.
+    Firmware reports are left to collect_firmware().
     """
     reports, skipped = [], 0
-    newest = ""
-    if accounts is not None:
-        day = datetime.strptime(today[:10], "%Y-%m-%d") if today else datetime.now(timezone.utc)
-        newest = (day - timedelta(days=MIN_ACCOUNT_DAYS)).strftime("%Y-%m-%d")
+    newest = newest_account(accounts, today)
     seen_user: set[tuple[str, str]] = set()
     seen_reporter: set[tuple[str, str]] = set()
-    for issue in sorted(issues, key=lambda i: str(i.get("created_at") or ""), reverse=True):
-        labels = {str(label.get("name")) for label in issue.get("labels") or [] if isinstance(label, dict)}
-        if community.LABEL not in labels or labels & EXCLUDED:
+    for issue in newest_first(issues):
+        if not labelled(issue):
             skipped += 1
             continue
         report, _ = read_issue(issue)
         if report is None:
             skipped += 1
             continue
+        if report.get("type") == firmware_reports.TYPE:
+            continue
         key = community.model_key(report["vendor"], report["model"])
         user = author(issue)
-        if accounts is not None and not ("" < accounts.get(user, "")[:10] <= newest):
+        if not old_enough(issue, accounts, newest):
             skipped += 1
             continue
         if (user, key) in seen_user or (report["reporter"], key) in seen_reporter:
@@ -179,29 +236,56 @@ def changes(old: dict, models: dict, reports: list[dict]) -> str:
     return "Verdicts that changed (check the issues before merging):\n\n" + "\n".join(lines)
 
 
+def firmware_changes(old: dict, firmware: dict, reports: list[dict]) -> str:
+    """Markdown for the pull request: each firmware version whose counts changed, with the issues behind it."""
+    lines = []
+    for key, model in firmware.items():
+        before = ((old.get(key) or {}).get("versions") or {}) if isinstance(old.get(key), dict) else {}
+        for version, tally in model["versions"].items():
+            if before.get(version) == tally:
+                continue
+            behind = sorted(
+                r["issue"]
+                for r in reports
+                if isinstance(r.get("issue"), int)
+                and r["version"] == version
+                and community.model_key(r["vendor"], r["model"]) == key
+            )
+            name = f"{model['vendor']} {model['model']}".replace("`", "'")
+            lines.append(
+                f"- `{name}` `{version}`: worked for {tally['worked']}, broke something for {tally['broke']}. "
+                f"Issues: {' '.join(f'#{n}' for n in behind) or 'none'}"
+            )
+    return "\n\nFirmware reports that changed:\n\n" + "\n".join(lines) if lines else ""
+
+
 def build(argv: list[str]) -> int:
     if argv:
         issues = json.loads(Path(argv[0]).read_text(encoding="utf-8"))
-        reports, skipped = collect(issues)
+        accounts = None
     else:
         issues = fetch_issues()
-        reports, skipped = collect(issues, fetch_account_dates(issues))
+        accounts = fetch_account_dates(issues)
+    reports, skipped = collect(issues, accounts)
+    updates = collect_firmware(issues, accounts)
+    firmware = firmware_reports.aggregate(updates)
     models = community.aggregate(reports)
     old = json.loads(TARGET.read_text(encoding="utf-8")) if TARGET.exists() else {}
     if os.environ.get("RATINGS_CHANGES"):
         text = changes(old.get("models") or {}, models, reports)
+        text += firmware_changes(old.get("firmware") or {}, firmware, updates)
         Path(os.environ["RATINGS_CHANGES"]).write_text(text + "\n", encoding="utf-8")
-    if old.get("models") == models:
+    if old.get("models") == models and (old.get("firmware") or {}) == firmware:
         print(f"community_ratings.json: no change ({len(models)} models)")
         return 0
     updated = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    data = community.ratings_file(models, updated)
+    data = community.ratings_file(models, updated, firmware)
     # One value per line, so the pull request shows what changed.
     TARGET.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     rated = sum(1 for m in models.values() if m["verdict"])
     print(
         f"community_ratings.json: {len(old.get('models') or {})} -> {len(models)} models, "
-        f"{len(reports)} reports, {rated} with a verdict, {skipped} issues skipped"
+        f"{len(reports)} reports, {rated} with a verdict, {len(updates)} firmware reports, {skipped} issues skipped"
     )
     return 0
 

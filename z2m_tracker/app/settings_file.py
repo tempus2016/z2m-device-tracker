@@ -8,10 +8,11 @@ What the file holds, in groups the import dialog can tick one by one:
 settings   thresholds and check switches: every sidebar setting that isn't an alert route
            (the Devices tab's saved views are one of them)
 limits     each device's own battery, frozen and weak signal limits, and the most end devices a router takes
-battery    each device's battery type, count and fit date; spare stock, brand list and prices
+battery    each device's battery type, count and fit date; spare stock, brand list, prices and numbered rechargeable cells
 details    each device's note, warranty, price, purchase date and other asset fields, critical mark,
               freezer or fridge mark, what is plugged into a metering plug
 goals      the reliability goals: which group of devices and what percentage, without their results
+picks      the devices and entities picked from Home Assistant (picked.py). Added to the ones here
 routes     where alerts go: the notify service and the places without Home Assistant, never their secrets
 
 Devices are keyed by IEEE address and matched by it on import; devices that aren't known here are
@@ -37,13 +38,17 @@ import copy
 import json
 import math
 import re
+from datetime import date
 from typing import Any
 
+import battery_cells
 from appliance_power import clean as clean_appliance
 from battery_verdict import clean_brand_prices
 from cold_watch import clean as clean_cold
 from costs import MAX_BATTERY_PRICE, MAX_BATTERY_TYPES
 from health import LIMITS, clean_limits
+from picked import MAX_PICKS
+from picked import clean as clean_picks
 from reliability_goals import MAX_GOALS, check_percent, check_target
 from tracker_base import ASSET_FIELDS, MAX_BRAND, MAX_BRANDS, MAX_DEVICES, MAX_STOCK, _ieee
 
@@ -52,9 +57,9 @@ VERSION = 1
 # The largest settings file an import reads. A large network's file is a few hundred KB.
 MAX_BYTES = 1_000_000
 
-GROUPS = ("settings", "limits", "battery", "details", "goals", "routes")
+GROUPS = ("settings", "limits", "battery", "details", "goals", "picks", "routes")
 # Where alerts go is left unticked: its secrets must be entered again anyway.
-DEFAULT_GROUPS = ("settings", "limits", "battery", "details", "goals")
+DEFAULT_GROUPS = ("settings", "limits", "battery", "details", "goals", "picks")
 
 # Settings that say where alerts go. Everything else editable in the sidebar is a threshold or switch.
 ROUTE_KEYS = frozenset(
@@ -86,6 +91,9 @@ REFERENCE_OPTIONS = (
     "wifi",
     "zwave",
     "bluetooth",
+    "hue",
+    "deconz",
+    "picked",
     "wifi_integrations",
     "base_topics",
     "z2m_panels",
@@ -120,6 +128,7 @@ def build(options: dict, setting_keys: Any, stored: dict, created: str, app_vers
         "devices": stored.get("devices") or {},
         "battery": stored.get("battery") or {},
         "goals": stored.get("goals") or [],
+        "picks": stored.get("picks") or [],
         "reference": {k: options[k] for k in REFERENCE_OPTIONS if k in options and not is_secret(k)},
     }
 
@@ -226,7 +235,7 @@ def _clean_device(entry: dict) -> tuple[dict, list[str]]:
 
 
 def _clean_battery(raw: Any) -> tuple[dict, list[str]]:
-    """The spare stock, brand list and prices."""
+    """The spare stock, brand list, prices and numbered cells."""
     if not isinstance(raw, dict):
         return {}, ["battery: must be an object"]
     out: dict[str, Any] = {}
@@ -273,6 +282,16 @@ def _clean_battery(raw: Any) -> tuple[dict, list[str]]:
         out["brand_prices"] = clean_brand_prices(raw["brand_prices"])
         if out["brand_prices"] != raw["brand_prices"]:
             errors.append(f"battery brand prices must be from 0 to {MAX_BATTERY_PRICE:g}, by battery type and brand")
+    cells = raw.get("cells")
+    if cells is not None:
+        checked = [battery_cells.check(c, date.max) for c in cells] if isinstance(cells, list) else []
+        problem = next((error for _, error in checked if error), None)
+        if not isinstance(cells, list) or len(cells) > battery_cells.MAX_CELLS:
+            errors.append(f"battery cells must list at most {battery_cells.MAX_CELLS} cells")
+        elif problem:
+            errors.append(f"battery cells: {problem}")
+        else:
+            out["cells"] = list({fields["name"].casefold(): fields for fields, _ in checked}.values())
     return out, errors
 
 
@@ -341,6 +360,11 @@ def plan(payload: Any, validators: dict, known: Any, options: dict) -> dict:
     battery, errors["battery"] = _clean_battery(payload.get("battery") or {})
     goals, errors["goals"] = _clean_goals(payload.get("goals") or [])
 
+    raw_picks = payload.get("picks") or []
+    picks = clean_picks(raw_picks)
+    if not isinstance(raw_picks, list) or len(picks) != len(raw_picks):
+        errors["picks"].append(f"picked devices must be a list of at most {MAX_PICKS}, each with a kind and an id")
+
     known = set(known)
     devices: dict[str, dict] = {}
     unknown = 0
@@ -373,6 +397,7 @@ def plan(payload: Any, validators: dict, known: Any, options: dict) -> dict:
         "battery": battery,
         "goals": goals,
         "devices": devices,
+        "picks": picks,
         "unknown": unknown,
         "counts": {
             "settings": len(settings),
@@ -380,8 +405,10 @@ def plan(payload: Any, validators: dict, known: Any, options: dict) -> dict:
             "limits": sum(1 for d in devices.values() if d.get("limits")),
             "battery_devices": sum(1 for d in devices.values() if "battery" in d),
             "stock": len(battery.get("stock") or {}),
+            "cells": len(battery.get("cells") or []),
             "details": sum(1 for d in devices.values() if "details" in d),
             "goals": len(goals),
+            "picks": len(picks),
             "routes": len(routes),
         },
         "places": places,
@@ -397,7 +424,8 @@ def preview(planned: dict) -> dict:
     return {
         "ok": True,
         "created": planned["created"],
-        "groups": list(GROUPS),
+        # Most homes have nothing picked: the dialog then doesn't mention it.
+        "groups": [g for g in GROUPS if g != "picks" or planned["counts"]["picks"] or planned["errors"].get(g)],
         "default_groups": list(DEFAULT_GROUPS),
         "counts": planned["counts"],
         "places": planned["places"],
@@ -508,7 +536,7 @@ def managed(payload: Any, validators: dict, current: dict) -> dict:
                 if values.pop(key, None) is not None:
                     rejected.append({"key": key, "reason": "the lowest temperature must be below the highest"})
     # Device details and battery stock are for the import dialog: devices may not be known yet at start.
-    skipped = [section for section in ("devices", "battery", "goals") if payload.get(section)]
+    skipped = [section for section in ("devices", "battery", "goals", "picks") if payload.get(section)]
     return {"error": None, "values": values, "rejected": rejected, "skipped": skipped}
 
 

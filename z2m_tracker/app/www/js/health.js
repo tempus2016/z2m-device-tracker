@@ -207,11 +207,11 @@
           <div class="ib-what"><span class="ib-title">${title}</span>${detail ? ` · ${detail}` : ""}</div>
           ${why ? `<div class="ib-why">${why}</div>` : ""}${sub || used || also ? `<div class="ib-meta">${sub ? `<span>${sub}</span>` : ""}${used}${also}</div>` : ""}${own}${extra}
         </div>${actions(acts, label, owner)}</div>`;
-    // Ghost router: the devices that list it as a neighbour open under the row; pairing it again needs Zigbee2MQTT.
+    // Ghost router: the devices that list it as a neighbour open under the row; pairing it again needs Zigbee2MQTT, or ZHA with changes allowed.
     const ghostActs = (i) => {
       const open = state.openGroups.has(i.key);
       return [`<button class="btn" data-act="toggle-group" data-ieee="${esc(i.key)}" aria-expanded="${open}">${open ? th("health.hide_devices") : th("health.ghost_which")}</button>`,
-        viaHa(i) ? "" : `<button class="btn" data-act="ghost-pair" data-net="${esc(i.instance)}">${th("health.ghost_pair")}</button>`,
+        viaHa(i) && !(i.instance === "zha" && zhaAllowed()) ? "" : `<button class="btn" data-act="ghost-pair" data-net="${esc(i.instance)}">${th("health.ghost_pair")}</button>`,
         `<button class="btn" data-act="ghost-snooze" data-key="${esc(i.key)}">${th("health.snooze")}</button>`,
         `<button class="btn" data-act="ghost-ignore" data-key="${esc(i.key)}" data-ieee="${esc(i.ghost)}">${th("common.ignore")}</button>`];
     };
@@ -356,8 +356,9 @@
   // a week ago and the last 30 days.
   const meshTone = (n) => (n >= 80 ? "var(--success)" : n >= 60 ? "var(--warning)" : "var(--error)");
   const meshDelta = (now, then) => (now == null || then == null ? "" : ` (${now - then > 0 ? "+" : now - then < 0 ? "−" : "±"}${Math.abs(now - then)})`);
+  // zw: no signal part. Z-Wave has none in its score, and a hub gives none.
   const scoreParts = (bt) => {
-    const m = state.data.mesh_scores[bt], w = m.week, wifi = bt === "wifi", zw = bt === "zwave", ble = bt === "bluetooth";
+    const m = state.data.mesh_scores[bt], w = m.week, wifi = bt === "wifi", zw = bt === "zwave" || quietNet(bt), ble = bt === "bluetooth";
     const diff = w && w.score != null ? m.score - w.score : null;
     const rebooting = wifi ? (state.data.issues || []).filter((i) => i.kind === "reboots" && i.instance === bt).length : 0;
     return { m, w, wifi, zw, ble, diff, rebooting, pct: Math.max(0, Math.min(100, m.score)),
@@ -365,7 +366,7 @@
       short: diff === null ? "" : diff === 0 ? t("mesh.short_same") : t(diff > 0 ? "mesh.short_up" : "mesh.short_down", { n: Math.abs(diff) }) };
   };
   // Matter and Wi-Fi are scored the same way but aren't meshes, so on their own they are a "network score".
-  const scoreName = (bt, many) => (many ? netLabel(bt) : t(bt === "wifi" || bt === "matter" || bt === "zwave" || bt === "bluetooth" ? "mesh.name_net" : "mesh.name"));
+  const scoreName = (bt, many) => (many ? netLabel(bt) : t(bt !== "zha" && OTHER_NETS.includes(bt) ? "mesh.name_net" : "mesh.name"));
   // One small button per network: ring, name and the change this week. Pressing it opens that network's details.
   const scoreChip = (bt, many) => {
     const { m, pct, delta, short } = scoreParts(bt), open = state.openScores.has(bt), name = scoreName(bt, many);

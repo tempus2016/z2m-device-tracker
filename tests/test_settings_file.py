@@ -113,7 +113,7 @@ def test_round_trip(tracker):
     assert planned["settings"] == {"weak_signal_lqi": 30, "offline_alert_minutes": 60, "alerts_enabled": True}
     assert planned["routes"]["notify_service"] == "notify.mobile_app_sim"
     assert planned["routes"]["ntfy_topic"] == "sim-topic"
-    assert counts == {"limits": 1, "battery": 1, "details": 1, "goals": 0}
+    assert counts == {"limits": 1, "battery": 1, "details": 1, "goals": 0, "picks": 0}
     # A device on this network but not in the file is left alone.
     assert "limits" not in tracker.data["devices"][SIM_B]
 

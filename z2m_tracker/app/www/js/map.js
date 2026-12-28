@@ -99,6 +99,7 @@
     });
   };
   const mapGraph = (bt, hubs = false) => {
+    if (pbReady(bt)) return pbGraph(bt);
     const rec = MAP.scanSel[bt] ? scanRecord(bt, MAP.scanSel[bt]) : null;
     if (rec) {
       const ids = new Set([...Object.keys(rec.parents), ...Object.values(rec.parents).map((p) => p[0]), ...rec.links.flatMap((l) => [l[0], l[1]])]);
@@ -302,7 +303,7 @@
     : !info.running_since && (info.status === "timeout" || info.status === "error") ? `<div class="zha-note"><span class="muted">${th(`map.zha_scan_${info.status}`)}</span></div>` : "");
   const renderMap = (force = false) => {
     const nm = state.data.networkmap || {};
-    const sig = JSON.stringify(netsShown().map((bt) => [bt, nm[bt]?.scanned_at, nm[bt]?.running_since, bt === "zha" && [nm[bt]?.status, zhaAllowed()], MAP.scanSel[bt], MAP.cmpSel[bt], (MAP.hist[bt] || []).length, MAP.opts[bt], state.data.router_failures?.[bt], state.data.router_load?.[bt]])) + (state.data.thread?.links || []).map((l) => l.ieee + l.router).join() + MAP.allLinks + MAP.layout + !!FP.floors + PHONE();
+    const sig = JSON.stringify(netsShown().map((bt) => [bt, nm[bt]?.scanned_at, nm[bt]?.running_since, bt === "zha" && [nm[bt]?.status, zhaAllowed()], MAP.scanSel[bt], MAP.cmpSel[bt], pbOpen(bt) && state.data.scan_times?.[bt], (MAP.hist[bt] || []).length, MAP.opts[bt], state.data.router_failures?.[bt], state.data.router_load?.[bt]])) + (state.data.thread?.links || []).map((l) => l.ieee + l.router).join() + MAP.allLinks + MAP.layout + !!FP.floors + PHONE();
     if (!force && MAP.rendered === sig && $("#view .map-card")) { refreshMapInfo(); return; }
     MAP.rendered = sig;
     // A what-if belongs to one scan; a newer scan makes it stale.
@@ -330,7 +331,7 @@
         const times = (state.data.scan_times?.[bt] || []).slice().reverse();
         const diff = mapDiff(bt);
         const nm2 = (ieee) => esc(nameOf(state.byIeee.get(ieee)) || ieee);
-        const history = times.length > 1 ? `<div class="map-hist">
+        const history = pbOpen(bt) ? "" : times.length > 1 ? `<div class="map-hist">
             <label>${th("map.showing")}<select class="field" data-mapscan="${esc(bt)}"><option value="">${th("map.latest_scan", { date: esc(fmtDate(times[0])) })}</option>${times.slice(1).map((t) => `<option value="${esc(t)}" ${MAP.scanSel[bt] === t ? "selected" : ""}>${esc(fmtDate(t))}</option>`).join("")}</select></label>
             <label>${th("map.compare_with")}<select class="field" data-mapcmp="${esc(bt)}"><option value="">${th("map.nothing")}</option>${times.filter((t) => t !== (MAP.scanSel[bt] || times[0]) && t < (MAP.scanSel[bt] || times[0])).map((t) => `<option value="${esc(t)}" ${MAP.cmpSel[bt] === t ? "selected" : ""}>${esc(fmtDate(t))}</option>`).join("")}</select></label>
             ${MAP.scanSel[bt] ? `<span class="muted">${th("map.older_scan")}</span>` : ""}</div>`
@@ -342,11 +343,11 @@
             ${!diff.moved.length && !diff.better.length && !diff.worse.length ? `<div class="adv"><span class="state-ic">${ic("check")}</span><div class="text">${th("map.diff_none")}</div></div>` : ""}</div>` : "";
         const zoom = `<button class="icon-btn" data-mapzoom="1.25" data-net="${esc(bt)}" aria-label="${esc(t("map.zoom_in"))}">${ic("plus")}</button><button class="icon-btn" data-mapzoom="0.8" data-net="${esc(bt)}" aria-label="${esc(t("map.zoom_out"))}">${ic("minus")}</button>`;
         const allLinks = `<button class="chip toggle" data-maplinks aria-pressed="${MAP.allLinks}">${ic("link-variant", "s18")}${th("map.all_links")}</button>`;
-        const legend = MAP.layout === "floor" ? fpLegend() : `${mapLegend(bt, g.devs)}<div class="map-legend lines"><span><b style="background:var(--success)"></b>${th("signal.strong")}</span><span><b style="background:var(--warning)"></b>${th("signal.fair")}</span><span><b style="background:var(--error)"></b>${th("signal.weak")}</span></div>`;
+        const legend = MAP.layout === "floor" ? fpLegend() : pbReady(bt) ? pbLegend() : `${mapLegend(bt, g.devs)}<div class="map-legend lines"><span><b style="background:var(--success)"></b>${th("signal.strong")}</span><span><b style="background:var(--warning)"></b>${th("signal.fair")}</span><span><b style="background:var(--error)"></b>${th("signal.weak")}</span></div>`;
         // On a phone the scan pickers, names and links sit behind Options; they open by themselves while an older scan or a comparison is shown.
         const optsOpen = MAP.opts[bt] ?? Boolean(MAP.scanSel[bt] || MAP.cmpSel[bt]);
         const tools = true
-          ? `<div class="map-tools">${layoutToggle()}<span class="spacer"></span>${!phone && MAP.layout !== "floor" ? `<span class="map-zoom">${zoom}</span><button class="btn" data-mapreset="${esc(bt)}">${ic("refresh", "s18")}${th("map.reset")}</button>` : ""}<button class="chip toggle" data-mapopts="${esc(bt)}" aria-expanded="${optsOpen}" aria-pressed="${optsOpen}">${ic("tune", "s18")}${th("map.options")}</button></div>
+          ? `<div class="map-tools">${layoutToggle()}<span class="spacer"></span>${!phone && MAP.layout !== "floor" ? `<span class="map-zoom">${zoom}</span><button class="btn" data-mapreset="${esc(bt)}">${ic("refresh", "s18")}${th("map.reset")}</button>` : ""}<button class="chip toggle" data-mapopts="${esc(bt)}" aria-expanded="${optsOpen}" aria-pressed="${optsOpen}">${ic("tune", "s18")}${th("map.options")}</button><button class="chip toggle" data-act="playback" data-net="${esc(bt)}" aria-expanded="${pbOpen(bt)}" aria-pressed="${pbOpen(bt)}">${ic("history", "s18")}${th("playback.button")}</button></div>
             ${optsOpen ? `<div class="map-opts">${history}<div class="map-tools">${namesToggle()}${MAP.layout === "floor" ? linksToggle() : allLinks}</div></div>` : ""}
             <div class="map-tools map-key">${legend}</div>`
           : `${history}<div class="map-tools">${layoutToggle()}${namesToggle()}${MAP.layout === "floor" ? linksToggle() : `<span class="map-zoom">${zoom}</span>
@@ -357,6 +358,7 @@
         return `<div class="card map-card" data-net="${esc(bt)}">${head}${tools}
           ${MAP.layout === "floor" ? `<div class="map-stage fp-mode"><div class="map-info" id="mapinfo-${esc(bt)}" hidden></div>${FP.floors ? fpHtml(bt) : `<div class="card-content muted">${th("map.loading_floors")}</div>`}</div>` : `<div class="map-stage">${phone ? `<div class="map-ctl">${zoom}<button class="icon-btn" data-mapreset="${esc(bt)}" aria-label="${esc(t("map.reset"))}">${ic("refresh")}</button></div>` : ""}<svg class="map names-${MAP.names}" id="map-${esc(bt)}" role="group" aria-label="${esc(t("map.aria", { name: netLabel(bt) }))}"><g class="vp"><g class="links"></g><g class="wil"></g><g class="nodes"></g></g></svg>
             <div class="map-info" id="mapinfo-${esc(bt)}" hidden></div></div>`}
+          ${pbOpen(bt) ? `<div class="pb" id="pb-${esc(bt)}" role="group" aria-label="${esc(t("playback.label"))}">${pbHtml(bt)}</div>` : ""}
           ${(() => { const run = state.byIeee.get(state.data.removal?.running[bt]?.ieee), note = run ? removalNote(run, true) : ""; return note ? `<div class="alerts">${note}</div>` : ""; })()}
           <div class="whatif" id="whatif-${esc(bt)}" aria-live="polite" ${MAP.whatif[bt] ? "" : "hidden"}>${whatifHtml(bt)}</div>
           ${diff ? `<div class="map-legend" style="padding:8px 16px 0"><span><b style="background:var(--info);height:4px"></b>${th("map.changed_router")}</span><span><b style="background:var(--success);height:4px"></b>${th("map.stronger")}</span><span><b style="background:var(--error);height:4px"></b>${th("map.weaker")}</span><span><b style="background:var(--disabled)"></b>${th("map.unchanged")}</span></div>` : ""}
@@ -370,6 +372,7 @@
       }).join("")}`;
     netsShown().forEach((bt) => { const svg = document.getElementById(`map-${bt}`); if (svg) MAP.sims[bt] = startSim(bt, svg); });
     netsShown().forEach((bt) => { const fp = document.getElementById(`fp-${bt}`); if (fp) MAP.sims[bt] = startFloorPlan(bt, fp); });
+    netsShown().forEach((bt) => { if (pbOpen(bt)) pbShow(bt); });
   };
 
   const refreshMapInfo = () => Object.keys(MAP.sims).forEach((bt) => { MAP.sims[bt].refresh?.(); showMapInfo(bt); });
@@ -388,21 +391,25 @@
         <div class="mi-note">${th("map.hub_note")}</div>`;
       return;
     }
-    const r = d.routing || {};
+    // While scans play back, the box says what the scan on screen shows and leaves out what is only known for now.
+    const past = pbRouting(bt, d.ieee);
+    const r = past || d.routing || {};
     const parent = r.parent ? state.byIeee.get(r.parent.ieee) : null;
-    const kids = state.data.devices.filter((x) => x.routing?.parent?.ieee === d.ieee).length;
+    const kids = past ? past.kids : state.data.devices.filter((x) => x.routing?.parent?.ieee === d.ieee).length;
     box.hidden = false;
     box.innerHTML = `<div class="mi-head">${stateIc(d)}<div class="text"><b>${esc(nameOf(d) || (d.type === "Coordinator" ? t("map.coordinator") : d.ieee))}</b><small>${esc([d.area, typeLabel(d.type)].filter(Boolean).join(" · "))}</small></div><button class="icon-btn" data-mapclose="${esc(bt)}" aria-label="${esc(t("common.close"))}">${ic("close", "s20")}</button></div>
       ${kv([[d.type === "EndDevice" ? term("parent", th("map.connects_through")) : null, parent ? `${nameOf(parent) || parent.ieee} (LQI ${r.parent.lqi ?? "?"})` : d.type === "EndDevice" ? t("map.not_found") : null],
-        [d.type !== "EndDevice" ? term("children", th("map.kids")) : null, d.type !== "EndDevice" ? kids : null], [term("lqi", th("more.signal_24h"), ...termLqi(d, lqiOf(d))), lqiOf(d) === null ? null : Math.round(lqiOf(d))], [th("devices.col.status"), statusOf(d) !== "active" ? STATUS[statusOf(d)].label : warnings(d)[0] ? issueLabel(warnings(d)[0]) : STATUS.active.label]].filter(([k]) => k))}
-      ${d.type !== "Coordinator" ? `<div class="row-actions">${d.type === "Router" && !MAP.scanSel[bt] && r.scanned_at && r.scanned_at === state.data.networkmap?.[bt]?.scanned_at ? `<button class="btn" data-act="whatif" data-net="${esc(bt)}" data-ieee="${esc(d.ieee)}" aria-pressed="${MAP.whatif[bt]?.ieee === d.ieee}">${ic("lan-disconnect", "s18")}${th("whatif.button")}</button>` : ""}${canUnplug(d) ? removalBtn(d) : ""}<button class="btn" data-open="${esc(d.ieee)}">${th("map.open_details")}</button></div>` : ""}`;
+        [d.type !== "EndDevice" ? term("children", th("map.kids")) : null, d.type !== "EndDevice" ? kids : null], ...(past ? [] : [[term("lqi", th("more.signal_24h"), ...termLqi(d, lqiOf(d))), lqiOf(d) === null ? null : Math.round(lqiOf(d))], [th("devices.col.status"), statusOf(d) !== "active" ? STATUS[statusOf(d)].label : warnings(d)[0] ? issueLabel(warnings(d)[0]) : STATUS.active.label]])].filter(([k]) => k))}
+      ${d.type !== "Coordinator" ? `<div class="row-actions">${d.type === "Router" && !past && !MAP.scanSel[bt] && r.scanned_at && r.scanned_at === state.data.networkmap?.[bt]?.scanned_at ? `<button class="btn" data-act="whatif" data-net="${esc(bt)}" data-ieee="${esc(d.ieee)}" aria-pressed="${MAP.whatif[bt]?.ieee === d.ieee}">${ic("lan-disconnect", "s18")}${th("whatif.button")}</button>` : ""}${canUnplug(d) ? removalBtn(d) : ""}<button class="btn" data-open="${esc(d.ieee)}">${th("map.open_details")}</button></div>` : ""}`;
   };
 
   const startSim = (bt, svg) => {
     const { devs, links } = mapGraph(bt, true);
     // Two or more Matter border routers: none is pinned to the middle, so they don't sit on top of each other.
     const hubCount = devs.filter((d) => d.hub).length;
-    const visibleLinks = MAP.allLinks ? links : links.filter((l) => l.parent || (l.lqi || 0) >= 0 && linksTop(l, links));
+    const strongest = (all) => (MAP.allLinks ? all : all.filter((l) => l.parent || l.mark || linksTop(l, all)));
+    // Playback (playback.js): the dots of every stored scan are laid out once, then stay where they are.
+    const play = pbReady(bt);
     function linksTop(l, all) {
       // keep each router's two strongest router links, so the default view stays readable
       const top = (id) => all.filter((x) => !x.parent && (x.a === id || x.b === id)).sort((p, q) => (q.lqi || 0) - (p.lqi || 0)).slice(0, 2);
@@ -411,20 +418,22 @@
     const W = svg.clientWidth || 900, H = svg.clientHeight || 560;
     const saved = (MAP.pos ||= {})[bt] || {};
     const nodes = devs.map((d, i) => {
-      const p = saved[d.ieee];
+      const p = saved[d.ieee] || (play ? pbPlace(bt, d.ieee, saved, i) : undefined);
       const a = (i / devs.length) * Math.PI * 2;
       const r0 = d.hub && hubCount > 1 ? 0.15 : d.type === "Coordinator" ? 0 : d.type === "Router" ? 0.3 : 0.55;
       return { id: d.ieee, d, x: p ? p.x : W / 2 + Math.cos(a) * r0 * W * 0.5 + (Math.random() - 0.5) * 20, y: p ? p.y : H / 2 + Math.sin(a) * r0 * H * 0.5 + (Math.random() - 0.5) * 20, vx: 0, vy: 0, fixed: d.type === "Coordinator" && !p && !(d.hub && hubCount > 1), r: d.hub ? 11 : d.type === "Coordinator" ? 14 : d.type === "Router" ? 8 : 5.5 };
     });
     const byId = new Map(nodes.map((n) => [n.id, n]));
     if (hubCount < 2 && !saved[devs.find((d) => d.type === "Coordinator")?.ieee]) { const c = nodes.find((n) => n.d.type === "Coordinator"); if (c) { c.x = W / 2; c.y = H / 2; } }
-    const L = visibleLinks.map((l) => ({ ...l, s: byId.get(l.a), t: byId.get(l.b) })).filter((l) => l.s && l.t);
+    const joined = (list) => strongest(list).map((l) => ({ ...l, s: byId.get(l.a), t: byId.get(l.b) })).filter((l) => l.s && l.t);
+    let L = joined(links);
     const vp = svg.querySelector(".vp"), gl = svg.querySelector(".links"), gn = svg.querySelector(".nodes"), gw = svg.querySelector(".wil");
     const diff = mapDiff(bt);
     const diffCol = (l) => { const st = diff.status[[l.a, l.b].sort().join("|")]; return st === "moved" ? "var(--info)" : st === "better" ? "var(--success)" : st === "worse" ? "var(--error)" : "var(--disabled)"; };
     gl.innerHTML = L.map((l, i) => { const changed = diff && diff.status[[l.a, l.b].sort().join("|")]; return `<line data-i="${i}" stroke="${diff ? diffCol(l) : lqiCol(l.lqi)}" stroke-width="${changed ? 3 : l.parent ? 1.6 : 1.1}" ${l.parent ? "" : 'stroke-dasharray="5 4"'} opacity="${diff && !changed ? 0.35 : l.parent ? 0.85 : 0.6}"><title>LQI ${esc(l.lqi ?? "?")}</title></line>`; }).join("");
-    gn.innerHTML = nodes.map((n, i) => `<g class="mnode ${n.d.type === "Router" || n.d.hub ? "rt" : ""}" data-n="${i}" tabindex="0" role="button" aria-label="${esc([...new Set([nameOf(n.d) || (n.d.type === "Coordinator" ? t("map.coordinator") : n.id), nodeType(n.d), n.d.area].filter(Boolean))].join(", "))}"><rect class="hit" x="-28" y="-28" width="56" height="56"/><circle r="${n.r}" fill="${mapNodeCol(n.d)}" stroke="var(--card)" stroke-width="2"/>${n.d.type === "Coordinator" && !n.d.hub ? `<text class="c" text-anchor="middle" dy="4">C</text>` : `<text class="lbl" text-anchor="middle" dy="${-n.r - 5}">${esc((nameOf(n.d) || t("devices.unnamed")).slice(0, 28))}</text>`}<title>${esc(nameOf(n.d) || (n.d.type === "Coordinator" ? t("map.coordinator") : n.id))}${n.d.area ? " · " + esc(n.d.area) : ""}</title></g>`).join("");
-    const lineEls = [...gl.children], nodeEls = [...gn.children];
+    gn.innerHTML = nodes.map((n, i) => `<g class="mnode ${n.d.type === "Router" || n.d.hub ? "rt" : ""}" data-n="${i}" tabindex="0" role="button" aria-label="${esc([...new Set([nameOf(n.d) || (n.d.type === "Coordinator" ? t("map.coordinator") : n.id), nodeType(n.d), n.d.area].filter(Boolean))].join(", "))}"><rect class="hit" x="-28" y="-28" width="56" height="56"/><circle r="${n.r}" fill="${play ? pbNodeCol(n.d) : mapNodeCol(n.d)}" stroke="var(--card)" stroke-width="2"/>${n.d.type === "Coordinator" && !n.d.hub ? `<text class="c" text-anchor="middle" dy="4">C</text>` : `<text class="lbl" text-anchor="middle" dy="${-n.r - 5}">${esc((nameOf(n.d) || t("devices.unnamed")).slice(0, 28))}</text>`}<title>${esc(nameOf(n.d) || (n.d.type === "Coordinator" ? t("map.coordinator") : n.id))}${n.d.area ? " · " + esc(n.d.area) : ""}</title></g>`).join("");
+    let lineEls = [...gl.children];
+    const nodeEls = [...gn.children];
     const hadView = !!MAP.view?.[bt];
     let view = MAP.view?.[bt] || { k: 1, x: 0, y: 0 };
     const applyView = () => { vp.setAttribute("transform", `translate(${view.x} ${view.y}) scale(${view.k})`); svg.classList.toggle("zoomed", view.k >= 1.4); (MAP.view ||= {})[bt] = view; };
@@ -454,10 +463,10 @@
     };
     applyWhatIf();
     const highlight = () => {
-      const sel = MAP.sel[bt];
+      const sel = play && !pbShows(bt, MAP.sel[bt]) ? null : MAP.sel[bt];
       const near = new Set(sel ? L.filter((l) => l.a === sel || l.b === sel).flatMap((l) => [l.a, l.b]) : []);
       // Filter: matching devices in full, the devices they connect to faded for context, the rest nearly hidden.
-      const f = MAP.filter, on = f.size > 0;
+      const f = MAP.filter, on = f.size > 0 && !play;
       const hit = new Set(on ? nodes.filter((n) => f.has(mapGroup(n.d))).map((n) => n.id) : []);
       const ctx = new Set(on ? L.filter((l) => hit.has(l.a) || hit.has(l.b)).flatMap((l) => [l.a, l.b]) : []);
       const labels = on && hit.size <= 30;
@@ -523,6 +532,17 @@
     const savePos = () => { (MAP.pos ||= {})[bt] = Object.fromEntries(nodes.map((n) => [n.id, { x: n.x, y: n.y }])); };
     const reheat = (a = 0.3) => { alpha = Math.max(alpha, a); if (!raf && !stopped) raf = requestAnimationFrame(tick); };
     const toSvg = (ev) => { const r = svg.getBoundingClientRect(); return { x: (ev.clientX - r.left - view.x) / view.k, y: (ev.clientY - r.top - view.y) / view.k }; };
+    // Playback: swap the lines for those of the scan on screen and mark the dots that changed.
+    const showFrame = () => {
+      L = joined(pbLines(bt));
+      gl.innerHTML = L.map((l) => `<line class="${l.mark ? `pb-${l.mark}` : l.parent ? "pb-same" : "pb-same thin"}"><title>LQI ${esc(l.lqi ?? "?")}</title></line>`).join("");
+      lineEls = [...gl.children];
+      const marks = pbMarks(bt);
+      nodes.forEach((n, i) => PB_DOTS.forEach((k) => nodeEls[i].classList.toggle(`pb-${k}`, marks.get(n.id) === k)));
+      svg.classList.toggle("pb-few", [...marks.values()].filter((k) => k !== "out").length <= PB_NAMES);
+      draw();
+      showMapInfo(bt);
+    };
     let drag = null;
     // Two fingers pinch to zoom: track every pointer on the map, and zoom around the midpoint of the first two.
     const touches = new Map();
@@ -544,7 +564,7 @@
       if (!drag) return;
       if (Math.abs(ev.clientX - drag.start[0]) + Math.abs(ev.clientY - drag.start[1]) > 3) drag.moved = true;
       if (drag.pan) { fitPending = false; view = { ...view, x: drag.vx + ev.clientX - drag.start[0], y: drag.vy + ev.clientY - drag.start[1] }; applyView(); }
-      else if (drag.moved) { const p = toSvg(ev); drag.n.x = p.x; drag.n.y = p.y; drag.n.vx = drag.n.vy = 0; reheat(0.15); draw(); }
+      else if (drag.moved) { const p = toSvg(ev); drag.n.x = p.x; drag.n.y = p.y; drag.n.vx = drag.n.vy = 0; if (!play) reheat(0.15); draw(); }
     });
     svg.addEventListener("pointercancel", (ev) => { endPointer(ev); drag = null; });
     svg.addEventListener("pointerup", (ev) => {
@@ -559,15 +579,22 @@
     // A fresh layout is worked out before the first paint, so the map opens settled and fitted instead of exploding outwards.
     if (!Object.keys(saved).length) { for (let i = 0; i < 400 && alpha > 0.02; i++) step(); }
     if (fitPending && !Object.keys(saved).length) { fitPending = false; fit(); }
-    draw();
-    raf = requestAnimationFrame(tick);
-    showMapInfo(bt);
+    if (play) {
+      if (fitPending) { fitPending = false; fit(); }
+      showFrame();
+      savePos();
+    } else {
+      draw();
+      raf = requestAnimationFrame(tick);
+      showMapInfo(bt);
+    }
     return {
       stop() { stopped = true; if (raf) cancelAnimationFrame(raf); savePos(); },
       zoom(f) { zoomAt(f, W / 2, H / 2); },
       reset() { delete MAP.pos[bt]; delete MAP.view[bt]; renderMap(true); },
       select(id) { MAP.sel[bt] = id; highlight(); showMapInfo(bt); },
       filter() { highlight(); },
+      frame: showFrame,
       whatif() { applyWhatIf(); showMapInfo(bt); },
     };
   };
@@ -610,6 +637,7 @@
     const b = e.target.closest("[data-maplayout]");
     if (!b || b.dataset.maplayout === MAP.layout) return;
     MAP.layout = b.dataset.maplayout;
+    pbCloseAll();
     store.set("z2mt.mapLayout", MAP.layout);
     renderMap(true);
   });

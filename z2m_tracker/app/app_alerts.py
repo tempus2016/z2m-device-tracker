@@ -29,9 +29,11 @@ from main import (
     places,
     tracker,
     usage_refresher,
+    zha_devices,
 )
 from tracker_base import IEEE_RE
 from tracker_base import _display_name as tracker_display_name
+from zha import ZHA_INSTANCE
 
 # -------------------------------------------------------------------- alerts
 
@@ -349,7 +351,7 @@ def run_notification_action(verb: str, ieee: str, kind: str) -> None:
         if kind in MUTABLE_KINDS and tracker.set_muted(ieee, kind, True, 1):
             _LOGGER.info("Muted %s on %s for 24 h from a phone alert", kind, name)
     elif verb == "PING":
-        result = tracker.ping(ieee)
+        result = zha_devices.ping(ieee) if tracker.instance_of(ieee) == ZHA_INSTANCE else tracker.ping(ieee)
         if result.get("ok"):
             message = f"{name} answered the ping in {result['ms']} ms."
         elif result.get("timeout"):

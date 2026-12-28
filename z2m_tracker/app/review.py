@@ -40,6 +40,7 @@ from collections import Counter
 from datetime import date, datetime, timedelta, tzinfo
 from typing import Any
 
+import battery_cells
 from costs import change_days, parse_price, price_of
 from incidents import build_incidents, is_battery
 from month_totals import total as month_total
@@ -276,7 +277,12 @@ def build(data: dict, period: str, now: float, tz: tzinfo, year: str | None = No
             quantity = 1
         btype = str(info.get("type") or "")
         by_type[btype] += count * quantity
+        # Numbered rechargeable cells cost nothing to put in.
+        bought = battery_cells.bought_days(info.get("replacements"))
+        count = sum(1 for day in change_days(bought) if since_day <= day <= last_day)
         price = price_of(prices, btype)
+        if not count:
+            continue
         if price is None:
             unpriced.add(btype)
         else:

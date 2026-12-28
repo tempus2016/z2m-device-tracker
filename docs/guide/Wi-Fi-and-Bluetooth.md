@@ -100,8 +100,31 @@ Three checks are Bluetooth's own: **Bluetooth receiver offline** (a proxy or ada
 
 Signal, receivers and connection slots come from Home Assistant's Bluetooth websocket commands, which need an administrator account. The app has one. With the Docker image the token must belong to an administrator. Without them the app still tracks the devices, and takes the signal from the device's own signal strength sensor in dBm when it has one that is on.
 
-Not in this version: a coverage map and proxy placement hints. Zigbee2MQTT's tools aren't available for Bluetooth devices.
+Zigbee2MQTT's tools aren't available for Bluetooth devices.
 
 A device's page has a **Heard by** card instead of **Link quality**. When the receiver that usually hears it is offline, the card says the other receivers hear it now.
 
-The **Network** tab for the Bluetooth network has **Signal** (the receivers, then every device weakest first with the receiver that hears it best) and **Floor plan**.
+The **Network** tab for the Bluetooth network has **Signal** (the receivers, the coverage per room, then every device weakest first with the receiver that hears it best) and **Floor plan**.
+
+### Coverage per room
+
+**Network → Signal** has a **Coverage per room** card for the Bluetooth network. It says whether another proxy would help, and where. Under that is one line per Home Assistant area: the usual signal, the receiver most devices use, and how many devices are weak. Choose **Devices** to see each device, the receivers Home Assistant used for it and how strongly, and how many readings that is based on.
+
+| Advice | When |
+| --- | --- |
+| **Garage: 3 devices, all heard at -90 dBm or worse** | At least two devices in the room are weak, and they are half of those judged or more. If a receiver is in that room already, the card asks you to check where it stands first. |
+| **One weak device** | Only one device in the room is weak: it can be the device itself. |
+| **The only receiver used for 6 devices** | Home Assistant used no other receiver for three devices or more. |
+| **Adds little at the moment** | Home Assistant used the proxy for less than 2 % of the readings in a full week. Not said for a proxy that was new or away that week, that has a connection open, or while another receiver has no connections left. |
+
+How it is worked out:
+
+- Each device is judged on the middle value of its readings of the last 7 days, at most one a minute. It needs readings on 3 days and 100 readings in all. Until enough devices have that, there is no advice, and the card says on which day to expect it.
+- **Home Assistant names one receiver per device: the one it uses.** It only switches to another when that one is much stronger (about 16 dB). So "the only receiver used" doesn't mean that no other hears the device.
+- A device whose signal swings by 25 dB or more is taken as one that is carried around, and counts for no room. Choose **Count it** if it does stay in place, or **Leave out** for any other device that shouldn't count.
+- Devices without an area have their own line. Set their area in Home Assistant to count them for a room.
+- A receiver that is offline is left out until it is back. After you add a receiver, only the days since then count. A proxy that changed its name or address keeps its readings.
+- If you move a proxy, give it a few days: the readings from its old place stay in the count for up to a week.
+- Home Assistant can scan in active or passive mode. Shepherd doesn't take that into account.
+
+A receiver's room is the area of its device in Home Assistant.
