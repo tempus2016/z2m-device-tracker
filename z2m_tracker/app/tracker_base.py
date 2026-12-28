@@ -14,6 +14,7 @@ from datetime import date as date_cls
 from typing import Any
 
 import sources
+from cold_watch import clean as clean_cold
 from health import (
     mutes_of,
 )
@@ -483,6 +484,12 @@ def _clean_record(record: dict) -> dict:
             del record["off_duty"]
         else:
             record["off_duty"] = mark
+    if "cold_watch" in record:
+        mark = clean_cold(record["cold_watch"])
+        if mark is None:
+            del record["cold_watch"]
+        else:
+            record["cold_watch"] = mark
     if "odd_readings" in record:
         record["odd_readings"] = clean_odd_readings(record["odd_readings"])
     if "payload_keys" in record:

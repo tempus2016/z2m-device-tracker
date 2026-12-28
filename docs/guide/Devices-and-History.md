@@ -175,6 +175,7 @@ From a device you can:
 - **Change router**: move it to another router. See [Pairing and moving devices](Pairing-and-Moving-Devices.md).
 - **What if it goes?** (routers only): see what would happen to the mesh if it lost power. See [What if a router goes](Network-Map.md#what-if-a-router-goes).
 - **Replace…** it with a new device, working or not, of the same or another model. See [Replacing a device](Replacing-a-Device.md).
+- **Help me fix this** (offline, silent or weak devices): one thing to try at a time, checked live. See [Help me fix this](Health-Checks.md#help-me-fix-this).
 - **Report for a helper**: a summary of the device to post when you ask for help, with the names left out. See [Report for a helper](Troubleshooting.md#report-for-a-helper).
 - **Forget** it. See [Forgetting a device](#forgetting-a-device).
 
@@ -193,6 +194,21 @@ The same section shows the device's traffic: messages an hour over the last 6 ho
 ![The About card on a device's page: model, firmware, addresses, and the Critical device and Stored switches](../images/device-info.png)
 
 Turn on **Critical device** in a device's **About** card for devices that must never fail quietly, such as smoke and leak sensors or the freezer plug. A critical device alerts sooner when it goes offline (after `critical_offline_minutes`, default 5), sends high-priority phone alerts, and alerts straight away during quiet hours. It has a red **Critical** tag and its own filter in the device list. See [Alerts and notifications](Alerts-and-Notifications.md).
+
+## Freezer or fridge
+
+In the **About** card of a device that sends a temperature, **Freezer or fridge** tells Shepherd where the sensor sits. It then gets its own **Freezer or fridge** card, with:
+
+- **Now**: close to its normal, warmer than usual, above the limit, or not being watched because no temperature came in for hours;
+- **Normal**: the typical temperature of the last two weeks, learned from 5 days of history. If the sensor was already in there, it is known at once;
+- **Too warm above**: the limit, from the first day. -12 °C for a freezer and 8 °C for a fridge, or your own;
+- **Alerts**: whether you get a message. The check only shows on Health until you turn alerts on; **Send alerts** does that for every freezer and fridge you watch.
+
+A sensor that has been steadily cold for two days gets the card with a question. Shepherd never turns the watch on by itself, because a cold shed reads the same.
+
+Temperatures are in °C, with °F behind them. Works for Zigbee2MQTT and ZHA sensors. Shepherd keeps one average an hour, so it can't show how often the compressor runs. What each problem means is in [Health checks](Health-Checks.md#freezer-or-fridge-too-warm).
+
+When you [replace](Replacing-a-Device.md) the sensor, the new one takes over the watch and learns its own normal.
 
 ## Stored devices
 

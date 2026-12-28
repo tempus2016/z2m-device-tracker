@@ -45,9 +45,11 @@ from tracker_base import (
 from tracker_battery import BatteryMixin
 from tracker_bindings import BindingsMixin
 from tracker_bridge import BridgeMixin
+from tracker_cold import ColdMixin
 from tracker_delta import DELTA_LOG, DeltaMixin
 from tracker_disagree import DisagreeMixin
 from tracker_groups import GroupsMixin
+from tracker_guided_fix import GuidedFixMixin
 from tracker_health import HealthMixin
 from tracker_helper_report import HelperReportMixin
 from tracker_intake import IntakeMixin
@@ -76,6 +78,7 @@ PARTS = (
     "tracker_actions",
     "tracker_replace",
     "tracker_disagree",
+    "tracker_cold",
     "tracker_snapshot",
     "tracker_intake",
     "tracker_sources",
@@ -89,6 +92,7 @@ PARTS = (
     "tracker_power_on",
     "tracker_safety",
     "tracker_helper_report",
+    "tracker_guided_fix",
     "tracker_repairs",
 )
 
@@ -102,6 +106,7 @@ class Tracker(
     ReplaceMixin,
     FloorplanMixin,
     DisagreeMixin,
+    ColdMixin,
     DeltaMixin,
     SnapshotMixin,
     IntakeMixin,
@@ -116,6 +121,7 @@ class Tracker(
     PowerOnMixin,
     SafetyMixin,
     HelperReportMixin,
+    GuidedFixMixin,
     RepairsMixin,
 ):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""

@@ -5,7 +5,7 @@
     if (state.sub.upkeep === "updates") { state.sub.upkeep = "batteries"; go("updates"); return; }
     const k = state.sub.upkeep;
     const body = k === "batteries" ? (shoppingCard() + chargingCard() + nextBatteryCard() + brandCard()) || subEmpty("battery", "batteries")
-      : k === "maintenance" ? holidayCard() + (maintenanceCard() + safetyCard() + powerOnCard() || subEmpty("calendar-clock", "maintenance")) + automationsCard()
+      : k === "maintenance" ? holidayCard() + (maintenanceCard() + safetyCard() + powerOnCard() || subEmpty("calendar-clock", "maintenance")) + automationsCard() + automationRiskCard()
       : k === "costs" ? costsCard() || subEmpty("cash", "costs")
       : k === "community" ? communityCard() || subEmpty("account-group-outline", "community")
       : k === "review" ? reviewCard()
@@ -1312,6 +1312,40 @@
     return `<div class="card"><div class="card-header">${ic("robot-outline")}<div><h2 class="ch">${th("autos.title")}</h2><small>${esc(sub)}</small></div></div>
       ${a.items.map(row).join("")}${notes.length ? `<p class="tnote">${notes.join(" ")}</p>` : ""}
       <div class="card-actions"><button class="btn" data-act="autos-check">${ic("refresh", "s18")}${th("autos.check")}</button></div></div>`;
+  };
+
+  // ------------------------------------------------------------ automations at risk
+  // state.data.automations_at_risk (automation_risk.py), null without Home Assistant: the automations that lean on a device with a
+  // problem, worst first. Simple mode leaves out the small risks and only counts them.
+  const RISK_LIMIT = 5;
+  const RISK_TONE = { now: ["var(--error)", "err"], likely: ["var(--warning)", "warn"], maybe: ["var(--text-2)", ""] };
+  const riskDevice = (ieee) => {
+    const d = state.byIeee.get(ieee);
+    return d ? `<a href="#${esc(ieee)}" data-open="${esc(ieee)}">${esc(nameOf(d) || ieee)}</a>` : `<b>${esc(ieee)}</b>`;
+  };
+  const riskWhy = (r) => {
+    if (r.k === "router") return th("autorisk.why.router", { name: riskDevice(r.router) });
+    if (r.k === "outages") return th(r.pct ? "autorisk.why.outages" : "autorisk.why.outages_short", { n: r.n, pct: r.pct });
+    if (r.k === "battery_soon" && r.n) return th("autorisk.why.battery_days", { n: r.n });
+    return th(`autorisk.why.${r.k}`);
+  };
+  const automationRiskCard = () => {
+    const a = state.data.automations_at_risk;
+    if (!a) return "";
+    const items = isSimple() ? a.items.filter((x) => x.level !== "maybe") : a.items;
+    const small = a.items.length - items.length;
+    const shown = state.autoRiskAll ? items : items.slice(0, RISK_LIMIT);
+    const sub = !a.at ? t("autos.not_checked") : items.length ? t("autorisk.subtitle", { n: items.length }) : t(!a.checked ? "autorisk.no_use" : small ? "autorisk.none_big" : "autorisk.none");
+    const row = (x) => `<div class="row auto-row"><span class="state-ic" style="color:${RISK_TONE[x.level][0]}">${ic("robot-outline")}</span>
+      <div class="text"><div class="t1">${esc(x.name)} <span class="pill">${th(`used_by.type_${x.kind}`)}</span> <span class="pill ${RISK_TONE[x.level][1]}">${th(`autorisk.level.${x.level}`)}</span></div>
+      <div class="t2">${riskDevice(x.ieee)}: ${x.reasons.map(riskWhy).join("; ")}</div>
+      <div class="t2">${x.role === "uses" ? "" : `${th(`autorisk.role.${x.kind === "scene" ? "scene" : x.role}`)} `}${th(`autorisk.do.${x.reasons[0].k}`)}</div>${x.more ? `<div class="t2">${th("autorisk.more", { n: x.more })}</div>` : ""}</div>
+      ${x.id ? `<span class="acts"><a class="btn" href="/config/${esc(x.kind)}/edit/${esc(encodeURIComponent(x.id))}" target="_top" aria-label="${esc(t("autos.open_name", { name: x.name }))}">${th("common.open")}${ic("open-in-new", "s18")}</a></span>` : ""}</div>`;
+    const notes = !a.at ? [] : [a.checked ? th("autorisk.checked", { n: a.checked, fine: a.fine }) : null, a.unknown ? th("autorisk.unknown", { n: a.unknown }) : null,
+      small ? th("autorisk.small", { n: small }) : null, a.off ? th("autorisk.off", { n: a.off }) : null, th("autorisk.read", { when: esc(relTime(a.at, true)) })].filter(Boolean);
+    return `<div class="card"><div class="card-header">${ic("robot-outline")}<div><h2 class="ch">${th("autorisk.title")}</h2><small>${esc(sub)}</small></div></div>
+      ${shown.map(row).join("")}${notes.length ? `<p class="tnote">${notes.join(" ")}</p>` : ""}
+      ${shown.length < items.length ? `<div class="card-actions"><button class="btn" data-act="autorisk-all">${th("autorisk.show_all", { n: items.length })}</button></div>` : ""}</div>`;
   };
 
   // ------------------------------------------------------------ leftovers in Home Assistant

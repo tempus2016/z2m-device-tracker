@@ -450,7 +450,9 @@ class ReplaceMixin:
         }
 
     def carry_over(self, old_ieee: str, new_ieee: str, notes: bool, battery: bool, keep_old: bool = False) -> list[str]:
-        """Copy notes, asset details, the repair log, the battery record and the critical mark. Returns what was copied.
+        """Copy notes, asset details, the repair log, the battery record, the critical and the freezer or fridge mark.
+
+        Returns what was copied.
 
         keep_old: the old device stays in use, so its maintenance tasks are copied rather than moved.
         """
@@ -500,6 +502,12 @@ class ReplaceMixin:
                 # The replacement does the same job, so it stays critical.
                 new["critical"] = True
                 copied.append("critical")
+            if old.get("cold_watch"):
+                # The freezer stays where it is. A sensor that no longer sits in it isn't watched.
+                new["cold_watch"] = dict(old["cold_watch"])
+                copied.append("cold_watch")
+                if not keep_old:
+                    old.pop("cold_watch")
             if not keep_old:
                 # The spot on the floor plan belongs to the place, not the hardware.
                 self._floorplan_move(old_ieee, new_ieee)

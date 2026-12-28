@@ -33,7 +33,7 @@ Turn on `zha` and restart the app. Turn off `zigbee2mqtt` as well if you don't r
 - Last seen, and online and offline with offline alerts. ZHA's own availability timeouts decide when a device is offline; the offline alert delay applies on top.
 - Link quality, with the weak and dropping signal checks, and the **Link quality stuck** check.
 - Battery level, low battery alerts and battery predictions.
-- Readings, from the sensors ZHA adds to Home Assistant, with the **Reading not changing**, **Measurement stuck**, **Impossible reading** and **Sensors that disagree** checks. See [Readings with ZHA](#readings-with-zha).
+- Readings, from the sensors ZHA adds to Home Assistant, with the **Reading not changing**, **Measurement stuck**, **Impossible reading**, **Sensors that disagree** and **Freezer or fridge too warm** checks. See [Readings with ZHA](#readings-with-zha).
 - **Device joined** and **Device left** alerts. ZHA sends no join or leave events, so the app raises them when a device appears in or goes from ZHA's device list.
 - The mesh map, from ZHA's neighbour scans. ZHA runs these by itself every few hours. The app takes a new map when the mesh has changed and settled, or once a day. See [Network map](Network-Map.md).
 - The radio channel view.
