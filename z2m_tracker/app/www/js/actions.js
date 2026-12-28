@@ -430,6 +430,7 @@
     "ret-more"() { state.retAll = true; render(); },
     "ret-clear"(b) { retClear([b.dataset.topic]); },
     "ret-clear-all"() { retClear(retShown().map((x) => x.topic)); },
+    "autorisk-all"() { state.autoRiskAll = true; render(); },
     async "autos-check"(b) {
       b.disabled = true; b.classList.add("busy");
       try {

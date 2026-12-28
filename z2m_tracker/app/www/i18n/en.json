@@ -574,6 +574,7 @@
   "used_by.type_automation": "Automation",
   "used_by.type_script": "Script",
   "used_by.type_scene": "Scene",
+  "used_by.role_reads": "its trigger or a condition goes by this device",
   "used_by.no_editor": "Not editable in Home Assistant's editor",
   "issue.label.offline": "Offline",
   "issue.label.silent": "Not heard from",
@@ -3774,6 +3775,75 @@
     "one": "1 new one found. It is listed once a second check in about 5 minutes confirms it.",
     "other": "{n} new ones found. They are listed once a second check in about 5 minutes confirms them."
   },
+  "autorisk.title": "Automations at risk",
+  "autorisk.subtitle": {
+    "one": "1 depends on a device with a problem",
+    "other": "{n} depend on a device with a problem, worst first"
+  },
+  "autorisk.none": "No automation, script or scene depends on a device with a known problem.",
+  "autorisk.none_big": "No automation, script or scene is likely to fail because of its devices.",
+  "autorisk.no_use": "No automation, script or scene that is turned on uses a device Shepherd tracks.",
+  "autorisk.level.now": "Not working now",
+  "autorisk.level.likely": "Likely to fail",
+  "autorisk.level.maybe": "May fail",
+  "autorisk.role.reads": "Its trigger or a condition goes by this device.",
+  "autorisk.role.acts": "Only an action uses this device, so the rest still runs.",
+  "autorisk.role.scene": "The rest of the scene still works.",
+  "autorisk.why.offline": "offline",
+  "autorisk.why.silent": "stopped reporting",
+  "autorisk.why.flapping": "keeps dropping out",
+  "autorisk.why.battery_low": "low battery",
+  "autorisk.why.battery_soon": "battery running down",
+  "autorisk.why.battery_days": {
+    "one": "battery down to 10% in about 1 day",
+    "other": "battery down to 10% in about {n} days"
+  },
+  "autorisk.why.weak_signal": "weak signal",
+  "autorisk.why.bad_reading": "its reading can't be trusted",
+  "autorisk.why.payload_changed": "stopped sending a value it used to send",
+  "autorisk.why.missed_commands": "misses commands",
+  "autorisk.why.outages": {
+    "one": "offline once in 30 days, {pct}% of the time",
+    "other": "offline {n} times in 30 days, {pct}% of the time"
+  },
+  "autorisk.why.outages_short": {
+    "one": "offline once in 30 days",
+    "other": "offline {n} times in 30 days"
+  },
+  "autorisk.why.router": "only reachable through {name}, which has problems",
+  "autorisk.do.offline": "Check its power or battery, then re-pair it if it stays away.",
+  "autorisk.do.silent": "Wake it or check its battery, then re-pair it if it stays quiet.",
+  "autorisk.do.flapping": "Move it closer to a router, or check its power.",
+  "autorisk.do.battery_low": "Change the battery.",
+  "autorisk.do.battery_soon": "Have a new battery ready.",
+  "autorisk.do.weak_signal": "Add a router between it and the coordinator, or move it.",
+  "autorisk.do.bad_reading": "Open the device and check what it reports.",
+  "autorisk.do.payload_changed": "Open the device to see which value is gone, then check the automation.",
+  "autorisk.do.missed_commands": "Check its signal and power.",
+  "autorisk.do.outages": "Look at when it drops out on its page, then check its signal and power.",
+  "autorisk.do.router": "Fix that router, or add another one near it.",
+  "autorisk.more": {
+    "one": "1 other device it uses has a problem too.",
+    "other": "{n} other devices it uses have a problem too."
+  },
+  "autorisk.checked": {
+    "one": "1 uses devices Shepherd tracks; {fine} with no known risk.",
+    "other": "{n} use devices Shepherd tracks; {fine} with no known risk."
+  },
+  "autorisk.unknown": {
+    "one": "1 is not known yet: a device in it is new or doesn't report whether it is online.",
+    "other": "{n} are not known yet: a device in them is new or doesn't report whether it is online."
+  },
+  "autorisk.small": {
+    "one": "1 more has a smaller risk, listed in Advanced mode.",
+    "other": "{n} more have a smaller risk, listed in Advanced mode."
+  },
+  "autorisk.off": {
+    "one": "1 turned off is left out.",
+    "other": "{n} turned off are left out."
+  },
+  "autorisk.show_all": "Show all {n}",
+  "autorisk.read": "Home Assistant's automations were read {when}.",
   "issue.label.stale_retained": "Stale retained messages",
   "issue.stale_retained.title": "Stale retained messages",
   "issue.stale_retained.detail": {
