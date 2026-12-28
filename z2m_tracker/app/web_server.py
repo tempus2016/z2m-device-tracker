@@ -678,8 +678,11 @@ class Handler(BaseHTTPRequestHandler):
             # The demo home has no broker: the same answer as with broker statistics switched off.
             self._json(200, broker_stats.snapshot(view is None and bool(options.get("broker_stats", True))))
         elif path == "/api/review":
+            query = self._query()
             with tracker.lock:
-                result = review.build(tracker.data, self._query().get("period", "month"), time.time(), tracker.local_tz)
+                result = review.build(
+                    tracker.data, query.get("period", "month"), time.time(), tracker.local_tz, query.get("year")
+                )
             if result is None:
                 self._json(400, {"error": "Unknown period"})
             else:

@@ -31,7 +31,7 @@ def _ts(value: Any) -> float | None:
         return None
 
 
-def _model_key(record: dict) -> tuple[str, str] | None:
+def model_key(record: dict) -> tuple[str, str] | None:
     model = record.get("model") or record.get("model_id")
     if not model:
         return None
@@ -108,7 +108,7 @@ def model_reliability(records: list[dict], events: list[dict], now: float) -> li
         # A stored device is offline on purpose: its outages say nothing about the model.
         if record.get("status") != "active" or record.get("type") == "Coordinator" or is_resting(record):
             continue
-        key = _model_key(record)
+        key = model_key(record)
         if key is None:
             continue
         ieee = record["ieee"]
