@@ -118,6 +118,7 @@ MAX_BRANDS = 50
 RESTORE_KEYS = {
     "alerts_initialised": bool,
     "battery_brand_list": list,
+    "battery_brand_prices": dict,
     "battery_prices": dict,
     "battery_stock": dict,
     "bridges": dict,
@@ -450,6 +451,8 @@ def _clean_record(record: dict) -> dict:
             replacements = []
         replacements = [entry for entry in replacements if isinstance(entry, dict)]
         for entry in replacements:
+            if "early" in entry and entry["early"] is not True:
+                del entry["early"]
             if "brand" in entry:
                 brand = _text(entry["brand"], MAX_BRAND)
                 if brand:
