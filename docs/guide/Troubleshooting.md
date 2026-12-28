@@ -19,6 +19,10 @@ Add its base topic to `base_topics` and restart the app. Each instance needs its
 
 They're from a network the app no longer reads: a base topic you removed from `base_topics`, or the other Zigbee stack after you switched. They keep their history under **Devices → Removed or not listened to**, but get no checks, alerts or entities. Turn that network back on and they pick up where they left off.
 
+## A device is offline or has a weak signal
+
+Open the device and press **Help me fix this**. It takes you through the likeliest causes one at a time and tells you when the device is back. See [Help me fix this](Health-Checks.md#help-me-fix-this).
+
 ## A device stays Offline, but it works
 
 - If it was just re-paired or renamed, update the app. Before 2.4.1 a re-paired device could stay **Offline** while its messages kept arriving.
