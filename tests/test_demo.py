@@ -24,6 +24,7 @@ REFUSED_GETS = {
     "/api/coordinator_backup",
     "/api/device_settings",
     "/api/stand_in",
+    "/api/battery_cells",
     "/api/replace/check",
     "/api/since",
     "/api/storage",

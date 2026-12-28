@@ -494,6 +494,7 @@ class ReplaceMixin:
                     # The old device's changes already took from stock; removing the copy mustn't refund it.
                     entry.pop("stock_used", None)
                     entry.pop("stock_type", None)
+                self._carry_cells(old, new, info, keep_old)
                 new["battery_info"] = {**(new.get("battery_info") or {}), **info}
                 copied.append("battery")
             if old.get("critical"):

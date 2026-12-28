@@ -15,6 +15,7 @@ from typing import Any
 
 import sources
 from appliance_power import clean as clean_appliance
+from battery_cells import clean_entry as clean_cell_entry
 from cold_watch import clean as clean_cold
 from health import (
     mutes_of,
@@ -119,6 +120,7 @@ MAX_BRANDS = 50
 RESTORE_KEYS = {
     "alerts_initialised": bool,
     "battery_brand_list": list,
+    "battery_cells": list,
     "battery_brand_prices": dict,
     "battery_prices": dict,
     "battery_stock": dict,
@@ -457,6 +459,7 @@ def _clean_record(record: dict) -> dict:
         for entry in replacements:
             if "early" in entry and entry["early"] is not True:
                 del entry["early"]
+            clean_cell_entry(entry)
             if "brand" in entry:
                 brand = _text(entry["brand"], MAX_BRAND)
                 if brand:

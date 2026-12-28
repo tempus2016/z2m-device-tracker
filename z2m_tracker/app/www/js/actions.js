@@ -620,10 +620,15 @@
     },
     async "battery-replaced"(b) {
       const ieee = b?.dataset?.ieee || state.open, d = state.byIeee.get(ieee);
+      const ask = cellsAsk(d) && await needPart("cells");
       const ok = await confirmDialog({ title: t("battery.replaced"), ok: t("common.save"),
-        html: `<p>${th(d?.battery_notes ? "battery.records_bn" : "battery.records", { name: esc(nameOf(d) || ieee) })}</p><label>${th("battery.replaced_on")}<input class="field" type="date" id="cDate" value="${todayIso()}" max="${todayIso()}"></label>${brandField(lastBrandFor(d?.battery_record?.type))}<label>${th("battery.note")}<input class="field" id="cNote" maxlength="200" autocomplete="off"></label>` });
+        html: `<p>${th(d?.battery_notes ? "battery.records_bn" : "battery.records", { name: esc(nameOf(d) || ieee) })}</p><label>${th("battery.replaced_on")}<input class="field" type="date" id="cDate" value="${todayIso()}" max="${todayIso()}"></label>${brandField(lastBrandFor(d?.battery_record?.type))}<label>${th("battery.note")}<input class="field" id="cNote" maxlength="200" autocomplete="off"></label>${ask ? cellsField(d) + cellsEarly(d) : ""}` });
       if (!ok) return;
-      try { const res = await api("api/battery/replaced", { ieee, date: $("#cDate").value || todayIso(), note: $("#cNote").value, brand: $("#cBrand").value.trim() }); snack(res.entry?.battery_notes_synced ? t("battery.saved_bn") : t("common.saved")); load(); } catch (err) { snack(err.message, 4000); }
+      // Read before a question about moved cells takes the dialog over.
+      const entry = { ieee, date: $("#cDate").value || todayIso(), note: $("#cNote").value, brand: $("#cBrand").value.trim(), early: $("#cEarly")?.checked === true };
+      const cells = ask ? cellsPicked() : [];
+      if (cells.length && !(await cellsMove(cells, ieee, entry.date))) return;
+      try { const res = await api("api/battery/replaced", cells.length ? { ...entry, cells, move: true } : entry); snack(res.entry?.battery_notes_synced ? t("battery.saved_bn") : t("common.saved")); load(); } catch (err) { snack(err.message, 4000); }
     },
     stock(b) { stockChange(b.dataset.type, { delta: Number(b.dataset.delta) }); },
     "stock-edit"(b) { stockEdit(b); },

@@ -40,7 +40,7 @@
     const notes = {
       settings: t("settings_file.n_settings", { n: c.settings_changed }),
       limits: t("settings_file.n_limits", { n: c.limits }),
-      battery: t("settings_file.n_battery", { n: c.battery_devices, stock: c.stock }),
+      battery: [t("settings_file.n_battery", { n: c.battery_devices, stock: c.stock }), c.cells ? t("cells.n_file", { n: c.cells }) : null].filter(Boolean).join(", "),
       details: t("settings_file.n_details", { n: c.details }),
       routes: t("settings_file.n_routes", { places: p.places.join(", ") || t("settings_file.no_places") }),
     };

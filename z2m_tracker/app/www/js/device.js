@@ -701,6 +701,14 @@
     return `<div class="info-grid">${cell("battery.cold.runs_low", when(m.battery_estimate_days))}${cell("battery.cold.without", when(c.days_without))}${cell("battery.cold.temp", th("battery.cold.temp_value", { n: Math.round(c.temp) }))}</div>
       <div class="card-content muted">${th(c.kind === "coin" ? "battery.cold.note_coin" : "battery.cold.note")}</div>`;
   };
+  // Numbered rechargeable cells in this device (upkeep.js). Nothing without any, or when none was ever in it.
+  const cellsHere = (d, reps) => {
+    const here = cellList().filter((c) => c.state === "in" && c.ieee === d.ieee);
+    if (here.length) return `<div class="sub-h">${th("cells.here")}</div>${here.map((c) => cellRow(c)).join("")}`;
+    if (!cellList().length || !reps.length || reps[0][0].cells?.length || !reps.some(([r]) => r.cells?.length)) return "";
+    return `<div class="sub-h">${th("cells.here")}</div><div class="card-content muted">${th("cells.not_noted")}</div><div class="row-actions"><button class="btn outlined" data-act="cells-edit" data-ieee="${esc(d.ieee)}" data-index="${reps[0][1]}">${th("cells.say_which")}</button></div>`;
+  };
+  const cellsOn = (r) => { const names = (r.cells || []).map(cellNameOf).filter(Boolean); return names.length ? ` · ${esc(t("cells.on_entry", { cells: names.join(", ") }))}` : ""; };
   const tabBattery = (d, compact = false) => {
     const m = d.metrics || {}, rec = d.battery_record || { type: "", quantity: null, installed: "", replacements: [] };
     const est = m.battery_estimate_days, bm = m.battery_est_source === "model" ? m.battery_model : null;
@@ -715,11 +723,13 @@
         <div class="sub">${rec.unreliable ? th("battery.unreliable_no_estimate") : est === null || est === undefined ? th(noEst) : est <= 0 ? th("battery.due_now") : bt ? esc(cap(t("battery.untrusted_left", { span: batSpan(Math.round(est)) }))) : th("battery.days_left", { n: Math.round(est) })}</div></div>
       <div class="more-actions"><button class="btn outlined" data-act="battery-replaced">${ic("battery-sync", "s18")}${th("battery.replaced")}</button></div>`}
       ${compact && !rec.unreliable && d.status === "active" ? `<div class="kv">${cold ? "" : `<div><span>${th("battery.next")}</span><b${est == null ? ' class="muted"' : ""}>${est == null ? th(noEst) : est <= 0 ? th("battery.due_now") : th("battery.next_about", { date: esc(batMonth(batDue(m))) })}</b></div>`}${bm ? `<div><span>${th("battery.based_on")}</span><b>${th("battery.based_on_value", { model: esc(bm.model), type: esc(bm.type), n: bm.devices, life: esc(batLife(bm)) })}</b></div>` : ""}</div>${bm ? `<div class="card-content muted">${th("battery.model_note")}</div>` : ""}` : ""}
+      ${compact && d.status !== "removed" && !(d.issues || []).some((i) => i.kind === "battery_low") ? `<div class="row-actions"><button class="btn outlined" data-act="battery-replaced">${ic("battery-sync", "s18")}${th("battery.replaced")}</button></div>` : ""}
       ${trustNote}
       ${!compact && bm ? `<div class="card-content muted">${th("battery.based_on")}: ${th("battery.based_on_value", { model: esc(bm.model), type: esc(bm.type), n: bm.devices, life: esc(batLife(bm)) })}. ${th("battery.model_note")}</div>` : ""}
       ${cold}
       ${rec.pending ? `<div class="alerts"><div class="alert" style="--a:var(--info)">${ic("battery-sync")}<div class="body"><b>${th("battery.pending_title")}</b> ${th("battery.pending_text", { date: esc(fmtDate(rec.pending.date, false)), note: esc(rec.pending.note || "") })}</div><div class="alert-acts"><button class="btn" data-act="bat-pending" data-action="dismiss">${th("battery.pending_dismiss")}</button><button class="btn" data-act="bat-pending" data-action="confirm">${th("battery.pending_confirm")}</button></div></div></div>` : ""}
       ${sparkline(m.battery_spark, { min: 0, max: 100, color: batColor(d.battery, batLow(d)), hover: { key: "spark-bat", value: (v) => t("chart.battery", { value: Math.round(v) }) } })}
+      ${cellsHere(d, reps)}
       <div class="sub-h">${th("battery.details")}${rec.source === "battery_notes" ? ` · ${th("battery.from_bn")}` : rec.source === "library" ? ` · ${th("battery.from_library")}` : ""}</div>
       <form class="form" id="batForm">
         <label>${th("battery.type")}<input class="field" name="type" list="batTypes" value="${esc(rec.type || "")}" placeholder="CR2032, AAA…" autocomplete="off"></label>
@@ -733,7 +743,7 @@
       <div class="set-row"><div class="text"><div class="t1">${th("battery.rechargeable_switch")}</div><div class="t2">${th("battery.rechargeable_desc")}</div>${rec.rechargeable_set === true || rec.rechargeable_set === false ? `<button class="link-btn" type="button" data-act="bat-recharge-auto" data-ieee="${esc(d.ieee)}">${th("battery.rechargeable_auto")}</button>` : ""}</div>
         <label class="switch"><input type="checkbox" id="batRechargeSw" data-ieee="${esc(d.ieee)}" ${rec.rechargeable ? "checked" : ""} aria-label="${esc(t("battery.rechargeable_switch"))}"><span class="track"></span><span class="thumb"></span></label></div>
       <div class="sub-h">${th("battery.history")}</div>
-      ${reps.length ? `<div class="rep-list">${reps.map(([r, i]) => `<div><span>${esc(fmtDate(r.date, false))}${r.brand ? ` · ${esc(r.brand)}` : ""} <span class="muted">· ${esc(r.source)}${r.note ? ` · ${esc(r.note)}` : ""}</span></span><span class="rep-acts"><button class="icon-btn" data-act="bat-brand" data-index="${i}" aria-label="${esc(t(r.brand ? "battery.brand_edit" : "battery.brand_add"))}">${ic("pencil", "s20")}</button><button class="icon-btn" data-act="bat-remove" data-index="${i}" aria-label="${esc(t("battery.remove_entry"))}">${ic("delete", "s20")}</button></span></div>`).join("")}</div>`
+      ${reps.length ? `<div class="rep-list">${reps.map(([r, i]) => `<div><span>${esc(fmtDate(r.date, false))}${r.brand ? ` · ${esc(r.brand)}` : ""}${cellsOn(r)} <span class="muted">· ${esc(r.source)}${r.note ? ` · ${esc(r.note)}` : ""}</span></span><span class="rep-acts">${r.cells?.length || cellsAsk(d) ? `<button class="icon-btn" data-act="cells-edit" data-ieee="${esc(d.ieee)}" data-index="${i}" aria-label="${esc(t("cells.on_change"))}" title="${esc(t("cells.on_change"))}">${ic("battery-sync", "s20")}</button>` : ""}<button class="icon-btn" data-act="bat-brand" data-index="${i}" aria-label="${esc(t(r.brand ? "battery.brand_edit" : "battery.brand_add"))}">${ic("pencil", "s20")}</button><button class="icon-btn" data-act="bat-remove" data-index="${i}" aria-label="${esc(t("battery.remove_entry"))}">${ic("delete", "s20")}</button></span></div>`).join("")}</div>`
         : `<div class="card-content muted">${rec.last_replaced ? th("battery.last_replaced_bn", { date: esc(fmtDate(rec.last_replaced, false)) }) : th("battery.no_replacements")}</div>`}`;
   };
 

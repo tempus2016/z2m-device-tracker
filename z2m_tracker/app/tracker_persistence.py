@@ -12,6 +12,7 @@ import time
 from typing import Any
 
 import assignments as owners
+import battery_cells
 import firmware_notes
 import floorplan
 import month_totals
@@ -128,6 +129,8 @@ class PersistenceMixin:
                     self.data["battery_brand_list"] = _brand_list(self.data["battery_brand_list"])
                 if "battery_brand_prices" in self.data:
                     self.data["battery_brand_prices"] = clean_brand_prices(self.data["battery_brand_prices"])
+                if "battery_cells" in self.data:
+                    self.data["battery_cells"] = battery_cells.clean(self.data["battery_cells"])
                 if "upgrades" in self.data:
                     self.data["upgrades"] = clean_upgrades(self.data["upgrades"])
                 if "ota_rollouts" in self.data:
@@ -256,6 +259,8 @@ class PersistenceMixin:
             restored["battery_brand_list"] = _brand_list(restored["battery_brand_list"])
         if "battery_brand_prices" in restored:
             restored["battery_brand_prices"] = clean_brand_prices(restored["battery_brand_prices"])
+        if "battery_cells" in restored:
+            restored["battery_cells"] = battery_cells.clean(restored["battery_cells"])
         if "upgrades" in restored:
             restored["upgrades"] = clean_upgrades(restored["upgrades"])
         if "ota_rollouts" in restored:
@@ -316,7 +321,7 @@ class PersistenceMixin:
 
     def settings_export(self) -> dict:
         """Each device's limits, battery details, note, asset fields, critical mark, freezer or fridge mark and what
-        is plugged in (only what is set), and the spare stock, brand list and prices. No history."""
+        is plugged in (only what is set), and the spare stock, brand list, prices and numbered cells. No history."""
         devices: dict[str, dict] = {}
         with self.lock:
             for ieee, record in self.data["devices"].items():
@@ -350,6 +355,9 @@ class PersistenceMixin:
             }
             if self.data.get("battery_brand_prices"):
                 battery["brand_prices"] = {k: dict(v) for k, v in self.data["battery_brand_prices"].items()}
+            cells = self.cells_export()
+            if cells:
+                battery["cells"] = cells
         return {"devices": devices, "battery": battery}
 
     def apply_settings_file(self, planned: dict, groups: set[str]) -> dict:
@@ -407,6 +415,7 @@ class PersistenceMixin:
                 for btype, brands in (battery.get("brand_prices") or {}).items():
                     for brand, price in brands.items():
                         self._put_brand_price(btype, brand, price)
+                self._import_cells(battery.get("cells") or [])
             self._changed(structural=True)
         self._health_changed()
         return counts
