@@ -20,17 +20,19 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, unquote_plus
 
 import demo
+import device_photo
 import disk_usage
 import floorplan
 import main
 import review
 import settings_file
 import since as since_last
-import sources as source_registry
+import sources
 import standalone
 import tracker_delta
 from app_demo import _demo
 from app_feedback import _integration_seen, feedback_environment, feedback_hosts
+from app_homes import homes_payload
 from app_jobs import refresh_leftovers
 from app_options import SETTINGS
 from app_replace import replace_check
@@ -53,8 +55,8 @@ from main import (
     settings_payload,
     stack,
     stop_event,
+    zwave_control,
 )
-from matter import MATTER_INSTANCE
 from routes import POST_ROUTES
 from routes_settings import storage_payload, storage_plan
 from tracker import Tracker
@@ -73,7 +75,8 @@ from web_assets import (
     sessions,
     www_bytes,
 )
-from zha import ZHA_BLOCKED_PATHS
+from zha import path_blocked
+from zwave_control import takes as zwave_takes
 
 # Read through globals() too: a demo view stands in for them per request.
 base_topics = main.base_topics
@@ -97,6 +100,8 @@ RESTORE_LIMIT = 50_000_000
 # A settings file is sent inside {"file": ..., "groups": [...]}: room for the wrapper too.
 SETTINGS_FILE_PATHS = ("/api/settings_file/preview", "/api/settings_file/import")
 SETTINGS_FILE_BODY = settings_file.MAX_BYTES + 10_000
+# Requests with an image in them may be larger than the usual limit, by path.
+BODY_LIMITS = {**floorplan.BODY_LIMITS, device_photo.UPLOAD_PATH: device_photo.BODY_LIMIT}
 
 
 class ClientLeft(ConnectionAbortedError):
@@ -310,7 +315,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        if "Cache-Control" not in (extra or {}):
+            self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         for key, value in (extra or {}).items():
             # A header value never holds a line break: one taken from a request can't add headers.
@@ -449,6 +455,10 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, settings_payload(view))
         elif path == "/api/community":
             self._json(200, community.all_models())
+        elif path == "/api/model_advice":
+            # Should I buy it? The search runs here, on files the app has; nothing is asked of anyone else.
+            query = unquote_plus(self._query().get("q", ""))
+            self._json(200, tracker.model_advice(query, community, globals()["tracker"].battery_lib))
         elif path == "/api/version":
             self._json(200, version_payload(tracker))
         elif path == "/api/wait":
@@ -463,6 +473,22 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"error": "Unknown network"})
             else:
                 self._json(200, {"scans": tracker.scan_history(net)})
+        elif path == "/api/scans/frames":
+            # The map's playback: at most scan_playback.FRAMES scans from the one taken at `from` on.
+            query = self._query()
+            net = unquote_plus(query.get("net", ""))
+            # A scan time has no spaces: one here is the "+" of its offset, decoded twice on the way.
+            start = unquote_plus(query.get("from", "")).replace(" ", "+")
+            if net not in base_topics:
+                self._json(400, {"error": "Unknown network"})
+            elif (frames := tracker.scan_frames(net, start)) is None:
+                self._json(404, {"error": "No routing scan stored with that time"})
+            else:
+                body = json.dumps(frames, separators=(",", ":")).encode("utf-8")
+                if self._gzip_ok():
+                    self._send(200, gzip.compress(body, compresslevel=5), extra=GZIP_HEADERS)
+                else:
+                    self._send(200, body, extra={"Vary": "Accept-Encoding"})
         elif path == "/api/changes":
             # What changed on one network before its score fell. since/until (epoch seconds) are optional:
             # without them the window is picked from the score history (changes.drop_window).
@@ -521,6 +547,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "Unknown device"})
             else:
                 self._json(200, result)
+        elif path == "/api/zha/groupable":
+            result = main.zha_network.groupable(unquote(self._query().get("group", "")))
+            self._json(200 if result["ok"] else 400 if result.get("refused") else 502, result)
         elif path == "/api/parents":
             query = self._query()
             result = tracker.parent_history(unquote(query.get("ieee", "")))
@@ -575,12 +604,33 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "Unknown device"})
             else:
                 self._json(200, preview)
+        elif path == "/api/bt_coverage":
+            # Bluetooth coverage per room and proxy advice (bt_coverage.py).
+            found = tracker.bt_coverage_view()
+            if found is None:
+                self._json(404, {"error": "Bluetooth is not read"})
+            else:
+                self._json(200, found)
         elif path == "/api/removal":
             # The unplug test of one router (router_removal.py).
             ieee = unquote(self._query().get("ieee", "")).lower()
             found = tracker.removal_view(ieee) if IEEE_RE.match(ieee) else None
             if found is None:
                 self._json(404, {"error": "Not a router of a Zigbee network"})
+            else:
+                self._json(200, found)
+        elif path == "/api/walk":
+            # The walk test (walk_test.py): the running one, the kept ones and the devices to choose from.
+            self._json(200, tracker.walk_view())
+        elif path == "/api/migration":
+            # The move between ZHA and Zigbee2MQTT (migration.py).
+            self._json(200, tracker.migration_view())
+        elif path == "/api/network_change":
+            # The check before a new channel or coordinator, and who came back after it (network_change.py).
+            query = self._query()
+            found = tracker.net_change_view(unquote(query.get("net", "")), query.get("kind", ""))
+            if found is None:
+                self._json(404, {"error": "Not a Zigbee network"})
             else:
                 self._json(200, found)
         elif path == "/api/signal_marks":
@@ -598,6 +648,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "Unknown device"})
             else:
                 self._json(200, choices)
+        elif path == "/api/battery_cells":
+            # Where one numbered cell has been.
+            found = tracker.cell_history(self._query().get("id", ""))
+            self._json(200 if found else 404, found or {"error": "That cell isn't there any more"})
         elif path == "/api/report_pattern":
             ieee = unquote(self._query().get("ieee", "")).lower()
             pattern = tracker.report_pattern(ieee) if IEEE_RE.match(ieee) else None
@@ -662,6 +716,18 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "No such floor image"})
             else:
                 self._send(200, found[0], found[1], {"Content-Security-Policy": "default-src 'none'; sandbox"})
+        elif path == "/api/photo":
+            # One device's photo. Each new photo has another address (v), so a browser may keep it a while.
+            found = tracker.photo_file(unquote(self._query().get("ieee", "")))
+            if found is None:
+                self._json(404, {"error": "This device has no photo"})
+            else:
+                headers = {
+                    "Cache-Control": "private, max-age=3600",
+                    "Content-Security-Policy": "default-src 'none'; sandbox",
+                    "Cross-Origin-Resource-Policy": "same-origin",
+                }
+                self._send(200, found, "image/jpeg", headers)
         elif path == "/api/floorplan/timeline":
             result = tracker.floorplan_timeline(unquote(self._query().get("floor", "")), time.time())
             if result is None:
@@ -680,6 +746,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(502, {"error": str(err)})
             else:
                 self._json(200, {"ready": found is not None, "leftovers": found or []})
+        elif path == "/api/other_homes":
+            self._json(200, homes_payload())
         elif path == "/api/storage":
             self._json(200, storage_payload())
         elif path == "/api/storage/plan":
@@ -693,6 +761,9 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/broker":
             # The demo home has no broker: the same answer as with broker statistics switched off.
             self._json(200, broker_stats.snapshot(view is None and bool(options.get("broker_stats", True))))
+        elif path == "/api/goals":
+            # The reliability goals (reliability_goals.py) and the groups one can be set for.
+            self._json(200, tracker.goals_view())
         elif path == "/api/review":
             query = self._query()
             with tracker.lock:
@@ -746,25 +817,27 @@ class Handler(BaseHTTPRequestHandler):
                 threading.Thread(target=discovery.sync, kwargs={"force": True}, daemon=True).start()
             self._json(200 if result["ok"] else 400, result)
             return
-        limit = SETTINGS_FILE_BODY if path in SETTINGS_FILE_PATHS else floorplan.BODY_LIMITS.get(path, 100_000)
-        if path in SETTINGS_FILE_PATHS:
+        limit = SETTINGS_FILE_BODY if path in SETTINGS_FILE_PATHS else BODY_LIMITS.get(path, 100_000)
+        if path in SETTINGS_FILE_PATHS or path == device_photo.UPLOAD_PATH:
             try:
                 too_large = int(self.headers.get("Content-Length") or 0) > limit
             except ValueError:
                 too_large = False
             if too_large:
                 error = f"The settings file is too large ({settings_file.MAX_BYTES // 1_000_000} MB at most)"
+                if path == device_photo.UPLOAD_PATH:
+                    error = device_photo.TOO_LARGE
                 self._json(413, {"ok": False, "error": error})
                 return
         body = self._body(limit)
         ieee = str(body.get("ieee") or "")
         # Actions that go through Zigbee2MQTT: not without it, nor for a device on the ZHA network.
-        # Ping is the one such action Matter devices have too: Home Assistant asks the Matter server.
-        matter_ping = path == "/api/ping" and tracker.instance_of(ieee) == MATTER_INSTANCE
-        if (
-            path in ZHA_BLOCKED_PATHS
-            and not matter_ping
-            and (stack == "zha" or source_registry.via_ha(tracker.instance_of(ieee)))
+        # ZHA devices have some of them through Home Assistant, and Matter devices the ping (zha.py).
+        # Z-Wave nodes have a ping and updates too, when that is allowed.
+        network = tracker.instance_of(ieee)
+        via_ha = sources.via_ha(network)
+        if path_blocked(path, stack, network, tracker.base_topics) and not zwave_takes(
+            path, network, via_ha, zwave_control.allowed
         ):
             self._json(409, {"ok": False, "error": "Only for Zigbee2MQTT devices"})
             return

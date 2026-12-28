@@ -139,12 +139,14 @@ Rechargeable devices are kept out of this list: you charge them, you don't buy b
 3. Pick the brand you are fitting for each battery type, if you keep a list of brands. It starts on the brand you used last.
 4. Tap **Battery replaced** on each device as you go. It is recorded with today's date and that brand, and the battery comes out of stock, the same as from the device's page. **Undo** on the row removes the record and puts the battery back in stock. If the device is in Battery Notes too, the date set there stays.
 
+**See where it is** under a device opens its [photo](Devices-and-History.md#photo-of-where-it-is), if it has one.
+
 What is on the list:
 
 - **To change:** the battery is low now, or its estimate ends before your next battery day. Each row says how much life changing it that day throws away.
 - **Could wait:** the estimate ends before then, but more than a quarter of the battery's whole life would be thrown away. The whole life is the time since its last recorded change plus the estimate. Without a recorded change the level is used, and without a level anything with more than 60 days left waits. These are not in the totals.
 - **Batteries that can't be judged:** no estimate, a level that can't be trusted, or the device is offline, which can mean the battery is empty.
-- **Rechargeable devices** say **Charge**. **Charged** only ticks the row off; nothing is recorded.
+- **Rechargeable devices** say **Charge**. **Charged** only ticks the row off; nothing is recorded, unless you pick [numbered cells](#numbered-rechargeable-cells) that went in.
 
 Batteries expected to last, ones changed since their last reading and devices in storage or off duty are only counted at the bottom.
 
@@ -159,6 +161,40 @@ A device counts as rechargeable when its battery type starts with "Rechargeable"
 The **Rechargeable** switch in the device's Battery card overrides that. Turn it on for a device that runs on rechargeable AA or AAA cells, or off for one typed rechargeable that you want back on the shopping list. Once you've set it by hand, **Automatic** under the switch goes back to deciding from the battery type.
 
 Rechargeable devices that are due under the same rules as the shopping list appear in a **Needs charging** card on **Upkeep → Batteries**, with their level and how long they have left. The card is hidden when nothing needs charging. They're also left out of the weekly summary's battery line, the battery to-do list, the **Batteries due** sensor and what to buy in `get_batteries_due`. Their battery estimates work as before.
+
+## Numbered rechargeable cells
+
+If you use rechargeable AA, AAA or other loose cells, you can number them and let Shepherd keep track of each one: where it is, whether it is charged, how long it lasts and when it is worn out. Nothing of this shows until you add the first cell with **Settings → Batteries → Add cells**.
+
+1. Write a number on each cell and add it with its size, and if you like its brand, capacity and purchase date. Cells that always go together can be one entry: set **Cells in it** to 2 or more and number the set. **How many to add** adds several at once, counting on from the number you typed.
+2. For a cell that is in a device now, open the device's Battery card and choose **Cells at this change** beside its last battery change. No change recorded yet? Record one with **Battery replaced** and the date it went in.
+3. From then on, **Battery replaced** asks which cells went in, for devices whose battery type fits one of your cells or isn't set. Picking them is optional. [Battery day](#battery-day) asks too.
+
+The cells that were in the device go to **To charge**. Press **Charged** (or **All charged**) when they come off the charger and they are **Charged and ready**. The **Rechargeable cells** card on **Upkeep → Batteries** lists every cell; choose one for its history, to edit it, or to mark it.
+
+- A battery change recorded without cells (from a phone alert, from Home Assistant, or detected) also takes the old cells out. The device's Battery card then offers **Say which** for the new ones. A second record within 3 days with no cells noted counts as the same change.
+- A cell can only be in one device. If you pick one that is noted somewhere else, Shepherd asks before it moves it.
+- Removing a battery change undoes it for the cells too: they are back where they were.
+- **Take out** is for a cell you removed without putting another one in. A device that left the network keeps its cells until you take them out. If you forget a device, its cells go to **To charge** and keep what they did there.
+- **Times charged** counts each time a cell went into a device, plus one while it waits charged. Enter what it had before you started under **Charges before you added it**.
+- A device with numbered cells in it counts as [rechargeable](#rechargeable-devices), unless you set its switch yourself. Cells take nothing from the [battery stock](#battery-stock) and cost nothing under **Costs**. The brand of the change is the brand of the cells.
+- There can be 200 cells or sets. The last 60 stays in a device are listed for each.
+
+### Worn cells
+
+A cell shows under **Worn out, better retired** when its last 2 times in a device were both under 70 % of what is usual. The card says what it was compared with, for example "Lasted 41 days, usually 90 days in Hall sensor". Usual is the middle value of, in this order:
+
+1. the cell's own earlier times in that same device (at least 3);
+2. cells like it in that same device (at least 3 times);
+3. cells like it in your other devices of the same model (at least 4 times, in 2 or more devices).
+
+Cells are alike when the size and the number in the set are the same and their capacities are within 10 % of each other. When the capacity isn't known for both, neither may have one and the brand must be the same.
+
+- Only times that ended with a normal battery change count. If the old cells still had charge left, tick that when you record the change.
+- When other cells did as badly in that device lately, the device is using more, and no cell is blamed. If no other cell was in it, the card says that it could be the device.
+- Cells that aren't alike used together, and sets that are only partly numbered, aren't judged: another cell could have ended it. When the same two cells went in together each time, the card says either could be the weak one.
+
+**Retire** takes a cell out of the lists you pick from. Its history stays, and **Use again** brings it back. **Remove** deletes it with its history.
 
 ## Battery stock
 

@@ -2,7 +2,7 @@
 
 Everything else about ZHA only reads (zha.py). The scan and a new backup need the setting "Allow changes
 to ZHA" (`zha_actions`, off by default); without it `allowed` is False and nothing is sent. Listing the
-backups ZHA already has only reads, so it always works.
+backups ZHA already has only reads, so it always works. Pairing is in zha_pairing.py, behind the same setting.
 
 A backup holds the Zigbee network key. It goes from Home Assistant straight into the kept copies
 (backup_history.py, mode 600) and never into a log line, an error text or the page's data: errors here are
@@ -167,6 +167,19 @@ class ZhaControl:
                 # The last map stays, with its own time: ZHA keeps scanning by itself.
                 info["status"] = status
             self.tracker._changed(structural=True)
+
+    # ------------------------------------------------------------ network settings
+
+    def read_network(self) -> bool:
+        """Read the channel and adapter ZHA runs on now. False when ZHA didn't answer."""
+        if self.source is None:
+            return False
+        try:
+            self.source.apply_network(self.call([{"type": "zha/network/settings"}], timeout=30)[0])
+        except Exception as err:  # noqa: BLE001 - the text is left out, see the top of this file
+            _LOGGER.debug("Reading ZHA's network settings failed: %s", type(err).__name__)
+            return False
+        return True
 
     # ------------------------------------------------------------ backups
 

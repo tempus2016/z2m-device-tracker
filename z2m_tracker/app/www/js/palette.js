@@ -48,7 +48,7 @@
   if (typeof document !== "undefined") {
     const PAL = { items: [], shown: [], at: 0, opener: null, openerKey: null, secs: [] };
     // Menu entries the palette offers too. The others in the menu are links out or rarely wanted.
-    const MENU_ACTS = new Set(["scan", "pause", "resume-alerts", "theme"]);
+    const MENU_ACTS = new Set(["scan", "pause", "resume-alerts", "theme", "walk-open"]);
     const PAGE_ICONS = { health: "heart-pulse", devices: "zigbee", network: "sitemap", upkeep: "battery-sync", activity: "history", settings: "cog", wall: "tablet" };
     // Leave an open device first, the way a tab does.
     const leaveOpen = () => { if ($("#more").open || (usePage() && state.open)) closeDevice(); };
@@ -108,7 +108,8 @@
         acts.push({ kind: "action", title: el.textContent.trim(), sub: action, keys: el.dataset.act === "theme" ? THEMES.map((x) => t(`theme.${x}`)).join(" ") : "", icon: (el.querySelector("svg")?.outerHTML || "").replace('class="mdi "', 'class="mdi s20"'), run() { el.click(); } });
       }
       acts.push({ kind: "action", title: t(isSimple() ? "mode.to_advanced" : "mode.to_simple"), sub: action, keys: `${t("mode.setting")} ${t("mode.simple")} ${t("mode.advanced")}`, icon: ic("tune", "s20"), run() { actions["mode-toggle"](); } });
-      if (state.data?.instances?.length && !isZha()) acts.push({ kind: "action", title: t("pair.title"), sub: action, icon: ic("plus", "s20"), run() { actions.pair(); } });
+      if (pairNets().length) acts.push({ kind: "action", title: t("pair.title"), sub: action, icon: ic("plus", "s20"), run() { actions.pair(); } });
+      acts.push({ kind: "action", title: t("buy.title"), sub: action, keys: t("buy.card"), icon: ic("magnify", "s20"), run() { needPart("advice").then((ok) => ok && actions["advice-open"]()); } });
       // This order is what shows before anything is typed: the tabs, then the actions.
       const out = [...tabs, ...acts, ...subs];
       for (const d of state.data?.devices || []) {

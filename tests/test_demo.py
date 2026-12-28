@@ -24,12 +24,20 @@ REFUSED_GETS = {
     "/api/coordinator_backup",
     "/api/device_settings",
     "/api/stand_in",
+    "/api/photo",
+    "/api/battery_cells",
+    "/api/zha/groupable",
     "/api/replace/check",
     "/api/since",
     "/api/storage",
+    "/api/other_homes",
     "/api/storage/plan",
     "/api/signal_marks",
     "/api/removal",
+    "/api/walk",
+    "/api/bt_coverage",
+    "/api/migration",
+    "/api/network_change",
 }
 
 
@@ -138,6 +146,10 @@ def test_loaded_home_has_no_way_out_and_shows_its_problems(built, tmp_path):
     assert tracker.publish is None and tracker.on_event is None
     assert Path(tracker.data_path).parent == folder and Path(tracker.scans_path).parent == folder
     assert Path(tracker.metrics.path).parent == folder and Path(tracker.config_dir).parent == folder
+    # The map's playback has scans to play, with changes between them.
+    times = [scan["at"] for scan in tracker.scans["zigbee2mqtt"]]
+    frames = tracker.scan_frames("zigbee2mqtt", times[0])["frames"]
+    assert [f["at"] for f in frames] == times and any(any(f["changes"].values()) for f in frames[1:])
     assert tracker.base_topics == ["zigbee2mqtt"] == source.base_topics
 
     snapshot = json.loads(source.devices_json())

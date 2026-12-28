@@ -20,8 +20,10 @@ map:
   - homeassistant_config:ro
 ports:
   9099/tcp: null
+  9098/tcp: null
 ports_description:
   9099/tcp: Prometheus metrics (needs metrics_token)
+  9098/tcp: Summary for your other home (needs share_summary and a token)
 options:
   zigbee2mqtt: true
   zha: false
@@ -33,6 +35,9 @@ options:
   zwave: false
   zwave_dropped_percent: 5
   bluetooth: false
+  hue: false
+  deconz: false
+  picked: false
   base_topics:
     - zigbee2mqtt
   z2m_panels: []
@@ -69,6 +74,7 @@ options:
   networkmap_timeout_minutes: 60
   scan_after_change: true
   zha_actions: false
+  zwave_actions: false
   ha_entities: true
   weekly_summary: true
   summary_day: 0
@@ -109,6 +115,8 @@ options:
   metrics_token: ""
   community_ratings_fetch: true
   saved_views: []
+  share_summary: false
+  other_home_alert: false
   webhook_enabled: false
   webhook_url: ""
   webhook_secret: ""
@@ -129,6 +137,9 @@ schema:
   zwave: bool?
   zwave_dropped_percent: int(1,100)?
   bluetooth: bool?
+  hue: bool?
+  deconz: bool?
+  picked: bool?
   zigbee_stack: list(z2m|zha)?
   base_topics:
     - str
@@ -156,6 +167,7 @@ schema:
   networkmap_timeout_minutes: int(5,240)?
   scan_after_change: bool?
   zha_actions: bool?
+  zwave_actions: bool?
   ha_entities: bool
   weekly_summary: bool
   summary_day: int(0,6)
@@ -203,6 +215,8 @@ schema:
       sort: str?
       dir: list(asc|desc)?
       mode: list(list|rooms)?
+  share_summary: bool?
+  other_home_alert: bool?
   webhook_enabled: bool?
   webhook_url: password?
   webhook_secret: password?

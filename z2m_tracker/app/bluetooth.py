@@ -64,6 +64,8 @@ SINGLE_MIN_LOAD = 3
 # A receiver counts as offline after this long gone, and is out of connections after this long full.
 OFFLINE_AFTER = 300
 FULL_AFTER = 3600
+# Away longer than this is no restart: "back" keeps when it returned.
+AWAY_LONG = 3600
 # A receiver gone this long is forgotten.
 FORGET_AFTER = 14 * 86400
 # Adverts are kept for tracked addresses only; before the first read, at most this many.
@@ -303,13 +305,17 @@ def update_receivers(
             out[source] = dict(row)
     current = set(scanners) if scanners is not None else set(heard)
     for source in current | set(out):
-        row = out.setdefault(source, {"name": source, "type": "proxy", "online": None, "since": _iso(now)})
+        row = out.setdefault(
+            source, {"name": source, "type": "proxy", "online": None, "since": _iso(now), "added": _iso(now)}
+        )
         scanner = (scanners or {}).get(source)
         if scanner:
             row["name"] = scanner.get("name") or row.get("name") or source
             row["type"] = receiver_type(scanner)
         online = (source in scanners) if scanners is not None else (True if source in heard else row.get("online"))
         if online is not row.get("online"):
+            if online and row.get("online") is False and now - (_ts(row.get("since")) or now) > AWAY_LONG:
+                row["back"] = _iso(now)
             row["online"] = online
             row["since"] = _iso(now)
         alloc = (allocations or {}).get(source) if allocations is not None else None
@@ -337,31 +343,48 @@ def update_receivers(
     def identity(row: dict) -> set[tuple[str, str]]:
         return {(k, row[k]) for k in ("ha_device_id", "wifi_key") if row.get(k)}
 
-    live = set().union(*(identity(r) for s, r in out.items() if s in current))
+    live = {i: s for s, r in out.items() if s in current for i in identity(r)}
     # Home Assistant does not always link a proxy to its own device: an ESPHome proxy can switch its
     # source between its Wi-Fi MAC and its Bluetooth address (two apart on one ESP32) and HA keeps only
     # the newest. A gone row with the same name as a live proxy and an address on the same chip is that
     # proxy too.
     chips = {
-        (name, _chip(s))
+        (name, _chip(s)): s
         for s, r in out.items()
         if s in current and r.get("type") == "proxy"
         for name in (_name_key(r.get("name")), _name_key((scanners or {}).get(s, {}).get("name")))
         if name and _chip(s)
     }
 
-    def same_chip(source: str, row: dict) -> bool:
+    def now_at(source: str, row: dict) -> str | None:
+        """The address this proxy reports now, when a gone row is a live proxy."""
+        for i in identity(row):
+            if i in live:
+                return live[i]
         chip = _chip(source)
-        return bool(chip) and row.get("type") == "proxy" and (_name_key(row.get("name")), chip) in chips
+        return chips.get((_name_key(row.get("name")), chip)) if chip and row.get("type") == "proxy" else None
 
-    for source in [s for s, r in out.items() if s not in current and (identity(r) & live or same_chip(s, r))]:
-        del out[source]
+    for source in [s for s in out if s not in current]:
+        address = now_at(source, out[source])
+        if address:
+            _same_proxy(out[address], address, source, out.pop(source))
     # Forget a receiver gone for FORGET_AFTER.
     for source in [s for s, r in out.items() if r.get("online") is False]:
         since = _ts(out[source].get("since"))
         if since and now - since > FORGET_AFTER:
             del out[source]
     return out
+
+
+def _same_proxy(row: dict, address: str, old: str, gone: dict) -> None:
+    """The proxy's row at its new address takes over what its old one knew: the addresses it had, so
+    readings through them stay its own (bt_coverage.py), and when it was added."""
+    row["was"] = sorted({*(row.get("was") or []), *(gone.get("was") or []), old} - {address})
+    for key in ("added", "back"):
+        if gone.get(key):
+            row[key] = gone[key]
+        else:
+            row.pop(key, None)
 
 
 def _name_key(name: Any) -> str:
@@ -394,6 +417,21 @@ def proxy_owners(registry: list[dict]) -> dict[str, dict]:
                 address = _address(conn[1])
                 if address:
                     out[address] = device
+    return out
+
+
+def areas_by_address(registry: list[dict], names: dict) -> dict[str, str]:
+    """The area name of every address in Home Assistant's device registry, to find a receiver's room.
+    Home Assistant has its own entry for a proxy's scanner beside the proxy's device: the proxy's goes first."""
+    out: dict[str, str] = {}
+    devices = [d for d in registry if isinstance(d, dict)] if isinstance(registry, list) else []
+    for device in sorted(devices, key=is_bluetooth):
+        area = names.get(device.get("area_id"))
+        for conn in device.get("connections") or []:
+            if area and isinstance(conn, (list, tuple)) and len(conn) == 2 and conn[0] in (CONNECTION, "mac"):
+                address = _address(conn[1])
+                if address:
+                    out.setdefault(address, area)
     return out
 
 

@@ -23,6 +23,15 @@ configuration:
   bluetooth:
     name: Bluetooth (beta)
     description: Read the Bluetooth devices Home Assistant has (BTHome, Xiaomi BLE, SwitchBot and others) and the receivers that hear them. Read-only. Restart the app after changing it.
+  hue:
+    name: Philips Hue (beta)
+    description: Read the devices of your Hue bridge from Home Assistant's Philips Hue integration. They show as their own network, without signal or routes. Read-only. Restart the app after changing it.
+  deconz:
+    name: deCONZ (beta)
+    description: Read the devices of your deCONZ gateway from Home Assistant's deCONZ integration. They show as their own network, without signal or routes. Read-only. Restart the app after changing it.
+  picked:
+    name: Picked devices (beta)
+    description: Watch devices and entities you pick from Home Assistant yourself, for what no other source covers. Pick them under Settings, Sources. Read-only. Restart the app after changing it.
   zigbee_stack:
     name: Zigbee stack (old)
     description: Replaced by the Zigbee2MQTT and ZHA switches. An older install set to ZHA keeps reading ZHA only until you change a switch.
@@ -82,7 +91,10 @@ configuration:
     description: Run one routing scan 30 minutes after a device joins, is moved or removed, or a router goes offline or comes back.
   zha_actions:
     name: Allow changes to ZHA
-    description: Lets Shepherd ask ZHA for a routing scan and a coordinator backup. Off, it only reads ZHA.
+    description: Lets Shepherd ask ZHA for a routing scan and a coordinator backup, open pairing, change ZHA groups and bindings, and update, reconfigure, rename and ping ZHA devices when you press the button. Off, it only reads ZHA.
+  zwave_actions:
+    name: Allow changes to Z-Wave
+    description: Lets Shepherd ping a Z-Wave node, rebuild the routes of one node and install its firmware update. Off, it only reads Z-Wave.
   networkmap_timeout_minutes:
     name: Routing scan time limit (minutes)
     description: How long to wait for Zigbee2MQTT to finish a routing scan. Raise it for large networks.
@@ -212,6 +224,12 @@ configuration:
   saved_views:
     name: Saved views
     description: The views saved on the Devices tab - a name with its search, filter, protocol, sort order and List or Rooms. Add, rename and delete them on the Devices tab, not here.
+  share_summary:
+    name: Share this home's summary
+    description: Let another Shepherd read a small summary of this home on port 9098, with the token made under Settings, Other homes. Off by default.
+  other_home_alert:
+    name: Alert when another home doesn't answer
+    description: Send one alert when a home added under Settings, Other homes hasn't answered for an hour. Off by default.
   webhook_enabled:
     name: Send alerts to a webhook
     description: Post every alert as JSON to the webhook address. Easier to set in the app's Settings → Where alerts go.

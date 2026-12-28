@@ -16,6 +16,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+import battery_cells
 import battery_cold
 import battery_day
 import battery_trust
@@ -71,12 +72,15 @@ def rechargeable_names() -> frozenset[str]:
 def battery_is_rechargeable(record: dict, info: dict) -> bool:
     """True when the device's battery is recharged rather than replaced.
 
-    The device's own switch (battery_info["rechargeable"]) wins; otherwise the battery type says so.
+    The device's own switch (battery_info["rechargeable"]) wins, then numbered cells in it now
+    (battery_cells.py); otherwise the battery type says so.
     `info` is the device's battery summary, or anything with its effective `type`.
     """
     stored = (record.get("battery_info") or {}).get("rechargeable")
     if isinstance(stored, bool):
         return stored
+    if battery_cells.holds((record.get("battery_info") or {}).get("replacements")):
+        return True
     btype = str(info.get("type") or "").strip().casefold()
     return bool(btype) and (btype.startswith("rechargeable") or btype in rechargeable_names())
 
@@ -159,7 +163,14 @@ class BatteryMixin:
             return True
 
     def _record_replacement(
-        self, record: dict, date: str, source: str, note: str = "", brand: str | None = None, early: bool = False
+        self,
+        record: dict,
+        date: str,
+        source: str,
+        note: str = "",
+        brand: str | None = None,
+        early: bool = False,
+        cells: list[str] | None = None,
     ) -> dict:
         info = record.setdefault("battery_info", {})
         # Recording a change answers any detected change still waiting to be confirmed.
@@ -175,16 +186,24 @@ class BatteryMixin:
         if replacements and replacements[-1].get("date") == date and source == "Detected":
             return replacements[-1]
         replacements.append(entry)
-        self._take_from_stock(record, entry)
+        if self.data.get("battery_cells"):
+            entry["cells_at"] = self._cells_stamp()
+        if cells:
+            self._put_cells(record, entry, cells)
+        else:
+            self._take_from_stock(record, entry)
         replacements.sort(key=lambda r: r.get("date") or "")
-        del replacements[: max(0, len(replacements) - 50)]
+        over = replacements[: max(0, len(replacements) - 50)]
+        if over:
+            self._cells_archive(record["ieee"], over)
+            del replacements[: len(over)]
         self._add_event(
             _now(),
             record.get("instance") or "unknown",
             record["ieee"],
             record.get("friendly_name"),
             "battery replaced",
-            f"{date}{f' · {note}' if note else ''} ({source.lower()})",
+            f"{date}{f' · {note}' if note else ''}{self.cells_text(cells)} ({source.lower()})",
         )
         self._note_battery_repair(record, date)
         return entry
@@ -226,6 +245,16 @@ class BatteryMixin:
         stock[key] = int(stock.get(key) or 0) - used
         entry["stock_used"] = used
         entry["stock_type"] = key
+
+    def _back_to_stock(self, entry: dict) -> None:
+        """Undo a change's hold on the stock (recorded by mistake): its batteries go back in the drawer."""
+        used = entry.get("stock_used")
+        if isinstance(used, int) and used > 0:
+            stock = self.data.setdefault("battery_stock", {})
+            key = self._stock_key(str(entry.get("stock_type") or "")) or str(entry.get("stock_type") or "")
+            if key:
+                stock[key] = min(MAX_STOCK, int(stock.get(key) or 0) + used)
+            entry["stock_used"] = 0
 
     def _known_battery_type(self, name: str) -> str | None:
         """A device's spelling of this battery type ("aaa" -> "AAA"), so new stock matches the shopping list."""
@@ -330,6 +359,8 @@ class BatteryMixin:
                 battery = self.is_battery_device(record)
                 info = self.battery_summary(record) if battery else {}
                 active = record["status"] == STATUS_ACTIVE
+                # Numbered cells are charged: going in costs nothing, and nothing is bought next year.
+                numbered = battery and battery_cells.holds(info.get("replacements"))
                 if active:
                     metered.append(
                         {
@@ -347,11 +378,11 @@ class BatteryMixin:
                             x for x in (record.get("vendor"), record.get("model") or record.get("model_id")) if x
                         ),
                         "price": (record.get("asset") or {}).get("price"),
-                        "active": active,
+                        "active": active and not numbered,
                         "battery": battery,
                         "type": info.get("type") or "",
                         "quantity": info.get("quantity") or 1,
-                        "changes": [r.get("date") for r in info.get("replacements") or []],
+                        "changes": battery_cells.bought_days(info.get("replacements")),
                         "installed": info.get("installed") or "",
                         "estimate_days": self.page_summary(record["ieee"], now).get("battery_estimate_days")
                         if battery and active
@@ -383,7 +414,14 @@ class BatteryMixin:
             return True
 
     def add_battery_replacement(
-        self, ieee: str, date: str, source: str, note: str = "", brand: str | None = None, early: bool = False
+        self,
+        ieee: str,
+        date: str,
+        source: str,
+        note: str = "",
+        brand: str | None = None,
+        early: bool = False,
+        cells: list[str] | None = None,
     ) -> dict | None:
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date or ""):
             return None
@@ -391,7 +429,7 @@ class BatteryMixin:
             record = self.data["devices"].get(ieee)
             if record is None:
                 return None
-            entry = self._record_replacement(record, date, source, note, brand, early)
+            entry = self._record_replacement(record, date, source, note, brand, early, cells)
             if entry.get("brand"):
                 self._remember_brand(entry["brand"])
             self._changed(structural=True)
@@ -601,13 +639,7 @@ class BatteryMixin:
                 return False
             removed = replacements.pop(index)
             self._drop_battery_repair(record, removed.get("date"))
-            used = removed.get("stock_used")
-            if isinstance(used, int) and used > 0:
-                # Undo a change recorded by mistake: its batteries go back in the drawer.
-                stock = self.data.setdefault("battery_stock", {})
-                key = self._stock_key(str(removed.get("stock_type") or "")) or str(removed.get("stock_type") or "")
-                if key:
-                    stock[key] = min(MAX_STOCK, int(stock.get(key) or 0) + used)
+            self._back_to_stock(removed)
             self._changed(structural=True)
             return True
 

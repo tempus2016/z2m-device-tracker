@@ -285,7 +285,7 @@ class SnapshotMixin:
         )
         item["uptime_30d"] = uptime(record, now)
         item["oui_vendor"] = self._oui_vendor(ieee)
-        item["ha_device_id"] = self.ha_device_ids.get(ieee)
+        item["ha_device_id"] = self.ha_device_ids.get(ieee) or self.ha_source_keys.get(ieee)
         item["battery_notes"] = self.ha_battery.get(ieee)
         used_by = self.used_by(ieee)
         if used_by:
@@ -322,15 +322,26 @@ class SnapshotMixin:
             item["reporting_profile"]["every"] or 0,
         )
         item["can_ping"] = self.can_ping(record) is None
+        item["can_walk"] = self._walk_why_not(record) is None
+        if self.zha_tools(record):
+            item["zha_tools"] = True
+            if ieee in self.zha_guarded:
+                item["guarded"] = self.zha_guarded[ieee]
         item["can_identify"] = self.identify_route(record) is not None
         item["reporting_audit"] = self.reporting_audit(record, item["metrics"].get("msg_rate_6h"))
         item["kind"] = kind_of(record)
         item["frozen"] = self.is_frozen(record)
         item["protocol"] = sources.protocol_of(record.get("instance"))
-        if record.get("status") != STATUS_REMOVED and record.get("type") != "Coordinator":
+        quiet = not sources.can_fire("late", record.get("instance"))  # no signal and no reports to draw
+        if record.get("status") != STATUS_REMOVED and record.get("type") != "Coordinator" and not quiet:
             strip = self._strip(record, item["protocol"], bool(item["rhythm"].get("learned")), now)
             if strip:
                 item["strip"] = strip
+        if item["protocol"] == "zwave":
+            item["can_rebuild"] = self.can_rebuild(record) is None
+            guard = (self.zwave_links.get(ieee) or {}).get("guard")
+            if guard:
+                item["guard"] = guard
         if item["protocol"] in ("zwave", "bluetooth"):
             item["rssi_summary"] = self.metrics.rssi_summary(ieee, now)
         if item["protocol"] == "bluetooth" and isinstance(record.get("bluetooth"), dict):
@@ -339,6 +350,8 @@ class SnapshotMixin:
                 {**row, "name": names.get(row["source"]) or row["source"]}
                 for row in bt_source.heard_summary(record["bluetooth"].get("heard"))
             ]
+            # Read by the coverage card only (bt_coverage.py), which asks for its own data.
+            item["bluetooth"] = {k: v for k, v in record["bluetooth"].items() if k != "levels"}
         if item["protocol"] == "wifi":
             item["rssi_summary"] = self.metrics.rssi_summary(ieee, now)
             item["reboots_24h"], item["reboots_week"] = _recent_count(record.get("reboots"), now)
@@ -404,6 +417,7 @@ class SnapshotMixin:
             # Only a new install that has not finished or skipped the setup guide (setup_guide.py).
             **({"setup_guide": True} if self.data.get("setup_done") is False else {}),
             **({"wifi": {"choices": self.wifi_choices or []}} if "wifi" in self.base_topics else {}),
+            **({"picks": self.pick_rows()} if "picked" in self.base_topics else {}),
             **({"zwave": self.zwave_info or {}} if "zwave" in self.base_topics else {}),
             **(
                 {
@@ -436,9 +450,7 @@ class SnapshotMixin:
             "battery_charging": charging,
             "model_reliability": model_reliability(live, self.data["events"], now),
             "device_ages": device_ages(live, self.data["events"], self._today()),
-            "community": self.community.snapshot(live, bool(self.options.get("community_ratings_fetch", True)))
-            if self.community is not None
-            else None,
+            "community": self._community_page(live),
             "ha_leftovers": self.ha_leftovers,
             "broken_automations": self.broken_automations(),
             "automations_at_risk": self.automations_at_risk(),
@@ -452,12 +464,16 @@ class SnapshotMixin:
             "running_costs": self.running_costs(now),
             "battery_brands": self.battery_brands(),
             "battery_brand_list": list(self.brand_list()),
+            "battery_cells": self.battery_cells(),
             "maintenance": self.maintenance_list(),
             "storage_groups": self.storage_groups(),
             "warranties": self.warranty_list(),
             "power_on": self.power_on_rows(),
             "safety": self.safety_view(),
             "removal": self.removal_brief(),
+            "walk": self.walk_brief(),
+            "migration": self.migration_brief(),
+            "network_change": self.net_change_brief(),
             "bridges": self.data.get("bridges") or {},
             "radio": self.radio(),
             "network_hours": self.network_hours(now),

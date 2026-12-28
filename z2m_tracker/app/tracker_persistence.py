@@ -12,9 +12,11 @@ import time
 from typing import Any
 
 import assignments as owners
+import battery_cells
 import firmware_notes
 import floorplan
 import month_totals
+import picked
 import rollout
 import signal_marks
 import stand_in
@@ -128,6 +130,8 @@ class PersistenceMixin:
                     self.data["battery_brand_list"] = _brand_list(self.data["battery_brand_list"])
                 if "battery_brand_prices" in self.data:
                     self.data["battery_brand_prices"] = clean_brand_prices(self.data["battery_brand_prices"])
+                if "battery_cells" in self.data:
+                    self.data["battery_cells"] = battery_cells.clean(self.data["battery_cells"])
                 if "upgrades" in self.data:
                     self.data["upgrades"] = clean_upgrades(self.data["upgrades"])
                 if "ota_rollouts" in self.data:
@@ -145,7 +149,12 @@ class PersistenceMixin:
                 self._load_safety_test()
                 self._load_signal_marks()
                 self._load_removal()
+                self._load_walk()
+                self._load_migration()
+                self._load_net_change()
                 self._load_stand_ins()
+                self._load_goals()
+                self._load_picks()
                 if "storage_groups" in self.data:
                     self.data["storage_groups"] = clean_groups(self.data["storage_groups"])
                 if "floorplan" in self.data:
@@ -213,7 +222,7 @@ class PersistenceMixin:
                     "format": "z2m-tracker-backup",
                     "version": 1,
                     "created": _now(),
-                    "history": self.data,
+                    "history": self._backup_history(),
                     "metrics": self.metrics.series,
                     "floorplan_images": self._floorplan_backup_images(),
                 },
@@ -256,6 +265,8 @@ class PersistenceMixin:
             restored["battery_brand_list"] = _brand_list(restored["battery_brand_list"])
         if "battery_brand_prices" in restored:
             restored["battery_brand_prices"] = clean_brand_prices(restored["battery_brand_prices"])
+        if "battery_cells" in restored:
+            restored["battery_cells"] = battery_cells.clean(restored["battery_cells"])
         if "upgrades" in restored:
             restored["upgrades"] = clean_upgrades(restored["upgrades"])
         if "ota_rollouts" in restored:
@@ -289,11 +300,17 @@ class PersistenceMixin:
             # the backup was made. The published entities are kept so the next sync removes the ones
             # the backup doesn't need.
             kept = {key: self.data.get(key) for key in RESTORE_KEEPS}
+            self._photos_through_restore(devices)
             self.data = restored
             for key, value in kept.items():
                 if value or key == "quiet":
                     self.data[key] = value
             self._load_removal()
+            self._load_walk()
+            self._load_goals()
+            self._load_migration()
+            self._load_net_change()
+            self._load_picks()
             self.names = {}
             for record in self.data["devices"].values():
                 if record["status"] == STATUS_ACTIVE and record["friendly_name"] and record["instance"]:
@@ -308,6 +325,7 @@ class PersistenceMixin:
             self._hours_at = None
         self._floorplan_restore_images(payload.get("floorplan_images"))
         self._push_stand_ins()
+        self.picks_changed()
         self.save(force=True)
         self.metrics.save(force=True)
         return {"ok": True, "devices": len(self.data["devices"]), "events": len(self.data["events"])}
@@ -316,7 +334,8 @@ class PersistenceMixin:
 
     def settings_export(self) -> dict:
         """Each device's limits, battery details, note, asset fields, critical mark, freezer or fridge mark and what
-        is plugged in (only what is set), and the spare stock, brand list and prices. No history."""
+        is plugged in (only what is set), the spare stock, brand list, prices and numbered cells, the
+        reliability goals, and what was picked from Home Assistant. No history."""
         devices: dict[str, dict] = {}
         with self.lock:
             for ieee, record in self.data["devices"].items():
@@ -350,13 +369,18 @@ class PersistenceMixin:
             }
             if self.data.get("battery_brand_prices"):
                 battery["brand_prices"] = {k: dict(v) for k, v in self.data["battery_brand_prices"].items()}
-        return {"devices": devices, "battery": battery}
+            goals = self.goals_export()
+            cells = self.cells_export()
+            if cells:
+                battery["cells"] = cells
+            picks = picked.export(self.data.get("picks") or [])
+        return {"devices": devices, "battery": battery, "goals": goals, "picks": picks}
 
     def apply_settings_file(self, planned: dict, groups: set[str]) -> dict:
         """Write the device groups of a checked settings file (settings_file.plan) for the ticked
         groups only. A device in the file gets the file's values for those groups (a value it
         doesn't list is cleared); devices that aren't in the file are left alone."""
-        counts = {"limits": 0, "battery": 0, "details": 0}
+        counts = {"limits": 0, "battery": 0, "details": 0, "goals": 0}
         with self.lock:
             for ieee, entry in planned["devices"].items():
                 record = self.data["devices"].get(ieee)
@@ -407,6 +431,11 @@ class PersistenceMixin:
                 for btype, brands in (battery.get("brand_prices") or {}).items():
                     for brand, price in brands.items():
                         self._put_brand_price(btype, brand, price)
+                self._import_cells(battery.get("cells") or [])
+            if "goals" in groups:
+                counts["goals"] = self.import_goals(planned.get("goals") or [])
             self._changed(structural=True)
+        if "picks" in groups:
+            counts["picks"] = self.merge_picks(planned.get("picks") or [])
         self._health_changed()
         return counts

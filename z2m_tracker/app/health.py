@@ -303,6 +303,12 @@ CHECKS = [
         False,
     ),
     (
+        "reliability_goal",
+        "Reliability goal at risk",
+        "A reliability goal you set in Upkeep > Review has at most a fifth of its offline time left this month and is behind, or it was missed. Told once a month per goal.",
+        False,
+    ),
+    (
         "left_open",
         "Open longer than usual",
         "A door or window that has been open for at least 3 times as long as is usual for it at that time of day, and at least 30 minutes. Learned from its contact sensor over 7 days and 20 openings. Zigbee2MQTT only.",
@@ -516,6 +522,7 @@ KIND_LABELS = {
     "channel_overlap": "Zigbee channel overlaps Wi-Fi",
     "sensor_disagree": "Sensors that disagree",
     "group_member_offline": "Group members offline",
+    "reliability_goal": "Reliability goal at risk",
     "left_open": "Open longer than usual",
     "motion_blind": "Motion sensor not seeing right",
     "cold_storage": "Freezer or fridge too warm",
@@ -1069,14 +1076,23 @@ def mutes_of(record: dict) -> dict[str, str | None]:
 
 
 # What an unplugged router would raise about itself while it is tested whether the network can do without it.
+# The same goes for every device in the first hour after a new channel or coordinator.
 UNPLUG_QUIET = ("offline", "silent", "late")
+QUIET_TIMES = ("unplug_test", "change_quiet")
 
 
 def active_mutes(record: dict, now: float) -> list[str]:
     out = []
-    # A time of its own (tracker_removal.py), so the mutes the user set stay as they are.
-    left = _age(record.get("unplug_test"), now)
+    # Times of their own (tracker_removal.py, tracker_net_change.py), so the mutes the user set stay as they are.
+    if any((left := _age(record.get(key), now)) is not None and left < 0 for key in QUIET_TIMES):
+        out += UNPLUG_QUIET
+    # The same while the user moves it to another network (tracker_migration.py), never for a critical device.
+    left = None if record.get("critical") else _age(record.get("migrating"), now)
     if left is not None and left < 0:
+        out += UNPLUG_QUIET
+    # Carried about (tracker_walk.py): dropping off is part of it, but never for a critical device.
+    left = _age(record.get("walk_until"), now)
+    if left is not None and left < 0 and not record.get("critical"):
         out += UNPLUG_QUIET
     for kind, until in mutes_of(record).items():
         if until is None:
@@ -1324,7 +1340,15 @@ def device_issues(
         # A device that keeps sending messages isn't offline: the mismatch above says so instead.
         age = _age(record.get("availability_since"), now) or 0
         if age >= offline_minutes * 60:
-            add("offline", WARNING, "Offline", f"Unavailable for {_span(age)}.", "offline", seconds=int(age))
+            detail = record.get("picked")
+            quiet = _age(record.get("last_seen"), now)
+            if isinstance(detail, dict) and detail.get("why") == "no_change" and detail.get("every") and quiet:
+                # A picked device that never says it is unavailable: the user's own limit (picked.py).
+                every = detail["every"]
+                text = f"No change for {_span(quiet)}. You said it changes at least every {every} h."
+                add("offline", WARNING, "Offline", text, "offline_no_change", seconds=int(quiet), hours=every)
+            else:
+                add("offline", WARNING, "Offline", f"Unavailable for {_span(age)}.", "offline", seconds=int(age))
     elif record.get("availability") is None:
         age = _age(record.get("last_seen"), now)
         if age is not None and min(age, now - on_duty_since(record)) > 2 * 86400:
@@ -2105,7 +2129,14 @@ def nested(issue: dict, keys: set[str]) -> bool:
     return bool(issue.get("behind")) and f"offline:{issue['behind']}" in keys
 
 
-_RADIO_NAMES = {"zigbee": "Zigbee", "matter": "Matter", "wifi": "Wi-Fi", "zwave": "Z-Wave", "bluetooth": "Bluetooth"}
+_RADIO_NAMES = {
+    "zigbee": "Zigbee",
+    "matter": "Matter",
+    "wifi": "Wi-Fi",
+    "zwave": "Z-Wave",
+    "bluetooth": "Bluetooth",
+    "picked": "Picked devices",
+} | {key: source.label for key, source in sources.REGISTRY.items() if source.hub}
 
 
 def radio_name(instance: Any) -> str:

@@ -24,6 +24,7 @@ from incidents import build_incidents
 from live_messages import MessageLog
 from metrics import Metrics
 from tracker_actions import ActionsMixin
+from tracker_advice import AdviceMixin
 from tracker_alerts import AlertsMixin
 from tracker_appliance import ApplianceMixin
 from tracker_automations import AutomationsMixin
@@ -46,18 +47,25 @@ from tracker_base import (
 from tracker_battery import BatteryMixin
 from tracker_bindings import BindingsMixin
 from tracker_bridge import BridgeMixin
+from tracker_bt_coverage import BtCoverageMixin
+from tracker_cells import CellsMixin
 from tracker_cold import ColdMixin
 from tracker_delta import DELTA_LOG, DeltaMixin
 from tracker_disagree import DisagreeMixin
+from tracker_goals import GoalsMixin
 from tracker_groups import GroupsMixin
 from tracker_guided_fix import GuidedFixMixin
 from tracker_health import HealthMixin
 from tracker_helper_report import HelperReportMixin
 from tracker_intake import IntakeMixin
 from tracker_marks import MarksMixin
+from tracker_migration import MigrationMixin
 from tracker_motion import MotionMixin
+from tracker_net_change import NetChangeMixin
 from tracker_network import NetworkMixin
 from tracker_persistence import PersistenceMixin
+from tracker_photos import PhotosMixin
+from tracker_picks import PicksMixin
 from tracker_power_on import PowerOnMixin
 from tracker_removal import RemovalMixin
 from tracker_repairs import RepairsMixin
@@ -69,6 +77,8 @@ from tracker_sources import SourcesMixin
 from tracker_stand_in import StandInMixin
 from tracker_topology import TopologyMixin
 from tracker_upkeep import UpkeepMixin
+from tracker_walk import WalkMixin
+from tracker_zha_network import ZhaNetworkMixin
 
 _LOGGER = logging.getLogger("z2m_tracker")
 
@@ -104,8 +114,18 @@ PARTS = (
     "tracker_settings",
     "tracker_marks",
     "tracker_removal",
+    "tracker_bt_coverage",
+    "tracker_net_change",
     "tracker_motion",
     "tracker_stand_in",
+    "tracker_walk",
+    "tracker_goals",
+    "tracker_photos",
+    "tracker_advice",
+    "tracker_cells",
+    "tracker_migration",
+    "tracker_picks",
+    "tracker_zha_network",
 )
 
 
@@ -117,6 +137,7 @@ class Tracker(
     ActionsMixin,
     ReplaceMixin,
     FloorplanMixin,
+    PhotosMixin,
     DisagreeMixin,
     ColdMixin,
     ApplianceMixin,
@@ -139,8 +160,17 @@ class Tracker(
     SettingsMixin,
     MarksMixin,
     RemovalMixin,
+    BtCoverageMixin,
+    NetChangeMixin,
     MotionMixin,
     StandInMixin,
+    WalkMixin,
+    GoalsMixin,
+    AdviceMixin,
+    CellsMixin,
+    MigrationMixin,
+    PicksMixin,
+    ZhaNetworkMixin,
 ):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
 
@@ -214,8 +244,15 @@ class Tracker(
         self.ha_device_ids: dict[str, str] = {}
         # Devices read through HA's registries (Wi-Fi, Bluetooth): network -> {HA device id: key}.
         self.ha_source_ids: dict[str, dict[str, str]] = {}
+        # The same the other way round, all networks together: key -> HA device id.
+        self.ha_source_keys: dict[str, str] = {}
+        # What the last read found for each picked device or entity (tracker_picks.py).
+        self.pick_info: dict[str, dict] = {}
         # IEEE -> the device's Identify button in Home Assistant (ZHA, Matter and others).
         self.ha_identify: dict[str, str] = {}
+        # IEEE -> a ZHA device's firmware entity, and which ZHA devices are a lock or an alarm (zha_firmware.py).
+        self.zha_updates: dict[str, str] = {}
+        self.zha_guarded: dict[str, str] = {}
         # SMLIGHT devices with a temperature sensor, from HA's registries (coordinator_temp.smlight_candidates).
         self.coordinator_candidates: list[dict] = []
         self.ha_battery: dict[str, dict] = {}
@@ -238,10 +275,16 @@ class Tracker(
         self.permit: dict[str, dict] = {}
         # The Z-Wave controller's name and whether statistics are read (set by zwave.ZwaveSource).
         self.zwave_info: dict | None = None
+        # Z-Wave node -> what an action needs of it in Home Assistant (zwave.node_links).
+        self.zwave_links: dict[str, dict] = {}
+        # zwave_control.ZwaveControl.ping, set by main.py.
+        self.zwave_ping: Callable[[str], dict] | None = None
         # The Wi-Fi source's integration tick list for Settings (set by wifi.WifiSource).
         self.wifi_choices: list[dict] | None = None
         # Which Bluetooth subscriptions Home Assistant gives (set by bluetooth.BluetoothSource).
         self.bluetooth_info: dict = {}
+        # Address -> Home Assistant area name, for the room a receiver is in (bt_coverage.py).
+        self.bt_areas: dict[str, str] = {}
         self.scans: dict[str, list] = {}
         self.scans_path: str | None = None
         # Scan after a change (scan_after_change.py): waiting triggers, start times of the automatic
@@ -317,6 +360,15 @@ class Tracker(
         self.safety_signals: dict[str, dict] = {}
         # After a start with an unplug test running: when it may be moved on (tracker_removal.py). None: not set yet.
         self._removal_hold: float | None = 0.0
+        # The devices nobody should carry about (walk_test.fixed), and the running walk's own state. Not saved.
+        self.walk_fixed: set[str] = set()
+        self._load_walk()
+        # During a move between ZHA and Zigbee2MQTT: the new network's last device list. Memory only.
+        self._migration_list: list[dict] | None = None
+        # The device being taken over right now, whose place on the new network counts (tracker_migration.py).
+        self._migration_taking: str | None = None
+        # The same for a followed change of channel or coordinator (tracker_net_change.py).
+        self._change_hold: float | None = 0.0
         # IEEE -> the readings that show somebody is there (motion_blind.signals), their last known state and
         # when each device last noticed somebody. Memory only.
         self.presence_signals: dict[str, dict] = {}
@@ -524,6 +576,7 @@ class Tracker(
                 new["asset"] = dict(old["asset"])
             if not new.get("repairs"):
                 self._carry_repairs(old, new)
+            self._carry_photo(old, new)
             now = _now()
             self._add_event(
                 now,
@@ -561,9 +614,11 @@ class Tracker(
 
     def _take_out(self, ieee: str) -> dict | None:
         """Remove a device and everything that points at it. Returns what was removed, or None if unknown."""
+        cells = self._cells_archive(ieee)
         record = self.data["devices"].pop(ieee, None)
         if record is None:
             return None
+        self._photo_given_up(record.get("photo"))
         events = [event for event in self.data["events"] if event.get("ieee") == ieee]
         self.data["events"] = [event for event in self.data["events"] if event.get("ieee") != ieee]
         predecessor_of: dict[str, int] = {}
@@ -590,6 +645,7 @@ class Tracker(
             "series": self.metrics.forget(ieee),
             "floorplan": self._floorplan_drop(ieee),
             "stand_ins": self._stand_in_drop(ieee),
+            "cells": cells,
         }
 
     def forget(self, ieee: str) -> bool:
@@ -635,6 +691,7 @@ class Tracker(
                 self.metrics.restore(ieee, taken["series"])
                 self._floorplan_put_back(ieee, taken.get("floorplan"))
                 self._stand_in_put_back(taken.get("stand_ins"))
+                self._cells_put_back(taken.get("cells"))
                 self._unforget(ieee)
                 restored.append(ieee)
             if restored:

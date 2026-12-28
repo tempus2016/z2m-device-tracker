@@ -18,6 +18,7 @@ import report_pattern
 import safety_tests
 import sources
 import stand_in
+import walk_test
 from health import (
     MISMATCH_MESSAGES,
 )
@@ -178,8 +179,8 @@ class IntakeMixin:
         # ZHA sends no join and leave events: its device list changing is the only sign, so a device
         # appearing in it or going from it also counts (and alerts) as joined or left.
         zha = _stack_of(base_topic) != "z2m"
-        # Wi-Fi and Bluetooth have no joining or leaving a network: a device coming or going is only added or removed.
-        joins = zha and sources.protocol_of(base_topic) not in ("wifi", "bluetooth")
+        # Wi-Fi, Bluetooth and a hub's devices have no joining or leaving a network: a device coming or going is only added or removed.
+        joins = zha and sources.can_fire("joined", base_topic)
         tracking_already = any(record["instance"] == base_topic for record in records.values())
         listed: set[str] = set()
         names: dict[str, str] = {}
@@ -190,10 +191,17 @@ class IntakeMixin:
         present = {ieee for _, ieee in entries}
         if self._hold_shrinking_list(base_topic, present, now):
             return
+        # Devices both ZHA and Zigbee2MQTT list, whose record is on the other one (migration.py).
+        elsewhere = self._note_both_sides(base_topic, devices, present)
+        waiting: set[str] = set()
 
         for device, ieee in entries:
             listed.add(ieee)
             raw_name = device.get("friendly_name")
+            if ieee in elsewhere:
+                if isinstance(raw_name, str):
+                    waiting.add(raw_name)
+                continue
             name = _text(raw_name)
             if name:
                 # Topics carry the name exactly as Zigbee2MQTT has it, spaces and all, so match on that.
@@ -333,6 +341,10 @@ class IntakeMixin:
                 self.power_on_specs[ieee] = power_specs
             else:
                 self.power_on_specs.pop(ieee, None)
+            if not zha and walk_test.fixed(exposes, updates["description"], updates["model"]):
+                self.walk_fixed.add(ieee)
+            else:
+                self.walk_fixed.discard(ieee)
             alarms = safety_tests.signals(exposes) if not zha else {}
             if alarms:
                 self.safety_signals[ieee] = alarms
@@ -394,6 +406,8 @@ class IntakeMixin:
         for name, payload in unlisted.items():
             if name in names:
                 self._handle_availability(base_topic, name, payload)
+            elif name in waiting:
+                self._unlisted_availability.setdefault(base_topic, {})[name] = payload
         self.lists_received.add(base_topic)
         if self.lists_received >= set(self.base_topics):
             self.lists_ready.set()
@@ -481,7 +495,10 @@ class IntakeMixin:
             record["first_seen"] = now
             self.data["devices"][ieee] = record
             self._unforget(ieee)
-        record["last_seen"] = _max_time(record["last_seen"], now)
+        # What a device does on the network its record isn't on: only the pairing dialog follows it.
+        elsewhere = self._on_other_side(base_topic, ieee)
+        if not elsewhere:
+            record["last_seen"] = _max_time(record["last_seen"], now)
 
         if (
             event_type in ("device_joined", "device_interview", "device_announce")
@@ -509,15 +526,19 @@ class IntakeMixin:
                     if progress.get(ieee) != step:
                         progress[ieee] = step
                         self.revision += 1
+        if elsewhere:
+            return
         if event_type != "device_leave":
             self._watch_settings(record, "restarted" if event_type == "device_announce" else "rejoined")
         if event_type == "device_announce":
             self._changed(structural=False)
             return
         if event_type == "device_joined":
-            self._add_event(now, base_topic, ieee, name, "joined", "", notify=True)
+            self._add_event(now, base_topic, ieee, name, "joined", "", notify=not self.walk_quiet(record))
         elif event_type == "device_leave":
-            self._add_event(now, base_topic, ieee, name, "left", "Device left the network", notify=True)
+            self._add_event(
+                now, base_topic, ieee, name, "left", "Device left the network", notify=not self.walk_quiet(record)
+            )
         elif event_type == "device_interview":
             status = _text(data.get("status"), 40) or "?"
             detail = ""
@@ -614,7 +635,8 @@ class IntakeMixin:
         record["availability_since"] = now
         outages = record.setdefault("outages", [])
         # Off duty: going offline is meant to happen, so it is no outage and not worth a line in the history.
-        off_duty = "off_duty" in record
+        # The same while it is carried about in a walk test.
+        off_duty = "off_duty" in record or self.walk_quiet(record)
         if state == "offline" and off_duty:
             pass
         elif state == "offline":
@@ -817,9 +839,11 @@ class IntakeMixin:
         lqi = parsed.get("linkquality")
         if _finite(lqi):
             record["lqi"] = lqi
-            self.metrics.add_lqi(ieee, lqi)
-            if not cached:
-                self.metrics.add_lqi_fine(ieee, lqi)
+            # Not while it is carried about: that is the signal of other rooms.
+            if not self.note_walk(record, lqi, live=not cached):
+                self.metrics.add_lqi(ieee, lqi)
+                if not cached:
+                    self.metrics.add_lqi_fine(ieee, lqi)
 
         if sources.protocol_of(base_topic) in ("wifi", "zwave", "bluetooth"):
             rssi = parsed.get("rssi")
@@ -919,33 +943,8 @@ class IntakeMixin:
                 structural = True
             record["battery_reported"] = reported
 
-        update = parsed.get("update")
-        if isinstance(update, dict):
-            slim = {
-                "state": _text(update.get("state"), 32),
-                "installed_version": _version(update.get("installed_version")),
-                "latest_version": _version(update.get("latest_version")),
-            }
-            if slim["state"] == "updating":
-                slim["progress"] = update.get("progress") if _finite(update.get("progress")) else None
-                slim["remaining"] = update.get("remaining") if _finite(update.get("remaining")) else None
-            previous = record.get("update") or {}
-            if previous.get("state") == "updating" and slim["state"] == "idle":
-                self._add_event(now, base_topic, ieee, name, "firmware updated", f"Now on {slim['installed_version']}")
-                record["firmware_changed"] = now
-                self._watch_settings(record, "firmware")
-            if slim != previous:
-                if slim["state"] == "available" and previous.get("state") != "available":
-                    self._add_event(
-                        now,
-                        base_topic,
-                        ieee,
-                        name,
-                        "update available",
-                        f"{slim['installed_version']} → {slim['latest_version']}",
-                    )
-                record["update"] = slim
-                structural = True
+        if self._note_update(record, parsed.get("update"), now):
+            structural = True
 
         readings = record.setdefault("readings", {})
         if exposed is not None:
@@ -955,6 +954,34 @@ class IntakeMixin:
         self._note_measures(readings, measured, seen)
 
         self._changed(structural=structural)
+
+    def _note_update(self, record: dict, update: Any, now: str) -> bool:
+        """Note the firmware state of a device. True when it changed."""
+        if not isinstance(update, dict):
+            return False
+        where = (record["instance"], record["ieee"], record.get("friendly_name"))
+        slim = {
+            "state": _text(update.get("state"), 32),
+            "installed_version": _version(update.get("installed_version")),
+            "latest_version": _version(update.get("latest_version")),
+        }
+        if slim["state"] == "updating":
+            slim["progress"] = update.get("progress") if _finite(update.get("progress")) else None
+            slim["remaining"] = update.get("remaining") if _finite(update.get("remaining")) else None
+        previous = record.get("update") or {}
+        if previous.get("state") == "updating" and slim["state"] == "idle":
+            self._add_event(now, *where, "firmware updated", f"Now on {slim['installed_version']}")
+            record["firmware_changed"] = now
+            self._watch_settings(record, "firmware")
+        if slim == previous:
+            return False
+        # Back to "available" after an update that failed is no new offer.
+        failed = previous.get("state") == "updating" and previous.get("latest_version") == slim["latest_version"]
+        if slim["state"] == "available" and previous.get("state") != "available" and not failed:
+            detail = f"{slim['installed_version']} → {slim['latest_version']}"
+            self._add_event(now, *where, "update available", detail)
+        record["update"] = slim
+        return True
 
     def _note_odd_readings(self, record: dict, payload: dict) -> bool:
         """Note the checked readings of a payload (odd_readings.py). True when one was impossible."""
@@ -1158,5 +1185,5 @@ class IntakeMixin:
         events.append(event)
         trim_events(events)
         self._note_repair_event(ieee, kind, when)
-        if notify and self.on_event:
+        if notify and self.on_event and not (kind in ("joined", "left") and self.is_moving(ieee)):
             self.on_event(dict(event))

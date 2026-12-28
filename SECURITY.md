@@ -47,6 +47,18 @@ Changes (POST requests) must be JSON and must not be marked by the browser as co
 another site, so a page elsewhere on your network can't make a signed-in browser change
 settings. The sidebar is served with a Content-Security-Policy that only runs its own script.
 
+**The summary for another home** (Settings → Other homes) is off by default. With `share_summary` on
+and a token made, the app also listens on port 9098, which is published only if you give it a host
+port. It answers one GET path with counts, open problems and their device names, for the 256-bit
+token in an `Authorization` header. Only the token's SHA-256 is stored. Five wrong tokens hold an
+address off for 15 minutes. The port has no TLS of its own: use a VPN or a reverse proxy.
+
+On the reading side the app connects only to the addresses you add. It refuses loopback,
+link-local and the Supervisor's network after the name is looked up, connects to the very address
+it checked, follows no redirect, and limits the time and size of an answer. It won't send the token
+over plain HTTP to a public address until you say so. That token is kept in a file in `/data`
+(mode 0600), which Home Assistant's backups include.
+
 ## What it trusts from MQTT
 
 Anything that can publish under a Zigbee2MQTT base topic can feed the app made-up devices,
@@ -62,17 +74,21 @@ from join events, and 20 join or leave notifications in ten minutes.
 
 ## What it fetches from the internet
 
-One file: once a day the app downloads the community device ratings
+One file, unless you add another home: once a day the app downloads the community device ratings
 (`community_ratings.json`) from this repository on `raw.githubusercontent.com`, over HTTPS.
 Nothing about your devices or Home Assistant is sent with that request, though GitHub sees your
 address as with any download. The file is checked before it is used, and its text is escaped
 where it is shown. Turn `community_ratings_fetch` off to use the copy that comes with each
-release and make no requests to the internet at all. The battery library and the manufacturer
+release and make no requests to the internet for it. The battery library and the manufacturer
 (OUI) list are carried in the image rather than fetched.
 
 A rating reaches that file through a public GitHub issue, a weekly rebuild and a pull request a
 maintainer reviews. One GitHub account counts once per model, accounts younger than 30 days
 don't count yet, and a model is only marked **Avoid** when at least 3 people say so.
+
+A firmware report ("it worked" or what it broke) takes the same route. It holds only the maker, the
+model, the firmware version and fixed choices, and a report with anything else in those fields isn't
+counted. **Should I buy it?** searches these files inside the app: what you type is not sent out.
 
 ## The integration and the card
 
