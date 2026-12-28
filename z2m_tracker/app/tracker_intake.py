@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 import device_settings
+import motion_blind
 import power_on
 import report_pattern
 import safety_tests
@@ -333,6 +334,11 @@ class IntakeMixin:
                 self.safety_signals[ieee] = alarms
             else:
                 self.safety_signals.pop(ieee, None)
+            somebody = motion_blind.signals(exposes) if not zha else {}
+            if somebody:
+                self.presence_signals[ieee] = somebody
+            else:
+                self.presence_signals.pop(ieee, None)
             option_names = _option_names(definition.get("options")) if not zha else set()
             if option_names:
                 self.option_names[ieee] = option_names
@@ -594,6 +600,7 @@ class IntakeMixin:
         now = _now()
         if state == "offline":
             self.metrics.open_unknown(record["ieee"])
+            self._motion_unheard([record["ieee"]])
         record["availability"] = state
         record["availability_since"] = now
         outages = record.setdefault("outages", [])
@@ -867,6 +874,8 @@ class IntakeMixin:
             if self._note_power_on(record, parsed):
                 structural = True
             if self._note_safety(record, parsed, live=not retained and not cached):
+                structural = True
+            if not replay and self._note_motion(record, measured, live=not cached):
                 structural = True
             # The device's own settings, remembered so a replacement can be given the same ones, and to list
             # those that changed by themselves.

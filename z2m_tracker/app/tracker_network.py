@@ -734,6 +734,9 @@ class NetworkMixin:
             left_open = self.metrics.open_too_long(ieee, now)
             if left_open:
                 extra["left_open"] = left_open
+            motion = self.motion_state(record, now)
+            if motion and motion["state"] in ("blind", "stuck"):
+                extra["motion"] = motion
             if record.get("cold_watch"):
                 extra["cold"] = self.cold_state(record, now)
             if record.get("settings_drift"):

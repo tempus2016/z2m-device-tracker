@@ -296,6 +296,9 @@ class SnapshotMixin:
         open_info = self.metrics.open_info(ieee)
         if open_info:
             item["open_time"] = open_info
+        motion = self.motion_state(record, now)
+        if motion:
+            item["motion_check"] = motion
         item.pop("cold_watch", None)
         cold = self.cold_state(record, now)
         if cold:

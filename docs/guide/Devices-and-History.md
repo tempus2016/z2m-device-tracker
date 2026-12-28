@@ -396,6 +396,7 @@ For each device the tracker keeps:
 - **Traffic.** Hourly message counts, for the message rates, the [chatty device](Health-Checks.md#chatty-device) check and the usual gap shown under [Expected reporting](#expected-reporting). For Zigbee2MQTT devices also which fields changed in each hour, and how many messages repeated the same values, kept for 8 days for the [Reports tab](#reports-tab).
 - **Rhythm.** The gaps between its messages, by time of week, for the [learned rhythm](#learned-rhythm).
 - **Time open.** For Zigbee2MQTT contact sensors: per day and part of the day, how often the door was opened and its longest time open, kept for 45 days. See [Open longer than usual](Health-Checks.md#open-longer-than-usual).
+- **Seeing motion.** For Zigbee2MQTT motion and presence sensors with an area: per day and part of the day, how often others in the area noticed somebody and how often the sensor did too, kept for 45 days. See [Motion sensor not seeing right](Health-Checks.md#motion-sensor-not-seeing-right).
 - **Reply times.** For routers, the nightly [ping](#ping) time, kept for 30 nights.
 - **Readings.** For temperature, humidity, pressure, CO₂, VOC, PM2.5 and soil moisture: the last value and when it last changed, for the frozen-reading check.
 - **Commands.** How long the device took to answer each command, and which it missed. See [Commands](#commands).
