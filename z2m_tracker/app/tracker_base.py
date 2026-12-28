@@ -153,6 +153,7 @@ RESTORE_KEEPS = (
     "alert_actions",
     "alert_cleared",
     "issue_log",
+    "automation_check",
 )
 
 # Problems hidden by their key rather than by device: settings advice on the Health tab, and ghost routers

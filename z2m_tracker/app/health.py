@@ -347,6 +347,12 @@ CHECKS = [
         False,
     ),
     (
+        "broken_automation",
+        "Broken automations",
+        "Automations, scripts and scenes in Home Assistant that point at a device or entity that is no longer there, or that is disabled. One line on Health for all of them.",
+        False,
+    ),
+    (
         "retained_command",
         "Retained command",
         "A command (<name>/set) is retained on the broker, so the device repeats it every time the broker or Zigbee2MQTT restarts.",
@@ -470,6 +476,7 @@ KIND_LABELS = {
     "naming": "Naming",
     "firmware_note": "Runs firmware you noted",
     "stale_retained": "Stale retained messages",
+    "broken_automation": "Broken automations",
     "retained_command": "Retained command",
     "availability_mismatch": "Availability and messages disagree",
     "odd_behaviour": "Not like itself",

@@ -35,6 +35,7 @@ import ui_mode
 import wifi
 import zwave
 from app_options import DEFAULT_OPTIONS, SETTINGS, _service
+from automation_refs import AutomationCheck
 from battery_library import BatteryLibrary, clean_shop_url
 from broker_stats import FILTER as SYS_FILTER
 from broker_stats import BrokerStats
@@ -374,6 +375,8 @@ scan_lock = threading.Lock()
 ping_lock = threading.Lock()
 ota_manager = OtaManager(tracker, options, home_assistant.logbook)
 usage_refresher = UsageRefresher(tracker, home_assistant)
+automation_check = AutomationCheck(tracker, home_assistant)
+tracker.reads_automations = home_assistant.available
 
 
 # ---------------------------------------------------------------------- MQTT
@@ -586,8 +589,8 @@ def settings_payload(view: demo.DemoSource | None = None) -> dict:
             for kind, until in mutes_of(r).items()
             if until is None or datetime.fromisoformat(until).timestamp() > now_ts
         ]
-        # Ghost routers and groups are in no device list, so they are hidden by the problem's key.
-        muted += tracker.hidden_ghost_routers() + tracker.hidden_groups()
+        # Ghost routers, groups and automations are in no device list, so they are hidden by the problem's key.
+        muted += tracker.hidden_ghost_routers() + tracker.hidden_groups() + tracker.hidden_automations()
         networkmap = dict(tracker.data.get("networkmap") or {})
     return {
         "settings": {key: options.get(key) for key in SETTINGS if key not in outbound.SECRETS},
@@ -714,6 +717,7 @@ def scheduler() -> None:
                 refresh_home_assistant()
                 leftovers_due = True
                 usage_refresher.request_full()
+                automation_check.request()
                 last_ha = now
             # Waits for every network's device list; until then all devices look unknown.
             if leftovers_due and tracker.lists_ready.is_set():
@@ -750,6 +754,7 @@ def scheduler() -> None:
             # What uses devices with a problem: after a registry refresh, for new issues,
             # and retries after a failure. Kept for the next round while a lookup runs.
             usage_refresher.start_due()
+            automation_check.start_due()
             if home_assistant.available and not entity_usage_lock.locked():
                 wanted = tracker.entity_usage_wanted()
                 if wanted:
