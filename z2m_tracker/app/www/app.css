@@ -319,6 +319,7 @@
   .row .t1 { font-size: 16px; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
   .row .t2 { font-size: 14px; color: var(--text-2); }
   .row .acts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .auto-row .t2 { overflow-wrap: anywhere; } .auto-row .t2 b { color: var(--text); font-weight: 500; } .auto-row ~ .tnote { padding-top: 10px; }
   .also-list { padding: 0 16px 8px 72px; border-bottom: 1px solid var(--divider); }
   .row:has(+ .also-list) { padding-bottom: 0; min-height: 0; }
   .also-list:last-child { border-bottom: 0; }

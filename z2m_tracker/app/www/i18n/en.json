@@ -3363,6 +3363,53 @@
   "fwnote.device_runs": "Runs firmware you noted. Your note on {version}: “{text}”",
   "fwnote.device_offered": "The update on offer is a version you noted. Your note on {version}: “{text}” It is left out of Update all.",
   "fwnote.notes": "Notes",
+  "issue.label.broken_automation": "Broken automations",
+  "issue.broken_automation.title": "Broken automations",
+  "issue.broken_automation.detail": {
+    "one": "{name} points at a device or entity that is gone from Home Assistant or disabled.",
+    "other": "{n} automations, scripts or scenes point at devices or entities that are gone from Home Assistant or disabled, e.g. {name}."
+  },
+  "check.broken_automation.label": "Broken automations",
+  "check.broken_automation.description": "Automations, scripts and scenes in Home Assistant that point at a device or entity that is no longer there, or that is disabled. One line on Health for all of them.",
+  "autos.title": "Broken automations",
+  "autos.subtitle": {
+    "one": "1 automation, script or scene in Home Assistant points at something that is gone or disabled",
+    "other": "{n} automations, scripts and scenes in Home Assistant point at something that is gone or disabled"
+  },
+  "autos.none": "No automation, script or scene in Home Assistant points at something that is gone.",
+  "autos.not_checked": "Not checked yet. Home Assistant's automations are read a few minutes after the app starts.",
+  "autos.review": "Review",
+  "autos.off": "Turned off",
+  "autos.device_missing": "this device is no longer in Home Assistant",
+  "autos.device_disabled": "this device is disabled in Home Assistant",
+  "autos.entity_missing": "this entity no longer exists",
+  "autos.entity_disabled": "this entity is disabled",
+  "autos.renamed": "now called {now}",
+  "autos.unnamed_device": "A device that is no longer in Home Assistant",
+  "autos.unnamed_entity": "An entity that no longer exists",
+  "autos.id": "ID {id}…",
+  "autos.show_device": "Show device",
+  "autos.more": {
+    "one": "and 1 more",
+    "other": "and {n} more"
+  },
+  "autos.open_name": "Open {name} in Home Assistant",
+  "autos.ignore_name": "Ignore {name}",
+  "autos.checked": "Checked {when}. Templates are not read.",
+  "autos.waiting": {
+    "one": "1 more is listed if the next check, in about 5 minutes, finds the same.",
+    "other": "{n} more are listed if the next check, in about 5 minutes, finds the same."
+  },
+  "autos.ignored": {
+    "one": "1 ignored, listed under Settings → Ignored alerts.",
+    "other": "{n} ignored, listed under Settings → Ignored alerts."
+  },
+  "autos.check": "Check again",
+  "autos.check_done": "Home Assistant's automations checked",
+  "autos.check_waiting": {
+    "one": "1 new one found. It is listed once a second check in about 5 minutes confirms it.",
+    "other": "{n} new ones found. They are listed once a second check in about 5 minutes confirms them."
+  },
   "issue.label.stale_retained": "Stale retained messages",
   "issue.stale_retained.title": "Stale retained messages",
   "issue.stale_retained.detail": {

@@ -136,6 +136,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `naming` | Naming | Info | It's still named by its IEEE address (`0x…`), or, when a [naming pattern](Pairing-and-Moving-Devices.md) is set, its name doesn't follow it. |
 | `firmware_note` | Runs firmware you noted | Info | It runs a firmware version you wrote a firmware note about. See [Firmware updates](Firmware-Updates.md). |
 | `stale_retained` | Stale retained messages | Info | The broker holds retained messages under an old device name, of a removed device, or Home Assistant discovery for a device no longer in Zigbee2MQTT. One line for the whole broker. |
+| `broken_automation` | Broken automations | Info | An automation, script or scene in Home Assistant points at a device or entity that is no longer there, or that is disabled. One line for all of them. Needs Home Assistant. See [Broken automations](#broken-automations). |
 | `retained_command` | Retained command | Warning | A command (`<name>/set`) is retained on the broker, so the device repeats it every time the broker or Zigbee2MQTT restarts. |
 | `availability_mismatch` | Availability and messages disagree | Info | Zigbee2MQTT says it's offline while it keeps sending messages (3 in 10 minutes), or online while it has sent nothing for far longer than usual. |
 | `community_avoid` | Rated poorly by others | Info | Other Shepherd users rate its model **Avoid** in the community ratings, from at least 5 reports. See [Community ratings](Community-Ratings.md). |
@@ -164,7 +165,7 @@ A device with a problem also shows **Used by**: the Home Assistant automations, 
 
 ### With ZHA or Matter
 
-Many checks need what only Zigbee2MQTT provides: firmware, bindings, commands, its own settings and health, and the broker. When Zigbee2MQTT is not one of your sources, **Settings → Checks** lists only the checks that can fire: Offline, Stopped reporting, Low battery, Battery running down, Weak signal, Signal dropping, Link quality stuck, Possible replacement, Network offline, Keeps dropping out, Battery draining fast, Single point of failure, Ghost router, Changes router often, Daily signal dip, Zigbee channel overlaps Wi-Fi, Coordinator backup (ZHA only), Maintenance overdue, Warranty ending, Naming, Rated poorly by others, Device joined and Device left. With ZHA also Reading not changing, Measurement stuck, Impossible reading and Sensors that disagree, from [its Home Assistant sensors](ZHA-and-Matter.md#readings-with-zha). See [ZHA and Matter](ZHA-and-Matter.md).
+Many checks need what only Zigbee2MQTT provides: firmware, bindings, commands, its own settings and health, and the broker. When Zigbee2MQTT is not one of your sources, **Settings → Checks** lists only the checks that can fire: Offline, Stopped reporting, Low battery, Battery running down, Weak signal, Signal dropping, Link quality stuck, Possible replacement, Network offline, Keeps dropping out, Battery draining fast, Single point of failure, Ghost router, Changes router often, Daily signal dip, Zigbee channel overlaps Wi-Fi, Coordinator backup (ZHA only), Maintenance overdue, Warranty ending, Naming, Broken automations, Rated poorly by others, Device joined and Device left. With ZHA also Reading not changing, Measurement stuck, Impossible reading and Sensors that disagree, from [its Home Assistant sensors](ZHA-and-Matter.md#readings-with-zha). See [ZHA and Matter](ZHA-and-Matter.md).
 
 ## What to do about each
 
@@ -578,6 +579,33 @@ Shepherd compares what Zigbee2MQTT already publishes. It sends nothing to your d
 | Has no members | The group is empty, so switching it does nothing. | Add members or delete the group in Zigbee2MQTT. |
 
 Two things are not compared, because Zigbee2MQTT does not publish them: which member is missing one of a group's scenes, and which groups a device itself still remembers. Shepherd never stores a scene for you: storing a scene saves the device's state at that moment, which may not be what you want.
+
+### Broken automations
+
+After a device is removed, replaced or renamed, an automation can go on naming the old one. Home Assistant says little about it: the automation just stops working. Shepherd reads your automations, scripts and scenes and lists the ones that point at something that is gone, for every device and entity in Home Assistant, not only the ones Shepherd tracks.
+
+Health shows one line, **Broken automations**. **Review** opens **Upkeep → Maintenance**, where the **Broken automations** card lists each one with what is wrong:
+
+- **this device is no longer in Home Assistant**, with the device's name when Shepherd has seen it before, otherwise the start of its ID;
+- **this entity no longer exists**;
+- **now called …**: the entity was renamed after Shepherd first saw it in that automation;
+- **this entity is disabled** or **this device is disabled**: it is still there, but switched off in Home Assistant.
+
+**Open** goes to the automation in Home Assistant's own editor. Shepherd never changes an automation. One written in YAML without an `id` has no editor to open. An automation that is turned off is listed last, marked **Turned off**, and doesn't count on Health.
+
+**Ignore** hides one automation, for some days or for good, with Undo. It then stays hidden even if something else in it breaks. Ignored ones are listed under **Settings → Ignored alerts**.
+
+Home Assistant is read a few minutes after the app starts, when its device or entity registry changes (at most every 30 minutes), and at least once a day. Editing an automation doesn't start a check: press **Check again** after a fix. Nothing is judged while Home Assistant is starting, and something new is only listed when a second check about 5 minutes later finds it too.
+
+It leaves out whatever it can't be certain about, so it can miss some:
+
+- entities inside templates, such as `{{ states('sensor.hall') }}`, and in trigger limits such as `above: sensor.x`;
+- event data, variables, and steps that are disabled;
+- areas, floors, labels and zones;
+- scenes and groups an automation makes itself with `scene.create` or `group.set`;
+- blueprint inputs that aren't clearly an entity.
+
+An entity that only exists some of the time, such as one made by a Python script, can be listed by mistake. Use **Ignore** for it.
 
 ### Leftover in Home Assistant
 

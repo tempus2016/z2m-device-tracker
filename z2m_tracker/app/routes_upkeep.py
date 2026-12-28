@@ -9,7 +9,7 @@ import threading
 from datetime import datetime
 
 from app_replace import record_battery_replaced
-from main import discovery, home_assistant, tracker
+from main import automation_check, discovery, home_assistant, tracker
 from routes import post
 
 
@@ -183,6 +183,21 @@ def _post_advice_dismiss(body: dict, ieee: str) -> tuple[int, dict]:
         return 400, {"ok": False, "error": "days must be a number from 0 to 365"}
     ok = tracker.dismiss_advice(str(body.get("key") or ""), days or None)
     return 200 if ok else 404, {"ok": ok}
+
+
+@post("/api/automations/check")
+def _post_automations_check(body: dict, ieee: str) -> tuple[int, dict]:
+    """Read Home Assistant's automations again now. Can take some seconds with hundreds of them."""
+    if not home_assistant.available:
+        return 409, {"ok": False, "error": "Home Assistant isn't connected"}
+    result = automation_check.run()
+    if result != "ok":
+        error = {
+            "busy": "A check is already running",
+            "starting": "Home Assistant is still starting. Try again in a few minutes.",
+        }.get(result, "Couldn't read Home Assistant's automations. The app log says why.")
+        return 502 if result == "failed" else 409, {"ok": False, "error": error}
+    return 200, {"ok": True, **{k: v for k, v in (tracker.broken_automations() or {}).items() if k != "items"}}
 
 
 @post("/api/assign")

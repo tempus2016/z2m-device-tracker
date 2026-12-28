@@ -418,6 +418,15 @@
     "ret-more"() { state.retAll = true; render(); },
     "ret-clear"(b) { retClear([b.dataset.topic]); },
     "ret-clear-all"() { retClear(retShown().map((x) => x.topic)); },
+    async "autos-check"(b) {
+      b.disabled = true; b.classList.add("busy");
+      try {
+        const r = await api("api/automations/check", {});
+        snack(r.waiting ? t("autos.check_waiting", { n: r.waiting }) : t("autos.check_done"), r.waiting ? 6000 : 3000);
+      } catch (err) { snack(err.message, ERR_MS); }
+      b.disabled = false; b.classList.remove("busy");
+      load();
+    },
     async "ret-scan"(b) {
       b.disabled = true;
       try { await api("api/retained/scan", {}); snack(t("ret.scan_started")); } catch (err) { snack(err.message, 5000); }
