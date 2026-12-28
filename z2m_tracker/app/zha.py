@@ -2,6 +2,7 @@
 
 ZHA's data is turned into the shapes the tracker already understands from Zigbee2MQTT and fed in
 under one network named "zha". Read-only: nothing here sends commands to ZHA or the Zigbee network.
+What Shepherd may ask ZHA to do, with the user's leave, is in zha_control.py.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from zoneinfo import ZoneInfo
 import zha_readings
 from map_gate import MapGate
 from sources import ZHA_UNUSED_CHECKS  # noqa: F401  (re-exported: tests and callers import it from here)
+from zha_control import scan_seconds
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -33,7 +35,6 @@ ZHA_BLOCKED_PATHS = frozenset(
         "/api/replace",
         "/api/reconfigure",
         "/api/reporting",
-        "/api/networkmap",
         "/api/ping",
         "/api/rename",
         "/api/z2m/last_seen",
@@ -263,6 +264,8 @@ def reading_entities(
 DEAD_STATES = zha_readings.DEAD_STATES
 RETRY_SECONDS = 10
 RECV_TIMEOUT = 5
+# How often ZHA is read while a requested routing scan runs.
+SCAN_POLL_SECONDS = 15
 # Longest wait for one reply (get_states can be large); past it the connection counts as dead.
 CALL_TIMEOUT = 60
 
@@ -305,6 +308,10 @@ class ZhaSource:
         self._unconfirmed: dict[str, str] = {}
         # Decides which reads of the network map go to the tracker (map_gate.py).
         self._map = MapGate()
+        # A routing scan asked for from zha_control.py: its least duration, and how it ended.
+        self._scan_seconds = 0
+        self._scan_done = threading.Event()
+        self._scan_status = "timeout"
         # Home Assistant's time zone, for ZHA's zoneless last seen. None: the tracker uses its own.
         self._tz: ZoneInfo | None = None
         # The subscription that reports changes of the battery, reading and switch entities, and those it covers.
@@ -315,6 +322,29 @@ class ZhaSource:
         self._logged_down = False
         self._registry_stale = False
         self.call_timeout = CALL_TIMEOUT
+
+    # ------------------------------------------------------------ a requested routing scan
+
+    @property
+    def online(self) -> bool:
+        return self._online is True
+
+    def begin_scan(self) -> None:
+        self._scan_done.clear()
+        self._scan_status = "timeout"
+        self._map.request(self._scan_seconds)
+
+    def wait_scan(self, timeout: float) -> str:
+        """ "ok" once the map of the scan went to the tracker, "error" when ZHA was lost, else "timeout"."""
+        self._scan_done.wait(timeout)
+        return self._scan_status
+
+    def end_scan(self) -> None:
+        self._map.cancel()
+
+    def _end_wait(self, status: str) -> None:
+        self._scan_status = status
+        self._scan_done.set()
 
     # ------------------------------------------------------------ feeding the tracker
 
@@ -376,6 +406,9 @@ class ZhaSource:
     def apply_devices(self, devices: list[dict] | None) -> None:
         """One ZHA device list. None or empty (a failed read) only marks the network offline."""
         if not devices:
+            if self._map.requested:
+                self._map.cancel()
+                self._end_wait("error")
             if self._online is not False:
                 self.tracker.set_bridge_state(ZHA_INSTANCE, "offline")
                 self._online = False
@@ -422,9 +455,13 @@ class ZhaSource:
         the tracker's history, so this keeps that history as long as Zigbee2MQTT's nightly scan does.
         """
         value = networkmap_value(devices)
+        self._scan_seconds = scan_seconds(devices)
+        requested = self._map.requested
         # Empty until ZHA has scanned its neighbours; an empty map would wipe the routing shown now.
         if value["links"] and self._map.due(value):
             self.tracker.apply_networkmap(ZHA_INSTANCE, value)
+            if requested:
+                self._end_wait("ok")
 
     def _apply_readings(self, ieee: str, when: Any, only: str | None = None) -> None:
         """Give the tracker a device's readings as they are now, or just the entity `only`. They are no
@@ -572,9 +609,10 @@ class ZhaSource:
             _LOGGER.info("Reading ZHA: %d devices", len(devices))
             self._logged_down = False
         self._registry_stale = False
-        next_poll = time.monotonic() + self.poll_seconds
+        last_poll = time.monotonic()
         while not self.stop_event.is_set():
-            if time.monotonic() >= next_poll:
+            wait = min(SCAN_POLL_SECONDS, self.poll_seconds) if self._map.requested else self.poll_seconds
+            if time.monotonic() - last_poll >= wait:
                 devices = self._call(ws, {"type": "zha/devices"})
                 if self.stop_event.is_set():
                     return
@@ -584,7 +622,7 @@ class ZhaSource:
                     self._watch_entities(ws)
                 else:
                     self.apply_devices(devices)
-                next_poll = time.monotonic() + self.poll_seconds
+                last_poll = time.monotonic()
                 continue
             try:
                 message = json.loads(ws.recv())

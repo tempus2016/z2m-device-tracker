@@ -13,10 +13,12 @@ from app_demo import demo_set
 from app_feedback import feedback_report
 from app_jobs import run_networkmap
 from app_replace import replace_device
-from main import base_topics, home_assistant, tracker
+from main import base_topics, home_assistant, tracker, zha_control
 from matter import MATTER_INSTANCE
 from reporting import clean_fix as clean_reporting_fix
 from routes import post
+from zha import ZHA_INSTANCE
+from zha_control import NOT_ALLOWED
 
 
 @post("/api/feedback")
@@ -227,8 +229,23 @@ def _post_reporting(body: dict, ieee: str) -> tuple[int, dict]:
 @post("/api/networkmap")
 def _post_networkmap(body: dict, ieee: str) -> tuple[int, dict]:
     instance = body.get("instance") if body.get("instance") in base_topics else None
-    started = run_networkmap(instance)
+    # Only Zigbee networks have a scan to start, and ZHA's only with the user's leave (zha_control.py).
+    if instance == ZHA_INSTANCE or (instance is None and not tracker.mqtt_topics):
+        if not zha_control.allowed:
+            return 403, {"ok": False, "error": NOT_ALLOWED}
+    elif instance is not None and instance not in tracker.mqtt_topics:
+        return 400, {"ok": False, "error": "This network has no routing scan to start"}
+    started = run_networkmap(instance, zha=True)
     return (200 if started else 409, {"ok": started, "error": None if started else "A scan is already running"})
+
+
+@post("/api/zha/backup")
+def _post_zha_backup(body: dict, ieee: str) -> tuple[int, dict]:
+    """Have ZHA make a coordinator backup now. The answer never holds any of its content."""
+    if not zha_control.allowed:
+        return 403, {"ok": False, "error": NOT_ALLOWED}
+    result = zha_control.back_up()
+    return 200 if result["ok"] else 502, result
 
 
 def ping_matter(ieee: str) -> dict:

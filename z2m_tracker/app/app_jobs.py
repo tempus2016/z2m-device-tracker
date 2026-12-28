@@ -21,9 +21,11 @@ from main import (
     stack,
     stop_event,
     tracker,
+    zha_control,
 )
 from stuck import SEED_DAYS as STUCK_SEED_DAYS
 from tracker_base import _now
+from zha import ZHA_INSTANCE
 
 # ------------------------------------------------------------------ threads
 
@@ -37,9 +39,18 @@ def networkmap_timeout() -> int:
     return min(max(minutes, 5), 240) * 60
 
 
-def run_networkmap(instance: str | None = None, causes: list[tuple[str, dict]] | None = None) -> bool:
+def _scan(topic: str, cause: dict | None = None) -> dict:
+    if topic == ZHA_INSTANCE:
+        return zha_control.scan(networkmap_timeout(), cause)
+    return tracker.scan_networkmap(topic, timeout=networkmap_timeout(), cause=cause)
+
+
+def run_networkmap(
+    instance: str | None = None, causes: list[tuple[str, dict]] | None = None, zha: bool = False
+) -> bool:
     """Start a routing scan on its own thread. False if one is running. `causes` lists the networks
-    to scan after a change, one after the other, each with the change that set it off."""
+    to scan after a change, one after the other, each with the change that set it off. Without either,
+    every Zigbee2MQTT network, and ZHA's too with `zha` (the nightly scan leaves it to ZHA's own scans)."""
     if not scan_lock.acquire(blocking=False):
         return False
 
@@ -47,12 +58,15 @@ def run_networkmap(instance: str | None = None, causes: list[tuple[str, dict]] |
         try:
             for topic, cause in causes or []:
                 _LOGGER.info("Routing scan started (%s, after %s %s)", topic, cause.get("name"), cause.get("kind"))
-                result = tracker.scan_networkmap(topic, timeout=networkmap_timeout(), cause=cause)
+                result = _scan(topic, cause)
                 _LOGGER.info("Routing scan finished: %s", result)
             if causes:
                 return
             _LOGGER.info("Routing scan started (%s)", instance or "all networks")
-            result = tracker.scan_networkmap(instance, timeout=networkmap_timeout())
+            topics = [instance] if instance else (tracker.scan_topics if zha else tracker.mqtt_topics)
+            result = {}
+            for topic in topics:
+                result |= _scan(topic)
             _LOGGER.info("Routing scan finished: %s", result)
         except Exception:  # noqa: BLE001 - scans are best effort
             _LOGGER.exception("Routing scan failed")
@@ -65,12 +79,13 @@ def run_networkmap(instance: str | None = None, causes: list[tuple[str, dict]] |
 
 def run_change_scans(now: float) -> None:
     """Scan after a change: one routing scan 30 minutes after the mesh last changed (scan_after_change.py)."""
-    if stack != "z2m" or not mqtt_status.connected:
+    if not tracker.scan_topics or (stack == "z2m" and not mqtt_status.connected):
         return
     due = tracker.change_scans_due(
         now,
         enabled=bool(options.get("scan_after_change", True)),
-        scans_off=int(options.get("networkmap_hour", -1)) < 0,
+        # The schedule is Zigbee2MQTT's: with ZHA only it isn't on the page.
+        scans_off=stack == "z2m" and int(options.get("networkmap_hour", -1)) < 0,
         running=scan_lock.locked(),
     )
     if due:

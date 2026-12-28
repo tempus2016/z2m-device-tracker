@@ -1350,10 +1350,18 @@
   // Sections that only exist with Zigbee2MQTT: its coordinator info, the MQTT broker and Zigbee2MQTT groups.
   const Z2M_ONLY_SUBS = new Set(["coordinator", "broker", "groups", "bindings", "updates"]);
   const isZha = () => state.data?.stack === "zha";
+  // ZHA is one of the networks read, and whether Shepherd may ask it for a scan or a backup (zha_control.py).
+  const hasZha = () => (state.data?.instances || []).includes("zha");
+  const zhaAllowed = () => hasZha() && state.data.options?.zha_actions === true;
+  // Is there a network whose routing scan can be started from here? With ZHA only, not until it is allowed.
+  const scanNetZha = () => state.view === "network" && pickedNet() === "zha";
+  const canScan = () => (scanNetZha() || isZha() ? zhaAllowed() : true);
+  // The coordinator section also shows what ZHA has.
+  const subGone = (k) => isZha() && Z2M_ONLY_SUBS.has(k) && !(k === "coordinator" && hasZha());
   // A device read from Home Assistant (ZHA or Matter) rather than Zigbee2MQTT: none of Zigbee2MQTT's tools.
   const viaHa = (d) => (state.data?.ha_instances || ["zha", "matter"]).includes(d?.instance);
   // Simple mode leaves out the expert sub-tabs, except the one that is open (a link or button asked for it).
-  const subsOf = (view) => (view === "network" && netIsWifi() ? ["signal", "plan"] : SUBS[view].filter((k) => !(isZha() && Z2M_ONLY_SUBS.has(k)) && (k !== "thread" || netIsMatter()) && !(simpleHides(view, k) && !(state.view === view && state.sub[view] === k))));
+  const subsOf = (view) => (view === "network" && netIsWifi() ? ["signal", "plan"] : SUBS[view].filter((k) => !subGone(k) && (k !== "thread" || netIsMatter()) && !(simpleHides(view, k) && !(state.view === view && state.sub[view] === k))));
   // Old hashes and links: the Map tab is now Network > Map.
   const ALIASES = { map: "network/map" };
   const parseView = (h) => {

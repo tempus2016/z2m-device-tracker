@@ -446,7 +446,7 @@
     const d = state.data, B = d.bridges || {};
     const lines = [];
     // With ZHA the Zigbee2MQTT-only sections don't exist, so they get no line.
-    const add = (to, tone, label, detail) => { if (!(isZha() && Z2M_ONLY_SUBS.has(to.split("/")[1]))) lines.push(`<button data-view="${to}" style="--c:${tone}">${esc(label)}<small>${esc(detail)}</small></button>`); };
+    const add = (to, tone, label, detail) => { if (!subGone(to.split("/")[1])) lines.push(`<button data-view="${to}" style="--c:${tone}">${esc(label)}<small>${esc(detail)}</small></button>`); };
     const ok = "var(--success)", warn = "var(--warning)", bad = "var(--error)";
     const down = d.instances.filter((bt) => B[bt]?.state === "offline");
     const backups = d.instances.map((bt) => d.backups?.[bt]).filter(Boolean);

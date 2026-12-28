@@ -267,7 +267,7 @@ def test_tracker_snapshot_has_stack(make_tracker):
 def test_zha_blocked_paths_cover_mqtt_actions():
     from zha import ZHA_BLOCKED_PATHS
 
-    for path in ("/api/rename", "/api/ota", "/api/pairing", "/api/networkmap", "/api/ping", "/api/import"):
+    for path in ("/api/rename", "/api/ota", "/api/pairing", "/api/ping", "/api/import"):
         assert path in ZHA_BLOCKED_PATHS
     for path in ("/api/note", "/api/area", "/api/settings", "/api/forget", "/api/battery"):
         assert path not in ZHA_BLOCKED_PATHS
