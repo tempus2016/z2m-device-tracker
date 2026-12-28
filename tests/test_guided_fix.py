@@ -259,6 +259,14 @@ def test_a_room_that_went_at_once_and_a_low_battery(home):
     assert steps[1]["why"] == "battery_low" and steps[1]["params"]["level"] == 5
 
 
+def test_a_low_flag_beside_a_good_level_does_not_name_the_level(home):
+    """Its number says 100, its flag says low: "its last level was 100 %" would be no reason."""
+    home.data["devices"][SENSOR].update(battery=100, battery_low=True)
+    drop(home, "Sim Door")
+    step = next(s for s in home.guided_fix(SENSOR)["steps"] if s["key"] == "battery")
+    assert step["why"] == "battery_flag"
+
+
 def test_the_whole_network_down(home):
     send(home, "bridge/state", {"state": "offline"})
     drop(home, "Sim Door")
@@ -352,7 +360,7 @@ def every_plan() -> list[dict]:
     many = {"area": "Hall", "area_down": [B, C], "parent": parent, "receiver_down": C, "network_down": True}
     out = [
         {"problem": "offline", "protocol": "wifi", "via_ha": True, "can_ping": True, "can_reconfigure": True, **many},
-        {"problem": "offline", "protocol": "zigbee", "battery": True, "low": True, "level": 4, "together": [B], **many},
+        {"problem": "offline", "protocol": "zigbee", "battery": True, "low": True, "level_low": True, "level": 4, "together": [B], **many},
         {"problem": "offline", "protocol": "zigbee", "battery": True, "low": True, "level": None, "weak": True, "signal": 9},
         {"problem": "weak", "protocol": "zwave", "shared": [B, C], "dropped": True, "signal": 9, "before": 90, **many},
         {"problem": "weak", "protocol": "zigbee", "routers_near": [A], "area": "Hall", "can_identify": True,

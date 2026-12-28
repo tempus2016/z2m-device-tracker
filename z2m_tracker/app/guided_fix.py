@@ -104,7 +104,9 @@ def _offline_steps(f: dict) -> list[dict]:
         steps.append(_step("ping", "heard", acts=["ping"]))
     if battery:
         # A level that reads fine can be wrong, so the battery stays on the list: only later.
-        swap = _step("battery", "heard", "battery_low" if f.get("low") else None, acts=["battery"], level=level)
+        # Some devices say "low" while their level still reads fine: that number is no reason to name.
+        reason = "battery_low" if level is not None and f.get("level_low") else "battery_flag"
+        swap = _step("battery", "heard", reason if f.get("low") else None, acts=["battery"], level=level)
         wake = _step("wake", "heard")
         first = [swap, wake, *settings] if f.get("low") else [wake, *settings]
         later = [] if f.get("low") else [swap]

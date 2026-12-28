@@ -17,7 +17,7 @@
     if (p.names) p.names = p.more ? t("changes.names_more", { names: p.names.join(", "), n: p.more }) : listOf(p.names);
     return p;
   };
-  const gfWhy = (g, s) => (s.why ? t(s.why === "battery_low" && s.params.level === null ? "guide.why.battery_flag" : `guide.why.${s.why}`, gfVars(g, s)) : "");
+  const gfWhy = (g, s) => (s.why ? t(`guide.why.${s.why}`, gfVars(g, s)) : "");
   // Compared with the start of the whole walk for a device that was silent, with the start of the step for a signal.
   const gfQuery = (g, s) => {
     const b = s?.check === "signal" ? g.stepBase : g.base;
@@ -32,7 +32,7 @@
     const s = gfStep(g), r = g.result, line = (icon, tone, text) => `<span class="gf-dot ${tone}">${ic(icon, "s20")}</span><span>${esc(text)}</span>`;
     if (g.lost) return line("alert", "warn", t("guide.live.no_answer"));
     if (!s) return "";
-    const seen = r?.now.seen ? relTime(new Date(r.now.seen * 1000).toISOString(), true) : t("time.never");
+    const at = r ? r.now.seen : g.now.seen, seen = at ? relTime(new Date(at * 1000).toISOString(), true) : "";
     if (g.problem === "weak") {
       if (r?.now.offline) return line("wifi-off", "warn", t("guide.live.went_offline"));
       const vars = { now: gfUnit(g, r?.now.reading), was: gfUnit(g, g.stepBase.signal), limit: gfUnit(g, g.now.limit) };
@@ -43,7 +43,7 @@
     }
     if (!s.check) return line("help-circle-outline", "", `${t("guide.live.ask")} ${t("guide.live.still_watching")}`);
     if (r?.done && s.check !== "heard") return line("check-circle", "ok", t(s.check === "network" ? "guide.live.network_back" : "guide.live.back_wait"));
-    return line("refresh", "", t(s.check === "back" ? "guide.live.wait_back" : s.check === "network" ? "guide.live.wait_network" : "guide.live.wait_heard", { when: seen }));
+    return line("refresh", "", t(s.check === "back" ? "guide.live.wait_back" : s.check === "network" ? "guide.live.wait_network" : seen ? "guide.live.wait_heard" : "guide.live.wait_first", { when: seen }));
   };
   const gfTried = (g) => {
     const rows = g.steps.filter((s) => g.did.has(s.key));

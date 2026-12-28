@@ -108,6 +108,7 @@ class GuidedFixMixin:
             entry = (self.data.get("bt_receivers") or {}).get(source) or {}
             if entry.get("online") is False:
                 receiver = {"ieee": source, "name": entry.get("name") or source}
+        level_low = facts["level"] is not None and facts["level"] <= limit_of(record, self.options, "battery_percent")
         return {
             **facts,
             "problem": self._guide_problem(record),
@@ -115,11 +116,12 @@ class GuidedFixMixin:
             "via_ha": via_ha,
             "battery": battery,
             "router": record.get("type") == "Router",
+            "level_low": level_low,
             "low": battery
             and (
                 record.get("battery_low") is True
                 or "battery_low" in kinds
-                or (facts["level"] is not None and facts["level"] <= limit_of(record, self.options, "battery_percent"))
+                or level_low
             ),
             "weak": last is not None and last < facts["limit"],
             "dropped": "signal_drop" in kinds or guided_fix.dropped(facts["signal"], facts["before"], facts["dbm"]),

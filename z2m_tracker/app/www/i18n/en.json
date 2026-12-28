@@ -5197,6 +5197,7 @@
   "guide.live.ask": "Shepherd can't check this step. Did you do it?",
   "guide.live.still_watching": "Shepherd keeps listening while this window is open.",
   "guide.live.wait_heard": "Waiting for a message. Last heard {when}.",
+  "guide.live.wait_first": "Waiting for a message. Shepherd hasn't heard from it yet.",
   "guide.live.wait_back": "Waiting for it to come back online.",
   "guide.live.wait_network": "Waiting for the network to come back.",
   "guide.live.wait_signal": "Waiting for a new reading. It averaged {was}, and {limit} or more is fine.",
