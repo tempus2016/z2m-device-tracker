@@ -13,6 +13,7 @@ from typing import Any
 
 import power_on
 import report_pattern
+import safety_tests
 import sources
 from health import (
     MISMATCH_MESSAGES,
@@ -320,6 +321,11 @@ class IntakeMixin:
                 self.power_on_specs[ieee] = power_specs
             else:
                 self.power_on_specs.pop(ieee, None)
+            alarms = safety_tests.signals(exposes) if not zha else {}
+            if alarms:
+                self.safety_signals[ieee] = alarms
+            else:
+                self.safety_signals.pop(ieee, None)
             option_names = _option_names(definition.get("options")) if not zha else set()
             if option_names:
                 self.option_names[ieee] = option_names
@@ -767,6 +773,8 @@ class IntakeMixin:
             known, moved = report_pattern.compare(self._reported_values.get(ieee), parsed)
             self._reported_values[ieee] = known
             replay = not moved and self._is_old_news(record["last_seen"], sent)
+        # An old last_seen, whatever changed: never the signal of a safety test.
+        cached = replay or self._is_old_news(record["last_seen"] or sent, sent)
         seen = sent or now
         record["last_seen"] = _max_time(record["last_seen"], seen)
         structural = False
@@ -845,6 +853,8 @@ class IntakeMixin:
                 self._payload_changed(base_topic, record, name, added, removed, now)
                 structural = True
             if self._note_power_on(record, parsed):
+                structural = True
+            if self._note_safety(record, parsed, live=not retained and not cached):
                 structural = True
             # The device's own settings, remembered so a replacement can be given the same ones.
             specs = self.setting_specs.get(ieee)

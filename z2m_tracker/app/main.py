@@ -608,6 +608,8 @@ def settings_payload(view: demo.DemoSource | None = None) -> dict:
         ],
         "networks": [{"topic": t, "label": t, "panel": options["_panels"].get(t)} for t in base_topics],
         "muted": sorted(muted, key=lambda m: m["name"].lower()),
+        # The demo home has no habits to learn from.
+        "tuning": [] if view is not None else tracker.tuning_suggestions(managed_settings["keys"]),
         "entities": len(discovery._configs),
         "networkmap": networkmap,
         "version": VERSION,
@@ -732,6 +734,7 @@ def scheduler() -> None:
                 # Before the checks, so a device that was just switched off on purpose raises nothing.
                 last_off_duty = now
                 refresh_off_duty()
+            tracker.end_safety_test(now)
             if now - last_health >= HEALTH_INTERVAL or tracker.late_due(now):
                 alerts.check()
                 if stack == "z2m":

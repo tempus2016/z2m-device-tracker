@@ -21,6 +21,7 @@ from reporting import audit as reporting_audit
 from reporting import findings as reporting_findings
 from reporting import sending as reporting_sending
 from reporting import summary_text as reporting_summary
+from router_load import LIMIT_MAX, LIMIT_MIN
 from storage import is_resting
 from stuck import DEFAULT_DAYS as STUCK_DEFAULT_DAYS
 from stuck import stuck as stuck_readings
@@ -193,6 +194,12 @@ CHECKS = [
         "Ghost router",
         "A router that is not in the device list shows as a neighbour of your devices in 2 routing scans in a row. "
         "Usually a router that was removed but is still plugged in and relaying. One per router.",
+        False,
+    ),
+    (
+        "router_filling",
+        "Router filling up",
+        "A router or coordinator that carries nearly as many end devices as its limit, or will within about 30 days at the current pace. The limit is a guide until you set your own on the device's page.",
         False,
     ),
     (
@@ -461,6 +468,7 @@ KIND_LABELS = {
     "binding_removed_target": "Bound to a removed device",
     "single_point": "Single point of failure",
     "ghost_router": "Ghost router",
+    "router_filling": "Router filling up",
     "router_hopping": "Changes router often",
     "slow_router": "Router getting slower",
     "slow_commands": "Slow to respond",
@@ -506,11 +514,14 @@ LIMITS = {
     "battery_percent": ("battery_alert_percent", 0, 100, 15),
     "frozen_hours": ("frozen_alert_hours", 1, 720, 24),
     "weak_lqi": ("weak_signal_lqi", 1, 255, DEFAULT_WEAK_LQI),
+    # No global option: the guide depends on the network and the kind of device (router_load.default_limit).
+    "max_children": ("", LIMIT_MIN, LIMIT_MAX, 0),
 }
 LIMIT_NAMES = {
     "battery_percent": "Low battery limit",
     "frozen_hours": "Frozen reading limit",
     "weak_lqi": "Weak signal limit",
+    "max_children": "Most end devices",
 }
 
 

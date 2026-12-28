@@ -135,6 +135,14 @@ def _post_alerts_replay(body: dict, ieee: str) -> tuple[int, dict]:
         _replay_lock.release()
 
 
+@post("/api/alerts/tuning")
+def _post_alerts_tuning(body: dict, ieee: str) -> tuple[int, dict]:
+    """Put a suggestion for quieter alerts away for some months: {id}. {id, restore: true} brings it back."""
+    hidden = body.get("restore") is not True
+    ok = tracker.hide_tuning(str(body.get("id") or ""), hidden, managed_settings["keys"])
+    return 200 if ok else 404, {"ok": ok}
+
+
 def plan_settings_file(payload) -> dict:
     """Check an uploaded settings file against this network and the /api/settings validators."""
     with tracker.lock:

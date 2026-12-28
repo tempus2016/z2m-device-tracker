@@ -51,7 +51,7 @@ _GROUP_KINDS = {
     ),
     "signal": (
         "weak_signal signal_drop lqi_stuck signal_dip single_receiver receiver_full zwave_dropped "
-        "router_hopping slow_router slow_commands missed_commands single_point ghost_router "
+        "router_hopping router_filling slow_router slow_commands missed_commands single_point ghost_router "
         "reconnects thread_split thread_mesh_pieces thread_single_border_router"
     ),
     "batteries": "battery_low battery_soon battery_drain",

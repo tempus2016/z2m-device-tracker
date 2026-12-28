@@ -49,6 +49,7 @@ DEVICE_CHECKS = [
     "binding_lost",
     "binding_removed_target",
     "single_point",
+    "router_filling",
     "router_hopping",
     "slow_router",
     "maintenance_due",

@@ -8,10 +8,12 @@ from __future__ import annotations
 import logging
 import re
 import time
+from collections.abc import Collection
 from datetime import datetime, timedelta, timezone
 from datetime import time as dtime
 from typing import Any
 
+import alert_tuning
 from health import (
     alert_plan,
     notify_kinds,
@@ -263,6 +265,38 @@ class AlertsMixin:
             send = urgent
         self.data["alerted"] = alerted
         return {"send": send, "dismiss": dismiss, "digest": digest, "first": False}
+
+    def tuning_suggestions(
+        self, locked: Collection[str] = (), limit: int | None = alert_tuning.MAX_SUGGESTIONS
+    ) -> list[dict]:
+        """Quieter alert settings the user's own ignores and the problem log point to (alert_tuning.py)."""
+        with self.lock:
+            return alert_tuning.suggestions(
+                {ieee: r for ieee, r in self.data["devices"].items() if not self.is_frozen(r)},
+                self.data.get("issue_log"),
+                self.data.get("mute_log"),
+                self.options,
+                time.time(),
+                self.local_tz,
+                self.data.get("tuning_hidden"),
+                locked,
+                limit,
+            )
+
+    def hide_tuning(self, ident: str, hidden: bool, locked: Collection[str] = ()) -> bool:
+        """Put a suggestion away for alert_tuning.HIDE_DAYS, or bring it back. False when there is no such one."""
+        now = time.time()
+        with self.lock:
+            kept = self.data.get("tuning_hidden")
+            if hidden and not any(s["id"] == ident for s in self.tuning_suggestions(locked, None)):
+                return False
+            if not hidden and ident not in (kept if isinstance(kept, dict) else {}):
+                return False
+            end = now + alert_tuning.HIDE_DAYS * 86400
+            until = datetime.fromtimestamp(end, tz=timezone.utc).isoformat(timespec="seconds") if hidden else None
+            self.data["tuning_hidden"] = alert_tuning.hide(kept, ident, until, now)
+            self._changed(structural=True)
+        return True
 
     def replay_history(self) -> dict:
         """What alert_replay.py reads, copied so the replay itself runs without the lock."""

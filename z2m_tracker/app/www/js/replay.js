@@ -104,11 +104,14 @@
     } catch (err) { r.busy = false; r.error = err.message; renderReplay(); }
   };
   Object.assign(actions, {
-    "replay-open"() {
+    "replay-open"(el) {
       const dlg = $("#replayDlg"), s = state.settings?.settings;
       if (dlg.open || !s) return;
       const values = () => Object.fromEntries(RP_KEYS.map((k) => [k, Array.isArray(s[k]) ? [...s[k]] : s[k] ?? (k.endsWith("_checks") ? [] : null)]));
       state.replay = { draft: values(), saved: values(), open: false, busy: false, result: null, error: null };
+      // Opened from a suggestion: its change is filled in, ready to test.
+      const tip = (state.settings.tuning || []).find((x) => x.id === el?.dataset?.id);
+      if (tip) { Object.assign(state.replay.draft, tuneChanges(tip)); state.replay.open = tip.action === "stop"; }
       renderReplay();
       dlg.showModal();
     },
