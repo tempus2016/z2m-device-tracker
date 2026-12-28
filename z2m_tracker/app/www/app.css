@@ -761,6 +761,14 @@
   .rp-diff .text { min-width: 0; overflow-wrap: anywhere; }
   .rp-skips { margin: 0; padding: 0 16px 16px 34px; font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
   .rp-skips li { margin: 0 0 6px; }
+  /* Settings > Notifications: suggestions for quieter alerts. */
+  .tune { border-top: 1px solid var(--divider); padding-bottom: 8px; }
+  .tune-row { display: flex; align-items: flex-start; gap: 12px; padding: 8px 16px; }
+  .tune-row > .mdi { flex: none; margin-top: 3px; color: var(--text-2); }
+  .tune-row .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .tune-row .t1 { font-size: 16px; }
+  .tune-row .t2 { font-size: 14px; color: var(--text-2); }
+  .tune-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .tnote { font-size: 12px; color: var(--text-2); padding: 0 16px 14px; margin: 0; }
   /* Upkeep > Maintenance > After a power cut: rows with a tick, and what to do with the ticked ones. */
   .po-row { min-height: 56px; padding: 4px 16px 4px 8px; gap: 8px; border-bottom: 0; }

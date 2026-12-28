@@ -608,6 +608,8 @@ def settings_payload(view: demo.DemoSource | None = None) -> dict:
         ],
         "networks": [{"topic": t, "label": t, "panel": options["_panels"].get(t)} for t in base_topics],
         "muted": sorted(muted, key=lambda m: m["name"].lower()),
+        # The demo home has no habits to learn from.
+        "tuning": [] if view is not None else tracker.tuning_suggestions(managed_settings["keys"]),
         "entities": len(discovery._configs),
         "networkmap": networkmap,
         "version": VERSION,
