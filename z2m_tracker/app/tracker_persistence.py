@@ -16,6 +16,7 @@ import battery_cells
 import firmware_notes
 import floorplan
 import month_totals
+import picked
 import rollout
 import signal_marks
 import stand_in
@@ -148,7 +149,10 @@ class PersistenceMixin:
                 self._load_safety_test()
                 self._load_signal_marks()
                 self._load_removal()
+                self._load_migration()
+                self._load_net_change()
                 self._load_stand_ins()
+                self._load_picks()
                 if "storage_groups" in self.data:
                     self.data["storage_groups"] = clean_groups(self.data["storage_groups"])
                 if "floorplan" in self.data:
@@ -299,6 +303,9 @@ class PersistenceMixin:
                 if value or key == "quiet":
                     self.data[key] = value
             self._load_removal()
+            self._load_migration()
+            self._load_net_change()
+            self._load_picks()
             self.names = {}
             for record in self.data["devices"].values():
                 if record["status"] == STATUS_ACTIVE and record["friendly_name"] and record["instance"]:
@@ -313,6 +320,7 @@ class PersistenceMixin:
             self._hours_at = None
         self._floorplan_restore_images(payload.get("floorplan_images"))
         self._push_stand_ins()
+        self.picks_changed()
         self.save(force=True)
         self.metrics.save(force=True)
         return {"ok": True, "devices": len(self.data["devices"]), "events": len(self.data["events"])}
@@ -321,7 +329,8 @@ class PersistenceMixin:
 
     def settings_export(self) -> dict:
         """Each device's limits, battery details, note, asset fields, critical mark, freezer or fridge mark and what
-        is plugged in (only what is set), and the spare stock, brand list, prices and numbered cells. No history."""
+        is plugged in (only what is set), the spare stock, brand list, prices and numbered cells, and what was
+        picked from Home Assistant. No history."""
         devices: dict[str, dict] = {}
         with self.lock:
             for ieee, record in self.data["devices"].items():
@@ -358,7 +367,8 @@ class PersistenceMixin:
             cells = self.cells_export()
             if cells:
                 battery["cells"] = cells
-        return {"devices": devices, "battery": battery}
+            picks = picked.export(self.data.get("picks") or [])
+        return {"devices": devices, "battery": battery, "picks": picks}
 
     def apply_settings_file(self, planned: dict, groups: set[str]) -> dict:
         """Write the device groups of a checked settings file (settings_file.plan) for the ticked
@@ -417,5 +427,7 @@ class PersistenceMixin:
                         self._put_brand_price(btype, brand, price)
                 self._import_cells(battery.get("cells") or [])
             self._changed(structural=True)
+        if "picks" in groups:
+            counts["picks"] = self.merge_picks(planned.get("picks") or [])
         self._health_changed()
         return counts

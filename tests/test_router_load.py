@@ -145,7 +145,9 @@ def test_the_check_is_info_silent_and_only_for_networks_with_scans():
     assert "router_filling" not in health.DEFAULT_NOTIFY
     assert next(c for c in health.CHECKS if c[0] == "router_filling")[3] is False
     for key, source in sources.REGISTRY.items():
-        assert ("router_filling" in source.unused_checks) == (key in ("wifi", "zwave", "bluetooth"))
+        assert ("router_filling" in source.unused_checks) == (
+            key in ("wifi", "zwave", "bluetooth", "hue", "deconz", "picked")
+        )
 
 
 # ------------------------------------------------------------------ tracker

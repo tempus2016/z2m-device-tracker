@@ -4,7 +4,7 @@ The **Replace…** wizard moves a device's setup to another one: name, area, bin
 
 Use it when a device dies, or to swap a working device for another one, including a different brand or model.
 
-Replacing needs Zigbee2MQTT: both devices must be Zigbee2MQTT devices. It isn't offered for ZHA or Matter devices. See [ZHA and Matter](ZHA-and-Matter.md).
+Replacing needs Zigbee2MQTT: both devices must be Zigbee2MQTT devices. It isn't offered for ZHA or Matter devices. See [ZHA and Matter](ZHA-and-Matter.md). To take the same device from ZHA to Zigbee2MQTT or back, use [the move checklist](ZHA-and-Matter.md#moving-between-zha-and-zigbee2mqtt).
 
 ## When you can use it
 

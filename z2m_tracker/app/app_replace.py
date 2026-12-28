@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import threading
 import time
+from collections.abc import Callable
 from datetime import datetime
+from typing import Any
 
 from app_jobs import refresh_home_assistant
 from ha import plan_entity_ids
@@ -45,12 +47,17 @@ REPLACE_CARRY = ("name", "area", "bindings", "groups", "settings", "notes", "bat
 
 
 def settled_entity_ids(ieee: str, base_topic: str, before: dict[str, str], timeout: float = 20.0) -> dict[str, str]:
-    """The new device's entities once Home Assistant has re-created them after the rename: changed from
-    before and the same on two reads in a row. Whatever is there when the time runs out otherwise."""
+    """The new device's entities once Home Assistant has re-created them after the rename (see settle)."""
+    return settle(lambda: home_assistant.device_entity_ids(ieee, base_topic), before, timeout)
+
+
+def settle(read: Callable[[], Any], before: Any, timeout: float = 20.0) -> Any:
+    """What `read` gives once it changed from before and is the same on two reads in a row. Whatever is
+    there when the time runs out otherwise."""
     deadline = time.monotonic() + timeout
     last = None
     while True:
-        current = home_assistant.device_entity_ids(ieee, base_topic)
+        current = read()
         if current and current != before and current == last:
             return current
         if time.monotonic() >= deadline:
@@ -74,7 +81,14 @@ def keep_entity_ids(
     moves = plan_entity_ids(old_entities, settled_entity_ids(*new, before))
     if not moves:
         return {"ok": True, "kept": 0, "detail": "Already the same"}
-    held = {entity_id: key for key, entity_id in home_assistant.device_entity_ids(*old).items()}
+    kept, failed = take_entity_ids(moves, set(home_assistant.device_entity_ids(*old).values()))
+    parts = [f"Kept {kept} entity ID{'' if kept == 1 else 's'}"] if kept else []
+    return {"ok": not failed, "kept": kept, "detail": ". ".join(parts + failed)}
+
+
+def take_entity_ids(moves: list[tuple[str, str]], held: set[str]) -> tuple[int, list[str]]:
+    """Give each entity the ID it should take: (how many worked, what went wrong with the others).
+    held: the IDs the old device still has, which are freed first."""
     kept, failed = 0, []
     for current, wanted in moves:
         try:
@@ -84,8 +98,7 @@ def keep_entity_ids(
             kept += 1
         except Exception as err:  # noqa: BLE001 - reported per entity
             failed.append(f"{wanted}: {err}")
-    parts = [f"Kept {kept} entity ID{'' if kept == 1 else 's'}"] if kept else []
-    return {"ok": not failed, "kept": kept, "detail": ". ".join(parts + failed)}
+    return kept, failed
 
 
 def free_entity_id(entity_id: str) -> None:

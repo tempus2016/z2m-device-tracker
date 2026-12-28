@@ -127,7 +127,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `channel_overlap` | Zigbee channel overlaps Wi-Fi | Info | A Zigbee network's channel sits inside one of the 2.4 GHz Wi-Fi channels you entered (`wifi_channels`). One per network. Zigbee2MQTT and ZHA only. |
 | `sensor_disagree` | Sensors that disagree | Info | It reads a steady 1.0 °C or more above another device in the same Home Assistant area (5 % for humidity), over at least 7 of the last 14 days. One row per pair. See [Sensors that disagree](#sensors-that-disagree). |
 | `upgrade_worse` | Worse since the upgrade | Info | After a Zigbee2MQTT or coordinator firmware upgrade, the week after looks clearly worse than the week before, once at least 2 days of it have passed. Shown for 30 days. One per network. See [Effect of an upgrade](#effect-of-an-upgrade). |
-| `group_member_offline` | Group members offline | Info | A Zigbee2MQTT group has members that have been offline for longer than `offline_alert_minutes`. One per group, listing the offline members. Members whose Offline check is ignored don't count. |
+| `group_member_offline` | Group members offline | Info | A Zigbee2MQTT or ZHA group has members that have been offline for longer than `offline_alert_minutes`. One per group, listing the offline members. Members whose Offline check is ignored don't count. |
 | `left_open` | Open longer than usual | Info | A door or window has been open for at least 3 times as long as is usual for it at that time of day, and at least 30 minutes. Zigbee2MQTT contact sensors only. See [Open longer than usual](#open-longer-than-usual). |
 | `motion_blind` | Motion sensor not seeing right | Info | A motion or presence sensor still reports, but no longer sees anybody while the rest of its area does, or it always sees motion. Zigbee2MQTT only. See [Motion sensor not seeing right](#motion-sensor-not-seeing-right). |
 | `cold_storage` | Freezer or fridge too warm | Warning | A sensor you marked as being in a freezer or fridge reads too warm, or has gone quiet. A slow rise is Info. See [Freezer or fridge too warm](#freezer-or-fridge-too-warm). |
@@ -172,7 +172,7 @@ A device with a problem also shows **Used by**: the Home Assistant automations, 
 
 ### With ZHA or Matter
 
-Many checks need what only Zigbee2MQTT provides: firmware, bindings, commands, its own settings and health, and the broker. When Zigbee2MQTT is not one of your sources, **Settings → Checks** lists only the checks that can fire: Offline, Stopped reporting, Low battery, Battery running down, Weak signal, Signal dropping, Link quality stuck, Possible replacement, Network offline, Keeps dropping out, Battery draining fast, Single point of failure, Ghost router, Changes router often, Daily signal dip, Zigbee channel overlaps Wi-Fi, Coordinator backup (ZHA only), Maintenance overdue, Warranty ending, Naming, Broken automations, Rated poorly by others, Device joined and Device left. With ZHA also Reading not changing, Measurement stuck, Impossible reading and Sensors that disagree, from [its Home Assistant sensors](ZHA-and-Matter.md#readings-with-zha). See [ZHA and Matter](ZHA-and-Matter.md).
+Many checks need what only Zigbee2MQTT provides: bindings, commands, its own settings and health, and the broker. When Zigbee2MQTT is not one of your sources, **Settings → Checks** lists only the checks that can fire: Offline, Stopped reporting, Low battery, Battery running down, Weak signal, Signal dropping, Link quality stuck, Possible replacement, Network offline, Keeps dropping out, Battery draining fast, Single point of failure, Ghost router, Changes router often, Daily signal dip, Zigbee channel overlaps Wi-Fi, Coordinator backup (ZHA only), Maintenance overdue, Warranty ending, Naming, Broken automations, Rated poorly by others, Device joined and Device left. With ZHA also Firmware update available, Runs firmware you noted, Reading not changing, Measurement stuck, Impossible reading and Sensors that disagree, from [its Home Assistant sensors](ZHA-and-Matter.md#readings-with-zha). See [ZHA and Matter](ZHA-and-Matter.md).
 
 ## What to do about each
 
@@ -190,7 +190,7 @@ While a step is open, Shepherd looks every few seconds whether it worked. A devi
 
 Some steps can't be seen from the app, such as a look at your router's list of Wi-Fi devices. Then the window says so and asks whether you did it.
 
-Nothing is sent to a device unless you press the button on a step (**Ping**, **Identify** or **Reconfigure**). Those buttons are only there when the device can take them: most need Zigbee2MQTT. For ZHA, Z-Wave, Matter, Wi-Fi and Bluetooth devices the steps point to Home Assistant where the app can't act.
+Nothing is sent to a device unless you press the button on a step (**Ping**, **Identify**, **Reconfigure** or, for a Z-Wave node, **Rebuild routes**). Those buttons are only there when the device can take them: most need Zigbee2MQTT. For ZHA, Z-Wave, Matter, Wi-Fi and Bluetooth devices the steps point to Home Assistant where the app can't act.
 
 When all steps are done and it still doesn't work, the window lists what is left: pairing the device again, replacing it, or a [report for a helper](Troubleshooting.md#report-for-a-helper). Your place in the steps isn't saved: closing the window ends it.
 
@@ -638,7 +638,7 @@ Passwords, the network key, the PAN ID and tokens are never stored or shown. A c
 
 ![The Groups card: each Zigbee2MQTT group with how many members are online](../images/group-health.png)
 
-**Network → Groups** lists every Zigbee2MQTT group with how many of its members are online. A group with offline members shows each member, with the offline ones in red.
+**Network → Groups** lists every Zigbee2MQTT and ZHA group with how many of its members are online. ZHA groups always show their members, and can be [made and changed here](ZHA-and-Matter.md#groups-with-zha). A group with offline members shows each member, with the offline ones in red.
 
 A device that dropped out of a group but is still on the network (for example after it left and was re-paired) is shown for 30 days, until it's back in the group, or until the group is deleted. Leaving a group is only noticed while the app is running.
 

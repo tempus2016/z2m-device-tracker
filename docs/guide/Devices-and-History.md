@@ -180,7 +180,7 @@ From a device you can:
 - **Report for a helper**: a summary of the device to post when you ask for help, with the names left out. See [Report for a helper](Troubleshooting.md#report-for-a-helper).
 - **Forget** it. See [Forgetting a device](#forgetting-a-device).
 
-Reconfigure, rename, firmware updates, ping, change router, replace and the Messages tab need Zigbee2MQTT. They aren't there for ZHA or Matter devices. See [ZHA and Matter](ZHA-and-Matter.md).
+Change router, replace and the Messages tab need Zigbee2MQTT. Reconfigure, rename, firmware updates and ping work for ZHA devices too, once you [allow changes to ZHA](ZHA-and-Matter.md#allow-changes-to-zha). See [ZHA and Matter](ZHA-and-Matter.md).
 
 ### Restoring lost bindings
 

@@ -672,13 +672,15 @@ def test_sidebar_names_the_network_when_one_that_is_not_zigbee2mqtt_goes_down():
     """The Incidents view keeps "Zigbee2MQTT or coordinator down" for Zigbee2MQTT networks only."""
     root = Path(__file__).resolve().parents[1] / "z2m_tracker" / "app" / "www"
     script = (root / "js" / "activity.js").read_text(encoding="utf-8")
-    start = script.index("  const OTHER_NETS")
-    code = script[start : script.index("\n", script.index('"unknown"}`);', start))]
+    core = (root / "js" / "core.js").read_text(encoding="utf-8")
+    nets = [x for x in core.splitlines() if x.startswith(("  const HUBS = ", "  const OTHER_NETS = "))]
+    start = script.index("  const incidentCause")
+    code = "\n".join(nets) + script[start : script.index("\n", script.index('"unknown"}`);', start))]
     assert json.loads((root / "i18n" / "en.json").read_text(encoding="utf-8"))["incident.cause.network_down"]
     harness = (
         "const th = (key, vars) => key + (vars ? JSON.stringify(vars) : ''); const esc = (x) => x;"
         "const netLabel = (x) => x.toUpperCase();" + code + ";"
-        "console.log(JSON.stringify(['wifi', 'zha', 'zigbee2mqtt', 'zigbee2mqtt_upstairs']"
+        "console.log(JSON.stringify(['wifi', 'zha', 'hue', 'zigbee2mqtt', 'zigbee2mqtt_upstairs']"
         ".map((instance) => incidentCause({ cause: 'z2m_down', instance }))))"
     )
     node = shutil.which("node")
@@ -688,6 +690,7 @@ def test_sidebar_names_the_network_when_one_that_is_not_zigbee2mqtt_goes_down():
     assert out == [
         'incident.cause.network_down{"network":"WIFI"}',
         'incident.cause.network_down{"network":"ZHA"}',
+        'incident.cause.network_down{"network":"HUE"}',
         "incident.cause.z2m_down",
         "incident.cause.z2m_down",
     ]

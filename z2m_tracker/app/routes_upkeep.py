@@ -9,8 +9,9 @@ import threading
 from datetime import datetime
 
 from app_replace import record_battery_replaced
-from main import automation_check, discovery, home_assistant, tracker
+from main import automation_check, discovery, home_assistant, tracker, zha_devices
 from routes import post
+from zha import ZHA_INSTANCE
 
 
 @post("/api/power_on/set")
@@ -231,7 +232,8 @@ def _post_maintenance_done(body: dict, ieee: str) -> tuple[int, dict]:
 
 @post("/api/rename")
 def _post_rename(body: dict, ieee: str) -> tuple[int, dict]:
-    result = tracker.rename(ieee, str(body.get("name") or ""))
+    actions = zha_devices if tracker.instance_of(ieee) == ZHA_INSTANCE else tracker
+    result = actions.rename(ieee, str(body.get("name") or ""))
     return 200 if result["ok"] else 400, result
 
 
