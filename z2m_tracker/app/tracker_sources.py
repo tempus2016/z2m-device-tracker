@@ -52,6 +52,11 @@ class SourcesMixin:
         """rhythm=False: an event that isn't the device reporting (ZHA battery), so it files no report gap."""
         self._apply(f"{instance} state", self._handle_state, instance, name, json.dumps(payload), False, rhythm)
 
+    def apply_readings(self, instance: str, name: str, payload: dict, keys: set[str], when: str | None) -> None:
+        """What a device measures, read from its Home Assistant entities. Not a message: it counts for
+        no message rate, rhythm or last seen. keys: every reading the device has, payload or not."""
+        self._apply(f"{instance} readings", self._handle_readings, instance, name, payload, keys, when)
+
     def apply_networkmap(self, instance: str, value: dict) -> None:
         payload = {"status": "ok", "data": {"value": value}}
         self._apply(f"{instance} network map", self._ingest_networkmap, instance, payload)
