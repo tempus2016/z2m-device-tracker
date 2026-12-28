@@ -211,6 +211,30 @@ Temperatures are in °C, with °F behind them. Works for Zigbee2MQTT and ZHA sen
 
 When you [replace](Replacing-a-Device.md) the sensor, the new one takes over the watch and learns its own normal.
 
+## Stand-in
+
+Two motion sensors in one hallway, or two thermometers outside: one can fill in when the other fails. **Add a stand-in** in a Zigbee2MQTT sensor's **About** card (Advanced mode) names the other sensor. Home Assistant then gets **one new entity** for the two. Use that one in your automations and dashboards.
+
+The entity shows the first sensor. It switches to the stand-in at once when the first sensor:
+
+- is offline, has stopped reporting, has left Zigbee2MQTT, or is stored or off duty;
+- sends an impossible reading; or
+- has a reading that Shepherd's checks call stuck or not changing.
+
+It switches back when the first sensor has been fine for 15 minutes and has sent a new reading, or sooner when the stand-in fails. If neither works, the entity is **unavailable**. It never shows an old value as the current one.
+
+The **Stand-in** card on both devices' pages shows which one is in use, since when, and what is wrong with the other. Each switch is in the first sensor's history, and [Health](Health-Checks.md) lists it as **Stand-in in use**.
+
+Good to know:
+
+- Only the same reading in the same unit can be paired: motion, presence, door, vibration, leak, temperature, humidity, pressure, illuminance, CO₂, PM2.5, PM10 and soil moisture. A device can have a stand-in for each of its readings.
+- **Leak sensors:** the entity is wet when either sensor says so, whichever is in use. The alarm stays when the wet sensor then goes quiet.
+- **Smoke, gas and CO alarms** are never offered. Keep every one of them in your automations.
+- The switch is only as quick as the failure is noticed. Zigbee2MQTT calls a battery device offline after about a day unless you set a shorter time, so a motion sensor with a dead battery can be missed for that long. Shepherd's **Stopped reporting** check is often quicker.
+- A check you ignore on a sensor, or switched off, doesn't cause a switch either.
+- When you [replace](Replacing-a-Device.md) one of the two, the new device takes its place and the entity stays the same. Forgetting one of them removes the entity.
+- It needs `ha_entities` on. See [Home Assistant entities](Home-Assistant-Entities.md#sensors-with-a-stand-in).
+
 ## What is plugged in
 
 In the **About** card of a Zigbee2MQTT plug that measures power, **What is plugged in** tells Shepherd what the outlet feeds: a fridge, freezer, washing machine, dishwasher, tumble dryer, pump, heater, something that is always on, or something else. You can add your own name for it. A double socket has one choice per outlet.

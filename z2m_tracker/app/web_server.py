@@ -590,6 +590,14 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"error": "Unknown network"})
             else:
                 self._json(200, found)
+        elif path == "/api/stand_in":
+            # The readings of a device and the devices that could stand in for each.
+            ieee = unquote(self._query().get("ieee", "")).lower()
+            choices = tracker.stand_in_choices(ieee) if IEEE_RE.match(ieee) else None
+            if choices is None:
+                self._json(404, {"error": "Unknown device"})
+            else:
+                self._json(200, choices)
         elif path == "/api/report_pattern":
             ieee = unquote(self._query().get("ieee", "")).lower()
             pattern = tracker.report_pattern(ieee) if IEEE_RE.match(ieee) else None

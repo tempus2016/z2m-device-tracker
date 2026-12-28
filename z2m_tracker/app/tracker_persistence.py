@@ -17,6 +17,7 @@ import floorplan
 import month_totals
 import rollout
 import signal_marks
+import stand_in
 from battery_verdict import clean_brand_prices
 from costs import MAX_BATTERY_TYPES
 from group_history import clean as clean_group_history
@@ -144,6 +145,7 @@ class PersistenceMixin:
                 self._load_safety_test()
                 self._load_signal_marks()
                 self._load_removal()
+                self._load_stand_ins()
                 if "storage_groups" in self.data:
                     self.data["storage_groups"] = clean_groups(self.data["storage_groups"])
                 if "floorplan" in self.data:
@@ -278,6 +280,8 @@ class PersistenceMixin:
             restored["assignment_people"] = owners.load_people(restored["assignment_people"])
         if "signal_marks" in restored:
             restored["signal_marks"] = signal_marks.clean(restored["signal_marks"])
+        if "stand_ins" in restored:
+            restored["stand_ins"] = stand_in.clean(restored["stand_ins"], devices, live=False)
         if "device_spares" in restored:
             restored["device_spares"] = clean_spares(restored["device_spares"])
         with self.lock:
@@ -303,6 +307,7 @@ class PersistenceMixin:
             # The hourly signal sums behind the daily dip check were worked out from the old series.
             self._hours_at = None
         self._floorplan_restore_images(payload.get("floorplan_images"))
+        self._push_stand_ins()
         self.save(force=True)
         self.metrics.save(force=True)
         return {"ok": True, "devices": len(self.data["devices"]), "events": len(self.data["events"])}

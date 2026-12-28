@@ -275,6 +275,11 @@ class SnapshotMixin:
         drift = self.settings_drift(record)
         if drift:
             item["settings_drift"] = drift
+        pairs = self.stand_in_rows(ieee)
+        if pairs:
+            item["stand_ins"] = pairs
+        if self._can_pair(record):
+            item["can_stand_in"] = True
         item["metrics"] = self.battery_estimate(
             record, self.page_summary(ieee, now), battery_models or {}, today or self._today(), battery_trust
         )

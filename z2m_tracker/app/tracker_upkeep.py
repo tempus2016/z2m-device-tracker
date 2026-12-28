@@ -236,12 +236,16 @@ class UpkeepMixin:
     def mqtt_connected(self) -> None:
         """MQTT is (re)connected: silences are counted from now, not from before the drop."""
         self._mqtt_back = time.time()
+        if self._mqtt_gone:
+            self.stand_in_gap(self._mqtt_back - self._mqtt_gone)
+            self._mqtt_gone = 0.0
 
     def mqtt_lost(self) -> None:
         """MQTT dropped: whatever devices send now is not heard, so no rhythm gap spans it."""
         self.metrics.deaf()
         with self.lock:
             self._motion_unheard()
+        self._mqtt_gone = time.time()
 
     def set_report_profile(self, ieee: str, profile: Any, seconds: Any = None) -> dict:
         """Pick a device's reporting profile. "default" goes back to its type's default; "custom" keeps

@@ -37,6 +37,21 @@ The entities become unavailable when the app stops, and come back when it starts
 
 Each Zigbee2MQTT network also gets a **Mesh score** sensor (0 to 100), on a device named after its base topic. The first network's is `sensor.zigbee2mqtt_mesh_score`. Its attributes hold the parts of the score: `devices_online`, `devices`, `average_link_quality`, `devices_with_backup_route`, `devices_in_routing_scan`, `open_problems` and `score_a_week_ago`. See [Health checks](Health-Checks.md) for how the score is worked out.
 
+## Sensors with a stand-in
+
+A sensor with a [stand-in](Devices-and-History.md#stand-in) gets one sensor or binary sensor for the two, on a device of its own with the name you gave it. A reading goes straight on when it arrives, so motion lights don't wait. The entity has the right device class and unit, and these attributes:
+
+| Attribute | What it holds |
+|---|---|
+| `in_use` | The name of the device it shows now, empty when neither works. |
+| `stand_in_active` | `true` while the stand-in is in use. |
+| `since` | When it last switched. |
+| `sensor`, `stand_in` | The names of the two devices. |
+| `sensor_problem`, `stand_in_problem` | Why one can't be used: `offline`, `silent`, `stuck`, `impossible`, `removed`, `resting`, `unfollowed`, `no_reading` or `bridge` (its Zigbee2MQTT is offline). |
+| `leak_reported_by` | Leak sensors only: the devices that say wet. |
+
+After a restart of Shepherd of more than 15 minutes, the entity is unknown until a sensor sends its next reading.
+
 ## Is Shepherd running
 
 The app can't alert you about its own death, so it gives Home Assistant a way to notice. With **Home Assistant entities** on, a device named **Shepherd app** holds one binary sensor, **Running** (`binary_sensor.z2m_device_tracker_app_running`, device class running):
@@ -91,6 +106,6 @@ A device removed from Zigbee2MQTT can stay in Home Assistant with all its entiti
 
 ## How it works
 
-The app publishes discovery messages under `homeassistant/<component>/z2m_tracker/<ieee>_<key>/config`, and each device's state as JSON on `z2m_tracker/<ieee>`. The entities attach to the existing device using Zigbee2MQTT's own identifier (`zigbee2mqtt_<ieee>`). Each network's mesh score is on `z2m_tracker/network/<base topic>`. Availability is on `z2m_tracker/status`, where the app repeats `online` every minute; the **Running** sensor's config is on `homeassistant/binary_sensor/z2m_tracker/app_running/config`. The buttons send `PRESS` to `z2m_tracker/<ieee>/reconfigure` and `z2m_tracker/<ieee>/battery_replaced`.
+The app publishes discovery messages under `homeassistant/<component>/z2m_tracker/<ieee>_<key>/config`, and each device's state as JSON on `z2m_tracker/<ieee>`. The entities attach to the existing device using Zigbee2MQTT's own identifier (`zigbee2mqtt_<ieee>`). Each network's mesh score is on `z2m_tracker/network/<base topic>`, and each sensor with a stand-in on `z2m_tracker/pair/<id>`. Availability is on `z2m_tracker/status`, where the app repeats `online` every minute; the **Running** sensor's config is on `homeassistant/binary_sensor/z2m_tracker/app_running/config`. The buttons send `PRESS` to `z2m_tracker/<ieee>/reconfigure` and `z2m_tracker/<ieee>/battery_replaced`.
 
 State is refreshed every minute. Nothing is sent while the broker is away; everything is published again when the app reconnects.

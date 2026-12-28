@@ -741,6 +741,9 @@ class NetworkMixin:
                 extra["cold"] = self.cold_state(record, now)
             if record.get("appliance"):
                 extra["appliance"] = self.appliance_state(record, now)
+            standing_in = self.stand_in_problem(ieee, now)
+            if standing_in:
+                extra["stand_in"] = standing_in
             if record.get("settings_drift"):
                 drift = self.settings_drift(record)
                 if drift:

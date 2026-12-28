@@ -66,6 +66,7 @@ from tracker_safety import SafetyMixin
 from tracker_settings import SettingsMixin
 from tracker_snapshot import SnapshotMixin
 from tracker_sources import SourcesMixin
+from tracker_stand_in import StandInMixin
 from tracker_topology import TopologyMixin
 from tracker_upkeep import UpkeepMixin
 
@@ -104,6 +105,7 @@ PARTS = (
     "tracker_marks",
     "tracker_removal",
     "tracker_motion",
+    "tracker_stand_in",
 )
 
 
@@ -138,6 +140,7 @@ class Tracker(
     MarksMixin,
     RemovalMixin,
     MotionMixin,
+    StandInMixin,
 ):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
 
@@ -281,6 +284,7 @@ class Tracker(
         # When the app could hear again after a gap: the last MQTT reconnect, and per network the last time
         # its bridge came back online. The Stopped reporting clock starts no earlier (see _listening_since).
         self._mqtt_back = 0.0
+        self._mqtt_gone = 0.0
         self._bridge_back: dict[str, float] = {}
         self._late_checked: dict[str, float] = {}
         # IEEE -> silent limit in seconds from its reporting profile (0 = none), set by evaluate_health.
@@ -318,6 +322,12 @@ class Tracker(
         self.presence_signals: dict[str, dict] = {}
         self._presence_known: dict[str, dict[str, bool]] = {}
         self._presence_at: dict[str, float] = {}
+        # IEEE -> the readings that can have a stand-in (stand_in.readings). Not saved either.
+        self.stand_in_specs: dict[str, dict[str, dict]] = {}
+        # Stand-in pair id -> its devices whose last reading was impossible. Memory only.
+        self._stand_in_odd: dict[str, set[str]] = {}
+        # Publishes the entities of the stand-in pairs (discovery.Discovery.push_stand_ins), set by main.py.
+        self.on_stand_in: Callable[[], None] | None = None
         # The "devices" part of each network's last bridge/info config (memory only).
         self._config_devices: dict[str, dict] = {}
         self._save_lock = threading.Lock()
@@ -579,6 +589,7 @@ class Tracker(
             "successor_of": successor_of,
             "series": self.metrics.forget(ieee),
             "floorplan": self._floorplan_drop(ieee),
+            "stand_ins": self._stand_in_drop(ieee),
         }
 
     def forget(self, ieee: str) -> bool:
@@ -623,6 +634,7 @@ class Tracker(
                         other["successor"] = ieee
                 self.metrics.restore(ieee, taken["series"])
                 self._floorplan_put_back(ieee, taken.get("floorplan"))
+                self._stand_in_put_back(taken.get("stand_ins"))
                 self._unforget(ieee)
                 restored.append(ieee)
             if restored:

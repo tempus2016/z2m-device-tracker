@@ -447,7 +447,8 @@ class ReplaceMixin:
         }
 
     def carry_over(self, old_ieee: str, new_ieee: str, notes: bool, battery: bool, keep_old: bool = False) -> list[str]:
-        """Copy notes, asset details, the repair log, the battery record, the critical and the freezer or fridge mark.
+        """Copy notes, asset details, the repair log, the battery record, the critical and the freezer or fridge mark,
+        and its place in stand-in pairs.
 
         What is plugged in goes along with the normal learned for it. Returns what was copied.
 
@@ -510,6 +511,9 @@ class ReplaceMixin:
             if not keep_old:
                 # The spot on the floor plan belongs to the place, not the hardware.
                 self._floorplan_move(old_ieee, new_ieee)
+                # So does its part in a stand-in pair, and with it the entity in Home Assistant.
+                if self._stand_in_move(old_ieee, new_ieee):
+                    copied.append("stand_in")
             self._changed(structural=True)
         return copied
 
