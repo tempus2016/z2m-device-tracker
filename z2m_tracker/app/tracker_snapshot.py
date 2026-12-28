@@ -300,6 +300,11 @@ class SnapshotMixin:
         cold = self.cold_state(record, now)
         if cold:
             item["cold"] = cold
+        # With what was learned worked out (appliance_power.py).
+        item.pop("appliance", None)
+        appliance = self.appliance_state(record, now)
+        if appliance:
+            item["appliance"] = appliance
         item["reporting_profile"] = self.report_profile(record, item["metrics"], now, item["rhythm"])
         item["offline_timing"] = offline_timing(
             record,

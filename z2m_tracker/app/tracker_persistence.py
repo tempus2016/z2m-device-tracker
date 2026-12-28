@@ -298,8 +298,8 @@ class PersistenceMixin:
     # ------------------------------------------------------------ settings only (settings_file.py)
 
     def settings_export(self) -> dict:
-        """Each device's limits, battery details, note, asset fields, critical mark and freezer or fridge mark
-        (only what is set), and the spare stock, brand list and prices. No history."""
+        """Each device's limits, battery details, note, asset fields, critical mark, freezer or fridge mark and what
+        is plugged in (only what is set), and the spare stock, brand list and prices. No history."""
         devices: dict[str, dict] = {}
         with self.lock:
             for ieee, record in self.data["devices"].items():
@@ -322,6 +322,8 @@ class PersistenceMixin:
                     entry["critical"] = True
                 if record.get("cold_watch"):
                     entry["cold_watch"] = dict(record["cold_watch"])
+                if record.get("appliance"):
+                    entry["appliance"] = self.appliance_marks(record)
                 if entry:
                     devices[ieee] = {"name": record.get("friendly_name") or "", **entry}
             battery = {
@@ -364,6 +366,7 @@ class PersistenceMixin:
                         record["cold_watch"] = dict(details["cold_watch"])
                     else:
                         record.pop("cold_watch", None)
+                    self._put_appliance_marks(record, details.get("appliance") or {})
                     counts["details"] += 1
             if "battery" in groups:
                 battery = planned.get("battery") or {}

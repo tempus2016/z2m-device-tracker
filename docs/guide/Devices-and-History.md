@@ -210,6 +210,33 @@ Temperatures are in °C, with °F behind them. Works for Zigbee2MQTT and ZHA sen
 
 When you [replace](Replacing-a-Device.md) the sensor, the new one takes over the watch and learns its own normal.
 
+## What is plugged in
+
+In the **About** card of a Zigbee2MQTT plug that measures power, **What is plugged in** tells Shepherd what the outlet feeds: a fridge, freezer, washing machine, dishwasher, tumble dryer, pump, heater, something that is always on, or something else. You can add your own name for it. A double socket has one choice per outlet.
+
+Shepherd then learns the normal power of that appliance and shows it in its own **What is plugged in** card:
+
+- **Now**: as usual, uses more than usual, running without a break, no real power drawn, or why it isn't checked;
+- **Normal**: the usual power while it runs and in between. For a washing machine, dishwasher or dryer the energy and time of one run;
+- **Running**: for a fridge, freezer or pump, how much of the time it runs and how often it starts;
+- **Learning**: how far it is. It takes 7 days, or 8 runs of a washing machine, dishwasher or dryer. Nothing is flagged before that;
+- **Alerts**: whether you get a message. The check only shows on Health until you turn alerts on; **Send alerts** does that for every appliance you set.
+
+Picking another appliance starts the learning over. So does **Start over**, for a new fridge in place of the old one. Changing only the name keeps what was learned.
+
+When you [replace](Replacing-a-Device.md) the plug, the new one takes over the appliance and its normal.
+
+Good to know:
+
+- Shepherd only watches. It never switches the outlet.
+- While the outlet is switched off, or the device is stored or off duty, nothing is checked or learned.
+- It keeps sums of 6 hours for 28 days and the last 40 runs, not every power reading. That stays small, also for a plug that sends every second.
+- What the plug sent while Shepherd was stopped is lost. After a power cut, up to 10 minutes more. After more than 2 hours without a message, a run or pause is timed from the start again.
+- Anything above 10 W counts as running (5 W for something else, 0.5 W for always on). A fridge that uses more than that between its runs looks like one that always runs, so Shepherd can't tell when it doesn't stop.
+- A plug that measures poorly at low power may show 0 W for a small load. That is then its normal.
+
+What each problem means is in [Health checks](Health-Checks.md#appliance-not-running-as-usual).
+
 ## Stored devices
 
 Some devices are only used for part of the year: Christmas lights, summer garden lights, a fan. While they're unplugged they would show as offline all season. Put them in storage instead.

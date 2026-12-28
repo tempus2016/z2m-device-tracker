@@ -14,6 +14,7 @@ from datetime import date as date_cls
 from typing import Any
 
 import sources
+from appliance_power import clean as clean_appliance
 from cold_watch import clean as clean_cold
 from health import (
     mutes_of,
@@ -491,6 +492,12 @@ def _clean_record(record: dict) -> dict:
             del record["cold_watch"]
         else:
             record["cold_watch"] = mark
+    if "appliance" in record:
+        marks = clean_appliance(record["appliance"])
+        if marks:
+            record["appliance"] = marks
+        else:
+            del record["appliance"]
     if "odd_readings" in record:
         record["odd_readings"] = clean_odd_readings(record["odd_readings"])
     if "payload_keys" in record:

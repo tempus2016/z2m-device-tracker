@@ -861,6 +861,8 @@ class IntakeMixin:
                     for key in [k for k in watch if k not in exposed]:
                         del watch[key]
                 observe_stuck(watch, measured, time.time())
+                if record.get("appliance"):
+                    self._note_appliances(record, measured)
             if added or removed:
                 self._payload_changed(base_topic, record, name, added, removed, now)
                 structural = True

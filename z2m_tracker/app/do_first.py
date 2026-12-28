@@ -57,7 +57,7 @@ _GROUP_KINDS = {
     "batteries": "battery_low battery_soon battery_drain",
     "readings": (
         "frozen stuck_measurement impossible_reading sensor_disagree odd_behaviour payload_changed chatty reboots "
-        "left_open cold_storage"
+        "left_open cold_storage appliance_power"
     ),
     "updates": "update firmware_note upgrade_worse",
     "settings": (
