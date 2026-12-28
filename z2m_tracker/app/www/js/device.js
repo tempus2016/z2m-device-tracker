@@ -186,6 +186,7 @@
       viaZ2m && canSwap(d) && { k: "replace", a: `data-act="replace" data-ieee="${id}"`, i: "swap-horizontal", l: th("replace.button") },
       viaZ2m && !gone && d.type === "EndDevice" && { k: "move", a: `data-act="move" data-ieee="${id}"`, i: "swap-horizontal", l: th("more.change_router") },
       !gone && d.type === "Router" && d.routing?.scanned_at && d.routing.scanned_at === state.data.networkmap?.[d.instance]?.scanned_at && { k: "whatif", a: `data-act="whatif" data-ieee="${id}"`, i: "lan-disconnect", l: th("whatif.button") },
+      canUnplug(d) && { k: "removal", a: `data-act="removal-open" data-ieee="${id}"`, i: "power-plug-outline", l: th("removal.button") },
       viaZ2m && d.model && d.supported !== false && { href: `https://www.zigbee2mqtt.io/devices/${encodeURIComponent(String(d.model).replace(/\//g, "_"))}.html" target="_blank" rel="noopener`, i: "information-outline", l: th("more.docs") },
       { k: "helper", a: `data-act="helper-open" data-ieee="${id}"`, i: "note-text-outline", l: th("helper.title") },
       d.ha_device_id && { href: `/config/devices/device/${esc(d.ha_device_id)}" target="_top`, i: "home-assistant", l: th("more.device_page") },
@@ -210,7 +211,7 @@
     const o = state.data.options || {};
     // What the device's problem breaks in HA, once, under its first alert.
     const alerts = (d.issues || []).map((i, n) => `<div class="alert" style="--a:${i.severity !== "warning" ? "var(--info)" : severe(i, d) ? "var(--error)" : "var(--warning)"}">${ic(KIND_ICON[i.kind] || "alert")}<div class="body"><b>${esc(issueTitle(i))}.</b> ${esc(issueDetail(i))}${n === 0 ? lastRepair(d) + usedBy(d) : ""}</div><div class="alert-acts">${issueActions(i)}</div></div>`).join("")
-      + dutyNote(d)
+      + dutyNote(d) + removalNote(d)
       + (st === "removed" ? `<div class="alert" style="--a:var(--text-2)">${ic("information-outline")}<div class="body"><b>${th("more.removed")}</b> ${d.removed_at ? th("more.removed_on", { date: esc(fmtDate(d.removed_at)) }) : th("more.removed_no_date")}.${d.successor ? ` ${th("more.replaced_by", { device: devLink(d.successor) })}.` : ""}</div>${forgetAct()}</div>` : "");
     return `
       <div class="more-hero">${stateIc(d)}<div class="big">${esc(bigState)}</div><div class="sub">${th("more.last_seen", { when: esc(relTime(d.last_seen, true)) })}</div></div>
@@ -219,6 +220,7 @@
       ${d.status !== "removed" ? `<div class="set-row"><div class="text"><div class="t1">${th("more.critical")}</div><div class="t2">${th("more.critical_desc", { minutes: esc(o.critical_offline_minutes ?? 5), normal: esc(o.offline_alert_minutes ?? 60) })}</div></div>
         <label class="switch"><input type="checkbox" id="critSw" data-ieee="${esc(d.ieee)}" ${d.critical ? "checked" : ""} aria-label="${esc(t("more.critical"))}"><span class="track"></span><span class="thumb"></span></label></div>` : ""}
       ${d.cold?.kind ? `<div class="sub-h">${th("cold.title")}</div>${coldBody(d)}` : coldRow(d)}
+      ${appBody(d) ? `<div class="sub-h">${th("appliance.title")}</div>${appBody(d)}` : appRows(d)}
       ${d.stand_ins?.length ? `<div class="sub-h">${th("standin.title")}</div>${standInCard(d)}` : standInRow(d)}
       ${storeRow(d)}
       ${pingResult(d)}
@@ -420,7 +422,7 @@
       ${sparkline(m.lqi_spark, { min: 0, max: 255, hover: { key: "spark-lqi", hourly: true, value: (v) => t("chart.lqi", { value: Math.round(v) }) } })}
       <div class="sub-h">${th("more.availability")}${d.uptime_30d !== null && d.uptime_30d !== undefined ? ` · ${th("dhealth.uptime", { percent: esc(d.uptime_30d) })}` : ""}</div>
       ${outages.length ? `<div class="rep-list">${outages.map((o) => { const s = (new Date(o.end || Date.now()) - new Date(o.start)) / 1000; return `<div><span>${esc(fmtDate(o.start))}</span><span class="muted">${o.end ? esc(span(s)) : th("dhealth.ongoing", { duration: esc(span(s)) })}</span></div>`; }).join("")}</div>` : `<div class="card-content muted">${th(d.availability ? "dhealth.no_outages" : "dhealth.no_outages_no_avail")}</div>`}
-      ${reportEvery(d)}${openTime(d)}
+      ${reportEvery(d)}${openTime(d)}${motionCheck(d)}
       ${expertOn(d) ? cmdSection(d) + reportingSection(d) : ""}
       <div class="sub-h">${th("dhealth.readings")}</div>
       ${readings.length ? `<div class="rep-list">${readings.map(([k, r]) => `<div><span>${esc(readingName(k))}: ${esc(r.value)}</span><span class="muted">${th("dhealth.changed", { when: esc(relTime(r.changed_at, true)), n: esc(r.reports) })}</span></div>`).join("")}</div>` : `<div class="card-content muted">${th("dhealth.no_readings")}</div>`}
@@ -579,26 +581,65 @@
     return `<div class="set-row"><div class="text"><div class="t1">${th("cold.title")}</div><div class="t2">${hint}</div></div><div class="ctl"><select class="field" id="coldKind" data-ieee="${esc(d.ieee)}" aria-label="${esc(t("cold.title"))}">${["", "freezer", "fridge"].map((k) => `<option value="${k}"${k === (c.kind || "") ? " selected" : ""}>${th(`cold.kind_${k || "none"}`)}</option>`).join("")}</select></div></div>`;
   };
   // "on", or why no message goes out: the check only shows, is off, all alerts are off, or they have nowhere to go.
-  const coldAlerts = (o) => (o.alerts_enabled === false ? "all_off" : (o.disabled_checks || []).includes("cold_storage") ? "off"
-    : !(o.notify_checks || []).includes("cold_storage") ? "show"
+  const checkAlerts = (d, kind, o = state.data.options || {}) => (ignoredKinds(d).includes(kind) ? "muted" : o.alerts_enabled === false ? "all_off" : (o.disabled_checks || []).includes(kind) ? "off"
+    : !(o.notify_checks || []).includes(kind) ? "show"
       : o.persistent_notifications || o.notify_service || o.ntfy_enabled || o.telegram_enabled || o.webhook_enabled ? "on" : "nowhere");
+  // That as a row, with the button that changes it. on: the text while alerts are sent; done: said once turned on.
+  const alertsRow = (d, kind, on, done) => {
+    const alerts = checkAlerts(d, kind);
+    const go = alerts === "show" || alerts === "off" ? `<button class="btn outlined" data-act="check-notify" data-kind="${kind}" data-done="${done}">${th("cold.alerts.enable")}</button>`
+      : alerts === "on" || alerts === "muted" ? "" : `<button class="btn outlined" data-view="settings">${th("cold.alerts.settings")}</button>`;
+    return `<div class="set-row"><div class="text"><div class="t1">${th("cold.alerts")}</div><div class="t2">${th(alerts === "on" ? on : `cold.alerts.${alerts}`)}</div></div>${go ? `<div class="ctl">${go}</div>` : ""}</div>`;
+  };
   const coldBody = (d) => {
     const c = d.cold;
     if (!c || d.status === "removed") return "";
     if (!c.kind) return coldRow(d);
-    const alerts = ignoredKinds(d).includes("cold_storage") ? "muted" : coldAlerts(state.data.options || {});
     // Above the limit, but not for long enough to be a problem yet: a defrost, or a door that was open.
     const now = ["ok", "learning"].includes(c.state) && c.value > c.limit ? "over" : c.state;
     const [min, max] = c.kind === "freezer" ? [-30, 0] : [0, 15];
     const says = t(`cold.state.${now}`, { duration: c.seconds ? span(c.seconds) : "", rise: c.rise ? `${num1(c.rise)} °C (${num1(c.rise * 1.8)} °F)` : "", days: c.days, need: c.need_days });
-    const go = alerts === "show" || alerts === "off" ? `<button class="btn outlined" data-act="cold-notify">${th("cold.alerts.enable")}</button>`
-      : alerts === "on" || alerts === "muted" ? "" : `<button class="btn outlined" data-view="settings">${th("cold.alerts.settings")}</button>`;
     return `${kv([[th("cold.now"), says],
         [th("cold.last"), c.value === null || c.value === undefined ? t("cold.no_reading") : t("cold.last_value", { value: degBoth(c.value), when: relTime(new Date(c.last * 1000).toISOString()) })],
         [th("cold.normal"), typeof c.normal === "number" ? t("cold.normal_value", { value: degBoth(c.normal) }) : t("cold.normal_learning", { days: c.days, need: c.need_days })]])}
       ${coldRow(d)}
       <div class="set-row"><div class="text"><div class="t1">${th("cold.limit")}</div><div class="t2">${th(`cold.limit_desc_${c.kind}`)}${c.own_limit ? ` ${th("cold.limit_own")}` : ""}</div></div><div class="ctl"><input class="field num" type="number" id="coldLimit" data-ieee="${esc(d.ieee)}" min="${min}" max="${max}" step="0.5" value="${esc(c.limit)}" aria-label="${esc(t("cold.limit"))}"><span class="unit">°C</span></div></div>
-      <div class="set-row"><div class="text"><div class="t1">${th("cold.alerts")}</div><div class="t2">${th(`cold.alerts.${alerts}`)}</div></div>${go ? `<div class="ctl">${go}</div>` : ""}</div>`;
+      ${alertsRow(d, "cold_storage", "cold.alerts.on", "cold.alerts.enabled")}`;
+  };
+  // What is plugged into a metering plug (appliance_power.py): one block per outlet.
+  const appOutlet = (o) => (["_left", "_right", "_center"].includes(o) ? t(`appliance.outlet${o}`) : o ? t("appliance.outlet_n", { n: o.replace(/^_l?/, "") }) : "");
+  const appRow = (d, a) => {
+    const name = appOutlet(a.outlet), label = name ? `${t("appliance.title")}: ${name}` : t("appliance.title");
+    return `<div class="set-row app-row"><div class="text"><div class="t1">${esc(label)}</div><div class="t2">${th(a.kind ? "appliance.change_hint" : "appliance.desc")}</div></div><div class="ctl"><select class="field" id="appKind${esc(a.outlet)}" data-app="kind" data-outlet="${esc(a.outlet)}" data-ieee="${esc(d.ieee)}" aria-label="${esc(label)}">${["", ...APPLIANCES].map((k) => `<option value="${k}"${k === (a.kind || "") ? " selected" : ""}>${th(`appliance.kind_${k || "none"}`)}</option>`).join("")}</select></div></div>`;
+  };
+  const appRows = (d) => (d.status === "removed" ? [] : d.appliance || []).filter((a) => !a.kind).map((a) => appRow(d, a)).join("");
+  // Its normal in words: only what is known by now.
+  const appNormal = (a) => {
+    const w = (key, v) => (typeof v === "number" ? t(key, { w: num1(v) }) : null);
+    if (a.way === "runs") return a.run_s ? t("appliance.normal_run", { kwh: num2(a.run_kwh), duration: span(a.run_s) }) : null;
+    if (a.way === "steady") return w("appliance.normal_mean", a.mean_w);
+    return listOf([w("appliance.normal_running", a.running_w), w("appliance.normal_idle", a.idle_w)].filter(Boolean)) || null;
+  };
+  const appOne = (d, a, many) => {
+    const unit = a.way === "runs" ? (v) => `${num2(v)} kWh` : (v) => `${num1(v)} W`;
+    const vars = { duration: a.seconds ? span(a.seconds) : "", value: a.value ? unit(a.value) : "", normal: a.normal ? unit(a.normal) : "", have: a.have, need: a.need };
+    const learning = a.have < a.need ? t(a.way === "runs" ? "appliance.learning_runs" : "appliance.learning_days", vars) : null;
+    const runs = a.share === undefined ? null : a.cycle ? t("appliance.share_cycle", { n: a.share, duration: span(a.cycle) }) : t("appliance.share", { n: a.share });
+    return `${many ? `<div class="sub-h">${esc(appOutlet(a.outlet) || t("appliance.title"))}</div>` : ""}
+      ${kv([[th("appliance.now"), t(`appliance.state.${a.state}`, vars)],
+        [th("appliance.draws"), a.now_w === undefined ? null : `${num1(a.now_w)} W`],
+        [th("appliance.normal"), appNormal(a)],
+        [th("appliance.runs"), runs],
+        [th("appliance.learned"), learning]])}
+      ${appRow(d, a)}
+      <div class="set-row app-row"><div class="text"><div class="t1">${th("appliance.name")}</div><div class="t2">${th("appliance.name_hint")}</div></div><div class="ctl"><input class="field" type="text" id="appLabel${esc(a.outlet)}" data-app="label" data-outlet="${esc(a.outlet)}" data-ieee="${esc(d.ieee)}" maxlength="40" value="${esc(a.label)}" placeholder="${esc(t(`appliance.kind_${a.kind}`))}" aria-label="${esc(t("appliance.name"))}"></div></div>
+      ${a.have ? `<div class="set-row"><div class="text"><div class="t1">${th("appliance.relearn")}</div><div class="t2">${th("appliance.relearn_hint")}</div></div><div class="ctl"><button class="btn outlined" data-act="app-relearn" data-outlet="${esc(a.outlet)}" data-ieee="${esc(d.ieee)}">${th("appliance.relearn_do")}</button></div></div>` : ""}`;
+  };
+  const appBody = (d) => {
+    const all = d.status === "removed" ? [] : d.appliance || [];
+    if (!all.some((a) => a.kind)) return "";
+    return `${all.map((a) => (a.kind ? appOne(d, a, all.length > 1) : appRow(d, a))).join("")}
+      ${alertsRow(d, "appliance_power", "appliance.alerts_on", "appliance.alerts_enabled")}`;
   };
   // A sensor with a stand-in (stand_in.py): which of the two its Home Assistant entity shows, and why.
   const standInRow = (d) => (d.stand_ins?.length || !d.can_stand_in || !expertOn(d) ? "" : `<div class="set-row"><div class="text"><div class="t1">${th("standin.title")}</div><div class="t2">${th("standin.desc")}</div></div><div class="ctl"><button class="btn outlined" data-act="standin-add" data-ieee="${esc(d.ieee)}">${th("standin.add")}</button></div></div>`);
@@ -628,6 +669,20 @@
         [th("opentime.alert"), !limits.length ? t("opentime.left_open") : low === high ? t("opentime.after", { limit: span(low) }) : t("opentime.after_range", { low: span(low), high: span(high) })]);
     } else rows.unshift([th("opentime.usual"), t("opentime.learning", { days: o.days, need_days: o.need_days, n: o.openings, need_n: o.need_openings })]);
     return `<div class="sub-h">${th("opentime.title")}</div>${kv(rows)}`;
+  };
+  // Does a motion sensor still see what the rest of its area notices (motion_blind.py), under Time open.
+  const motionCheck = (d) => {
+    const m = d.motion_check;
+    if (!m || d.status !== "active") return "";
+    const params = { area: m.area, days: m.days, need_days: m.need_days, n: m.chances, need_n: m.need_chances, percent: m.rate, missed: m.missed };
+    const rows = [[th("motioncheck.state"), t(`motioncheck.state.${m.state}`, params)]];
+    if (m.others) {
+      rows.push([th("motioncheck.others"), m.others.join(", ") + (m.more ? ` ${t("motioncheck.more", { n: m.more })}` : "")],
+        [th("motioncheck.rate"), typeof m.rate === "number" ? t("motioncheck.rate_value", params) : null],
+        [th("motioncheck.missed"), m.missed && m.state !== "learning" ? String(m.missed) : null],
+        [th("motioncheck.last"), m.moved ? relTime(new Date(m.moved * 1000).toISOString()) : null]);
+    }
+    return `<div class="sub-h">${th("motioncheck.title")}</div>${kv(rows)}`;
   };
   // Settings > Checks: the default profile for each device type, summed up on one line, edited in place.
   const profileDefaults = () => {
@@ -1283,6 +1338,7 @@
       ${d.status !== "removed" ? `<div class="set-row"><div class="text"><div class="t1">${th("more.critical")}</div><div class="t2">${th("more.critical_desc", { minutes: esc(o.critical_offline_minutes ?? 5), normal: esc(o.offline_alert_minutes ?? 60) })}</div></div>
         <label class="switch"><input type="checkbox" id="critSw" data-ieee="${esc(d.ieee)}" ${d.critical ? "checked" : ""} aria-label="${esc(t("more.critical"))}"><span class="track"></span><span class="thumb"></span></label></div>` : ""}
       ${d.cold && !d.cold.kind && !d.cold.suggest ? coldRow(d) : ""}
+      ${appBody(d) ? "" : appRows(d)}
       ${standInRow(d)}
       ${storeRow(d)}
       ${pingResult(d)}
@@ -1406,11 +1462,12 @@
     ];
     const body = state.moreTab === "overview"
       ? `<div class="page-grid">
-          ${d.type !== "Coordinator" && d.status !== "removed" ? pageCard("health", th("page.when_alerts"), offlineTiming(d, false) + reportEvery(d) + openTime(d)) : ""}
+          ${d.type !== "Coordinator" && d.status !== "removed" ? pageCard("health", th("page.when_alerts"), offlineTiming(d, false) + reportEvery(d) + openTime(d) + motionCheck(d)) : ""}
           ${isWifi(d) ? pageCard("connection", th("page.connection.title"), connectionCard(d)) : isZwave(d) ? pageCard("connection", th("page.zwave.title"), zwaveCard(d)) : isBt(d) ? pageCard("connection", th("bt.heard_title"), heardByCard(d), esc(t("bt.heard_sub"))) : d.instance === "matter" && lqiOf(d) == null ? "" : pageCard("signal", th("page.link_quality"), linkCard(d), esc(t("page.higher_better")))}
           ${isBat ? pageCard("battery", th("more.tab.battery"), tabBattery(d, true)) : ""}
           ${pageCard("reporting", th("page.readings"), readingsCard(d))}
           ${d.cold && (d.cold.kind || d.cold.suggest) && d.status !== "removed" ? pageCard("cold", th("cold.title"), coldBody(d)) : ""}
+          ${pageCard("appliance", th("appliance.title"), appBody(d))}
           ${d.stand_ins?.length ? pageCard("standin", th("standin.title"), standInCard(d)) : ""}
           ${d.binding && !viaHa(d) && expertOn(d) ? pageCard("bindings", term("binding", th("bindings.title")), bindingsBody(d)) : ""}
           ${d.repairs?.length || (d.status !== "removed" && warnings(d).length) ? pageCard("repairs", th("repair.title"), repairSection(d)) : ""}
@@ -1427,7 +1484,7 @@
           <div class="titles"><h2 id="moreTitle" class="${name ? "" : "unknown"}">${esc(name || t("devices.unnamed"))}${d.critical && d.status !== "removed" ? ` ${critTag()}` : ""}${d.stored && d.status !== "removed" ? ` ${storeTag()}` : ""}</h2>
             <div class="meta"><span>${esc([d.area, t("net.network", { name: netLabel(d.instance) }), deviceLine(d)].filter(Boolean).join(" · "))}</span></div><div class="meta"${d.instance === "matter" || dbmNet(d) ? " hidden" : ""}><span translate="no" class="mono">${esc(d.ieee)}</span><button class="icon-btn sm" data-act="copy" data-ieee="${esc(d.ieee)}" aria-label="${esc(t("more.copy_ieee"))}" title="${esc(t("more.copy", { ieee: d.ieee }))}">${ic("content-copy", "s18")}</button></div></div></div>
         <dl class="facts">${facts.map(([k, v, cls = ""]) => `<div class="${cls}"><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
-        ${removed || dutyNote(d) ? `<div class="alerts">${removed}${dutyNote(d)}</div>` : ""}
+        ${removed || dutyNote(d) || removalNote(d) ? `<div class="alerts">${removed}${dutyNote(d)}${removalNote(d)}</div>` : ""}
         ${todoBlock(d)}
         ${stripHtml(d)}
         ${tabStrip(tabs)}
@@ -1653,6 +1710,16 @@
         snack(t(!picked ? "common.saved" : kind ? "cold.on" : "cold.off"));
         await load(); renderMore(true); $(`#${el.id}`)?.focus({ preventScroll: true });
       } catch (err) { el.value = picked ? was.kind || "" : was.limit; snack(err.message, ERR_MS); }
+      return;
+    }
+    if (e.target.dataset.app) {
+      const el = e.target, { ieee, outlet, app } = el.dataset, was = (state.byIeee.get(ieee)?.appliance || []).find((a) => a.outlet === outlet) || {}, picked = app === "kind";
+      try {
+        await api("api/appliance", { ieee, outlet, kind: picked ? el.value : was.kind, label: picked ? "" : el.value });
+        state.editing = false;
+        snack(t(!picked ? "common.saved" : el.value ? "appliance.on" : "appliance.off"));
+        await load(); renderMore(true); $(`#${el.id}`)?.focus({ preventScroll: true });
+      } catch (err) { el.value = (picked ? was.kind : was.label) || ""; snack(err.message, ERR_MS); }
       return;
     }
     if (e.target.id !== "critSw") return;

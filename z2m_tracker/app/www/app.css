@@ -476,6 +476,8 @@
   .set-row .t2 { font-size: 14px; color: var(--text-2); }
   .set-row .ctl { flex: none; display: flex; gap: 8px; align-items: center; }
   .set-row.disabled { opacity: 0.45; }
+  .app-row .field { width: 180px; max-width: 42vw; text-overflow: ellipsis; }
+  .app-row select.field { width: auto; max-width: 100%; }
   /* Settings file read at start: the note under a locked setting, and the list of ignored entries. */
   .set-row .managed-note { font-size: 12px; margin-top: 2px; }
   .set-row .managed-why { margin: 4px 0 0; padding-left: 18px; font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
@@ -712,6 +714,7 @@
   .ping-bars i.gap { background: none; }
   /* Upkeep → Review */
   .rv-bar { justify-content: space-between; } .rv-share { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .chips.rv-periods { flex-wrap: wrap; overflow: visible; min-width: 0; -webkit-mask-image: none; mask-image: none; }
   .rv-period { margin: 0; font-size: 16px; } .rv-period b { font-weight: 500; }
   .rv-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
   .rv-tiles .card { padding: 16px; min-width: 0; }
@@ -762,6 +765,10 @@
   .hc-dates { display: flex; flex-wrap: wrap; gap: 12px 16px; padding: 8px 16px; }
   .hc-date { display: grid; gap: 4px; flex: 1 1 150px; min-width: 0; font-size: 14px; color: var(--text-2); }
   .hc-date .field { width: 100%; min-width: 0; }
+  .bd-row.done .t1, .bd-row.done .t2 { color: var(--text-2); }
+  .bd-row .acts { align-self: center; flex: none; }
+  .bd-row .btn { white-space: normal; height: auto; min-height: 36px; }
+  @media (max-width: 480px) { .row.bd-row > .acts:not(:empty) { padding: 4px 0 0 56px; } }
   .hc-row { align-items: flex-start; }
   .hc-row .t1, .hc-row .t2 { white-space: normal; overflow-wrap: anywhere; }
   /* Network > Radio: the interference log. */
@@ -1215,6 +1222,11 @@
   .gf-tried li { display: flex; align-items: center; gap: 12px; padding: 4px 0; }
   .gf-tried .mdi { flex: none; color: var(--text-2); }
   .rep-foot .gf-back { margin-right: auto; }
+  .rm-intro { padding: 16px 16px 0; line-height: 1.5; }
+  .rm-intro p { margin: 0 0 8px; } .rm-intro ol { margin: 0 0 8px; padding-left: 20px; } .rm-intro li { margin-bottom: 4px; }
+  .rm-list { margin: 0; padding: 0 16px 12px 34px; font-size: 14px; overflow-wrap: anywhere; }
+  .rm-text { font-size: 14px; line-height: 1.5; }
+  .rm-err { padding: 8px 16px 0; }
   /* Report for a helper: the text as it will be shared. */
   .hr-pre { margin: 0 16px 16px; padding: 10px 12px; border-radius: 8px; background: var(--sec-bg); font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
   .hr-status { padding: 8px 16px; }

@@ -25,6 +25,7 @@ from live_messages import MessageLog
 from metrics import Metrics
 from tracker_actions import ActionsMixin
 from tracker_alerts import AlertsMixin
+from tracker_appliance import ApplianceMixin
 from tracker_automations import AutomationsMixin
 from tracker_base import (
     FORGET_UNDO_SECONDS,
@@ -54,9 +55,11 @@ from tracker_health import HealthMixin
 from tracker_helper_report import HelperReportMixin
 from tracker_intake import IntakeMixin
 from tracker_marks import MarksMixin
+from tracker_motion import MotionMixin
 from tracker_network import NetworkMixin
 from tracker_persistence import PersistenceMixin
 from tracker_power_on import PowerOnMixin
+from tracker_removal import RemovalMixin
 from tracker_repairs import RepairsMixin
 from tracker_replace import ReplaceMixin
 from tracker_safety import SafetyMixin
@@ -82,6 +85,7 @@ PARTS = (
     "tracker_replace",
     "tracker_disagree",
     "tracker_cold",
+    "tracker_appliance",
     "tracker_snapshot",
     "tracker_intake",
     "tracker_sources",
@@ -99,6 +103,8 @@ PARTS = (
     "tracker_repairs",
     "tracker_settings",
     "tracker_marks",
+    "tracker_removal",
+    "tracker_motion",
     "tracker_stand_in",
 )
 
@@ -113,6 +119,7 @@ class Tracker(
     FloorplanMixin,
     DisagreeMixin,
     ColdMixin,
+    ApplianceMixin,
     DeltaMixin,
     SnapshotMixin,
     IntakeMixin,
@@ -131,6 +138,8 @@ class Tracker(
     RepairsMixin,
     SettingsMixin,
     MarksMixin,
+    RemovalMixin,
+    MotionMixin,
     StandInMixin,
 ):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
@@ -306,6 +315,13 @@ class Tracker(
         self._power_on_asked: dict[tuple[str, str], float] = {}
         # IEEE -> the alarm readings of a smoke, gas, CO or leak sensor (safety_tests.signals). Not saved either.
         self.safety_signals: dict[str, dict] = {}
+        # After a start with an unplug test running: when it may be moved on (tracker_removal.py). None: not set yet.
+        self._removal_hold: float | None = 0.0
+        # IEEE -> the readings that show somebody is there (motion_blind.signals), their last known state and
+        # when each device last noticed somebody. Memory only.
+        self.presence_signals: dict[str, dict] = {}
+        self._presence_known: dict[str, dict[str, bool]] = {}
+        self._presence_at: dict[str, float] = {}
         # IEEE -> the readings that can have a stand-in (stand_in.readings). Not saved either.
         self.stand_in_specs: dict[str, dict[str, dict]] = {}
         # Stand-in pair id -> its devices whose last reading was impossible. Memory only.
@@ -562,6 +578,8 @@ class Tracker(
         self._commands.pop(ieee, None)
         self._last_reported.pop(ieee, None)
         self._recent.pop(ieee, None)
+        self._presence_known.pop(ieee, None)
+        self._presence_at.pop(ieee, None)
         self.messages.forget(ieee)
         self._reported_values.pop(ieee, None)
         return {

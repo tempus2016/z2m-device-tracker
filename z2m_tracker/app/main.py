@@ -71,7 +71,7 @@ _LOGGER = logging.getLogger("z2m_tracker")
 LOG_BUFFER = feedback.LogBuffer()
 logging.getLogger().addHandler(LOG_BUFFER)
 
-VERSION = "4.2.0"
+VERSION = "4.3.0"
 PORT = 8099
 # Prometheus scrape port: only opened when metrics_token is set.
 METRICS_PORT = 9099
@@ -737,6 +737,7 @@ def scheduler() -> None:
                 refresh_off_duty()
             tracker.end_safety_test(now)
             tracker.settle_marks(now)
+            tracker.check_removal_tests(now)
             if now - last_health >= HEALTH_INTERVAL or tracker.late_due(now):
                 alerts.check()
                 if stack == "z2m":

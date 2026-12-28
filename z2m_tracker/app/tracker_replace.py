@@ -450,7 +450,7 @@ class ReplaceMixin:
         """Copy notes, asset details, the repair log, the battery record, the critical and the freezer or fridge mark,
         and its place in stand-in pairs.
 
-        Returns what was copied.
+        What is plugged in goes along with the normal learned for it. Returns what was copied.
 
         keep_old: the old device stays in use, so its maintenance tasks are copied rather than moved.
         """
@@ -506,6 +506,8 @@ class ReplaceMixin:
                 copied.append("cold_watch")
                 if not keep_old:
                     old.pop("cold_watch")
+            if self._carry_appliances(old, new, keep_old):
+                copied.append("appliance")
             if not keep_old:
                 # The spot on the floor plan belongs to the place, not the hardware.
                 self._floorplan_move(old_ieee, new_ieee)

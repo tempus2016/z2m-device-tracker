@@ -15,8 +15,10 @@ from main import _LOGGER, discovery, home_assistant, tracker
 from tracker_base import _display_name as tracker_display_name
 
 
-def record_battery_replaced(ieee: str, date: str, source: str, note: str, brand: str | None = None) -> dict | None:
-    entry = tracker.add_battery_replacement(ieee, date, source, note, brand)
+def record_battery_replaced(
+    ieee: str, date: str, source: str, note: str, brand: str | None = None, early: bool = False
+) -> dict | None:
+    entry = tracker.add_battery_replacement(ieee, date, source, note, brand, early)
     if entry is None:
         return None
     device_id = tracker.ha_device_ids.get(ieee)

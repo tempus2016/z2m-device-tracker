@@ -52,7 +52,9 @@ HA_UNUSED_CHECKS = frozenset(
         "reconnects",
         "zwave_dropped",
         "left_open",
+        "motion_blind",
         "settings_drift",
+        "appliance_power",
         "stand_in",
     }
     | READING_CHECKS

@@ -575,6 +575,14 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "Unknown device"})
             else:
                 self._json(200, preview)
+        elif path == "/api/removal":
+            # The unplug test of one router (router_removal.py).
+            ieee = unquote(self._query().get("ieee", "")).lower()
+            found = tracker.removal_view(ieee) if IEEE_RE.match(ieee) else None
+            if found is None:
+                self._json(404, {"error": "Not a router of a Zigbee network"})
+            else:
+                self._json(200, found)
         elif path == "/api/signal_marks":
             # The interference log for one network (signal_marks.py).
             found = tracker.signal_marks_view(unquote_plus(self._query().get("net", "")))
@@ -686,8 +694,11 @@ class Handler(BaseHTTPRequestHandler):
             # The demo home has no broker: the same answer as with broker statistics switched off.
             self._json(200, broker_stats.snapshot(view is None and bool(options.get("broker_stats", True))))
         elif path == "/api/review":
+            query = self._query()
             with tracker.lock:
-                result = review.build(tracker.data, self._query().get("period", "month"), time.time(), tracker.local_tz)
+                result = review.build(
+                    tracker.data, query.get("period", "month"), time.time(), tracker.local_tz, query.get("year")
+                )
             if result is None:
                 self._json(400, {"error": "Unknown period"})
             else:

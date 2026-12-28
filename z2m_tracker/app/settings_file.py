@@ -10,7 +10,7 @@ settings   thresholds and check switches: every sidebar setting that isn't an al
 limits     each device's own battery, frozen and weak signal limits, and the most end devices a router takes
 battery    each device's battery type, count and fit date; spare stock, brand list and prices
 details    each device's note, warranty, price, purchase date and other asset fields, critical mark,
-              freezer or fridge mark
+              freezer or fridge mark, what is plugged into a metering plug
 routes     where alerts go: the notify service and the places without Home Assistant, never their secrets
 
 Devices are keyed by IEEE address and matched by it on import; devices that aren't known here are
@@ -38,6 +38,8 @@ import math
 import re
 from typing import Any
 
+from appliance_power import clean as clean_appliance
+from battery_verdict import clean_brand_prices
 from cold_watch import clean as clean_cold
 from costs import MAX_BATTERY_PRICE, MAX_BATTERY_TYPES
 from health import LIMITS, clean_limits
@@ -208,6 +210,13 @@ def _clean_device(entry: dict) -> tuple[dict, list[str]]:
             errors.append("details: cold_watch must have the kind freezer or fridge")
         else:
             details["cold_watch"] = mark
+    if "appliance" in entry:
+        raw = entry["appliance"]
+        marks = clean_appliance(raw)
+        if not isinstance(raw, dict) or len(marks) != len(raw):
+            errors.append("details: appliance must have a known kind for each outlet")
+        elif marks:
+            details["appliance"] = {o: {"kind": m["kind"], "label": m["label"]} for o, m in marks.items()}
     if details:
         out["details"] = details
     return out, errors
@@ -257,6 +266,10 @@ def _clean_battery(raw: Any) -> tuple[dict, list[str]]:
                 clean_prices[str(name).strip()[:MAX_BATTERY_TYPE]] = round(float(price), 2)
             else:
                 out["prices"] = clean_prices
+    if raw.get("brand_prices") is not None:
+        out["brand_prices"] = clean_brand_prices(raw["brand_prices"])
+        if out["brand_prices"] != raw["brand_prices"]:
+            errors.append(f"battery brand prices must be from 0 to {MAX_BATTERY_PRICE:g}, by battery type and brand")
     return out, errors
 
 

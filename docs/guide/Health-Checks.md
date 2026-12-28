@@ -129,7 +129,9 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `upgrade_worse` | Worse since the upgrade | Info | After a Zigbee2MQTT or coordinator firmware upgrade, the week after looks clearly worse than the week before, once at least 2 days of it have passed. Shown for 30 days. One per network. See [Effect of an upgrade](#effect-of-an-upgrade). |
 | `group_member_offline` | Group members offline | Info | A Zigbee2MQTT group has members that have been offline for longer than `offline_alert_minutes`. One per group, listing the offline members. Members whose Offline check is ignored don't count. |
 | `left_open` | Open longer than usual | Info | A door or window has been open for at least 3 times as long as is usual for it at that time of day, and at least 30 minutes. Zigbee2MQTT contact sensors only. See [Open longer than usual](#open-longer-than-usual). |
+| `motion_blind` | Motion sensor not seeing right | Info | A motion or presence sensor still reports, but no longer sees anybody while the rest of its area does, or it always sees motion. Zigbee2MQTT only. See [Motion sensor not seeing right](#motion-sensor-not-seeing-right). |
 | `cold_storage` | Freezer or fridge too warm | Warning | A sensor you marked as being in a freezer or fridge reads too warm, or has gone quiet. A slow rise is Info. See [Freezer or fridge too warm](#freezer-or-fridge-too-warm). |
+| `appliance_power` | Appliance not running as usual | Info or warning | What you said is plugged into a metering plug uses more than its own normal, runs without a break, or has stopped drawing power. Zigbee2MQTT only. See [Appliance not running as usual](#appliance-not-running-as-usual). |
 | `stand_in` | Stand-in in use | Info | A sensor with a [stand-in](Devices-and-History.md#stand-in) stopped working, so its entity shows the stand-in. Warning when the stand-in doesn't work either. Zigbee2MQTT only. |
 | `settings_drift` | Settings changed by themselves | Info | Settings of a device changed without a command after it was paired again, got new firmware or came back on the network, or two or more changed at once. Zigbee2MQTT only. See [Settings that changed by themselves](Devices-and-History.md#settings-that-changed-by-themselves). |
 | `maintenance_due` | Maintenance overdue | Info | One of its [maintenance tasks](Devices-and-History.md#maintenance-tasks) is past its due date. |
@@ -454,6 +456,19 @@ The device page shows what was learned under **Time open** in the **When it aler
 
 This check doesn't notify unless you turn that on. It is no alarm: use a Home Assistant automation for a door that must never be open.
 
+### Motion sensor not seeing right
+
+A motion sensor can go blind and still look healthy: it keeps sending its battery level and link quality. Shepherd compares each motion and presence sensor with the others in its area. When another motion sensor sees somebody, a door contact opens or closes, or a button is pressed, the sensor should see motion within 15 minutes, before or after. How often it does is learned for the night, morning, afternoon and evening apart. It says nothing until it has seen 20 such times on 7 different days.
+
+- **Doesn't see motion any more**: it missed at least 6 of these times in a row, over more than a day, and more than twice as many as it ever missed in a row before. The less often it usually sees motion, the more misses it takes. Check that nothing blocks its view and that it still points the right way, then take the battery out for a minute.
+- **Always sees motion**: it has reported motion for 24 hours without a break, nothing else in its area noticed anybody in that time, and it used to clear within 4 hours. Look for a fan, a heater or a curtain moving in front of it, or lower its sensitivity.
+
+An empty room or a holiday can't trigger the first one: without anybody in the area there is nothing to miss. At most one time an hour counts, and only when a third device somewhere in the home noticed somebody in the 3 hours before it, so one rattling door contact in an empty house doesn't count either. Lights and switches are never counted, because an automation may have switched them. Messages Zigbee2MQTT repeats don't count, and neither does what happened while the sensor couldn't be heard. Turn on `last_seen` in Zigbee2MQTT, so repeated messages can be told from new ones.
+
+The device page shows what was learned, and which devices it is compared with, under **Seeing motion** in the **When it alerts** card. It also says when a sensor can't be checked: it has no area in Home Assistant, nothing else in its area notices people, or it often sees nothing when the others do because it looks at another spot. That is no problem and isn't listed. Moving a sensor to another area starts the learning again.
+
+The line goes away at the next motion. This check doesn't notify unless you turn that on. ZHA devices aren't checked.
+
 ### Freezer or fridge too warm
 
 Only for sensors you [marked as being in a freezer or fridge](Devices-and-History.md#freezer-or-fridge). The row says which of these it is:
@@ -466,6 +481,20 @@ Only for sensors you [marked as being in a freezer or fridge](Devices-and-Histor
 Shepherd works with one average an hour, so these can take an hour longer to show than the times above. A defrost or an open door for a few minutes doesn't trigger them. A setting you change for good becomes the new normal after about a week.
 
 It only watches the temperature the sensor reports. It can't tell you whether food is still good.
+
+### Appliance not running as usual
+
+Only for outlets where you set [what is plugged in](Devices-and-History.md#what-is-plugged-in). Everything is compared with what that appliance normally does, never with a fixed number of watts. The row says which of these it is:
+
+- **Doesn't stop**: a fridge or freezer that has run for at least 24 hours without a break, a pump, washing machine, dishwasher or dryer for at least 6, and at least 3 times its usual longest run. For a fridge, check the door and its seal, the back wall for ice and the condenser for dust. A warning for a fridge, freezer or pump, otherwise info. A fridge that has always run without a break isn't flagged for it.
+- **Has stopped**: no real power for at least 6 hours (2 for something always on) and at least 3 times its usual longest pause, while the outlet is on. For fridges, freezers, pumps and things that are always on. Check the appliance's own switch, its plug and its thermostat. Info for a pump, which may have nothing to do; otherwise a warning.
+- **Uses more than usual**: on both of the last two days at least half as much again as normal, at least 5 W more, and more than it usually varies. For a heater or something else only the power while running counts, since how long it runs follows the weather or you. For a washing machine, dishwasher or dryer, each of the last 3 runs. Always info: a hot week, a fuller fridge or a hotter programme can do it too.
+
+A change that stays becomes the new normal by itself, after 28 days at most. An appliance that stopped for good isn't listed any more after about three weeks.
+
+Nothing is checked while the outlet is switched off, while no message came in for 2 hours, or when the meter itself has the [Measurement stuck](#measurement-stuck) problem. This check doesn't notify unless you turn that on.
+
+It only sees the power a plug reports. Don't rely on it to keep food or a cellar safe: use a temperature or leak sensor for that.
 
 ### Maintenance overdue
 

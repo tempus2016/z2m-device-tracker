@@ -14,6 +14,7 @@ from datetime import date as date_cls
 from typing import Any
 
 import sources
+from appliance_power import clean as clean_appliance
 from cold_watch import clean as clean_cold
 from health import (
     mutes_of,
@@ -118,6 +119,7 @@ MAX_BRANDS = 50
 RESTORE_KEYS = {
     "alerts_initialised": bool,
     "battery_brand_list": list,
+    "battery_brand_prices": dict,
     "battery_prices": dict,
     "battery_stock": dict,
     "bridges": dict,
@@ -130,6 +132,7 @@ RESTORE_KEYS = {
     "ota_failures": dict,
     "ota_history": list,
     "signal_marks": list,
+    "removal_results": dict,
     "ota_last_check": (str, int, float),
     "ota_rollouts": dict,
     "summary_sent": (str, dict),
@@ -143,6 +146,7 @@ RESTORE_KEYS = {
     "firmware_notes": list,
     "report_profile_defaults": dict,
     "mesh_scores": dict,
+    "month_totals": dict,
     "router_failures": dict,
     "group_history": dict,
     "group_state": dict,
@@ -163,6 +167,7 @@ RESTORE_KEEPS = (
     "issue_log",
     "automation_check",
     "safety_test",
+    "removal_tests",
 )
 
 # Problems hidden by their key rather than by device: settings advice on the Health tab, and ghost routers
@@ -450,6 +455,8 @@ def _clean_record(record: dict) -> dict:
             replacements = []
         replacements = [entry for entry in replacements if isinstance(entry, dict)]
         for entry in replacements:
+            if "early" in entry and entry["early"] is not True:
+                del entry["early"]
             if "brand" in entry:
                 brand = _text(entry["brand"], MAX_BRAND)
                 if brand:
@@ -492,6 +499,12 @@ def _clean_record(record: dict) -> dict:
             del record["cold_watch"]
         else:
             record["cold_watch"] = mark
+    if "appliance" in record:
+        marks = clean_appliance(record["appliance"])
+        if marks:
+            record["appliance"] = marks
+        else:
+            del record["appliance"]
     if "odd_readings" in record:
         record["odd_readings"] = clean_odd_readings(record["odd_readings"])
     if "payload_keys" in record:

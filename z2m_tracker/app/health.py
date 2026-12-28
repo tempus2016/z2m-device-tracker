@@ -13,6 +13,8 @@ import bluetooth as bt_source
 import sources
 import wifi_detail
 import zwave
+from appliance_power import PROBLEMS as APPLIANCE_PROBLEMS
+from appliance_power import SERIOUS as APPLIANCE_SERIOUS
 from cold_watch import SILENT_HOURS, degrees, step
 from incidents import POWER_MIN_DEVICES, POWER_WINDOW, is_battery, is_mains
 from metrics import CMD_MIN, CMD_SLOW_FLOOR_MS
@@ -307,6 +309,12 @@ CHECKS = [
         False,
     ),
     (
+        "motion_blind",
+        "Motion sensor not seeing right",
+        "A motion or presence sensor that still reports but has seen nobody at least 6 times in a row, over more than a day, when other sensors, doors or buttons in its area noticed somebody and it usually sees them too. Also one that has reported motion for 24 hours while nothing else in its area noticed anybody. Learned over 7 days and 20 such times. Zigbee2MQTT only.",
+        False,
+    ),
+    (
         "cold_storage",
         "Freezer or fridge too warm",
         "A sensor you marked as being in a freezer or fridge reads above its limit for 2 hours, well above its own normal for 4 hours, or higher and higher over two weeks. Also when it has sent no temperature for 6 hours, because then nothing is being watched.",
@@ -322,6 +330,12 @@ CHECKS = [
         "settings_drift",
         "Settings changed by themselves",
         "Settings of a device that changed without a command after it was paired again, got new firmware or came back on the network, or two or more at once. Zigbee2MQTT only.",
+        False,
+    ),
+    (
+        "appliance_power",
+        "Appliance not running as usual",
+        "What you said is plugged into a metering plug draws clearly more than its own normal, runs without a break, or has stopped drawing power. Learned over 7 days, or 8 runs of a washing machine, dishwasher or dryer. Not checked while the outlet is switched off. Zigbee2MQTT only.",
         False,
     ),
     (
@@ -503,7 +517,9 @@ KIND_LABELS = {
     "sensor_disagree": "Sensors that disagree",
     "group_member_offline": "Group members offline",
     "left_open": "Open longer than usual",
+    "motion_blind": "Motion sensor not seeing right",
     "cold_storage": "Freezer or fridge too warm",
+    "appliance_power": "Appliance not running as usual",
     "stand_in": "Stand-in in use",
     "settings_drift": "Settings changed by themselves",
     "maintenance_due": "Maintenance overdue",
@@ -1052,8 +1068,16 @@ def mutes_of(record: dict) -> dict[str, str | None]:
     return dict(muted)
 
 
+# What an unplugged router would raise about itself while it is tested whether the network can do without it.
+UNPLUG_QUIET = ("offline", "silent", "late")
+
+
 def active_mutes(record: dict, now: float) -> list[str]:
     out = []
+    # A time of its own (tracker_removal.py), so the mutes the user set stay as they are.
+    left = _age(record.get("unplug_test"), now)
+    if left is not None and left < 0:
+        out += UNPLUG_QUIET
     for kind, until in mutes_of(record).items():
         if until is None:
             out.append(kind)
@@ -1204,6 +1228,35 @@ def _cold_issue(cold: dict, summary: dict, issues: list[dict], now: float) -> tu
         return WARNING, f"{name} warmer than usual", detail, f"cold_warm_{cold['kind']}"
     detail = f"Its typical temperature rose by {step(cold['rise'])} in two weeks, a little at a time."
     return INFO, f"{name} slowly getting warmer", detail, f"cold_creep_{cold['kind']}"
+
+
+APPLIANCE_PARAMS = ("kind", "label", "value", "normal", "seconds", "usual", "outlet")
+
+
+def _appliance_issue(row: dict) -> tuple[str, str, str, str]:
+    """(severity, title, detail, msg) for an appliance away from its own normal (appliance_power.py)."""
+    state = row["state"]
+    name = row["label"] or row["kind"].replace("_", " ").capitalize()
+    severity = WARNING if row["kind"] in APPLIANCE_SERIOUS.get(state, ()) else INFO
+    if state == "nonstop":
+        detail = (
+            f"Running for {_span(row['seconds'])} without a break. Its longest run is normally {_span(row['usual'])}."
+        )
+        return severity, f"{name} doesn't stop", detail, "appliance_nonstop"
+    if state == "stopped":
+        never = row["usual"] < 60
+        usual = "It normally never pauses." if never else f"Its longest pause is normally {_span(row['usual'])}."
+        detail = f"No real power drawn for {_span(row['seconds'])}, though the outlet is on. {usual}"
+        return severity, f"{name} has stopped", detail, "appliance_stopped_always" if never else "appliance_stopped"
+    if row["way"] == "runs":
+        detail = f"About {row['value']} kWh in each of its last 3 runs. Normal is around {row['normal']} kWh."
+        return severity, f"{name} uses more than usual", detail, "appliance_high_runs"
+    level = row["way"] == "level"
+    detail = (
+        f"{row['value']:g} W on average{' while running' if level else ''} over the last two days. "
+        f"Normal is around {row['normal']:g} W."
+    )
+    return severity, f"{name} uses more than usual", detail, "appliance_high_level" if level else "appliance_high"
 
 
 def device_issues(
@@ -1616,6 +1669,33 @@ def device_issues(
             usual=left_open["usual"],
         )
 
+    motion = summary.get("motion")
+    if motion and record.get("availability") != "offline" and not raised & {"silent", "late"}:
+        if motion["state"] == "stuck":
+            stuck = int(now - motion["on_since"])
+            add(
+                "motion_blind",
+                INFO,
+                "Always sees motion",
+                f"It has reported motion for {_span(stuck)} without a break, while nothing else in {motion['area']} "
+                "noticed anybody. It used to clear.",
+                "motion_stuck",
+                seconds=stuck,
+                area=motion["area"],
+            )
+        else:
+            add(
+                "motion_blind",
+                INFO,
+                "Doesn't see motion any more",
+                f"It still reports, but saw nobody the last {motion['missed']} times something else in "
+                f"{motion['area']} did. It usually sees motion {motion['rate']} % of those times.",
+                "motion_blind",
+                n=motion["missed"],
+                area=motion["area"],
+                percent=motion["rate"],
+            )
+
     cold = summary.get("cold")
     if cold and cold["state"] not in ("ok", "learning"):
         found = _cold_issue(cold, summary, issues, now)
@@ -1664,6 +1744,16 @@ def device_issues(
             f"settings_drift_{drift['why']}",
             names=shown,
         )
+
+    for row in summary.get("appliance") or []:
+        if row.get("state") not in APPLIANCE_PROBLEMS:
+            continue
+        before = len(issues)
+        add("appliance_power", *_appliance_issue(row))
+        if len(issues) > before:
+            # Each outlet and each problem is its own: a washing machine's mustn't swallow the freezer's.
+            issues[-1]["key"] += f":{row['outlet'].strip('_') or 'main'}:{row['state']}"
+            issues[-1]["params"] = {k: row[k] for k in APPLIANCE_PARAMS if row.get(k) is not None}
 
     overdue = summary.get("maintenance_overdue") or []
     if overdue:

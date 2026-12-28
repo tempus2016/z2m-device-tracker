@@ -23,7 +23,7 @@
     removed: { get label() { return t("status.removed"); }, c: "var(--disabled)" },
     frozen: { get label() { return t("status.frozen"); }, c: "var(--disabled)" },
   };
-  const KIND_ICON = { settings_drift: "tune", stand_in: "swap-horizontal", cold_storage: "thermometer", left_open: "door", odd_behaviour: "heart-pulse", sensor_disagree: "thermometer", ghost_router: "router-wireless", coordinator_hot: "thermometer", replacement_silent: "swap-horizontal", channel_overlap: "wifi", zwave_dropped: "signal", receiver_offline: "bluetooth", receiver_full: "bluetooth", single_receiver: "bluetooth", community_avoid: "thumb-down-outline", offline: "wifi-off", silent: "wifi-off", late: "history", frozen: "thermometer", stuck_measurement: "meter-electric", impossible_reading: "alert", weak_signal: "signal", signal_drop: "signal", lqi_stuck: "signal", battery_low: "battery-alert-variant-outline", battery_soon: "battery-alert-variant-outline", update: "chip", unidentified: "help-circle-outline", replacement: "link-variant",
+  const KIND_ICON = { stand_in: "swap-horizontal", appliance_power: "power-plug", settings_drift: "tune", cold_storage: "thermometer", left_open: "door", motion_blind: "motion-sensor", odd_behaviour: "heart-pulse", sensor_disagree: "thermometer", ghost_router: "router-wireless", coordinator_hot: "thermometer", replacement_silent: "swap-horizontal", channel_overlap: "wifi", zwave_dropped: "signal", receiver_offline: "bluetooth", receiver_full: "bluetooth", single_receiver: "bluetooth", community_avoid: "thumb-down-outline", offline: "wifi-off", silent: "wifi-off", late: "history", frozen: "thermometer", stuck_measurement: "meter-electric", impossible_reading: "alert", weak_signal: "signal", signal_drop: "signal", lqi_stuck: "signal", battery_low: "battery-alert-variant-outline", battery_soon: "battery-alert-variant-outline", update: "chip", unidentified: "help-circle-outline", replacement: "link-variant",
     flapping: "swap-horizontal", chatty: "signal", battery_drain: "battery-alert-variant-outline", binding_lost: "link-variant", binding_removed_target: "link-variant-off", broken_automation: "robot-outline", single_point: "router-wireless", router_filling: "sitemap", router_hopping: "swap-horizontal", coordinator_backup: "download", thread_split: "sitemap", thread_mesh_pieces: "lan-disconnect", thread_single_border_router: "router-wireless", z2m_memory: "chip", signal_dip: "signal", group_member_offline: "lightbulb", slow_router: "router-wireless", maintenance_due: "calendar-clock", upgrade_worse: "update", slow_commands: "history", missed_commands: "gesture-tap-button", reporting_config: "tune", naming: "pencil", stale_retained: "content-copy", retained_command: "alert", availability_mismatch: "swap-horizontal", payload_changed: "pencil", warranty_ending: "calendar-clock" };
   const EVENT_ICON = (k) => {
     if (k.startsWith("interview")) return k.endsWith("successful") ? ["check", "var(--success)"] : ["alert-circle", "var(--error)"];
@@ -132,6 +132,16 @@
   const storeTag = () => `<span class="pill">${ic("archive-outline")}${th("storage.tag")}</span>`;
   // Off on purpose, as the Off Duty integration says. Offline then isn't a problem, and no check runs.
   const dutyNote = (d) => d.off_duty && d.status !== "removed" ? `<div class="alert" style="--a:var(--text-2)">${ic("pause")}<div class="body"><b>${th("offduty.title")}</b> ${th("offduty.since", { date: esc(fmtDate(d.off_duty.since)) })}${d.off_duty.reason ? ` ${esc(d.off_duty.reason)}.` : ""} ${th("offduty.text")}</div></div>` : "";
+  // "Can I do without this router?" (removal.js): Zigbee routers only. The note says a test runs, or how the last one ended.
+  const canUnplug = (d) => Boolean(d) && d.type === "Router" && d.status === "active" && !d.frozen && !d.stored && !d.off_duty && d.instance !== "matter" && !dbmNet(d) && !state.data.demo;
+  const removalBtn = (d, cls = "btn", label = "removal.button") => `<button class="${cls}" data-act="removal-open" data-ieee="${esc(d.ieee)}">${ic("power-plug-outline", "s18")}${th(label)}</button>`;
+  const removalNote = (d, named = false) => {
+    if (!canUnplug(d)) return "";
+    const r = state.data.removal, run = r?.running[d.instance], mine = run?.ieee === d.ieee, last = r?.last[d.ieee];
+    if (!mine && !last) return "";
+    const text = mine ? th(run.ends ? "removal.note_running" : "removal.note_waiting", { ends: esc(fmtDate(run.ends)) }) : th("removal.note_last", { date: esc(fmtDate(last.at, false)), result: th(`removal.short.${last.verdict}`) });
+    return `<div class="alert" style="--a:${mine ? "var(--info)" : "var(--text-2)"}">${ic("power-plug-outline")}<div class="body"><b>${named ? `${esc(nameOf(d))}: ` : ""}${th("removal.note")}</b> ${text}</div>${removalBtn(d, "btn", "removal.show")}</div>`;
+  };
   const storeRow = (d) => d.status !== "removed" && d.type !== "Coordinator" ? `<div class="set-row"><div class="text"><div class="t1">${th("storage.device")}</div><div class="t2">${d.stored ? th("storage.device_since", { date: esc(fmtDate(d.stored.since, false)) }) : th("storage.device_desc")}</div></div>
         <label class="switch"><input type="checkbox" id="storeSw" data-ieee="${esc(d.ieee)}" ${d.stored ? "checked" : ""} aria-label="${esc(t("storage.device"))}"><span class="track"></span><span class="thumb"></span></label></div>` : "";
   const vendorOf = (d) => d.vendor || (/^_T[ZY]/.test(d.manufacturer || "") ? "Tuya" : d.manufacturer);
@@ -202,7 +212,16 @@
   const degBoth = (v) => (typeof v === "number" ? `${num1(v)} °C (${Math.round(v * 1.8 + 32)} °F)` : "");
   const coldVars = (p) => { p.value = degBoth(p.value); p.limit = degBoth(p.limit); p.normal = degBoth(p.normal); };
   const coldRise = (p) => { p.rise = `${num1(p.rise)} °C (${num1(p.rise * 1.8)} °F)`; };
+  const APPLIANCES = ["fridge", "freezer", "washing_machine", "dishwasher", "dryer", "pump", "heater", "always_on", "other"];
+  const num2 = (n) => fmtr("n2", (l) => new Intl.NumberFormat(l, { maximumFractionDigits: 2 })).format(n);
+  // The user's own name for the appliance, else what kind it is.
+  const appVars = (p) => {
+    p.what = p.label || t(`appliance.kind_${p.kind}`);
+    if (p.usual !== undefined) p.usual = span(p.usual);
+    for (const k of ["value", "normal"]) if (typeof p[k] === "number") p[k] = num2(p[k]);
+  };
   const ISSUE_VARS = {
+    appliance_nonstop: appVars, appliance_stopped: appVars, appliance_stopped_always: appVars, appliance_high: appVars, appliance_high_level: appVars, appliance_high_runs: appVars,
     cold_limit_freezer: coldVars, cold_limit_fridge: coldVars, cold_warm_freezer: coldVars, cold_warm_fridge: coldVars, cold_creep_freezer: coldRise, cold_creep_fridge: coldRise,
     flapping: (p) => { p.what = listOf([p.outages ? t("issue.flapping.outages", { n: p.outages }) : null, p.leaves ? t("issue.flapping.leaves", { n: p.leaves }) : null].filter(Boolean)); },
     ghost_router: (p) => { p.removed = fmtDate(p.removed, false); },

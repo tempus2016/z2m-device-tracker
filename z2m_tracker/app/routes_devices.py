@@ -139,6 +139,14 @@ def _post_cold(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if result["ok"] else (404 if result["error"] == "Unknown device" else 400), result
 
 
+@post("/api/appliance")
+def _post_appliance(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.set_appliance(
+        ieee, body.get("outlet", ""), body.get("kind"), body.get("label"), body.get("relearn")
+    )
+    return 200 if result["ok"] else (404 if result["error"] == "Unknown device" else 400), result
+
+
 @post("/api/stand_in")
 def _post_stand_in(body: dict, ieee: str) -> tuple[int, dict]:
     """Give a sensor a stand-in: one entity in Home Assistant for the two of them."""
