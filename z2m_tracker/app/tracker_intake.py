@@ -178,8 +178,8 @@ class IntakeMixin:
         # ZHA sends no join and leave events: its device list changing is the only sign, so a device
         # appearing in it or going from it also counts (and alerts) as joined or left.
         zha = _stack_of(base_topic) != "z2m"
-        # Wi-Fi and Bluetooth have no joining or leaving a network: a device coming or going is only added or removed.
-        joins = zha and sources.protocol_of(base_topic) not in ("wifi", "bluetooth")
+        # Wi-Fi, Bluetooth and a hub's devices have no joining or leaving a network: a device coming or going is only added or removed.
+        joins = zha and sources.can_fire("joined", base_topic)
         tracking_already = any(record["instance"] == base_topic for record in records.values())
         listed: set[str] = set()
         names: dict[str, str] = {}
@@ -933,33 +933,8 @@ class IntakeMixin:
                 structural = True
             record["battery_reported"] = reported
 
-        update = parsed.get("update")
-        if isinstance(update, dict):
-            slim = {
-                "state": _text(update.get("state"), 32),
-                "installed_version": _version(update.get("installed_version")),
-                "latest_version": _version(update.get("latest_version")),
-            }
-            if slim["state"] == "updating":
-                slim["progress"] = update.get("progress") if _finite(update.get("progress")) else None
-                slim["remaining"] = update.get("remaining") if _finite(update.get("remaining")) else None
-            previous = record.get("update") or {}
-            if previous.get("state") == "updating" and slim["state"] == "idle":
-                self._add_event(now, base_topic, ieee, name, "firmware updated", f"Now on {slim['installed_version']}")
-                record["firmware_changed"] = now
-                self._watch_settings(record, "firmware")
-            if slim != previous:
-                if slim["state"] == "available" and previous.get("state") != "available":
-                    self._add_event(
-                        now,
-                        base_topic,
-                        ieee,
-                        name,
-                        "update available",
-                        f"{slim['installed_version']} → {slim['latest_version']}",
-                    )
-                record["update"] = slim
-                structural = True
+        if self._note_update(record, parsed.get("update"), now):
+            structural = True
 
         readings = record.setdefault("readings", {})
         if exposed is not None:
@@ -969,6 +944,34 @@ class IntakeMixin:
         self._note_measures(readings, measured, seen)
 
         self._changed(structural=structural)
+
+    def _note_update(self, record: dict, update: Any, now: str) -> bool:
+        """Note the firmware state of a device. True when it changed."""
+        if not isinstance(update, dict):
+            return False
+        where = (record["instance"], record["ieee"], record.get("friendly_name"))
+        slim = {
+            "state": _text(update.get("state"), 32),
+            "installed_version": _version(update.get("installed_version")),
+            "latest_version": _version(update.get("latest_version")),
+        }
+        if slim["state"] == "updating":
+            slim["progress"] = update.get("progress") if _finite(update.get("progress")) else None
+            slim["remaining"] = update.get("remaining") if _finite(update.get("remaining")) else None
+        previous = record.get("update") or {}
+        if previous.get("state") == "updating" and slim["state"] == "idle":
+            self._add_event(now, *where, "firmware updated", f"Now on {slim['installed_version']}")
+            record["firmware_changed"] = now
+            self._watch_settings(record, "firmware")
+        if slim == previous:
+            return False
+        # Back to "available" after an update that failed is no new offer.
+        failed = previous.get("state") == "updating" and previous.get("latest_version") == slim["latest_version"]
+        if slim["state"] == "available" and previous.get("state") != "available" and not failed:
+            detail = f"{slim['installed_version']} → {slim['latest_version']}"
+            self._add_event(now, *where, "update available", detail)
+        record["update"] = slim
+        return True
 
     def _note_odd_readings(self, record: dict, payload: dict) -> bool:
         """Note the checked readings of a payload (odd_readings.py). True when one was impossible."""

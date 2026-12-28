@@ -16,7 +16,7 @@ MAX_ROWS = 500
 # The Assist answers are read by a voice or an AI agent, so their lists are short.
 MAX_INCIDENTS = 10
 # Networks that are not a Zigbee2MQTT base topic (the app's fixed names for them).
-OTHER_NETWORKS = frozenset({"zha", "matter", "wifi", "zwave", "bluetooth"})
+OTHER_NETWORKS = frozenset({"zha", "matter", "wifi", "zwave", "bluetooth", "hue", "deconz", "picked"})
 MAX_INCIDENT_NAMES = 5
 MAX_ADVICE = 10
 MAX_PLACES = 5

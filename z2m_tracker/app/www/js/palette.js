@@ -108,7 +108,7 @@
         acts.push({ kind: "action", title: el.textContent.trim(), sub: action, keys: el.dataset.act === "theme" ? THEMES.map((x) => t(`theme.${x}`)).join(" ") : "", icon: (el.querySelector("svg")?.outerHTML || "").replace('class="mdi "', 'class="mdi s20"'), run() { el.click(); } });
       }
       acts.push({ kind: "action", title: t(isSimple() ? "mode.to_advanced" : "mode.to_simple"), sub: action, keys: `${t("mode.setting")} ${t("mode.simple")} ${t("mode.advanced")}`, icon: ic("tune", "s20"), run() { actions["mode-toggle"](); } });
-      if (state.data?.instances?.length && !isZha()) acts.push({ kind: "action", title: t("pair.title"), sub: action, icon: ic("plus", "s20"), run() { actions.pair(); } });
+      if (pairNets().length) acts.push({ kind: "action", title: t("pair.title"), sub: action, icon: ic("plus", "s20"), run() { actions.pair(); } });
       // This order is what shows before anything is typed: the tabs, then the actions.
       const out = [...tabs, ...acts, ...subs];
       for (const d of state.data?.devices || []) {

@@ -13,6 +13,7 @@ from typing import Any
 
 import ghost_routers
 import router_load
+import scan_playback
 import sources
 from health import (
     FLAP_LEAVES,
@@ -347,6 +348,11 @@ class TopologyMixin:
     def scan_history(self, base_topic: str) -> list:
         with self.lock:
             return list(self.scans.get(base_topic) or [])
+
+    def scan_frames(self, base_topic: str, start: str) -> dict | None:
+        """The map's playback: a few stored scans from the one taken at `start` on (scan_playback.page)."""
+        # A stored scan never changes, so the work is done outside the lock.
+        return scan_playback.page(self.scan_history(base_topic), start)
 
     def _hop_rows(self, record: dict, now: float, days: int = HOP_DAYS) -> list[dict]:
         since = datetime.fromtimestamp(now - days * 86400, tz=timezone.utc).isoformat(timespec="seconds")
