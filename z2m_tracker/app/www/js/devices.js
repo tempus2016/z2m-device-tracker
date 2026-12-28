@@ -417,7 +417,7 @@
     if (["receiver_offline", "receiver_full", "single_receiver"].includes(i.kind)) out.push(`<button class="btn" data-view="network/signal" data-net="bluetooth">${th("health.show_receivers")}</button>`);
     if (i.kind === "zwave_dropped") out.push(`<button class="btn" data-view="network/signal" data-net="zwave">${th("health.show_nodes")}</button>`);
     if ((i.kind === "flapping" || i.kind === "reboots") && !(state.open === i.ieee && state.moreTab === "history")) out.push(`<button class="btn" data-act="open-history" data-ieee="${esc(i.ieee)}">${th("more.tab.history")}</button>`);
-    if ((i.kind === "update" && !isZwave(d)) || i.kind === "firmware_note") out.push(`<button class="btn" data-view="updates">${th("tabs.updates")}</button>`);
+    if ((i.kind === "update" && (!isZwave(d) || d?.update)) || i.kind === "firmware_note") out.push(`<button class="btn" data-view="updates">${th("tabs.updates")}</button>`);
     // A name is fixed by renaming: the dialog opens with the suggested name filled in.
     if (i.kind === "naming" && d && d.status === "active" && !isZha() && !d.frozen && !viaHa(d)) out.push(`<button class="btn" data-act="rename" data-ieee="${esc(i.ieee)}" data-name="${esc(i.params?.suggested || "")}">${th("health.rename")}</button>`);
     // No map for a Wi-Fi device or one read from Home Assistant, and none helps with a dip or a stuck value: the signal chart does.

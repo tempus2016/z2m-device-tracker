@@ -331,6 +331,11 @@ class SnapshotMixin:
             strip = self._strip(record, item["protocol"], bool(item["rhythm"].get("learned")), now)
             if strip:
                 item["strip"] = strip
+        if item["protocol"] == "zwave":
+            item["can_rebuild"] = self.can_rebuild(record) is None
+            guard = (self.zwave_links.get(ieee) or {}).get("guard")
+            if guard:
+                item["guard"] = guard
         if item["protocol"] in ("zwave", "bluetooth"):
             item["rssi_summary"] = self.metrics.rssi_summary(ieee, now)
         if item["protocol"] == "bluetooth" and isinstance(record.get("bluetooth"), dict):

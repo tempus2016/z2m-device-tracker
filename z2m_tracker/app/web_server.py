@@ -53,6 +53,7 @@ from main import (
     settings_payload,
     stack,
     stop_event,
+    zwave_control,
 )
 from matter import MATTER_INSTANCE
 from routes import POST_ROUTES
@@ -74,6 +75,7 @@ from web_assets import (
     www_bytes,
 )
 from zha import ZHA_BLOCKED_PATHS
+from zwave_control import takes as zwave_takes
 
 # Read through globals() too: a demo view stands in for them per request.
 base_topics = main.base_topics
@@ -760,11 +762,15 @@ class Handler(BaseHTTPRequestHandler):
         ieee = str(body.get("ieee") or "")
         # Actions that go through Zigbee2MQTT: not without it, nor for a device on the ZHA network.
         # Ping is the one such action Matter devices have too: Home Assistant asks the Matter server.
-        matter_ping = path == "/api/ping" and tracker.instance_of(ieee) == MATTER_INSTANCE
+        # Z-Wave nodes have a ping and updates too, when that is allowed.
+        network = tracker.instance_of(ieee)
+        matter_ping = path == "/api/ping" and network == MATTER_INSTANCE
+        via_ha = source_registry.via_ha(network)
         if (
             path in ZHA_BLOCKED_PATHS
             and not matter_ping
-            and (stack == "zha" or source_registry.via_ha(tracker.instance_of(ieee)))
+            and not zwave_takes(path, network, via_ha, zwave_control.allowed)
+            and (stack == "zha" or via_ha)
         ):
             self._json(409, {"ok": False, "error": "Only for Zigbee2MQTT devices"})
             return

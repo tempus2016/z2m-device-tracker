@@ -190,7 +190,7 @@ While a step is open, Shepherd looks every few seconds whether it worked. A devi
 
 Some steps can't be seen from the app, such as a look at your router's list of Wi-Fi devices. Then the window says so and asks whether you did it.
 
-Nothing is sent to a device unless you press the button on a step (**Ping**, **Identify** or **Reconfigure**). Those buttons are only there when the device can take them: most need Zigbee2MQTT. For ZHA, Z-Wave, Matter, Wi-Fi and Bluetooth devices the steps point to Home Assistant where the app can't act.
+Nothing is sent to a device unless you press the button on a step (**Ping**, **Identify**, **Reconfigure** or, for a Z-Wave node, **Rebuild routes**). Those buttons are only there when the device can take them: most need Zigbee2MQTT. For ZHA, Z-Wave, Matter, Wi-Fi and Bluetooth devices the steps point to Home Assistant where the app can't act.
 
 When all steps are done and it still doesn't work, the window lists what is left: pairing the device again, replacing it, or a [report for a helper](Troubleshooting.md#report-for-a-helper). Your place in the steps isn't saved: closing the window ends it.
 

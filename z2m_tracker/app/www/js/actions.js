@@ -414,6 +414,13 @@
       try { PING.set(ieee, await api("api/ping", { ieee })); } catch (err) { PING.set(ieee, { error: err.message }); }
       if (state.open === ieee) renderMore();
     },
+    async "zwave-rebuild"(b) {
+      const ieee = b.dataset.ieee, d = state.byIeee.get(ieee);
+      if (!d || !(await confirmRebuild(d))) return;
+      REBUILD.set(ieee, { busy: true }); renderMore();
+      try { REBUILD.set(ieee, await api("api/zwave/rebuild", { ieee })); } catch (err) { REBUILD.set(ieee, { error: err.message }); }
+      if (state.open === ieee) renderMore(); else snack(rebuildText(REBUILD.get(ieee)), 5000);
+    },
     async "ota-check"(b) {
       b.disabled = true; b.classList.add("busy"); snack(t("ota.checking"), 6000);
       try { const r = await api("api/ota", { ieee: state.open, action: "check" }); snack(r.available ? t("ota.available") : t("ota.none")); load(); } catch (err) { snack(err.message, 5000); }
@@ -422,9 +429,9 @@
     async "ota-update"() {
       const d = state.byIeee.get(state.open), u = d.update || {};
       const ok = await confirmDialog({ title: t("ota.title", { name: nameOf(d) || d.ieee }), ok: t("common.update"),
-        html: `<p>${th("ota.text1", { latest: esc(u.latest_version), installed: esc(u.installed_version) })}</p><p>${th("ota.text2")}</p>` });
+        html: `<p>${th("ota.text1", { latest: esc(u.latest_version), installed: esc(u.installed_version) })}</p><p>${th("ota.text2")}</p>${zwFwNotes(d)}` });
       if (!ok) return;
-      try { await api("api/ota", { ieee: d.ieee, action: "update" }); snack(t("ota.started")); load(); } catch (err) { snack(err.message, 5000); }
+      try { await api("api/ota", { ieee: d.ieee, action: "update", confirmed: true }); snack(t("ota.started")); load(); } catch (err) { snack(err.message, 5000); }
     },
     "ret-filter"(b) { state.retFilter = b.dataset.kind; state.retAll = false; render(); },
     "ret-more"() { state.retAll = true; render(); },
@@ -805,6 +812,12 @@
     async "test-notify"(b) { b.disabled = true; try { const r = await api("api/test-notification", {}); snack(r.channels.length ? t("snack.test_sent", { channels: r.channels.join(", ") }) : t("snack.all_off"), 4000); } catch (err) { snack(err.message, ERR_MS); } b.disabled = false; },
   };
 
+  // ------------------------------------------------------------ Z-Wave: what is said before anything is sent
+  const confirmRebuild = (d) => confirmDialog({ title: t("zwave.rebuild_title", { name: nameOf(d) || d.ieee }), ok: t("zwave.rebuild"),
+    html: `<p>${th("zwave.rebuild_text")}</p>${zwSleeps(d) ? `<p>${th("zwave.rebuild_sleeps")}</p>` : ""}${d.guard ? `<p>${th("zwave.rebuild_guard")}</p>` : ""}` });
+  const zwFwNotes = (d) => (!isZwave(d) ? "" : [zwSleeps(d) && "zwave.fw_sleeps", d.guard && "zwave.fw_guard", d.critical && "zwave.fw_critical"].filter(Boolean)
+    .map((key) => `<div class="alert" style="--a:var(--warning)">${ic("alert")}<div class="body">${th(key)}</div></div>`).join(""));
+
   // ------------------------------------------------------------ updates (OTA)
   const otaList = () => visible().filter((d) => d.status !== "removed" && (["available", "updating"].includes(d.update?.state) || ["queued", "updating"].includes(state.ota?.status?.[d.ieee]?.state)));
   const otaVer = (v) => (v === null || v === undefined || v === -1 || v === "" ? "—" : String(v));
@@ -812,7 +825,8 @@
   // The app sends English reasons; translate the ones it can send, keep anything else as it came.
   const OTA_REASONS = [[/^Battery below (\d+)%$/, "battery_below", "limit"], [/^Battery is low$/, "battery_low"], [/^Device is not active in Zigbee2MQTT$/, "not_active"],
     [/^Device is offline$/, "offline"], [/^No update available$/, "no_update"], [/^Already queued$/i, "already_queued"],
-    [/^You noted problems with (.+)$/, "noted", "version"], [/^This device no longer has that update waiting$/, "no_update"], [/^A device of this model is already queued or updating$/, "model_busy"]];
+    [/^You noted problems with (.+)$/, "noted", "version"], [/^This device no longer has that update waiting$/, "no_update"], [/^A device of this model is already queued or updating$/, "model_busy"],
+    [/^It sleeps, so you have to wake it up$/, "sleeps"], [/^It is a lock or an alarm$/, "guard"], [/^It is marked critical$/, "critical"]];
   const otaReason = (text) => {
     const s = String(text || "");
     for (const [re, key, name] of OTA_REASONS) { const m = s.match(re); if (m) return t(`ota.reason.${key}`, name ? { [name]: m[1] } : undefined); }
@@ -825,6 +839,7 @@
   };
   const otaStatus = (d) => {
     const O = state.ota || {}, s = O.status?.[d.ieee], u = d.update || {};
+    if (zwWaits(d) && s?.state !== "updating") return [`<span class="st" style="--c:var(--primary)">${th("zwave.fw_waits")}</span>`, ""];
     if (u.state === "updating") {
       const p = typeof u.progress === "number" ? Math.round(u.progress) : null;
       return [`<span class="st" style="--c:var(--primary)">${p !== null ? th("ota.updating_pct", { p }) : th("ota.updating")}</span>${u.remaining ? `<div class="muted" style="font-size:12px">${th("ota.time_left", { time: esc(span(u.remaining)) })}</div>` : ""}<div class="bar"><i style="width:${Math.max(2, Math.min(100, p || 0))}%"></i></div>`, ""];
@@ -837,18 +852,20 @@
     // A note on the offered version wins over a stored failure from an earlier run; one that failed just now still shows.
     if (s?.state === "failed" || (fails && !s && !noted)) {
       const reason = s?.reason || (O.history || []).find((h) => h.ieee === d.ieee && h.result !== "ok")?.error;
-      const auto = O.window && O.window_valid;
+      const auto = O.window && O.window_valid && !isZwave(d);
       const label = th(fails > (O.auto_retries ?? 1) ? "ota.failed_twice" : auto ? "ota.failed_tonight" : "ota.failed");
       return [`<span class="st" style="--c:var(--error)">${label}</span>${reason ? `<div class="muted" style="font-size:12px">${esc(otaReason(reason))}</div>` : ""}`, `<button class="btn" data-act="ota-now" data-ieee="${esc(d.ieee)}" data-force="1">${th("ota.retry")}</button>`];
     }
     if (noted && s?.state !== "skipped") return [`<span class="st" style="--c:var(--warning)">${esc(otaReason(noted))}.</span><div class="muted" style="font-size:12px">${th("fwnote.left_out")}</div>`, `<button class="btn" data-act="ota-now" data-ieee="${esc(d.ieee)}" data-force="1">${th("ota.update_anyway")}</button>`];
     const block = s?.state === "skipped" ? s.reason : O.battery_blocked?.[d.ieee];
     if (block) {
-      const force = /battery|noted/i.test(block);
+      const force = /battery|noted|sleeps|lock|critical/i.test(block);
       return [`<span class="st" style="--c:var(--warning)">${th("ota.skipped", { reason: esc(otaReason(block)) })}</span>`, force || s?.state === "skipped" ? `<button class="btn" data-act="ota-now" data-ieee="${esc(d.ieee)}" data-force="1">${th(force ? "ota.update_anyway" : "ota.try_again")}</button>` : ""];
     }
+    // Only by itself, after a question that says what to expect: never in Update all.
+    if (O.alone?.[d.ieee]) return [`<span class="st" style="--c:var(--text-2)">${th("zwave.fw_alone")}</span><div class="muted" style="font-size:12px">${esc(otaReason(O.alone[d.ieee]))}</div>`, `<button class="btn" data-act="ota-now" data-ieee="${esc(d.ieee)}" data-force="1">${th("ota.update_now")}</button>`];
     if (O.held?.includes(d.ieee)) return [`<span class="st" style="--c:var(--text-2)">${th("rollout.held")}</span>`, `<button class="btn" data-act="ota-now" data-ieee="${esc(d.ieee)}">${th("ota.update_now")}</button>`];
-    const label = th(O.window && O.window_valid ? (O.window_open ? "ota.next_tonight" : "ota.queued_tonight") : "ota.ready");
+    const label = th(O.window && O.window_valid && !isZwave(d) ? (O.window_open ? "ota.next_tonight" : "ota.queued_tonight") : "ota.ready");
     return [`<span class="st" style="--c:var(--text-2)">${label}</span>`, `<button class="btn" data-act="ota-now" data-ieee="${esc(d.ieee)}">${th("ota.update_now")}</button>`];
   };
   // Firmware notes (firmware_notes.py): your notes against a model + firmware version.
@@ -1017,7 +1034,7 @@
     if (Date.now() - (state.otaAt || 0) > 30000) loadOta();
     const list = otaList().sort((a, b) => { const r = (d) => (d.update?.state === "updating" ? 0 : O.status?.[d.ieee]?.state === "queued" ? 1 : 2); return r(a) - r(b) || collator.compare(nameOf(a) || a.ieee, nameOf(b) || b.ieee); });
     const avail = list.filter((d) => ["available", "updating"].includes(d.update?.state)).length;
-    const ready = list.filter((d) => d.update?.state === "available" && !O.status?.[d.ieee] && !O.battery_blocked?.[d.ieee] && !O.note_blocked?.[d.ieee] && !O.held?.includes(d.ieee)).length;
+    const ready = list.filter((d) => d.update?.state === "available" && !O.status?.[d.ieee] && !O.battery_blocked?.[d.ieee] && !O.note_blocked?.[d.ieee] && !O.alone?.[d.ieee] && !O.held?.includes(d.ieee)).length;
     const chk = O.check || {};
     const nextWin = O.next_window ? new Date(O.next_window) : null;
     const when = !nextWin ? "" : nextWin.getHours() < 6 || nextWin.getHours() >= 20 ? "ota.next_run_tonight" : nextWin.toDateString() === new Date().toDateString() ? "ota.next_run_today" : "ota.next_run_tomorrow";
@@ -1050,10 +1067,10 @@
       ${rolling ? rolloutCard() : ""}
       <div class="card">
         <div class="ota-head"><div class="text"><div class="t1">${avail ? th("ota.available_n", { n: avail }) : th("ota.all_up_to_date")}</div><div class="t2">${checked} · ${sched}</div></div>
-          <button class="btn outlined ${chk.running ? "busy" : ""}" data-act="ota-check-all" ${chk.running ? "disabled" : ""}>${ic("refresh", "s18")}${th(chk.running ? "ota.checking_short" : "ota.check_now")}</button>
+          ${isZha() ? "" : `<button class="btn outlined ${chk.running ? "busy" : ""}" data-act="ota-check-all" ${chk.running ? "disabled" : ""}>${ic("refresh", "s18")}${th(chk.running ? "ota.checking_short" : "ota.check_now")}</button>`}
           <button class="btn filled" data-act="ota-update-all" ${ready ? "" : "disabled"}>${ic("download", "s18")}${th("ota.update_all")}</button></div>
         ${list.length ? `<div class="table-wrap"><table class="dt ota"><thead><tr><th scope="col" class="ic-cell"><span class="sr">${th("devices.col.type")}</span></th><th scope="col">${th("ota.col.device")}</th><th scope="col">${term("firmware", th("ota.col.installed"))}</th><th scope="col">${th("ota.col.available")}</th><th scope="col">${th("ota.col.power")}</th><th scope="col">${th("ota.col.status")}</th><th scope="col"><span class="sr">${th("ota.col.actions")}</span></th></tr></thead><tbody>${rows}</tbody></table></div>`
-          : emptyState("check", th("ota.nothing"), th("ota.nothing_text"))}
+          : emptyState("check", th("ota.nothing"), th(isZha() ? "zwave.fw_none" : "ota.nothing_text"))}
       </div>
       ${rolling ? "" : rolloutCard()}
       ${firmwareNotesCard()}
@@ -1093,7 +1110,8 @@
       loadOta();
     },
     async "ota-update-all"() {
-      const all = otaList().filter((d) => d.update?.state === "available" && !state.ota?.status?.[d.ieee] && !state.ota?.note_blocked?.[d.ieee]);
+      const open = otaList().filter((d) => d.update?.state === "available" && !state.ota?.status?.[d.ieee] && !state.ota?.note_blocked?.[d.ieee]);
+      const all = open.filter((d) => !state.ota?.alone?.[d.ieee]), alone = open.filter((d) => state.ota?.alone?.[d.ieee]);
       const avail = all.filter((d) => !state.ota?.held?.includes(d.ieee)), held = all.length - avail.length;
       const go = avail.filter((d) => !state.ota?.battery_blocked?.[d.ieee]), low = avail.filter((d) => state.ota?.battery_blocked?.[d.ieee]);
       const n = go.length, name = (d) => esc(nameOf(d) || d.ieee);
@@ -1102,7 +1120,7 @@
       const ok = await confirmDialog({ title: t("ota.update_n_title", { n }), ok: t("ota.update_all"),
         html: `<div class="facts">${go.slice(0, 8).map(name).join("<br>")}${n > 8 ? `<br><span class="muted">${th("ota.and_more", { n: n - 8 })}</span>` : ""}</div>
           <p>${th("ota.update_all_total", { total: esc(total) })} ${th("ota.update_all_text")}</p>
-          <p>${low.length ? th("ota.update_all_skipped", { n: low.length, pct: esc(state.ota?.min_battery ?? 30), names: esc(listFmt.format(low.map((d) => nameOf(d) || d.ieee))) }) : th("ota.update_all_battery", { pct: esc(state.ota?.min_battery ?? 30) })}</p>${held ? `<p>${th("rollout.update_all_held", { n: held })}</p>` : ""}` });
+          <p>${low.length ? th("ota.update_all_skipped", { n: low.length, pct: esc(state.ota?.min_battery ?? 30), names: esc(listFmt.format(low.map((d) => nameOf(d) || d.ieee))) }) : th("ota.update_all_battery", { pct: esc(state.ota?.min_battery ?? 30) })}</p>${held ? `<p>${th("rollout.update_all_held", { n: held })}</p>` : ""}${alone.length ? `<p>${th("zwave.fw_all_alone", { names: esc(listFmt.format(alone.map((d) => nameOf(d) || d.ieee))) })}</p>` : ""}` });
       if (!ok) return;
       try { const r = await api("api/ota/queue", { all: true }); snack(r.skipped.length ? t("ota.queued_skipped", { queued: r.queued.length, skipped: r.skipped.length }) : t("ota.queued_n", { queued: r.queued.length })); } catch (err) { snack(err.message, 5000); }
       load();
@@ -1111,7 +1129,7 @@
       const d = state.byIeee.get(b.dataset.ieee), u = d?.update || {}, force = b.dataset.force === "1";
       const low = force && state.ota?.battery_blocked?.[d.ieee];
       const ok = await confirmDialog({ title: t("ota.title", { name: nameOf(d) || b.dataset.ieee }), ok: t(force && low ? "ota.update_anyway" : "common.update"),
-        html: `<p>${th("ota.text1", { latest: esc(otaVer(u.latest_version)), installed: esc(otaVer(u.installed_version)) })}</p>${low ? `<div class="alert" style="--a:var(--warning)">${ic("battery-alert-variant-outline")}<div class="body">${th("ota.low_battery_warn", { reason: esc(otaReason(low)) })}</div></div>` : ""}` });
+        html: `<p>${th("ota.text1", { latest: esc(otaVer(u.latest_version)), installed: esc(otaVer(u.installed_version)) })}</p>${low ? `<div class="alert" style="--a:var(--warning)">${ic("battery-alert-variant-outline")}<div class="body">${th("ota.low_battery_warn", { reason: esc(otaReason(low)) })}</div></div>` : ""}${d ? zwFwNotes(d) : ""}` });
       if (!ok) return;
       try { const r = await api("api/ota/queue", { ieees: [d.ieee], force: force || undefined }); snack(r.queued.length ? t(state.ota?.current ? "ota.queued_after" : "ota.starting_now") : t("ota.not_queued", { reason: r.skipped[0]?.reason ? otaReason(r.skipped[0].reason) : t("ota.reason.already_queued") }), 4000); } catch (err) { snack(err.message, 5000); }
       load();

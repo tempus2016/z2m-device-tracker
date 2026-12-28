@@ -113,6 +113,10 @@
     const [cls, text] = p.busy ? ["", t("ping.running")] : p.ms !== undefined ? ["ok", t("ping.replied", { ms: p.ms })] : p.timeout ? ["bad", t("ping.no_reply", { s: p.seconds || 10 })] : ["bad", p.error];
     return `<div class="ping-result"><span class="ping-pill ${cls}" role="status"${p.detail ? ` title="${esc(p.detail)}"` : ""}>${esc(text)}</span></div>`;
   };
+  // Rebuilding one Z-Wave node's routes (zwave_control.py): the app says "done" only when Z-Wave JS did.
+  const REBUILD = new Map();
+  const rebuildText = (r) => (r.busy ? t("zwave.rebuild_running") : ["done", "failed", "running", "asleep"].includes(r.state) ? t(`zwave.rebuild_${r.state}`) : r.error || "");
+  const rebuildResult = (d) => { const r = REBUILD.get(d.ieee); return r ? `<div class="ping-result"><span class="ping-pill ${r.state === "done" ? "ok" : r.error || r.state === "failed" ? "bad" : ""}" role="status">${esc(rebuildText(r))}</span></div>` : ""; };
   const pingMedian = (xs) => { const o = [...xs].sort((a, b) => a - b), m = o.length >> 1; return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2; };
   const pingChart = (d) => {
     const pts = d.metrics?.ping_daily || [];
@@ -182,7 +186,8 @@
       viaZ2m && !gone && { k: "rename", a: 'data-act="rename"', i: "pencil", l: th("more.rename") },
       lowBat && { k: "battery", a: 'data-act="battery-replaced"', i: "battery-sync", l: th("battery.replaced") },
       !gone && d.can_identify && { k: "identify", a: `data-act="identify" data-ieee="${id}"`, i: "lightbulb-on-outline", l: th("identify.button") },
-      (viaZ2m || (d.instance === "matter" && !d.frozen)) && d.can_ping && { k: "ping", a: `data-act="ping" data-ieee="${id}" ${PING.get(d.ieee)?.busy ? "disabled" : ""}`, i: "refresh", l: th("ping.button") },
+      (viaZ2m || (["matter", "zwave"].includes(d.instance) && !d.frozen)) && d.can_ping && { k: "ping", a: `data-act="ping" data-ieee="${id}" ${PING.get(d.ieee)?.busy ? "disabled" : ""}`, i: "refresh", l: th("ping.button") },
+      !gone && d.can_rebuild && { k: "rebuild", a: `data-act="zwave-rebuild" data-ieee="${id}" ${REBUILD.get(d.ieee)?.busy ? "disabled" : ""}`, i: "sitemap", l: th("zwave.rebuild") },
       viaZ2m && canSwap(d) && { k: "replace", a: `data-act="replace" data-ieee="${id}"`, i: "swap-horizontal", l: th("replace.button") },
       viaZ2m && !gone && d.type === "EndDevice" && { k: "move", a: `data-act="move" data-ieee="${id}"`, i: "swap-horizontal", l: th("more.change_router") },
       !gone && d.type === "Router" && d.routing?.scanned_at && d.routing.scanned_at === state.data.networkmap?.[d.instance]?.scanned_at && { k: "whatif", a: `data-act="whatif" data-ieee="${id}"`, i: "lan-disconnect", l: th("whatif.button") },
@@ -223,8 +228,8 @@
       ${appBody(d) ? `<div class="sub-h">${th("appliance.title")}</div>${appBody(d)}` : appRows(d)}
       ${d.stand_ins?.length ? `<div class="sub-h">${th("standin.title")}</div>${standInCard(d)}` : standInRow(d)}
       ${storeRow(d)}
-      ${pingResult(d)}
-      ${u.state === "updating" ? `<div class="alerts"><div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("more.updating")}${u.progress !== undefined && u.progress !== null ? ` · ${Math.round(u.progress)} %` : ""}</b>${u.remaining ? ` · ${th("more.time_left", { duration: esc(span(u.remaining)) })}` : ""}. ${th("more.keep_powered")}<div class="bar"><i style="width:${Math.max(2, Math.min(100, u.progress || 0))}%"></i></div></div></div></div>` : ""}
+      ${pingResult(d)}${rebuildResult(d)}
+      ${u.state === "updating" ? `<div class="alerts"><div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("more.updating")}${u.progress !== undefined && u.progress !== null ? ` · ${Math.round(u.progress)} %` : ""}</b>${u.remaining ? ` · ${th("more.time_left", { duration: esc(span(u.remaining)) })}` : ""}. ${th(zwWaits(d) ? "zwave.fw_waits" : "more.keep_powered")}<div class="bar"><i style="width:${Math.max(2, Math.min(100, u.progress || 0))}%"></i></div></div></div></div>` : ""}
       ${u.state === "available" && d.status !== "removed" ? `<div class="alerts"><div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("issue.update.title")}</b> · ${esc(u.installed_version)} → ${esc(u.latest_version)}</div><button class="btn" data-act="ota-update">${th("common.update")}</button></div></div>` : ""}
       ${(() => { const fn = notesFor(d); return fn.runs.length || fn.offered.length ? `<div class="alerts">${fn.runs.map((n) => `<div class="alert" style="--a:var(--warning)">${ic("note-text-outline")}<div class="body">${th("fwnote.device_runs", { version: esc(n.version), text: esc(n.text) })}</div><button class="btn" data-view="updates">${th("fwnote.notes")}</button></div>`).join("")}${fn.offered.map((n) => `<div class="alert" style="--a:var(--warning)">${ic("note-text-outline")}<div class="body">${th("fwnote.device_offered", { version: esc(n.version), text: esc(n.text) })}</div><button class="btn" data-view="updates">${th("fwnote.notes")}</button></div>`).join("")}</div>` : ""; })()}
       ${kv([[th("devices.col.model"), deviceLine(d) || t("common.unknown")], [th("more.description"), d.description], [th("devices.col.area"), d.area], [th("more.network"), netLabel(d.instance)], [term("lqi", th("more.signal_24h"), ...termLqi(d, lqi)), lqi === null ? null : Math.round(lqi)],
@@ -233,7 +238,7 @@
         [th("more.radio_maker"), d.oui_vendor], [term(d.instance === "matter" || dbmNet(d) ? "" : termOfType(d.type), th("more.type")), d.instance === "matter" ? t(d.type === "Router" ? "page.matter_router" : "page.matter_device") : dbmNet(d) ? null : typeLabel(d.type)], [th("more.power_source"), d.power_source], [term("firmware", th("more.firmware")), [d.software_build_id, d.date_code].filter(Boolean).join(" · ")],
         [term("ota", th("more.ota")), u.installed_version !== undefined && u.installed_version !== -1 ? (u.state === "available" ? t("more.ota_available", { installed: u.installed_version, latest: u.latest_version }) : t("more.ota_latest", { installed: u.installed_version })) : null],
         [term("interview", th("more.interview")), d.interview_state && d.instance !== "matter" && !dbmNet(d) ? tx(`more.interview.${d.interview_state.toLowerCase()}`, null, cap(d.interview_state.toLowerCase().replace(/_/g, " "))) : null], [th("more.ha_name"), d.ha_name]])}
-      ${d.status !== "removed" && u.installed_version !== undefined && u.installed_version !== -1 && u.state !== "updating" ? `<div class="row-actions"><button class="btn" data-act="ota-check">${ic("refresh", "s18")}${th("more.ota_check")}</button></div>` : ""}
+      ${d.status !== "removed" && !isZwave(d) && u.installed_version !== undefined && u.installed_version !== -1 && u.state !== "updating" ? `<div class="row-actions"><button class="btn" data-act="ota-check">${ic("refresh", "s18")}${th("more.ota_check")}</button></div>` : ""}
       ${showSettings(d) && settingsBody(d) ? `<div class="sub-h">${th("devset.title")}</div>${settingsBody(d)}` : ""}
       ${expertOn(d) ? `<div class="sub-h">${term("route", th("more.routing"))}</div>
       ${r ? kv([[d.type === "EndDevice" ? term("parent", th("map.connects_through")) : term("children", th("more.children")), d.type === "EndDevice" ? (r.parent ? nameOf(state.byIeee.get(r.parent.ieee)) || r.parent.ieee : t("more.not_in_scan")) : r.children], [term("hops", th("more.depth")), r.depth], [th("more.scanned"), fmtDate(r.scanned_at)]]) +
@@ -1329,7 +1334,7 @@
     const u = d.update || {}, o = state.data.options || {};
     const fw = (() => { const fn = notesFor(d); return fn.runs.map((n) => `<div class="alert" style="--a:var(--warning)">${ic("note-text-outline")}<div class="body">${th("fwnote.device_runs", { version: esc(n.version), text: esc(n.text) })}</div></div>`).join(""); })();
     const ota = u.state === "available" && d.status !== "removed" ? `<div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("issue.update.title")}</b> · ${esc(u.installed_version)} → ${esc(u.latest_version)}</div><button class="btn" data-act="ota-update">${th("common.update")}</button></div>`
-      : u.state === "updating" ? `<div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("more.updating")}${u.progress != null ? ` · ${Math.round(u.progress)} %` : ""}</b></div></div>` : "";
+      : u.state === "updating" ? `<div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("more.updating")}${u.progress != null ? ` · ${Math.round(u.progress)} %` : ""}</b>${zwWaits(d) ? ` · ${th("zwave.fw_waits")}` : ""}</div></div>` : "";
     return `${fw || ota ? `<div class="alerts">${ota}${fw}</div>` : ""}
       ${kv([[th("devices.col.model"), deviceLine(d) || t("common.unknown")], [th("more.description"), d.description], [term(d.instance === "matter" || dbmNet(d) ? "" : termOfType(d.type), th("more.type")), d.instance === "matter" ? t(d.type === "Router" ? "page.matter_router" : "page.matter_device") : dbmNet(d) ? null : typeLabel(d.type)], [th("more.power_source"), d.power_source],
         [term("firmware", th("more.firmware")), [d.software_build_id, d.date_code].filter(Boolean).join(" · ")], [th("more.first_seen"), fmtDate(d.first_seen) || t("common.unknown")], [d.instance === "matter" ? th("page.matter_key") : d.instance === "wifi" ? th("page.wifi_key") : d.instance === "zwave" ? th("page.zwave_key") : term("ieee", th("more.ieee")), d.ieee, true],
@@ -1341,7 +1346,7 @@
       ${appBody(d) ? "" : appRows(d)}
       ${standInRow(d)}
       ${storeRow(d)}
-      ${pingResult(d)}
+      ${pingResult(d)}${rebuildResult(d)}
       ${expertOn(d) && d.type !== "Coordinator" && d.status !== "removed" && d.instance !== "matter" && !dbmNet(d) ? `<details class="sec-more"><summary>${th("page.traffic")}</summary>${tabTraffic(d, !d.binding)}</details>` : ""}
       ${d.features?.length ? `<details class="sec-more"><summary>${th("more.capabilities")}</summary><div class="caps">${d.features.map((f) => `<span>${esc(f)}</span>`).join("")}</div></details>` : ""}
       ${infoActions(d).replace(/btn filled/g, "btn outlined")}`;
@@ -1550,11 +1555,13 @@
   // ZHA is one of the networks read, and whether Shepherd may ask it for a scan or a backup (zha_control.py).
   const hasZha = () => (state.data?.instances || []).includes("zha");
   const zhaAllowed = () => hasZha() && state.data.options?.zha_actions === true;
+  // The same for Z-Wave: pinging a node, rebuilding one node's routes and its firmware (zwave_control.py).
+  const zwaveAllowed = () => (state.data?.instances || []).includes("zwave") && state.data.options?.zwave_actions === true;
   // Is there a network whose routing scan can be started from here? With ZHA only, not until it is allowed.
   const scanNetZha = () => state.view === "network" && pickedNet() === "zha";
   const canScan = () => (scanNetZha() || isZha() ? zhaAllowed() : true);
-  // The coordinator section also shows what ZHA has.
-  const subGone = (k) => isZha() && Z2M_ONLY_SUBS.has(k) && !(k === "coordinator" && hasZha());
+  // The coordinator section also shows what ZHA has, and Updates what Shepherd may install on Z-Wave nodes.
+  const subGone = (k) => isZha() && Z2M_ONLY_SUBS.has(k) && !(k === "coordinator" && hasZha()) && !(k === "updates" && zwaveAllowed());
   // A device read from Home Assistant (ZHA or Matter) rather than Zigbee2MQTT: none of Zigbee2MQTT's tools.
   const viaHa = (d) => (state.data?.ha_instances || ["zha", "matter"]).includes(d?.instance);
   // Simple mode leaves out the expert sub-tabs, except the one that is open (a link or button asked for it).

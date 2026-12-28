@@ -76,7 +76,7 @@
   };
   // Settings → Sources: what is read, and the Wi-Fi integration tick list (saved live, no restart).
   const SOURCE_ROWS = [["z2m", "Zigbee2MQTT", "zigbee"], ["zha", "ZHA", "zigbee"], ["matter", "Matter", "chip"], ["bluetooth", "Bluetooth", "bluetooth"], ["wifi", null, "wifi"], ["zwave", "Z-Wave", "router-wireless"]];
-  const sourcesCard = (S, zhaSwitch = "") => {
+  const sourcesCard = (S, zhaSwitch = "", zwaveSwitch = "") => {
     const d = state.data;
     if (!d) return "";
     const on = new Set(S.sources || []), ticked = new Set(S.settings.wifi_integrations || []);
@@ -91,7 +91,7 @@
       const n = devs.filter((x) => stackOfNet(x.instance) === key).length;
       const rx = key === "bluetooth" ? d.bluetooth?.receivers || [] : [];
       const line = !on.has(key) ? t("sources.off") : [key === "z2m" && nets > 1 ? t("sources.networks", { n: nets }) : null, t("sources.devices", { n }), rx.length ? t("sources.bt_receivers", { n: rx.length, names: rx.map((r) => r.name || r.source).join(", ") }) : null].filter(Boolean).join(" · ");
-      return `<div class="set-row"><span class="src-ic">${ic(icon)}</span><div class="text"><div class="t1">${esc(label || t("sources.wifi"))}</div><div class="t2">${esc(line)}</div></div><span class="pill">${th(on.has(key) ? "sources.on" : "sources.off_short")}</span></div>${key === "wifi" ? ticks : key === "zha" && on.has("zha") ? zhaSwitch : ""}`;
+      return `<div class="set-row"><span class="src-ic">${ic(icon)}</span><div class="text"><div class="t1">${esc(label || t("sources.wifi"))}</div><div class="t2">${esc(line)}</div></div><span class="pill">${th(on.has(key) ? "sources.on" : "sources.off_short")}</span></div>${key === "wifi" ? ticks : key === "zha" && on.has("zha") ? zhaSwitch : key === "zwave" && on.has("zwave") ? zwaveSwitch : ""}`;
     }).join("");
     return `<div class="card"><div class="card-header"><div><h2 class="ch">${th("sources.title")}</h2><small>${th("sources.desc")}</small></div></div>${rows}<p class="tnote src-foot">${th("sources.restart_note")}</p></div>`;
   };
@@ -438,7 +438,7 @@
     const scanOff = S.stack === "zha" ? (s.zha_actions === true ? "" : "settings.scan_after_change_zha_off") : s.networkmap_hour < 0 ? "settings.scan_after_change_off" : "";
     const weekdays = [...Array(7).keys()].map((i) => intl((l) => new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(l, { weekday: "long", timeZone: "UTC" })));
     $("#view").innerHTML = `
-      ${sourcesCard(S, sw("zha_actions", s.zha_actions === true, t("settings.zha_actions"), th("settings.zha_actions_desc")))}
+      ${sourcesCard(S, sw("zha_actions", s.zha_actions === true, t("settings.zha_actions"), th("settings.zha_actions_desc")), sw("zwave_actions", s.zwave_actions === true, t("settings.zwave_actions"), th("settings.zwave_actions_desc")))}
       ${rulesCard(S)}
       <div class="card" data-section="alerts"><div class="card-header"><h2 class="ch">${th("settings.notifications")}</h2></div>
         ${off ? "" : tuningRows(S)}

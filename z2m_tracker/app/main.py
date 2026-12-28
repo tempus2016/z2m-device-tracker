@@ -56,6 +56,7 @@ from tracker_base import base_topic_list
 from usage import UsageRefresher
 from zha import ZHA_INSTANCE, ZhaSource, sources
 from zha_control import RETRY_AFTER, ZhaControl
+from zwave_control import ZwaveControl
 
 # The modules this file is split into import names from `main`. Run as a script this module is
 # `__main__`: without this line their import would load and start a second copy of it.
@@ -377,6 +378,9 @@ ping_lock = threading.Lock()
 ota_manager = OtaManager(tracker, options, home_assistant.logbook)
 usage_refresher = UsageRefresher(tracker, home_assistant)
 zha_control = ZhaControl(tracker, options, home_assistant._ws_call, home_assistant._ws_connect)
+zwave_control = ZwaveControl(tracker, options, home_assistant._ws_connect)
+tracker.zwave_ping = zwave_control.ping
+ota_manager.zwave = zwave_control
 automation_check = AutomationCheck(tracker, home_assistant)
 tracker.reads_automations = home_assistant.available
 
@@ -945,7 +949,7 @@ def main() -> None:
         threading.Thread(
             target=home_assistant.announce, args=(socket.gethostname(), PORT, API_TOKEN), name="announce", daemon=True
         ).start()
-    if stack == "z2m":
+    if stack == "z2m" or "zwave" in SOURCES:
         ota_manager.start(stop_event)
     if home_assistant.available:
         threading.Thread(

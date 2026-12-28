@@ -19,6 +19,7 @@ from main import (
     tracker,
 )
 from routes import post
+from zwave import ZWAVE_INSTANCE
 
 
 @post("/api/signal_marks")
@@ -129,7 +130,10 @@ def _post_touchlink_reset(body: dict, ieee: str) -> tuple[int, dict]:
 @post("/api/ota")
 def _post_ota(body: dict, ieee: str) -> tuple[int, dict]:
     if body.get("action") == "update":
-        result = ota_manager.enqueue([ieee], force=True)
+        # The page asks first, and says so. An automation's request leaves out a lock, an alarm and a
+        # sleeping node on Z-Wave.
+        force = tracker.instance_of(ieee) != ZWAVE_INSTANCE or body.get("confirmed") is True
+        result = ota_manager.enqueue([ieee], force=force)
         result["ok"] = bool(result["queued"])
         if not result["ok"]:
             result["error"] = (result["skipped"] or [{}])[0].get("reason") or "Already queued"

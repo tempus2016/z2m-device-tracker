@@ -121,6 +121,7 @@ class GuidedFixMixin:
             "weak": last is not None and last < facts["limit"],
             "dropped": "signal_drop" in kinds or guided_fix.dropped(facts["signal"], facts["before"], facts["dbm"]),
             "can_ping": self.can_ping(record) is None,
+            "can_rebuild": protocol == "zwave" and self.can_rebuild(record) is None,
             "can_identify": self.identify_route(record) is not None,
             "can_reconfigure": not via_ha and not facts["offline"],
             "area": area,
