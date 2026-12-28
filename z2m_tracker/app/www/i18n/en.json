@@ -5145,5 +5145,17 @@
   "tune.why_outages_one": {
     "one": "{n} time in the last {span}, it came back within {minutes} minutes of passing your {delay} minute delay.",
     "other": "{n} times in the last {span}, it came back within {minutes} minutes of passing your {delay} minute delay."
-  }
+  },
+  "helper.title": "Report for a helper",
+  "helper.settings_desc": "A summary of your network to post on a forum or on GitHub when you ask for help. Open a device to make one about that device.",
+  "helper.make": "Make a report",
+  "helper.intro_device": "A summary of this device and its network, ready to post on a forum or on GitHub. Names, areas, notes and addresses are left out.",
+  "helper.intro_network": "A summary of the whole network, ready to post on a forum or on GitHub. Names, areas, notes and addresses are left out.",
+  "helper.private": "Shepherd doesn't send it anywhere. Read it through before you share it. The report is always in English.",
+  "helper.network": "Network",
+  "helper.preview": "The report",
+  "helper.copy": "Copy",
+  "helper.download": "Download",
+  "helper.copied": "Report copied",
+  "helper.failed": "The report could not be made: {error}"
 }
