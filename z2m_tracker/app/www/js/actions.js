@@ -119,9 +119,9 @@
       state.ibAll.add(b.dataset.group); renderHealth();
       box()?.querySelectorAll(".inbox-row")[at]?.querySelector("button, summary, a")?.focus({ preventScroll: true });
     },
-    "rv-period"(b) { const rv = rvState(); if (!RV_PERIODS.includes(b.dataset.period)) return; rv.period = b.dataset.period; rv.error = null; store.set("z2mt.rvPeriod", rv.period); render(); },
+    "rv-period"(b) { const rv = rvState(); if (!RV_PERIODS.includes(b.dataset.period)) return; rv.period = b.dataset.period; rv.year = b.dataset.year || null; rv.error = null; store.set("z2mt.rvPeriod", rv.period); render(); },
     "rv-anon"() { const rv = rvState(); rv.anon = !rv.anon; render(); },
-    "rv-copy"() { const rv = rvState(), r = rv.got[rv.period]?.r; if (r?.enough) fbCopy(rvText(r, rv.anon), "review.copied"); },
+    "rv-copy"() { const rv = rvState(), r = rv.got[rvKey(rv)]?.r; if (r?.enough) fbCopy(rvText(r, rv.anon), "review.copied"); },
     "rv-image": () => rvImage(),
     "rv-pdf": () => rvPdf(),
     async "cm-all"() { try { state.cmAll = await api("api/community"); render(); document.getElementById("cmSearch")?.focus(); } catch (err) { snack(err.message, ERR_MS); } },
@@ -655,6 +655,15 @@
         html: `<p>${th("battery.brand_text", { date: esc(fmtDate(r.date, false)) })}</p>${brandField(r.brand || "", true)}` });
       if (!ok) return;
       try { await api("api/battery/brand", { ieee, index, brand: $("#cBrand").value.trim() }); snack(t("common.saved")); load(); } catch (err) { snack(err.message, ERR_MS); }
+    },
+    async "brand-price"(b) {
+      const { type, brand } = b.dataset, was = (state.data.battery_brands?.types || []).find((g) => g.type === type)?.brands.find((x) => x.brand === brand);
+      const ok = await confirmDialog({ title: t("brands.price_of", { brand, type }), ok: t("common.save"),
+        html: `<p>${th("brands.price_text")}</p><label>${th("brands.price_label")}<input class="field" type="number" id="cPrice" min="0" max="1000" step="0.01" inputmode="decimal" value="${was?.own_price ? esc(was.price) : ""}"></label>` });
+      if (!ok) return;
+      const field = $("#cPrice"), n = field.value.trim();
+      if (field.validity.badInput || (n && !(Number(n) >= 0 && Number(n) <= 1000))) { snack(t("brands.price_bad"), ERR_MS); return; }
+      try { await api("api/battery_brands/price", { type, brand, price: n ? Number(n) : null }); snack(t("common.saved")); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
     "manage-brands"() {
       const dlg = $("#confirmDlg"); if (dlg.open) dlg.close("cancel");

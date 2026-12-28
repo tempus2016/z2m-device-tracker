@@ -38,6 +38,7 @@ import math
 import re
 from typing import Any
 
+from battery_verdict import clean_brand_prices
 from cold_watch import clean as clean_cold
 from costs import MAX_BATTERY_PRICE, MAX_BATTERY_TYPES
 from health import LIMITS, clean_limits
@@ -257,6 +258,10 @@ def _clean_battery(raw: Any) -> tuple[dict, list[str]]:
                 clean_prices[str(name).strip()[:MAX_BATTERY_TYPE]] = round(float(price), 2)
             else:
                 out["prices"] = clean_prices
+    if raw.get("brand_prices") is not None:
+        out["brand_prices"] = clean_brand_prices(raw["brand_prices"])
+        if out["brand_prices"] != raw["brand_prices"]:
+            errors.append(f"battery brand prices must be from 0 to {MAX_BATTERY_PRICE:g}, by battery type and brand")
     return out, errors
 
 

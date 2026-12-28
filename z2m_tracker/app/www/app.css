@@ -712,6 +712,7 @@
   .ping-bars i.gap { background: none; }
   /* Upkeep → Review */
   .rv-bar { justify-content: space-between; } .rv-share { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .chips.rv-periods { flex-wrap: wrap; overflow: visible; min-width: 0; -webkit-mask-image: none; mask-image: none; }
   .rv-period { margin: 0; font-size: 16px; } .rv-period b { font-weight: 500; }
   .rv-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
   .rv-tiles .card { padding: 16px; min-width: 0; }
@@ -762,6 +763,10 @@
   .hc-dates { display: flex; flex-wrap: wrap; gap: 12px 16px; padding: 8px 16px; }
   .hc-date { display: grid; gap: 4px; flex: 1 1 150px; min-width: 0; font-size: 14px; color: var(--text-2); }
   .hc-date .field { width: 100%; min-width: 0; }
+  .bd-row.done .t1, .bd-row.done .t2 { color: var(--text-2); }
+  .bd-row .acts { align-self: center; flex: none; }
+  .bd-row .btn { white-space: normal; height: auto; min-height: 36px; }
+  @media (max-width: 480px) { .row.bd-row > .acts:not(:empty) { padding: 4px 0 0 56px; } }
   .hc-row { align-items: flex-start; }
   .hc-row .t1, .hc-row .t2 { white-space: normal; overflow-wrap: anywhere; }
   /* Network > Radio: the interference log. */
