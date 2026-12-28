@@ -77,6 +77,7 @@ GET_PATHS = frozenset(
         "/api/retained",
         "/api/broker",
         "/api/review",
+        "/api/goals",
         "/api/export.csv",
     }
 )
@@ -475,6 +476,9 @@ def build(folder: Path, now: float) -> int:
                 record = tracker.data["devices"].get(ieee_of(row[0]))
                 if record is not None:
                     record["area"] = row[2]
+        # The replay checks every six hours, which reads as a stopped app in between.
+        tracker.data["listening"] = {"alive": now, "gaps": []}
+        tracker.save_goal({"kind": "all", "percent": 99.5})
         tracker.evaluate_health()
         tracker.save(force=True)
         tracker.metrics.save(force=True)

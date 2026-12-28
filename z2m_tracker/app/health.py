@@ -303,6 +303,12 @@ CHECKS = [
         False,
     ),
     (
+        "reliability_goal",
+        "Reliability goal at risk",
+        "A reliability goal you set in Upkeep > Review has at most a fifth of its offline time left this month and is behind, or it was missed. Told once a month per goal.",
+        False,
+    ),
+    (
         "left_open",
         "Open longer than usual",
         "A door or window that has been open for at least 3 times as long as is usual for it at that time of day, and at least 30 minutes. Learned from its contact sensor over 7 days and 20 openings. Zigbee2MQTT only.",
@@ -516,6 +522,7 @@ KIND_LABELS = {
     "channel_overlap": "Zigbee channel overlaps Wi-Fi",
     "sensor_disagree": "Sensors that disagree",
     "group_member_offline": "Group members offline",
+    "reliability_goal": "Reliability goal at risk",
     "left_open": "Open longer than usual",
     "motion_blind": "Motion sensor not seeing right",
     "cold_storage": "Freezer or fridge too warm",

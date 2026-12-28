@@ -57,6 +57,8 @@ def weekly_summary_text() -> tuple[str, str]:
                 lines.append(
                     f"{net} network went offline {len(outages)} time{'s' if len(outages) != 1 else ''} this week."
                 )
+    if goals := tracker.goals_line():
+        lines.append(goals)
     title = f"Shepherd weekly summary: {len(issues)} need attention" if issues else "Shepherd weekly summary: all good"
     return title, "\n".join(lines)
 

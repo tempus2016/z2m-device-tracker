@@ -113,7 +113,7 @@ def test_round_trip(tracker):
     assert planned["settings"] == {"weak_signal_lqi": 30, "offline_alert_minutes": 60, "alerts_enabled": True}
     assert planned["routes"]["notify_service"] == "notify.mobile_app_sim"
     assert planned["routes"]["ntfy_topic"] == "sim-topic"
-    assert counts == {"limits": 1, "battery": 1, "details": 1}
+    assert counts == {"limits": 1, "battery": 1, "details": 1, "goals": 0}
     # A device on this network but not in the file is left alone.
     assert "limits" not in tracker.data["devices"][SIM_B]
 
@@ -196,7 +196,7 @@ def test_unticked_groups_untouched(tracker):
     assert record["note"] == "Changed since"
     assert record["battery_info"]["type"] == "AAA"
     assert tracker.data["battery_stock"] == {"CR2032": 2}
-    assert counts == {"limits": 1, "battery": 0, "details": 0}
+    assert counts == {"limits": 1, "battery": 0, "details": 0, "goals": 0}
 
 
 def test_preview_counts_and_defaults(tracker):

@@ -765,6 +765,13 @@
   .hc-dates { display: flex; flex-wrap: wrap; gap: 12px 16px; padding: 8px 16px; }
   .hc-date { display: grid; gap: 4px; flex: 1 1 150px; min-width: 0; font-size: 14px; color: var(--text-2); }
   .hc-date .field { width: 100%; min-width: 0; }
+  .rg-goal { padding: 12px 16px; border-top: 1px solid var(--divider); }
+  .rg-head { display: flex; gap: 8px 16px; align-items: flex-start; flex-wrap: wrap; } .rg-head .text { flex: 1 1 200px; min-width: 0; }
+  .rg-head .t1 { margin: 0; font-size: 16px; font-weight: 500; overflow-wrap: anywhere; } .rg-head .t2 { font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; } .rg-head .acts { display: flex; gap: 8px; margin-left: -8px; }
+  .rg-line { margin: 8px 0 0; } .rg-goal .bar { height: 6px; border-radius: 3px; } .rg-goal .bar i.ok { background: var(--success); } .rg-goal .bar i.warn { background: var(--warning); } .rg-goal .bar i.err { background: var(--error); }
+  .rg-sub { margin-top: 12px; font-size: 14px; color: var(--text-2); } .rg-list, .rg-months { list-style: none; margin: 0; padding: 0; }
+  .rg-list li { display: flex; justify-content: space-between; gap: 16px; align-items: center; min-height: 32px; } .rg-list .link-btn { min-width: 0; text-align: left; overflow-wrap: anywhere; } .rg-list .tnum { flex: none; color: var(--text-2); }
+  .rg-past { margin-top: 8px; } .rg-past summary { cursor: pointer; padding: 6px 0; color: var(--primary-text); } .rg-months li { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 6px 0; font-size: 14px; } .rg-months li > span:last-child { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
   .bd-row.done .t1, .bd-row.done .t2 { color: var(--text-2); }
   .bd-row .acts { align-self: center; flex: none; }
   .bd-row .btn { white-space: normal; height: auto; min-height: 36px; }

@@ -54,6 +54,19 @@ def _post_holiday(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if result["ok"] else 400, result
 
 
+@post("/api/goals")
+def _post_goals(body: dict, ieee: str) -> tuple[int, dict]:
+    """Set a reliability goal for a group of devices, or change it: {"kind", "net", "target", "percent"}."""
+    result = tracker.save_goal(body)
+    return 200 if result["ok"] else 400, result
+
+
+@post("/api/goals/remove")
+def _post_goals_remove(body: dict, ieee: str) -> tuple[int, dict]:
+    ok = tracker.remove_goal(body.get("id"))
+    return 200 if ok else 404, {"ok": ok}
+
+
 @post("/api/battery_day")
 def _post_battery_day(body: dict, ieee: str) -> tuple[int, dict]:
     """The batteries worth changing on one day: {"date", "months"} (1, 3 or 6). Nothing is saved."""

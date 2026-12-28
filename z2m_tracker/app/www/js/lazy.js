@@ -20,6 +20,7 @@
     devsettings: ["devsettings"],
     removal: ["removal"],
     standin: ["standin"],
+    goals: ["goals"],
   };
   // The part a view needs before it can draw, and the part that adds an action a button can ask for first.
   const VIEW_PART = { network: "network", settings: "settings", activity: "activity" };

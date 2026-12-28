@@ -23,7 +23,7 @@
     removed: { get label() { return t("status.removed"); }, c: "var(--disabled)" },
     frozen: { get label() { return t("status.frozen"); }, c: "var(--disabled)" },
   };
-  const KIND_ICON = { stand_in: "swap-horizontal", appliance_power: "power-plug", settings_drift: "tune", cold_storage: "thermometer", left_open: "door", motion_blind: "motion-sensor", odd_behaviour: "heart-pulse", sensor_disagree: "thermometer", ghost_router: "router-wireless", coordinator_hot: "thermometer", replacement_silent: "swap-horizontal", channel_overlap: "wifi", zwave_dropped: "signal", receiver_offline: "bluetooth", receiver_full: "bluetooth", single_receiver: "bluetooth", community_avoid: "thumb-down-outline", offline: "wifi-off", silent: "wifi-off", late: "history", frozen: "thermometer", stuck_measurement: "meter-electric", impossible_reading: "alert", weak_signal: "signal", signal_drop: "signal", lqi_stuck: "signal", battery_low: "battery-alert-variant-outline", battery_soon: "battery-alert-variant-outline", update: "chip", unidentified: "help-circle-outline", replacement: "link-variant",
+  const KIND_ICON = { reliability_goal: "heart-pulse", stand_in: "swap-horizontal", appliance_power: "power-plug", settings_drift: "tune", cold_storage: "thermometer", left_open: "door", motion_blind: "motion-sensor", odd_behaviour: "heart-pulse", sensor_disagree: "thermometer", ghost_router: "router-wireless", coordinator_hot: "thermometer", replacement_silent: "swap-horizontal", channel_overlap: "wifi", zwave_dropped: "signal", receiver_offline: "bluetooth", receiver_full: "bluetooth", single_receiver: "bluetooth", community_avoid: "thumb-down-outline", offline: "wifi-off", silent: "wifi-off", late: "history", frozen: "thermometer", stuck_measurement: "meter-electric", impossible_reading: "alert", weak_signal: "signal", signal_drop: "signal", lqi_stuck: "signal", battery_low: "battery-alert-variant-outline", battery_soon: "battery-alert-variant-outline", update: "chip", unidentified: "help-circle-outline", replacement: "link-variant",
     flapping: "swap-horizontal", chatty: "signal", battery_drain: "battery-alert-variant-outline", binding_lost: "link-variant", binding_removed_target: "link-variant-off", broken_automation: "robot-outline", single_point: "router-wireless", router_filling: "sitemap", router_hopping: "swap-horizontal", coordinator_backup: "download", thread_split: "sitemap", thread_mesh_pieces: "lan-disconnect", thread_single_border_router: "router-wireless", z2m_memory: "chip", signal_dip: "signal", group_member_offline: "lightbulb", slow_router: "router-wireless", maintenance_due: "calendar-clock", upgrade_worse: "update", slow_commands: "history", missed_commands: "gesture-tap-button", reporting_config: "tune", naming: "pencil", stale_retained: "content-copy", retained_command: "alert", availability_mismatch: "swap-horizontal", payload_changed: "pencil", warranty_ending: "calendar-clock" };
   const EVENT_ICON = (k) => {
     if (k.startsWith("interview")) return k.endsWith("successful") ? ["check", "var(--success)"] : ["alert-circle", "var(--error)"];
@@ -103,6 +103,8 @@
   const fmtDate = (iso, time = true) => { if (!iso) return ""; const d = new Date(typeof iso === "number" ? iso * 1000 : iso); return isNaN(d) ? "" : (time ? fmtr("dt", (l) => new Intl.DateTimeFormat(l, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })) : fmtr("d", (l) => new Intl.DateTimeFormat(l, { day: "numeric", month: "short", year: "numeric" }))).format(d); };
   const fmtTime = (iso) => intl((l) => new Date(iso).toLocaleTimeString(l, { hour: "2-digit", minute: "2-digit" }));
   const ago = (iso) => { if (!iso) return null; const t = new Date(iso).getTime(); return isNaN(t) ? null : (Date.now() - t) / 1000; };
+  // A length of time with its minutes, for one that is used up bit by bit: "2 h 10 min", "5 days 4 h".
+  const spanExact = (s) => { const m = Math.floor(s / 60), h = Math.floor(m / 60), d = Math.floor(h / 24); return d >= 4 ? [t("unit.days", { n: d }), h % 24 ? t("unit.hours", { n: h % 24 }) : ""].filter(Boolean).join(" ") : h ? [t("unit.hours", { n: h }), m % 60 ? t("unit.minutes", { n: m % 60 }) : ""].filter(Boolean).join(" ") : t("unit.minutes", { n: m }); };
   const span = (s) => (s < 90 ? t("unit.seconds", { n: Math.max(1, Math.round(s)) }) : s < 3600 ? t("unit.minutes", { n: Math.max(1, Math.round(s / 60)) }) : s < 172800 ? t("unit.hours", { n: Math.round(s / 3600) }) : t("unit.days", { n: Math.round(s / 86400) }));
   const unit = (n, word) => relFmt.format(-n, word);
   // inline: for use mid-sentence ("Last seen just now"); Intl output is already lower case where the language wants it.
@@ -227,6 +229,8 @@
     ghost_router: (p) => { p.removed = fmtDate(p.removed, false); },
     single_point: (p) => { p.extra = p.devices ? t("issue.single_point.extra", { n: p.devices }) : ""; },
     receiver_offline: (p) => { p.only = p.n ? t("issue.receiver_offline.only", { n: p.n, names: listOf(p.names || []) }) : ""; },
+    reliability_goal: (p) => { p.left = spanExact(p.left); p.goal = num2(p.goal); },
+    reliability_goal_missed: (p) => { p.goal = num2(p.goal); },
     late: (p) => { p.every = span(p.every); },
     late_learned: (p) => { p.every = span(p.every); p.longest = span(p.longest); },
     left_open: (p) => { p.usual = span(p.usual); },
@@ -326,7 +330,9 @@
   const issueDetail = (i) => issueText(i, "detail");
   const isNetIssue = (i) => /^(network|group):/.test(String(i.ieee));
   const groupName = (name, bt) => (state.data.instances.length > 1 ? `${name} (${netLabel(bt)})` : name);
-  const issueName = (i) => (String(i.ieee).startsWith("network:") && i.instance ? t("net.network", { name: netLabel(i.instance) }) : String(i.ieee).startsWith("group:") && i.instance ? groupName(i.name, i.instance) : i.name);
+  // "All devices" and "Critical devices" in the page's language; every other goal has its group's own name.
+  const goalName = (kind, name) => (["all", "critical"].includes(kind) ? t(`goals.kind.${kind}`) : name);
+  const issueName = (i) => (String(i.ieee).startsWith("network:") && i.instance ? t("net.network", { name: netLabel(i.instance) }) : String(i.ieee).startsWith("group:") && i.instance ? groupName(i.name, i.instance) : i.kind === "reliability_goal" ? goalName(i.params?.group, i.name) : i.name);
   const findingText = (f) => {
     if (!f.msg) return f.text;
     const p = { ...(f.params || {}) };

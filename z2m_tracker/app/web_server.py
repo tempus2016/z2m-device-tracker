@@ -693,6 +693,9 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/broker":
             # The demo home has no broker: the same answer as with broker statistics switched off.
             self._json(200, broker_stats.snapshot(view is None and bool(options.get("broker_stats", True))))
+        elif path == "/api/goals":
+            # The reliability goals (reliability_goals.py) and the groups one can be set for.
+            self._json(200, tracker.goals_view())
         elif path == "/api/review":
             query = self._query()
             with tracker.lock:

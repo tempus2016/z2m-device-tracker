@@ -146,6 +146,7 @@ class PersistenceMixin:
                 self._load_signal_marks()
                 self._load_removal()
                 self._load_stand_ins()
+                self._load_goals()
                 if "storage_groups" in self.data:
                     self.data["storage_groups"] = clean_groups(self.data["storage_groups"])
                 if "floorplan" in self.data:
@@ -294,6 +295,7 @@ class PersistenceMixin:
                 if value or key == "quiet":
                     self.data[key] = value
             self._load_removal()
+            self._load_goals()
             self.names = {}
             for record in self.data["devices"].values():
                 if record["status"] == STATUS_ACTIVE and record["friendly_name"] and record["instance"]:
@@ -316,7 +318,8 @@ class PersistenceMixin:
 
     def settings_export(self) -> dict:
         """Each device's limits, battery details, note, asset fields, critical mark, freezer or fridge mark and what
-        is plugged in (only what is set), and the spare stock, brand list and prices. No history."""
+        is plugged in (only what is set), the spare stock, brand list and prices, and the reliability goals.
+        No history."""
         devices: dict[str, dict] = {}
         with self.lock:
             for ieee, record in self.data["devices"].items():
@@ -350,13 +353,14 @@ class PersistenceMixin:
             }
             if self.data.get("battery_brand_prices"):
                 battery["brand_prices"] = {k: dict(v) for k, v in self.data["battery_brand_prices"].items()}
-        return {"devices": devices, "battery": battery}
+            goals = self.goals_export()
+        return {"devices": devices, "battery": battery, "goals": goals}
 
     def apply_settings_file(self, planned: dict, groups: set[str]) -> dict:
         """Write the device groups of a checked settings file (settings_file.plan) for the ticked
         groups only. A device in the file gets the file's values for those groups (a value it
         doesn't list is cleared); devices that aren't in the file are left alone."""
-        counts = {"limits": 0, "battery": 0, "details": 0}
+        counts = {"limits": 0, "battery": 0, "details": 0, "goals": 0}
         with self.lock:
             for ieee, entry in planned["devices"].items():
                 record = self.data["devices"].get(ieee)
@@ -407,6 +411,8 @@ class PersistenceMixin:
                 for btype, brands in (battery.get("brand_prices") or {}).items():
                     for brand, price in brands.items():
                         self._put_brand_price(btype, brand, price)
+            if "goals" in groups:
+                counts["goals"] = self.import_goals(planned.get("goals") or [])
             self._changed(structural=True)
         self._health_changed()
         return counts

@@ -49,6 +49,7 @@ from tracker_bridge import BridgeMixin
 from tracker_cold import ColdMixin
 from tracker_delta import DELTA_LOG, DeltaMixin
 from tracker_disagree import DisagreeMixin
+from tracker_goals import GoalsMixin
 from tracker_groups import GroupsMixin
 from tracker_guided_fix import GuidedFixMixin
 from tracker_health import HealthMixin
@@ -106,6 +107,7 @@ PARTS = (
     "tracker_removal",
     "tracker_motion",
     "tracker_stand_in",
+    "tracker_goals",
 )
 
 
@@ -141,6 +143,7 @@ class Tracker(
     RemovalMixin,
     MotionMixin,
     StandInMixin,
+    GoalsMixin,
 ):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
 

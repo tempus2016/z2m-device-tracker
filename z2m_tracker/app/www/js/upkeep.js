@@ -8,7 +8,7 @@
       : k === "maintenance" ? holidayCard() + (maintenanceCard() + safetyCard() + powerOnCard() || subEmpty("calendar-clock", "maintenance")) + automationsCard() + automationRiskCard()
       : k === "costs" ? costsCard() || subEmpty("cash", "costs")
       : k === "community" ? communityCard() || subEmpty("account-group-outline", "community")
-      : k === "review" ? reviewCard()
+      : k === "review" ? withGoals(reviewCard())
       : (modelsCard() || subEmpty("zigbee", "models")) + sparesCard();
     $("#view").innerHTML = `${subNav("upkeep")}${body}`;
   };
@@ -398,6 +398,12 @@
       <div class="card-content muted costs-notes">${notes}</div>
       ${energy}
       <div class="card-actions"><button class="btn" data-act="battery-prices">${ic("pencil", "s18")}${th("costs.edit_prices")}</button></div></div>`;
+  };
+  // The reliability goals (goals.js, loaded on demand) share the Review section: first once there is one.
+  const withGoals = (review) => {
+    if (!partReady("goals")) { need("goals").then(() => { if (state.view === "upkeep" && state.sub.upkeep === "review") render(); }, () => {}); return review; }
+    const card = goalsCard();
+    return state.goals?.data?.goals.length ? card + review : review + card;
   };
   // ------------------------------------------------------------ review
   // Upkeep → Review: a month, three months or the year summed up. api/review?period=… (review.py) does the

@@ -155,6 +155,8 @@ RESTORE_KEYS = {
     "assignments": dict,
     "assignment_people": list,
     "stand_ins": list,
+    "reliability_goals": list,
+    "listening": dict,
 }
 # Alert state that is about now, not about when a backup was made: a restore keeps what is loaded.
 RESTORE_KEEPS = (
@@ -175,7 +177,7 @@ RESTORE_KEEPS = (
 # (data["dismissed_advice"]) or snoozed for some days (data["snoozed_advice"], key to the ISO time it
 # comes back).
 ADVICE_KINDS = frozenset(
-    {"last_seen_off", "channel_overlap", "sensor_disagree", "ghost_router", "group_member_offline"}
+    {"last_seen_off", "channel_overlap", "sensor_disagree", "ghost_router", "group_member_offline", "reliability_goal"}
 )
 CHANNEL_CHANGE_TEXT = "Changing channel means re-pairing or a router-wide re-join, so only do it if devices drop out."
 LAST_SEEN_TEXT = (
