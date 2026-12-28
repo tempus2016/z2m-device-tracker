@@ -265,7 +265,7 @@ The **When it alerts** card shows how long this device takes to alert, step by s
 
 ## Limits for one device
 
-A device can have its own **Low battery at** level (battery devices) and **Reading unchanged for** time (devices with monitored readings) and **Weak signal below** link quality (Zigbee devices), under **Limits for this device** in the **Readings and reporting** card. Each row shows the value from Settings for comparison. **Use Settings values** removes the device's own limits.
+A device can have its own **Low battery at** level (battery devices) and **Reading unchanged for** time (devices with monitored readings) and **Weak signal below** link quality (Zigbee devices), under **Limits for this device** in the **Readings and reporting** card. Each row shows the value from Settings for comparison. A router or coordinator with devices on it also has **Most end devices**, used by [End devices per router](Network-Map.md#end-devices-per-router). **Use Settings values** removes the device's own limits.
 
 ## Identify
 

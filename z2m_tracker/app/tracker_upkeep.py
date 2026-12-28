@@ -362,7 +362,7 @@ class UpkeepMixin:
         return True
 
     def set_limits(self, ieee: str, changes: dict) -> dict:
-        """Set or clear the device's own battery, frozen and weak signal limits. Only keys in `changes` are touched."""
+        """Set or clear the device's own battery, frozen, weak signal and end device limits. Only keys in `changes` are touched."""
         with self.lock:
             record = self.data["devices"].get(ieee)
             if record is None:

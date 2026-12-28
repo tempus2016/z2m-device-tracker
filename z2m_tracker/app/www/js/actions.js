@@ -590,7 +590,7 @@
       try { await api("api/limits", body); flash("#savedLimits"); state.editing = false; load(); } catch (err) { snack(err.message, ERR_MS); }
     },
     async "limits-reset"() {
-      try { await api("api/limits", { ieee: state.open, battery_percent: null, frozen_hours: null, weak_lqi: null }); state.editing = false; snack(t("common.saved")); load(); } catch (err) { snack(err.message, ERR_MS); }
+      try { await api("api/limits", { ieee: state.open, battery_percent: null, frozen_hours: null, weak_lqi: null, max_children: null }); state.editing = false; snack(t("common.saved")); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
     async "save-battery"() { const info = Object.fromEntries(new FormData($("#batForm")).entries()); try { await api("api/battery", { ieee: state.open, info }); flash("#savedBat"); state.editing = false; load(); } catch (err) { snack(err.message, ERR_MS); } },
     "dev-more"(b) {

@@ -422,6 +422,7 @@ class SnapshotMixin:
             "network_hours": self.network_hours(now),
             "upgrade_impact": self.upgrade_impact(now),
             "single_points": {bt: self.single_points(bt) for bt in self.base_topics},
+            "router_load": {bt: self.router_load(bt, now) for bt in self.base_topics},
             "thread": self.thread_view if "matter" in self.base_topics else None,
             "router_placement": {bt: self.router_placement(bt, now) for bt in self.base_topics},
             # Zigbee2MQTT networks only: the counts come from its log.
