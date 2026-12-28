@@ -12,7 +12,8 @@ A step is a dict:
   why     the finding that put the step here, when there is one (i18n "guide.why.<why>")
   params  numbers and names for the texts
   watch   what "back" looks at: device addresses, or Bluetooth receivers
-  acts    what the page may offer as a button on the step: "ping", "identify", "reconfigure", "battery"
+  acts    what the page may offer as a button on the step: "ping", "identify", "reconfigure", "battery",
+          "rebuild" (one Z-Wave node's routes)
 """
 
 from __future__ import annotations
@@ -152,7 +153,7 @@ def _weak_steps(f: dict) -> list[dict]:
         if protocol != "matter":
             steps.append(_step("coordinator", "signal"))
         if protocol == "zwave":
-            steps.append(_step("zwave_routes", None))
+            steps.append(_step("zwave_routes", None, acts=["rebuild"] if f.get("can_rebuild") else []))
     return steps
 
 

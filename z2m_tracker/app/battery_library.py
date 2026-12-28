@@ -21,6 +21,8 @@ class BatteryLibrary:
         self.by_model: dict[str, set[tuple[str, int]]] = {}
         self.by_vendor_desc: dict[tuple[str, str], tuple[str, int]] = {}
         self.count = 0
+        # Each entry as listed: manufacturer, model, model ID, battery type, quantity (for model_advice.py).
+        self.rows: list[tuple[str, str, str, str, int]] = []
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -37,6 +39,7 @@ class BatteryLibrary:
                 self.by_vendor_desc.setdefault((vendor, _norm(model)), value)
                 self.by_model.setdefault(_norm(model), set()).add(value)
             self.count += 1
+            self.rows.append((manufacturer or "", model or "", model_id or "", *value))
 
     def lookup(self, record: dict) -> tuple[str, int] | None:
         vendor = _norm(record.get("vendor"))

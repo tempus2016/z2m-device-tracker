@@ -37,6 +37,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "z2m_tracker" / "app"))
 
 import community  # noqa: E402 - needs the path above
+import firmware_reports  # noqa: E402
 import naming  # noqa: E402 - needs the path above
 
 GUIDE = ROOT / "docs" / "guide"
@@ -508,6 +509,27 @@ def model_card(key: str, m: dict, labels: dict[str, str], info: dict | None = No
 </article>"""
 
 
+def firmware_section(data: dict) -> str:
+    """The firmware reports as a table, or nothing while there are none."""
+    strings = json.loads(I18N.read_text(encoding="utf-8"))
+    rows = []
+    for model in firmware_reports.models(data).values():
+        name = html.escape(f"{model.get('vendor') or ''} {model.get('model') or ''}".strip())
+        for r in firmware_reports.results(model):
+            build = f" ({html.escape(r['build'])})" if r["build"] else ""
+            broke = ", ".join(f"{html.escape(strings[f'fwreport.fault.{f}'])} ({n})" for f, n in r["faults"].items())
+            rows.append(
+                f"<tr><td>{name}</td><td>{html.escape(r['version'])}{build}</td>"
+                f"<td>{r['worked']}</td><td>{r['broke']}</td><td>{broke}</td></tr>"
+            )
+    if not rows:
+        return ""
+    return f"""<h2 id="firmware"><a class="anchor" href="#firmware">Firmware updates</a></h2>
+<p>How each update went for the people who installed it. Every number is a count of people, so a small one says little.</p>
+<div class="table"><table><thead><tr><th>Model</th><th>Version</th><th>Worked for</th><th>Broke something for</th><th>What broke</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
+"""
+
+
 def ratings_page(data: dict, nav: list, info: dict[str, dict] | None = None) -> str:
     labels = tag_labels()
     models = data.get("models") or {}
@@ -569,7 +591,7 @@ def ratings_page(data: dict, nav: list, info: dict[str, dict] | None = None) -> 
 {section("avoid", "Avoid", f"At least {minimum} reports, with {community.AVOID_MIN} or more people and {round(community.AVOID_SHARE * 100)}% or more saying avoid. Read the comments: a firmware update sometimes fixes it.", groups["avoid"], not_yet)}
 {section("mixed", "Mixed", f"At least {minimum} reports, but people don't agree.", groups["mixed"], not_yet) if groups["mixed"] else ""}
 {section("early", "Early reports", f"Fewer than {minimum} reports, so no verdict yet. One person's view, not the community's.", groups["early"], "None.")}
-<h2 id="about"><a class="anchor" href="#about">About the ratings</a></h2>
+{firmware_section(data)}<h2 id="about"><a class="anchor" href="#about">About the ratings</a></h2>
 <p>Each rating is a public GitHub issue, released under <a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noopener">CC0</a>. A bot checks it, and once a week the reports are rebuilt into <a href="{REPO_URL}/blob/main/z2m_tracker/app/community_ratings.json" rel="noopener"><code>community_ratings.json</code></a>, keeping each person's newest report per model. This page and the app read that same file. Each model links to its <a href="https://www.zigbee2mqtt.io/supported-devices/" rel="noopener">Zigbee2MQTT device page</a>, and its type comes from what that page says the device exposes. The stats are measured by each reporter's tracker, not typed in: uptime over 30 days, drop-outs a month, median link quality and battery life between changes. See <a href="community-ratings.html">Community ratings</a> for what's shared and how. <a href="{REPO_URL}/issues?q=label%3Arating" rel="noopener">All rating issues</a>.</p>
 """
     return page(

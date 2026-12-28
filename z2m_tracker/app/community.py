@@ -279,6 +279,7 @@ def aggregate(reports: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
                 "dropouts_per_month": _median([r["dropouts_per_month"] for r in items if "dropouts_per_month" in r]),
                 "lqi": _median([r["lqi"] for r in items if "lqi" in r], 0),
                 "battery_months": _median([r["battery_months"] for r in items if "battery_months" in r]),
+                "battery_samples": sum(1 for r in items if "battery_months" in r),
             },
             "best_firmware": max(ranked)[2] if ranked else None,
             "adapters": sorted({r["adapter"] for r in items if r.get("adapter")}),
@@ -298,7 +299,8 @@ def aggregate(reports: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     return dict(sorted(models.items()))
 
 
-def ratings_file(models: dict[str, dict], updated: str) -> dict[str, Any]:
+def ratings_file(models: dict[str, dict], updated: str, firmware: dict[str, dict] | None = None) -> dict[str, Any]:
+    """The ratings file. `firmware` is the firmware reports (firmware_reports.py), left out while there are none."""
     return {
         "schema": SCHEMA,
         "updated": updated,
@@ -306,6 +308,7 @@ def ratings_file(models: dict[str, dict], updated: str) -> dict[str, Any]:
         "licence": "CC0-1.0",
         "min_reports": MIN_REPORTS,
         "models": models,
+        **({"firmware": firmware} if firmware else {}),
     }
 
 

@@ -2,7 +2,7 @@
 
 A Zigbee binding lets a remote, dimmer, wall switch or motion sensor control a light, plug or group directly, without going through Zigbee2MQTT or Home Assistant. A bound switch keeps working when Home Assistant restarts, Zigbee2MQTT stops or the coordinator is unplugged. The Zigbee mesh itself, the mains-powered routers, still has to be up.
 
-Shepherd shows which of your devices can do this and which they can control, and binds or unbinds them in one tap. Bindings need Zigbee2MQTT: they aren't offered for ZHA or Matter devices. See [ZHA and Matter](ZHA-and-Matter.md).
+Shepherd shows which of your devices can do this and which they can control, and binds or unbinds them in one tap. It works with Zigbee2MQTT and, with a few limits, with [ZHA](#with-zha). Matter devices have no Zigbee bindings.
 
 ## Which devices can bind
 
@@ -45,3 +45,16 @@ Each device's card shows what it is bound to. **Can control N more** opens the d
 With more than one Zigbee2MQTT network, pick the network above the tabs.
 
 ![Network → Bindings, with a bound two-gang switch](../images/bindings-network.png)
+
+## With ZHA
+
+The same **Bindings** card and **Network → Bindings** page work for ZHA devices. **Bind** and **Unbind** need **Settings → Sources → Allow changes to ZHA**. ZHA gives less back than Zigbee2MQTT, so four things differ:
+
+- **Only bindings asked for in Shepherd are listed.** ZHA can't list the bindings on a device. One made on ZHA's own page in Home Assistant, or set by the maker, doesn't show.
+- **Shepherd says "asked", not "bound".** ZHA reports success even when the device never answered. Try the switch after binding. If nothing happens, wake the device and use **Ask again**.
+- **Two devices are bound as a whole.** ZHA binds everything that matches, on every button, and unbinds it all again. For a binding to a group you still choose the button and the controls.
+- **There is no Binding lost check**, because a lost binding can't be seen.
+
+After **Unbind** the binding leaves the list at once. If the device still controls the light, it was asleep: wake it, bind it again and then unbind it. If the light is no longer in ZHA, ZHA can't remove the binding from the switch, so Shepherd only takes it off the list.
+
+If the binding involves a device you marked critical, a lock or an alarm, Shepherd names it and asks again before anything is sent.

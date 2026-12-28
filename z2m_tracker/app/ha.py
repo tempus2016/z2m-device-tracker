@@ -16,6 +16,7 @@ from typing import Any, Callable
 
 import bluetooth
 import coordinator_temp
+import hub_devices
 from matter import device_key as matter_key
 from zha import zha_ieee
 from zwave import device_key as zwave_key
@@ -301,6 +302,8 @@ class HomeAssistant:
         self.entities: dict[str, dict[str, str]] = {}
         # SMLIGHT coordinators with a temperature sensor (coordinator_temp.smlight_candidates).
         self.coordinator_candidates: list[dict] = []
+        # Hub integrations with devices in the registry (hub_devices.found): name -> how many.
+        self.hubs: dict[str, int] = {}
 
     @property
     def available(self) -> bool:
@@ -644,6 +647,17 @@ class HomeAssistant:
         )
         return z2m_entity_ids(devices or [], entities or [], ieee, base_topic)
 
+    def set_device_name(self, device_id: str, name: str) -> None:
+        """The name the user gives a device, which is also the name ZHA shows for it."""
+        self._ws_call([{"type": "config/device_registry/update", "device_id": device_id, "name_by_user": name}])
+
+    def device_lists(self) -> tuple[list[dict], list[dict], list[dict]]:
+        """(devices, entities, states), read live and as Home Assistant gives them."""
+        devices, entities, states = self._ws_call(
+            [{"type": "config/device_registry/list"}, {"type": "config/entity_registry/list"}, {"type": "get_states"}]
+        )
+        return devices or [], entities or [], states or []
+
     def daily_statistics(self, statistic_ids: list[str], days: int) -> dict[str, list[dict]]:
         """Daily rows (min, max, mean, state) from the recorder's long-term statistics, oldest first.
         Entities the recorder keeps no statistics for are missing from the result."""
@@ -761,6 +775,7 @@ class HomeAssistant:
             name = device.get("name_by_user") or device.get("name")
             names[ieee] = str(name) if name and str(name).lower() != ieee else None
         self.device_ids = ieee_to_device
+        self.hubs = hub_devices.found(devices)
         self.areas = areas
         self.address_areas = bluetooth.areas_by_address(devices, area_names)
         self.names = names

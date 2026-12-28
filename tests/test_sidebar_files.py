@@ -71,7 +71,14 @@ def test_views_and_actions_name_parts_that_exist():
         named = re.findall(r': "([a-z]+)"', body)
         assert named and set(named) <= set(PARTS), table
     # A part's scripts load in the order the page used to list them.
-    assert PARTS["network"] == ["js/coverage.js", "js/network.js", "js/map.js", "js/marks.js", "js/btcoverage.js"]
+    assert PARTS["network"] == [
+        "js/coverage.js",
+        "js/network.js",
+        "js/map.js",
+        "js/playback.js",
+        "js/marks.js",
+        "js/btcoverage.js",
+    ]
     assert PARTS["settings"] == ["js/rules.js", "js/settings.js"]
 
 
