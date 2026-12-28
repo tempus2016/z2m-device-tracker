@@ -5980,5 +5980,80 @@
   "setup.found.hub": {
     "one": "Home Assistant also has {n} {hub} device. To watch it, turn on {hub} in the app's Configuration tab and restart the app.",
     "other": "Home Assistant also has {n} {hub} devices. To watch them, turn on {hub} in the app's Configuration tab and restart the app."
+  },
+  "net.picked": "Picked devices",
+  "devices.protocol.picked": "Picked",
+  "issue.network_offline_picked.title": "Picked devices unreadable",
+  "issue.network_offline_picked.detail": "Not read for {duration}. Shepherd can't reach Home Assistant to read the picked devices.",
+  "issue.offline_no_change.title": "Offline",
+  "issue.offline_no_change.detail": "No change for {duration}. You said it changes at least every {hours} h.",
+  "picks.off": "Off. For devices and entities no other source covers. Turn it on in the app's Configuration tab.",
+  "picks.open": "Pick from Home Assistant",
+  "picks.note": "Read once a minute. Shepherd changes nothing in Home Assistant.",
+  "picks.full": "That is the most you can pick ({max}). Remove one first.",
+  "picks.waiting": "Not read yet",
+  "picks.device": "Device",
+  "picks.device_n": {
+    "one": "Device with {n} entity",
+    "other": "Device with {n} entities"
+  },
+  "picks.entity": "Entity",
+  "picks.every_n": "changes at least every {n} h",
+  "picks.problem.gone": "No longer in Home Assistant. Its history is kept.",
+  "picks.problem.disabled": "Switched off in Home Assistant. Watched again once you turn it on there.",
+  "picks.covered_note": "{source} tracks this device too now, so it is watched twice. You can remove the pick under Settings → Sources.",
+  "picks.dialog_title": "Pick from Home Assistant",
+  "picks.intro": "Pick a device to follow all of it, or a single entity. What another source already tracks isn't offered.",
+  "picks.search": "Search",
+  "picks.placeholder": "Name, entity id, area or maker",
+  "picks.none": "Nothing found",
+  "picks.found_n": {
+    "one": "{n} result",
+    "other": "{n} results"
+  },
+  "picks.more": {
+    "one": "{n} more. Type more to narrow it down.",
+    "other": "{n} more. Type more to narrow them down."
+  },
+  "picks.covered_n": {
+    "one": "{n} match isn't listed: already tracked by {sources}.",
+    "other": "{n} matches aren't listed: already tracked by {sources}."
+  },
+  "picks.add": "Pick",
+  "picks.add_name": "Pick {name}",
+  "picks.picked": "Picked",
+  "picks.added": "{name} is picked. It shows under Devices within a minute.",
+  "picks.limit": "Set a change limit",
+  "picks.limit_of": "Set a change limit for {name}",
+  "picks.limit_title": "Counts as offline after",
+  "picks.limit_text": "Some entities never become unavailable, even when the device is gone. Say how often {name} should change at least. After that long without a change it counts as offline. The same value sent again is no change.",
+  "picks.limit_label": "Hours without a change (empty for no limit)",
+  "picks.limit_bad": "Type a whole number from 0 to {max}, or leave it empty",
+  "picks.limit_saved": {
+    "one": "Offline after {n} hour without a change",
+    "other": "Offline after {n} hours without a change"
+  },
+  "picks.limit_off": "No change limit",
+  "picks.remove_title": "Stop watching this?",
+  "picks.remove_text": "{name} is no longer watched. Nothing changes in Home Assistant. Its history stays under removed devices until you forget it, and comes back if you pick it again.",
+  "picks.remove_of": "Remove {name}",
+  "picks.removed": "{name} is no longer watched",
+  "picks.empty": "Nothing picked yet",
+  "picks.empty_text": "Pick devices or entities from Home Assistant that no other source covers. A new pick shows here within a minute.",
+  "picks.key": "Tracker ID (made from its Home Assistant ID)",
+  "picks.card": "Picked from Home Assistant",
+  "picks.follows": "Follows",
+  "picks.offline_when": "Offline when",
+  "picks.offline_plain": "Unavailable or unknown",
+  "picks.offline_limit": "Unavailable, unknown, or no change for {n} h",
+  "picks.why": "Home Assistant says",
+  "picks.why.unavailable": "Unavailable",
+  "picks.why.unknown": "Unknown",
+  "picks.why.disconnected": "Disconnected",
+  "picks.why.no_change": "Home Assistant still shows a value, but it hasn't changed for more than {n} h, the limit you set.",
+  "settings_file.g_picks": "Devices picked from Home Assistant",
+  "settings_file.n_picks": {
+    "one": "{n} pick, added to the ones here",
+    "other": "{n} picks, added to the ones here"
   }
 }

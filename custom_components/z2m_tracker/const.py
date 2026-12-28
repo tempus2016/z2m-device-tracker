@@ -59,6 +59,7 @@ _RADIO_NAMES = {
     "zwave": "Z-Wave",
     "hue": "Philips Hue",
     "deconz": "deCONZ",
+    "picked": "Picked devices",
 }
 
 

@@ -32,6 +32,7 @@ Things you fill in yourself have no default to go back to, so they get no mark a
 | `bluetooth` | `false` | Read the Bluetooth devices Home Assistant has and the receivers that hear them (beta). See [Wi-Fi and Bluetooth devices](Wi-Fi-and-Bluetooth.md#bluetooth-beta). |
 | `hue` | `false` | Read the devices of a Philips Hue bridge from Home Assistant (beta). See [Philips Hue and deCONZ](Hue-and-deCONZ.md). |
 | `deconz` | `false` | Read the devices of a deCONZ gateway from Home Assistant (beta). See [Philips Hue and deCONZ](Hue-and-deCONZ.md). |
+| `picked` | `false` | Watch devices and entities you pick from Home Assistant yourself (beta). See [Picked devices](Picked-Devices.md). |
 
 Any mix can be on. See [ZHA and Matter](ZHA-and-Matter.md).
 

@@ -100,6 +100,8 @@ class BridgeMixin:
                 if _stack_of(base_topic) == "zwave"
                 else f"{sources.label(base_topic)} not read (the hub or its Home Assistant integration unavailable)"
                 if sources.is_hub(base_topic)
+                else "Picked devices not read (Home Assistant unreachable or starting)"
+                if _stack_of(base_topic) == "picked"
                 else "Zigbee2MQTT stopped (coordinator or service offline)",
             )
         else:

@@ -20,7 +20,7 @@
   };
   const setupDevices = () => (state.data?.devices || []).filter((d) => d.status !== "removed" && !d.frozen && d.type !== "Coordinator");
   const setupTicked = (s, d) => (s.picks.has(d.ieee) ? s.picks.get(d.ieee) : !!d.critical || setupRank(d) === 0);
-  const setupNetIcon = (bt) => (HUBS[bt] ? "lightbulb" : bt === "wifi" ? "wifi" : bt === "bluetooth" ? "bluetooth" : bt === "matter" || bt === "zwave" ? "router-wireless" : "zigbee");
+  const setupNetIcon = (bt) => (HUBS[bt] ? "lightbulb" : bt === "picked" ? "home-assistant" : bt === "wifi" ? "wifi" : bt === "bluetooth" ? "bluetooth" : bt === "matter" || bt === "zwave" ? "router-wireless" : "zigbee");
   const setupStepper = (n) => `<div class="stepper" role="group" aria-label="${esc(t("setup.step_of", { n, total: SETUP_STEPS.length }))}">${SETUP_STEPS.map((l, i) => `<span class="s ${i + 1 < n ? "done" : i + 1 === n ? "cur" : ""}" ${i + 1 === n ? 'aria-current="step"' : ""}><i>${i + 1 < n ? ic("check") : i + 1}</i><span>${th(l)}</span></span>`).join("<hr>")}</div>`;
   const setupNote = (tone, icon, html) => `<div class="alert" style="--a:var(--${tone})">${ic(icon)}<div class="body">${html}</div></div>`;
 

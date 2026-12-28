@@ -18,6 +18,7 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `bluetooth` | `false` | Read the Bluetooth devices Home Assistant has and the receivers that hear them (beta). See [Bluetooth](#bluetooth-beta). |
 | `hue` | `false` | Read the devices of a Philips Hue bridge from Home Assistant (beta). See [Philips Hue and deCONZ](#philips-hue-and-deconz-beta). |
 | `deconz` | `false` | Read the devices of a deCONZ gateway from Home Assistant (beta). See [Philips Hue and deCONZ](#philips-hue-and-deconz-beta). |
+| `picked` | `false` | Watch devices and entities you pick from Home Assistant yourself (beta). See [Picked devices](#picked-devices-beta). |
 | `zigbee_stack` | | Replaced by `zigbee2mqtt` and `zha`. An older install set to `zha` keeps reading ZHA only until you change one of the switches. |
 | `base_topics` | `zigbee2mqtt` | MQTT base topic of each Zigbee2MQTT instance to track. Spaces are kept, so a base topic that ends in a space works; in the YAML editor, quote it: `- "Z2MQTT "`. |
 | `z2m_panels` | empty | Links to each Zigbee2MQTT app, as `base_topic=app_slug`, e.g. `zigbee2mqtt=45df7312_zigbee2mqtt`. The slug is in the app's URL. |
@@ -198,6 +199,53 @@ Good to know:
 - Hue rooms and zones, deCONZ groups and the bridge itself are not listed, nor is a device with all of its entities switched off.
 - A device that was moved from Hue to Zigbee2MQTT has the same Zigbee address in both. Shepherd keeps the two apart, each with its own history.
 - With `hue` or `deconz` on, that integration is no longer offered under **Wi-Fi and other devices**. If you had ticked it there, those entries are kept as **Not listened to**.
+
+## Picked devices (beta)
+
+For devices no other source covers: a 433 MHz sensor, a cloud thermostat, a template sensor. You pick them from Home Assistant yourself, and Shepherd keeps their history.
+
+Turn on `picked` on the app's **Configuration** tab and restart the app. Then open **Settings → Sources**, press **Pick from Home Assistant**, and search by name, entity id, area or maker. The picks show as their own network, named **Picked devices**.
+
+- Pick a **device** to follow all of it. It is offline when all of its own entities are.
+- Pick a single **entity** when only that one matters, or when it has no device.
+
+You can pick up to 100. Automations, scripts, scenes, zones and voice assistants aren't offered, nor is anything Shepherd itself made.
+
+For each pick you get:
+
+- online and offline with its history, and offline alerts;
+- battery level, low battery alerts and forecasts, when it or its device has a battery entity;
+- when a value last changed;
+- its area, and the maker and model when it has a device.
+
+### When a pick counts as offline
+
+A pick is offline when Home Assistant says it is unavailable or unknown. A button nobody pressed yet is fine. A connectivity sensor that says disconnected counts as offline too.
+
+Some entities never become unavailable, even when the device is gone: a 433 MHz sensor simply keeps its last value. For those, press the pencil next to the pick, or **Set a change limit** on its page, and say after how many hours without a change it counts as offline (1 to 720). Good to know:
+
+- The same value sent again is no change. For a sensor in a room with a steady temperature, take a long limit.
+- A changed attribute counts as a change, such as the measured temperature of a thermostat that stays on "heat".
+- The usual wait before an offline alert comes on top.
+- A restart of Home Assistant is no change. If Shepherd couldn't read Home Assistant for more than ten minutes, the limit counts from when it could again.
+
+### Devices another source tracks
+
+What a switched-on source already tracks isn't offered; the search says how many matches that was and which source has them. When a pick gets a second source later (you switch on Hue, say), the pick says so in **Settings → Sources** and on its page. It is then watched twice until you remove the pick.
+
+### Renamed, removed or switched off
+
+- **Renamed:** a pick follows the entity or device, not its name or entity id. Only an entity without a unique ID (some YAML ones) is followed by its entity id.
+- **Removed from Home Assistant:** the pick says so in **Settings → Sources**, and its device moves to the removed ones with its history. It picks up again if it comes back.
+- **Switched off in Home Assistant:** kept as **Not listened to**, without checks, until you turn it on there.
+
+To stop watching a pick, press the bin next to it. Its history stays under the removed devices until you forget it.
+
+The picks are in Shepherd's backup and in the settings file. An import adds the picks in the file to the ones you have. On another Home Assistant they can't be found and say so.
+
+### What it doesn't do
+
+This source is read-only: it reads Home Assistant once a minute and never changes anything there. Home Assistant gives no signal, routes or map for these devices, so there are none. Checks that need readings, signal, firmware updates, bindings or a learned rhythm don't run.
 
 ## Where things are
 
