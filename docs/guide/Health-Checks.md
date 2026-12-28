@@ -129,6 +129,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `upgrade_worse` | Worse since the upgrade | Info | After a Zigbee2MQTT or coordinator firmware upgrade, the week after looks clearly worse than the week before, once at least 2 days of it have passed. Shown for 30 days. One per network. See [Effect of an upgrade](#effect-of-an-upgrade). |
 | `group_member_offline` | Group members offline | Info | A Zigbee2MQTT group has members that have been offline for longer than `offline_alert_minutes`. One per group, listing the offline members. Members whose Offline check is ignored don't count. |
 | `left_open` | Open longer than usual | Info | A door or window has been open for at least 3 times as long as is usual for it at that time of day, and at least 30 minutes. Zigbee2MQTT contact sensors only. See [Open longer than usual](#open-longer-than-usual). |
+| `cold_storage` | Freezer or fridge too warm | Warning | A sensor you marked as being in a freezer or fridge reads too warm, or has gone quiet. A slow rise is Info. See [Freezer or fridge too warm](#freezer-or-fridge-too-warm). |
 | `maintenance_due` | Maintenance overdue | Info | One of its [maintenance tasks](Devices-and-History.md#maintenance-tasks) is past its due date. |
 | `warranty_ending` | Warranty ending | Info | The warranty date in its asset details (**Notes** tab) is 30 days away or less. |
 | `replacement_silent` | Not heard from since replacing | Warning | It replaced another device with the [Replace wizard](Replacing-a-Device.md) and has sent nothing since: 10 minutes for a mains device, 4 hours for a battery one. Watched for 2 days after replacing. |
@@ -432,6 +433,19 @@ Only what the sensor really sent counts. After a restart of Shepherd, a lost MQT
 The device page shows what was learned under **Time open** in the **When it alerts** card. If a door has a new habit, ignore the line on that device for a while: the last 45 days count, so the usual time follows.
 
 This check doesn't notify unless you turn that on. It is no alarm: use a Home Assistant automation for a door that must never be open.
+
+### Freezer or fridge too warm
+
+Only for sensors you [marked as being in a freezer or fridge](Devices-and-History.md#freezer-or-fridge). The row says which of these it is:
+
+- **Too warm**: above its limit for at least 2 hours. The limit is -12 °C (10 °F) for a freezer and 8 °C (46 °F) for a fridge until you set your own. Check that the door is shut and the appliance is running.
+- **Warmer than usual**: under the limit, but for at least 4 hours at least 3 °C above its own normal in a freezer, 2 °C in a fridge. An appliance whose temperature swings a lot needs a bigger step. A door that isn't quite closed often starts like this. So does a big load of warm food, which clears by itself.
+- **Slowly getting warmer**: its typical temperature rose step by step over two weeks, by 2 °C or more in a freezer and 1.5 °C in a fridge. Look for ice on the back wall, a dusty condenser or a worn door seal. A single jump, such as a thermostat you turned, isn't shown.
+- **Not being watched**: no temperature for more than 6 hours. The freezer may be fine, but Shepherd can't tell. A metal door weakens the signal and cold drains a battery, so check both. Not shown when the device is already listed as offline or not heard from.
+
+Shepherd works with one average an hour, so these can take an hour longer to show than the times above. A defrost or an open door for a few minutes doesn't trigger them. A setting you change for good becomes the new normal after about a week.
+
+It only watches the temperature the sensor reports. It can't tell you whether food is still good.
 
 ### Maintenance overdue
 

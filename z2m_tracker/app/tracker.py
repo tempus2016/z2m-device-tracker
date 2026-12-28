@@ -45,6 +45,7 @@ from tracker_base import (
 from tracker_battery import BatteryMixin
 from tracker_bindings import BindingsMixin
 from tracker_bridge import BridgeMixin
+from tracker_cold import ColdMixin
 from tracker_delta import DELTA_LOG, DeltaMixin
 from tracker_disagree import DisagreeMixin
 from tracker_groups import GroupsMixin
@@ -75,6 +76,7 @@ PARTS = (
     "tracker_actions",
     "tracker_replace",
     "tracker_disagree",
+    "tracker_cold",
     "tracker_snapshot",
     "tracker_intake",
     "tracker_sources",
@@ -100,6 +102,7 @@ class Tracker(
     ReplaceMixin,
     FloorplanMixin,
     DisagreeMixin,
+    ColdMixin,
     DeltaMixin,
     SnapshotMixin,
     IntakeMixin,

@@ -283,6 +283,10 @@ class SnapshotMixin:
         open_info = self.metrics.open_info(ieee)
         if open_info:
             item["open_time"] = open_info
+        item.pop("cold_watch", None)
+        cold = self.cold_state(record, now)
+        if cold:
+            item["cold"] = cold
         item["reporting_profile"] = self.report_profile(record, item["metrics"], now, item["rhythm"])
         item["offline_timing"] = offline_timing(
             record,
