@@ -54,6 +54,13 @@ def _post_holiday(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if result["ok"] else 400, result
 
 
+@post("/api/battery_day")
+def _post_battery_day(body: dict, ieee: str) -> tuple[int, dict]:
+    """The batteries worth changing on one day: {"date", "months"} (1, 3 or 6). Nothing is saved."""
+    result = tracker.battery_day(body.get("date"), body.get("months"))
+    return 200 if result["ok"] else 400, result
+
+
 @post("/api/battery")
 def _post_battery(body: dict, ieee: str) -> tuple[int, dict]:
     ok = tracker.set_battery_info(ieee, body.get("info") if isinstance(body.get("info"), dict) else {})
@@ -65,7 +72,9 @@ def _post_battery(body: dict, ieee: str) -> tuple[int, dict]:
 def _post_battery_replaced(body: dict, ieee: str) -> tuple[int, dict]:
     date = str(body.get("date") or datetime.now(tracker.local_tz).date().isoformat())
     brand = body.get("brand") if isinstance(body.get("brand"), str) else None
-    entry = record_battery_replaced(ieee, date, "Shepherd", str(body.get("note") or ""), brand)
+    entry = record_battery_replaced(
+        ieee, date, "Shepherd", str(body.get("note") or ""), brand, body.get("early") is True
+    )
     return (
         200 if entry else 400,
         {"ok": bool(entry), "entry": entry, "error": None if entry else "Invalid device or date"},
@@ -75,6 +84,12 @@ def _post_battery_replaced(body: dict, ieee: str) -> tuple[int, dict]:
 @post("/api/battery_prices")
 def _post_battery_prices(body: dict, ieee: str) -> tuple[int, dict]:
     result = tracker.set_battery_prices(body.get("prices"))
+    return 200 if result["ok"] else 400, result
+
+
+@post("/api/battery_brands/price")
+def _post_battery_brands_price(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.set_brand_price(body.get("type"), body.get("brand"), body.get("price"))
     return 200 if result["ok"] else 400, result
 
 

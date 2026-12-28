@@ -762,6 +762,10 @@
   .hc-dates { display: flex; flex-wrap: wrap; gap: 12px 16px; padding: 8px 16px; }
   .hc-date { display: grid; gap: 4px; flex: 1 1 150px; min-width: 0; font-size: 14px; color: var(--text-2); }
   .hc-date .field { width: 100%; min-width: 0; }
+  .bd-row.done .t1, .bd-row.done .t2 { color: var(--text-2); }
+  .bd-row .acts { align-self: center; flex: none; }
+  .bd-row .btn { white-space: normal; height: auto; min-height: 36px; }
+  @media (max-width: 480px) { .bd-row { flex-wrap: wrap; } .bd-row .text { flex-basis: calc(100% - 56px); } .bd-row .acts { margin-left: 40px; } }
   .hc-row { align-items: flex-start; }
   .hc-row .t1, .hc-row .t2 { white-space: normal; overflow-wrap: anywhere; }
   /* Network > Radio: the interference log. */

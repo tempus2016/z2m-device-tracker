@@ -91,6 +91,10 @@ def test_average_from_completed_intervals_only(net):
         "average_days": None,
         "shortest_days": None,
         "longest_days": None,
+        "early": 0,
+        "price": None,
+        "own_price": False,
+        "month_cost": None,
     }
 
 

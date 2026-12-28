@@ -656,6 +656,15 @@
       if (!ok) return;
       try { await api("api/battery/brand", { ieee, index, brand: $("#cBrand").value.trim() }); snack(t("common.saved")); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
+    async "brand-price"(b) {
+      const { type, brand } = b.dataset, was = (state.data.battery_brands?.types || []).find((g) => g.type === type)?.brands.find((x) => x.brand === brand);
+      const ok = await confirmDialog({ title: t("brands.price_of", { brand, type }), ok: t("common.save"),
+        html: `<p>${th("brands.price_text")}</p><label>${th("brands.price_label")}<input class="field" type="number" id="cPrice" min="0" max="1000" step="0.01" inputmode="decimal" value="${was?.own_price ? esc(was.price) : ""}"></label>` });
+      if (!ok) return;
+      const field = $("#cPrice"), n = field.value.trim();
+      if (field.validity.badInput || (n && !(Number(n) >= 0 && Number(n) <= 1000))) { snack(t("brands.price_bad"), ERR_MS); return; }
+      try { await api("api/battery_brands/price", { type, brand, price: n ? Number(n) : null }); snack(t("common.saved")); load(); } catch (err) { snack(err.message, ERR_MS); }
+    },
     "manage-brands"() {
       const dlg = $("#confirmDlg"); if (dlg.open) dlg.close("cancel");
       if ($("#more").open || (usePage() && state.open)) closeDevice();

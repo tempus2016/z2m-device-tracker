@@ -4,7 +4,7 @@
   const renderUpkeep = () => {
     if (state.sub.upkeep === "updates") { state.sub.upkeep = "batteries"; go("updates"); return; }
     const k = state.sub.upkeep;
-    const body = k === "batteries" ? (shoppingCard() + chargingCard() + nextBatteryCard() + brandCard()) || subEmpty("battery", "batteries")
+    const body = k === "batteries" ? (shoppingCard() + batteryDayCard() + chargingCard() + nextBatteryCard() + brandCard()) || subEmpty("battery", "batteries")
       : k === "maintenance" ? holidayCard() + (maintenanceCard() + safetyCard() + powerOnCard() || subEmpty("calendar-clock", "maintenance")) + automationsCard() + automationRiskCard()
       : k === "costs" ? costsCard() || subEmpty("cash", "costs")
       : k === "community" ? communityCard() || subEmpty("account-group-outline", "community")
@@ -356,8 +356,8 @@
   // state.data.running_costs: device prices from asset details, battery spend from recorded changes and
   // predictions, priced per type with Settings' battery prices. `currency` is the mark most device prices use.
   MDI.cash = "M3,6H21V18H3V6M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9M7,8A2,2 0 0,1 5,10V14A2,2 0 0,1 7,16H17A2,2 0 0,1 19,14V10A2,2 0 0,1 17,8H7Z";
-  const money = (n, mark = state.data.running_costs?.currency || "") => {
-    const v = intl((l) => new Intl.NumberFormat(l, { minimumFractionDigits: n >= 100 ? 0 : 2, maximumFractionDigits: n >= 100 ? 0 : 2 }).format(n));
+  const money = (n, mark = state.data.running_costs?.currency || "", digits = null) => {
+    const v = intl((l) => new Intl.NumberFormat(l, digits || { minimumFractionDigits: n >= 100 ? 0 : 2, maximumFractionDigits: n >= 100 ? 0 : 2 }).format(n));
     return !mark ? v : mark.length === 1 ? `${mark}${v}` : `${v} ${mark}`;
   };
   const costsCard = () => {
@@ -1215,6 +1215,10 @@
     </div>`;
   };
 
+  // Battery day: the walk round the house lives in a dialog (batteryday.js, loaded on demand).
+  const batteryDayCard = () => (state.data.devices.some((d) => d.battery_record && d.status === "active" && !d.frozen)
+    ? `<div class="card"><div class="card-header">${ic("calendar-clock")}<div><h2 class="ch">${th("batday.title")}</h2><small>${th("batday.card")}</small></div></div><div class="row-actions"><button class="btn outlined" data-act="batday-open">${th("batday.open")}</button></div></div>` : "");
+
   // Rechargeable devices due soon: charged, not bought, so kept out of the shopping list.
   const chargingCard = () => {
     const rows = state.data.battery_charging || [];
@@ -1271,19 +1275,35 @@
     <button class="link-btn manage-brands" type="button" data-act="manage-brands">${th("battery.manage_brands")}</button>`;
   };
   // Average life per brand and battery type, from batteries that ran out (change to next change on one device).
+  // What one battery costs a month is small change: under 0.10 it shows two figures that count, not two decimals.
+  const brandMoney = (n) => money(n, undefined, n < 0.1 ? { maximumSignificantDigits: 2 } : undefined);
+  // Which brand does better, only from device models that used up both (battery_verdict.py).
+  const brandCompare = (g) => {
+    if (g.brands.length < 2) return "";
+    if (!(g.compare || []).length) return `<p class="tnote">${th("brands.compare_none")}</p>`;
+    const line = (c) => {
+      const best = c.best, other = c.other, longer = c.life_pct >= 0;
+      const say = !c.clear ? t("brands.compare_unclear", { best, other })
+        : c.basis === "cost" ? `${t("brands.compare_cost", { best, other, pct: c.cost_pct })} ${c.life_pct ? t(longer ? "brands.compare_longer" : "brands.compare_shorter", { pct: Math.abs(c.life_pct) }) : ""}`
+          : `${t("brands.compare_life", { best, other, pct: c.life_pct })} ${t("brands.compare_no_price")}`;
+      return `<div class="row hc-row"><span class="state-ic" style="color:${c.clear ? "var(--success)" : "var(--text-2)"}">${ic(c.clear ? "check" : "help-circle-outline")}</span><div class="text"><div class="t1">${esc(say)}</div><div class="t2">${esc(t("brands.compare_from", { best, other, a: c.best_lives, b: c.other_lives }))} ${th("brands.compare_models", { n: c.models })}</div></div></div>`;
+    };
+    return g.compare.map(line).join("");
+  };
   const brandCard = () => {
     const types = state.data.battery_brands?.types || [];
     if (!types.length) return "";
-    const row = (b, top) => {
-      const facts = [b.intervals ? t("brands.used_up", { n: b.intervals }) : null, b.in_use ? t("brands.in_use", { n: b.in_use }) : null];
+    const price = (g, b) => (g.type === "Unknown type" ? "" : `<button class="link-btn" type="button" data-act="brand-price" data-type="${esc(g.type)}" data-brand="${esc(b.brand)}" aria-label="${esc(t("brands.price_of", { brand: b.brand, type: g.type }))}">${b.price == null ? th("brands.price_set") : th(b.own_price ? "brands.price_own" : "brands.price_type", { price: esc(money(b.price)) })}</button>`);
+    const row = (g, b, top) => {
+      const facts = [b.intervals ? t("brands.used_up", { n: b.intervals }) : null, b.early ? t("brands.early", { n: b.early }) : null, b.in_use ? t("brands.in_use", { n: b.in_use }) : null, b.month_cost == null ? null : t("brands.month_cost", { price: brandMoney(b.month_cost) })];
       if (b.average_days !== null && b.average_days !== undefined && b.shortest_days !== b.longest_days) facts.splice(1, 0, t("brands.range", { min: b.shortest_days, max: t("unit.days", { n: b.longest_days }) }));
       const enough = b.average_days !== null && b.average_days !== undefined;
       const pct = enough && top ? Math.max(4, Math.round((b.average_days / top) * 100)) : 0;
       return `<div class="brand-row"><div class="top"><span>${esc(b.brand)}</span><b>${enough ? th("brands.average", { n: b.average_days }) : `<span class="muted">${th("brands.not_enough")}</span>`}</b></div>
-        ${enough ? `<div class="bar" aria-hidden="true"><i style="width:${pct}%"></i></div>` : ""}<div class="t2">${esc(facts.filter(Boolean).join(" · "))}</div></div>`;
+        ${enough ? `<div class="bar" aria-hidden="true"><i style="width:${pct}%"></i></div>` : ""}<div class="t2">${esc(facts.filter(Boolean).join(" · "))}</div>${price(g, b)}</div>`;
     };
     return `<div class="card"><div class="card-header">${ic("battery")}<div><h2 class="ch">${th("brands.title")}</h2><small>${th("brands.subtitle")}</small></div></div>
-      ${types.map((g) => { const top = Math.max(0, ...g.brands.map((b) => b.average_days || 0)); return `<div class="brand-type">${esc(g.type === "Unknown type" ? t("shop.unknown_type") : g.type)}</div>${g.brands.map((b) => row(b, top)).join("")}`; }).join("")}
+      ${types.map((g) => { const top = Math.max(0, ...g.brands.map((b) => b.average_days || 0)); return `<div class="brand-type">${esc(g.type === "Unknown type" ? t("shop.unknown_type") : g.type)}</div>${g.brands.map((b) => row(g, b, top)).join("")}${brandCompare(g)}`; }).join("")}
     </div>`;
   };
 

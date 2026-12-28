@@ -122,7 +122,7 @@ def assess(devices: list[dict]) -> dict[str, dict[str, Any]]:
 
     Each entry of `devices` has `ieee`, `key` (model_key or None), `points` (stored battery points)
     and `changes` (battery change days, oldest first); `reason` in place of `points` when the caller
-    already knows what reason() says for it. Each result has `reason` ("cliff", "steps",
+    already knows what reason() says for it, and optionally `runs` (see BatteryMixin._life_runs). Each result has `reason` ("cliff", "steps",
     or "model" when only the model is flagged), `life_days` (how long the last battery lasted, else
     the model's average, else None) and `life_from` ("device", "model" or None).
     """
@@ -138,7 +138,8 @@ def assess(devices: list[dict]) -> dict[str, dict[str, Any]]:
             own[ieee] = found
             if key is not None:
                 flagged_per_model[key] = flagged_per_model.get(key, 0) + 1
-        completed = lives(changes)
+        # `runs`: the changes cut where a battery was changed early, so that life counts for nothing.
+        completed = [days for run in device.get("runs") or [changes] for days in lives(run)]
         if completed:
             last_life[ieee] = completed[-1]
             if key is not None:

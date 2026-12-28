@@ -5600,5 +5600,76 @@
   "marks.delete_name": "Delete {name}",
   "marks.delete_title": "Delete “{name}”?",
   "marks.delete_text": "The mark and its result are removed for good.",
-  "marks.on_chart": "Shaded: marked in the interference log ({names})."
+  "marks.on_chart": "Shaded: marked in the interference log ({names}).",
+  "brands.early": {
+    "one": "{n} changed early, not counted",
+    "other": "{n} changed early, not counted"
+  },
+  "brands.month_cost": "about {price} a month for each battery",
+  "brands.price_set": "Set price",
+  "brands.price_own": "{price} each",
+  "brands.price_type": "{price} each (the price for this type)",
+  "brands.price_of": "Price of {brand} {type}",
+  "brands.price_text": "What you pay for one battery of this brand. Leave it empty to use the price you set for this battery type.",
+  "brands.price_label": "Price for one battery",
+  "brands.price_bad": "The price must be from 0 to 1000.",
+  "brands.compare_none": "Not enough changes yet to say which brand is better. It takes 3 used-up batteries of each brand, in device models that have used both.",
+  "brands.compare_unclear": "No clear difference between {best} and {other} so far.",
+  "brands.compare_cost": "{best} costs about {pct}% less a month than {other}.",
+  "brands.compare_longer": "It lasts about {pct}% longer.",
+  "brands.compare_shorter": "It lasts about {pct}% less long.",
+  "brands.compare_life": "{best} lasts about {pct}% longer than {other}.",
+  "brands.compare_no_price": "Set both prices to compare the cost.",
+  "brands.compare_from": "Used up: {a} {best}, {b} {other}.",
+  "brands.compare_models": {
+    "one": "Compared within {n} device model.",
+    "other": "Compared within {n} device models."
+  },
+  "batday.title": "Battery day",
+  "batday.card": "Change every battery that needs it in one walk round the house",
+  "batday.open": "Plan a battery day",
+  "batday.intro": "Pick a day and how long you want to be done for. Shepherd lists what is low now or will run out before then, room by room.",
+  "batday.day": "Battery day",
+  "batday.ahead": "Then no more changes for",
+  "batday.months": {
+    "one": "{n} month",
+    "other": "{n} months"
+  },
+  "batday.kept": "The day and the list aren't saved. Each change is recorded when you tick it, so a new list shows only what is left.",
+  "batday.run": "Make the list",
+  "batday.running": "Making the list…",
+  "batday.found": {
+    "one": "{n} device needs a new battery",
+    "other": "{n} devices need new batteries"
+  },
+  "batday.found_charge": {
+    "one": "{n} to charge",
+    "other": "{n} to charge"
+  },
+  "batday.none": "No battery needs changing for that time",
+  "batday.progress": "{n} of {total} done",
+  "batday.take": "What to take with you",
+  "batday.brands": "Brand you are fitting",
+  "batday.no_area": "No area",
+  "batday.wait": "Could wait",
+  "batday.wait_note": "These run out before your next battery day, but a lot of life would be thrown away. They aren't in the totals.",
+  "batday.unknown_note": "Shepherd can't tell how long these last. Look at them yourself, or fit a new battery.",
+  "batday.not_listed": "Not on the list",
+  "batday.fine": {
+    "one": "{n} battery is expected to last.",
+    "other": "{n} batteries are expected to last."
+  },
+  "batday.new": {
+    "one": "{n} battery was changed not long ago.",
+    "other": "{n} batteries were changed not long ago."
+  },
+  "batday.r.now": "Expected to be nearly empty now.",
+  "batday.r.before": "Expected to be nearly empty in about {span}, before that day.",
+  "batday.r.out": "Expected to be nearly empty in about {span}.",
+  "batday.r.offline": "Offline: the battery may be empty.",
+  "batday.waste": "Changing it that day throws away about {span}.",
+  "batday.charge_it": "Charge",
+  "batday.charged": "Charged",
+  "batday.done": "Recorded as replaced.",
+  "batday.done_charge": "Charged."
 }
