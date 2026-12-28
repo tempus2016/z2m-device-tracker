@@ -13,6 +13,19 @@ from main import automation_check, discovery, home_assistant, tracker
 from routes import post
 
 
+@post("/api/power_on/set")
+def _post_power_on_set(body: dict, ieee: str) -> tuple[int, dict]:
+    """Change what devices do after a power cut: {"items": [{"ieee", "key", "value"}]}."""
+    result = tracker.set_power_on(body.get("items"))
+    return 200 if result["ok"] else 409 if result.get("busy") else 400, result
+
+
+@post("/api/power_on/read")
+def _post_power_on_read(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.read_power_on()
+    return 200 if result["ok"] else 409 if result.get("busy") else 400, result
+
+
 @post("/api/battery")
 def _post_battery(body: dict, ieee: str) -> tuple[int, dict]:
     ok = tracker.set_battery_info(ieee, body.get("info") if isinstance(body.get("info"), dict) else {})

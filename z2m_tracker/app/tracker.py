@@ -52,6 +52,7 @@ from tracker_health import HealthMixin
 from tracker_intake import IntakeMixin
 from tracker_network import NetworkMixin
 from tracker_persistence import PersistenceMixin
+from tracker_power_on import PowerOnMixin
 from tracker_replace import ReplaceMixin
 from tracker_snapshot import SnapshotMixin
 from tracker_sources import SourcesMixin
@@ -82,6 +83,7 @@ PARTS = (
     "tracker_health",
     "tracker_upkeep",
     "tracker_bridge",
+    "tracker_power_on",
 )
 
 
@@ -105,6 +107,7 @@ class Tracker(
     HealthMixin,
     UpkeepMixin,
     BridgeMixin,
+    PowerOnMixin,
 ):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
 
@@ -264,6 +267,11 @@ class Tracker(
         # names of its Zigbee2MQTT options. Not saved: bridge/devices is retained.
         self.setting_specs: dict[str, dict[str, dict]] = {}
         self.option_names: dict[str, set[str]] = {}
+        # IEEE -> its relay or light and power-on settings (power_on.specs). Not saved, like the two above.
+        self.power_on_specs: dict[str, dict] = {}
+        # One change or read of them at a time, and when each unknown one was last asked for (monotonic).
+        self._power_on_busy = threading.Lock()
+        self._power_on_asked: dict[tuple[str, str], float] = {}
         # The "devices" part of each network's last bridge/info config (memory only).
         self._config_devices: dict[str, dict] = {}
         self._save_lock = threading.Lock()
