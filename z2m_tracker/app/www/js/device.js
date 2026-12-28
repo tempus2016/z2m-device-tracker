@@ -231,6 +231,7 @@
         [term("ota", th("more.ota")), u.installed_version !== undefined && u.installed_version !== -1 ? (u.state === "available" ? t("more.ota_available", { installed: u.installed_version, latest: u.latest_version }) : t("more.ota_latest", { installed: u.installed_version })) : null],
         [term("interview", th("more.interview")), d.interview_state && d.instance !== "matter" && !dbmNet(d) ? tx(`more.interview.${d.interview_state.toLowerCase()}`, null, cap(d.interview_state.toLowerCase().replace(/_/g, " "))) : null], [th("more.ha_name"), d.ha_name]])}
       ${d.status !== "removed" && u.installed_version !== undefined && u.installed_version !== -1 && u.state !== "updating" ? `<div class="row-actions"><button class="btn" data-act="ota-check">${ic("refresh", "s18")}${th("more.ota_check")}</button></div>` : ""}
+      ${showSettings(d) && settingsBody(d) ? `<div class="sub-h">${th("devset.title")}</div>${settingsBody(d)}` : ""}
       ${expertOn(d) ? `<div class="sub-h">${term("route", th("more.routing"))}</div>
       ${r ? kv([[d.type === "EndDevice" ? term("parent", th("map.connects_through")) : term("children", th("more.children")), d.type === "EndDevice" ? (r.parent ? nameOf(state.byIeee.get(r.parent.ieee)) || r.parent.ieee : t("more.not_in_scan")) : r.children], [term("hops", th("more.depth")), r.depth], [th("more.scanned"), fmtDate(r.scanned_at)]]) +
         (r.neighbours?.length ? `<div class="rep-list">${r.neighbours.slice(0, 6).map((n) => `<div><span>${devLink(n.ieee)}</span><span class="muted">LQI ${esc(n.lqi ?? "?")}</span></div>`).join("")}</div>` : "")
@@ -1229,6 +1230,27 @@
       ${ignoredKinds(d).length ? `<div class="sub-h">${th("settings.ignored")}</div><div class="rep-list">${ignoredKinds(d).map((k) => `<div><span>${esc(tx(`check.${k}.label`, null, cap(k.replace(/_/g, " "))))}</span><button class="btn" data-act="unmute" data-ieee="${esc(d.ieee)}" data-kind="${esc(k)}">${th("common.stop_ignoring")}</button></div>`).join("")}</div>` : ""}`;
     return inner.replace(/\s/g, "") ? inner : "";
   };
+  // The device's own settings: those that changed by themselves with Put back and Keep, then all of them.
+  // The buttons are in devsettings.js, loaded when one is pressed.
+  const setName = (key) => cap(String(key).replace(/_/g, " "));
+  const setValue = (v) => (v === true ? t("settings.on") : v === false ? t("settings.off") : String(v));
+  const settingsBody = (d) => {
+    const all = Object.entries(d.device_settings || {}), drift = d.settings_drift || [], id = esc(d.ieee);
+    if (!all.length || d.status !== "active" || isZha() || viaHa(d) || d.frozen) return "";
+    const row = (r) => `<div class="tune-row">${ic("tune", "s18")}<div class="text"><div class="t1">${esc(setName(r.key))}</div>
+      <div class="t2">${th("devset.was_now", { was: setValue(r.was), now: setValue(r.now) })} ${esc(t(`devset.why.${r.why}`, { date: fmtDate(r.at) }))}${r.blocked ? ` ${th(`devset.blocked.${r.blocked}`)}` : ""}</div>
+      <div class="tune-acts">${r.blocked ? "" : `<button class="btn outlined" data-act="devset-restore" data-ieee="${id}" data-key="${esc(r.key)}">${th("devset.restore")}</button>`}<button class="btn" data-act="devset-keep" data-ieee="${id}" data-key="${esc(r.key)}">${th("devset.keep")}</button></div></div></div>`;
+    const back = drift.filter((r) => !r.blocked).length;
+    const every = drift.length > 1 ? `<div class="row-actions">${back > 1 ? `<button class="btn outlined" data-act="devset-restore" data-ieee="${id}">${th("devset.restore_all")}</button>` : ""}<button class="btn" data-act="devset-keep" data-ieee="${id}">${th("devset.keep_all")}</button></div>` : "";
+    const others = state.data.devices.some((x) => x.ieee !== d.ieee && x.status === "active" && d.model && x.model === d.model && x.vendor === d.vendor && !viaHa(x));
+    const list = kv(all.sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => [esc(setName(k)), setValue(v)]));
+    const off = d.availability === "offline" ? "disabled" : "";
+    return `${drift.length ? `<p class="tnote">${th("devset.drift_intro")}</p>${drift.map(row).join("")}${every}` : ""}
+      ${drift.length ? `<details class="sec-more"><summary>${th("devset.all", { n: all.length })}</summary>${list}</details>` : list}
+      <div class="row-actions"><button class="btn" data-act="devset-check" data-ieee="${id}" ${off}>${ic("refresh", "s18")}${th("devset.check")}</button>${others && expertOn(d) ? `<button class="btn" data-act="devset-copy" data-ieee="${id}">${ic("content-copy", "s18")}${th("devset.copy")}</button>` : ""}</div>`;
+  };
+  // Simple mode shows them only when there is something to decide.
+  const showSettings = (d) => expertOn(d) || !!d.settings_drift?.length;
   const aboutCard = (d) => {
     const u = d.update || {}, o = state.data.options || {};
     const fw = (() => { const fn = notesFor(d); return fn.runs.map((n) => `<div class="alert" style="--a:var(--warning)">${ic("note-text-outline")}<div class="body">${th("fwnote.device_runs", { version: esc(n.version), text: esc(n.text) })}</div></div>`).join(""); })();
@@ -1371,6 +1393,7 @@
           ${d.cold && (d.cold.kind || d.cold.suggest) && d.status !== "removed" ? pageCard("cold", th("cold.title"), coldBody(d)) : ""}
           ${d.binding && !viaHa(d) && expertOn(d) ? pageCard("bindings", term("binding", th("bindings.title")), bindingsBody(d)) : ""}
           ${d.repairs?.length || (d.status !== "removed" && warnings(d).length) ? pageCard("repairs", th("repair.title"), repairSection(d)) : ""}
+          ${showSettings(d) ? pageCard("settings", th("devset.title"), settingsBody(d)) : ""}
           ${pageCard("info", th("page.about"), aboutCard(d))}
           ${pageCard("trends", th("more.tab.trends"), tabTrends(d))}
         </div>${expertNote(d)}`

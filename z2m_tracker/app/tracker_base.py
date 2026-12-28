@@ -739,6 +739,9 @@ Z2M_ONLY_FIELDS = (
     "payload_keys",
     "payload_change",
     "reporting_sent",
+    "settings_drift",
+    "settings_moves",
+    "settings_watch",
 )
 
 
@@ -1057,6 +1060,9 @@ def _setting_specs(exposes: Any) -> dict[str, dict]:
             for key in ("value_min", "value_max"):
                 if _finite(item.get(key)):
                     spec[key] = item[key]
+        if access & 4:
+            # Zigbee2MQTT can ask the device for it.
+            spec["get"] = True
         found[prop] = spec
     return found
 

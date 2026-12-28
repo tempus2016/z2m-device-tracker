@@ -313,6 +313,12 @@ CHECKS = [
         False,
     ),
     (
+        "settings_drift",
+        "Settings changed by themselves",
+        "Settings of a device that changed without a command after it was paired again, got new firmware or came back on the network, or two or more at once. Zigbee2MQTT only.",
+        False,
+    ),
+    (
         "maintenance_due",
         "Maintenance overdue",
         "A maintenance task set on the device (such as testing a smoke alarm) is past its due date.",
@@ -492,6 +498,7 @@ KIND_LABELS = {
     "group_member_offline": "Group members offline",
     "left_open": "Open longer than usual",
     "cold_storage": "Freezer or fridge too warm",
+    "settings_drift": "Settings changed by themselves",
     "maintenance_due": "Maintenance overdue",
     "warranty_ending": "Warranty ending",
     "replacement_silent": "Not heard from since replacing",
@@ -1612,6 +1619,24 @@ def device_issues(
                 # Each stage is its own problem: an alert for a slow rise mustn't swallow the one for the limit.
                 issues[-1]["key"] += f":{cold['state']}"
                 issues[-1]["params"] = {k: cold[k] for k in COLD_PARAMS if cold.get(k) is not None}
+    drift = summary.get("settings_drift")
+    if drift:
+        names = [key.replace("_", " ") for key in drift["keys"]]
+        shown = ", ".join(names[:3]) + ("…" if len(names) > 3 else "")
+        when = {
+            "rejoined": "after it was paired again",
+            "firmware": "after a firmware update",
+            "restarted": "after it came back on the network",
+            "check": "since Shepherd last heard them",
+        }.get(drift["why"], "at the same moment, without a command")
+        add(
+            "settings_drift",
+            INFO,
+            "Settings changed by themselves",
+            f"Changed {when}: {shown}. Put them back or keep them on the device's page.",
+            f"settings_drift_{drift['why']}",
+            names=shown,
+        )
 
     overdue = summary.get("maintenance_overdue") or []
     if overdue:

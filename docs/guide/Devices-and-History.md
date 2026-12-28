@@ -330,6 +330,34 @@ Recommended values change only the part that's wrong and keep the rest. **Use re
 
 The [Reporting settings](Health-Checks.md#reporting-settings) check lists every device with a flag. Its **Review settings** button opens this section. Reporting settings are a Zigbee2MQTT feature.
 
+## Device settings
+
+The **Device settings** card lists the settings a Zigbee2MQTT device keeps itself, such as its motion sensitivity, its LED or what it does after a power cut, with the value Shepherd last heard. In Simple mode the card is there only when something changed by itself.
+
+### Settings that changed by themselves
+
+Pairing a device again, new firmware or a fault can put its settings back to the factory values without telling you. Shepherd remembers each value, and lists a setting here and on Health when it changed without a command:
+
+- within 6 hours of the device being paired again or getting new firmware,
+- within 10 minutes of it coming back on the network, or of **Check now**, or
+- together with at least one other setting, at the same moment.
+
+**Put back** sends the old value, after asking. **Keep the new value** makes the new one the value to compare with. The line also goes when the setting gets its old value back, or is changed with a command.
+
+A change you make in Home Assistant, in an automation or in Shepherd is a command, so it is never listed. Zigbee2MQTT's own page sends no command that Shepherd can see. A single change made there is taken as the new normal, but one made soon after pairing, or several that arrive together, are listed: choose **Keep all**. Values that keep changing in normal use (a countdown), the first day of a new device, and changes made while Shepherd wasn't running are not listed.
+
+Many devices report a setting only when asked. **Check now** asks for the settings that can be read; press a button on a battery device just before, so it is awake.
+
+Shepherd never sends settings to a lock, and never those that decide how a cover moves. They are listed, but change them in Zigbee2MQTT.
+
+### Copy settings to others
+
+**Copy to others** gives settings of one device to others of the same model. Tick the settings and the devices. **What changes** shows the old and new value for each device before anything is sent, and only values that differ are sent.
+
+The result says for each device which settings it confirmed within a few seconds. A battery device sleeps most of the time, so its settings are often sent but not confirmed: press its button and use **Check now** on its page.
+
+Devices marked critical, locks and offline devices can't be ticked. Calibration and offsets belong to one device and aren't offered, nor are settings that make a device do something.
+
 ## Trends
 
 ![The Trends card: link quality over 30 days with a daily min–max band, and battery with a replacement marked](../images/trends.png)
@@ -370,6 +398,7 @@ For each device the tracker keeps:
 - **Reply times.** For routers, the nightly [ping](#ping) time, kept for 30 nights.
 - **Readings.** For temperature, humidity, pressure, CO₂, VOC, PM2.5 and soil moisture: the last value and when it last changed, for the frozen-reading check.
 - **Commands.** How long the device took to answer each command, and which it missed. See [Commands](#commands).
+- **Settings.** The last value of each of its own settings, at most 40, and the old value of those that [changed by themselves](#settings-that-changed-by-themselves).
 - **Reporting.** The attribute reporting Zigbee2MQTT set up for it. See [Reporting](#reporting).
 
 The **Activity** page shows the same events across all devices, newest first, grouped by day. Open it with **All activity** on the **Health** tab. It keeps the latest 3,000 events. When that is full, room is made first from devices with more than 50 events of one kind, such as a device that keeps going offline and online, so one noisy device doesn't push out the history of the others.

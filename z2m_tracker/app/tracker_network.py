@@ -736,6 +736,10 @@ class NetworkMixin:
                 extra["left_open"] = left_open
             if record.get("cold_watch"):
                 extra["cold"] = self.cold_state(record, now)
+            if record.get("settings_drift"):
+                drift = self.settings_drift(record)
+                if drift:
+                    extra["settings_drift"] = {"keys": [r["key"] for r in drift], "why": drift[-1]["why"]}
             recent = self._recent.get(ieee)
             if recent:
                 extra["recent_messages"] = list(recent)

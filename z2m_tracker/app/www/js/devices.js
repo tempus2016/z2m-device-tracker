@@ -429,6 +429,10 @@
       const tab = i.msg === "odd_battery" ? (isBattery(d) ? "battery" : "") : "trends";
       if (tab && !(state.open === i.ieee && state.moreTab === tab)) out.push(`<button class="btn" data-act="open-tab" data-tab="${tab}" data-ieee="${esc(i.ieee)}">${th(`more.tab.${tab}`)}</button>`);
     }
+    if (i.kind === "settings_drift" && d) {
+      if ((d.settings_drift || []).some((r) => !r.blocked)) out.push(`<button class="btn" data-act="devset-restore" data-ieee="${esc(i.ieee)}">${th("devset.restore")}</button>`);
+      out.push(`<button class="btn" data-act="devset-keep" data-ieee="${esc(i.ieee)}">${th("devset.keep")}</button>`);
+    }
     if (i.kind === "reporting_config") out.push(`<button class="btn" data-act="open-reporting" data-ieee="${esc(i.ieee)}">${th("page.review_settings")}</button>`);
     if (i.kind === "community_avoid" && !(state.open === i.ieee && state.moreTab === "community")) out.push(`<button class="btn" data-act="cm-open" data-ieee="${esc(i.ieee)}">${th("more.tab.community")}</button>`);
     if (i.kind === "retained_command") out.push(`<button class="btn danger" data-act="retcmd-clear" data-ieee="${esc(i.ieee)}">${th("retcmd.clear")}</button>`);

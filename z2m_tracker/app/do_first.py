@@ -61,7 +61,7 @@ _GROUP_KINDS = {
     ),
     "updates": "update firmware_note upgrade_worse",
     "settings": (
-        "channel_overlap coordinator_backup coordinator_hot z2m_memory reporting_config last_seen_off "
+        "channel_overlap coordinator_backup coordinator_hot z2m_memory reporting_config settings_drift last_seen_off "
         "pairing_open maintenance_due warranty_ending community_avoid"
     ),
     "tidy": "naming stale_retained retained_command binding_lost binding_removed_target replacement broken_automation",
