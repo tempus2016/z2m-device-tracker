@@ -531,6 +531,7 @@
         "binding_lost": "Liaison perdue",
         "binding_removed_target": "Lié à un appareil supprimé",
         "single_point": "Point de défaillance unique",
+        "router_filling": "Routeur qui se remplit",
         "router_hopping": "Change souvent de routeur",
         "slow_router": "Routeur de plus en plus lent",
         "maintenance_due": "Entretien en retard",

@@ -109,6 +109,8 @@
 "configuration.wifi_integrations.name",
 "configuration.zha.description",
 "configuration.zha.name",
+"configuration.zha_actions.description",
+"configuration.zha_actions.name",
 "configuration.zigbee2mqtt.description",
 "configuration.zigbee2mqtt.name",
 "configuration.zigbee_stack.description",

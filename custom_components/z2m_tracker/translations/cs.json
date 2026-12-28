@@ -531,6 +531,7 @@
         "binding_lost": "Ztracená vazba",
         "binding_removed_target": "Vazba na odebrané zařízení",
         "single_point": "Jediný bod selhání",
+        "router_filling": "Router se zaplňuje",
         "router_hopping": "Často mění router",
         "slow_router": "Router zpomaluje",
         "maintenance_due": "Údržba po termínu",

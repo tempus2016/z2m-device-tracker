@@ -597,6 +597,7 @@
   "issue.label.binding_lost": "绑定丢失",
   "issue.label.binding_removed_target": "绑定到已移除的设备",
   "issue.label.single_point": "单点故障",
+  "issue.label.router_filling": "路由器即将满载",
   "issue.label.router_hopping": "经常更换路由器",
   "issue.label.ghost_router": "幽灵路由器",
   "issue.label.coordinator_backup": "协调器备份",
@@ -618,6 +619,8 @@
   "issue.unidentified.detail": "问询未完成，因此型号未知。请尝试重新配对。",
   "issue.frozen.title": "读数不变",
   "issue.frozen.detail": "{reading} 在 {duration} 内的 {n} 次上报中一直是 {value}。请尝试重新配置。",
+  "issue.frozen_ha.title": "读数不变",
+  "issue.frozen_ha.detail": "{reading} 在 {duration} 内的 {n} 次上报中一直是 {value}。请尝试在它的 Home Assistant 页面上重新配置。",
   "issue.impossible_reading.title": "不可能的读数",
   "issue.impossible_reading.detail": {
     "one": "{reading} {value}{unit}，24 小时内出现 1 次。它的其他读数：{lo} 至 {hi}{unit}。通常是电池即将失效或接触不良。",
@@ -673,6 +676,10 @@
   "issue.stuck_measurement.detail": "{keys} 停在 {value} 已有 {seconds}，但设备仍在上报，而且该值以前会变化。请先在 Zigbee2MQTT 中重新配置该设备：这会重新设置上报。",
   "issue.stuck_measurement_on.title": "测量值不变",
   "issue.stuck_measurement_on.detail": "{keys} 停在 {value} 已有 {seconds}，包括开启期间，但设备仍在上报，而且该值以前会变化。请先在 Zigbee2MQTT 中重新配置该设备：这会重新设置上报。",
+  "issue.stuck_measurement_ha.title": "测量值不变",
+  "issue.stuck_measurement_ha.detail": "{keys} 停在 {value} 已有 {seconds}，但设备仍在上报，而且该值以前会变化。请先在该设备的 Home Assistant 页面上重新配置它：这会重新设置上报。",
+  "issue.stuck_measurement_on_ha.title": "测量值不变",
+  "issue.stuck_measurement_on_ha.detail": "{keys} 停在 {value} 已有 {seconds}，包括开启期间，但设备仍在上报，而且该值以前会变化。请先在该设备的 Home Assistant 页面上重新配置它：这会重新设置上报。",
   "issue.lqi_stuck.detail": "{seconds} 以来每次上报的链路质量都是 {lqi}。设备可能已停止测量它，因此在该值变化之前，其信号检查不可信。",
   "issue.battery_low.title": "电量低",
   "issue.battery_low.detail": "电量为 {percent}%。",
@@ -730,6 +737,22 @@
   },
   "issue.single_point.extra": {
     "other": "及其后的 {n} 个电池设备"
+  },
+  "issue.router_filling.title": "路由器即将满载",
+  "issue.router_filling.detail": {
+    "other": "有 {n} 个终端设备通过它连接；参考限值为 {limit}。路由器满载后会拒绝新设备。在附近再添加一个路由器，新设备就有地方可连。实际限值取决于型号：可在设备页面上自行设置。"
+  },
+  "issue.router_filling_soon.title": "路由器即将满载",
+  "issue.router_filling_soon.detail": {
+    "other": "有 {n} 个终端设备通过它连接，而且数量还在增加。按目前的速度，约 {days} 天后会达到参考限值 {limit}。在附近再添加一个路由器，新设备就有地方可连。实际限值取决于型号：可在设备页面上自行设置。"
+  },
+  "issue.router_filling_own.title": "路由器即将满载",
+  "issue.router_filling_own.detail": {
+    "other": "有 {n} 个终端设备通过它连接；你设置的限值为 {limit}。路由器满载后会拒绝新设备。在附近再添加一个路由器，新设备就有地方可连。"
+  },
+  "issue.router_filling_soon_own.title": "路由器即将满载",
+  "issue.router_filling_soon_own.detail": {
+    "other": "有 {n} 个终端设备通过它连接，而且数量还在增加。按目前的速度，约 {days} 天后会达到你设置的限值 {limit}。在附近再添加一个路由器，新设备就有地方可连。"
   },
   "issue.router_hopping.title": "经常更换路由器",
   "issue.ghost_router.title": "一个已移除的路由器仍在中继",
@@ -791,6 +814,12 @@
   "issue.backup_channel.detail": "备份对应信道 {backup}，但网络运行在信道 {network} 上。它来自旧网络，无法恢复当前网络。",
   "issue.backup_pan.title": "协调器备份",
   "issue.backup_pan.detail": "备份的 PAN ID（{backup}）与运行中的网络（{network}）不符。它来自旧网络，无法恢复当前网络。",
+  "issue.backup_missing_zha.title": "协调器备份",
+  "issue.backup_missing_zha.detail": "ZHA 没有协调器备份。没有备份，更换的协调器就无法接管网络，所有设备都必须重新配对。",
+  "issue.backup_old_zha.title": "协调器备份",
+  "issue.backup_old_zha.detail": {
+    "other": "ZHA 的上一次协调器备份已是 {n} 天前。ZHA 通常每天备份一次，因此备份可能失败了。"
+  },
   "issue.backup_old.title": "协调器备份",
   "issue.backup_old.detail": {
     "other": "上一次协调器备份已是 {n} 天前。Zigbee2MQTT 通常至少每天刷新一次，因此写入可能失败了。"
@@ -882,12 +911,15 @@
   "check.binding_removed_target.description": "有绑定仍指向已从 Zigbee2MQTT 移除的设备。它占用设备绑定表中的一个位置，命令却无人接收。",
   "check.single_point.label": "单点故障",
   "check.single_point.description": "在上次路由扫描中，某个路由器是其他路由器通往协调器的唯一路径。",
+  "check.router_filling.label": "路由器即将满载",
+  "check.router_filling.description": "路由器或协调器承载的终端设备数量已接近其限值，或按目前的速度将在约 30 天内接近。在你于设备页面上自行设置之前，该限值仅供参考。",
   "check.router_hopping.label": "经常更换路由器",
   "check.router_hopping.description": "终端设备的父路由器在最近 7 天的路由扫描中更换了 3 次或更多。通常是链路弱或某个路由器频繁掉线。",
   "check.ghost_router.label": "幽灵路由器",
   "check.ghost_router.description": "一个不在设备列表中的路由器，连续 2 次路由扫描都显示为你设备的邻居。通常是已被移除但仍插着电并在中继的路由器。每个路由器一条。",
   "check.coordinator_backup.label": "协调器备份",
-  "check.coordinator_backup.description": "Zigbee2MQTT 的 coordinator_backup.json 缺失、已超过 3 天，或与运行中的网络不符。",
+  "check.coordinator_backup.description": "Zigbee2MQTT 的 coordinator_backup.json 缺失、已超过 3 天，或与运行中的网络不符。对于 ZHA：没有备份，或最近 3 天内没有备份。",
+  "check.coordinator_backup.description_zha": "ZHA 没有协调器备份，或最近 3 天内没有备份。",
   "check.signal_dip.label": "每日信号下降",
   "check.signal_dip.description": "最近 7 天中至少有 4 天，整个网络的链路质量在相同的 1 到 4 小时内下降。",
   "issue.label.channel_overlap": "Zigbee 信道与 Wi-Fi 重叠",
@@ -912,6 +944,7 @@
   "coord.backup_devices": {
     "other": "{n} 个设备"
   },
+  "coord.backup_zha_unread": "尚未从 ZHA 读取",
   "coord.backup_no_key": "无网络密钥",
   "copies.title": "协调器备份",
   "copies.saved": "保存时间",
@@ -931,6 +964,12 @@
   "copies.key_changed": "网络密钥已更改",
   "copies.pan_changed": "PAN ID 已更改",
   "copies.channel_changed": "信道已更改",
+  "copies.zha_now": "立即备份",
+  "copies.zha_note": "ZHA 通常每天会自行备份一次。",
+  "copies.zha_off": "ZHA 通常每天会自行备份一次。要从这里备份，请允许更改 ZHA。",
+  "copies.zha_running": "ZHA 正在备份，可能需要 30 秒…",
+  "copies.zha_done": "备份已完成，并保留了一份副本",
+  "copies.zha_same": "已在 ZHA 中完成备份，但 Shepherd 无法保存其副本",
   "copies.note": "保留最近 {n} 份副本：备份每次变化时新增一份，没有变化时每周一份。",
   "coord.online_since": "自 {date} 起在线",
   "coord.offline_since": "自 {date} 起离线",
@@ -1072,6 +1111,10 @@
   "map.not_scanned": "尚未扫描",
   "map.no_data": "暂无路由数据",
   "map.no_data_text": "运行路由扫描，查看每个设备通过哪个路由器连接。扫描每晚也会自动运行。",
+  "map.zha_scan_off": "ZHA 每隔几小时会自行扫描邻居。要从这里开始扫描，请允许更改 ZHA。",
+  "map.zha_scan_timeout": "上次从这里开始的扫描未能及时完成。ZHA 会继续自行扫描。",
+  "map.zha_scan_error": "上次从这里开始的扫描失败了。请检查 ZHA 是否正在运行。",
+  "zha.allow_open": "打开该设置",
   "map.no_data_text_zha": "ZHA 扫描过邻居之后，会显示每个设备经由哪个路由器连接。ZHA 会不定期自行执行此操作。",
   "map.no_data_text_matter": "此地图显示你的 Matter 设备之间的 Thread 链路，数据来自 Home Assistant 的 Matter 服务器。Shepherd 每分钟读取一次，因此路由扫描不适用于 Matter。",
   "map.no_data_text_matter_no_topology": "Matter 服务器没有提供网络拓扑，因此没有可绘制的链路。Home Assistant 的 Matter Server 应用 9 或更新版本会提供。",
@@ -1274,6 +1317,22 @@
   "fail.no_log": "最近 {days} 天没有 Zigbee2MQTT 的日志行到达 Shepherd，因此没有可统计的内容。Zigbee2MQTT 在 {topic} 上发布日志。请在 Zigbee2MQTT 的设置中将 {setting} 设为 info 或 warning，然后重启它。",
   "fail.partial": "Zigbee2MQTT 的日志级别是 {level}，因此有些失败不会出现在它的日志中。请将 {setting} 设为 info 或 warning 以统计全部。",
   "fail.note": "根据 Zigbee2MQTT 日志中的投递错误（无应答、无路由）统计。每一条都记在上次路由扫描中该设备所在的路由器上；日志本身不指明路由器。超时和离线的设备不计入。",
+  "load.title": "每个路由器的终端设备",
+  "load.full": "已满",
+  "load.near": "快满了",
+  "load.filling": "正在填满",
+  "load.count": {
+    "other": "{n} 个终端设备"
+  },
+  "load.limit_guide": "参考限值 {limit}",
+  "load.limit_own": "你的限值 {limit}",
+  "load.forecast": "约 {days} 天后达到",
+  "load.above_guide": "承载数量已超过参考值，因此实际限值更高",
+  "load.few_scans": "需要 3 次路由扫描才能判断",
+  "load.more": {
+    "other": "另外 {n} 个路由器余量更多"
+  },
+  "load.note": "最近 3 次路由扫描的中间值。路由器不会上报能接纳多少设备，因此该限值是参考值，不是测量值。如果你知道某个路由器的限值，可以打开它自行设置。",
   "place.flag": "添加路由器的第 {rank} 推荐位置",
   "activity.empty": "暂无活动",
   "activity.empty_text": "加入、离开、重命名、移除、更换电池以及上线/离线变化都会显示在这里。",
@@ -1441,6 +1500,20 @@
   "rhythm.forget_done": "节奏已清除。重新开始学习。",
   "rhythm.normal": "对此设备属正常",
   "rhythm.normal_done": "已记下。在设备再次上报之前接受这次沉默，之后会把它学习为每周这个时段的正常情况。",
+  "opentime.title": "打开时长",
+  "opentime.usual": "平时",
+  "opentime.within": "{usual} 内重新关上",
+  "opentime.parts": "按时段",
+  "opentime.part.0": "夜间 {usual}",
+  "opentime.part.1": "上午 {usual}",
+  "opentime.part.2": "下午 {usual}",
+  "opentime.part.3": "傍晚 {usual}",
+  "opentime.alert": "显示在“健康”中",
+  "opentime.after": "打开 {limit} 后",
+  "opentime.after_range": "打开 {low} 至 {high} 后，视时段而定",
+  "opentime.left_open": "不检查：它经常一开就是几个小时。",
+  "opentime.now": "当前已打开",
+  "opentime.learning": "学习中：{days}/{need_days} 天，{n}/{need_n} 次打开。",
   "rhythm.setting": "学习每个设备的节奏",
   "rhythm.setting_desc": "计算每个设备多久上报一次、通常休眠多久，只标记对它而言不寻常的沉默。设备仍在学习期间使用下方的默认值。",
   "report.off": "关闭",
@@ -1783,6 +1856,170 @@
   "asset.save_note": "保存备注",
   "asset.forget": "遗忘设备",
   "asset.sources": "来源：{sources}",
+  "safety.title": "安全测试",
+  "safety.n_due": {
+    "other": "{n} 项测试已到期"
+  },
+  "safety.n_sensors": {
+    "other": "{n} 个传感器"
+  },
+  "safety.note": "检查传感器的信号能否传到 Shepherd。它无法判断传感器是否能探测到烟雾、燃气或水。",
+  "safety.kind.smoke": "烟雾",
+  "safety.kind.gas": "燃气",
+  "safety.kind.carbon_monoxide": "一氧化碳",
+  "safety.kind.water_leak": "漏水",
+  "safety.task.gas": "测试燃气报警器",
+  "safety.task.co": "测试一氧化碳报警器",
+  "safety.never": "从未在此测试",
+  "safety.result.ok": "{date} 收到信号",
+  "safety.result.none": "{date} 的测试中无信号",
+  "safety.result.cut": "结果未知：Shepherd 在 {date} 的测试期间重启了",
+  "safety.no_reminder": "不提醒",
+  "safety.earlier": {
+    "other": "更早的 {n} 次测试"
+  },
+  "safety.alarm_now": "正在报警",
+  "safety.heard": "已收到信号",
+  "safety.waiting": "等待中",
+  "safety.running": "测试进行中，直到 {time}",
+  "safety.progress": "已收到 {n}/{total} 个。",
+  "safety.press": "请按下每个传感器上的测试按钮，漏水传感器则用湿布接触。这段时间内的任何报警都会算作测试，因此请确认报警是你触发的。",
+  "safety.stop": "停止测试",
+  "safety.stopped": "测试已停止",
+  "safety.start": "开始测试",
+  "safety.started": "Shepherd 正在监听",
+  "safety.start_title": {
+    "other": "测试 {n} 个传感器？"
+  },
+  "safety.warn": "你的自动化和警笛会像真实报警时一样作出反应。Shepherd 不会拦截任何动作。",
+  "safety.how": "Shepherd 会在你选择的时长内监听。收到信号的传感器会标记为已完成。其他传感器会记为“无信号”，并保持到期状态。",
+  "safety.limits": "这只表明信号能传到 Shepherd，并不表明传感器能探测到烟雾、燃气或水。",
+  "safety.minutes": "监听时长（分钟）",
+  "safety.remind": "设置提醒",
+  "safety.remind_title": {
+    "other": "提醒你测试 {n} 个传感器？"
+  },
+  "safety.remind_text": "为每个传感器添加一项定期维护任务，或更改已有的任务。测试中收到信号后，该任务会标记为已完成。",
+  "safety.days": "重复间隔（天）",
+  "safety.reminded": {
+    "other": "已为 {n} 个传感器设置提醒"
+  },
+  "holiday.title": "假期检查",
+  "holiday.card": "你外出期间可能出问题的地方",
+  "holiday.open": "检查我的日期",
+  "holiday.intro": "选择你的日期。Shepherd 会列出出发前可能需要处理的事项。",
+  "holiday.leave": "出发",
+  "holiday.back": "回家",
+  "holiday.private": "日期仅用于本次检查。Shepherd 不会保存日期，也不会将其发送到任何地方。",
+  "holiday.run": "检查",
+  "holiday.running": "正在检查…",
+  "holiday.found": "{n} 项需要查看",
+  "holiday.none": "在已检查的内容中未发现问题",
+  "holiday.group.safety": "安全传感器",
+  "holiday.group.fix": "出发前处理",
+  "holiday.group.look": "值得一看",
+  "holiday.group.unknown": "无法判断的电池",
+  "holiday.unknown_note": "Shepherd 无法判断这些电池能否撑到你回来。请自行查看，或换上新电池。",
+  "holiday.safety": "安全",
+  "holiday.charge": "可充电：请在出发前充电。",
+  "holiday.r.network_offline": "此网络已离线。",
+  "holiday.r.offline": "离线，或沉默时间远超平时。",
+  "holiday.r.battery_low": "当前电量低（{level}%）。",
+  "holiday.r.battery_low_flag": "设备报告其电量低。",
+  "holiday.r.battery_now": "预计电池现在已接近耗尽。",
+  "holiday.r.battery_before": "预计电池约 {span}后接近耗尽，在你出发之前。",
+  "holiday.r.battery_out": "预计电池约 {span}后接近耗尽，正值你外出期间。",
+  "holiday.r.battery_close": "电池大约还能用 {span}，与你回家的时间很接近。",
+  "holiday.r.battery_level": "电量 {level}%，无法估算还能用多久。",
+  "holiday.r.dropping": "最近 30 天内离线 {n} 次。",
+  "holiday.r.dropping_now": "频繁掉线。",
+  "holiday.r.only_path": {
+    "other": "{n} 个设备没有其他通往协调器的路径。"
+  },
+  "holiday.r.task": {
+    "other": "{title}：{n} 天后到期。"
+  },
+  "holiday.r.task_overdue": {
+    "other": "{title}：已逾期 {n} 天。"
+  },
+  "holiday.why.new_battery": "新电池，换上后还没有读数。",
+  "holiday.why.unreliable": "你已将它的电量标记为不可靠。",
+  "holiday.why.untrusted": "它的电量不可信，而且没有以前的电池可供参考。",
+  "holiday.why.no_level": "它不上报电量。",
+  "holiday.why.no_estimate": "电量 {level}%，但历史数据不够，无法估算。",
+  "holiday.checked": "检查了哪些内容",
+  "holiday.c.devices": {
+    "other": "{n} 个设备：当前离线、掉线和信号弱。"
+  },
+  "holiday.c.batteries": {
+    "other": "{n} 个电池设备。"
+  },
+  "holiday.c.safety": {
+    "other": "{n} 个漏水、烟雾、燃气或一氧化碳传感器。"
+  },
+  "holiday.c.tasks": {
+    "other": "{n} 项维护任务。"
+  },
+  "holiday.c.no_scan": "未检查其他设备所依赖的路由器：{names} 还没有路由扫描。",
+  "holiday.c.off": "未检查，因为相应的健康检查已关闭：{names}。",
+  "holiday.c.resting": {
+    "other": "已略去 {n} 个已收纳或休息中的设备。"
+  },
+  "holiday.c.ignored": {
+    "other": "已略去 {n} 个你忽略的问题。"
+  },
+  "holiday.c.long": "时间还很远，因此电池估算只是粗略值。",
+  "holiday.no_promise": "这里只涵盖 Shepherd 今天能看到的情况。设备仍可能毫无预兆地出现故障。",
+  "holiday.bad.both": "请输入两个日期。",
+  "holiday.bad.past": "出发日期已经过去。",
+  "holiday.bad.order": "回家日期早于出发日期。",
+  "holiday.bad.far": "回家日期在一年以后。",
+  "poweron.title": "停电之后",
+  "poweron.summary": {
+    "other": "恢复供电时，{n} 个灯和开关中有 {on} 个会打开"
+  },
+  "poweron.group.on": "会打开",
+  "poweron.group.off": "保持关闭",
+  "poweron.group.previous": "恢复原来的状态",
+  "poweron.group.other": "其他",
+  "poweron.group.unknown": "未知",
+  "poweron.group.fixed": "无法设置",
+  "poweron.hint.on": "恢复供电时这些设备都会打开，半夜也不例外。",
+  "poweron.hint.off": "这些设备会保持关闭，直到有人打开它们。",
+  "poweron.hint.previous": "这些设备会记住原来是否开着。",
+  "poweron.hint.other": "这些设备使用自己特有的值，具体作用取决于型号。",
+  "poweron.hint.unknown": "这些设备有此设置，但从未发送过它的值。",
+  "poweron.hint.fixed": "Zigbee2MQTT 没有为这些设备提供此设置。许多没有此设置的灯会打开。",
+  "poweron.value": "已设为：{value}",
+  "poweron.offline": "离线",
+  "poweron.read_only": "只能读取",
+  "poweron.tick_all": "全部勾选",
+  "poweron.untick_all": "全部取消勾选",
+  "poweron.read": "询问设备",
+  "poweron.n_ticked": "已勾选 {n} 个",
+  "poweron.clear": "清除",
+  "poweron.change": "更改已勾选的设备",
+  "poweron.to.on": "打开",
+  "poweron.to.off": "保持关闭",
+  "poweron.to.previous": "恢复原来的状态",
+  "poweron.confirm_title": {
+    "other": "更改 {n} 个灯和开关？"
+  },
+  "poweron.confirm.on": "停电之后它们会打开。现在不会有任何开关动作。",
+  "poweron.confirm.off": "停电之后它们会保持关闭。现在不会有任何开关动作。",
+  "poweron.confirm.previous": "停电之后它们会恢复原来的状态。现在不会有任何开关动作。",
+  "poweron.cant": {
+    "other": "已勾选的设备中有 {n} 个不支持此操作，将保持不变。"
+  },
+  "poweron.none_can": "已勾选的设备都不支持此操作",
+  "poweron.already": "已勾选的设备已经是这样设置的",
+  "poweron.sending": "正在发送：{n}/{total}",
+  "poweron.done": "已设置 {n} 个。",
+  "poweron.no_answer": "已发送 {n} 个，但尚未确认。",
+  "poweron.refused": "{n} 个未更改（{names}）。",
+  "poweron.asked": "已询问 {n} 个。收到应答后会显示在这里。",
+  "poweron.asked_some": "已询问 {n} 个。剩下 {later} 个留到下次。",
+  "poweron.asked_none": "现在没有可询问的设备。最近一分钟内询问过的设备和离线设备会被略去。",
   "warranty.title": "保修",
   "warranty.subtitle": "未来 60 天内到期，或最近 90 天内已到期",
   "warranty.n_ending": {
@@ -1926,6 +2163,61 @@
   "ota.total_one": "10 到 60 分钟",
   "ota.total_mixed": "{from} 分钟到 {to} 小时",
   "ota.total_hours": "{from} 到 {to} 小时",
+  "ota.reason.model_busy": "已有一个此型号的设备在排队或更新中",
+  "rollout.title": "先试一个",
+  "rollout.subtitle": "先更新某个型号的一个设备，观察 48 小时，再决定其他设备",
+  "rollout.offer": "{n} 个设备有此更新待安装。",
+  "rollout.replaced": "已有更新的版本取代了你正在试用的版本。",
+  "rollout.try_one": "先试一个",
+  "rollout.start_title": "在一个设备上试用 {model} 更新？",
+  "rollout.start_text": {
+    "other": "在一个设备上安装版本 {version}，并观察 48 小时。其他 {n} 个设备会等到你确认后再更新。"
+  },
+  "rollout.start_ok": "更新这一个",
+  "rollout.first": "最先更新的设备",
+  "rollout.suggested": "建议",
+  "rollout.lqi": "信号 {n}",
+  "rollout.critical": "关键",
+  "rollout.relays": {
+    "other": "{n} 个设备经由它连接"
+  },
+  "rollout.started": "已排队。其他设备等待中。",
+  "rollout.updating": "正在先更新 {device}。",
+  "rollout.updating_pct": "正在先更新 {device}：{p}%。",
+  "rollout.watching": "正在观察 {device}，直到 {when}。",
+  "rollout.time_left": "剩余约 {time}",
+  "rollout.ready": "{device} 已运行该版本 48 小时，没有任何变差的情况。",
+  "rollout.look": "更新更多设备之前，请先查看 {device}：",
+  "rollout.look_thin": "{device} 的数据不足以判断：",
+  "rollout.waiting": {
+    "other": "{n} 个设备等待中。"
+  },
+  "rollout.done": "其他设备已更新 {done}/{total} 个。",
+  "rollout.update_rest": "更新其余设备（{n}）",
+  "rollout.rest_anyway": "仍然更新其余设备（{n}）",
+  "rollout.stop": "停止",
+  "rollout.stop_title": "停止试用 {model} 更新？",
+  "rollout.stop_text": "其他设备不再等待：“全部更新”和夜间更新会重新包含它们。",
+  "rollout.stop_running": "正在进行的更新无法停止，会继续完成。",
+  "rollout.stopped": "已停止",
+  "rollout.hide": "隐藏",
+  "rollout.hidden": "已隐藏",
+  "rollout.held": "等待中：另一个设备先更新",
+  "rollout.update_all_held": {
+    "other": "已略去 {n} 个设备：它们的更新正先在另一个设备上试用。"
+  },
+  "rollout.reason.failed": "更新失败：{error}",
+  "rollout.reason.interrupted": "应用在更新期间重启了，因此不知道更新结果。",
+  "rollout.reason.left": "它已离开网络。",
+  "rollout.reason.offline": "它已离线。",
+  "rollout.reason.dropped": "它掉线比以前更频繁。",
+  "rollout.reason.signal": "它的链路质量从 {from} 降到 {to}。",
+  "rollout.reason.quiet": "它已停止上报。",
+  "rollout.reason.battery": "它的电量从 {from}% 降到 {to}%。",
+  "rollout.reason.commands": "它漏掉了 {percent}% 的命令。",
+  "rollout.reason.odd": "它的表现与平时不同。",
+  "rollout.reason.not_watched": "48 小时内应用有一段时间没有运行。",
+  "rollout.reason.thin": "设备在更新前或更新后上报太少，无法比较。",
   "ota.queued_n": "已排队 {queued} 个",
   "ota.queued_skipped": "已排队 {queued} 个，跳过 {skipped} 个",
   "ota.low_battery_warn": "{reason}。如果更新期间电池耗尽，设备可能需要重新配对。",
@@ -2165,6 +2457,10 @@
   "settings.scan_now": "立即扫描",
   "settings.scan_after_change": "变化后扫描",
   "settings.scan_after_change_desc": "设备加入、被移动或被移除，或者路由器离线或恢复后 30 分钟进行一次扫描。每个网络每天最多 4 次。",
+  "settings.scan_after_change_zha_off": "请先在“来源”中开启“允许更改 ZHA”。",
+  "settings.routing_scan_desc_zha": "ZHA 每隔几小时会自行扫描邻居。",
+  "settings.zha_actions": "允许更改 ZHA",
+  "settings.zha_actions_desc": "允许 Shepherd 请求 ZHA 进行路由扫描和协调器备份。关闭时只读取 ZHA。",
   "settings.scan_after_change_off": "计划关闭时不使用。",
   "scanchange.title": "在{cause}后扫描",
   "scanchange.cause.joined": "{name} 加入",
@@ -2526,6 +2822,13 @@
   },
   "check.group_member_offline.label": "群组成员离线",
   "check.group_member_offline.description": "某个 Zigbee2MQTT 群组中有成员的离线时间超过了离线阈值。",
+  "issue.label.left_open": "打开时间比平时长",
+  "issue.left_open.title": "打开时间比平时长",
+  "issue.left_open.detail": "已打开 {duration}。平时会在 {usual} 内重新关上。",
+  "issue.left_open_part.title": "打开时间比平时长",
+  "issue.left_open_part.detail": "已打开 {duration}。平时在这个时段会在 {usual} 内重新关上。",
+  "check.left_open.label": "打开时间比平时长",
+  "check.left_open.description": "门或窗打开的时间至少是该时段平时的 3 倍，且不少于 30 分钟。根据其门窗传感器 7 天和 20 次打开的数据学习得出。仅限 Zigbee2MQTT。",
   "issue.label.maintenance_due": "维护已逾期",
   "issue.maintenance_due.title": "维护已逾期",
   "issue.maintenance_due.detail": {
@@ -2727,6 +3030,9 @@
   "dhealth.limit_battery": "电量低的界限",
   "dhealth.limit_frozen": "读数不变达",
   "dhealth.limit_weak": "信号弱的界限",
+  "dhealth.limit_children": "终端设备数量上限",
+  "dhealth.limit_children_now": "当前 {n}",
+  "dhealth.limit_children_hint": "灰色数字仅供参考：路由器不会上报自己的限值",
   "dhealth.limit_settings": "设置：{value}",
   "dhealth.use_settings": "使用“设置”中的值",
   "issue.label.slow_router": "路由器越来越慢",
@@ -3325,6 +3631,47 @@
   "fwnote.device_runs": "运行着你备注过的固件。你对 {version} 的备注：“{text}”",
   "fwnote.device_offered": "可用的更新是你备注过的版本。你对 {version} 的备注：“{text}”它不包含在“全部更新”中。",
   "fwnote.notes": "备注",
+  "issue.label.broken_automation": "失效的自动化",
+  "issue.broken_automation.title": "失效的自动化",
+  "issue.broken_automation.detail": {
+    "other": "{n} 个自动化、脚本或场景指向了已从 Home Assistant 中消失或已禁用的设备或实体，例如 {name}。"
+  },
+  "check.broken_automation.label": "失效的自动化",
+  "check.broken_automation.description": "Home Assistant 中指向已不存在或已禁用的设备或实体的自动化、脚本和场景。在“健康”中合并显示为一行。",
+  "autos.title": "失效的自动化",
+  "autos.subtitle": {
+    "other": "Home Assistant 中有 {n} 个自动化、脚本或场景指向了已消失或已禁用的内容"
+  },
+  "autos.none": "Home Assistant 中没有自动化、脚本或场景指向已消失的内容。",
+  "autos.not_checked": "尚未检查。应用启动几分钟后会读取 Home Assistant 的自动化。",
+  "autos.review": "查看",
+  "autos.off": "已关闭",
+  "autos.device_missing": "此设备已不在 Home Assistant 中",
+  "autos.device_disabled": "此设备在 Home Assistant 中已禁用",
+  "autos.entity_missing": "此实体已不存在",
+  "autos.entity_disabled": "此实体已禁用",
+  "autos.renamed": "现名 {now}",
+  "autos.unnamed_device": "一个已不在 Home Assistant 中的设备",
+  "autos.unnamed_entity": "一个已不存在的实体",
+  "autos.id": "ID {id}…",
+  "autos.show_device": "显示设备",
+  "autos.more": {
+    "other": "以及另外 {n} 个"
+  },
+  "autos.open_name": "在 Home Assistant 中打开 {name}",
+  "autos.ignore_name": "忽略 {name}",
+  "autos.checked": "检查于 {when}。不读取模板。",
+  "autos.waiting": {
+    "other": "如果约 5 分钟后的下次检查结果相同，还会再列出 {n} 个。"
+  },
+  "autos.ignored": {
+    "other": "已忽略 {n} 个，列在“设置 → 已忽略的警报”中。"
+  },
+  "autos.check": "重新检查",
+  "autos.check_done": "已检查 Home Assistant 的自动化",
+  "autos.check_waiting": {
+    "other": "新发现 {n} 个。约 5 分钟后的第二次检查确认后会列出。"
+  },
   "issue.label.stale_retained": "过时的保留消息",
   "issue.stale_retained.title": "过时的保留消息",
   "issue.stale_retained.detail": {
@@ -4691,5 +5038,90 @@
   "dofirst.group.updates": "更新",
   "dofirst.group.settings": "值得查看的设置",
   "dofirst.group.tidy": "整理",
-  "dofirst.group.other": "其他"
+  "dofirst.group.other": "其他",
+  "replay.open": "测试这些设置",
+  "replay.title": "测试警报设置",
+  "replay.intro": "试试其他值，看看最近 30 天会发出多少警报。按下“应用”之前不会保存任何内容。",
+  "replay.checks": {
+    "other": "会发送通知的检查：{n}"
+  },
+  "replay.run": "用历史数据测试",
+  "replay.apply": "应用",
+  "replay.running": "正在回顾最近 30 天…",
+  "replay.result": "最近 {days} 天的警报",
+  "replay.now": "当前设置",
+  "replay.new": "使用这些值",
+  "replay.digests": {
+    "other": "其中 {n} 条是静默时段摘要"
+  },
+  "replay.chart": "每天的警报数",
+  "replay.day": "{date}：当前设置 {before} 条，使用这些值 {after} 条",
+  "replay.check": "检查",
+  "replay.table_note": "静默时段摘要中的问题计入相应的检查。摘要本身在上方总数中算作一条警报。",
+  "replay.differences": "会有哪些不同",
+  "replay.no_difference": "两者通知你的内容会是一样的。",
+  "replay.and_more": {
+    "other": "以及另外 {n} 个。"
+  },
+  "replay.change.gone": "将不再就此通知你。当前警报数：{before}。",
+  "replay.change.added": "将会就此通知你。警报数：{after}。",
+  "replay.change.fewer": "警报更少：{after} 条，而不是 {before} 条。",
+  "replay.change.more": "警报更多：{after} 条，而不是 {before} 条。",
+  "replay.change.digest": "放入静默时段摘要，而不是立即发送。",
+  "replay.change.at_once": "立即发送，而不是放入静默时段摘要。",
+  "replay.not_tested": "此测试无法显示的内容",
+  "replay.skip.was_off": "{checks}：此前一直关闭，因此没有任何记录。实际会有这些数字中未包含的警报。",
+  "replay.skip.no_log": "{checks}：还没有过去问题的记录，因此按没有问题计算。",
+  "replay.skip.log_days": "{checks}：只统计了最近 {days} 天。过去问题的记录最早只到那时。",
+  "replay.skip.weak_days": "信号弱：只统计了最近 {days} 天，因为每小时的链路质量只保留 14 天。",
+  "replay.skip.battery_day": "电量低：只精确到天，不精确到小时，因此静默时段在这里不影响结果。",
+  "replay.skip.capped": {
+    "other": "离线：{n} 个设备掉线过于频繁，每个设备只保留最近 {keep} 次中断。"
+  },
+  "replay.skip.event_days": "设备加入、设备离开和问询失败：只统计了最近 {days} 天。",
+  "replay.skip.pauses": "你暂停警报的时段，以及此后已结束的忽略：两列都会计入这些警报。",
+  "replay.skip.gone": "现在已移除、已收纳或休息中的设备，以及期间所做的更改，例如移动了路由器或更改了限值：使用的是今天的设备、限值和路由。",
+  "tune.title": "减少警报的建议",
+  "tune.stop": "停止发送“{check}”的通知",
+  "tune.raise": "等待 {to} 分钟（而不是 {from} 分钟）再发出离线警报",
+  "tune.mute": "在 {name} 上忽略“{check}” {days}",
+  "tune.do_stop": "停止通知",
+  "tune.do_raise": "设为 {to} 分钟",
+  "tune.do_mute": "忽略 {days}",
+  "tune.stop_note": "它仍会显示在“健康”选项卡上。",
+  "tune.not_now": "暂不",
+  "tune.hidden": "已隐藏 90 天",
+  "tune.devices": {
+    "other": "{n} 个设备"
+  },
+  "tune.why_ignored": {
+    "other": "最近 {span}内，你在 {on}上忽略了它 {n} 次。"
+  },
+  "tune.why_ignored_one": {
+    "other": "最近 {span}内，你在此设备上忽略了它 {n} 次。"
+  },
+  "tune.why_short": {
+    "other": "最近 {span}内，{on}上有 {n} 个此类问题在 {minutes} 分钟内自行消失。"
+  },
+  "tune.why_short_one": {
+    "other": "最近 {span}内，它有 {n} 次在 {minutes} 分钟内自行消失。"
+  },
+  "tune.why_outages": {
+    "other": "最近 {span}内，在 {on}上，有 {n} 次设备在超过你设置的 {delay} 分钟延迟后 {minutes} 分钟内就恢复了。"
+  },
+  "tune.why_outages_one": {
+    "other": "最近 {span}内，它有 {n} 次在超过你设置的 {delay} 分钟延迟后 {minutes} 分钟内就恢复了。"
+  },
+  "helper.title": "求助报告",
+  "helper.settings_desc": "一份网络摘要，求助时可发布到论坛或 GitHub。要生成某个设备的报告，请打开该设备。",
+  "helper.make": "生成报告",
+  "helper.intro_device": "此设备及其网络的摘要，可直接发布到论坛或 GitHub。不含名称、区域、备注和地址。",
+  "helper.intro_network": "整个网络的摘要，可直接发布到论坛或 GitHub。不含名称、区域、备注和地址。",
+  "helper.private": "Shepherd 不会将它发送到任何地方。分享前请通读一遍。报告始终为英文。",
+  "helper.network": "网络",
+  "helper.preview": "报告内容",
+  "helper.copy": "复制",
+  "helper.download": "下载",
+  "helper.copied": "报告已复制",
+  "helper.failed": "无法生成报告：{error}"
 }

@@ -531,6 +531,7 @@
         "binding_lost": "Bağlama kayboldu",
         "binding_removed_target": "Kaldırılmış bir cihaza bağlı",
         "single_point": "Tek arıza noktası",
+        "router_filling": "Yönlendirici doluyor",
         "router_hopping": "Sık yönlendirici değiştiriyor",
         "slow_router": "Yönlendirici yavaşlıyor",
         "maintenance_due": "Bakım süresi geçti",

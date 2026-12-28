@@ -531,6 +531,7 @@
         "binding_lost": "Utracone powiązanie",
         "binding_removed_target": "Powiązane z usuniętym urządzeniem",
         "single_point": "Pojedynczy punkt awarii",
+        "router_filling": "Router się zapełnia",
         "router_hopping": "Często zmienia router",
         "slow_router": "Router zwalnia",
         "maintenance_due": "Zaległa konserwacja",

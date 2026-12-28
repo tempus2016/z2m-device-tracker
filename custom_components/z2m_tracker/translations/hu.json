@@ -531,6 +531,7 @@
         "binding_lost": "Elveszett kötés",
         "binding_removed_target": "Eltávolított eszközhöz kötve",
         "single_point": "Egyetlen meghibásodási pont",
+        "router_filling": "Megtelő router",
         "router_hopping": "Gyakran vált routert",
         "slow_router": "Lassuló router",
         "maintenance_due": "Esedékes karbantartás",

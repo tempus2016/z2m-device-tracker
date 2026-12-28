@@ -80,6 +80,9 @@ configuration:
   scan_after_change:
     name: Escanear tras un cambio
     description: Ejecuta un escaneo de rutas 30 minutos después de que un dispositivo se una, se mueva o se elimine, o de que un router se quede sin conexión o vuelva.
+  zha_actions:
+    name: Permitir cambios en ZHA
+    description: Permite que Shepherd pida a ZHA un escaneo de rutas y una copia de seguridad del coordinador. Desactivado, solo lee ZHA.
   networkmap_timeout_minutes:
     name: Tiempo límite del escaneo de rutas (minutos)
     description: Cuánto esperar a que Zigbee2MQTT termine un escaneo de rutas. Auméntalo en redes grandes.
