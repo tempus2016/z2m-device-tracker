@@ -225,6 +225,9 @@ def test_a_build_works_each_device_out_once_while_the_clock_runs(home):
             if hasattr(module, "time"):
                 patch.setattr(module, "time", ticking)
         patch.setattr(metrics, "_summary", lambda ieee, now, flag: calls.append(ieee) or worked_out(ieee, now, flag))
+        # Start cold: summaries kept from before are still right, so a build would work nothing out.
+        metrics._summaries.clear()
+        metrics._steady.clear()
         home.tracker._snapshot = None
         home.tracker.snapshot_json()
     assert len(calls) >= DEVICES
