@@ -1227,6 +1227,12 @@
   .rm-list { margin: 0; padding: 0 16px 12px 34px; font-size: 14px; overflow-wrap: anywhere; }
   .rm-text { font-size: 14px; line-height: 1.5; }
   .rm-err { padding: 8px 16px 0; }
+  .mg-head { margin: 0 0 8px; font-size: 18px; font-weight: 500; line-height: 1.4; outline: none; }
+  .mg-more { padding: 0 16px 8px 56px; font-size: 14px; overflow-wrap: anywhere; }
+  .mg-more summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; color: var(--primary-text); }
+  .mg-more .rm-list { padding: 0 0 8px 18px; }
+  .mg-step { display: flex; gap: 8px; padding: 2px 0; line-height: 1.4; } .mg-step > span:last-child { min-width: 0; }
+  @media (max-width: 480px) { .mg-more summary { min-height: 44px; } }
   /* Report for a helper: the text as it will be shared. */
   .hr-pre { margin: 0 16px 16px; padding: 10px 12px; border-radius: 8px; background: var(--sec-bg); font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
   .hr-status { padding: 8px 16px; }

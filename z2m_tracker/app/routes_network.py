@@ -5,6 +5,7 @@ Part of the app that main.py starts: it reads the state main.py builds (tracker,
 
 from __future__ import annotations
 
+import app_migration
 from app_alerts import alerts
 from app_jobs import refresh_leftovers
 from app_summary import send_daily_summary, send_weekly_summary
@@ -57,6 +58,48 @@ def _post_removal_unplugged(body: dict, ieee: str) -> tuple[int, dict]:
 @post("/api/removal/stop")
 def _post_removal_stop(body: dict, ieee: str) -> tuple[int, dict]:
     result = tracker.stop_removal_test(ieee)
+    return 200 if result["ok"] else 409, result
+
+
+@post("/api/migration/start")
+def _post_migration_start(body: dict, ieee: str) -> tuple[int, dict]:
+    """Plan a move between ZHA and Zigbee2MQTT: {"from", "to", "devices": [ieee]}. Nothing is sent to a device."""
+    result = app_migration.start(body.get("from"), body.get("to"), body.get("devices"))
+    return 200 if result["ok"] else 400, result
+
+
+@post("/api/migration/device")
+def _post_migration_device(body: dict, ieee: str) -> tuple[int, dict]:
+    """What the user says about one device of the plan: {"ieee", "do": "now", "skip", "unskip" or "done"}."""
+    does = {
+        "now": tracker.migration_now,
+        "skip": lambda i: tracker.migration_skip(i, True),
+        "unskip": lambda i: tracker.migration_skip(i, False),
+        "done": tracker.migration_tick,
+    }
+    act = does.get(body["do"]) if isinstance(body.get("do"), str) else None
+    if act is None:
+        return 400, {"ok": False, "error": "Unknown action"}
+    result = act(ieee)
+    return 200 if result["ok"] else 409, result
+
+
+@post("/api/migration/carry")
+def _post_migration_carry(body: dict, ieee: str) -> tuple[int, dict]:
+    """The user confirmed one device: {"ieee", "carry": {"name", "area", "entity_ids"}}."""
+    result = app_migration.carry(ieee, body.get("carry") if isinstance(body.get("carry"), dict) else {})
+    return 200 if result["ok"] else 409, result
+
+
+@post("/api/migration/pause")
+def _post_migration_pause(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.pause_migration(body.get("paused") is True)
+    return 200 if result["ok"] else 409, result
+
+
+@post("/api/migration/end")
+def _post_migration_end(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.end_migration()
     return 200 if result["ok"] else 409, result
 
 

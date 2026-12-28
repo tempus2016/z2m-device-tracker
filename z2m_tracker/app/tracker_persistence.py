@@ -145,6 +145,7 @@ class PersistenceMixin:
                 self._load_safety_test()
                 self._load_signal_marks()
                 self._load_removal()
+                self._load_migration()
                 self._load_stand_ins()
                 if "storage_groups" in self.data:
                     self.data["storage_groups"] = clean_groups(self.data["storage_groups"])
@@ -294,6 +295,7 @@ class PersistenceMixin:
                 if value or key == "quiet":
                     self.data[key] = value
             self._load_removal()
+            self._load_migration()
             self.names = {}
             for record in self.data["devices"].values():
                 if record["status"] == STATUS_ACTIVE and record["friendly_name"] and record["instance"]:

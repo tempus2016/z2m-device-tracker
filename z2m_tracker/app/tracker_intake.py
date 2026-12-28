@@ -190,10 +190,17 @@ class IntakeMixin:
         present = {ieee for _, ieee in entries}
         if self._hold_shrinking_list(base_topic, present, now):
             return
+        # Devices both ZHA and Zigbee2MQTT list, whose record is on the other one (migration.py).
+        elsewhere = self._note_both_sides(base_topic, devices, present)
+        waiting: set[str] = set()
 
         for device, ieee in entries:
             listed.add(ieee)
             raw_name = device.get("friendly_name")
+            if ieee in elsewhere:
+                if isinstance(raw_name, str):
+                    waiting.add(raw_name)
+                continue
             name = _text(raw_name)
             if name:
                 # Topics carry the name exactly as Zigbee2MQTT has it, spaces and all, so match on that.
@@ -394,6 +401,8 @@ class IntakeMixin:
         for name, payload in unlisted.items():
             if name in names:
                 self._handle_availability(base_topic, name, payload)
+            elif name in waiting:
+                self._unlisted_availability.setdefault(base_topic, {})[name] = payload
         self.lists_received.add(base_topic)
         if self.lists_received >= set(self.base_topics):
             self.lists_ready.set()
@@ -481,7 +490,10 @@ class IntakeMixin:
             record["first_seen"] = now
             self.data["devices"][ieee] = record
             self._unforget(ieee)
-        record["last_seen"] = _max_time(record["last_seen"], now)
+        # What a device does on the network its record isn't on: only the pairing dialog follows it.
+        elsewhere = self._on_other_side(base_topic, ieee)
+        if not elsewhere:
+            record["last_seen"] = _max_time(record["last_seen"], now)
 
         if (
             event_type in ("device_joined", "device_interview", "device_announce")
@@ -509,6 +521,8 @@ class IntakeMixin:
                     if progress.get(ieee) != step:
                         progress[ieee] = step
                         self.revision += 1
+        if elsewhere:
+            return
         if event_type != "device_leave":
             self._watch_settings(record, "restarted" if event_type == "device_announce" else "rejoined")
         if event_type == "device_announce":
@@ -1158,5 +1172,5 @@ class IntakeMixin:
         events.append(event)
         trim_events(events)
         self._note_repair_event(ieee, kind, when)
-        if notify and self.on_event:
+        if notify and self.on_event and not (kind in ("joined", "left") and self.is_moving(ieee)):
             self.on_event(dict(event))

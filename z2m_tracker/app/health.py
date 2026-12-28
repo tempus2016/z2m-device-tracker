@@ -1078,6 +1078,10 @@ def active_mutes(record: dict, now: float) -> list[str]:
     left = _age(record.get("unplug_test"), now)
     if left is not None and left < 0:
         out += UNPLUG_QUIET
+    # The same while the user moves it to another network (tracker_migration.py), never for a critical device.
+    left = None if record.get("critical") else _age(record.get("migrating"), now)
+    if left is not None and left < 0:
+        out += UNPLUG_QUIET
     for kind, until in mutes_of(record).items():
         if until is None:
             out.append(kind)

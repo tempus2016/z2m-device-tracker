@@ -55,6 +55,7 @@ from tracker_health import HealthMixin
 from tracker_helper_report import HelperReportMixin
 from tracker_intake import IntakeMixin
 from tracker_marks import MarksMixin
+from tracker_migration import MigrationMixin
 from tracker_motion import MotionMixin
 from tracker_network import NetworkMixin
 from tracker_persistence import PersistenceMixin
@@ -106,6 +107,7 @@ PARTS = (
     "tracker_removal",
     "tracker_motion",
     "tracker_stand_in",
+    "tracker_migration",
 )
 
 
@@ -141,6 +143,7 @@ class Tracker(
     RemovalMixin,
     MotionMixin,
     StandInMixin,
+    MigrationMixin,
 ):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
 
@@ -317,6 +320,10 @@ class Tracker(
         self.safety_signals: dict[str, dict] = {}
         # After a start with an unplug test running: when it may be moved on (tracker_removal.py). None: not set yet.
         self._removal_hold: float | None = 0.0
+        # During a move between ZHA and Zigbee2MQTT: the new network's last device list. Memory only.
+        self._migration_list: list[dict] | None = None
+        # The device being taken over right now, whose place on the new network counts (tracker_migration.py).
+        self._migration_taking: str | None = None
         # IEEE -> the readings that show somebody is there (motion_blind.signals), their last known state and
         # when each device last noticed somebody. Memory only.
         self.presence_signals: dict[str, dict] = {}
