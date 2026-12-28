@@ -14,12 +14,15 @@ Three switches on the app's **Configuration** tab choose the sources. Any mix ca
 | `zwave` | `false` | Home Assistant's Z-Wave JS integration (beta). See [Z-Wave](Z-Wave.md). |
 | `wifi` | `false` | The devices of Home Assistant integrations you tick, such as ESPHome and Shelly (beta). See [Wi-Fi and Bluetooth devices](Wi-Fi-and-Bluetooth.md). |
 | `bluetooth` | `false` | Home Assistant's Bluetooth devices and receivers (beta). See [Wi-Fi and Bluetooth devices](Wi-Fi-and-Bluetooth.md#bluetooth-beta). |
+| `hue` | `false` | Read the devices of a Philips Hue bridge from Home Assistant (beta). See [Philips Hue and deCONZ](Hue-and-deCONZ.md). |
+| `deconz` | `false` | Read the devices of a deCONZ gateway from Home Assistant (beta). See [Philips Hue and deCONZ](Hue-and-deCONZ.md). |
+| `picked` | `false` | Watch devices and entities you pick from Home Assistant yourself (beta). See [Picked devices](Picked-Devices.md). |
 
 Each source shows as its own network: ZHA as **ZHA**, Matter as **Matter**, next to your Zigbee2MQTT networks. The tools that need Zigbee2MQTT stay available for the Zigbee2MQTT devices.
 
 ZHA and Matter are read through Home Assistant, not MQTT. If you turn off `zigbee2mqtt` and only read ZHA or Matter, no MQTT broker is needed.
 
-Both are read-only by default. The app sends something only when you ask for it: **Identify** and, for Matter, **Ping** on a device's page. With [Allow changes to ZHA](#allow-changes-to-zha) on, it can also ask ZHA for a routing scan and a coordinator backup.
+Both are read-only by default. The app sends something only when you ask for it: **Identify** and, for Matter, **Ping** on a device's page. With [Allow changes to ZHA](#allow-changes-to-zha) on, it can also ask ZHA for a routing scan and a coordinator backup, open pairing, change groups and bindings, and update, reconfigure, rename and ping its devices when you press the button for it.
 
 Older installs had a single `zigbee_stack` option. It is replaced by these switches. An install set to `zigbee_stack: zha` keeps reading ZHA only until you change one of the switches.
 
@@ -39,6 +42,8 @@ Turn on `zha` and restart the app. Turn off `zigbee2mqtt` as well if you don't r
 - The radio channel view.
 - **Network → Coordinator**: outages, devices that left this week, and ZHA's [coordinator backups](#coordinator-backups).
 - The learned rhythm and **Stopped reporting**. The timing is to the nearest minute, because the app polls ZHA.
+- ZHA's [groups](#groups-with-zha), with their members and history, and the **Group members offline** check.
+- Which devices can control which, and [bindings](Bindings.md#with-zha) made from Shepherd.
 - Matching devices to Home Assistant areas and names.
 
 ZHA doesn't report RSSI on every coordinator.
@@ -51,19 +56,49 @@ The app reads each device's temperature, humidity, pressure, CO₂, VOC, PM2.5, 
 - **A value that comes back** after ZHA or Home Assistant restarts isn't taken as a new reading.
 - **A plug with several outlets** gets one reading per outlet, named after its endpoint: `power_1`, `power_2`. Of several temperature or humidity sensors on one device, only the one on the lowest endpoint is checked.
 - **Left out:** disabled sensors, diagnostic sensors such as the chip's own temperature, the second and third phase of a three-phase meter, and the temperature inside a thermostat's climate entity.
-- **To fix a stuck reading,** use **Reconfigure** on the device's page in Home Assistant. The app doesn't offer it, because it changes no device in ZHA. Calibration isn't offered either.
+- **To fix a stuck reading,** use **Reconfigure** on the device's page. It needs [Allow changes to ZHA](#allow-changes-to-zha). Calibration isn't offered.
 - **Learning starts from scratch.** Measurement stuck needs a day or more of changing values before it can alert, and Sensors that disagree needs 7 days.
 
 These readings don't count as messages, so they don't change **Reports per day**, the learned rhythm or the device's last seen.
 
 ### Allow changes to ZHA
 
-**Settings → Sources → Allow changes to ZHA** (`zha_actions`) is off by default. While it is off, the app starts no scans and no backups in ZHA. With it on you get:
+**Settings → Sources → Allow changes to ZHA** (`zha_actions`) is off by default. While it is off, the app only reads ZHA. With it on you get:
 
 - **Run routing scan** for the ZHA network, and [Scan after a change](Network-Map.md#scan-after-a-change);
-- **Back up now** under **Network → Coordinator**.
+- **Back up now** under **Network → Coordinator**;
+- **Pair device** on the **Devices** tab, also for [devices with an install code](#pairing-with-zha);
+- **firmware updates** for ZHA devices. See [Firmware updates](Firmware-Updates.md#zha-devices);
+- **Reconfigure**, **Rename** and **Ping** on a ZHA device's page;
+- **New group**, **Change members** and **Delete** under **Network → Groups**;
+- **Bind** and **Unbind** on a device's page. See [Bindings with ZHA](Bindings.md#with-zha).
 
-Neither changes a device or a setting in ZHA. A scan adds radio traffic for a few minutes.
+A scan and a backup change no device. A scan adds radio traffic for a few minutes. Pairing lets new devices join your network while it is open. Nothing is sent to a device until you press its button, and a lock, an alarm or a device marked critical gets a warning of its own before an update, a reconfigure, or a change to a group or binding.
+
+- **Reconfigure** has ZHA interview the device again and set up its bindings and reporting. It takes up to 90 seconds, and the device's entities may be unavailable for a moment. Shepherd counts what the device confirmed: it says so when some parts weren't, and calls it failed when nothing was. Don't pair another device meanwhile, because ZHA doesn't say which device an answer came from.
+- **Rename** changes the device's name in Home Assistant, which ZHA shows too. Entity IDs stay as they are, unlike a rename in Zigbee2MQTT.
+- **Ping** reads one value from the device and times the answer, including the way through Home Assistant. It is there for devices ZHA lists as mains powered. ZHA devices aren't pinged at night, so they have no reply time chart.
+
+### Pairing with ZHA
+
+**Pair device** works as it does [for Zigbee2MQTT](Pairing-and-Moving-Devices.md#pairing-a-new-device): pick the **ZHA** network, how long to keep pairing open, and the whole network or one router. Each device that joins goes through **Joined**, **Interviewing**, **Setting up** and **Ready**. Once it is ready, set its area and battery type there. To rename it, use **Rename** on its page or do it in Home Assistant.
+
+- **Not finished** means ZHA hadn't said the device was ready when Shepherd stopped waiting, 2 minutes after pairing closed. ZHA doesn't report a failed interview, so look for the device in ZHA before you pair it again.
+- **A device that is already in ZHA** may come back without ZHA announcing it, and then it isn't listed in the dialog.
+- **One router:** if that router can't be reached, ZHA still answers that all is well. If nothing joins, try the whole network.
+- **Install codes:** type the 32 or 36 characters of the code and the device's address (IEEE, EUI64 or MAC on the label), or paste the text of its QR code, which holds both. ZHA doesn't take shorter codes. With a code, pairing always opens on the whole network. Shepherd checks the code first and sends nothing if it has a mistake.
+- **"Hasn't answered yet":** with an install code, coordinators with a Texas Instruments chip only answer when the time is up. Devices can join meanwhile. Until then, such a coordinator may only accept devices with an install code.
+- **Home Assistant's log:** Home Assistant turns on ZHA's debug log while Shepherd listens for new devices, as its own page for adding a device does. That log can hold Zigbee keys, so look through it before you share it.
+
+Shepherd doesn't keep the install code. **Activity** only says that one was added.
+
+### Groups with ZHA
+
+**Network → Groups** lists ZHA's groups with their members. The app reads them every 5 minutes, also with **Allow changes to ZHA** off, so a change made in ZHA itself shows within that time.
+
+When you add or remove a member, the device itself has to answer. Shepherd reads the group back afterwards and names every device that didn't. An offline device can't be added.
+
+**Delete** first asks every member to leave, then deletes the group. A member that didn't answer may still listen to the old group. ZHA has no command to rename a group.
 
 ### Coordinator backups
 
@@ -77,9 +112,9 @@ The [Coordinator backup](Health-Checks.md#coordinator-backup) check warns when Z
 
 These parts need Zigbee2MQTT. They don't work for ZHA devices, and are hidden when the app reads no Zigbee2MQTT network:
 
-- firmware updates, reporting settings, pairing, bindings and replacing a device;
-- ping, renaming from the app, and sending commands;
-- the **Broker** and **Groups** sections, Zigbee2MQTT health and settings, retained messages and broker statistics;
+- reporting settings, moving a device to another router and replacing a device;
+- overnight firmware updates, nightly pings and sending commands;
+- the **Broker** section, Zigbee2MQTT health and settings, retained messages and broker statistics;
 - the **Messages** tab on a device's page;
 - the MQTT sensors the app adds to each device (`ha_entities`);
 - importing Zigbee2MQTT history.
@@ -112,9 +147,9 @@ Matter devices have no IEEE address, so the app gives each one a tracker ID made
 
 Zigbee2MQTT's tools (firmware updates, reporting settings, pairing, bindings, replacing and reconfiguring) aren't available for Matter devices.
 
-## Z-Wave, Wi-Fi and Bluetooth
+## Other sources
 
-These have their own pages: [Z-Wave](Z-Wave.md) and [Wi-Fi and Bluetooth devices](Wi-Fi-and-Bluetooth.md).
+These have their own pages: [Z-Wave](Z-Wave.md), [Wi-Fi and Bluetooth devices](Wi-Fi-and-Bluetooth.md), [Philips Hue and deCONZ](Hue-and-deCONZ.md) and [Picked devices](Picked-Devices.md).
 
 ## Networks the app no longer listens to
 

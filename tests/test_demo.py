@@ -24,12 +24,14 @@ REFUSED_GETS = {
     "/api/coordinator_backup",
     "/api/device_settings",
     "/api/stand_in",
+    "/api/zha/groupable",
     "/api/replace/check",
     "/api/since",
     "/api/storage",
     "/api/storage/plan",
     "/api/signal_marks",
     "/api/removal",
+    "/api/network_change",
 }
 
 

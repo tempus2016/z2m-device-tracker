@@ -133,6 +133,7 @@ RESTORE_KEYS = {
     "ota_history": list,
     "signal_marks": list,
     "removal_results": dict,
+    "network_change_results": dict,
     "ota_last_check": (str, int, float),
     "ota_rollouts": dict,
     "summary_sent": (str, dict),
@@ -155,6 +156,7 @@ RESTORE_KEYS = {
     "assignments": dict,
     "assignment_people": list,
     "stand_ins": list,
+    "picks": list,
 }
 # Alert state that is about now, not about when a backup was made: a restore keeps what is loaded.
 RESTORE_KEEPS = (
@@ -168,6 +170,7 @@ RESTORE_KEEPS = (
     "automation_check",
     "safety_test",
     "removal_tests",
+    "network_changes",
 )
 
 # Problems hidden by their key rather than by device: settings advice on the Health tab, and ghost routers
@@ -1170,6 +1173,13 @@ def setting_value(value: Any) -> bool:
 def _z2m_version(text: Any) -> tuple[int, int] | None:
     match = re.match(r"\s*(\d+)\.(\d+)", str(text or ""))
     return (int(match.group(1)), int(match.group(2))) if match else None
+
+
+def name_problem(name: str) -> str | None:
+    """Why this can't be a device's new name, or None."""
+    if not name or len(name) > 120 or name.endswith("/") or re.search(r"[+#]", name):
+        return "Enter a name without + or # and no trailing slash"
+    return None
 
 
 def friendly_z2m_error(raw: str | None) -> str:

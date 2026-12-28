@@ -26,6 +26,8 @@ It comes in two parts, both in the [same repository](https://github.com/tempus20
 | Check my Thread networks and border routers | [Thread](Thread.md) |
 | Track Z-Wave devices | [Z-Wave](Z-Wave.md) |
 | Track ESPHome, Shelly, WLED or Bluetooth devices | [Wi-Fi and Bluetooth devices](Wi-Fi-and-Bluetooth.md) |
+| Track devices on a Philips Hue bridge or a deCONZ gateway | [Philips Hue and deCONZ](Hue-and-deCONZ.md) |
+| Track any other device or entity of Home Assistant | [Picked devices](Picked-Devices.md) |
 | Find a device or see what it used to be | [Devices and history](Devices-and-History.md) |
 | Understand a health warning | [Health checks](Health-Checks.md) |
 | Stop alerts for silences that are normal for a device | [Health checks](Health-Checks.md) |
@@ -59,7 +61,9 @@ It comes in two parts, both in the [same repository](https://github.com/tempus20
   - Home Assistant's Matter integration (beta);
   - Home Assistant's Z-Wave JS integration (beta);
   - Wi-Fi devices from integrations such as ESPHome, Shelly and WLED (beta);
-  - Home Assistant's Bluetooth devices (beta).
+  - Home Assistant's Bluetooth devices (beta);
+  - devices on a Philips Hue bridge or a deCONZ gateway (beta);
+  - any other device or entity you pick from Home Assistant (beta).
 - For the optional integration: Home Assistant 2025.1 or newer.
 
 ## The sidebar at a glance

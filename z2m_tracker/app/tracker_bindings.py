@@ -167,23 +167,26 @@ class BindingsMixin:
     # ------------------------------------------------------------- binding helper
 
     def binding_views(self) -> dict[str, dict]:
-        """ieee -> what that Zigbee2MQTT device can control (binding.network_view), kept until the next change."""
+        """ieee -> what that Zigbee device can control (binding.network_view), kept until the next change."""
         cached = self._binding_cache
         if cached is not None and cached[0] == self.revision:
             return cached[1]
         revision = self.revision
-        records = [r for r in self.data["devices"].values() if _stack_of(r.get("instance")) == "z2m"]
+        records = [r for r in self.data["devices"].values() if _stack_of(r.get("instance")) in ("z2m", "zha")]
         groups: dict[str, str] = {}
         members: dict[str, list[tuple[str, str]]] = {}
         for base_topic, names in self.groups.items():
-            if _stack_of(base_topic) != "z2m":
+            if _stack_of(base_topic) not in ("z2m", "zha"):
                 continue
             for gid, name in names.items():
                 key = f"{base_topic}|{gid}"
                 groups[key] = name
                 pairs = []
                 for ieee in (self.group_members.get(base_topic) or {}).get(gid) or []:
-                    entry = ((self.data["devices"].get(ieee) or {}).get("groups") or {}).get(gid) or {}
+                    record = self.data["devices"].get(ieee) or {}
+                    if base_topic == "zha" and record.get("type") == "Coordinator":
+                        continue  # a member that only listens in: it says nothing about what the group accepts
+                    entry = (record.get("groups") or {}).get(gid) or {}
                     pairs += [(ieee, str(ep)) for ep in entry.get("eps") or [1]]
                 members[key] = pairs
         views: dict[str, dict] = {}

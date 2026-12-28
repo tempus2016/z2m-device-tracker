@@ -1,6 +1,6 @@
 # Pairing and moving devices
 
-Pairing, moving, reconfiguring, renaming and firmware updates go through Zigbee2MQTT, so they're only there for Zigbee2MQTT devices. ZHA and Matter devices don't get these buttons, and with ZHA only they're hidden. See [ZHA and Matter](ZHA-and-Matter.md).
+Moving, reconfiguring, renaming and firmware updates go through Zigbee2MQTT, so they're only there for Zigbee2MQTT devices. Pairing also works on a ZHA network, with **Allow changes to ZHA** on: see [Pairing with ZHA](ZHA-and-Matter.md#pairing-with-zha) for what differs. Matter devices don't get these buttons.
 
 ## Pairing a new device
 
@@ -24,7 +24,7 @@ Shepherd checks the code as you type. A typed code has 12, 16, 20, 24, 28, 32 or
 
 **Add code and open pairing** gives the code to Zigbee2MQTT and then opens pairing with the network, time and **Pair through** choice from the top of the dialog. If Zigbee2MQTT refuses the code, its reason is shown under the field and pairing stays closed.
 
-The code is a secret, so Shepherd doesn't keep it. **Activity** only records that a code was added and its last 4 characters. The section is shown for Zigbee2MQTT networks only. Shepherd can't scan the QR code with your camera: use your phone's camera or a scanner app and paste the text.
+The code is a secret, so Shepherd doesn't keep it. **Activity** only records that a code was added and its last 4 characters. The section is shown for Zigbee2MQTT and [ZHA](ZHA-and-Matter.md#pairing-with-zha) networks. Shepherd can't scan the QR code with your camera: use your phone's camera or a scanner app and paste the text.
 
 ### Resetting a bulb that is stuck on an old network
 

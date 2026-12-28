@@ -35,7 +35,10 @@ from tracker_base import (
     _text,
     _z2m_version,
     friendly_z2m_error,
+    name_problem,
 )
+from zha_control import NOT_ALLOWED, ZHA
+from zwave import ZWAVE_INSTANCE
 
 _LOGGER = logging.getLogger("z2m_tracker")
 
@@ -277,15 +280,27 @@ class ActionsMixin:
         ok = bool(result and result.get("status") == "ok")
         raw = None if ok else ((result or {}).get("error") or "No response from Zigbee2MQTT")
         error = None if ok else friendly_z2m_error(raw)
+        self.note_reconfigured(ieee, error, base_topic, name)
+        return {"ok": ok, "error": error, "detail": raw}
+
+    def note_reconfigured(
+        self, ieee: str, error: str | None, base_topic: str | None = None, name: str | None = None
+    ) -> None:
+        """A reconfigure ended: for the device's history, and its readings are counted again."""
         with self.lock:
+            record = self.data["devices"].get(ieee) or {}
             self._add_event(
-                _now(), base_topic, ieee, name, "reconfigured" if ok else "reconfigure failed", "" if ok else str(error)
+                _now(),
+                base_topic or record.get("instance"),
+                ieee,
+                name or record.get("friendly_name"),
+                "reconfigure failed" if error else "reconfigured",
+                error or "",
             )
-            if ok:
-                for reading in (self.data["devices"][ieee].get("readings") or {}).values():
+            if not error:
+                for reading in (record.get("readings") or {}).values():
                     reading["reports"] = 0
             self._changed(structural=True)
-        return {"ok": ok, "error": error, "detail": raw}
 
     def scan_networkmap(self, base_topic: str | None = None, timeout: float = 3600, cause: dict | None = None) -> dict:
         """Ask Zigbee2MQTT for the network map. `cause` is the change an automatic scan follows
@@ -345,8 +360,16 @@ class ActionsMixin:
         if record["instance"] == MATTER_INSTANCE:
             # Asked through Home Assistant (matter/ping_node, main.py), which pings the node's IP addresses.
             return None if record["ieee"] in self.ha_device_ids else "Home Assistant hasn't linked this device yet"
+        if record["instance"] == ZWAVE_INSTANCE:
+            return self.can_ping_zwave(record)
         if self.is_battery_device(record):
             return "Battery devices sleep, so they can't be pinged"
+        if record["instance"] == ZHA:
+            # Asked through Home Assistant (zha_devices.py). ZHA says "Battery or Unknown" when it isn't sure.
+            if not self.zha_tools(record):
+                return NOT_ALLOWED
+            mains = str(record.get("power_source") or "").startswith("Mains")
+            return None if mains else "ZHA doesn't say that this device runs on mains power"
         if record["ieee"] not in self.addresses:
             return "Zigbee2MQTT hasn't listed this device's network address yet"
         version = _z2m_version(
@@ -363,12 +386,16 @@ class ActionsMixin:
         within PING_TIMEOUT seconds, or {"ok": False, "error": ...} when it couldn't be asked at all.
         Read-only: nothing is written to the device and Z2M's stored state isn't touched.
         """
+        if self.instance_of(ieee) == ZWAVE_INSTANCE and self.zwave_ping:
+            return self.zwave_ping(ieee)
         with self.lock:
             record = self.data["devices"].get(ieee)
             if record is None:
                 return {"ok": False, "error": "Unknown device"}
             if record.get("instance") == MATTER_INSTANCE:
                 return {"ok": False, "error": "Matter devices are pinged through Home Assistant"}
+            if record.get("instance") == ZHA:
+                return {"ok": False, "error": "ZHA devices are pinged through Home Assistant"}
             problem = self.can_ping(record)
             if problem:
                 return {"ok": False, "error": problem}
@@ -698,8 +725,9 @@ class ActionsMixin:
 
     def rename(self, ieee: str, new_name: str) -> dict:
         new_name = (new_name or "").strip()
-        if not new_name or len(new_name) > 120 or new_name.endswith("/") or re.search(r"[+#]", new_name):
-            return {"ok": False, "error": "Enter a name without + or # and no trailing slash"}
+        problem = name_problem(new_name)
+        if problem:
+            return {"ok": False, "error": problem}
         with self.lock:
             record = self.data["devices"].get(ieee)
             if record is None or record["status"] != STATUS_ACTIVE:
@@ -717,6 +745,8 @@ class ActionsMixin:
             if record is None or record["status"] != STATUS_ACTIVE:
                 return {"ok": False, "error": "Device is not active in Zigbee2MQTT"}
             base_topic = record["instance"]
+            if base_topic == ZWAVE_INSTANCE:
+                return {"ok": False, "error": "Home Assistant checks Z-Wave nodes for updates once a day"}
             name = record.get("friendly_name")
         if action == "check":
             result = self.request(base_topic, "device/ota_update/check", {"id": ieee}, timeout=60)
