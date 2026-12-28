@@ -145,6 +145,19 @@ def _post_maintenance(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if result["ok"] else (404 if result["error"] == "Unknown device" else 400), result
 
 
+@post("/api/repairs")
+def _post_repairs(body: dict, ieee: str) -> tuple[int, dict]:
+    """Add to a device's repair log, or change an entry: {"entry": {"id"?, "action", "date", "note", "outcome"}}."""
+    result = tracker.save_repair(ieee, body.get("entry"))
+    return 200 if result["ok"] else (404 if result["error"] in ("Unknown device", "Unknown entry") else 400), result
+
+
+@post("/api/repairs/remove")
+def _post_repairs_remove(body: dict, ieee: str) -> tuple[int, dict]:
+    ok = tracker.remove_repair(ieee, str(body.get("id") or ""))
+    return 200 if ok else 404, {"ok": ok}
+
+
 @post("/api/firmware_notes")
 def _post_firmware_notes(body: dict, ieee: str) -> tuple[int, dict]:
     result = tracker.save_firmware_note(body.get("note"))

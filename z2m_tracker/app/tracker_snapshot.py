@@ -276,6 +276,9 @@ class SnapshotMixin:
         if used_by:
             item["used_by"] = used_by
         item["issues"] = issues_by_device.get(ieee, [])
+        # With the results worked out (repair_log.py).
+        item.pop("repairs", None)
+        item.update(self._repairs_view(record, item["issues"], now))
         item["battery_record"] = self.battery_summary(record) if self.is_battery_device(record) else None
         item["suggestions"] = suggestions.get(ieee, [])
         bridge_info = (self.data.get("bridges") or {}).get(record.get("instance")) or {}

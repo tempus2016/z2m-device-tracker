@@ -209,7 +209,7 @@
     const bigState = st !== "active" ? STATUS[st].label : warnings(d)[0] ? issueLabel(warnings(d)[0]) : STATUS.active.label;
     const o = state.data.options || {};
     // What the device's problem breaks in HA, once, under its first alert.
-    const alerts = (d.issues || []).map((i, n) => `<div class="alert" style="--a:${i.severity !== "warning" ? "var(--info)" : severe(i, d) ? "var(--error)" : "var(--warning)"}">${ic(KIND_ICON[i.kind] || "alert")}<div class="body"><b>${esc(issueTitle(i))}.</b> ${esc(issueDetail(i))}${n === 0 ? usedBy(d) : ""}</div><div class="alert-acts">${issueActions(i)}</div></div>`).join("")
+    const alerts = (d.issues || []).map((i, n) => `<div class="alert" style="--a:${i.severity !== "warning" ? "var(--info)" : severe(i, d) ? "var(--error)" : "var(--warning)"}">${ic(KIND_ICON[i.kind] || "alert")}<div class="body"><b>${esc(issueTitle(i))}.</b> ${esc(issueDetail(i))}${n === 0 ? lastRepair(d) + usedBy(d) : ""}</div><div class="alert-acts">${issueActions(i)}</div></div>`).join("")
       + dutyNote(d)
       + (st === "removed" ? `<div class="alert" style="--a:var(--text-2)">${ic("information-outline")}<div class="body"><b>${th("more.removed")}</b> ${d.removed_at ? th("more.removed_on", { date: esc(fmtDate(d.removed_at)) }) : th("more.removed_no_date")}.${d.successor ? ` ${th("more.replaced_by", { device: devLink(d.successor) })}.` : ""}</div>${forgetAct()}</div>` : "");
     return `
@@ -888,10 +888,44 @@
     const days = Math.round((end - now) / 86400000);
     return `<div class="card-content muted" style="font-size:13px">${th("warranty.line", { when: esc(warrantyWhen(days, a.warranty_until)) })}</div>`;
   };
+  // ------------------------------------------------------------ repair log
+  // What was tried on the device and whether it helped (repair_log.py works out the results). The dialogs are in repairs.js.
+  const REPAIR_ACTIONS = ["battery", "repaired", "moved", "power_cycled", "reconfigured", "firmware", "other"];
+  const REPAIR_SHOWN = 5;
+  const repairName = (r) => (r.action === "other" ? r.note || t("repair.action.other") : t(`repair.action.${r.action}`));
+  const repairSpan = (s) => (s < 172800 ? span(s) : batSpan(Math.round(s / 86400)));
+  const repairResult = (r) => {
+    if (r.result === "worked") return ["ok", r.lasted !== null ? t("repair.worked_for", { span: repairSpan(r.lasted) }) : t(r.outcome ? "repair.worked" : "repair.worked_so_far")];
+    if (r.result === "failed") return ["err", t("repair.failed")];
+    return ["", t(r.result === "pending" ? "repair.pending" : "repair.unknown")];
+  };
+  const repairRow = (d, r) => {
+    const [tone, word] = repairResult(r), name = repairName(r), at = `data-ieee="${esc(d.ieee)}" data-id="${esc(r.id)}"`;
+    const facts = [fmtDate(r.at, false), listOf(r.kinds.map((k) => t(`check.${k}.label`))), r.auto ? t("repair.by_shepherd") : ""].filter(Boolean).join(" · ");
+    const btn = (act, icon, key) => `<button class="icon-btn" data-act="${act}" ${at} aria-label="${esc(t(key, { what: name }))}" title="${esc(t(key, { what: name }))}">${ic(icon, "s20")}</button>`;
+    return `<div class="mt-item"><span class="mt-text"><span class="mt-title">${esc(name)}<span class="pill ${tone}">${esc(word)}</span></span><span class="muted">${esc(facts)}</span>${r.note && r.action !== "other" ? `<span class="muted">${esc(r.note)}</span>` : ""}</span>
+      <span class="lost-act">${btn("repair-edit", "pencil", "repair.edit_of")}${btn("repair-remove", "delete", "repair.remove_of")}</span></div>`;
+  };
+  const repairSection = (d) => {
+    if (d.type === "Coordinator") return "";
+    const rows = (d.repairs || []).map((r) => repairRow(d, r)), more = rows.slice(REPAIR_SHOWN);
+    return `${rows.length ? `<div class="rep-list">${rows.slice(0, REPAIR_SHOWN).join("")}</div>` : `<div class="card-content muted">${th("repair.empty")}</div>`}
+      ${more.length ? `<details class="sec-more"><summary>${th("repair.older", { n: more.length })}</summary><div class="rep-list">${more.join("")}</div></details>` : ""}
+      <div class="row-actions"><button class="btn" data-act="repair-add" data-ieee="${esc(d.ieee)}">${ic("plus", "s18")}${th("repair.add")}</button></div>`;
+  };
+  // Beside a problem: what helped (or didn't) the last time the device had it.
+  const lastRepair = (d) => {
+    const r = d?.last_repair && (d.repairs || []).find((x) => x.id === d.last_repair);
+    if (!r) return "";
+    const what = r.action === "other" ? `“${repairName(r)}”` : repairName(r);
+    const line = r.result === "failed" ? t("repair.last_failed", { what }) : r.lasted !== null ? t("repair.last_worked_for", { what, span: repairSpan(r.lasted) }) : t("repair.last_worked", { what });
+    return `<div class="last-repair">${ic("history", "s18")}<span>${esc(line)}</span></div>`;
+  };
   const tabAsset = (d) => {
     const a = d.asset || {};
     const f = (k, key, type = "text", cls = "") => `<label class="${cls}">${th(key)}<input class="field" name="${k}" type="${type}" value="${esc(a[k] || "")}" autocomplete="off"></label>`;
     return `${maintSection(d)}
+      ${d.type === "Coordinator" ? "" : `<div class="sub-h">${th("repair.title")}</div>${repairSection(d)}`}
       <div class="sub-h">${th("asset.title")}</div>${ageLine(d)}
       <form class="form" id="assetForm">${f("location", "asset.location", "text", "wide")}${f("purchase_date", "asset.purchased", "date")}${f("warranty_until", "asset.warranty", "date")}${f("shop", "asset.shop")}${f("price", "asset.price")}${f("serial", "asset.serial", "text", "wide")}</form>
       ${warrantyLine(a)}
@@ -1167,7 +1201,7 @@
     const alsoActs = (x) => { const [f, w] = split(x); return f.length ? f.join("") + menu(w, x) : menu(w, x); };
     return `<div class="todo tone-${tone}">
         <span class="disc">${ic(KIND_ICON[main.kind] || "alert", "s20")}</span>
-        <div class="todo-text"><h3>${esc(issueTitle(main))}</h3><p>${esc(issueDetail(main))}</p>${usedBy(d)}</div>
+        <div class="todo-text"><h3>${esc(issueTitle(main))}</h3><p>${esc(issueDetail(main))}</p>${lastRepair(d)}${usedBy(d)}</div>
         ${acts ? `<div class="todo-acts">${acts}</div>` : ""}
         ${rest.map((x) => `<div class="todo-also"><span class="also-t">${th("health.also", { what: esc(`${issueTitle(x)} · ${issueDetail(x)}`) })}</span><span class="acts">${alsoActs(x)}</span></div>`).join("")}
       </div>`;
@@ -1336,6 +1370,7 @@
           ${pageCard("reporting", th("page.readings"), readingsCard(d))}
           ${d.cold && (d.cold.kind || d.cold.suggest) && d.status !== "removed" ? pageCard("cold", th("cold.title"), coldBody(d)) : ""}
           ${d.binding && !viaHa(d) && expertOn(d) ? pageCard("bindings", term("binding", th("bindings.title")), bindingsBody(d)) : ""}
+          ${d.repairs?.length || (d.status !== "removed" && warnings(d).length) ? pageCard("repairs", th("repair.title"), repairSection(d)) : ""}
           ${pageCard("info", th("page.about"), aboutCard(d))}
           ${pageCard("trends", th("more.tab.trends"), tabTrends(d))}
         </div>${expertNote(d)}`

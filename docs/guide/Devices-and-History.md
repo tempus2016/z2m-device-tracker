@@ -136,7 +136,7 @@ The other tabs:
 | **Reports** | A heatmap of messages per hour over the last 7 days, and what changed in each hour. See [Reports tab](#reports-tab). |
 | **Messages** | The last 50 messages to and from the device. Zigbee2MQTT devices only. |
 | **Community** | What other users think of this model. See [Community ratings](Community-Ratings.md). |
-| **Notes** | Free-text notes, asset details and [maintenance tasks](#maintenance-tasks). **Forget device** is at the bottom. |
+| **Notes** | Free-text notes, asset details, the [repair log](#repair-log) and [maintenance tasks](#maintenance-tasks). **Forget device** is at the bottom. |
 
 ![The Timeline tab: battery changes, storage and other logbook entries](../images/device-history.png)
 
@@ -440,6 +440,39 @@ Maintenance tasks are recurring jobs for a device, such as "Test smoke alarm" ev
 With the integration, the tasks are also a to-do list and a calendar. See [Integration and card](Integration-and-Card.md).
 
 Tasks are part of the device's history, so they are in backups.
+
+## Repair log
+
+The repair log of a device lists what was tried when it had a problem, and whether that helped. It is on the device's **Notes** tab, and on its **Overview** while the device has a warning or has entries.
+
+Shepherd adds these by itself, marked **Added by Shepherd**, when the device has a problem at that moment or had one in the last day:
+
+- a battery change, recorded by you or detected
+- the device paired again
+- **Reconfigure** pressed in Shepherd
+- a finished firmware update
+
+A battery you change as a routine, on a device with no problem, isn't a repair and gets no entry. Add anything else with **Add a repair**: a new battery, paired again, moved, switched off and on, reconfigured, a firmware update, or something else in your own words. Each entry has a date and an optional note of up to 200 characters. If Shepherd already added the same thing that day, yours completes that entry.
+
+Leave **Did it work?** on **Let Shepherd work it out** and Shepherd compares the problems the device had at the time with what its health checks find afterwards:
+
+| Result | Meaning |
+|---|---|
+| **Works so far** | The problem has been gone for 3 days. |
+| **Worked for 4 months** | It was gone for 3 days or more, then came back. |
+| **Did not help** | It was still there after 3 days, came back within 3 days, or was still there when you tried the next thing. Two things done within half an hour of each other share one result. |
+| **Too early to tell** | Less than 3 days have passed, or the check is ignored or switched off, so Shepherd can't tell. |
+| **No result** | Shepherd knew of no problem at that time. Say yourself whether it worked. |
+
+Your own answer always wins, and you can change it with the pencil button. A result is a good hint, not proof: a problem can also go away by itself.
+
+When the same problem returns, the device's page says what helped before, such as **Last time: New battery, worked for 4 months**. If nothing has worked yet, it names the last thing that did not help.
+
+- A device keeps its 30 newest entries. They are part of the app's backups.
+- When you [replace](Replacing-a-Device.md) a device with **Notes and asset details** ticked, the new device gets a copy, with the results fixed as they were.
+- Removing a battery entry here leaves the battery change itself on the Battery tab.
+- Your notes stay in Shepherd. They are not in a report you share, a community rating, the metrics or the app's log.
+- Problems from more than a month ago can't be looked up, so an entry with an older date has no result unless you give one.
 
 ## Safety tests
 

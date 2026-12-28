@@ -1469,7 +1469,7 @@
   const repItems = (old, neu) => {
     const a = old.asset || {}, rec = old.battery_record, binds = repBindings(old);
     const sameNet = !neu || neu.instance === old.instance;
-    const assetBits = [a.purchase_date ? t("replace.bought", { date: a.purchase_date.slice(0, 7) }) : "", a.shop, a.location, old.note ? t("replace.a_note") : ""].filter(Boolean);
+    const assetBits = [a.purchase_date ? t("replace.bought", { date: a.purchase_date.slice(0, 7) }) : "", a.shop, a.location, old.note ? t("replace.a_note") : "", old.repairs?.length ? t("replace.a_repair_log") : ""].filter(Boolean);
     const bindNames = [...new Set(binds.map((b) => repBindLabel(old, b)))];
     const groups = repGroups(old);
     const setNames = [...new Set([...Object.keys(old.device_settings || {}), ...Object.keys(old.z2m_options || {})])].map((k) => k.replace(/_/g, " "));

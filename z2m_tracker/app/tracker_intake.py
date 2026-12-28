@@ -1125,5 +1125,6 @@ class IntakeMixin:
         events = self.data["events"]
         events.append(event)
         trim_events(events)
+        self._note_repair_event(ieee, kind, when)
         if notify and self.on_event:
             self.on_event(dict(event))
