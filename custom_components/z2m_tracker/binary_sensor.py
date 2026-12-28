@@ -7,7 +7,7 @@ from datetime import timedelta
 from typing import Any
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
-from homeassistant.const import EntityCategory
+from homeassistant.const import EntityCategory, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -18,6 +18,7 @@ from homeassistant.util import slugify
 from .batteries import network_label
 from .const import DOMAIN, SIGNAL_UPDATED, VERSION
 from .tracker import Z2MTracker
+from .zha_entities import async_setup_zha_entities
 
 MAX_NETWORK_SENSORS = 20
 # How often "Shepherd connected" looks at the clock: nothing tells it that the app went quiet.
@@ -44,6 +45,7 @@ async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddC
 
     _add_networks()
     entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_UPDATED, _add_networks))
+    async_setup_zha_entities(hass, entry, Platform.BINARY_SENSOR, async_add_entities)
 
 
 class _TrackerBinary(BinarySensorEntity):

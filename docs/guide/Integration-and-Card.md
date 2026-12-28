@@ -69,6 +69,8 @@ All but **Connected** go unavailable if the app can't be reached. **Connected** 
 
 The sensor names follow your Home Assistant language where a translation exists. The entity IDs stay the English ones, so automations keep working.
 
+ZHA devices also get sensors of their own, on each device's page. See [ZHA devices](Home-Assistant-Entities.md#zha-devices).
+
 ### Example: a daily nudge if anything needs attention
 
 ```yaml

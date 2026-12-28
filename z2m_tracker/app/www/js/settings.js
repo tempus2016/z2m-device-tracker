@@ -506,8 +506,8 @@
         ${sw("retained_autoclear", s.retained_autoclear, t("settings.retained_autoclear"), th("settings.retained_autoclear_desc"))}
         ${sw("broker_stats", s.broker_stats !== false, t("settings.broker_stats"), th("settings.broker_stats_desc"))}
       </div>
-      <div class="card z2m-only"><div class="card-header"><h2 class="ch">${th("settings.entities")}</h2></div>
-        ${sw("ha_entities", s.ha_entities, t("settings.entities_add"), th("settings.entities_desc", { n: S.entities }))}
+      <div class="card ${(S.sources || []).includes("zha") ? "" : "z2m-only"}"><div class="card-header"><h2 class="ch">${th("settings.entities")}</h2></div>
+        ${sw("ha_entities", s.ha_entities, t("settings.entities_add"), [S.stack === "zha" ? "" : th("settings.entities_desc", { n: S.entities }), (S.sources || []).includes("zha") ? th("settings.entities_desc_zha") : ""].filter(Boolean).join(" "))}
       </div>
       ${storageCard(sw("storage_auto_resume", s.storage_auto_resume !== false, t("storage.auto"), th("storage.auto_desc")))}
       <div class="card" data-section="ignored"><div class="card-header"><h2 class="ch">${th("settings.ignored")}</h2></div>

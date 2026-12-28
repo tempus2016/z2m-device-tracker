@@ -40,6 +40,7 @@ Turn on `zha` and restart the app. Turn off `zigbee2mqtt` as well if you don't r
 - **Network → Coordinator**: outages, devices that left this week, and ZHA's [coordinator backups](#coordinator-backups).
 - The learned rhythm and **Stopped reporting**. The timing is to the nearest minute, because the app polls ZHA.
 - Matching devices to Home Assistant areas and names.
+- Shepherd's sensors on each device's page in Home Assistant, added by the integration. See [ZHA devices](Home-Assistant-Entities.md#zha-devices).
 
 ZHA doesn't report RSSI on every coordinator.
 
@@ -81,7 +82,6 @@ These parts need Zigbee2MQTT. They don't work for ZHA devices, and are hidden wh
 - ping, renaming from the app, and sending commands;
 - the **Broker** and **Groups** sections, Zigbee2MQTT health and settings, retained messages and broker statistics;
 - the **Messages** tab on a device's page;
-- the MQTT sensors the app adds to each device (`ha_entities`);
 - importing Zigbee2MQTT history.
 
 When the app reads ZHA only, `base_topics` and `z2m_panels` are ignored, and **Settings → Checks** lists only the checks that can fire with ZHA.
