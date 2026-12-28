@@ -14,6 +14,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
+import bluetooth
 import coordinator_temp
 from matter import device_key as matter_key
 from zha import zha_ieee
@@ -292,6 +293,8 @@ class HomeAssistant:
         self.device_ids: dict[str, str] = {}
         self.identify: dict[str, str] = {}
         self.areas: dict[str, str | None] = {}
+        # Address -> area name, for the room a Bluetooth receiver is in.
+        self.address_areas: dict[str, str] = {}
         self.names: dict[str, str | None] = {}
         self.battery: dict[str, dict[str, Any]] = {}
         # IEEE -> {the rest of a Zigbee2MQTT entity's unique id after "<ieee>_" -> entity id}.
@@ -759,6 +762,7 @@ class HomeAssistant:
             names[ieee] = str(name) if name and str(name).lower() != ieee else None
         self.device_ids = ieee_to_device
         self.areas = areas
+        self.address_areas = bluetooth.areas_by_address(devices, area_names)
         self.names = names
         self.coordinator_candidates = coordinator_temp.smlight_candidates(devices, entities)
 

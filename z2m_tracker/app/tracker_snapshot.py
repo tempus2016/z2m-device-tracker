@@ -339,6 +339,8 @@ class SnapshotMixin:
                 {**row, "name": names.get(row["source"]) or row["source"]}
                 for row in bt_source.heard_summary(record["bluetooth"].get("heard"))
             ]
+            # Read by the coverage card only (bt_coverage.py), which asks for its own data.
+            item["bluetooth"] = {k: v for k, v in record["bluetooth"].items() if k != "levels"}
         if item["protocol"] == "wifi":
             item["rssi_summary"] = self.metrics.rssi_summary(ieee, now)
             item["reboots_24h"], item["reboots_week"] = _recent_count(record.get("reboots"), now)

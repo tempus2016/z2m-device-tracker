@@ -575,6 +575,13 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "Unknown device"})
             else:
                 self._json(200, preview)
+        elif path == "/api/bt_coverage":
+            # Bluetooth coverage per room and proxy advice (bt_coverage.py).
+            found = tracker.bt_coverage_view()
+            if found is None:
+                self._json(404, {"error": "Bluetooth is not read"})
+            else:
+                self._json(200, found)
         elif path == "/api/removal":
             # The unplug test of one router (router_removal.py).
             ieee = unquote(self._query().get("ieee", "")).lower()
