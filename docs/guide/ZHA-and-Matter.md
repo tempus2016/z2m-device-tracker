@@ -33,6 +33,7 @@ Turn on `zha` and restart the app. Turn off `zigbee2mqtt` as well if you don't r
 - Last seen, and online and offline with offline alerts. ZHA's own availability timeouts decide when a device is offline; the offline alert delay applies on top.
 - Link quality, with the weak and dropping signal checks, and the **Link quality stuck** check.
 - Battery level, low battery alerts and battery predictions.
+- Readings, from the sensors ZHA adds to Home Assistant, with the **Reading not changing**, **Measurement stuck**, **Impossible reading** and **Sensors that disagree** checks. See [Readings with ZHA](#readings-with-zha).
 - **Device joined** and **Device left** alerts. ZHA sends no join or leave events, so the app raises them when a device appears in or goes from ZHA's device list.
 - The mesh map, from ZHA's neighbour scans. ZHA runs these by itself every few hours. The app takes a new map when the mesh has changed and settled, or once a day. See [Network map](Network-Map.md).
 - The radio channel view.
@@ -41,6 +42,19 @@ Turn on `zha` and restart the app. Turn off `zigbee2mqtt` as well if you don't r
 - Matching devices to Home Assistant areas and names.
 
 ZHA doesn't report RSSI on every coordinator.
+
+### Readings with ZHA
+
+The app reads each device's temperature, humidity, pressure, CO₂, VOC, PM2.5, soil moisture, power, energy, current and voltage from its Home Assistant sensors, and converts units where it needs to (°F to °C, kW to W). If you change a sensor's unit in Home Assistant, the checks still work.
+
+- **"Still reporting" means ZHA still hears the device.** ZHA tells Home Assistant only when a value changes. So a value counts as reported again each time ZHA has heard anything from the device since the last look, once a minute at most. A device ZHA hasn't heard from never counts as stuck: that is a job for the offline and stopped reporting checks.
+- **A value that comes back** after ZHA or Home Assistant restarts isn't taken as a new reading.
+- **A plug with several outlets** gets one reading per outlet, named after its endpoint: `power_1`, `power_2`. Of several temperature or humidity sensors on one device, only the one on the lowest endpoint is checked.
+- **Left out:** disabled sensors, diagnostic sensors such as the chip's own temperature, the second and third phase of a three-phase meter, and the temperature inside a thermostat's climate entity.
+- **To fix a stuck reading,** use **Reconfigure** on the device's page in Home Assistant. The app doesn't offer it, because it changes no device in ZHA. Calibration isn't offered either.
+- **Learning starts from scratch.** Measurement stuck needs a day or more of changing values before it can alert, and Sensors that disagree needs 7 days.
+
+These readings don't count as messages, so they don't change **Reports per day**, the learned rhythm or the device's last seen.
 
 ### Allow changes to ZHA
 

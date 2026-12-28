@@ -19,14 +19,15 @@ SNOOZE_BATTERY = 24 * 3600  # a new battery can take hours to report its level
 SNOOZE_BINDINGS = 10 * 60  # Z2M republishes the bindings once the device answers
 
 
-def menu_for(kind: str) -> list[str]:
-    """The fixes that make sense for one kind of issue; muting fits every device issue."""
+def menu_for(kind: str, instance: str | None = None) -> list[str]:
+    """The fixes that make sense for one kind of issue; muting fits every device issue.
+    A ZHA device has no Reconfigure here: the app sends nothing to ZHA."""
     if kind == "binding_lost":
         options = ["restore_binding", "bindings_removed"]
     elif kind in BATTERY_KINDS:
         options = ["battery_replaced"]
     elif kind in ("frozen", "stuck_measurement"):
-        options = ["reconfigure"]
+        options = [] if instance == "zha" else ["reconfigure"]
     elif kind == "update":
         options = ["install_update"]
     else:
@@ -65,7 +66,7 @@ class DeviceIssueRepairFlow(RepairsFlow):
             return self.async_abort(reason="not_loaded")
         return self.async_show_menu(
             step_id="init",
-            menu_options=menu_for(self._kind),
+            menu_options=menu_for(self._kind, (tracker.data["devices"].get(self._ieee) or {}).get("instance")),
             description_placeholders=self._placeholders(tracker),
         )
 

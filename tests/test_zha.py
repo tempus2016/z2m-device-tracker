@@ -586,7 +586,8 @@ def test_zha_checks_leave_out_zigbee2mqtt_only_ones():
 
     keys = {c[0] for c in zha_checks(CHECKS)}
     assert {"offline", "late", "battery_low", "weak_signal", "network_offline", "joined", "left"} <= keys
-    assert not keys & {"update", "frozen", "pairing_open", "restart_required", "stale_retained", "interview_failed"}
+    assert "frozen" in keys  # from its Home Assistant sensors
+    assert not keys & {"update", "pairing_open", "restart_required", "stale_retained", "interview_failed"}
     assert len(zha_checks(CHECKS)) < len(CHECKS)
 
 

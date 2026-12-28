@@ -164,7 +164,7 @@ A device with a problem also shows **Used by**: the Home Assistant automations, 
 
 ### With ZHA or Matter
 
-Many checks need what only Zigbee2MQTT provides: readings, firmware, bindings, commands, its own settings and health, and the broker. When Zigbee2MQTT is not one of your sources, **Settings → Checks** lists only the checks that can fire: Offline, Stopped reporting, Low battery, Battery running down, Weak signal, Signal dropping, Link quality stuck, Possible replacement, Network offline, Keeps dropping out, Battery draining fast, Single point of failure, Ghost router, Changes router often, Daily signal dip, Zigbee channel overlaps Wi-Fi, Coordinator backup (ZHA only), Maintenance overdue, Warranty ending, Naming, Rated poorly by others, Device joined and Device left. See [ZHA and Matter](ZHA-and-Matter.md).
+Many checks need what only Zigbee2MQTT provides: firmware, bindings, commands, its own settings and health, and the broker. When Zigbee2MQTT is not one of your sources, **Settings → Checks** lists only the checks that can fire: Offline, Stopped reporting, Low battery, Battery running down, Weak signal, Signal dropping, Link quality stuck, Possible replacement, Network offline, Keeps dropping out, Battery draining fast, Single point of failure, Ghost router, Changes router often, Daily signal dip, Zigbee channel overlaps Wi-Fi, Coordinator backup (ZHA only), Maintenance overdue, Warranty ending, Naming, Rated poorly by others, Device joined and Device left. With ZHA also Reading not changing, Measurement stuck, Impossible reading and Sensors that disagree, from [its Home Assistant sensors](ZHA-and-Matter.md#readings-with-zha). See [ZHA and Matter](ZHA-and-Matter.md).
 
 ## What to do about each
 
@@ -200,7 +200,7 @@ The device is still talking but one reading has stopped changing. That usually m
 
 ### Measurement stuck
 
-A reading that used to move, such as a plug's power, has held one value (usually 0) for days while the device still switches and reports. The device has most likely lost its reporting setup, or its meter has failed. Choose **Reconfigure** on the problem: it sets the reporting up again, and the problem clears as soon as the reading moves. If it stays stuck after a Reconfigure, check the device on its Zigbee2MQTT page (Reporting tab), or re-pair it.
+A reading that used to move, such as a plug's power, has held one value (usually 0) for days while the device still switches and reports. The device has most likely lost its reporting setup, or its meter has failed. Choose **Reconfigure** on the problem: it sets the reporting up again, and the problem clears as soon as the reading moves. For a ZHA device, use **Reconfigure** on its page in Home Assistant. If it stays stuck after a Reconfigure, check the device on its Zigbee2MQTT page (Reporting tab), or re-pair it.
 
 What counts:
 
@@ -210,7 +210,7 @@ What counts:
 - Not a load reading at 0 while the device's voltage or another outlet's power still changes. The meter works, and something small like a night light can read 0 W.
 - The device must have reported at least 20 times in the flat stretch, and in the last day.
 
-After an upgrade, the app reads up to 30 days of Home Assistant's long-term statistics for each reading, so a reading that stopped before the upgrade can be caught on day one. Without statistics it learns from scratch, so nothing alerts in the first days. `stuck_measurement_days` (default 5) and `stuck_measurement_enabled` are on the [Configuration](Configuration.md#thresholds) page.
+After an upgrade, the app reads up to 30 days of Home Assistant's long-term statistics for each reading, so a reading that stopped before the upgrade can be caught on day one. ZHA devices always learn from scratch. Without statistics it learns from scratch, so nothing alerts in the first days. `stuck_measurement_days` (default 5) and `stuck_measurement_enabled` are on the [Configuration](Configuration.md#thresholds) page.
 
 ### Impossible reading
 
