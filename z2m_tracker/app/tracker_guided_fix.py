@@ -117,12 +117,7 @@ class GuidedFixMixin:
             "battery": battery,
             "router": record.get("type") == "Router",
             "level_low": level_low,
-            "low": battery
-            and (
-                record.get("battery_low") is True
-                or "battery_low" in kinds
-                or level_low
-            ),
+            "low": battery and (record.get("battery_low") is True or "battery_low" in kinds or level_low),
             "weak": last is not None and last < facts["limit"],
             "dropped": "signal_drop" in kinds or guided_fix.dropped(facts["signal"], facts["before"], facts["dbm"]),
             "can_ping": self.can_ping(record) is None,
