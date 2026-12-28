@@ -69,6 +69,7 @@ WIFI_UNUSED_CHECKS = (
         "binding_removed_target",
         "single_point",
         "ghost_router",
+        "router_filling",
         "router_hopping",
         "slow_router",
         "slow_commands",

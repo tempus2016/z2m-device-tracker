@@ -771,6 +771,9 @@
   .po-row { min-height: 56px; padding: 4px 16px 4px 8px; gap: 8px; border-bottom: 0; }
   .po-row .tick { flex: none; }
   .po-row .t1 { white-space: normal; overflow-wrap: anywhere; }
+  .st-run { display: grid; gap: 4px; margin: 0 16px 12px; padding: 12px 16px; border: 1px solid var(--divider); border-radius: 12px; font-size: 14px; }
+  .st-row .t2 { white-space: normal; overflow-wrap: anywhere; } .st-row .pill { flex: none; }
+  .st-log { font-size: 13px; color: var(--text-2); } .st-log summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
   .po-bar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; background: var(--card); border-top: 1px solid var(--divider); font-size: 14px; }
   @media (max-width: 600px) { .po-bar { bottom: calc(56px + var(--sab, env(safe-area-inset-bottom, 0px))); } }
   .sub-h { padding: 16px 16px 4px; font-size: 14px; font-weight: 500; color: var(--text-2); }

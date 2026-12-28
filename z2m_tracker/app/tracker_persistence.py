@@ -134,6 +134,7 @@ class PersistenceMixin:
                     self.data["group_history"] = clean_group_history(self.data["group_history"])
                 if "group_state" in self.data:
                     self.data["group_state"] = clean_group_state(self.data["group_state"])
+                self._load_safety_test()
                 if "storage_groups" in self.data:
                     self.data["storage_groups"] = clean_groups(self.data["storage_groups"])
                 if "floorplan" in self.data:

@@ -80,7 +80,12 @@ class UpkeepMixin:
             raw = dict(raw) if isinstance(raw, dict) else raw
             current = next((x for x in tasks if isinstance(raw, dict) and x["id"] == raw.get("id")), None)
             if current is not None:
-                raw = {"last_done": current["last_done"], **raw, "created": current["created"]}
+                raw = {
+                    "last_done": current["last_done"],
+                    "safety": current.get("safety"),
+                    **raw,
+                    "created": current["created"],
+                }
             elif isinstance(raw, dict):
                 raw.pop("created", None)
                 raw.pop("id", None)
@@ -372,7 +377,7 @@ class UpkeepMixin:
         return True
 
     def set_limits(self, ieee: str, changes: dict) -> dict:
-        """Set or clear the device's own battery, frozen and weak signal limits. Only keys in `changes` are touched."""
+        """Set or clear the device's own battery, frozen, weak signal and end device limits. Only keys in `changes` are touched."""
         with self.lock:
             record = self.data["devices"].get(ieee)
             if record is None:

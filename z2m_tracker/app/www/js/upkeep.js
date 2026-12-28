@@ -5,7 +5,7 @@
     if (state.sub.upkeep === "updates") { state.sub.upkeep = "batteries"; go("updates"); return; }
     const k = state.sub.upkeep;
     const body = k === "batteries" ? (shoppingCard() + chargingCard() + nextBatteryCard() + brandCard()) || subEmpty("battery", "batteries")
-      : k === "maintenance" ? holidayCard() + (maintenanceCard() + powerOnCard() || subEmpty("calendar-clock", "maintenance")) + automationsCard()
+      : k === "maintenance" ? holidayCard() + (maintenanceCard() + safetyCard() + powerOnCard() || subEmpty("calendar-clock", "maintenance")) + automationsCard()
       : k === "costs" ? costsCard() || subEmpty("cash", "costs")
       : k === "community" ? communityCard() || subEmpty("account-group-outline", "community")
       : k === "review" ? reviewCard()
@@ -908,6 +908,79 @@
     const ids = poRows().filter((r) => r.group === group && poSetRow(r) && state.byIeee.get(r.ieee)?.availability !== "offline").map(poId), all = ids.every((id) => PO.picked.has(id));
     ids.forEach((id) => (all ? PO.picked.delete(id) : PO.picked.add(id)));
     render(); document.querySelector(`[data-act="po-all"][data-group="${CSS.escape(group)}"]`)?.focus();
+  };
+  // ------------------------------------------------------------ safety tests
+  // state.data.safety (tracker_safety.py): the smoke, gas, CO and leak sensors with their last tests (newest
+  // first) and reminder, and the running test. Null without such a sensor. A test only listens.
+  const ST = { picked: new Set(), minutes: 10 };
+  const ST_TITLE = { smoke: "maint.s.smoke_test", gas: "safety.task.gas", carbon_monoxide: "safety.task.co", water_leak: "maint.s.leak_test" };
+  const stRows = () => (state.data.safety?.devices || []).map((r) => ({ ...r, name: nameOf(state.byIeee.get(r.ieee)) || r.ieee }))
+    .sort((a, b) => (a.days ?? 1e9) - (b.days ?? 1e9) || a.name.localeCompare(b.name));
+  const stPicked = () => stRows().filter((r) => ST.picked.has(r.ieee));
+  const stResult = (e) => (e ? t(`safety.result.${e.result}`, { date: fmtDate(e.at) }) : t("safety.never"));
+  const stTone = (r) => (r.alarm ? "var(--error)" : r.days !== null && r.days < 0 ? "var(--warning)" : r.log[0]?.result === "ok" ? "var(--success)" : "var(--text-2)");
+  const safetyCard = () => {
+    const rows = stRows(), run = state.data.safety?.running;
+    if (!rows.length) return "";
+    const due = rows.filter((r) => r.days !== null && r.days <= 0).length;
+    const row = (r) => {
+      const heard = run && r.ieee in run.devices ? run.devices[r.ieee] : undefined;
+      const facts = [r.kinds.map((k) => t(`safety.kind.${k}`)).join(", "), stResult(r.log[0]),
+        r.due ? `${mtDue(r)} (${mtEvery({ unit: r.every.unit, every: r.every.n })})` : t("safety.no_reminder")].join(" · ");
+      const tick = run ? `<span class="state-ic" style="color:${stTone(r)}">${ic("smoke-detector")}</span>`
+        : `<label class="tick"><input type="checkbox" id="st-${esc(r.ieee)}" data-stpick="${esc(r.ieee)}" ${ST.picked.has(r.ieee) ? "checked" : ""} aria-label="${esc(t("select.one", { name: r.name }))}"></label>`;
+      const log = r.log.length > 1 ? `<details class="st-log"><summary>${th("safety.earlier", { n: r.log.length - 1 })}</summary>${r.log.slice(1).map((e) => `<div>${esc(stResult(e))}</div>`).join("")}</details>` : "";
+      return `<div class="row po-row st-row">${tick}<div class="text"><div class="t1"><a href="#${esc(r.ieee)}" data-open="${esc(r.ieee)}">${esc(r.name)}</a>${r.alarm ? ` <span class="badge warn">${th("safety.alarm_now")}</span>` : ""}</div><div class="t2">${esc(facts)}</div>${log}</div>
+        ${heard === undefined ? "" : `<span class="pill ${heard ? "ok" : "warn"}">${heard ? ic("check", "s18") : ""}${th(heard ? "safety.heard" : "safety.waiting")}</span>`}</div>`;
+    };
+    const n = stPicked().length;
+    const heardN = run ? Object.values(run.devices).filter(Boolean).length : 0;
+    const top = run
+      ? `<div class="st-run" role="status"><b>${th("safety.running", { time: esc(fmtTime(run.ends)) })}</b><span>${th("safety.progress", { n: heardN, total: Object.keys(run.devices).length })}</span><span>${th("safety.press")}</span></div><div class="row-actions"><button class="btn outlined" data-act="st-stop">${ic("close", "s18")}${th("safety.stop")}</button></div>`
+      : `<div class="row-actions"><button class="btn" data-act="st-all">${th(rows.every((r) => ST.picked.has(r.ieee)) ? "poweron.untick_all" : "poweron.tick_all")}</button></div>`;
+    const bar = n && !run ? `<div class="po-bar" role="group" aria-label="${esc(t("safety.title"))}"><b>${th("poweron.n_ticked", { n })}</b><button class="btn outlined" data-act="st-start">${th("safety.start")}</button><button class="btn outlined" data-act="st-remind">${th("safety.remind")}</button><button class="btn" data-act="st-clear">${th("poweron.clear")}</button></div>` : "";
+    return `<div class="card"><div class="card-header">${ic("smoke-detector")}<div><h2 class="ch">${th("safety.title")}</h2><small>${due ? th("safety.n_due", { n: due }) : th("safety.n_sensors", { n: rows.length })}</small></div></div>
+      <p class="tnote">${th("safety.note")}</p>${top}${rows.map(row).join("")}${bar}</div>`;
+  };
+  const stStart = async () => {
+    const picked = stPicked();
+    if (!picked.length) return;
+    const ok = await confirmDialog({ title: t("safety.start_title", { n: picked.length }), ok: t("safety.start"), filled: true,
+      html: `<p><b>${th("safety.warn")}</b></p><p>${th("safety.how")}</p><p>${th("safety.limits")}</p>
+        <div class="form"><label class="wide">${th("safety.minutes")}<select class="field" id="stMinutes">${[5, 10, 30, 60].map((m) => `<option value="${m}" ${m === ST.minutes ? "selected" : ""}>${m}</option>`).join("")}</select></label></div>` });
+    if (!ok) return;
+    ST.minutes = Number($("#stMinutes").value);
+    try { await api("api/safety/start", { devices: picked.map((r) => r.ieee), minutes: ST.minutes }); ST.picked.clear(); snack(t("safety.started")); }
+    catch (err) { snack(err.message, ERR_MS); }
+    load();
+  };
+  const stRemind = async () => {
+    const picked = stPicked();
+    if (!picked.length) return;
+    const now = picked.find((r) => r.every?.unit === "days")?.every.n || 30;
+    const ok = await confirmDialog({ title: t("safety.remind_title", { n: picked.length }), ok: t("safety.remind"), filled: true,
+      html: `<p>${th("safety.remind_text")}</p><div class="form"><label class="wide">${th("safety.days")}<input class="field" id="stDays" type="number" min="1" max="3650" step="1" inputmode="numeric" value="${now}"></label></div>` });
+    if (!ok) return;
+    const days = Number($("#stDays").value);
+    if (!Number.isInteger(days) || days < 1 || days > 3650) { snack(t("maint.range"), ERR_MS); return; }
+    // One request per kind of sensor: each kind's task has its own title.
+    const titles = new Map();
+    picked.forEach((r) => { const k = ST_TITLE[r.kinds[0]]; titles.set(k, [...(titles.get(k) || []), r.ieee]); });
+    try {
+      let set = 0;
+      for (const [k, devices] of titles) set += (await api("api/safety/reminder", { devices, title: t(k), days })).set;
+      ST.picked.clear(); snack(t("safety.reminded", { n: set }));
+    } catch (err) { snack(err.message, ERR_MS); }
+    load();
+  };
+  const stStop = async () => {
+    try { await api("api/safety/stop", {}); snack(t("safety.stopped")); } catch (err) { snack(err.message, ERR_MS); }
+    load();
+  };
+  const stAll = () => {
+    const ids = stRows().map((r) => r.ieee), all = ids.every((i) => ST.picked.has(i));
+    ids.forEach((i) => (all ? ST.picked.delete(i) : ST.picked.add(i)));
+    render(); document.querySelector('[data-act="st-all"]')?.focus();
   };
   // The device panel's Maintenance section (Notes tab): its tasks, then a form to add one or edit the chosen one.
   const maintSection = (d) => {

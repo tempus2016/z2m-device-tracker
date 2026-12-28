@@ -265,7 +265,7 @@ The **When it alerts** card shows how long this device takes to alert, step by s
 
 ## Limits for one device
 
-A device can have its own **Low battery at** level (battery devices) and **Reading unchanged for** time (devices with monitored readings) and **Weak signal below** link quality (Zigbee devices), under **Limits for this device** in the **Readings and reporting** card. Each row shows the value from Settings for comparison. **Use Settings values** removes the device's own limits.
+A device can have its own **Low battery at** level (battery devices) and **Reading unchanged for** time (devices with monitored readings) and **Weak signal below** link quality (Zigbee devices), under **Limits for this device** in the **Readings and reporting** card. Each row shows the value from Settings for comparison. A router or coordinator with devices on it also has **Most end devices**, used by [End devices per router](Network-Map.md#end-devices-per-router). **Use Settings values** removes the device's own limits.
 
 ## Identify
 
@@ -418,6 +418,29 @@ Maintenance tasks are recurring jobs for a device, such as "Test smoke alarm" ev
 With the integration, the tasks are also a to-do list and a calendar. See [Integration and card](Integration-and-Card.md).
 
 Tasks are part of the device's history, so they are in backups.
+
+## Safety tests
+
+**Upkeep → Maintenance** has a **Safety tests** card when Zigbee2MQTT has smoke, gas, CO or water leak sensors. It lists each one with its last test, the result and when the next test is due.
+
+A test checks that the sensor's signal gets through to Shepherd over your Zigbee network. **It doesn't check that the sensor detects smoke, gas or water.** Follow the maker's instructions for that.
+
+1. Tick the sensors and choose **Start test**. Pick how long Shepherd should listen: 5 to 60 minutes.
+2. Press the test button on each sensor, or put a damp cloth on a leak sensor.
+3. A sensor whose signal arrives is ticked off with the time. When the time is up, the others are noted as "No signal" and stay due.
+
+**Your automations and sirens react to a test as they do to a real alarm.** Shepherd only listens: it doesn't silence, delay or change any alarm.
+
+- An alarm outside a test never counts as one. During a test Shepherd can't tell a real alarm from a test, so check that each signal is the one you set off.
+- A test doesn't start for a sensor whose alarm is on already. Check that alarm first.
+- Old states that the broker or Zigbee2MQTT sends again don't count.
+- Some models don't send anything when their test button is pressed. They always show "No signal": test those another way.
+- If Shepherd restarts during a test, it carries on. A sensor not heard by the end is then noted as "Not known", because its signal may have come while Shepherd was away.
+- **Stop the test** ends it early. Sensors not heard by then get no result.
+
+**Set reminder** adds a recurring [maintenance task](#maintenance-tasks) to the ticked sensors, every 30 days unless you change it. A test ticks the task off when the signal arrives. **Mark done** works too, but adds no result here.
+
+The last 24 tests of each sensor are kept with its history and are in backups.
 
 ## Holiday check
 

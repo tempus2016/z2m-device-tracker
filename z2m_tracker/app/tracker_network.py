@@ -436,6 +436,8 @@ class NetworkMixin:
                     out.append(issue)
             if "ghost_router" not in disabled:
                 out.extend(self.ghost_router_issues(bt, now))
+            if "router_filling" not in disabled:
+                out.extend(self._router_load_issues(bt, now))
             growth = None if "z2m_memory" in disabled else self._memory_problem(bridge)
             if growth:
                 out.append(

@@ -54,6 +54,7 @@ from tracker_network import NetworkMixin
 from tracker_persistence import PersistenceMixin
 from tracker_power_on import PowerOnMixin
 from tracker_replace import ReplaceMixin
+from tracker_safety import SafetyMixin
 from tracker_snapshot import SnapshotMixin
 from tracker_sources import SourcesMixin
 from tracker_topology import TopologyMixin
@@ -84,6 +85,7 @@ PARTS = (
     "tracker_upkeep",
     "tracker_bridge",
     "tracker_power_on",
+    "tracker_safety",
 )
 
 
@@ -108,6 +110,7 @@ class Tracker(
     UpkeepMixin,
     BridgeMixin,
     PowerOnMixin,
+    SafetyMixin,
 ):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
 
@@ -238,6 +241,7 @@ class Tracker(
         self._unbinds: dict[str, float] = {}
         self._spof_cache: dict[str, tuple] = {}
         self._placement_cache: dict[str, tuple] = {}
+        self._load_cache: dict[str, tuple] = {}
         self._backups: dict[str, dict] = {}
         self._backups_at = 0.0
         # ZHA's newest coordinator backup, without its content (set_zha_backup). Empty until read.
@@ -272,6 +276,8 @@ class Tracker(
         # One change or read of them at a time, and when each unknown one was last asked for (monotonic).
         self._power_on_busy = threading.Lock()
         self._power_on_asked: dict[tuple[str, str], float] = {}
+        # IEEE -> the alarm readings of a smoke, gas, CO or leak sensor (safety_tests.signals). Not saved either.
+        self.safety_signals: dict[str, dict] = {}
         # The "devices" part of each network's last bridge/info config (memory only).
         self._config_devices: dict[str, dict] = {}
         self._save_lock = threading.Lock()

@@ -263,6 +263,7 @@
       return;
     }
     if (e.target.dataset.popick) { poToggle(PO.picked, e.target.dataset.popick); return; }
+    if (e.target.dataset.stpick) { poToggle(ST.picked, e.target.dataset.stpick); return; }
     if (state.view !== "settings") return;
     const el = e.target;
     if (el.dataset.demo !== undefined) { el.disabled = true; setDemo(el.checked); }

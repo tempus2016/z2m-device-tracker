@@ -132,6 +132,19 @@ Under each map, the tracker suggests fixes based on the latest scan. Problems co
 
 When nothing needs fixing, it says so. Advice that mentions a room uses the device's area in Home Assistant, so set areas on your devices to get the most out of it.
 
+## End devices per router
+
+A router keeps the end devices (mostly battery devices) that connect through it in a list of a fixed size. When the list is full, it turns new devices away, and pairing near it fails or lands on a router further off. **End devices per router**, under the advice, lists the six fullest routers of a network with how many end devices each one carries.
+
+- The count is the middle value of the last 3 routing scans, so one odd scan doesn't change it. It counts the devices Shepherd knows. The router's own list can also hold old entries that no scan shows.
+- **The limit is a guide, not a measurement.** No network reports how many devices a router takes, and it differs per model. Shepherd starts from 20 for a Zigbee router, 32 for a Zigbee coordinator and 10 on Thread (OpenThread's default). If you know the real number, open the router and set **Most end devices** under **Limits for this device**.
+- A router that already holds more than the guide clearly takes more, so it isn't marked as full. Set your own limit to have it watched.
+- **Nearly full** starts at 90 % of the limit, **Full** at the limit.
+- **Filling up** is a forecast: the count has grown by at least 3, was still growing in the newer half of the scans, is at least half of the limit, and reaches the limit within 30 days at the same pace. It needs scans on 5 different days, spread over at least a week. The nightly scan gives you that.
+- A scan that saw far fewer end devices than usual is left out: some routers didn't answer.
+
+These raise the info check **Router filling up**. It doesn't notify unless you choose that in **Settings → Checks**. The cure is another router nearby; see [Where to add a router](#where-to-add-a-router). End devices choose their own router, so new ones move there by themselves or when you pair them again.
+
 ## Failed deliveries by router
 
 Under the advice of a Zigbee2MQTT network, **Failed deliveries by router** lists the routers that lost the most messages in the last 7 days, worst first. Each line gives the router, how many deliveries failed and how many devices are behind it in the latest routing scan. The top router gets **Worst** once it has 10 or more failures; a router with fewer than 5 gets **Fine**. Select a name to open that device.
