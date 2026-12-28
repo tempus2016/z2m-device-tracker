@@ -61,7 +61,7 @@ Step 2 also shows **Check before you replace** when there's something to check:
 
 The tracker keeps what each model sends, so the check also works when the old device is already gone. It isn't shown for two devices of the same model, or a model the tracker has never seen.
 
-The two histories are linked whatever you choose. If the old device was a [critical device](Alerts-and-Notifications.md#critical-devices), the new one is marked critical too.
+The two histories are linked whatever you choose. If the old device was a [critical device](Alerts-and-Notifications.md#critical-devices), the new one is marked critical too. A sensor in a [freezer or fridge](Devices-and-History.md#freezer-or-fridge) hands that over as well.
 
 ### Remove or rename the old device
 

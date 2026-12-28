@@ -192,3 +192,17 @@ def test_predicates_on_invented_devices():
     got = json.loads(out.stdout)
     for (name, _, _, want), have in zip(CASES, got, strict=True):
         assert set(have) == ALWAYS | want, name
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+def test_the_ignored_alerts_of_a_device_are_listed():
+    """The server sends {kind: until}. Read as a list it always looked empty."""
+    core = (WWW / "js" / "core.js").read_text(encoding="utf-8")
+    line = re.search(r"const ignoredKinds = .*", core).group(0)
+    muted = {"offline": None, "weak_signal": "2999-01-01T00:00:00+00:00", "chatty": "2020-01-01T00:00:00+00:00"}
+    script = (
+        f"{line}process.stdout.write(JSON.stringify([ignoredKinds({{muted:{json.dumps(muted)}}}),ignoredKinds({{}})]));"
+    )
+    out = subprocess.run([NODE, "-e", script], capture_output=True, text=True, check=True).stdout  # noqa: S603
+    assert json.loads(out) == [["offline", "weak_signal"], []]
+    assert DEVICE.count("ignoredKinds(d).map(") == 2 and "d.muted" not in DEVICE

@@ -453,7 +453,7 @@
     const u = d?.used_by;
     const counts = u ? USED_KINDS.filter(([k]) => u[k]?.length).map(([k, s]) => t(`used_by.${s}`, { n: u[k].length })) : [];
     if (!counts.length) return "";
-    const item = (s, x) => `<li>${x.id ? `<a href="/config/${s}/edit/${esc(encodeURIComponent(x.id))}" target="_top">${esc(x.name)}</a>` : `<span class="name" title="${esc(t("used_by.no_editor"))}">${esc(x.name)}</span>`}<span class="kind">${th(`used_by.type_${s}`)}</span></li>`;
+    const item = (s, x) => `<li>${x.id ? `<a href="/config/${s}/edit/${esc(encodeURIComponent(x.id))}" target="_top">${esc(x.name)}</a>` : `<span class="name" title="${esc(t("used_by.no_editor"))}">${esc(x.name)}</span>`}<span class="kind">${th(`used_by.type_${s}`)}${x.role === "reads" ? ` · ${th("used_by.role_reads")}` : ""}</span></li>`;
     return `<details class="used-by" data-used="${esc(d.ieee)}"${state.usedOpen.has(d.ieee) ? " open" : ""}><summary>${ic("robot-outline", "s18")}<span>${th("used_by.summary", { what: esc(listOf(counts)) })}</span>${ic("chevron-down", "s18 chev")}</summary><ul>${USED_KINDS.flatMap(([k, s]) => (u[k] || []).map((x) => item(s, x))).join("")}</ul></details>`;
   };
 
