@@ -5,7 +5,7 @@
     if (state.sub.upkeep === "updates") { state.sub.upkeep = "batteries"; go("updates"); return; }
     const k = state.sub.upkeep;
     const body = k === "batteries" ? (shoppingCard() + chargingCard() + nextBatteryCard() + brandCard()) || subEmpty("battery", "batteries")
-      : k === "maintenance" ? maintenanceCard() || subEmpty("calendar-clock", "maintenance")
+      : k === "maintenance" ? maintenanceCard() + powerOnCard() || subEmpty("calendar-clock", "maintenance")
       : k === "costs" ? costsCard() || subEmpty("cash", "costs")
       : k === "community" ? communityCard() || subEmpty("account-group-outline", "community")
       : k === "review" ? reviewCard()
@@ -820,6 +820,87 @@
       <div class="text"><div class="t1"><a href="#${esc(w.ieee)}" data-open="${esc(w.ieee)}">${esc(w.name)}</a></div><div class="t2">${esc([warrantyWhen(w.days, w.until), bought(w)].filter(Boolean).join(" · "))}</div></div>
       <span class="acts"><button class="btn" data-act="open-notes" data-ieee="${esc(w.ieee)}">${th("warranty.details")}</button></span></div>`;
     return `<div class="card"><div class="card-header">${ic("calendar-clock")}<div><h2 class="ch">${th("warranty.title")}</h2><small>${soon ? th("warranty.n_ending", { n: soon }) : th("warranty.subtitle")}</small></div></div>${all.map(row).join("")}</div>`;
+  };
+  // ------------------------------------------------------------ after a power cut
+  // state.data.power_on (power_on.py): one row per power-on setting of a mains Zigbee2MQTT device, with its
+  // behaviour ("group"), and one "fixed" row for a light or switch without the setting. Empty when none has it.
+  const PO = { picked: new Set(), open: new Set(["on", "unknown"]) };
+  const PO_GROUPS = [["on", "lightbulb-on-outline"], ["off", "power-plug-outline"], ["previous", "history"], ["other", "tune"], ["unknown", "help-circle-outline"], ["fixed", "power-plug"]];
+  const poId = (r) => `${r.ieee}|${r.key || ""}`;
+  const poRows = () => state.data.power_on || [];
+  const poName = (r) => { const n = nameOf(state.byIeee.get(r.ieee)) || r.ieee; return r.endpoint ? `${n} (${r.endpoint})` : n; };
+  const poArea = (r) => state.byIeee.get(r.ieee)?.area || "";
+  // By room, devices without one last, then by name.
+  const poSort = (rows) => [...rows].sort((a, b) => (!poArea(a) - !poArea(b)) || poArea(a).localeCompare(poArea(b)) || poName(a).localeCompare(poName(b)));
+  const poPicked = () => poRows().filter((r) => r.key && PO.picked.has(poId(r)));
+  const poSetRow = (r) => Object.keys(r.choices || {}).length > 0;
+  const powerOnCard = () => {
+    const all = poRows();
+    if (!all.length) return "";
+    const own = all.filter((r) => r.group !== "fixed"), on = own.filter((r) => r.group === "on").length;
+    const row = (r) => {
+      const name = poName(r), off = state.byIeee.get(r.ieee)?.availability === "offline";
+      const facts = [poArea(r), r.group === "other" ? t("poweron.value", { value: String(r.value) }) : null, off ? t("poweron.offline") : null, r.key && !poSetRow(r) ? t("poweron.read_only") : null].filter(Boolean).join(" · ");
+      const tick = r.key && poSetRow(r) && !off ? `<label class="tick"><input type="checkbox" id="po-${esc(r.ieee)}-${esc(r.key)}" data-popick="${esc(poId(r))}" ${PO.picked.has(poId(r)) ? "checked" : ""} aria-label="${esc(t("select.one", { name }))}"></label>` : `<span class="tick" aria-hidden="true"></span>`;
+      return `<div class="row po-row">${tick}<div class="text"><div class="t1"><a href="#${esc(r.ieee)}" data-open="${esc(r.ieee)}">${esc(name)}</a></div>${facts ? `<div class="t2">${esc(facts)}</div>` : ""}</div></div>`;
+    };
+    const groups = PO_GROUPS.map(([key, icon]) => {
+      const rows = poSort(all.filter((r) => r.group === key));
+      if (!rows.length) return "";
+      const open = PO.open.has(key), ticks = rows.filter((r) => poSetRow(r) && state.byIeee.get(r.ieee)?.availability !== "offline");
+      const acts = [ticks.length > 1 ? `<button class="btn" data-act="po-all" data-group="${key}">${th(ticks.every((r) => PO.picked.has(poId(r))) ? "poweron.untick_all" : "poweron.tick_all")}</button>` : "",
+        key === "unknown" && rows.some((r) => r.readable) ? `<button class="btn" data-act="po-read">${ic("refresh", "s18")}${th("poweron.read")}</button>` : ""].join("");
+      const names = rows.map(poName);
+      return `<button type="button" class="ib-group ib-fold" id="po-g-${key}" data-act="po-fold" data-group="${key}" aria-expanded="${open}">${ic(open ? "chevron-down" : "chevron-right", "s18")}${ic(icon, "s18")}<b>${th(`poweron.group.${key}`)}</b><span class="badge">${rows.length}</span><span class="ib-names">${esc(open ? "" : names.length > 3 ? t("changes.names_more", { names: names.slice(0, 3).join(", "), n: names.length - 3 }) : names.join(", "))}</span></button>
+        ${open ? `<p class="tnote">${th(`poweron.hint.${key}`)}</p>${acts ? `<div class="row-actions">${acts}</div>` : ""}${rows.map(row).join("")}` : ""}`;
+    }).join("");
+    const n = poPicked().length;
+    const bar = n ? `<div class="po-bar" role="group" aria-label="${esc(t("poweron.change"))}"><b>${th("poweron.n_ticked", { n })}</b>${["off", "previous", "on"].map((b) => `<button class="btn outlined" data-act="po-set" data-to="${b}">${th(`poweron.to.${b}`)}</button>`).join("")}<button class="btn" data-act="po-clear">${th("poweron.clear")}</button></div>` : "";
+    return `<div class="card"><div class="card-header">${ic("power-plug-outline")}<div><h2 class="ch">${th("poweron.title")}</h2><small>${th("poweron.summary", { on, n: own.length })}</small></div></div>${groups}${bar}</div>`;
+  };
+  // Send items ({ieee, key, value}) in parts the app accepts, one after the other.
+  const poSend = async (items) => {
+    const out = [];
+    for (let i = 0; i < items.length; i += 50) {
+      snack(t("poweron.sending", { n: Math.min(i + 50, items.length), total: items.length }), 60000);
+      out.push(...(await api("api/power_on/set", { items: items.slice(i, i + 50) })).results);
+    }
+    return out;
+  };
+  const poDoneText = (results) => {
+    const count = (kind) => results.filter((r) => r.result === kind).length;
+    const refused = results.filter((r) => r.result === "refused");
+    const why = refused.map((r) => `${nameOf(state.byIeee.get(r.ieee)) || r.ieee}: ${r.error}`);
+    return [t("poweron.done", { n: count("done") + count("same") }), count("sent") ? t("poweron.no_answer", { n: count("sent") }) : "",
+      refused.length ? t("poweron.refused", { n: refused.length, names: why.slice(0, 3).join("; ") }) : ""].filter(Boolean).join(" ");
+  };
+  // Change the ticked rows to one behaviour, after a confirm that says how many change and how many can't.
+  const poSet = async (to) => {
+    const picked = poPicked(), todo = picked.filter((r) => r.choices[to] !== undefined && r.group !== to);
+    const cant = picked.filter((r) => r.choices[to] === undefined);
+    if (!todo.length) { snack(t(cant.length ? "poweron.none_can" : "poweron.already"), ERR_MS); return; }
+    const names = poSort(todo).map(poName);
+    const ok = await confirmDialog({ title: t("poweron.confirm_title", { n: todo.length }), ok: t(`poweron.to.${to}`), filled: true,
+      html: `<p>${th(`poweron.confirm.${to}`)}</p><p>${esc(names.length > 8 ? t("changes.names_more", { names: names.slice(0, 8).join(", "), n: names.length - 8 }) : names.join(", "))}</p>${cant.length ? `<p>${th("poweron.cant", { n: cant.length })}</p>` : ""}` });
+    if (!ok) return;
+    try {
+      const results = await poSend(todo.map((r) => ({ ieee: r.ieee, key: r.key, value: r.choices[to] })));
+      results.forEach((r) => { if (r.result !== "refused") PO.picked.delete(`${r.ieee}|${r.key}`); });
+      const back = results.filter((r) => r.result !== "refused" && r.result !== "same" && r.before !== null && r.before !== undefined).map((r) => ({ ieee: r.ieee, key: r.key, value: r.before }));
+      const trouble = results.some((r) => r.result === "refused" || r.result === "sent");
+      snack(poDoneText(results), trouble ? UNDO_MS : 0, back.length ? async () => { snack(poDoneText(await poSend(back)), 5000); load(); } : null);
+    } catch (err) { snack(err.message, ERR_MS); }
+    load();
+  };
+  const poRead = async () => {
+    try { const r = await api("api/power_on/read", {}); snack(r.asked ? t(r.later ? "poweron.asked_some" : "poweron.asked", { n: r.asked, later: r.later }) : t("poweron.asked_none"), 5000); setTimeout(load, 3000); }
+    catch (err) { snack(err.message, ERR_MS); }
+  };
+  const poToggle = (set, key) => { if (!set.delete(key)) set.add(key); render(); };
+  const poAll = (group) => {
+    const ids = poRows().filter((r) => r.group === group && poSetRow(r) && state.byIeee.get(r.ieee)?.availability !== "offline").map(poId), all = ids.every((id) => PO.picked.has(id));
+    ids.forEach((id) => (all ? PO.picked.delete(id) : PO.picked.add(id)));
+    render(); document.querySelector(`[data-act="po-all"][data-group="${CSS.escape(group)}"]`)?.focus();
   };
   // The device panel's Maintenance section (Notes tab): its tasks, then a form to add one or edit the chosen one.
   const maintSection = (d) => {

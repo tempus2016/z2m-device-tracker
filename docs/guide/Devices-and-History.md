@@ -419,6 +419,21 @@ With the integration, the tasks are also a to-do list and a calendar. See [Integ
 
 Tasks are part of the device's history, so they are in backups.
 
+## After a power cut
+
+**Upkeep → Maintenance** has an **After a power cut** card: what each mains-powered light, plug and switch does when the power comes back. It answers the question before the next cut does, such as whether every bulb in the house will come on at 3 in the morning. Devices are listed by room in these groups:
+
+- **Comes on**, **Stays off** and **Goes back to what it was**.
+- **Something else**: a value that is none of these, such as `toggle`, or a memory setting that is switched off. The value is shown as Zigbee2MQTT sends it.
+- **Not known**: the device has the setting but has never sent its value. **Ask the devices** requests it, for up to 30 devices at a time and not twice within a minute.
+- **Can't be set**: Zigbee2MQTT offers no such setting for the model.
+
+A device with several outlets has one line for each.
+
+To change what devices do, tick them and choose **Stay off**, **Go back to what it was** or **Come on**. A message first says how many change. Shepherd then sends each device its setting (`power_on_behavior`, or the name its model uses) and waits a few seconds for it to answer. Nothing switches on or off. **Undo** puts back the values they had. A ticked device that doesn't offer the choice is left as it is, and offline devices can't be ticked.
+
+The card covers Zigbee2MQTT devices. It isn't there when none of them has the setting, and battery devices are left out.
+
 ## Replacements
 
 ![A re-paired sensor offered as a possible replacement for the removed device with the same name](../images/device-link.png)

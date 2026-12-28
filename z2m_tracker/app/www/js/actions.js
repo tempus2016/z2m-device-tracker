@@ -63,6 +63,12 @@
     },
     // Open or close a cause group on Health; the choice is remembered, and focus stays on the header.
     "health-group": (b) => { const key = b.dataset.group; hgToggle(key, b.getAttribute("aria-expanded") === "true"); renderHealth(); document.querySelector(`.ib-fold[data-group="${CSS.escape(key)}"]`)?.focus(); },
+    // Upkeep > Maintenance > After a power cut (upkeep.js).
+    "po-fold": (b) => poToggle(PO.open, b.dataset.group),
+    "po-all": (b) => poAll(b.dataset.group),
+    "po-set": (b) => poSet(b.dataset.to),
+    "po-read": () => poRead(),
+    "po-clear": () => { PO.picked.clear(); render(); },
     "toggle-group": (b) => { const g = state.openGroups; if (!g.delete(b.dataset.ieee)) g.add(b.dataset.ieee); render(); },
     "toggle-score": (b) => { const o = state.openScores, bt = b.dataset.bt; if (!o.delete(bt)) { o.add(bt); delete CHG[bt]; } render(); },
     "changes-copy": (b) => fbCopy(changesText(b.dataset.bt), "changes.copied"),

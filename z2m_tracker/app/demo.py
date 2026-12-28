@@ -183,11 +183,27 @@ def device_entry(row: tuple, days_ago: float = 0.0) -> dict:
             "model": model,
             "vendor": "SimWorks",
             "description": description,
-            "exposes": [{"property": p} for p in (*readings, "linkquality")],
+            "exposes": [{"property": p} for p in (*readings, "linkquality")] + _power_on_exposes(key),
             "supports_ota": dtype == "Router",
         },
         "endpoints": {},
     }
+
+
+def _power_on_exposes(key: str) -> list[dict]:
+    """The bulbs and plugs have a setting for what they do after a power cut (power_on.py)."""
+    if key not in POWER_ON:
+        return []
+    return [
+        {"type": "light" if key == "bulb" else "switch", "features": []},
+        {
+            "type": "enum",
+            "name": "power_on_behavior",
+            "property": "power_on_behavior",
+            "access": 7,
+            "values": ["off", "on", "toggle", "previous"],
+        },
+    ]
 
 
 def device_list(days_ago: float = 0.0) -> list[dict]:
@@ -278,10 +294,16 @@ def battery_at(row: tuple, days_ago: float) -> int | None:
     return round(b1 + (100 - b1) * days_ago / changed)
 
 
+# What each of them does after a power cut.
+POWER_ON = {"plug": "previous", "bulb": "on"}
+
+
 def state_payload(row: tuple, days_ago: float, when: float, rng: random.Random) -> dict:
     """One state message of a device, with readings that move a little."""
     n, _name, _area, key, _parent, lqi, _b0, _b1 = row
     payload: dict = {"linkquality": max(min(lqi + rng.randint(-6, 6), 255), 1), "last_seen": _iso(when)}
+    if key in POWER_ON:
+        payload["power_on_behavior"] = POWER_ON[key]
     hour = (when % 86400) / 3600
     if key == "plug":
         on = 7 <= hour < 23

@@ -11,6 +11,7 @@ from collections import deque
 from datetime import datetime, timezone
 from typing import Any
 
+import power_on
 import report_pattern
 import sources
 from health import (
@@ -312,6 +313,11 @@ class IntakeMixin:
                 self.setting_specs[ieee] = specs
             else:
                 self.setting_specs.pop(ieee, None)
+            power_specs = power_on.specs(exposes) if not zha else {}
+            if power_specs.get("kind") or power_specs.get("settings"):
+                self.power_on_specs[ieee] = power_specs
+            else:
+                self.power_on_specs.pop(ieee, None)
             option_names = _option_names(definition.get("options")) if not zha else set()
             if option_names:
                 self.option_names[ieee] = option_names
@@ -832,6 +838,8 @@ class IntakeMixin:
                 observe_stuck(watch, measured, time.time())
             if added or removed:
                 self._payload_changed(base_topic, record, name, added, removed, now)
+                structural = True
+            if self._note_power_on(record, parsed):
                 structural = True
             # The device's own settings, remembered so a replacement can be given the same ones.
             specs = self.setting_specs.get(ieee)

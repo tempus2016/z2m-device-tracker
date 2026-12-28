@@ -411,6 +411,7 @@ class SnapshotMixin:
             "maintenance": self.maintenance_list(),
             "storage_groups": self.storage_groups(),
             "warranties": self.warranty_list(),
+            "power_on": self.power_on_rows(),
             "bridges": self.data.get("bridges") or {},
             "radio": self.radio(),
             "network_hours": self.network_hours(now),
