@@ -29,6 +29,7 @@ from ha_devices import (
     pick_devices,
     source_ids,
 )
+from hub_devices import HUBS
 
 WIFI_INSTANCE = "wifi"
 KEY_PREFIX = "0xff57"
@@ -132,10 +133,16 @@ def _skipped(device: dict) -> bool:
     return bluetooth_only(device)
 
 
+def claimed_domains(options: dict) -> set[str]:
+    """Hub integrations read as their own network (hub_devices.py): their devices aren't read twice. With
+    that source off, the integration can still be ticked here."""
+    return {domain for domain in HUBS if options.get(domain) is True}
+
+
 def ticked_domains(options: dict) -> set[str]:
     value = options.get("wifi_integrations")
     chosen = value if isinstance(value, list) else list(DEFAULT_INTEGRATIONS)
-    return {d for d in chosen if isinstance(d, str)} - NEVER_DOMAINS
+    return {d for d in chosen if isinstance(d, str)} - NEVER_DOMAINS - claimed_domains(options)
 
 
 def random_mac(device: dict) -> bool:
@@ -180,12 +187,16 @@ def merge_same_device(devices: list[dict]) -> list[dict]:
 
 
 def integration_choices(
-    entries: list[dict], registry: list[dict], ticked: set[str], names: dict[str, str] | None = None
+    entries: list[dict],
+    registry: list[dict],
+    ticked: set[str],
+    names: dict[str, str] | None = None,
+    claimed: set[str] | frozenset[str] = frozenset(),
 ) -> list[dict]:
     """One row per loaded integration that has devices Wi-Fi could read, most devices first. Titled
     with the integration's own name (names, from its manifest) where known."""
     names = names or {}
-    entry_domains = {e: d for e, d in domains_by_entry(entries).items() if d not in NEVER_DOMAINS}
+    entry_domains = {e: d for e, d in domains_by_entry(entries).items() if d not in NEVER_DOMAINS | claimed}
     counts: dict[str, int] = {}
     # Devices with a sign of being on the network: a MAC or a local address. Cloud integrations (Tuya,
     # Alexa) record neither for real Wi-Fi devices, so it sorts the list, it doesn't filter it.
@@ -267,7 +278,7 @@ class WifiSource(HaDeviceSource):
         # Assistant. They count as read, so a tracked one leaves the list instead of freezing.
         hidden = {d.get("id") for d in picked if d["_presence"] and not d.get("name_by_user") and random_mac(d)}
         picked = [d for d in picked if d.get("id") not in hidden]
-        self.choices = integration_choices(entries, registry, ticked, self.names)
+        self.choices = integration_choices(entries, registry, ticked, self.names, claimed_domains(self.tracker.options))
         self.tracker.wifi_choices = self.choices
         # Bluetooth devices and accounts were read as Wi-Fi before they were told apart: a tracked one
         # leaves the list rather than freezing.

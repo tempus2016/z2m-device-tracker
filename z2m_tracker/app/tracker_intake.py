@@ -178,8 +178,8 @@ class IntakeMixin:
         # ZHA sends no join and leave events: its device list changing is the only sign, so a device
         # appearing in it or going from it also counts (and alerts) as joined or left.
         zha = _stack_of(base_topic) != "z2m"
-        # Wi-Fi and Bluetooth have no joining or leaving a network: a device coming or going is only added or removed.
-        joins = zha and sources.protocol_of(base_topic) not in ("wifi", "bluetooth")
+        # Wi-Fi, Bluetooth and a hub's devices have no joining or leaving a network: a device coming or going is only added or removed.
+        joins = zha and sources.can_fire("joined", base_topic)
         tracking_already = any(record["instance"] == base_topic for record in records.values())
         listed: set[str] = set()
         names: dict[str, str] = {}

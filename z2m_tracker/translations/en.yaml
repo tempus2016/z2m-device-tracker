@@ -23,6 +23,15 @@ configuration:
   bluetooth:
     name: Bluetooth (beta)
     description: Read the Bluetooth devices Home Assistant has (BTHome, Xiaomi BLE, SwitchBot and others) and the receivers that hear them. Read-only. Restart the app after changing it.
+  hue:
+    name: Philips Hue (beta)
+    description: Read the devices of your Hue bridge from Home Assistant's Philips Hue integration. They show as their own network, without signal or routes. Read-only. Restart the app after changing it.
+  deconz:
+    name: deCONZ (beta)
+    description: Read the devices of your deCONZ gateway from Home Assistant's deCONZ integration. They show as their own network, without signal or routes. Read-only. Restart the app after changing it.
+  picked:
+    name: Picked devices (beta)
+    description: Watch devices and entities you pick from Home Assistant yourself, for what no other source covers. Pick them under Settings, Sources. Read-only. Restart the app after changing it.
   zigbee_stack:
     name: Zigbee stack (old)
     description: Replaced by the Zigbee2MQTT and ZHA switches. An older install set to ZHA keeps reading ZHA only until you change a switch.

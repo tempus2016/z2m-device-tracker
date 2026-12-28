@@ -42,6 +42,7 @@
       limits: t("settings_file.n_limits", { n: c.limits }),
       battery: t("settings_file.n_battery", { n: c.battery_devices, stock: c.stock }),
       details: t("settings_file.n_details", { n: c.details }),
+      picks: t("settings_file.n_picks", { n: c.picks }),
       routes: t("settings_file.n_routes", { places: p.places.join(", ") || t("settings_file.no_places") }),
     };
     const row = (g) => {

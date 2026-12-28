@@ -1,4 +1,4 @@
-"""Input from sources other than MQTT: ZHA, Matter, Wi-Fi, Bluetooth and Z-Wave.
+"""Input from sources other than MQTT: ZHA, Matter, Wi-Fi, Bluetooth, Z-Wave and hubs.
 
 Part of Tracker (tracker.py): these methods use its lock, data and metrics.
 """
@@ -31,7 +31,7 @@ OFF_DUTY_MARGIN = 300
 
 
 class SourcesMixin:
-    """Input from sources other than MQTT: ZHA, Matter, Wi-Fi, Bluetooth and Z-Wave."""
+    """Input from sources other than MQTT: ZHA, Matter, Wi-Fi, Bluetooth, Z-Wave and hubs."""
 
     # ------------------------------------------------- input from non-MQTT sources (ZHA)
     # Same handlers as Zigbee2MQTT's messages, without topic parsing: a name may hold any text.
@@ -164,6 +164,8 @@ class SourcesMixin:
         """Which Home Assistant device each device of a network is, for a network read from HA's registries."""
         with self.lock:
             self.ha_source_ids[instance] = ids
+            for ha_id, key in reversed(ids.items()):  # a merged device's owning copy comes first
+                self.ha_source_keys[key] = ha_id
 
     def set_off_duty(self, marks: dict[str, dict], complete: bool = True) -> int:
         """Mark the devices Off Duty has off on purpose (off_duty.parse), by Home Assistant device id.
@@ -227,6 +229,15 @@ class SourcesMixin:
                 self._changed(structural=True)
             if record.get("zwave") != detail:
                 record["zwave"] = detail
+                self._changed(structural=True)
+
+    def set_hub_detail(self, ieee: str, area: str | None, detail: dict) -> None:
+        """The area of a device behind a hub, its real Zigbee address and the state of its Zigbee link when
+        the hub's integration gives one (record["hub"]). Not a report."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is not None and (record.get("area"), record.get("hub")) != (area, detail):
+                record.update(area=area, hub=detail)
                 self._changed(structural=True)
 
     def set_bluetooth(
