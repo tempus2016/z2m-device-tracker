@@ -1757,6 +1757,7 @@
       if (!hist.some((x) => x.at === a.at) || !hist.some((x) => x.at === a.before)) { snack(t("scanchange.gone"), 4000); return; }
       MAP.scanSel[bt] = hist[hist.length - 1].at === a.at ? null : a.at;
       MAP.cmpSel[bt] = a.before;
+      pbClose(bt);
       delete MAP.whatif[bt];
       delete (MAP.pos || {})[bt];
       renderMap(true);
@@ -1767,7 +1768,7 @@
       if (!ieee || !bt || !(await needPart("network"))) return;
       const job = { ieee, busy: true };
       MAP.whatif[bt] = job;
-      const older = MAP.scanSel[bt] || MAP.cmpSel[bt];
+      const played = pbClose(bt), older = played || MAP.scanSel[bt] || MAP.cmpSel[bt];
       if (older) { MAP.scanSel[bt] = null; MAP.cmpSel[bt] = null; delete (MAP.pos || {})[bt]; }
       const other = multiNet() && pickedNet() !== bt;
       if (other) state.net = bt;

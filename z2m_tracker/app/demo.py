@@ -59,6 +59,7 @@ GET_PATHS = frozenset(
         "/api/wait",
         "/api/ota",
         "/api/scans",
+        "/api/scans/frames",
         "/api/changes",
         "/api/whatif",
         "/api/replace/proof",
