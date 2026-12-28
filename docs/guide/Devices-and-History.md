@@ -448,7 +448,7 @@ The worst models come first. **Sort models** also sorts by most devices or short
 
 ## Review of a month, three months or the year
 
-**Upkeep → Review** sums up a month, three months or the year: time online, devices added and removed, batteries changed, the network score and the most and least reliable devices. See [Monthly review](Monthly-Review.md).
+**Upkeep → Review** sums up a month, three months or the year: time online, devices added and removed, batteries changed, messages, problems solved, the network score and the most and least reliable devices. See [Monthly review](Monthly-Review.md).
 
 ## Notes and asset details
 

@@ -712,6 +712,7 @@
   .ping-bars i.gap { background: none; }
   /* Upkeep → Review */
   .rv-bar { justify-content: space-between; } .rv-share { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .chips.rv-periods { flex-wrap: wrap; overflow: visible; min-width: 0; -webkit-mask-image: none; mask-image: none; }
   .rv-period { margin: 0; font-size: 16px; } .rv-period b { font-weight: 500; }
   .rv-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
   .rv-tiles .card { padding: 16px; min-width: 0; }

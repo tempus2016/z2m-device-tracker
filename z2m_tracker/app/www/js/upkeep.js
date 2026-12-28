@@ -402,53 +402,70 @@
   // ------------------------------------------------------------ review
   // Upkeep → Review: a month, three months or the year summed up. api/review?period=… (review.py) does the
   // sums; it is fetched when the view opens and kept for 5 minutes. Every device in it has a number `n`,
-  // which stands in for its name ("Device 1") in the copied text and the image when "Hide device names" is on.
+  // which stands in for its name ("Device 1") in the copied text and the PDF while "Hide device names" is on, as it
+  // is until someone turns it off. The image shows models instead then.
   const RV_PERIODS = ["month", "quarter", "year"];
   const RV_KEEP_MS = 300000;
-  const rvState = () => (state.rv ||= { period: RV_PERIODS.includes(store.get("z2mt.rvPeriod")) ? store.get("z2mt.rvPeriod") : "month", got: {}, anon: false, busy: null, error: null });
-  const rvLoad = async (period) => {
+  const rvState = () => (state.rv ||= { period: RV_PERIODS.includes(store.get("z2mt.rvPeriod")) ? store.get("z2mt.rvPeriod") : "month", year: null, years: [], got: {}, anon: true, busy: null, error: null });
+  // The picked period as the request's query: an earlier year (rv.year) has its own.
+  const rvKey = (rv) => (rv.period === "year" && rv.year ? `year&year=${rv.year}` : rv.period);
+  const rvLoad = async (key) => {
     const rv = rvState();
-    if (rv.busy === period) return;
-    rv.busy = period; rv.error = null;
-    try { rv.got[period] = { at: Date.now(), r: await api(`api/review?period=${period}`) }; } catch (err) { rv.error = err.message; }
+    if (rv.busy === key) return;
+    rv.busy = key; rv.error = null;
+    try { const r = await api(`api/review?period=${key}`); rv.got[key] = { at: Date.now(), r }; rv.years = r.years || []; } catch (err) { rv.error = err.message; }
     rv.busy = null;
     if (state.view === "upkeep" && state.sub.upkeep === "review") render();
   };
   const rvMonth = (iso, long = true) => intl((l) => new Date(`${iso.slice(0, 7)}-15T12:00:00`).toLocaleDateString(l, long ? { month: "long", year: "numeric" } : { month: "short" }));
   const rvPct = (v) => intl((l) => new Intl.NumberFormat(l, { maximumFractionDigits: v >= 99 && v < 100 ? 2 : 1 }).format(v));
-  const rvPeriodName = (r) => (r.period === "year" ? r.start.slice(0, 4) : r.period === "month" ? rvMonth(r.start) : t("review.range", { from: rvMonth(r.start), to: rvMonth(r.end) }));
-  const rvName = (d, anon) => (anon ? t("review.device_n", { n: d.n }) : d.name);
+  // A year that is still going says up to when, so it never reads as a whole one.
+  const rvYear = (r) => (r.end.endsWith("-12-31") ? r.start.slice(0, 4) : t("review.year_so_far", { year: r.start.slice(0, 4), date: ageSince(r.end) }));
+  const rvPeriodName = (r) => (r.period === "year" ? rvYear(r) : r.period === "month" ? rvMonth(r.start) : t("review.range", { from: rvMonth(r.start), to: rvMonth(r.end) }));
+  // anon: false for the name, true for "Device 1", "model" for the model (the picture).
+  const rvName = (d, anon) => (anon ? (anon === "model" && d.model) || t("review.device_n", { n: d.n }) : d.name);
   const rvDrops = (n) => (n ? t("review.dropouts", { n }) : t("review.no_dropouts"));
-  // The four tiles as [value, label, note]; a tile the data can't fill is left out.
-  const rvTiles = (r) => {
+  // The tiles as [value, label, note]; a tile the data can't fill is left out. `cost` false leaves out money.
+  const rvTiles = (r, cost = true) => {
     const out = [];
     if (r.online) out.push([`${rvPct(r.online.percent)} %`, t("review.online"), rvDrops(r.online.dropouts)]);
-    out.push([String(r.devices.tracked), t("review.devices"), t("review.devices_note", r.devices)]);
+    out.push([String(r.devices.tracked), t("review.devices"), [r.devices.now === undefined ? null : t("review.devices_now", { n: r.devices.now }), t("review.devices_note", r.devices)].filter(Boolean).join(" · ")]);
     if (r.batteries) {
       const b = r.batteries;
       const types = b.types.map((x) => `${x.count} ${x.type || t("common.unknown")}`).join(", ");
-      out.push([String(b.count), t("review.batteries"), !b.count ? t("review.none_changed") : [b.cost === null ? null : t("review.about", { cost: money(b.cost, b.currency) }), types].filter(Boolean).join(" · ")]);
+      out.push([String(b.count), t("review.batteries"), !b.count ? t("review.none_changed") : [b.cost === null || !cost ? null : t("review.about", { cost: money(b.cost, b.currency) }), types].filter(Boolean).join(" · ")]);
     }
+    // Both come from monthly totals that began with an update of Shepherd, so each says from when it counts.
+    const counted = (x) => (x.since ? t("review.count_since", { date: ageSince(x.since) }) : "");
+    if (r.messages) out.push([compactNum(r.messages.count), t("review.messages"), counted(r.messages)]);
+    if (r.solved) out.push([compactNum(r.solved.count), t("review.solved"), counted(r.solved)]);
     return out;
   };
   const rvRankLine = (d) => [t("review.rank_row", { percent: rvPct(d.online) }), rvDrops(d.dropouts), d.batteries ? t("review.n_batteries", { n: d.batteries }) : null].filter(Boolean).join(" · ");
   // "What happened" as [icon, tone, title, text]; a row with nothing on record is left out.
   const rvHappened = (r, anon = false) => {
-    const h = r.happened, out = [];
+    const h = r.happened, m = r.models || { best: [], worst: [] }, out = [];
+    const models = (list) => list.map((x) => `${x.model} (${rvPct(x.online)} %)`).join(", ");
+    if (h.longest_outage) out.push(["alert-circle", "warn", t("review.longest_outage"), t(h.longest_outage.ongoing ? "review.outage_going" : "review.outage_done", { name: rvName(h.longest_outage, anon), duration: span(h.longest_outage.seconds), date: fmtDate(h.longest_outage.start, false) })]);
+    if (h.months) out.push(["calendar-clock", "", t("review.months"), t("review.months_text", { best: rvMonth(h.months.best.month), best_percent: rvPct(h.months.best.online), worst: rvMonth(h.months.worst.month), worst_percent: rvPct(h.months.worst.online) })]);
+    // The picture lists the models itself.
+    if (anon !== "model" && m.best.length) out.push(["thumb-up-outline", "", t("review.models_best"), models(m.best)]);
+    if (anon !== "model" && m.worst.length) out.push(["thumb-down-outline", "warn", t("review.models_worst"), models(m.worst)]);
     if (h.power_cuts) out.push(["power-plug", "warn", t("review.power_cuts", { n: h.power_cuts.count }), t("review.power_longest", { date: fmtDate(h.power_cuts.longest_start, false), duration: span(h.power_cuts.longest_seconds) })]);
     if (h.firmware) out.push(["update", "", t("review.firmware", { n: h.firmware.count }), t("review.firmware_devices", { n: h.firmware.devices })]);
     if (h.upgrades) out.push(["update", h.upgrades.worse ? "warn" : "", t("review.upgrades", { n: h.upgrades.count }), h.upgrades.worse ? t("review.upgrades_worse", { n: h.upgrades.worse }) : t(h.upgrades.judged ? "review.upgrades_fine" : "review.upgrades_unknown")]);
     if (h.longest_battery) out.push(["battery", "", t("review.longest_battery"), t(h.longest_battery.ongoing ? "review.longest_going" : "review.longest_done", { name: rvName(h.longest_battery, anon), days: h.longest_battery.days, type: h.longest_battery.type || t("review.battery_word") })]);
     if (h.hungriest) out.push(["battery-alert-variant-outline", "warn", t("review.hungriest"), t("review.hungriest_text", { name: rvName(h.hungriest, anon), days: h.hungriest.every_days })]);
+    if (h.first_seen) out.push(["history", "", t("review.first_seen"), ageSince(h.first_seen)]);
     return out;
   };
   const rvSince = (r) => (r.since ? t("review.since", { date: ageSince(r.since) }) : "");
   const rvText = (r, anon) => {
-    const rank = (list, key) => (list.length ? ["", t(key), ...list.map((d) => `- ${rvName(d, anon)}: ${rvRankLine(d)}`)] : []);
+    const rank = (list, key) => (list.length && anon !== "model" ? ["", t(key), ...list.map((d) => `- ${rvName(d, anon)}: ${rvRankLine(d)}`)] : []);
     const months = r.score?.months || [];
     return [
       t("review.text_title", { period: rvPeriodName(r) }), rvSince(r), "",
-      ...rvTiles(r).map(([value, label, note]) => `${label}: ${value}${note ? ` (${note})` : ""}`),
+      ...rvTiles(r, anon !== "model").map(([value, label, note]) => `${label}: ${value}${note ? ` (${note})` : ""}`),
       ...(months.length ? ["", `${t("review.score_title")}: ${months.map((m) => `${rvMonth(m.month, false)} ${m.score}`).join(", ")}`] : []),
       ...rank(r.best, "review.best"), ...rank(r.worst, "review.worst"),
       ...(rvHappened(r, anon).length ? ["", t("review.happened"), ...rvHappened(r, anon).map(([, , title, text]) => `- ${title}. ${text}`)] : []),
@@ -481,11 +498,13 @@
       ${rows || `<div class="card-content muted">${th("review.rank_none")}</div>`}${rows && !r.worst.length ? `<p class="tnote">${th("review.rank_all_good")}</p>` : ""}</div>`;
   };
   const reviewCard = () => {
-    const rv = rvState(), got = rv.got[rv.period];
+    const rv = rvState(), key = rvKey(rv), got = rv.got[key];
     // After an error nothing is fetched again until a period is picked, or every redraw would ask again.
-    if ((!got || Date.now() - got.at > RV_KEEP_MS) && !rv.error) rvLoad(rv.period);
+    if ((!got || Date.now() - got.at > RV_KEEP_MS) && !rv.error) rvLoad(key);
     const r = got?.r;
-    const picks = `<div class="tools rv-bar"><div class="chips" role="group" aria-label="${esc(t("review.period"))}">${RV_PERIODS.map((p) => `<button class="chip" data-act="rv-period" data-period="${p}" aria-pressed="${rv.period === p}">${ic("check", "s18")}${th(`review.period.${p}`)}</button>`).join("")}</div>
+    // The earlier years with history come after "This year".
+    const pick = (p, year, label) => `<button class="chip" data-act="rv-period" data-period="${p}"${year ? ` data-year="${esc(year)}"` : ""} aria-pressed="${rv.period === p && (p !== "year" || (rv.year || "") === year)}">${ic("check", "s18")}${label}</button>`;
+    const picks = `<div class="tools rv-bar"><div class="chips rv-periods" role="group" aria-label="${esc(t("review.period"))}">${RV_PERIODS.map((p) => pick(p, "", th(`review.period.${p}`))).join("")}${rv.years.slice(1).map((y) => pick("year", String(y), esc(String(y)))).join("")}</div>
       ${r?.enough ? `<div class="rv-share"><button class="chip" data-act="rv-anon" aria-pressed="${rv.anon}" title="${esc(t("review.hide_names_hint"))}">${ic("check", "s18")}${th("review.hide_names")}</button><button class="btn outlined" data-act="rv-copy">${ic("content-copy", "s18")}${th("review.copy")}</button><button class="btn outlined" data-act="rv-image">${ic("download", "s18")}${th("review.image")}</button><button class="btn outlined" data-act="rv-pdf" title="${esc(t("review.pdf_hint"))}" aria-description="${esc(t("review.pdf_hint"))}">${ic("printer", "s18")}${th("review.pdf")}</button></div>` : ""}</div>`;
     if (!r) return `${picks}<div class="card">${rv.error ? emptyState("alert-circle", esc(rv.error), "") : emptyState("history", th("review.loading"), "")}</div>`;
     if (!r.enough) return `${picks}<div class="card">${emptyState("history", th("review.short_title"), `<p>${th("review.short_text", { n: r.min_days, days: esc(t("unit.days", { n: r.days })) })}</p>`)}</div>`;
@@ -496,57 +515,118 @@
       <div class="card"><div class="card-header">${ic("history")}<div><h2 class="ch">${th("review.happened")}</h2></div></div>
         ${happened || `<div class="card-content muted">${th("review.happened_none")}</div>`}${r.log_since ? `<p class="tnote">${th("review.log_since", { date: esc(ageSince(r.log_since)) })}</p>` : ""}</div>`;
   };
-  // The review as a picture for a forum post: title, period, the tiles and the ranked devices, drawn by hand
-  // in the colours of the theme in use.
+  // Text as at most `max` lines of `width`, broken between words (inside one only when it is wider than a
+  // line on its own). What doesn't fit ends in an ellipsis, so no language can run out of its box.
+  const rvLines = (measure, text, width, max) => {
+    const cut = (s) => { let n = s.length; while (n > 1 && measure(s.slice(0, n)) > width) n--; return n; };
+    const lines = [];
+    let rest = String(text).trim();
+    while (rest && lines.length < max) {
+      let n = rest.length;
+      if (measure(rest) > width) {
+        n = cut(rest);
+        const space = rest.lastIndexOf(" ", n);
+        if (space > 0) n = space;
+      }
+      lines.push(rest.slice(0, n).trimEnd());
+      rest = rest.slice(n).trimStart();
+    }
+    if (rest) {
+      let last = lines[max - 1];
+      while (last.length > 1 && measure(`${last}…`) > width) last = last.slice(0, -1);
+      lines[max - 1] = `${last.trimEnd()}…`;
+    }
+    return lines;
+  };
+  // The review as a picture for sharing: title, period, the tiles, the ranked models and what happened, drawn
+  // by hand in the colours of the theme in use. With `anon` it has models and counts only: no device names,
+  // and never a network's name or what the batteries cost.
   const rvCanvas = (r, anon) => {
     const css = getComputedStyle(document.documentElement), col = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
     const C = { bg: col("--card", "#fff"), text: col("--text", "#212121"), sub: col("--text-2", "#727272"), line: col("--divider", "#e0e0e0"), primary: col("--primary", "#03a9f4") };
     const family = getComputedStyle(document.body).fontFamily || "sans-serif";
-    const tiles = rvTiles(r), lists = [["review.best", r.best], ["review.worst", r.worst]].filter(([, list]) => list.length);
-    const W = 1200, P = 48, rowH = 72, top = 150 + (r.since ? 34 : 0), tileH = 190;
-    const listTop = top + tileH + 56, rows = Math.max(0, ...lists.map(([, list]) => list.length));
-    const H = (lists.length ? listTop + 48 + rows * rowH : top + tileH) + 84;
-    const canvas = document.createElement("canvas");
-    canvas.width = W; canvas.height = H;
-    const g = canvas.getContext("2d");
+    const mode = anon ? "model" : false, m = r.models || { best: [], worst: [] };
+    const modelLine = (x) => [t("review.rank_row", { percent: rvPct(x.online) }), t("review.n_devices", { n: x.devices }), rvDrops(x.dropouts)].join(" · ");
+    const lists = (anon ? [["review.models_best", m.best.map((x) => [x.model, modelLine(x)])], ["review.models_worst", m.worst.map((x) => [x.model, modelLine(x)])]]
+      : [["review.best", r.best.map((d) => [d.name, rvRankLine(d)])], ["review.worst", r.worst.map((d) => [d.name, rvRankLine(d)])]]).filter(([, list]) => list.length);
+    const tiles = rvTiles(r, false), facts = rvHappened(r, mode).map(([, , title, text]) => [title, text]);
+    const W = 1200, P = 48, GAP = 24, cols = tiles.length === 4 ? 2 : Math.min(3, tiles.length), half = (W - P * 2 - GAP) / 2;
+    const canvas = document.createElement("canvas"), g = canvas.getContext("2d");
     if (!g) return null;
-    const font = (px, weight = 400) => { g.font = `${weight} ${px}px ${family}`; };
-    // Text cut to a width, with an ellipsis when it doesn't fit.
-    const put = (text, x, y, width, color) => {
-      let s = String(text);
-      if (g.measureText(s).width > width) { while (s.length > 1 && g.measureText(`${s}…`).width > width) s = s.slice(0, -1); s = `${s.trimEnd()}…`; }
-      g.fillStyle = color; g.fillText(s, x, y);
-    };
-    g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
-    g.fillStyle = C.primary; g.fillRect(0, 0, W, 10);
-    g.textBaseline = "alphabetic";
-    font(44, 500); put(t("review.image_title"), P, 84, W - P * 2, C.text);
-    font(28); put(rvPeriodName(r), P, 126, W - P * 2, C.sub);
-    if (r.since) { font(22); put(rvSince(r), P, 160, W - P * 2, C.sub); }
-    const gap = 20, tw = (W - P * 2 - gap * (tiles.length - 1)) / tiles.length;
-    tiles.forEach(([value, label, note], i) => {
-      const x = P + i * (tw + gap);
-      g.strokeStyle = C.line; g.lineWidth = 2; g.beginPath(); g.roundRect ? g.roundRect(x, top, tw, tileH, 16) : g.rect(x, top, tw, tileH); g.stroke();
-      font(56); put(value, x + 24, top + 76, tw - 48, C.text);
-      font(24); put(label, x + 24, top + 116, tw - 48, C.text);
-      font(20); put(note, x + 24, top + 154, tw - 48, C.sub);
-    });
-    const lw = (W - P * 2 - gap * (lists.length - 1)) / (lists.length || 1);
-    lists.forEach(([key, list], i) => {
-      const x = P + i * (lw + gap);
-      font(28, 500); put(t(key), x, listTop + 8, lw, C.text);
-      list.forEach((d, n) => {
-        const y = listTop + 48 + n * rowH;
-        g.fillStyle = C.line; g.fillRect(x, y, lw, 2);
-        font(26); put(rvName(d, anon), x, y + 36, lw, C.text);
-        font(20); put(rvRankLine(d), x, y + 62, lw, C.sub);
+    // Runs twice: once to find the height, then to draw. Every block returns how high it is.
+    const paint = (draw) => {
+      const put = (text, x, y, width, px, color, { max = 1, weight = 400, shrink = false } = {}) => {
+        const font = (size) => { g.font = `${weight} ${size}px ${family}`; };
+        font(px);
+        if (shrink) while (px > 20 && g.measureText(String(text)).width > width) font(px -= 2);
+        const lines = rvLines((s) => g.measureText(s).width, text, width, max);
+        g.fillStyle = color;
+        if (draw) lines.forEach((line, i) => g.fillText(line, x, y + Math.round(px * (0.95 + i * 1.3))));
+        return Math.round(lines.length * px * 1.3);
+      };
+      // Rows of blocks side by side, each row as high as its highest block. The first pass over a row only measures.
+      const grid = (items, n, width, gap, block) => {
+        for (let i = 0; i < items.length; i += n) {
+          const row = items.slice(i, i + n), high = Math.max(...row.map((item, k) => block(item, P + k * (width + GAP), y, 0)));
+          if (draw) row.forEach((item, k) => block(item, P + k * (width + GAP), y, high));
+          y += high + gap;
+        }
+      };
+      let y = 44;
+      g.textBaseline = "alphabetic";
+      if (draw) { g.fillStyle = C.bg; g.fillRect(0, 0, W, canvas.height); g.fillStyle = C.primary; g.fillRect(0, 0, W, 10); }
+      y += put(t("review.image_title"), P, y, W - P * 2, 44, C.text, { weight: 500, shrink: true });
+      y += put(rvPeriodName(r), P, y, W - P * 2, 28, C.sub, { max: 2 });
+      if (r.since) y += 4 + put(rvSince(r), P, y + 4, W - P * 2, 22, C.sub, { max: 2 });
+      y += 24;
+      const tw = (W - P * 2 - GAP * (cols - 1)) / cols;
+      grid(tiles, cols, tw, GAP, ([value, label, note], x, top, high) => {
+        const was = draw; draw = was && high > 0;
+        if (draw) { g.strokeStyle = C.line; g.lineWidth = 2; g.beginPath(); g.roundRect ? g.roundRect(x, top, tw, high, 16) : g.rect(x, top, tw, high); g.stroke(); }
+        let h = 20;
+        h += put(value, x + 24, top + h, tw - 48, 52, C.text, { shrink: true });
+        h += put(label, x + 24, top + h, tw - 48, 24, C.text, { max: 2, weight: 500 });
+        if (note) h += 4 + put(note, x + 24, top + h + 4, tw - 48, 20, C.sub, { max: 3 });
+        draw = was;
+        return h + 18;
       });
-    });
-    font(20); put(t("review.image_foot"), P, H - 36, W - P * 2, C.sub);
+      const rows = ([title, text], x, top, high) => {
+        const was = draw; draw = was && high > 0;
+        if (draw) { g.fillStyle = C.line; g.fillRect(x, top, half, 2); }
+        let h = 12;
+        h += put(title, x, top + h, half, 24, C.text, { max: 2 });
+        h += put(text, x, top + h, half, 20, C.sub, { max: 3 });
+        draw = was;
+        return h + 10;
+      };
+      if (lists.length) {
+        y += 12;
+        y += 12 + Math.max(...lists.map(([key], i) => put(t(key), P + i * (half + GAP), y, half, 28, C.text, { weight: 500, max: 2 })));
+        const longest = Math.max(...lists.map(([, list]) => list.length));
+        for (let n = 0; n < longest; n++) {
+          const row = lists.map(([, list], i) => [list[n], P + i * (half + GAP)]).filter(([item]) => item);
+          const high = Math.max(...row.map(([item, x]) => rows(item, x, y, 0)));
+          if (draw) row.forEach(([item, x]) => rows(item, x, y, high));
+          y += high;
+        }
+      }
+      if (facts.length) {
+        y += 24;
+        y += 12 + put(t("review.happened"), P, y, W - P * 2, 28, C.text, { weight: 500 });
+        grid(facts, 2, half, 0, rows);
+      }
+      y += 20;
+      if (r.log_since) y += 6 + put(t("review.log_since", { date: ageSince(r.log_since) }), P, y, W - P * 2, 18, C.sub, { max: 3 });
+      y += put(t("review.image_foot"), P, y, W - P * 2, 20, C.sub);
+      return y + 24;
+    };
+    canvas.width = W; canvas.height = 100;
+    canvas.height = paint(false);
+    paint(true);
     return canvas;
   };
   const rvImage = async () => {
-    const rv = rvState(), r = rv.got[rv.period]?.r;
+    const rv = rvState(), r = rv.got[rvKey(rv)]?.r;
     if (!r?.enough) return;
     try { await document.fonts?.load?.('500 44px "Roboto"'); } catch (e) { /* the system font does */ }
     let url = "";
@@ -554,7 +634,7 @@
     if (!url.startsWith("data:image/png")) { snack(t("review.image_failed"), ERR_MS); return; }
     // The picture is shown first: a phone app that can't download a file can still save it by pressing on it.
     const ok = await confirmDialog({ title: t("review.image"), ok: t("review.download"), filled: true,
-      html: `<img class="rv-img" src="${url}" alt="${esc(rvText(r, rv.anon))}"><p class="muted">${th("review.image_hint")}</p>` });
+      html: `<img class="rv-img" src="${url}" alt="${esc(rvText(r, rv.anon ? "model" : false))}"><p>${th(rv.anon ? "review.image_private" : "review.image_names")}</p><p class="muted">${th("review.image_hint")}</p>` });
     if (!ok) return;
     const a = document.createElement("a");
     a.href = url; a.download = `shepherd-review-${r.start}-${r.end}.png`;
@@ -609,7 +689,7 @@
       <footer>${esc(t("review.pdf_made", { date: intl((l) => made.toLocaleDateString(l, { day: "numeric", month: "long", year: "numeric" })) }))}</footer></div>`;
   };
   const rvPdf = async () => {
-    const rv = rvState(), r = rv.got[rv.period]?.r;
+    const rv = rvState(), r = rv.got[rvKey(rv)]?.r;
     if (!r?.enough) return;
     try { await Promise.all([400, 500].map((w) => document.fonts?.load?.(`${w} 12px "Roboto"`))); } catch (e) { /* the print falls back to a system font */ }
     const networks = [...new Set([...state.byIeee.values()].map((d) => d.instance).filter(Boolean))].map(netLabel);
