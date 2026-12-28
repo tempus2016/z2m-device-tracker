@@ -237,6 +237,8 @@ class Tracker(
         self._placement_cache: dict[str, tuple] = {}
         self._backups: dict[str, dict] = {}
         self._backups_at = 0.0
+        # ZHA's newest coordinator backup, without its content (set_zha_backup). Empty until read.
+        self.zha_backup: dict = {}
         # Last copies of each network's coordinator_backup.json, next to history.json.
         self.backup_history = BackupHistory(os.path.join(os.path.dirname(data_path) or ".", "coordinator_backups"))
         # Current mesh score per network (mesh_score.summary), set by evaluate_health.

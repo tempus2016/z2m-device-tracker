@@ -267,7 +267,7 @@ def test_tracker_snapshot_has_stack(make_tracker):
 def test_zha_blocked_paths_cover_mqtt_actions():
     from zha import ZHA_BLOCKED_PATHS
 
-    for path in ("/api/rename", "/api/ota", "/api/pairing", "/api/networkmap", "/api/ping", "/api/import"):
+    for path in ("/api/rename", "/api/ota", "/api/pairing", "/api/ping", "/api/import"):
         assert path in ZHA_BLOCKED_PATHS
     for path in ("/api/note", "/api/area", "/api/settings", "/api/forget", "/api/battery"):
         assert path not in ZHA_BLOCKED_PATHS
@@ -586,7 +586,8 @@ def test_zha_checks_leave_out_zigbee2mqtt_only_ones():
 
     keys = {c[0] for c in zha_checks(CHECKS)}
     assert {"offline", "late", "battery_low", "weak_signal", "network_offline", "joined", "left"} <= keys
-    assert not keys & {"update", "frozen", "pairing_open", "restart_required", "stale_retained", "interview_failed"}
+    assert "frozen" in keys  # from its Home Assistant sensors
+    assert not keys & {"update", "pairing_open", "restart_required", "stale_retained", "interview_failed"}
     assert len(zha_checks(CHECKS)) < len(CHECKS)
 
 

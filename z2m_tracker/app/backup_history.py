@@ -136,14 +136,23 @@ class BackupHistory:
         return os.path.join(self.folder, f"{safe}-{entry_id}.json")
 
     def consider(
-        self, bt: str, raw: bytes, backup: dict, date: str | None, now: float, names: dict[str, str] | None = None
+        self,
+        bt: str,
+        raw: bytes,
+        backup: dict,
+        date: str | None,
+        now: float,
+        names: dict[str, str] | None = None,
+        asked: bool = False,
     ) -> bool:
-        """Keep a copy of this backup if it differs from the last copy, or that one is a week older. True if kept."""
+        """Keep a copy of this backup if it differs from the last copy, or that one is a week older. True if kept.
+
+        asked: the user pressed Back up now, so it is kept even when nothing changed."""
         fp = fingerprint(backup)
         with self.lock:
             entries = self._load().setdefault(bt, [])
             last = entries[-1] if entries else None
-            if last is not None and _same(last, fp):
+            if last is not None and not asked and _same(last, fp):
                 if last.get("date") == date:
                     return False
                 newer = (_ts(date) or now) - (_ts(last.get("date")) or 0)

@@ -62,7 +62,7 @@
       const panel = state.data.panels?.[bt];
       const bk = (state.data.backups || {})[bt];
       const leaves = (state.data.events || []).filter((e) => e.kind === "left" && e.instance === bt && new Date(e.time).getTime() >= week).length;
-      const backup = !bk ? null : !bk.found ? t("coord.backup_not_found") : !bk.exists ? t("coord.backup_missing") : bk.error ? bk.error
+      const backup = !bk ? null : !bk.found ? t(bt === "zha" ? "coord.backup_zha_unread" : "coord.backup_not_found") : !bk.exists ? t("coord.backup_missing") : bk.error ? bk.error
         : [relTime(bk.date), t("coord.backup_devices", { n: bk.devices }), bk.has_key ? null : t("coord.backup_no_key")].filter(Boolean).join(" · ");
       // The five facts worth a glance stay visible; the rest opens on demand. A network that is down, or whose
       // Zigbee2MQTT memory is growing, starts open. Toggling flips it from that default.
@@ -80,12 +80,12 @@
           <div class="text"><div class="t1">${th("net.network", { name: esc(netLabel(bt)) })}</div><div class="t2">${b.state ? th(online ? "coord.online_since" : "coord.offline_since", { date: esc(fmtDate(b.since)) }) : th("coord.waiting")}</div></div>
           ${panel ? `<a class="btn" href="${esc(panel)}" target="_top">${th("common.open")}${ic("open-in-new", "s18")}</a>` : ""}</div>
         ${kv([["Zigbee2MQTT", info.version], [th("coord.coordinator"), [info.coordinator_type, info.firmware ? t("coord.firmware", { version: info.firmware }) : null].filter(Boolean).join(" · ")],
-          [th("coord.last_7_days"), [t("coord.outages", { n: outages.length }) + (outages.length ? ` ${t("coord.down_for", { n: downMin })}` : ""), t("coord.restarts", { n: restarts })].join(" · ")],
+          [th("coord.last_7_days"), [t("coord.outages", { n: outages.length }) + (outages.length ? ` ${t("coord.down_for", { n: downMin })}` : ""), bt === "zha" ? null : t("coord.restarts", { n: restarts })].filter(Boolean).join(" · ")],
           [th("coord.leaves_week"), String(leaves)], [th("coord.backup"), backup]])}
         ${coordTemp(b)}
-        ${coordCopies(bt)}
-        ${more.length || b.health || pickTemp ? `<div class="coord-more"><button class="btn" data-act="toggle-coord" data-bt="${esc(bt)}" aria-expanded="${open}">${ic(open ? "chevron-up" : "chevron-down", "s18")}${th(open ? "coord.fewer_details" : "coord.more_details")}</button></div>` : ""}
-        ${open ? `<div class="coord-detail">${kv(more)}${pickTemp}${coordHealth(bt, b)}${coordChanges(b)}${coordUpgrade(bt)}</div>` : ""}
+        ${coordCopies(bt)}${zhaBackupRow(bt)}
+        ${more.length || (b.health && bt !== "zha") || pickTemp ? `<div class="coord-more"><button class="btn" data-act="toggle-coord" data-bt="${esc(bt)}" aria-expanded="${open}">${ic(open ? "chevron-up" : "chevron-down", "s18")}${th(open ? "coord.fewer_details" : "coord.more_details")}</button></div>` : ""}
+        ${open ? `<div class="coord-detail">${kv(more)}${pickTemp}${bt === "zha" ? "" : coordHealth(bt, b)}${coordChanges(b)}${coordUpgrade(bt)}</div>` : ""}
       </div>`;
     }).join("");
     return `<div class="card"><div class="card-header">${ic("router-wireless")}<div><h2 class="ch">${th("coord.title")}</h2><small>${th("coord.subtitle")}</small></div></div>${nets}</div>`;
@@ -105,6 +105,10 @@
     if (c.channel_changed) parts.push(`<span class="pill err">${th("copies.channel_changed")}</span>`);
     return parts.length ? parts.join(" ") : `<span class="muted">${th("copies.no_change")}</span>`;
   };
+  // ZHA makes a backup a day by itself; another one on request needs "Allow changes to ZHA".
+  const zhaBackupRow = (bt) => (bt !== "zha" ? "" : zhaAllowed()
+    ? `<div class="zha-note"><span class="muted">${th("copies.zha_note")}</span><button class="btn" data-act="zha-backup">${ic("download", "s18")}${th("copies.zha_now")}</button></div>`
+    : `<div class="zha-note"><span class="muted">${th("copies.zha_off")}</span><button class="btn" data-act="zha-allow">${th("zha.allow_open")}</button></div>`);
   const coordCopies = (bt) => {
     const rows = (state.data.backup_copies || {})[bt] || [];
     if (!rows.length) return "";

@@ -693,11 +693,13 @@ def _new_record(ieee: str, instance: str | None) -> dict[str, Any]:
     }
 
 
-# Data only Zigbee2MQTT provides. Cleared when a device moves between Zigbee2MQTT and ZHA, so no
+# Data only Zigbee2MQTT provides, and readings (each source has its own keys and timing). Cleared when a device moves between Zigbee2MQTT and ZHA, so no
 # Zigbee2MQTT-only check runs on what the other stack left behind. History (names, outages, metrics) stays.
 Z2M_ONLY_FIELDS = (
     "features",
     "stuck_watch",
+    "readings",
+    "odd_readings",
     "software_build_id",
     "date_code",
     "supported",
