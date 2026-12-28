@@ -140,10 +140,10 @@ If your Zigbee2MQTT uses a different base topic, or you run more than one instan
 
 The app reads Zigbee2MQTT by default. Four switches in the app's configuration choose what it reads, and any mix can be on: `zigbee2mqtt` (on), `zha`, `matter` and `wifi` (all off). Turn one on and restart the app. ZHA, Matter and Wi-Fi come through Home Assistant and need no MQTT broker; each shows as its own network next to the others. Wi-Fi reads the devices of the integrations you tick, ESPHome and Shelly to start with.
 
-- **ZHA**: device history, last seen, readings and their checks, offline and battery alerts, signal, the mesh map, the radio channel view and coordinator backups. With **Allow changes to ZHA** on (off by default), the app can also start a routing scan and make a backup.
+- **ZHA**: device history, last seen, readings and their checks, offline and battery alerts, signal, the mesh map, the radio channel view and coordinator backups. With **Allow changes to ZHA** on (off by default), the app can also start a routing scan, make a backup, install firmware updates, and reconfigure, rename and ping devices.
 - **Matter**, over Thread or Wi-Fi: device history, last seen, offline and battery alerts, the learned rhythm and a page per device. With Home Assistant's Matter Server app 9 or newer it also reads each device's role and the Thread links for the map. Nothing is ever sent to Matter devices.
 
-Parts that need Zigbee2MQTT stay with the Zigbee2MQTT devices: firmware updates, reporting settings, pairing, bindings and the broker pages. Both are new, so please report anything that looks wrong. The app's Documentation tab has the details.
+Parts that need Zigbee2MQTT stay with the Zigbee2MQTT devices: firmware updates, reporting settings, bindings and the broker pages. Pairing works on ZHA networks too, once you allow changes to ZHA. Both are new, so please report anything that looks wrong. The app's Documentation tab has the details.
 
 ### Home Assistant Container (Docker)
 

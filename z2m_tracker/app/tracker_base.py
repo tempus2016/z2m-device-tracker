@@ -15,7 +15,9 @@ from typing import Any
 
 import sources
 from appliance_power import clean as clean_appliance
+from battery_cells import clean_entry as clean_cell_entry
 from cold_watch import clean as clean_cold
+from device_photo import clean as clean_photo
 from health import (
     mutes_of,
 )
@@ -119,6 +121,7 @@ MAX_BRANDS = 50
 RESTORE_KEYS = {
     "alerts_initialised": bool,
     "battery_brand_list": list,
+    "battery_cells": list,
     "battery_brand_prices": dict,
     "battery_prices": dict,
     "battery_stock": dict,
@@ -133,8 +136,11 @@ RESTORE_KEYS = {
     "ota_history": list,
     "signal_marks": list,
     "removal_results": dict,
+    "walk_tests": list,
+    "network_change_results": dict,
     "ota_last_check": (str, int, float),
     "ota_rollouts": dict,
+    "migration": dict,
     "summary_sent": (str, dict),
     "daily_summary": dict,
     "z2m_config": dict,
@@ -155,6 +161,9 @@ RESTORE_KEYS = {
     "assignments": dict,
     "assignment_people": list,
     "stand_ins": list,
+    "reliability_goals": list,
+    "listening": dict,
+    "picks": list,
 }
 # Alert state that is about now, not about when a backup was made: a restore keeps what is loaded.
 RESTORE_KEEPS = (
@@ -168,6 +177,8 @@ RESTORE_KEEPS = (
     "automation_check",
     "safety_test",
     "removal_tests",
+    "walk_test",
+    "network_changes",
 )
 
 # Problems hidden by their key rather than by device: settings advice on the Health tab, and ghost routers
@@ -175,7 +186,7 @@ RESTORE_KEEPS = (
 # (data["dismissed_advice"]) or snoozed for some days (data["snoozed_advice"], key to the ISO time it
 # comes back).
 ADVICE_KINDS = frozenset(
-    {"last_seen_off", "channel_overlap", "sensor_disagree", "ghost_router", "group_member_offline"}
+    {"last_seen_off", "channel_overlap", "sensor_disagree", "ghost_router", "group_member_offline", "reliability_goal"}
 )
 CHANNEL_CHANGE_TEXT = "Changing channel means re-pairing or a router-wide re-join, so only do it if devices drop out."
 LAST_SEEN_TEXT = (
@@ -457,6 +468,7 @@ def _clean_record(record: dict) -> dict:
         for entry in replacements:
             if "early" in entry and entry["early"] is not True:
                 del entry["early"]
+            clean_cell_entry(entry)
             if "brand" in entry:
                 brand = _text(entry["brand"], MAX_BRAND)
                 if brand:
@@ -476,6 +488,12 @@ def _clean_record(record: dict) -> dict:
     record["maintenance"] = _clean_tasks(record.get("maintenance"))
     if "repairs" in record:
         record["repairs"] = clean_repairs(record["repairs"])
+    if "photo" in record:
+        photo = clean_photo(record["photo"])
+        if photo is None:
+            del record["photo"]
+        else:
+            record["photo"] = photo
     if "safety_log" in record:
         record["safety_log"] = clean_safety_log(record["safety_log"])
     if "safety_on" in record:
@@ -530,6 +548,8 @@ def _clean_record(record: dict) -> dict:
         if isinstance(inputs, dict)
         else {}
     )
+    if "twin_on" in record and not isinstance(record["twin_on"], str):
+        del record["twin_on"]
     if record.get("instance") is not None and not isinstance(record["instance"], str):
         record["instance"] = None
     if record.get("status") not in (STATUS_ACTIVE, STATUS_REMOVED):
@@ -1170,6 +1190,13 @@ def setting_value(value: Any) -> bool:
 def _z2m_version(text: Any) -> tuple[int, int] | None:
     match = re.match(r"\s*(\d+)\.(\d+)", str(text or ""))
     return (int(match.group(1)), int(match.group(2))) if match else None
+
+
+def name_problem(name: str) -> str | None:
+    """Why this can't be a device's new name, or None."""
+    if not name or len(name) > 120 or name.endswith("/") or re.search(r"[+#]", name):
+        return "Enter a name without + or # and no trailing slash"
+    return None
 
 
 def friendly_z2m_error(raw: str | None) -> str:

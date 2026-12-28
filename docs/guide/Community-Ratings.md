@@ -18,7 +18,39 @@ You need a GitHub account. On a phone, the GitHub Android app can open the ratin
 
 No tracker? Use the [device rating form](https://github.com/tempus2016/z2m-device-tracker/issues/new?template=device_rating.yml) directly.
 
+## Should I buy it?
+
+**Upkeep → Community → Look up a model** tells you what is known about any device model, whether you own one or not. **Should I buy it?** in [Jump to anything](Devices-and-History.md#jump-to-anything) opens the same page, also in Simple mode. Search by brand, name or model number. Each model shows:
+
+| Line | Where it comes from |
+| --- | --- |
+| **Community rating** | The verdict and how many people chose each answer. Under 5 reports there is no verdict. |
+| **Reported faults** | The faults people picked when they rated it, each with how many of the reports name it. |
+| **Battery type** | The Battery Notes device list that comes with the app. |
+| **Battery life** | What other people's Shepherd measured, and from how many reports. |
+| **Firmware updates** | How each version went for the people who installed it. See [Firmware reports](#firmware-reports). |
+| **Your experience** | How many you have, their uptime, drop-outs and battery life. |
+
+A line nothing is known about says **Not known**. Shepherd never makes up a verdict of its own, and a model it has never heard of isn't a bad one.
+
+The search runs inside Shepherd, on files it already has. What you type is not sent to anyone.
+
+## Firmware reports
+
+After a firmware update you can tell others how it went. They see it next to the same update before they install it: **worked for 12, broke something for 2**.
+
+1. Press **How did it go?** next to the update under **Upkeep → Updates → Recent updates**, or on the device's **Community** tab.
+2. Pick **It worked** or **It broke something**. If it broke something, pick what.
+3. Read the report, then press **Continue on GitHub** and **Create** there. It uses the same form as a rating.
+
+The button is there for the last update Shepherd saw finish on a device whose maker and model are known. A report holds the maker, the model, the firmware version and your choices. It has no reporter code, no names, no addresses and no comment: leave the comment box on GitHub empty, as it isn't used. The issue is public, so it shows your GitHub name. Reports are counted once a week with the ratings, one per GitHub account for each model and version, and your newest one counts.
+
+The counts are shown as they are. One person's report is one person's report.
+
 ## What is shared
+
+This is about ratings. A firmware report holds less, see above.
+
 
 The dialog shows exactly what will be posted before you leave the app, and nothing is posted until you press **Create** on GitHub.
 

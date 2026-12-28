@@ -35,6 +35,9 @@ options:
   zwave: false
   zwave_dropped_percent: 5
   bluetooth: false
+  hue: false
+  deconz: false
+  picked: false
   base_topics:
     - zigbee2mqtt
   z2m_panels: []
@@ -71,6 +74,7 @@ options:
   networkmap_timeout_minutes: 60
   scan_after_change: true
   zha_actions: false
+  zwave_actions: false
   ha_entities: true
   weekly_summary: true
   summary_day: 0
@@ -133,6 +137,9 @@ schema:
   zwave: bool?
   zwave_dropped_percent: int(1,100)?
   bluetooth: bool?
+  hue: bool?
+  deconz: bool?
+  picked: bool?
   zigbee_stack: list(z2m|zha)?
   base_topics:
     - str
@@ -160,6 +167,7 @@ schema:
   networkmap_timeout_minutes: int(5,240)?
   scan_after_change: bool?
   zha_actions: bool?
+  zwave_actions: bool?
   ha_entities: bool
   weekly_summary: bool
   summary_day: int(0,6)

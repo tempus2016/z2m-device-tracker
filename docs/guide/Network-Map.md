@@ -54,6 +54,7 @@ Above each map:
 
 - **Graph** and **Rooms** switch the layout. Your browser remembers the one you used last.
 - On the graph, the zoom buttons (+ and −) and **Reset layout** sit beside **Options**. On a phone they sit on the map itself.
+- **Play back** runs the map through past scans. See [Playing back past scans](#playing-back-past-scans).
 - **Options** opens the less-used settings: **Showing** and **Compare with** (see [Comparing scans](#comparing-scans)), [**Names**](#names), and **All router links** on the graph or [**Links**](#rooms) on the Rooms layout. It opens by itself while an older scan or a comparison is shown.
 
 The colour key is under the controls. On a phone, **How the map works** opens a short help text.
@@ -198,6 +199,38 @@ During the test the router's own alerts for being offline or silent are off. The
 
 Shepherd never removes the router or changes anything in Zigbee2MQTT or ZHA. If the router is still unplugged when the test ends, its Offline alert returns: plug it back in, or remove it from the network yourself.
 
+## Walk test
+
+Carry one device round your home with your phone and see where the network hears it well. Open **Walk test** in the **⋮** menu, or on the page of the device you want to carry. It works with Zigbee2MQTT devices.
+
+1. **Choose a device.** A plug on an extension lead is best. A battery sensor or a button works too. Locks, covers, alarms, and smoke, gas, CO and leak detectors aren't offered, and neither is a device Zigbee2MQTT has no definition for.
+2. **Go to a room and tap it.** The rooms are your Home Assistant areas. You can also type a name. Only readings from after the tap count, so the last one from the room before can't end up in this one.
+3. **Wait for the result, then go on.** Tapping a room again measures it again and replaces its result.
+4. **Finish** shows the rooms from best to worst. The last 10 walks are kept. Open one and choose **Compare with** to put two side by side, for example before and after you added a router.
+
+| Result | What it means |
+|---|---|
+| Good | The device answered, or was heard, and its signal isn't under your weak signal limit. |
+| Weak | Two or more answers went missing, or the signal is under the limit. |
+| No answer | Nothing was heard from the device in that room. |
+
+**Where the readings come from**
+
+- **A mains device is asked.** Shepherd sends it the same harmless read as [Ping](Devices-and-History.md#ping), one at a time with at least 4 seconds between them, and stops after five. It only asks while a room is being measured and the window is open. Ping needs Zigbee2MQTT 2.7 or newer. The answer brings a new signal reading unless `last_seen` is off in Zigbee2MQTT. A device with a long `debounce` or `throttle` in Zigbee2MQTT shows its reading late.
+- **A battery device is never asked.** It sleeps, and is only heard when it sends something. Press its button, or make the sensor react, until three readings have arrived. If nothing arrives, choose **I pressed it and nothing arrives**.
+
+**What a result can't tell you**
+
+- The signal is that of the last hop into the coordinator. When the device goes through a router, the number is that router's signal, not the device's own. Whether the device answers says more.
+- A Zigbee device often keeps the router it had while you carry it. A poor result can mean that it hasn't switched yet, and a good one that it still has a good router from before. Restart the device in the room and tap the room again before you decide. The window shows the route from the last [routing scan](#routing-scans) and says when it changed. Without a new scan it can't notice a change.
+- A device you plug in again needs a moment to rejoin. Silence before its first answer isn't held against the room, and "No answer" takes at least 75 seconds.
+
+**While you walk**
+
+- The device's own offline and silent alerts wait while you carry it and for 15 minutes after the walk, and its dropouts and readings stay out of its history. Mutes you set yourself aren't touched. A device marked [critical](Alerts-and-Notifications.md) keeps its alerts.
+- The screen stays on if your browser allows it, which needs Home Assistant to be opened over `https`. If the phone locks, the questions stop. Open it again and the walk goes on. After more than 45 seconds away, tap the room again, as you may have moved.
+- A walk ends by itself after 2 hours, or 30 minutes after the window was last open. What was measured is kept.
+
 ## Where to add a router
 
 Under the advice, **Where to add a router** ranks your Home Assistant areas by how much an extra router would help, and flags the top 3 on the Rooms layout. Each line names the area, what counts against it and what to do, for example "Hallway: 2 with no backup route, 1 weak device → add a plug-in router here". An area that has routers already gets "move one closer to them, or add another" instead.
@@ -224,6 +257,33 @@ Once there's more than one scan, **Options** has **Showing** and **Compare with*
 
 Use it to check a change worked. For example: add a smart plug, wait for the next nightly scan (or run one), then compare with the scan before.
 
+## Playing back past scans
+
+**Play back**, above the map, plays the map through every scan Shepherd still has, oldest to newest. It works for each network with a map and needs at least 2 scans.
+
+- **Play** runs through the scans, and starts again from the oldest when you are at the latest. Pick the pace under **Speed**. It pauses when you move to another tab or hide the page.
+- The arrows go one scan back or forward. The slider jumps to any scan. All of them work from the keyboard.
+- The dots stay where they are while the lines change, so you can follow one device. You can still drag a dot, zoom, or select a device to see which router it used in the scan on screen.
+
+Below the slider is what changed since the scan before, also marked on the map:
+
+| Change | On the map |
+|---|---|
+| A device moved to another router | Thick blue line to the new router, dotted blue line to the old one |
+| New or clearly stronger link between two routers | Thick green line |
+| Link between two routers gone or clearly weaker | Dashed red line |
+| Device new in the scans, or found again | Green ring |
+| Device not found in this scan | Dashed red ring, for that one scan |
+
+Good to know:
+
+- **Not found in this scan** doesn't mean the device left. Sleepy battery devices often miss a scan.
+- A scan keeps only the strongest few links of each router. A link that made way for one about as strong isn't listed as lost.
+- Advice under the map is always for the latest scan.
+- Playback has the graph to itself: it closes an older scan, a comparison or a what-if, and switches from **Rooms** to **Graph**.
+- Devices are drawn only while Shepherd still knows them. One you have forgotten shows in the list by its address, without a dot. Border routers that aren't tracked devices aren't part of the scans.
+- The last 40 scans are kept: about 40 days of nightly scans, less with scans after a change.
+
 ## Radio channels
 
 ![Network → Radio: the Zigbee channel on the 2.4 GHz band, the Wi-Fi channels box and link quality by hour](../images/radio.png)
@@ -232,7 +292,7 @@ Use it to check a change worked. For example: add a smart plug, wait for the nex
 
 It warns when:
 
-- a Zigbee channel overlaps a Wi-Fi channel. The easiest fix is usually moving the Wi-Fi to the channel it suggests (1, 6 or 11), because changing the Zigbee channel means re-pairing every device. This also shows on the Health tab as [Zigbee channel overlaps Wi-Fi](Health-Checks.md#zigbee-channel-overlaps-wi-fi);
+- a Zigbee channel overlaps a Wi-Fi channel. The easiest fix is usually moving the Wi-Fi to the channel it suggests (1, 6 or 11), because changing the Zigbee channel can mean pairing some devices again. This also shows on the Health tab as [Zigbee channel overlaps Wi-Fi](Health-Checks.md#zigbee-channel-overlaps-wi-fi);
 - a Zigbee channel's edge touches a Wi-Fi channel. Usually fine, but busy Wi-Fi can cause the odd drop;
 - two of your Zigbee networks share a channel. That only matters if they're in range of each other and one has dropouts. It suggests a clearer channel.
 
@@ -282,19 +342,62 @@ An overlap is common and often harmless. Only change a channel if devices drop o
 
 Moving your Wi-Fi is usually easier: pick 1, 6 or 11 in the router's settings, away from your Zigbee channel. Nothing on Zigbee needs to change.
 
-Moving Zigbee affects every device on the network, and some or all of them may need re-pairing. Do it when you have time to walk round the house.
+Moving Zigbee affects every device on the network, and some may need pairing again. Do it when you have time to walk round the house. **Plan a channel change** on **Network → Radio** helps with that: see [Changing the channel or the coordinator](#changing-the-channel-or-the-coordinator).
 
 ### Changing the channel in Zigbee2MQTT
 
 1. Take a backup of the Zigbee2MQTT data folder.
-2. Check the Zigbee2MQTT documentation for your version and adapter. Often a new channel means re-pairing every device.
+2. Check your adapter. [Zigbee2MQTT's documentation](https://www.zigbee2mqtt.io/guide/configuration/zigbee-network.html#changing-the-zigbee-channel) says a channel change is only supported with `zstack` and `ember` adapters, and that some devices can't follow one.
 3. In Zigbee2MQTT, open **Settings → Advanced** and set **ZigBee channel** to the new channel, or set `advanced.channel` in `configuration.yaml`.
-4. Restart Zigbee2MQTT, then re-pair or wake the devices that don't come back. **Devices** shows which are offline.
+4. Restart Zigbee2MQTT. It tells the devices about the new channel while it starts. Battery devices that are asleep follow the next time they wake, so press a button on them or trigger them. Pair a device again when it still doesn't respond some minutes after that.
 
 ### Changing the channel in ZHA
 
-1. In Home Assistant, go to **Settings → Devices & services → Zigbee Home Automation → Configure**.
-2. Under **Network settings**, pick **Change channel** and choose the new channel. ZHA tells the devices to move.
-3. Wait an hour, then check for devices that stopped reporting. Re-pair any that didn't follow.
+1. In Home Assistant, go to **Settings → Connectivity → Zigbee** and select **Network information**.
+2. Select the pencil next to the channel, choose the new one and confirm. ZHA tells the devices to move.
+3. Give it time: it can take up to an hour. Turning a device's power off and on speeds it up. Pair any that didn't follow again.
 
 After the change, **Network → Radio** shows the new channel once Zigbee2MQTT or ZHA reports it, and the check clears by itself.
+
+## Changing the channel or the coordinator
+
+Shepherd can follow your devices through both, on Zigbee2MQTT and ZHA. It changes nothing itself: you make the change.
+
+- A new channel: **Network → Radio → Plan a channel change**.
+- A new adapter: **Network → Coordinator → Swap the coordinator**.
+
+**Before.** The window shows what to check first:
+
+- the coordinator backup, judged like the [Coordinator backup](Health-Checks.md#coordinator-backup) check;
+- for a channel: whether your adapter supports the change, and which of the recommended channels (11, 15, 20 and 25) are clear of your Wi-Fi and your other Zigbee networks;
+- for a new adapter: pick its kind to see whether your devices can stay paired;
+- **Devices to keep an eye on**, each with the reason: offline or silent already, a weak signal, dropping out often this week, or trouble after an earlier change you followed here (that device, or another of the same model). Shepherd only names what it has seen on your network, so a device that isn't listed can still stay behind;
+- **Devices that follow when they wake up**: battery devices, with the longest silence they are known for.
+
+| From → to, in Zigbee2MQTT | Devices stay paired? |
+|---|---|
+| `zstack` → `zstack`, `ember` → `ember` | Yes |
+| CC2531 or CC2530 with Z-Stack 1.2 → newer `zstack` | No |
+| `zstack` ↔ `ember` | Perhaps. Zigbee2MQTT doesn't officially support it |
+| Anything else | No |
+
+This table follows [Zigbee2MQTT's documentation](https://www.zigbee2mqtt.io/guide/faq/#what-does-and-does-not-require-re-pairing-of-all-devices). ZHA can move a network between Silicon Labs, Texas Instruments and ConBee or RaspBee adapters.
+
+**The change.** Choose **I'm ready to change it**. Shepherd notes how every device is and shows the steps. It notices a new channel, or a coordinator with another type, address or port, by itself. If your new adapter looks the same as the old one, choose **The new one is running**. If nothing changes within 24 hours, it is dropped.
+
+**After.** Each device is one of these:
+
+| | What it means |
+|---|---|
+| Back | A message from it since the change, or Zigbee2MQTT still reaches it. |
+| Not heard yet | Its time isn't over. A battery device gets the longest silence Shepherd has learned for it, and at least an hour. One without a regular rhythm, such as a button, has no limit: trigger it to know. |
+| Probably need pairing again | It left the network, is gone from the device list, or was silent for longer than its time. Wake it or restart it first, wait a few minutes, then pair it again. |
+| Offline or silent before the change already | The change isn't the cause. |
+
+It stops by itself when every device is back, and after 7 days at the latest. A restart of the app doesn't end it, and time in which Shepherd or the network was down is added for every device. The last 10 results per network are kept.
+
+For the first 70 minutes after the change, alerts about devices being offline or silent stay off. Critical devices, and devices that were off before, keep theirs. Mutes you set yourself stay as they are.
+
+With Zigbee2MQTT's `last_seen` setting off, a message it repeats from its memory can look new, so a device may be counted as back too early. The window says so.
+
+An [unplug test](#can-i-do-without-this-router) and a change can't run on the same network at the same time.
