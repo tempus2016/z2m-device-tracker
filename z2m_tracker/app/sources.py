@@ -61,7 +61,8 @@ HA_UNUSED_CHECKS = frozenset(
     | THREAD_CHECKS
     | BLUETOOTH_CHECKS
 )
-ZHA_UNUSED_CHECKS = HA_UNUSED_CHECKS - READING_CHECKS - {"group_member_offline"}
+# ZHA's firmware comes from its update entities (zha_firmware.py).
+ZHA_UNUSED_CHECKS = HA_UNUSED_CHECKS - READING_CHECKS - {"group_member_offline", "update", "firmware_note"}
 
 # Wi-Fi devices are read from Home Assistant's entities: no Zigbee links, routing, bindings,
 # reporting setup, commands or Zigbee2MQTT. They do report firmware updates.
@@ -109,14 +110,22 @@ ZWAVE_UNUSED_CHECKS = (WIFI_UNUSED_CHECKS | {"reboots", "reconnects"}) - {"zwave
 # checks instead. Their firmware updates come from update entities.
 BLUETOOTH_UNUSED_CHECKS = (WIFI_UNUSED_CHECKS | {"reboots", "reconnects"}) - BLUETOOTH_CHECKS
 
+# Devices behind a Philips Hue bridge or a deCONZ gateway (hub_devices.py): Home Assistant gives neither
+# signal nor firmware updates, and says when a value changed, not when the device was heard.
+HUB_UNUSED_CHECKS = WIFI_UNUSED_CHECKS | {"update", "reboots", "reconnects", "late", "weak_signal", "signal_drop"}
+
+# What the user picked from Home Assistant (picked.py): the same, any kind of device.
+PICKED_UNUSED_CHECKS = HUB_UNUSED_CHECKS
+
 
 @dataclass(frozen=True)
 class Source:
     key: str
     label: str
-    protocol: str  # "zigbee", "matter", "wifi", "zwave" or "bluetooth"
+    protocol: str  # "zigbee", or the key of a source that is its own protocol
     via_ha: bool
     unused_checks: frozenset[str]
+    hub: bool = False  # read by hub_devices.py
 
 
 REGISTRY: dict[str, Source] = {
@@ -139,13 +148,16 @@ REGISTRY: dict[str, Source] = {
     "wifi": Source("wifi", "Wi-Fi", "wifi", True, WIFI_UNUSED_CHECKS),
     "zwave": Source("zwave", "Z-Wave", "zwave", True, ZWAVE_UNUSED_CHECKS),
     "bluetooth": Source("bluetooth", "Bluetooth", "bluetooth", True, BLUETOOTH_UNUSED_CHECKS),
+    "hue": Source("hue", "Philips Hue", "hue", True, HUB_UNUSED_CHECKS, hub=True),
+    "deconz": Source("deconz", "deCONZ", "deconz", True, HUB_UNUSED_CHECKS, hub=True),
+    "picked": Source("picked", "Picked devices", "picked", True, PICKED_UNUSED_CHECKS),
 }
 
 # The instances read through Home Assistant rather than over MQTT.
 HA_INSTANCES: tuple[str, ...] = tuple(key for key, source in REGISTRY.items() if source.via_ha)
 
 # Short names used in event text for the stack a device list comes from.
-_LIST_LABELS = {"z2m": "Z2M"}
+_LIST_LABELS = {"z2m": "Z2M", "picked": "picked"}
 
 
 def stack_of(instance: Any) -> str:
@@ -155,6 +167,15 @@ def stack_of(instance: Any) -> str:
 
 def via_ha(instance: Any) -> bool:
     return REGISTRY[stack_of(instance)].via_ha
+
+
+def is_hub(instance: Any) -> bool:
+    return REGISTRY[stack_of(instance)].hub
+
+
+def can_fire(check: str, instance: Any) -> bool:
+    """Whether a network's source gives what a check needs."""
+    return check not in REGISTRY[stack_of(instance)].unused_checks
 
 
 def protocol_of(instance: Any) -> str:

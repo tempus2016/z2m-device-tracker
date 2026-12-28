@@ -55,7 +55,7 @@ class ZhaNetworkMixin:
         with self.lock:
             return list((self.group_members.get(ZHA) or {}).get(gid) or [])
 
-    def zha_guarded(self, ieees: list[str]) -> list[str]:
+    def zha_needs_leave(self, ieees: list[str]) -> list[str]:
         """Names of those that are marked critical, or are a lock or an alarm."""
         with self.lock:
             return [

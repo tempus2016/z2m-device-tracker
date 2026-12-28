@@ -108,7 +108,12 @@
   // inline: for use mid-sentence ("Last seen just now"); Intl output is already lower case where the language wants it.
   const relTime = (iso, inline = false) => { const s = ago(iso); if (s === null) return t(inline ? "time.never_inline" : "time.never"); if (s < 60) return t(inline ? "time.just_now_inline" : "time.just_now"); if (s < 3600) return unit(Math.round(s / 60), "minute"); if (s < 172800) return unit(Math.round(s / 3600), "hour"); if (s < 5184000) return unit(Math.round(s / 86400), "day"); if (s < 63072000) return unit(Math.round(s / 2592000), "month"); return unit(Math.round(s / 31536000), "year"); };
   const todayIso = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
-  const netLabel = (bt) => (!bt || bt === "unknown" ? t("common.unknown") : bt === "zha" ? "ZHA" : bt === "matter" ? "Matter" : bt === "wifi" ? "Wi-Fi" : bt === "zwave" ? "Z-Wave" : bt === "bluetooth" ? "Bluetooth" : bt === "zigbee2mqtt" ? t("net.main") : cap(bt.replace(/^zigbee2mqtt[_-]?/, "").replace(/[_-]/g, " ").trim()) || bt);
+  // Networks behind another maker's hub, read from Home Assistant (hub_devices.py): no signal and no map.
+  // The time they have is when a value last changed, not when the device was heard.
+  const HUBS = { hue: "Philips Hue", deconz: "deCONZ" };
+  // The networks that are not a Zigbee2MQTT base topic.
+  const OTHER_NETS = ["zha", "matter", "wifi", "zwave", "bluetooth", ...Object.keys(HUBS), "picked"];
+  const netLabel = (bt) => (!bt || bt === "unknown" ? t("common.unknown") : bt === "zha" ? "ZHA" : bt === "matter" ? "Matter" : bt === "wifi" ? "Wi-Fi" : bt === "zwave" ? "Z-Wave" : bt === "bluetooth" ? "Bluetooth" : HUBS[bt] ? HUBS[bt] : bt === "picked" ? t("net.picked") : bt === "zigbee2mqtt" ? t("net.main") : cap(bt.replace(/^zigbee2mqtt[_-]?/, "").replace(/[_-]/g, " ").trim()) || bt);
   const nameOf = (d) => {
     if (!d) return null;
     if (d.friendly_name && !IEEE_RE.test(d.friendly_name)) return d.friendly_name;
@@ -135,6 +140,14 @@
   // "Can I do without this router?" (removal.js): Zigbee routers only. The note says a test runs, or how the last one ended.
   const canUnplug = (d) => Boolean(d) && d.type === "Router" && d.status === "active" && !d.frozen && !d.stored && !d.off_duty && d.instance !== "matter" && !dbmNet(d) && !state.data.demo;
   const removalBtn = (d, cls = "btn", label = "removal.button") => `<button class="${cls}" data-act="removal-open" data-ieee="${esc(d.ieee)}">${ic("power-plug-outline", "s18")}${th(label)}</button>`;
+  // A picked device: why it counts as offline when Home Assistant doesn't say so itself, and a second source for it.
+  const pickedNote = (d) => {
+    const p = d.picked;
+    if (!p || d.status === "removed") return "";
+    const note = (tone, icon, html) => `<div class="alert" style="--a:var(--${tone})">${ic(icon)}<div class="body">${html}</div></div>`;
+    return (p.covered ? note("warning", "alert", th("picks.covered_note", { source: esc(p.covered) })) : "")
+      + (p.why === "no_change" ? note("info", "information-outline", th("picks.why.no_change", { n: esc(p.every) })) : "");
+  };
   const removalNote = (d, named = false) => {
     if (!canUnplug(d)) return "";
     const r = state.data.removal, run = r?.running[d.instance], mine = run?.ieee === d.ieee, last = r?.last[d.ieee];
@@ -171,8 +184,14 @@
   const isWifi = (d) => d?.protocol === "wifi";
   const isZwave = (d) => d?.protocol === "zwave";
   const isBt = (d) => d?.protocol === "bluetooth";
-  // Networks whose signal is in dBm, and whose devices have no Zigbee address, type or interview.
-  const dbmNet = (d) => isWifi(d) || isZwave(d) || isBt(d);
+  // Behind a hub, or picked from Home Assistant (picked.py): both have no signal, and a last change instead of a last message.
+  const isHub = (d) => Boolean(HUBS[d?.protocol]) || d?.protocol === "picked";
+  const isPicked = (d) => d?.protocol === "picked";
+  const quietNet = (net) => isHub({ protocol: net });
+  // Networks without link quality (their signal is in dBm, or there is none), and whose devices have no Zigbee type or interview.
+  const dbmNet = (d) => isWifi(d) || isZwave(d) || isBt(d) || isHub(d);
+  const seenLabel = (d, key) => th(isHub(d) ? "hub.last_changed" : key);
+  const seenAgo = (d) => (d.last_seen ? relTime(d.last_seen) : t(isHub(d) ? "hub.no_change" : "time.never"));
   const WIFI_EXTRAS = ["esphome", "shelly", "wled"];
   // The protocol chip and filter only show once more than one protocol is in use.
   const multiProto = () => (state.data?.protocols || []).length > 1;
@@ -188,7 +207,7 @@
       ["mini switch", "gesture-tap-button"], ["push button", "gesture-tap-button"], ["switch", "light-switch"], ["dimmer", "light-switch"], ["door", "door"], ["window", "window-closed-variant"], ["contact", "door"],
       ["motion", "motion-sensor"], ["presence", "motion-sensor"], ["temperature", "thermometer"], ["humidity", "thermometer"], ["air quality", "thermometer"], ["meter", "meter-electric"], ["repeater", "router-wireless"]];
     const hit = map.find(([w]) => t.includes(w));
-    return hit ? hit[1] : d.instance === "wifi" ? "wifi" : d.instance === "zwave" ? "router-wireless" : d.instance === "bluetooth" ? "bluetooth" : d.type === "Router" ? "router-wireless" : "zigbee";
+    return hit ? hit[1] : d.instance === "wifi" ? "wifi" : d.instance === "zwave" ? "router-wireless" : d.instance === "bluetooth" ? "bluetooth" : isHub(d) && /\b(lamp|light|spot|bulb|candle|filament|lightstrip)\b/.test(t) ? "lightbulb" : isPicked(d) ? "home-assistant" : d.type === "Router" ? "router-wireless" : "zigbee";
   };
   const stateIc = (d, cls = "") => {
     const st = statusOf(d);
@@ -313,7 +332,7 @@
   const takenNames = (except) => new Set((state.data?.devices || []).filter((d) => d.status === "active" && d.type !== "Coordinator" && d.friendly_name && d.ieee !== except).map((d) => d.friendly_name.toLowerCase()));
   const NAME_TOKENS_HTML = Object.fromEntries(["area", "type", "model", "n"].map((k) => [k, `<span translate="no" class="mono">{${k}}</span>`]));
   // Naming issues with a suggested name: what Rename to pattern offers.
-  const namingRenames = () => (state.data?.issues || []).filter((i) => i.kind === "naming" && i.params?.suggested && state.byIeee.get(i.ieee)?.status === "active");
+  const namingRenames = () => (state.data?.issues || []).filter((i) => { const d = state.byIeee.get(i.ieee); return i.kind === "naming" && i.params?.suggested && d?.status === "active" && (!viaHa(d) || d.zha_tools); });
   const namingOk = () => { const n = document.querySelectorAll('#cText input[name="nm"]:checked').length; $("#cOk").textContent = t("naming.rename_n", { n }); $("#cOk").disabled = !n; };
   const namingExample = (pattern) => (pattern ? renderPattern(pattern, { area: t("settings.naming_sample_area"), type: "Motion", model: "RTCGQ11LM" }, new Set()) || t("settings.naming_example_none") : t("settings.naming_off"));
   // Simple mode: a plain-words variant ("issue.<msg>.title.simple") when this language has one, else the usual text.

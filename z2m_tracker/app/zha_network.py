@@ -247,7 +247,7 @@ class ZhaNetwork:
             if not confirm:
                 # A lock shows in its clusters: read those of a device not known yet first.
                 self._read_clusters([i for i in ieees if i not in self.clusters_at])
-                guarded = self.tracker.zha_guarded(ieees)
+                guarded = self.tracker.zha_needs_leave(ieees)
                 if guarded:
                     return {"ok": False, "confirm": guarded, "error": f"Needs a confirmation: {', '.join(guarded)}"}
             return work()
