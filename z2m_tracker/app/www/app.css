@@ -733,6 +733,34 @@
   .st2 b, .st2 strong, .kv .sum b { font-weight: 500; }
   .st2.off { opacity: 0.6; }
   .rhythm-acts { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; padding: 0 8px 8px; }
+  /* Test alert settings: one slot a day, two bars in it (now, and with the values tried). */
+  .rp-bars { position: relative; display: flex; align-items: stretch; gap: 3px; height: 96px; padding: 8px 16px 0; }
+  .rp-bars > i { flex: 1; min-width: 0; display: flex; align-items: flex-end; gap: 1px; border-bottom: 1px solid var(--divider); }
+  .rp-bars > i.hov-on { background: color-mix(in srgb, var(--text) 8%, transparent); }
+  .rp-bars b { flex: 1; min-width: 0; background: var(--primary); border-radius: 2px 2px 0 0; }
+  .rp-bars b.was, .rp-legend i.was { background: var(--text-2); opacity: .6; }
+  .rp-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 0 16px; font-size: 13px; color: var(--text-2); }
+  .rp-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; background: var(--primary); }
+  .rp-intro { padding-top: 12px; }
+  #replayDlg .set-row { min-height: 56px; }
+  .rp-times { flex-wrap: wrap; justify-content: flex-end; }
+  .rp-checks { border-top: 1px solid var(--divider); }
+  .rp-checks summary { padding: 16px; cursor: pointer; }
+  .rp-check { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 16px; cursor: pointer; }
+  .rp-check input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--primary); }
+  .rp-result { border-top: 1px solid var(--divider); }
+  .rp-result:empty { display: none; }
+  .rp-result > .alert { margin: 16px; }
+  .rp-result > .tnote { padding-top: 12px; }
+  .rp-head { margin: 0; padding: 16px; font-size: 16px; font-weight: 500; outline: none; }
+  .info-grid.rp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid var(--divider); }
+  .info-grid.rp-tiles b { display: block; font-size: 28px; line-height: 1.3; }
+  table.upg-t.rp-table { width: calc(100% - 32px); margin: 8px 16px 0; }
+  .rp-diff { display: flex; align-items: flex-start; gap: 12px; padding: 6px 16px; }
+  .rp-diff .mdi { flex: none; margin-top: 2px; color: var(--text-2); }
+  .rp-diff .text { min-width: 0; overflow-wrap: anywhere; }
+  .rp-skips { margin: 0; padding: 0 16px 16px 34px; font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
+  .rp-skips li { margin: 0 0 6px; }
   .tnote { font-size: 12px; color: var(--text-2); padding: 0 16px 14px; margin: 0; }
   /* Upkeep > Maintenance > After a power cut: rows with a tick, and what to do with the ticked ones. */
   .po-row { min-height: 56px; padding: 4px 16px 4px 8px; gap: 8px; border-bottom: 0; }

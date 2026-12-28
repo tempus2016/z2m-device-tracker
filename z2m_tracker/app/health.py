@@ -1117,6 +1117,30 @@ def wifi_issues(record: dict, summary: dict, now: float, add: Callable[..., None
         )
 
 
+def offline_delay(critical: bool, options: dict) -> int:
+    """Minutes a device stays marked offline before the Offline check speaks up."""
+    if critical:
+        # Critical devices use their own, usually shorter, delay.
+        return max(0, int(options.get("critical_offline_minutes", DEFAULT_CRITICAL_OFFLINE_MINUTES)))
+    return max(0, int(options.get("offline_alert_minutes", 60)))
+
+
+def weak_limit(record: dict, options: dict) -> int:
+    """The device's own limit, else the setting; 0 or missing falls back to the default, never off."""
+    return max(1, limit_of(record, options, "weak_lqi") or DEFAULT_WEAK_LQI)
+
+
+def answers_quickly(commands: dict) -> bool:
+    """Enough commands in the last 24 hours to say so, none missed and a typical reply that isn't slow
+    (`commands` is Metrics.command_stats)."""
+    return (
+        (commands.get("commands_24h") or 0) >= CMD_MIN
+        and commands.get("missed_24h") == 0
+        and _finite(commands.get("median_ms"))
+        and commands["median_ms"] <= CMD_SLOW_FLOOR_MS
+    )
+
+
 def device_issues(
     record: dict, summary: dict, options: dict, now: float, suggestions: list[dict]
 ) -> list[dict[str, Any]]:
@@ -1153,10 +1177,7 @@ def device_issues(
             issue["critical"] = True
         issues.append(issue)
 
-    offline_minutes = max(0, int(options.get("offline_alert_minutes", 60)))
-    if critical:
-        # Critical devices use their own, usually shorter, delay.
-        offline_minutes = max(0, int(options.get("critical_offline_minutes", DEFAULT_CRITICAL_OFFLINE_MINUTES)))
+    offline_minutes = offline_delay(critical, options)
     mismatch = None if "availability_mismatch" in muted else availability_mismatch(record, summary, options, now)
     if mismatch:
         p = mismatch["params"]
@@ -1271,19 +1292,11 @@ def device_issues(
     # Saved metrics from before input was checked can hold NaN or infinity: treat those as no data.
     lqi_24h = summary.get("lqi_24h") if _finite(summary.get("lqi_24h")) else None
     lqi_prev = summary.get("lqi_prev_7d") if _finite(summary.get("lqi_prev_7d")) else None
-    # The device's own limit, else the setting; 0 or missing falls back to the default, never off.
-    weak_lqi = max(1, limit_of(record, options, "weak_lqi") or DEFAULT_WEAK_LQI)
+    weak_lqi = weak_limit(record, options)
     # A low reading is no problem for a device that answered every command quickly: enough commands
     # to say so (the command checks' own minimum), none missed and a typical reply that isn't slow.
-    commands = summary.get("cmd") or {}
-    answers = (
-        (commands.get("commands_24h") or 0) >= CMD_MIN
-        and commands.get("missed_24h") == 0
-        and _finite(commands.get("median_ms"))
-        and commands["median_ms"] <= CMD_SLOW_FLOOR_MS
-    )
     if lqi_24h is not None and lqi_24h < weak_lqi:
-        if not answers:
+        if not answers_quickly(summary.get("cmd") or {}):
             add(
                 "weak_signal",
                 WARNING,

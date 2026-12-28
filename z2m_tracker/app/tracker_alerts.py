@@ -16,6 +16,7 @@ from health import (
     alert_plan,
     notify_kinds,
 )
+from since import clean_log
 from tracker_base import (
     DIGEST_LINES,
     MAX_HELD_EVENTS,
@@ -262,6 +263,27 @@ class AlertsMixin:
             send = urgent
         self.data["alerted"] = alerted
         return {"send": send, "dismiss": dismiss, "digest": digest, "first": False}
+
+    def replay_history(self) -> dict:
+        """What alert_replay.py reads, copied so the replay itself runs without the lock."""
+        with self.lock:
+            devices = {
+                ieee: {**r, "outages": [dict(o) for o in r.get("outages") or [] if isinstance(o, dict)]}
+                for ieee, r in self.data["devices"].items()
+                if not self.is_frozen(r)
+            }
+            out = {
+                "devices": devices,
+                "known": list(self.data["devices"]),
+                "log": clean_log(self.data.get("issue_log")),
+                "events": [dict(e) for e in self.data["events"]],
+                "bridges": {
+                    bt: [dict(o) for o in (bridge or {}).get("outages") or []]
+                    for bt, bridge in (self.data.get("bridges") or {}).items()
+                },
+                "imported": self.data.get("imported"),
+            }
+        return {**out, **self.metrics.replay_rows(devices)}
 
     def _digest(self, quiet: dict, still_open: list[dict], current: dict) -> tuple[str, str] | None:
         held = quiet.get("issues") or {}

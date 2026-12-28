@@ -4884,5 +4884,51 @@
   "dofirst.group.updates": "Updates",
   "dofirst.group.settings": "Settings worth a look",
   "dofirst.group.tidy": "Tidy-up",
-  "dofirst.group.other": "Other"
+  "dofirst.group.other": "Other",
+  "replay.open": "Test these settings",
+  "replay.title": "Test alert settings",
+  "replay.intro": "Try other values and see how many alerts the last 30 days would have given. Nothing is saved until you press Apply.",
+  "replay.checks": {
+    "one": "Checks that notify: {n}",
+    "other": "Checks that notify: {n}"
+  },
+  "replay.run": "Test on history",
+  "replay.apply": "Apply",
+  "replay.running": "Going through the last 30 days…",
+  "replay.result": "Alerts in the last {days} days",
+  "replay.now": "Settings now",
+  "replay.new": "With these values",
+  "replay.digests": {
+    "one": "{n} of them a quiet hours digest",
+    "other": "{n} of them quiet hours digests"
+  },
+  "replay.chart": "Alerts a day",
+  "replay.day": "{date}: {before} with the settings now, {after} with these values",
+  "replay.check": "Check",
+  "replay.table_note": "A problem in a quiet hours digest counts under its check. The digest itself is one alert in the totals above.",
+  "replay.differences": "What would be different",
+  "replay.no_difference": "Both would have told you about the same things.",
+  "replay.and_more": {
+    "one": "And {n} more.",
+    "other": "And {n} more."
+  },
+  "replay.change.gone": "Would no longer have told you about this. Alerts now: {before}.",
+  "replay.change.added": "Would have told you about this. Alerts: {after}.",
+  "replay.change.fewer": "Fewer alerts: {after} instead of {before}.",
+  "replay.change.more": "More alerts: {after} instead of {before}.",
+  "replay.change.digest": "In the quiet hours digest instead of at once.",
+  "replay.change.at_once": "At once instead of in the quiet hours digest.",
+  "replay.not_tested": "What this can't show",
+  "replay.skip.was_off": "{checks}: off until now, so nothing was recorded. Expect alerts these figures don't have.",
+  "replay.skip.no_log": "{checks}: no record of past problems yet, so they count as none.",
+  "replay.skip.log_days": "{checks}: counted for the last {days} days only. That is how far the record of past problems goes back.",
+  "replay.skip.weak_days": "Weak signal: counted for the last {days} days only, because hourly link quality is kept for 14 days.",
+  "replay.skip.battery_day": "Low battery: known to the day, not the hour, so quiet hours don't change it here.",
+  "replay.skip.capped": {
+    "one": "Offline: {n} device drops out so often that only its last {keep} outages are kept.",
+    "other": "Offline: {n} devices drop out so often that only their last {keep} outages are kept."
+  },
+  "replay.skip.event_days": "Joined, left and interview failed: counted for the last {days} days only.",
+  "replay.skip.pauses": "Times you paused alerts, and ignores that have ended since: both columns count those alerts.",
+  "replay.skip.gone": "Devices that are removed, stored or off duty now, and changes made in between, such as a router moved or a limit changed: today's devices, limits and routes are used."
 }

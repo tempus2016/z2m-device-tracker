@@ -446,7 +446,7 @@
         <div class="set-row wide-ctl ${dis}"><div class="text"><div class="t1">${th("settings.escalate_to")}</div><div class="t2">${th("settings.escalate_to_desc", { example: '<span translate="no" class="mono">notify.mobile_app_partner</span>' })}</div></div>
           <div class="ctl"><input class="field" id="escSvc" aria-label="${esc(t("settings.escalate_to"))}" autocomplete="off" value="${esc(s.escalate_service || "")}" placeholder="notify.mobile_app_…" spellcheck="false" ${dis}><button class="btn" data-act="save-escalate" ${dis}>${th("common.save")}</button></div></div>
         ${sw("escalate_critical_only", s.escalate_critical_only !== false, t("settings.escalate_critical"), th("settings.escalate_critical_desc"), Boolean(dis))}`; })()}
-        <div class="card-actions"><button class="btn" data-act="test-notify" ${off ? "disabled" : ""}>${ic("bell", "s18")}${th("settings.test_notification")}</button></div>
+        <div class="card-actions"><button class="btn" data-act="test-notify" ${off ? "disabled" : ""}>${ic("bell", "s18")}${th("settings.test_notification")}</button><button class="btn" data-act="replay-open">${ic("history", "s18")}${th("replay.open")}</button></div>
       </div>
       ${outboundCard(S)}
       <div class="card" data-section="summary"><div class="card-header"><div><h2 class="ch">${th("settings.weekly")}</h2><small>${th("settings.weekly_desc")}</small></div></div>
@@ -469,6 +469,7 @@
         ${num("chatty_per_hour", t("settings.chatty_above"), th("settings.chatty_above_desc"), 60, 36000, th("settings.unit_per_h"))}
         ${num("weak_signal_lqi", t("settings.weak_below"), th("settings.weak_below_desc"), 1, 255, "LQI")}
         <div class="set-row"><div class="text"><div class="t1">${th("report.title")}</div><div class="t2">${th("bulk.desc", { n: state.data ? state.data.devices.filter((d) => customEvery(d) && d.status !== "removed").length : 0 })}</div></div><div class="ctl"><button class="btn" data-act="bulk-open" ${state.data ? "" : "disabled"}>${th("bulk.open")}</button></div></div>
+        <div class="card-actions"><button class="btn" data-act="replay-open">${ic("history", "s18")}${th("replay.open")}</button></div>
       </div>
       <div class="card"><div class="card-header"><div><h2 class="ch">${th("settings.limits")}</h2><small>${th("settings.limits_desc")}</small></div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("settings.temp_range")}</div><div class="t2">${th("settings.temp_range_desc")}</div></div><div class="ctl">

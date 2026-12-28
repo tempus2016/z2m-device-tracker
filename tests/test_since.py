@@ -223,7 +223,7 @@ def test_tracker_starts_the_log_after_it_has_settled(tracker, clock) -> None:
     assert "issue_log" not in tracker.data
     clock.advance(600)
     tracker.evaluate_health()
-    assert tracker.data["issue_log"] == {"open": {}, "closed": []}
+    assert tracker.data["issue_log"] == {"open": {}, "closed": [], "since": clock.iso()}
     out = tracker.summary_since(clock.now - 3600)
     assert out["total"] == 0
     assert set(out) == {"since", "until", "counts", "total", "firmware_names", "items"}
