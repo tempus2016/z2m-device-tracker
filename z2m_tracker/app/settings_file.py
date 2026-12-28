@@ -9,7 +9,8 @@ settings   thresholds and check switches: every sidebar setting that isn't an al
            (the Devices tab's saved views are one of them)
 limits     each device's own battery, frozen and weak signal limits, and the most end devices a router takes
 battery    each device's battery type, count and fit date; spare stock, brand list and prices
-details    each device's note, warranty, price, purchase date and other asset fields, critical mark
+details    each device's note, warranty, price, purchase date and other asset fields, critical mark,
+              freezer or fridge mark
 routes     where alerts go: the notify service and the places without Home Assistant, never their secrets
 
 Devices are keyed by IEEE address and matched by it on import; devices that aren't known here are
@@ -37,6 +38,7 @@ import math
 import re
 from typing import Any
 
+from cold_watch import clean as clean_cold
 from costs import MAX_BATTERY_PRICE, MAX_BATTERY_TYPES
 from health import LIMITS, clean_limits
 from tracker_base import ASSET_FIELDS, MAX_BRAND, MAX_BRANDS, MAX_DEVICES, MAX_STOCK, _ieee
@@ -200,6 +202,12 @@ def _clean_device(entry: dict) -> tuple[dict, list[str]]:
             errors.append("details: critical must be true or false")
         else:
             details["critical"] = entry["critical"]
+    if "cold_watch" in entry:
+        mark = clean_cold(entry["cold_watch"])
+        if mark is None:
+            errors.append("details: cold_watch must have the kind freezer or fridge")
+        else:
+            details["cold_watch"] = mark
     if details:
         out["details"] = details
     return out, errors

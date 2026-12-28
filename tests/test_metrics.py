@@ -230,6 +230,11 @@ def test_fast_drain_detected(m):
     assert drain["dropped"] == 26.0
 
 
+def test_fast_drain_after_a_flat_line_has_no_minus_zero(m):
+    add_daily(m, [64] * 40 + [64 - 4 * (d + 1) for d in range(14)])
+    assert str(m.summary(IEEE, now=START)["battery_drain"]["usual_rate"]) == "0.0"
+
+
 def test_no_drain_at_steady_rate(m):
     add_daily(m, [100 - 0.5 * d for d in range(60)])
     assert "battery_drain" not in m.summary(IEEE, now=START)

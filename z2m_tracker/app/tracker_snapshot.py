@@ -191,6 +191,7 @@ class SnapshotMixin:
             battery_models = self.battery_models()
             battery_trust = self.battery_trust()
             binding_views = self.binding_views()
+            roles = self.automation_roles()
         today = self._today()
         devices: dict[str, str] = {}
         for turn, ieee in enumerate(ieees, 1):
@@ -200,6 +201,11 @@ class SnapshotMixin:
                     item = self._snapshot_device(
                         record, now, issues_by_device, suggestions, battery_models, today, binding_views, battery_trust
                     )
+                    if roles.get(ieee) and item.get("used_by"):
+                        item["used_by"] = {
+                            key: [{**x, "role": roles[ieee].get(x.get("entity_id"))} for x in used]
+                            for key, used in item["used_by"].items()
+                        }
                     devices[ieee] = self._device_text(ieee, item)
             if not turn % GIVE_WAY_EVERY:
                 _give_way()
@@ -280,6 +286,9 @@ class SnapshotMixin:
         if used_by:
             item["used_by"] = used_by
         item["issues"] = issues_by_device.get(ieee, [])
+        # With the results worked out (repair_log.py).
+        item.pop("repairs", None)
+        item.update(self._repairs_view(record, item["issues"], now))
         item["battery_record"] = self.battery_summary(record) if self.is_battery_device(record) else None
         item["suggestions"] = suggestions.get(ieee, [])
         bridge_info = (self.data.get("bridges") or {}).get(record.get("instance")) or {}
@@ -287,6 +296,10 @@ class SnapshotMixin:
         open_info = self.metrics.open_info(ieee)
         if open_info:
             item["open_time"] = open_info
+        item.pop("cold_watch", None)
+        cold = self.cold_state(record, now)
+        if cold:
+            item["cold"] = cold
         item["reporting_profile"] = self.report_profile(record, item["metrics"], now, item["rhythm"])
         item["offline_timing"] = offline_timing(
             record,
@@ -415,6 +428,7 @@ class SnapshotMixin:
             else None,
             "ha_leftovers": self.ha_leftovers,
             "broken_automations": self.broken_automations(),
+            "automations_at_risk": self.automations_at_risk(),
             "retained": self.retained_payload(),
             "broker": self.broker_stats.snapshot(bool(self.options.get("broker_stats", True)))
             if self.broker_stats is not None

@@ -371,6 +371,7 @@ These checks show in Health but don't notify until you set them to **Show and no
 | One border router | A Thread network with Matter devices on it has a single border router: if it loses power, its devices can't be reached. One issue for the Matter network. Needs Home Assistant's Thread integration, which lists the border routers. |
 | Group members offline | A Zigbee2MQTT group with members that have been offline for longer than `offline_alert_minutes`. One issue per group, listing the offline members. Members whose Offline check is ignored don't count. |
 | Open longer than usual | A door or window that has been open for at least 3 times as long as is usual for it at that time of day, and at least 30 minutes. Learned per contact sensor from 20 openings on 7 days. Zigbee2MQTT only. Doors often left open for hours are not checked. |
+| Freezer or fridge too warm | A sensor you marked as being in a freezer or fridge (**About** card on its page) reads above its limit for 2 hours (-12 °C for a freezer, 8 °C for a fridge, or your own), well above its own normal for 4 hours, or higher and higher over two weeks. Also when it has sent no temperature for 6 hours. Zigbee2MQTT and ZHA. |
 | Settings changed by themselves | Settings of a device that changed without a command within 6 hours of pairing it again or new firmware, within 10 minutes of it coming back on the network, or two or more at the same moment. The device's page has **Put back** and **Keep the new value**. Zigbee2MQTT only. |
 | Maintenance overdue | A maintenance task on the device is past its due date. See Maintenance tasks below. |
 | Warranty ending | The warranty date in the device's asset details is 30 days away or less. See Warranties below. |
@@ -378,7 +379,7 @@ These checks show in Health but don't notify until you set them to **Show and no
 | Daily signal dip | Average link quality across a network drops at least 25% below that day's median in the same 1 to 4 hours on at least 4 of the last 7 days, and at least 30% of its devices dip then too. Usually something that switches on at that time: busy Wi-Fi on an overlapping channel, a microwave, or a USB 3 device near the coordinator. Health → Radio channels shows the hourly chart once a network has a week of link quality from at least 3 devices. |
 | Zigbee channel overlaps Wi-Fi | A Zigbee network's channel sits inside one of the 2.4 GHz Wi-Fi channels in `wifi_channels`. Info only. The detail lists the Zigbee channels clear of your Wi-Fi. Changing channel means re-pairing or a re-join, so only do it if devices drop out. |
 | Worse since the upgrade | After Zigbee2MQTT or the coordinator firmware changes, the week after the upgrade looks clearly worse than the week before, once at least 2 days of it have passed (shown for 30 days). Shows only; it doesn't notify unless you add it to `notify_checks`. See **Effect of an upgrade** below for what is compared and the thresholds. |
-| Broken automations | Automations, scripts and scenes in Home Assistant that point at a device or entity that is no longer there, or that is disabled. One low-priority line on Health that opens **Upkeep → Maintenance**, where each is listed with what is missing, a link to its editor and **Ignore**. Templates are not read, and Shepherd never changes an automation. |
+| Broken automations | Automations, scripts and scenes in Home Assistant that point at a device or entity that is no longer there, or that is disabled. One low-priority line on Health that opens **Upkeep → Maintenance**, where each is listed with what is missing, a link to its editor and **Ignore**. Templates are not read, and Shepherd never changes an automation. Below it, **Automations at risk** ranks the ones that depend on a device that is offline, unreliable or low on battery. |
 | Stale retained messages | Retained MQTT messages that belong to no current device: topics under a device's old name, topics of removed devices, and Home Assistant discovery configs for devices no longer in Zigbee2MQTT. One low-priority line on Health that opens **Network → Broker**. See [Stale retained messages](#stale-retained-messages). |
 | Rated poorly by others | Other Shepherd users rate the device's model **Avoid** in the [community ratings](#community-ratings), from at least 5 reports, 3 or more of them Avoid. Low priority, and never notifies unless you add `community_avoid` to `notify_checks`. |
 | Retained command | A command for a current device (`<name>/set`, `<name>/set/<attribute>` or `<name>/<endpoint>/set`) that is retained on the broker. The broker sends it again every time it or Zigbee2MQTT restarts, so a light switches back on or a valve opens by itself. Usually an automation or Node-RED flow that publishes with retain on. Found when the app connects to the broker (retained messages are only marked as retained then). **Clear** publishes an empty retained message to the topic, which deletes it from the broker; nothing is sent to the device. **Ignore** mutes it for that device. |
@@ -500,6 +501,10 @@ Every night, the hour after the routing scan (04:00 when `networkmap_hour` is `-
 
 Ping uses Zigbee2MQTT's `bridge/request/action` API, so it needs Zigbee2MQTT 2.7 or newer. The time includes the trip through MQTT and Zigbee2MQTT, a few milliseconds.
 
+## Help me fix this
+
+A device that is offline, silent or has a weak signal has a **Help me fix this** button. It shows one thing to try at a time, in the order that fits what Shepherd knows (a router or a room that is down, a low battery, a weak last signal), and checks every few seconds whether it worked. Where the app can't see a step, it asks you. Nothing is sent to a device unless you press the button on a step, and nothing about it is stored.
+
 ## Repairs
 
 The integration can mirror warnings and notify-enabled checks into **Settings → Repairs** in Home Assistant. Each one closes itself when the problem is fixed. Three serious problems get their own wording and always make the list, even when many other issues are open:
@@ -521,6 +526,10 @@ The next due date is the last done date plus the interval, or the day the task w
 **Safety tests** on the same tab checks that the signal of your smoke, gas, CO and water leak sensors gets through to Shepherd. Tick the sensors, choose **Start test** and press the test button on each: one whose signal arrives is ticked off, the others are noted as "No signal" and stay due. It doesn't check that a sensor detects smoke, gas or water. Your automations and sirens react as in a real alarm; Shepherd only listens and never holds an alarm back. An alarm outside a test never counts as one. **Set reminder** adds a recurring task (every 30 days unless you change it). Zigbee2MQTT devices only.
 
 With the integration, `todo.z2m_tracker_maintenance` lists the same tasks (ticking one marks it done) and `calendar.z2m_tracker_maintenance` shows each task's next due date and the day it was last done. Tasks are part of the device's history, so they are in backups.
+
+## Repair log
+
+What was tried on a device when it had a problem, and whether it helped: on the device page's **Notes** tab, and on **Overview** while the device has a warning or has entries. Shepherd adds battery changes, pairing again, **Reconfigure** and firmware updates by itself when the device has a problem at the time; add anything else with **Add a repair**. After 3 days it works out the result from whether the problem stayed away, and your own answer always wins. When the same problem returns, the page says what helped last time, such as "Last time: New battery, worked for 4 months". A device keeps its 30 newest entries. Notes stay in the app and its backups; they are never in a report you share, the metrics or the log.
 
 ## Warranties
 

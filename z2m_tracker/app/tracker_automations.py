@@ -5,7 +5,10 @@ Part of the Tracker class (tracker.py), split out by area.
 
 from __future__ import annotations
 
+import time
+
 import automation_refs
+import automation_risk
 
 AUTOMATION_KIND = automation_refs.KIND
 # References listed per automation; the rest are only counted.
@@ -30,11 +33,39 @@ class AutomationsMixin:
             before = self._automation_state()
         # Outside the lock: with hundreds of automations this takes a moment.
         after = automation_refs.check(before, read, ieees, now)
+        after["needs"] = automation_risk.needs(read, ieees, self._automation_needs())
         with self.lock:
             self.data["automation_check"] = after
             self._changed(structural=True)
         self._health_changed()
         return len(after["pending"])
+
+    def _automation_needs(self) -> list[dict] | None:
+        """Which devices each automation uses, from the last read. None before the first one."""
+        state = self.data.get("automation_check")
+        return automation_risk.clean(state.get("needs")) if isinstance(state, dict) else None
+
+    def automations_at_risk(self) -> dict | None:
+        """The "Automations at risk" card on Upkeep > Maintenance: automation_risk.rank with "at", which is
+        None until Home Assistant has been read. The whole answer is None without a Home Assistant."""
+        if not self.reads_automations:
+            return None
+        with self.lock:
+            rows = self._automation_needs()
+            if rows is None:
+                return {"at": None, **automation_risk.rank([], {})}
+            points = [point for bt in self.base_topics for point in self.single_points(bt)]
+            live = {ieee: r for ieee, r in self.data["devices"].items() if not self.is_frozen(r)}
+            risks = automation_risk.risks_for(rows, live, self.issues, points, time.time())
+            return {"at": self._automation_state()["at"], **automation_risk.rank(rows, risks)}
+
+    def automation_roles(self) -> dict[str, dict[str, str]]:
+        """Device -> {automation, script or scene: how it uses the device}, for the "Used by" list."""
+        out: dict[str, dict[str, str]] = {}
+        for row in (self._automation_needs() or []) if self.reads_automations else []:
+            for ieee, role in row["needs"].items():
+                out.setdefault(ieee, {})[row["entity_id"]] = role
+        return out
 
     def _automation_ignored(self) -> set[str]:
         """Entity ids of the automations hidden with dismiss_advice."""
