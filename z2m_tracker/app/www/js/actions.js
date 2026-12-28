@@ -69,6 +69,12 @@
     "po-set": (b) => poSet(b.dataset.to),
     "po-read": () => poRead(),
     "po-clear": () => { PO.picked.clear(); render(); },
+    // Upkeep > Maintenance > Safety tests (upkeep.js).
+    "st-all": () => stAll(),
+    "st-start": () => stStart(),
+    "st-remind": () => stRemind(),
+    "st-stop": () => stStop(),
+    "st-clear": () => { ST.picked.clear(); render(); },
     "toggle-group": (b) => { const g = state.openGroups; if (!g.delete(b.dataset.ieee)) g.add(b.dataset.ieee); render(); },
     "toggle-score": (b) => { const o = state.openScores, bt = b.dataset.bt; if (!o.delete(bt)) { o.add(bt); delete CHG[bt]; } render(); },
     "changes-copy": (b) => fbCopy(changesText(b.dataset.bt), "changes.copied"),

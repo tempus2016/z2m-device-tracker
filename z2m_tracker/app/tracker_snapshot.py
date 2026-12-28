@@ -254,6 +254,9 @@ class SnapshotMixin:
         item.pop("odd_readings", None)
         # The learning counts only matter to the tracker.
         item.pop("payload_keys", None)
+        # On the page as "safety" instead (tracker_safety.py).
+        item.pop("safety_on", None)
+        item.pop("safety_log", None)
         item.pop("reporting_sent", None)
         item.pop("stuck_watch", None)
         item["metrics"] = self.battery_estimate(
@@ -413,6 +416,7 @@ class SnapshotMixin:
             "storage_groups": self.storage_groups(),
             "warranties": self.warranty_list(),
             "power_on": self.power_on_rows(),
+            "safety": self.safety_view(),
             "bridges": self.data.get("bridges") or {},
             "radio": self.radio(),
             "network_hours": self.network_hours(now),
