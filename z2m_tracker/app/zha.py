@@ -2,7 +2,7 @@
 
 ZHA's data is turned into the shapes the tracker already understands from Zigbee2MQTT and fed in
 under one network named "zha". Read-only: nothing here sends commands to ZHA or the Zigbee network.
-What Shepherd may ask ZHA to do, with the user's leave, is in zha_control.py.
+What Shepherd may ask ZHA to do, with the user's leave, is in zha_control.py and zha_pairing.py.
 """
 
 from __future__ import annotations
@@ -322,6 +322,7 @@ class ZhaSource:
         self._next_id = 0
         self._logged_down = False
         self._registry_stale = False
+        self._read_soon = threading.Event()
         self.call_timeout = CALL_TIMEOUT
 
     # ------------------------------------------------------------ a requested routing scan
@@ -329,6 +330,10 @@ class ZhaSource:
     @property
     def online(self) -> bool:
         return self._online is True
+
+    def read_soon(self) -> None:
+        """Read the device list at the next chance: a device that was just paired is ready."""
+        self._read_soon.set()
 
     def begin_scan(self) -> None:
         self._scan_done.clear()
@@ -613,7 +618,8 @@ class ZhaSource:
         last_poll = time.monotonic()
         while not self.stop_event.is_set():
             wait = min(SCAN_POLL_SECONDS, self.poll_seconds) if self._map.requested else self.poll_seconds
-            if time.monotonic() - last_poll >= wait:
+            if self._read_soon.is_set() or time.monotonic() - last_poll >= wait:
+                self._read_soon.clear()
                 devices = self._call(ws, {"type": "zha/devices"})
                 if self.stop_event.is_set():
                     return

@@ -481,9 +481,10 @@
         load();
       } catch (err) { snack(err.message, 5000); }
     },
-    pair() { state.move = null; state.pairNet = state.pairNet || state.data.instances[0]; renderPair(); const dlg = $("#pairDlg"); if (!dlg.open) dlg.showModal(); },
+    pair() { state.move = null; state.pairNet = pairNets().includes(state.pairNet) ? state.pairNet : pairNets()[0]; renderPair(); const dlg = $("#pairDlg"); if (!dlg.open) dlg.showModal(); },
     "ghost-pair"(b) { state.pairNet = b.dataset.net || state.pairNet; actions.pair(); },
     move(b) { state.move = { target: b.dataset.ieee || state.open, via: b.dataset.via || null }; renderPair(); const dlg = $("#pairDlg"); if (!dlg.open) dlg.showModal(); },
+    "pair-allow"() { $("#pairDlg").close(); actions["zha-allow"](); },
     "pair-close"() { $("#pairDlg").close(); },
     async "pair-start"(b) {
       const move = state.move ? state.byIeee.get(state.move.target) : null;
@@ -493,8 +494,9 @@
       if (move && !via) { snack(t("pair.choose_router")); return; }
       b.disabled = true;
       try {
-        await api("api/pairing", { instance: net, seconds: Number($("#pairSecs")?.value || 180), via: via || null, target: move ? move.ieee : null });
-        snack(move ? t("pair.open_move", { name: nameOf(move) }) : t("pair.open_new"), 5000);
+        const seconds = Number($("#pairSecs")?.value || 180);
+        const r = net === "zha" ? await api("api/zha/pairing", { seconds, via: via || null }) : await api("api/pairing", { instance: net, seconds, via: via || null, target: move ? move.ieee : null });
+        snack(move ? t("pair.open_move", { name: nameOf(move) }) : t(r.confirmed === false ? "pair.zha.asked" : "pair.open_new"), 5000);
         await load();
       } catch (err) { snack(err.message, 5000); }
       b.disabled = false;
@@ -507,9 +509,10 @@
       state.pairNet = net;
       b.disabled = true;
       try {
-        await api("api/pairing/install_code", { instance: net, code: pc.value, seconds: Number($("#pairSecs")?.value || 180), via: $("#pairVia")?.value || null });
+        const sent = { code: pc.value, seconds: Number($("#pairSecs")?.value || 180) };
+        const r = net === "zha" ? await api("api/zha/pairing", { ...sent, address: pc.address || "" }) : await api("api/pairing/install_code", { ...sent, instance: net, via: $("#pairVia")?.value || null });
         state.pairCode = {};
-        snack(t("pair.code.added"), 5000);
+        snack(t(r.confirmed === false ? "pair.zha.asked" : "pair.code.added"), 5000);
         await load();
       } catch (err) {
         clearTimeout(pairCodeTimer);
@@ -521,10 +524,10 @@
         load();
       }
     },
-    async "pair-stop"(b) { const net = b?.dataset.net || (state.move ? state.byIeee.get(state.move.target)?.instance : state.pairNet); try { await api("api/pairing", { instance: net, seconds: 0 }); snack(t("pair.closed")); await load(); } catch (err) { snack(err.message, ERR_MS); } },
+    async "pair-stop"(b) { const net = b?.dataset.net || (state.move ? state.byIeee.get(state.move.target)?.instance : state.pairNet); try { await (net === "zha" ? api("api/zha/pairing", { seconds: 0 }) : api("api/pairing", { instance: net, seconds: 0 })); snack(t("pair.closed")); await load(); } catch (err) { snack(err.message, ERR_MS); } },
     async "pair-save"(b) {
       const ieee = b.dataset.ieee, d = state.byIeee.get(ieee), box = b.closest(".pair-dev");
-      const name = box.querySelector("[name=name]").value.trim(), area = box.querySelector("[name=area]")?.value || "", btype = box.querySelector("[name=btype]")?.value.trim();
+      const name = box.querySelector("[name=name]")?.value.trim() || "", area = box.querySelector("[name=area]")?.value || "", btype = box.querySelector("[name=btype]")?.value.trim();
       b.disabled = true;
       try {
         if (name && name !== nameOf(d)) await api("api/rename", { ieee, name });
@@ -1134,14 +1137,18 @@
   const keepOpen = () => `<label>${th("pair.keep_open")}<select class="field" id="pairSecs">${[[120, 2], [180, 3], [254, 4]].map(([v, n]) => `<option value="${v}" ${v === 180 ? "selected" : ""}>${th("unit.minutes_long", { n })}</option>`).join("")}</select></label>`;
   const fmtLeft = (l) => `${Math.floor(l / 60)}:${String(l % 60).padStart(2, "0")}`;
   // Where a device that joined in this session has got to. Zigbee2MQTT's own interview state wins once it has one.
-  const pairStep = (d, session) => (d.interview_state === "SUCCESSFUL" ? "successful" : d.interview_state === "FAILED" ? "failed" : session?.progress?.[d.ieee] || "joined");
+  // ZHA says nothing about an earlier interview, so there the session alone decides.
+  const pairStep = (d, session) => (session?.zha ? session.progress?.[d.ieee] || "interviewing" : d.interview_state === "SUCCESSFUL" ? "successful" : d.interview_state === "FAILED" ? "failed" : session?.progress?.[d.ieee] || "joined");
   const PAIR_STEPS = ["joined", "interviewing", "successful"];
-  const pairSteps = (step) => {
-    const at = step === "failed" ? 2 : step === "announced" ? 0 : PAIR_STEPS.indexOf(step);
-    return `<ol class="pair-steps">${PAIR_STEPS.map((k, n) => {
-      const fail = step === "failed" && n === 2;
-      const cls = fail ? "fail" : n < at || (n === at && step === "successful") ? "done" : n === at ? "now" : "";
-      return `<li class="${cls}" ${n === at ? 'aria-current="step"' : ""}>${ic(fail ? "close" : cls === "done" ? "check" : n === at ? "refresh" : "minus", "s18")}${th(fail ? "pair.step.failed" : `pair.step.${k}`)}</li>`;
+  const ZHA_STEPS = ["joined", "interviewing", "configuring", "successful"];
+  const pairSteps = (step, zha) => {
+    const steps = zha ? ZHA_STEPS : PAIR_STEPS, last = steps.length - 1;
+    const at = step === "failed" || step === "unfinished" ? last : step === "announced" ? 0 : steps.indexOf(step);
+    return `<ol class="pair-steps">${steps.map((k, n) => {
+      const fail = (step === "failed" || step === "unfinished") && n === last;
+      // Unfinished: how far it got after joining isn't known.
+      const cls = fail ? "fail" : step === "unfinished" && n > 0 ? "" : n < at || (n === at && step === "successful") ? "done" : n === at ? "now" : "";
+      return `<li class="${cls}" ${n === at ? 'aria-current="step"' : ""}>${ic(fail ? "close" : cls === "done" ? "check" : n === at ? "refresh" : "minus", "s18")}${th(fail ? `pair.step.${step}` : zha && k === "successful" ? "pair.step.ready" : `pair.step.${k}`)}</li>`;
     }).join("")}</ol>`;
   };
   const areaName = (id) => (id ? (state.areas || []).find((a) => a.id === id)?.name ?? null : null);
@@ -1213,8 +1220,9 @@
     "compare-open"(b) { $("#compareDlg").close(); openDevice(b.dataset.ieee); },
   });
 
-  // Install code pairing (Zigbee2MQTT networks only). The typed code lives in state.pairCode only while the
-  // dialog is open, so the live re-renders keep it; the server checks it (api/pairing/install_code).
+  // Install code pairing (Zigbee2MQTT and ZHA networks). The typed code lives in state.pairCode only while the
+  // dialog is open, so the live re-renders keep it; the server checks it (api/pairing/install_code, api/zha/pairing).
+  // ZHA also wants the device's address with a typed code.
   const isZ2mNet = (net) => !!net && !(state.data?.ha_instances || ["zha", "matter"]).includes(net);
   const pairCodeHint = () => {
     const pc = state.pairCode || {};
@@ -1224,13 +1232,14 @@
     const text = tx(`pair.code.${h.code}`, { length: h.length }, h.message);
     return `<div class="${h.ok && h.code !== "hex_crc_bad" ? "field-hint" : "field-err"}">${esc(text)}</div>`;
   };
-  const pairCodeSection = () => {
+  const pairCodeSection = (zha) => {
     const pc = (state.pairCode ||= {});
     return `<details class="used-by pair-code" id="pairCode"${pc.open ? " open" : ""}><summary>${ic("link-variant", "s18")}<span>${th("pair.code.summary")}</span>${ic("chevron-down", "s18 chev")}</summary>
-      <p>${th("pair.code.explain")}</p>
+      <p>${th("pair.code.explain")}${zha ? ` ${th("pair.zha.code_net")}` : ""}</p>
       <div class="form"><label class="wide">${th("pair.code.label")}<input class="field mono" id="pairCodeIn" value="${esc(pc.value || "")}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="400" aria-describedby="pairCodeHint"></label>
-        <div class="wide" id="pairCodeHint" role="status">${pairCodeHint()}</div></div>
-      <p class="muted">${th("pair.code.secret")}</p>
+        <div class="wide" id="pairCodeHint" role="status">${pairCodeHint()}</div>
+        ${zha ? `<label class="wide">${th("pair.zha.address")}<input class="field mono" id="pairCodeAddr" value="${esc(pc.address || "")}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="40"></label>` : ""}</div>
+      <p class="muted">${th(zha ? "pair.zha.secret" : "pair.code.secret")}</p>
       <div class="more-actions"><button class="btn filled" data-act="pair-code">${ic("plus", "s18")}${th("pair.code.add")}</button></div></details>`;
   };
   // Touchlink (Zigbee2MQTT networks only): search near the coordinator, blink or factory reset what was found.
@@ -1303,7 +1312,7 @@
     pairCodeTimer = setTimeout(async () => {
       const pc = (state.pairCode ||= {}), value = pc.value || "";
       let hint = null;
-      if (value.trim()) { try { hint = await api("api/pairing/install_code", { check: true, code: value }); } catch (e) { hint = null; } }
+      if (value.trim()) { try { hint = await api(($("#pairNet")?.value || state.pairNet) === "zha" ? "api/zha/pairing" : "api/pairing/install_code", { check: true, code: value }); } catch (e) { hint = null; } }
       if ((state.pairCode?.value || "") !== value) return;
       pc.hint = hint;
       const el = $("#pairCodeHint"); if (el) el.innerHTML = pairCodeHint();
@@ -1312,7 +1321,7 @@
   const renderPair = () => {
     const dlg = $("#pairDlg");
     const move = state.move ? state.byIeee.get(state.move.target) : null;
-    const net = move ? move.instance : state.pairNet || state.data.instances[0];
+    const net = move ? move.instance : state.pairNet || pairNets()[0];
     const permit = state.data.permit?.[net] || {};
     const session = state.data.pairing?.[net];
     const left = permit.on && permit.end ? Math.max(0, Math.round((new Date(permit.end) - Date.now()) / 1000)) : 0;
@@ -1343,28 +1352,36 @@
       const joined = (session?.joined || []).map((ieee) => state.byIeee.get(ieee) || { ieee });
       // Prefilled names stay unique across the devices in this list too.
       const taken = takenNames(null);
-      body = `${permit.on ? `<div class="more-hero"><span class="state-ic" style="color:var(--primary)">${ic("cellphone-wireless")}</span><div class="big" id="pairLeft">${fmtLeft(left)}</div><div class="sub">${session?.via_name ? th("pair.open_on_via", { net: esc(netLabel(net)), via: `<b>${esc(session.via_name)}</b>` }) : th("pair.open_on", { net: esc(netLabel(net)) })}</div></div>
+      const zha = net === "zha", blocked = zha && !zhaAllowed();
+      const heroText = zha && session?.lost ? th("pair.zha.lost") : zha && session && !session.confirmed ? th("pair.zha.unconfirmed")
+        : session?.via_name ? th("pair.open_on_via", { net: esc(netLabel(net)), via: `<b>${esc(session.via_name)}</b>` }) : th("pair.open_on", { net: esc(netLabel(net)) });
+      body = `${permit.on ? `<div class="more-hero"><span class="state-ic" style="color:var(--primary)">${ic("cellphone-wireless")}</span><div class="big" id="pairLeft">${fmtLeft(left)}</div><div class="sub">${heroText}</div></div>
             <div class="more-actions"><button class="btn outlined danger" data-act="pair-stop">${th("pair.stop")}</button></div>`
-          : `<div class="form"><label>${th("more.network")}<select class="field" id="pairNet">${state.data.instances.map((bt) => `<option value="${esc(bt)}" ${bt === net ? "selected" : ""}>${esc(netLabel(bt))}</option>`).join("")}</select></label>
-              ${keepOpen()}
-              ${viaSelect(th("pair.through"), true)}</div>
-             <div class="card-content muted">${th("pair.new_hint")}</div>
+          : `<div class="form"><label>${th("more.network")}<select class="field" id="pairNet">${pairNets().map((bt) => `<option value="${esc(bt)}" ${bt === net ? "selected" : ""}>${esc(netLabel(bt))}</option>`).join("")}</select></label>
+              ${blocked ? "" : `${keepOpen()}
+              ${viaSelect(th("pair.through"), true)}`}</div>
+             ${session?.error ? `<div class="alerts"><div class="alert" style="--a:var(--error)">${ic("alert")}<div class="body">${th("pair.zha.refused")}</div></div></div>` : ""}
+             ${blocked ? `<div class="zha-note"><span class="muted">${th("pair.zha.off")}</span><button class="btn" data-act="pair-allow">${th("zha.allow_open")}</button></div>`
+              : `<div class="card-content muted">${th("pair.new_hint")}${zha ? ` ${th("pair.zha.what")}` : ""}</div>
              <div class="more-actions"><button class="btn filled" data-act="pair-start">${ic("plus", "s18")}${th("pair.start_pairing")}</button></div>
-             ${isZ2mNet(net) ? pairCodeSection() + pairTouchSection(net) : ""}`}
+             ${isZ2mNet(net) ? pairCodeSection() + pairTouchSection(net) : zha ? pairCodeSection(true) : ""}`}`}
         <div class="sub-h">${th("pair.joined")}</div>
         ${joined.length ? joined.map((d) => {
           const step = pairStep(d, session);
-          const ready = step === "successful";
+          // ZHA's device list follows a moment after "ready": the form waits for it.
+          const known = state.byIeee.has(d.ieee), ready = step === "successful" && known;
+          const about = session?.about?.[d.ieee];
           const isBat = d.power_source === "Battery" || typeof d.battery === "number";
           const f = state.pairForm[d.ieee] || {};
           const areaId = f.area ?? (state.areas || []).find((a) => a.name === d.area)?.id ?? "";
           const name = ready ? (f.touched ? f.name : pairPrefill(d, areaName(areaId) ?? d.area, taken) || nameOf(d) || "") : "";
           if (ready && name) taken.add(name.toLowerCase());
-          const line = ready ? esc(deviceLine(d) || t("pair.identified")) : step === "failed" ? th("pair.step.failed") : th("pair.interviewing");
-          return `<div class="pair-dev" data-ieee="${esc(d.ieee)}"><div class="row" style="border:0;min-height:56px">${d.type ? stateIc(d) : `<span class="state-ic">${ic("zigbee")}</span>`}<div class="text"><div class="t1">${esc(nameOf(d) || d.ieee)}</div><div class="t2">${line} · <span translate="no" class="mono">${esc(d.ieee)}</span></div></div></div>
-            ${pairSteps(step)}
+          const line = ready ? esc(deviceLine(d) || about || t("pair.identified")) : step === "failed" ? th("pair.step.failed") : zha ? `${about && known ? `${esc(about)} · ` : ""}${th(step === "successful" ? "pair.zha.reading" : step === "unfinished" ? "pair.step.unfinished" : step === "configuring" ? "pair.zha.configuring" : "pair.interviewing")}` : th("pair.interviewing");
+          return `<div class="pair-dev" data-ieee="${esc(d.ieee)}"><div class="row" style="border:0;min-height:56px">${d.type ? stateIc(d) : `<span class="state-ic">${ic("zigbee")}</span>`}<div class="text"><div class="t1">${esc(nameOf(d) || about || d.ieee)}</div><div class="t2">${line} · <span translate="no" class="mono">${esc(d.ieee)}</span></div></div></div>
+            ${pairSteps(step, zha)}
+            ${step === "unfinished" ? `<div class="alerts"><div class="alert" style="--a:var(--warning)">${ic("alert")}<div class="body">${th("pair.zha.unfinished")}</div></div></div>` : ""}
             ${step === "failed" ? `<div class="alerts"><div class="alert" style="--a:var(--warning)">${ic("alert")}<div class="body">${th("issue.unidentified.detail")} ${th("pair.failed_hint")}</div></div></div>` : ""}
-            ${ready ? `<div class="form"><label>${th("devices.col.name")}<input class="field" name="name" value="${esc(name)}" autocomplete="off" maxlength="120"></label>
+            ${ready ? `<div class="form">${zha ? "" : `<label>${th("devices.col.name")}<input class="field" name="name" value="${esc(name)}" autocomplete="off" maxlength="120"></label>`}
               <label>${th("devices.col.area")}<select class="field" name="area"><option value="">${th("common.choose")}</option>${(state.areas || []).map((a) => `<option value="${esc(a.id)}" ${a.id === areaId ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label>
               ${isBat ? `<label class="wide">${th("devices.col.battery")}<input class="field" name="btype" list="batTypes2" value="${esc(f.btype ?? (d.battery_record?.label || ""))}" placeholder="${esc(t("pair.battery_placeholder"))}"></label>` : ""}</div>
               <div class="row-actions"><button class="btn filled" data-act="pair-save" data-ieee="${esc(d.ieee)}">${th("pair.apply")}</button></div>` : ""}</div>`;
@@ -1379,8 +1396,9 @@
   };
   $("#pairDlg").addEventListener("close", () => { clearInterval(pairTick); clearTimeout(pairCodeTimer); state.move = null; state.pairForm = {}; state.pairCode = {}; state.pairTouch = {}; });
   $("#pairDlg").addEventListener("input", (e) => {
-    if (e.target.id !== "pairCodeIn") return;
     const pc = (state.pairCode ||= {});
+    if (e.target.id === "pairCodeAddr") { pc.address = e.target.value; return; }
+    if (e.target.id !== "pairCodeIn") return;
     pc.value = e.target.value; pc.error = null;
     checkPairCode();
   });
@@ -1406,7 +1424,7 @@
     if (name) input.value = name;
   });
   $("#pairDlg").addEventListener("change", (e) => { if (e.target.id === "pairVia") { if (state.move) state.move.via = e.target.value; else state.pairVia = e.target.value; } });
-  $("#pairDlg").addEventListener("change", (e) => { if (e.target.id === "pairNet") { state.pairNet = e.target.value; renderPair(); } });
+  $("#pairDlg").addEventListener("change", (e) => { if (e.target.id === "pairNet") { state.pairNet = e.target.value; Object.assign((state.pairCode ||= {}), { hint: null, error: null }); e.target.blur(); renderPair(); $("#pairNet")?.focus({ preventScroll: true }); if (state.pairCode.value) checkPairCode(); } });
 
   // ------------------------------------------------------------ replacement wizard
   const canReplace = (d) => d.type !== "Coordinator" && !d.successor && (["offline", "removed", "ghost"].includes(statusOf(d)) || (d.issues || []).some((i) => i.kind === "silent"));

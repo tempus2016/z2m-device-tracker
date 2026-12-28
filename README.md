@@ -142,7 +142,7 @@ The app reads Zigbee2MQTT by default. Four switches in the app's configuration c
 - **ZHA**: device history, last seen, readings and their checks, offline and battery alerts, signal, the mesh map, the radio channel view and coordinator backups. With **Allow changes to ZHA** on (off by default), the app can also start a routing scan and make a backup.
 - **Matter**, over Thread or Wi-Fi: device history, last seen, offline and battery alerts, the learned rhythm and a page per device. With Home Assistant's Matter Server app 9 or newer it also reads each device's role and the Thread links for the map. Nothing is ever sent to Matter devices.
 
-Parts that need Zigbee2MQTT stay with the Zigbee2MQTT devices: firmware updates, reporting settings, pairing, bindings and the broker pages. Both are new, so please report anything that looks wrong. The app's Documentation tab has the details.
+Parts that need Zigbee2MQTT stay with the Zigbee2MQTT devices: firmware updates, reporting settings, bindings and the broker pages. Pairing works on ZHA networks too, once you allow changes to ZHA. Both are new, so please report anything that looks wrong. The app's Documentation tab has the details.
 
 ### Home Assistant Container (Docker)
 

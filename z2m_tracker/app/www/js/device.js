@@ -1549,6 +1549,8 @@
   const isZha = () => state.data?.stack === "zha";
   // ZHA is one of the networks read, and whether Shepherd may ask it for a scan or a backup (zha_control.py).
   const hasZha = () => (state.data?.instances || []).includes("zha");
+  // The networks Shepherd can open pairing on: Zigbee2MQTT's and ZHA's (which first asks to allow changes).
+  const pairNets = () => (state.data?.instances || []).filter((net) => net === "zha" || !(state.data.ha_instances || ["zha", "matter"]).includes(net));
   const zhaAllowed = () => hasZha() && state.data.options?.zha_actions === true;
   // Is there a network whose routing scan can be started from here? With ZHA only, not until it is allowed.
   const scanNetZha = () => state.view === "network" && pickedNet() === "zha";

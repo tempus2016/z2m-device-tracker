@@ -19,7 +19,7 @@ Each source shows as its own network: ZHA as **ZHA**, Matter as **Matter**, next
 
 ZHA and Matter are read through Home Assistant, not MQTT. If you turn off `zigbee2mqtt` and only read ZHA or Matter, no MQTT broker is needed.
 
-Both are read-only by default. The app sends something only when you ask for it: **Identify** and, for Matter, **Ping** on a device's page. With [Allow changes to ZHA](#allow-changes-to-zha) on, it can also ask ZHA for a routing scan and a coordinator backup.
+Both are read-only by default. The app sends something only when you ask for it: **Identify** and, for Matter, **Ping** on a device's page. With [Allow changes to ZHA](#allow-changes-to-zha) on, it can also ask ZHA for a routing scan and a coordinator backup, and open pairing.
 
 Older installs had a single `zigbee_stack` option. It is replaced by these switches. An install set to `zigbee_stack: zha` keeps reading ZHA only until you change one of the switches.
 
@@ -58,12 +58,26 @@ These readings don't count as messages, so they don't change **Reports per day**
 
 ### Allow changes to ZHA
 
-**Settings → Sources → Allow changes to ZHA** (`zha_actions`) is off by default. While it is off, the app starts no scans and no backups in ZHA. With it on you get:
+**Settings → Sources → Allow changes to ZHA** (`zha_actions`) is off by default. While it is off, the app starts no scans and no backups in ZHA, and opens no pairing. With it on you get:
 
 - **Run routing scan** for the ZHA network, and [Scan after a change](Network-Map.md#scan-after-a-change);
-- **Back up now** under **Network → Coordinator**.
+- **Back up now** under **Network → Coordinator**;
+- **Pair device** on the **Devices** tab, also for [devices with an install code](#pairing-with-zha).
 
-Neither changes a device or a setting in ZHA. A scan adds radio traffic for a few minutes.
+A scan and a backup don't change a device or a setting in ZHA. A scan adds radio traffic for a few minutes. Pairing lets new devices join your network while it is open.
+
+### Pairing with ZHA
+
+**Pair device** works as it does [for Zigbee2MQTT](Pairing-and-Moving-Devices.md#pairing-a-new-device): pick the **ZHA** network, how long to keep pairing open, and the whole network or one router. Each device that joins goes through **Joined**, **Interviewing**, **Setting up** and **Ready**. Once it is ready, set its area and battery type there. Rename it in Home Assistant.
+
+- **Not finished** means ZHA hadn't said the device was ready when Shepherd stopped waiting, 2 minutes after pairing closed. ZHA doesn't report a failed interview, so look for the device in ZHA before you pair it again.
+- **A device that is already in ZHA** may come back without ZHA announcing it, and then it isn't listed in the dialog.
+- **One router:** if that router can't be reached, ZHA still answers that all is well. If nothing joins, try the whole network.
+- **Install codes:** type the 32 or 36 characters of the code and the device's address (IEEE, EUI64 or MAC on the label), or paste the text of its QR code, which holds both. ZHA doesn't take shorter codes. With a code, pairing always opens on the whole network. Shepherd checks the code first and sends nothing if it has a mistake.
+- **"Hasn't answered yet":** with an install code, coordinators with a Texas Instruments chip only answer when the time is up. Devices can join meanwhile. Until then, such a coordinator may only accept devices with an install code.
+- **Home Assistant's log:** Home Assistant turns on ZHA's debug log while Shepherd listens for new devices, as its own page for adding a device does. That log can hold Zigbee keys, so look through it before you share it.
+
+Shepherd doesn't keep the install code. **Activity** only says that one was added.
 
 ### Coordinator backups
 
@@ -77,7 +91,7 @@ The [Coordinator backup](Health-Checks.md#coordinator-backup) check warns when Z
 
 These parts need Zigbee2MQTT. They don't work for ZHA devices, and are hidden when the app reads no Zigbee2MQTT network:
 
-- firmware updates, reporting settings, pairing, bindings and replacing a device;
+- firmware updates, reporting settings, moving a device to another router, bindings and replacing a device;
 - ping, renaming from the app, and sending commands;
 - the **Broker** and **Groups** sections, Zigbee2MQTT health and settings, retained messages and broker statistics;
 - the **Messages** tab on a device's page;

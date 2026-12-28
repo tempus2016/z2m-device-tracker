@@ -17,8 +17,12 @@ from main import (
     ota_manager,
     scan_retained,
     tracker,
+    zha_control,
+    zha_pairing,
 )
 from routes import post
+from zha_code import check_zha_code
+from zha_control import NOT_ALLOWED
 
 
 @post("/api/signal_marks")
@@ -89,6 +93,24 @@ def _post_pairing_install_code(body: dict, ieee: str) -> tuple[int, dict]:
         seconds = 180
     result = tracker.add_install_code(instance, body.get("code"), seconds, str(body.get("via") or "") or None)
     return 200 if result["ok"] else (502 if result["added"] else 400), result
+
+
+@post("/api/zha/pairing")
+def _post_zha_pairing(body: dict, ieee: str) -> tuple[int, dict]:
+    """Pairing on the ZHA network: {"seconds", "via"} opens it, 0 seconds closes it, "code" (with "address")
+    opens it for a device with an install code, and "check": true only looks at the code."""
+    if body.get("check"):
+        checked = check_zha_code(body.get("code"))
+        return 200, {k: checked[k] for k in ("ok", "code", "kind", "length", "message")}
+    with_code = "code" in body
+    if not with_code and body.get("seconds") in (0, "0", None):
+        result = zha_pairing.close()
+        return 200 if result["ok"] else 502 if zha_control.allowed else 403, result
+    if not zha_control.allowed:
+        return 403, {"ok": False, "error": NOT_ALLOWED}
+    via = str(body.get("via") or "") or None
+    result = zha_pairing.open(body.get("seconds"), via, body.get("code"), body.get("address"), with_code)
+    return 200 if result["ok"] else 502 if result["sent"] else 400, result
 
 
 def _touchlink_network(body: dict) -> str | None:

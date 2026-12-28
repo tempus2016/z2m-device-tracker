@@ -38,7 +38,7 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `networkmap_hour` | `3` | Hour of the nightly routing scan, or `-1` to turn it off. |
 | `networkmap_timeout_minutes` | `60` | How long to wait for Zigbee2MQTT to finish a routing scan (5 to 240). A scan of a network with 100 devices can take over 20 minutes. The scan counts as running until it answers or this limit passes, so no second scan starts and the nightly router ping waits for it. An answer that comes after the limit is still saved. |
 | `scan_after_change` | `true` | Run one routing scan 30 minutes after a device joins, is moved or removed, or a router goes offline or comes back. At most 4 a day for each network, and never while `networkmap_hour` is `-1`. Also in **Settings → Routing scan**. |
-| `zha_actions` | `false` | Allow changes to ZHA: lets the app ask ZHA for a routing scan and a coordinator backup. Also in **Settings → Sources**. |
+| `zha_actions` | `false` | Allow changes to ZHA: lets the app ask ZHA for a routing scan and a coordinator backup, and open pairing. Also in **Settings → Sources**. |
 | `ha_entities` | `true` | Add tracker sensors to each Zigbee2MQTT device via MQTT discovery. |
 | `weekly_summary` | `true` | Send a weekly summary notification. |
 | `summary_day` / `summary_hour` | `0` / `9` | When to send it (0 = Monday). The daily summary uses the same hour. |
@@ -90,13 +90,13 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 
 Turn on `zha` and restart the app if your Zigbee network runs on Home Assistant's ZHA integration. Turn off `zigbee2mqtt` too if you don't run Zigbee2MQTT: the app then reads ZHA through Home Assistant and doesn't use MQTT, so no broker is needed.
 
-With both on, the app reads your Zigbee2MQTT networks and ZHA side by side. ZHA shows as its own network, named ZHA, and the Zigbee2MQTT-only tools stay available for the Zigbee2MQTT devices. It only reads, unless you press **Identify** on a device or turn on **Allow changes to ZHA** (`zha_actions`), which adds a routing scan button and **Back up now** for the coordinator.
+With both on, the app reads your Zigbee2MQTT networks and ZHA side by side. ZHA shows as its own network, named ZHA, and the Zigbee2MQTT-only tools stay available for the Zigbee2MQTT devices. It only reads, unless you press **Identify** on a device or turn on **Allow changes to ZHA** (`zha_actions`), which adds a routing scan button, **Back up now** for the coordinator, and pairing with install codes from **Pair device**.
 
 ZHA support is in beta. Please report anything that looks wrong on GitHub.
 
 What works with ZHA: the device list and its history (added, removed, renamed, rejoined), last seen, online and offline with offline alerts, link quality and weak or dropping signal, battery level, low battery and battery predictions, readings from the sensors ZHA adds to Home Assistant with the Reading not changing, Measurement stuck, Impossible reading and Sensors that disagree checks (an unchanged value counts as reported again when ZHA has heard from the device), the mesh view once ZHA has scanned its neighbours, the radio channel view, alerts when a device joins or leaves (taken from ZHA's device list changing), and matching devices to Home Assistant areas and names. ZHA's own availability timeouts decide when a device is offline; the offline alert delay applies on top. ZHA doesn't report RSSI on every coordinator.
 
-Zigbee2MQTT-only parts are hidden with ZHA: firmware updates (OTA), reporting settings, pairing monitoring, Zigbee2MQTT health and settings, retained messages, broker statistics, the MQTT sensors (`ha_entities`), importing Zigbee2MQTT history, router pings, replacing a device, and sending commands to devices. `base_topics` and `z2m_panels` are ignored.
+Zigbee2MQTT-only parts are hidden with ZHA: firmware updates (OTA), reporting settings, the **Pairing left open** check, Zigbee2MQTT health and settings, retained messages, broker statistics, the MQTT sensors (`ha_entities`), importing Zigbee2MQTT history, router pings, replacing a device, and sending commands to devices. `base_topics` and `z2m_panels` are ignored.
 
 The first time it starts with ZHA, the app removes the sensors it made over MQTT while it read Zigbee2MQTT, so they don't stay in Home Assistant as unavailable. That is the only time it talks to the broker; if there is no broker any more, it skips this.
 
