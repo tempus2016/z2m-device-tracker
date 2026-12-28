@@ -14,10 +14,11 @@
     replay: ["replay"],
     holiday: ["holiday"],
     helper: ["helper"],
+    devsettings: ["devsettings"],
   };
   // The part a view needs before it can draw, and the part that adds an action a button can ask for first.
   const VIEW_PART = { network: "network", settings: "settings", activity: "activity" };
-  const ACT_PART = { "setup-open": "setup", palette: "palette", "replay-open": "replay", "holiday-open": "holiday", "helper-open": "helper" };
+  const ACT_PART = { "setup-open": "setup", palette: "palette", "replay-open": "replay", "holiday-open": "holiday", "helper-open": "helper", "devset-restore": "devsettings", "devset-keep": "devsettings", "devset-check": "devsettings", "devset-copy": "devsettings" };
   // The page's policy runs a script only with this response's nonce: a script added here carries the same one.
   const LAZY = { nonce: document.currentScript?.nonce || "", done: new Set(), jobs: {}, failed: new Set(), waiting: new Set(), tried: new Set() };
   const partReady = (part) => PARTS[part].every((f) => LAZY.done.has(f));

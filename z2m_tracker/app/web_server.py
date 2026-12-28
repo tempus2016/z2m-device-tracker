@@ -541,6 +541,14 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "Unknown device or network"})
             else:
                 self._json(200, {"markdown": text})
+        elif path == "/api/device_settings":
+            # The settings one device can give to others of its model, with what those have now.
+            ieee = unquote(self._query().get("ieee", "")).lower()
+            preview = tracker.copy_preview(ieee) if IEEE_RE.match(ieee) else None
+            if preview is None:
+                self._json(404, {"error": "Unknown device"})
+            else:
+                self._json(200, preview)
         elif path == "/api/report_pattern":
             ieee = unquote(self._query().get("ieee", "")).lower()
             pattern = tracker.report_pattern(ieee) if IEEE_RE.match(ieee) else None

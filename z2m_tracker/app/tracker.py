@@ -56,6 +56,7 @@ from tracker_persistence import PersistenceMixin
 from tracker_power_on import PowerOnMixin
 from tracker_replace import ReplaceMixin
 from tracker_safety import SafetyMixin
+from tracker_settings import SettingsMixin
 from tracker_snapshot import SnapshotMixin
 from tracker_sources import SourcesMixin
 from tracker_topology import TopologyMixin
@@ -88,6 +89,7 @@ PARTS = (
     "tracker_power_on",
     "tracker_safety",
     "tracker_helper_report",
+    "tracker_settings",
 )
 
 
@@ -114,6 +116,7 @@ class Tracker(
     PowerOnMixin,
     SafetyMixin,
     HelperReportMixin,
+    SettingsMixin,
 ):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
 
@@ -274,6 +277,12 @@ class Tracker(
         # names of its Zigbee2MQTT options. Not saved: bridge/devices is retained.
         self.setting_specs: dict[str, dict[str, dict]] = {}
         self.option_names: dict[str, set[str]] = {}
+        # IEEE -> "lock" or "cover" for a device that moves something (device_settings.kind). Not saved either.
+        self.setting_kinds: dict[str, str] = {}
+        # IEEE -> setting -> (value, time) of the last set command for it, and who was heard since the start.
+        self._settings_sent: dict[str, dict[str, tuple]] = {}
+        self._settings_heard: set[str] = set()
+        self._settings_busy = threading.Lock()
         # IEEE -> its relay or light and power-on settings (power_on.specs). Not saved, like the two above.
         self.power_on_specs: dict[str, dict] = {}
         # One change or read of them at a time, and when each unknown one was last asked for (monotonic).

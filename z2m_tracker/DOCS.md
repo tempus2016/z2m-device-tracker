@@ -371,6 +371,7 @@ These checks show in Health but don't notify until you set them to **Show and no
 | One border router | A Thread network with Matter devices on it has a single border router: if it loses power, its devices can't be reached. One issue for the Matter network. Needs Home Assistant's Thread integration, which lists the border routers. |
 | Group members offline | A Zigbee2MQTT group with members that have been offline for longer than `offline_alert_minutes`. One issue per group, listing the offline members. Members whose Offline check is ignored don't count. |
 | Open longer than usual | A door or window that has been open for at least 3 times as long as is usual for it at that time of day, and at least 30 minutes. Learned per contact sensor from 20 openings on 7 days. Zigbee2MQTT only. Doors often left open for hours are not checked. |
+| Settings changed by themselves | Settings of a device that changed without a command within 6 hours of pairing it again or new firmware, within 10 minutes of it coming back on the network, or two or more at the same moment. The device's page has **Put back** and **Keep the new value**. Zigbee2MQTT only. |
 | Maintenance overdue | A maintenance task on the device is past its due date. See Maintenance tasks below. |
 | Warranty ending | The warranty date in the device's asset details is 30 days away or less. See Warranties below. |
 | Reporting settings | A device whose attribute reporting drains its battery, floods the mesh, or may never report a measurement. See Reporting settings below. |

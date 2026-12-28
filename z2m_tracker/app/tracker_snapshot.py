@@ -259,6 +259,12 @@ class SnapshotMixin:
         item.pop("safety_log", None)
         item.pop("reporting_sent", None)
         item.pop("stuck_watch", None)
+        # On the page as the list of rows below (tracker_settings.py).
+        for key in ("settings_drift", "settings_moves", "settings_watch"):
+            item.pop(key, None)
+        drift = self.settings_drift(record)
+        if drift:
+            item["settings_drift"] = drift
         item["metrics"] = self.battery_estimate(
             record, self.page_summary(ieee, now), battery_models or {}, today or self._today(), battery_trust
         )

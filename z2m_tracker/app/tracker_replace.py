@@ -12,6 +12,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from device_settings import fitting
 from spares import (
     MAX_SPARE_COUNT,
     MAX_SPARE_MODEL,
@@ -29,7 +30,6 @@ from tracker_base import (
     _model_key,
     _now,
     friendly_z2m_error,
-    setting_fits,
 )
 
 _LOGGER = logging.getLogger("z2m_tracker")
@@ -272,13 +272,7 @@ class ReplaceMixin:
             base_topic = new["instance"]
             specs = dict(self.setting_specs.get(new_ieee) or {})
             names = set(self.option_names.get(new_ieee) or set()) | GENERIC_OPTIONS
-        payload, left_out = {}, []
-        for key, value in old["settings"].items():
-            spec = specs.get(key)
-            if spec is not None and setting_fits(spec, value):
-                payload[key] = value
-            else:
-                left_out.append(key)
+        payload, left_out = fitting(old["settings"], specs)
         options = {k: v for k, v in old["options"].items() if k in names}
         left_out += [k for k in old["options"] if k not in names]
         error = None
@@ -286,6 +280,9 @@ class ReplaceMixin:
             if not self.publish:
                 return {"ok": False, "error": "MQTT is not connected", "sent": [], "options": [], "left_out": left_out}
             # By IEEE address: the new name may not have reached Zigbee2MQTT's device list yet.
+            with self.lock:
+                now = time.time()
+                self._settings_sent.setdefault(new_ieee, {}).update({k: (v, now) for k, v in payload.items()})
             self.publish(f"{base_topic}/{new_ieee}/set", payload)
         sent_options: list[str] = []
         if options:

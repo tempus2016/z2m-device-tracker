@@ -734,6 +734,10 @@ class NetworkMixin:
             left_open = self.metrics.open_too_long(ieee, now)
             if left_open:
                 extra["left_open"] = left_open
+            if record.get("settings_drift"):
+                drift = self.settings_drift(record)
+                if drift:
+                    extra["settings_drift"] = {"keys": [r["key"] for r in drift], "why": drift[-1]["why"]}
             recent = self._recent.get(ieee)
             if recent:
                 extra["recent_messages"] = list(recent)

@@ -332,3 +332,29 @@ def _post_forget_undo(body: dict, ieee: str) -> tuple[int, dict]:
 @post(demo.POST_PATH)
 def _post_demo(body: dict, ieee: str) -> tuple[int, dict]:
     return demo_set(body.get("demo_mode") is True)
+
+
+def _settings_answer(result: dict) -> tuple[int, dict]:
+    return 200 if result["ok"] else 409 if result.get("busy") else 400, result
+
+
+@post("/api/device_settings/restore")
+def _post_settings_restore(body: dict, ieee: str) -> tuple[int, dict]:
+    """Send the old values of settings that changed by themselves: {"ieee", "keys"}."""
+    return _settings_answer(tracker.restore_settings(ieee, body.get("keys")))
+
+
+@post("/api/device_settings/keep")
+def _post_settings_keep(body: dict, ieee: str) -> tuple[int, dict]:
+    return _settings_answer(tracker.keep_settings(ieee, body.get("keys")))
+
+
+@post("/api/device_settings/check")
+def _post_settings_check(body: dict, ieee: str) -> tuple[int, dict]:
+    return _settings_answer(tracker.check_settings(ieee))
+
+
+@post("/api/device_settings/copy")
+def _post_settings_copy(body: dict, ieee: str) -> tuple[int, dict]:
+    """Give one device's settings to others of its model: {"ieee", "keys", "targets"}."""
+    return _settings_answer(tracker.copy_settings_to(ieee, body.get("keys"), body.get("targets")))
