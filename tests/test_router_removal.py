@@ -451,3 +451,9 @@ def test_no_text_is_left_over_and_the_icons_exist():
     core = (WWW / "js/core.js").read_text(encoding="utf-8")
     icons = set(re.findall(r'ic\("([a-z-]+)"', SCRIPT)) | set(re.findall(r'\["([a-z-]+)", "(?:warn|ok|)"\]', SCRIPT))
     assert icons and all(f'"{icon}":' in core for icon in icons | {"power-plug-outline"})
+
+
+def test_the_device_page_shows_the_note_at_the_top():
+    source = (WWW / "js/device.js").read_text(encoding="utf-8")
+    page = source[source.index("const pageHtml =") :]
+    assert '<div class="alerts">${removed}${dutyNote(d)}${removalNote(d)}</div>' in page
