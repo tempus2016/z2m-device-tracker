@@ -5629,6 +5629,7 @@
   "appliance.state.stopped": "No real power drawn for {duration}",
   "appliance.state.high": "Uses more than usual: {value}, normally {normal}",
   "appliance.state.off": "Not checked: the outlet is switched off",
+  "appliance.state.waiting": "Waiting for the next power reading",
   "appliance.state.silent": "Not checked: no power reading for hours",
   "appliance.state.frozen": "Not checked: the power reading hasn't changed for hours",
   "appliance.state.stuck": "Not checked: the plug's measurement is stuck",

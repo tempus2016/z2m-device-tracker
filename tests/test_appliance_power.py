@@ -402,7 +402,7 @@ def test_every_state_has_its_words_and_it_does_not_notify_by_default():
     assert "appliance_power" not in health.ALERT_KINDS
     assert {k for k, s in sources.REGISTRY.items() if "appliance_power" not in s.unused_checks} == {"z2m"}
     words = json.loads((Path(health.__file__).parent / "www/i18n/en.json").read_text(encoding="utf-8"))
-    states = [*ap.PROBLEMS, "off", "silent", "frozen", "learning", "ok", "stuck", "resting"]
+    states = [*ap.PROBLEMS, "off", "silent", "waiting", "frozen", "learning", "ok", "stuck", "resting"]
     assert all(f"appliance.state.{s}" in words for s in states)
     assert all(f"appliance.kind_{k}" in words for k in ap.KINDS)
     row = {"outlet": "", "label": "", "value": 3.5, "normal": 2.0, "seconds": 90000}
@@ -437,3 +437,9 @@ def test_the_card_draws_and_says_whether_alerts_are_sent():
     assert 'id="appKind_left"' in first and 'id="appKind_right"' in first and "appliance.learning_runs" in first
     assert "cold.alerts.muted" in muted and "check-notify" not in muted
     assert unset == ""
+
+
+def test_a_fresh_choice_is_learning_not_silent():
+    entry = ap.start({"kind": "fridge", "label": ""}, 1_700_000_000)
+    assert ap.assess(entry, 1_700_000_060)["state"] == "learning"
+    assert ap.assess(entry, 1_700_000_000 + 3 * HOUR)["state"] == "silent"

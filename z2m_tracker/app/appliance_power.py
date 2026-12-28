@@ -287,7 +287,7 @@ def assess(entry: dict, now: float, flat_since: float | None = None) -> dict[str
     """How the appliance is doing: its state and what was learned (see above).
 
     flat_since: since when the plug has sent the very same power, if known.
-    Besides PROBLEMS the state is off (outlet switched off), silent (no message for GAP), frozen (it seems
+    Besides PROBLEMS the state is off (outlet switched off), silent (no message for GAP), waiting (no reading yet), frozen (it seems
     to run on and on, but the power reading doesn't move at all), learning or ok.
     """
     kind = KINDS[entry["kind"]]
@@ -320,8 +320,11 @@ def assess(entry: dict, now: float, flat_since: float | None = None) -> dict[str
     if entry.get("off"):
         return {**out, "state": "off"}
     at = entry.get("at")
-    if not _num(at) or now - at > GAP or entry["side"] is None:
+    if now - (at if _num(at) else entry["since"]) > GAP:
         return {**out, "state": "silent"}
+    if not _num(at) or entry["side"] is None:
+        # Just set up, or back after a break: nothing is wrong, the first reading hasn't come yet.
+        return {**out, "state": "learning" if have < need else "waiting"}
     out["now_w"] = round(entry["w"], 1)
     if have < need:
         return {**out, "state": "learning"}
