@@ -112,6 +112,9 @@ def test_weak_signal_steps_by_network():
     assert weak(protocol="bluetooth", receiver_down=A) == ["receiver", "move", "proxy"]
     assert weak(protocol="zwave") == ["move", "router", "coordinator", "zwave_routes"]
     assert weak(protocol="matter") == ["move", "router"]
+    # The button is there only while Shepherd may ask for it (zwave_actions).
+    for allowed, acts in ((False, []), (True, ["rebuild"])):
+        assert gf.plan({"problem": "weak", "protocol": "zwave", "can_rebuild": allowed})[-1]["acts"] == acts
 
 
 def test_weak_signal_evidence():
@@ -365,6 +368,7 @@ def every_plan() -> list[dict]:
         {"problem": "weak", "protocol": "zwave", "shared": [B, C], "dropped": True, "signal": 9, "before": 90, **many},
         {"problem": "weak", "protocol": "zigbee", "routers_near": [A], "area": "Hall", "can_identify": True,
          "parent": {**A, "coordinator": True}},
+        {"problem": "weak", "protocol": "zwave", "can_rebuild": True},
         {"problem": "weak", "protocol": "wifi"},
         {"problem": "weak", "protocol": "bluetooth", "receiver_down": C},
     ]  # fmt: skip
@@ -383,6 +387,8 @@ def test_every_step_has_a_text_and_an_icon():
         assert f"guide.step.{key}.title" in ENGLISH and f"guide.step.{key}.text" in ENGLISH
     for act in ("ping", "identify", "reconfigure"):
         assert f"guide.do.{act}" in ENGLISH and f"guide.did.{act}" in ENGLISH
+    # A rebuild ends in the app's own words (rebuildText in device.js).
+    assert "guide.do.rebuild" in ENGLISH and "guide.step.zwave_routes.text_here" in ENGLISH
 
 
 def test_the_page_offers_the_steps_for_the_same_problems():

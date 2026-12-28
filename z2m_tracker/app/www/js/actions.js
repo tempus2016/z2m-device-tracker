@@ -194,12 +194,17 @@
     async reconfigure(b) {
       const ieee = b.dataset.ieee, d = state.byIeee.get(ieee);
       const battery = d?.power_source === "Battery" || typeof d?.battery === "number";
-      const ok = await confirmDialog({ title: t("reconfigure.title", { name: nameOf(d) || ieee }), ok: t("common.reconfigure"),
-        html: `<p>${th("reconfigure.text1")}</p><p>${th("reconfigure.text2")}</p>${statusOf(d) === "offline" ? `<div class="alert" style="--a:var(--error)">${ic("wifi-off")}<div class="body">${th("reconfigure.offline", { when: esc(relTime(d.last_seen, true)) })}</div></div>` : ""}${battery ? `<div class="alert" style="--a:var(--warning)">${ic("alert")}<div class="body">${th("reconfigure.battery")}</div></div>` : ""}` });
+      const zha = d?.instance === "zha", guard = zhaGuard(d);
+      const ok = await confirmDialog({ title: t("reconfigure.title", { name: nameOf(d) || ieee }), ok: t("common.reconfigure"), danger: !!guard,
+        html: `<p>${th(zha ? "reconfigure.zha_text1" : "reconfigure.text1")}</p><p>${th(zha ? "reconfigure.zha_text2" : "reconfigure.text2")}</p>${guard}${statusOf(d) === "offline" ? `<div class="alert" style="--a:var(--error)">${ic("wifi-off")}<div class="body">${th("reconfigure.offline", { when: esc(relTime(d.last_seen, true)) })}</div></div>` : ""}${battery ? `<div class="alert" style="--a:var(--warning)">${ic("alert")}<div class="body">${th("reconfigure.battery")}</div></div>` : ""}` });
       if (!ok) return;
       b.disabled = true; b.classList.add("busy");
       snack(t("reconfigure.running", { name: nameOf(d) || ieee }), 8000);
-      try { await api("api/reconfigure", { ieee }); snack(t("reconfigure.done")); } catch (err) { snack(t("reconfigure.failed", { error: err.message }), 5000); }
+      try {
+        const r = await api("api/reconfigure", { ieee, confirmed: guard ? true : undefined });
+        // ZHA says which parts the device confirmed: don't call it done when some weren't.
+        if (r.failed) snack(t("reconfigure.zha_partly", { failed: r.failed, total: r.failed + r.confirmed }), 8000); else snack(t("reconfigure.done"));
+      } catch (err) { snack(t("reconfigure.failed", { error: err.message }), 5000); }
       b.disabled = false; b.classList.remove("busy"); load();
     },
     async "reporting-fix"(b) {
@@ -392,7 +397,7 @@
       await loadAreas();
       const areaOpts = state.areas ? `<option value="">${th("devices.no_area")}</option>${state.areas.map((a) => `<option value="${esc(a.id)}" ${a.name === d.area ? "selected" : ""}>${esc(a.name)}</option>`).join("")}` : "";
       const ok = await confirmDialog({ title: t("more.rename"), ok: t("common.save"),
-        html: `<p>${th("rename.text")}</p><label>${th("devices.col.name")}<input class="field" id="cName" value="${esc(b?.dataset.name || nameOf(d) || "")}" maxlength="120" autocomplete="off"></label>${state.areas ? `<label>${th("devices.col.area")}<select class="field" id="cArea">${areaOpts}</select></label>` : `<p>${th("rename.no_areas")}</p>`}` });
+        html: `<p>${th(d.instance === "zha" ? "rename.zha_text" : "rename.text")}</p><label>${th("devices.col.name")}<input class="field" id="cName" value="${esc(b?.dataset.name || nameOf(d) || "")}" maxlength="120" autocomplete="off"></label>${state.areas ? `<label>${th("devices.col.area")}<select class="field" id="cArea">${areaOpts}</select></label>` : `<p>${th("rename.no_areas")}</p>`}` });
       if (!ok) return;
       const name = $("#cName").value.trim(), area = $("#cArea")?.value ?? null;
       const currentArea = state.areas?.find((a) => a.name === d.area)?.id || "";
@@ -414,17 +419,24 @@
       try { PING.set(ieee, await api("api/ping", { ieee })); } catch (err) { PING.set(ieee, { error: err.message }); }
       if (state.open === ieee) renderMore();
     },
+    async "zwave-rebuild"(b) {
+      const ieee = b.dataset.ieee, d = state.byIeee.get(ieee);
+      if (!d || !(await confirmRebuild(d))) return;
+      REBUILD.set(ieee, { busy: true }); renderMore();
+      try { REBUILD.set(ieee, await api("api/zwave/rebuild", { ieee })); } catch (err) { REBUILD.set(ieee, { error: err.message }); }
+      if (state.open === ieee) renderMore(); else snack(rebuildText(REBUILD.get(ieee)), 5000);
+    },
     async "ota-check"(b) {
       b.disabled = true; b.classList.add("busy"); snack(t("ota.checking"), 6000);
-      try { const r = await api("api/ota", { ieee: state.open, action: "check" }); snack(r.available ? t("ota.available") : t("ota.none")); load(); } catch (err) { snack(err.message, 5000); }
+      try { const r = await api("api/ota", { ieee: state.open, action: "check" }); snack(r.asked ? t("ota.zha_asked") : r.available ? t("ota.available") : t("ota.none"), r.asked ? 8000 : undefined); load(); } catch (err) { snack(err.message, 5000); }
       b.disabled = false; b.classList.remove("busy");
     },
     async "ota-update"() {
-      const d = state.byIeee.get(state.open), u = d.update || {};
-      const ok = await confirmDialog({ title: t("ota.title", { name: nameOf(d) || d.ieee }), ok: t("common.update"),
-        html: `<p>${th("ota.text1", { latest: esc(u.latest_version), installed: esc(u.installed_version) })}</p>${fwSaid(fwOffered(d))}<p>${th("ota.text2")}</p>` });
+      const d = state.byIeee.get(state.open), u = d.update || {}, guard = zhaGuard(d);
+      const ok = await confirmDialog({ title: t("ota.title", { name: nameOf(d) || d.ieee }), ok: t(guard ? "ota.update_anyway" : "common.update"), danger: !!guard,
+        html: `<p>${th("ota.text1", { latest: esc(u.latest_version), installed: esc(u.installed_version) })}</p>${fwSaid(fwOffered(d))}<p>${th("ota.text2")}</p>${guard}${zwFwNotes(d)}` });
       if (!ok) return;
-      try { await api("api/ota", { ieee: d.ieee, action: "update" }); snack(t("ota.started")); load(); } catch (err) { snack(err.message, 5000); }
+      try { await api("api/ota", { ieee: d.ieee, action: "update", confirmed: guard || isZwave(d) ? true : undefined }); snack(t("ota.started")); load(); } catch (err) { snack(err.message, 5000); }
     },
     "ret-filter"(b) { state.retFilter = b.dataset.kind; state.retAll = false; render(); },
     "ret-more"() { state.retAll = true; render(); },
@@ -481,9 +493,10 @@
         load();
       } catch (err) { snack(err.message, 5000); }
     },
-    pair() { state.move = null; state.pairNet = state.pairNet || state.data.instances[0]; renderPair(); const dlg = $("#pairDlg"); if (!dlg.open) dlg.showModal(); },
+    pair() { state.move = null; state.pairNet = pairNets().includes(state.pairNet) ? state.pairNet : pairNets()[0]; renderPair(); const dlg = $("#pairDlg"); if (!dlg.open) dlg.showModal(); },
     "ghost-pair"(b) { state.pairNet = b.dataset.net || state.pairNet; actions.pair(); },
     move(b) { state.move = { target: b.dataset.ieee || state.open, via: b.dataset.via || null }; renderPair(); const dlg = $("#pairDlg"); if (!dlg.open) dlg.showModal(); },
+    "pair-allow"() { $("#pairDlg").close(); actions["zha-allow"](); },
     "pair-close"() { $("#pairDlg").close(); },
     async "pair-start"(b) {
       const move = state.move ? state.byIeee.get(state.move.target) : null;
@@ -493,8 +506,9 @@
       if (move && !via) { snack(t("pair.choose_router")); return; }
       b.disabled = true;
       try {
-        await api("api/pairing", { instance: net, seconds: Number($("#pairSecs")?.value || 180), via: via || null, target: move ? move.ieee : null });
-        snack(move ? t("pair.open_move", { name: nameOf(move) }) : t("pair.open_new"), 5000);
+        const seconds = Number($("#pairSecs")?.value || 180);
+        const r = net === "zha" ? await api("api/zha/pairing", { seconds, via: via || null }) : await api("api/pairing", { instance: net, seconds, via: via || null, target: move ? move.ieee : null });
+        snack(move ? t("pair.open_move", { name: nameOf(move) }) : t(r.confirmed === false ? "pair.zha.asked" : "pair.open_new"), 5000);
         await load();
       } catch (err) { snack(err.message, 5000); }
       b.disabled = false;
@@ -507,9 +521,10 @@
       state.pairNet = net;
       b.disabled = true;
       try {
-        await api("api/pairing/install_code", { instance: net, code: pc.value, seconds: Number($("#pairSecs")?.value || 180), via: $("#pairVia")?.value || null });
+        const sent = { code: pc.value, seconds: Number($("#pairSecs")?.value || 180) };
+        const r = net === "zha" ? await api("api/zha/pairing", { ...sent, address: pc.address || "" }) : await api("api/pairing/install_code", { ...sent, instance: net, via: $("#pairVia")?.value || null });
         state.pairCode = {};
-        snack(t("pair.code.added"), 5000);
+        snack(t(r.confirmed === false ? "pair.zha.asked" : "pair.code.added"), 5000);
         await load();
       } catch (err) {
         clearTimeout(pairCodeTimer);
@@ -521,10 +536,10 @@
         load();
       }
     },
-    async "pair-stop"(b) { const net = b?.dataset.net || (state.move ? state.byIeee.get(state.move.target)?.instance : state.pairNet); try { await api("api/pairing", { instance: net, seconds: 0 }); snack(t("pair.closed")); await load(); } catch (err) { snack(err.message, ERR_MS); } },
+    async "pair-stop"(b) { const net = b?.dataset.net || (state.move ? state.byIeee.get(state.move.target)?.instance : state.pairNet); try { await (net === "zha" ? api("api/zha/pairing", { seconds: 0 }) : api("api/pairing", { instance: net, seconds: 0 })); snack(t("pair.closed")); await load(); } catch (err) { snack(err.message, ERR_MS); } },
     async "pair-save"(b) {
       const ieee = b.dataset.ieee, d = state.byIeee.get(ieee), box = b.closest(".pair-dev");
-      const name = box.querySelector("[name=name]").value.trim(), area = box.querySelector("[name=area]")?.value || "", btype = box.querySelector("[name=btype]")?.value.trim();
+      const name = box.querySelector("[name=name]")?.value.trim() || "", area = box.querySelector("[name=area]")?.value || "", btype = box.querySelector("[name=btype]")?.value.trim();
       b.disabled = true;
       try {
         if (name && name !== nameOf(d)) await api("api/rename", { ieee, name });
@@ -565,7 +580,7 @@
     "demo-off"() { setDemo(false); },
     async "resume-alerts"() { try { await api("api/alerts/resume", {}); snack(t("pause.resumed")); load(); } catch (err) { snack(err.message, 4000); } },
     // Settings, at the switch that lets Shepherd ask ZHA for something.
-    "zha-allow"() { state.jumpZha = true; go("settings"); },
+    "zha-allow"() { if ($("#more").open || (usePage() && state.open)) closeDevice(); state.jumpZha = true; go("settings"); },
     async "zha-backup"(b) {
       b.disabled = true; b.classList.add("busy"); snack(t("copies.zha_running"), 0);
       try { const r = await api("api/zha/backup", {}); snack(t(r.kept ? "copies.zha_done" : "copies.zha_same"), 5000); load(); }
@@ -620,10 +635,15 @@
     },
     async "battery-replaced"(b) {
       const ieee = b?.dataset?.ieee || state.open, d = state.byIeee.get(ieee);
+      const ask = cellsAsk(d) && await needPart("cells");
       const ok = await confirmDialog({ title: t("battery.replaced"), ok: t("common.save"),
-        html: `<p>${th(d?.battery_notes ? "battery.records_bn" : "battery.records", { name: esc(nameOf(d) || ieee) })}</p><label>${th("battery.replaced_on")}<input class="field" type="date" id="cDate" value="${todayIso()}" max="${todayIso()}"></label>${brandField(lastBrandFor(d?.battery_record?.type))}<label>${th("battery.note")}<input class="field" id="cNote" maxlength="200" autocomplete="off"></label>` });
+        html: `<p>${th(d?.battery_notes ? "battery.records_bn" : "battery.records", { name: esc(nameOf(d) || ieee) })}</p><label>${th("battery.replaced_on")}<input class="field" type="date" id="cDate" value="${todayIso()}" max="${todayIso()}"></label>${brandField(lastBrandFor(d?.battery_record?.type))}<label>${th("battery.note")}<input class="field" id="cNote" maxlength="200" autocomplete="off"></label>${ask ? cellsField(d) + cellsEarly(d) : ""}` });
       if (!ok) return;
-      try { const res = await api("api/battery/replaced", { ieee, date: $("#cDate").value || todayIso(), note: $("#cNote").value, brand: $("#cBrand").value.trim() }); snack(res.entry?.battery_notes_synced ? t("battery.saved_bn") : t("common.saved")); load(); } catch (err) { snack(err.message, 4000); }
+      // Read before a question about moved cells takes the dialog over.
+      const entry = { ieee, date: $("#cDate").value || todayIso(), note: $("#cNote").value, brand: $("#cBrand").value.trim(), early: $("#cEarly")?.checked === true };
+      const cells = ask ? cellsPicked() : [];
+      if (cells.length && !(await cellsMove(cells, ieee, entry.date))) return;
+      try { const res = await api("api/battery/replaced", cells.length ? { ...entry, cells, move: true } : entry); snack(res.entry?.battery_notes_synced ? t("battery.saved_bn") : t("common.saved")); load(); } catch (err) { snack(err.message, 4000); }
     },
     stock(b) { stockChange(b.dataset.type, { delta: Number(b.dataset.delta) }); },
     "stock-edit"(b) { stockEdit(b); },
@@ -805,6 +825,12 @@
     async "test-notify"(b) { b.disabled = true; try { const r = await api("api/test-notification", {}); snack(r.channels.length ? t("snack.test_sent", { channels: r.channels.join(", ") }) : t("snack.all_off"), 4000); } catch (err) { snack(err.message, ERR_MS); } b.disabled = false; },
   };
 
+  // ------------------------------------------------------------ Z-Wave: what is said before anything is sent
+  const confirmRebuild = (d) => confirmDialog({ title: t("zwave.rebuild_title", { name: nameOf(d) || d.ieee }), ok: t("zwave.rebuild"),
+    html: `<p>${th("zwave.rebuild_text")}</p>${zwSleeps(d) ? `<p>${th("zwave.rebuild_sleeps")}</p>` : ""}${d.guard ? `<p>${th("zwave.rebuild_guard")}</p>` : ""}` });
+  const zwFwNotes = (d) => (!isZwave(d) ? "" : [zwSleeps(d) && "zwave.fw_sleeps", d.guard && "zwave.fw_guard", d.critical && "zwave.fw_critical"].filter(Boolean)
+    .map((key) => `<div class="alert" style="--a:var(--warning)">${ic("alert")}<div class="body">${th(key)}</div></div>`).join(""));
+
   // ------------------------------------------------------------ updates (OTA)
   const otaList = () => visible().filter((d) => d.status !== "removed" && (["available", "updating"].includes(d.update?.state) || ["queued", "updating"].includes(state.ota?.status?.[d.ieee]?.state)));
   const otaVer = (v) => (v === null || v === undefined || v === -1 || v === "" ? "—" : String(v));
@@ -812,7 +838,9 @@
   // The app sends English reasons; translate the ones it can send, keep anything else as it came.
   const OTA_REASONS = [[/^Battery below (\d+)%$/, "battery_below", "limit"], [/^Battery is low$/, "battery_low"], [/^Device is not active in Zigbee2MQTT$/, "not_active"],
     [/^Device is offline$/, "offline"], [/^No update available$/, "no_update"], [/^Already queued$/i, "already_queued"],
-    [/^You noted problems with (.+)$/, "noted", "version"], [/^This device no longer has that update waiting$/, "no_update"], [/^A device of this model is already queued or updating$/, "model_busy"]];
+    [/^You noted problems with (.+)$/, "noted", "version"], [/^This device no longer has that update waiting$/, "no_update"], [/^A device of this model is already queued or updating$/, "model_busy"],
+    [/^It sleeps, so you have to wake it up$/, "sleeps"], [/^It is a lock or an alarm$/, "guard"], [/^It is marked critical$/, "critical"],
+    [/^Turn on Allow changes to ZHA in Settings first$/, "zha_off"], [/^This is a lock, an alarm or a critical device/, "guarded"], [/^ZHA has no firmware entity for this device/, "zha_no_entity"]];
   const otaReason = (text) => {
     const s = String(text || "");
     for (const [re, key, name] of OTA_REASONS) { const m = s.match(re); if (m) return t(`ota.reason.${key}`, name ? { [name]: m[1] } : undefined); }
@@ -825,6 +853,7 @@
   };
   const otaStatus = (d) => {
     const O = state.ota || {}, s = O.status?.[d.ieee], u = d.update || {};
+    if (zwWaits(d) && s?.state !== "updating") return [`<span class="st" style="--c:var(--primary)">${th("zwave.fw_waits")}</span>`, ""];
     if (u.state === "updating") {
       const p = typeof u.progress === "number" ? Math.round(u.progress) : null;
       return [`<span class="st" style="--c:var(--primary)">${p !== null ? th("ota.updating_pct", { p }) : th("ota.updating")}</span>${u.remaining ? `<div class="muted" style="font-size:12px">${th("ota.time_left", { time: esc(span(u.remaining)) })}</div>` : ""}<div class="bar"><i style="width:${Math.max(2, Math.min(100, p || 0))}%"></i></div>`, ""];
@@ -832,23 +861,27 @@
     if (s?.state === "queued") return [`<span class="st" style="--c:var(--text-2)">${th("ota.queued")}</span>`, `<button class="btn" data-act="ota-cancel" data-ieee="${esc(d.ieee)}">${th("common.cancel")}</button>`];
     if (s?.state === "updating") return [`<span class="st" style="--c:var(--primary)">${th("ota.starting")}</span>`, ""];
     if (u.state !== "available") return [`<span class="st" style="--c:var(--success)">${th("ota.up_to_date")}</span>`, ""];
+    if (zhaListed(d)) return [`<span class="st" style="--c:var(--text-2)">${th("ota.zha_listed")}</span>`, ""];
+    // The overnight run leaves ZHA devices and Z-Wave nodes alone (ota.py).
+    const nightly = O.window && O.window_valid && d.instance !== "zha" && !isZwave(d);
     const fails = O.failures?.[d.ieee] || 0;
     const noted = O.note_blocked?.[d.ieee];
     // A note on the offered version wins over a stored failure from an earlier run; one that failed just now still shows.
     if (s?.state === "failed" || (fails && !s && !noted)) {
       const reason = s?.reason || (O.history || []).find((h) => h.ieee === d.ieee && h.result !== "ok")?.error;
-      const auto = O.window && O.window_valid;
-      const label = th(fails > (O.auto_retries ?? 1) ? "ota.failed_twice" : auto ? "ota.failed_tonight" : "ota.failed");
+      const label = th(["zha", "zwave"].includes(d.instance) ? "ota.failed" : fails > (O.auto_retries ?? 1) ? "ota.failed_twice" : nightly ? "ota.failed_tonight" : "ota.failed");
       return [`<span class="st" style="--c:var(--error)">${label}</span>${reason ? `<div class="muted" style="font-size:12px">${esc(otaReason(reason))}</div>` : ""}`, `<button class="btn" data-act="ota-now" data-ieee="${esc(d.ieee)}" data-force="1">${th("ota.retry")}</button>`];
     }
     if (noted && s?.state !== "skipped") return [`<span class="st" style="--c:var(--warning)">${esc(otaReason(noted))}.</span><div class="muted" style="font-size:12px">${th("fwnote.left_out")}</div>`, `<button class="btn" data-act="ota-now" data-ieee="${esc(d.ieee)}" data-force="1">${th("ota.update_anyway")}</button>`];
     const block = s?.state === "skipped" ? s.reason : O.battery_blocked?.[d.ieee];
     if (block) {
-      const force = /battery|noted/i.test(block);
+      const force = /battery|noted|sleeps|lock|critical/i.test(block);
       return [`<span class="st" style="--c:var(--warning)">${th("ota.skipped", { reason: esc(otaReason(block)) })}</span>`, force || s?.state === "skipped" ? `<button class="btn" data-act="ota-now" data-ieee="${esc(d.ieee)}" data-force="1">${th(force ? "ota.update_anyway" : "ota.try_again")}</button>` : ""];
     }
+    // Only by itself, after a question that says what to expect: never in Update all.
+    if (O.alone?.[d.ieee]) return [`<span class="st" style="--c:var(--text-2)">${th("zwave.fw_alone")}</span><div class="muted" style="font-size:12px">${esc(otaReason(O.alone[d.ieee]))}</div>`, `<button class="btn" data-act="ota-now" data-ieee="${esc(d.ieee)}" data-force="1">${th("ota.update_now")}</button>`];
     if (O.held?.includes(d.ieee)) return [`<span class="st" style="--c:var(--text-2)">${th("rollout.held")}</span>`, `<button class="btn" data-act="ota-now" data-ieee="${esc(d.ieee)}">${th("ota.update_now")}</button>`];
-    const label = th(O.window && O.window_valid ? (O.window_open ? "ota.next_tonight" : "ota.queued_tonight") : "ota.ready");
+    const label = th(nightly ? (O.window_open ? "ota.next_tonight" : "ota.queued_tonight") : "ota.ready");
     return [`<span class="st" style="--c:var(--text-2)">${label}</span>`, `<button class="btn" data-act="ota-now" data-ieee="${esc(d.ieee)}">${th("ota.update_now")}</button>`];
   };
   // Firmware notes (firmware_notes.py): your notes against a model + firmware version.
@@ -1017,7 +1050,7 @@
     if (Date.now() - (state.otaAt || 0) > 30000) loadOta();
     const list = otaList().sort((a, b) => { const r = (d) => (d.update?.state === "updating" ? 0 : O.status?.[d.ieee]?.state === "queued" ? 1 : 2); return r(a) - r(b) || collator.compare(nameOf(a) || a.ieee, nameOf(b) || b.ieee); });
     const avail = list.filter((d) => ["available", "updating"].includes(d.update?.state)).length;
-    const ready = list.filter((d) => d.update?.state === "available" && !O.status?.[d.ieee] && !O.battery_blocked?.[d.ieee] && !O.note_blocked?.[d.ieee] && !O.held?.includes(d.ieee)).length;
+    const ready = list.filter((d) => d.update?.state === "available" && !O.status?.[d.ieee] && !O.battery_blocked?.[d.ieee] && !O.note_blocked?.[d.ieee] && !O.zha_blocked?.[d.ieee] && !O.alone?.[d.ieee] && !O.held?.includes(d.ieee)).length;
     const chk = O.check || {};
     const nextWin = O.next_window ? new Date(O.next_window) : null;
     const when = !nextWin ? "" : nextWin.getHours() < 6 || nextWin.getHours() >= 20 ? "ota.next_run_tonight" : nextWin.toDateString() === new Date().toDateString() ? "ota.next_run_today" : "ota.next_run_tomorrow";
@@ -1051,10 +1084,11 @@
       ${rolling ? rolloutCard() : ""}
       <div class="card">
         <div class="ota-head"><div class="text"><div class="t1">${avail ? th("ota.available_n", { n: avail }) : th("ota.all_up_to_date")}</div><div class="t2">${checked} · ${sched}</div></div>
-          <button class="btn outlined ${chk.running ? "busy" : ""}" data-act="ota-check-all" ${chk.running ? "disabled" : ""}>${ic("refresh", "s18")}${th(chk.running ? "ota.checking_short" : "ota.check_now")}</button>
+          ${isZha() && !hasZha() ? "" : `<button class="btn outlined ${chk.running ? "busy" : ""}" data-act="ota-check-all" ${chk.running || (isZha() && !zhaAllowed()) ? "disabled" : ""}>${ic("refresh", "s18")}${th(chk.running ? "ota.checking_short" : "ota.check_now")}</button>`}
           <button class="btn filled" data-act="ota-update-all" ${ready ? "" : "disabled"}>${ic("download", "s18")}${th("ota.update_all")}</button></div>
+        ${hasZha() && !zhaAllowed() ? `<div class="zha-note"><span class="muted">${th("ota.zha_note")}</span><button class="btn" data-act="zha-allow">${th("zha.allow_open")}</button></div>` : ""}
         ${list.length ? `<div class="table-wrap"><table class="dt ota"><thead><tr><th scope="col" class="ic-cell"><span class="sr">${th("devices.col.type")}</span></th><th scope="col">${th("ota.col.device")}</th><th scope="col">${term("firmware", th("ota.col.installed"))}</th><th scope="col">${th("ota.col.available")}</th><th scope="col">${th("ota.col.power")}</th><th scope="col">${th("ota.col.status")}</th><th scope="col"><span class="sr">${th("ota.col.actions")}</span></th></tr></thead><tbody>${rows}</tbody></table></div>`
-          : emptyState("check", th("ota.nothing"), th("ota.nothing_text"))}
+          : emptyState("check", th("ota.nothing"), th(!isZha() ? "ota.nothing_text" : hasZha() ? "ota.zha_nothing_text" : "zwave.fw_none"))}
       </div>
       ${rolling ? "" : rolloutCard()}
       ${firmwareNotesCard()}
@@ -1062,7 +1096,7 @@
       <div class="card ota-hist">${hist || `<div class="card-content muted" style="padding-top:16px">${th("ota.no_history")}</div>`}</div>
       <h2 class="section-title">${th("settings.schedule")}</h2>
       <div class="card">
-        <div class="set-row ota-row"><div class="text"><div class="t1">${th("ota.overnight")}</div><div class="t2">${th("ota.overnight_desc")}</div></div>
+        <div class="set-row ota-row"><div class="text"><div class="t1">${th("ota.overnight")}</div><div class="t2">${th("ota.overnight_desc")}${hasZha() ? ` ${th("ota.zha_not_overnight")}` : ""}</div></div>
           <div class="ctl"><span class="ota-time"><input class="field" type="time" id="otaFrom" value="${esc(wFrom)}" ${O.window ? "" : "disabled"} aria-label="${esc(t("ota.start"))}"><span class="muted">${th("ota.to")}</span><input class="field" type="time" id="otaTo" value="${esc(wTo)}" ${O.window ? "" : "disabled"} aria-label="${esc(t("ota.end"))}"></span>
           <label class="switch"><input type="checkbox" id="otaOn" ${O.window ? "checked" : ""} aria-label="${esc(t("ota.overnight"))}"><span class="track"></span><span class="thumb"></span></label></div></div>
         <div class="set-row ota-row"><div class="text"><div class="t1">${th("ota.min_battery")}</div><div class="t2">${th("ota.min_battery_desc")}</div></div>
@@ -1094,8 +1128,11 @@
       loadOta();
     },
     async "ota-update-all"() {
-      const all = otaList().filter((d) => d.update?.state === "available" && !state.ota?.status?.[d.ieee] && !state.ota?.note_blocked?.[d.ieee]);
-      const avail = all.filter((d) => !state.ota?.held?.includes(d.ieee)), held = all.length - avail.length;
+      const open = otaList().filter((d) => d.update?.state === "available" && !state.ota?.status?.[d.ieee] && !state.ota?.note_blocked?.[d.ieee]);
+      // Z-Wave nodes and guarded ZHA devices that are only updated by themselves.
+      const alone = open.filter((d) => state.ota?.alone?.[d.ieee]), zhaAlone = open.filter((d) => zhaGuard(d)).length;
+      const able = open.filter((d) => !state.ota?.alone?.[d.ieee] && !state.ota?.zha_blocked?.[d.ieee]);
+      const avail = able.filter((d) => !state.ota?.held?.includes(d.ieee)), held = able.length - avail.length;
       const go = avail.filter((d) => !state.ota?.battery_blocked?.[d.ieee]), low = avail.filter((d) => state.ota?.battery_blocked?.[d.ieee]);
       const n = go.length, name = (d) => esc(nameOf(d) || d.ieee);
       // Each update takes 10 to 60 minutes and they run one at a time, so the total is n times that.
@@ -1103,18 +1140,18 @@
       const ok = await confirmDialog({ title: t("ota.update_n_title", { n }), ok: t("ota.update_all"),
         html: `<div class="facts">${go.slice(0, 8).map(name).join("<br>")}${n > 8 ? `<br><span class="muted">${th("ota.and_more", { n: n - 8 })}</span>` : ""}</div>
           <p>${th("ota.update_all_total", { total: esc(total) })} ${th("ota.update_all_text")}</p>
-          <p>${low.length ? th("ota.update_all_skipped", { n: low.length, pct: esc(state.ota?.min_battery ?? 30), names: esc(listFmt.format(low.map((d) => nameOf(d) || d.ieee))) }) : th("ota.update_all_battery", { pct: esc(state.ota?.min_battery ?? 30) })}</p>${held ? `<p>${th("rollout.update_all_held", { n: held })}</p>` : ""}` });
+          <p>${low.length ? th("ota.update_all_skipped", { n: low.length, pct: esc(state.ota?.min_battery ?? 30), names: esc(listFmt.format(low.map((d) => nameOf(d) || d.ieee))) }) : th("ota.update_all_battery", { pct: esc(state.ota?.min_battery ?? 30) })}</p>${held ? `<p>${th("rollout.update_all_held", { n: held })}</p>` : ""}${alone.length ? `<p>${th("zwave.fw_all_alone", { names: esc(listFmt.format(alone.map((d) => nameOf(d) || d.ieee))) })}</p>` : ""}${zhaAlone ? `<p>${th("ota.zha_alone", { n: zhaAlone })}</p>` : ""}` });
       if (!ok) return;
       try { const r = await api("api/ota/queue", { all: true }); snack(r.skipped.length ? t("ota.queued_skipped", { queued: r.queued.length, skipped: r.skipped.length }) : t("ota.queued_n", { queued: r.queued.length })); } catch (err) { snack(err.message, 5000); }
       load();
     },
     async "ota-now"(b) {
-      const d = state.byIeee.get(b.dataset.ieee), u = d?.update || {}, force = b.dataset.force === "1";
+      const d = state.byIeee.get(b.dataset.ieee), u = d?.update || {}, force = b.dataset.force === "1", guard = zhaGuard(d);
       const low = force && state.ota?.battery_blocked?.[d.ieee];
-      const ok = await confirmDialog({ title: t("ota.title", { name: nameOf(d) || b.dataset.ieee }), ok: t(force && low ? "ota.update_anyway" : "common.update"),
-        html: `<p>${th("ota.text1", { latest: esc(otaVer(u.latest_version)), installed: esc(otaVer(u.installed_version)) })}</p>${low ? `<div class="alert" style="--a:var(--warning)">${ic("battery-alert-variant-outline")}<div class="body">${th("ota.low_battery_warn", { reason: esc(otaReason(low)) })}</div></div>` : ""}` });
+      const ok = await confirmDialog({ title: t("ota.title", { name: nameOf(d) || b.dataset.ieee }), ok: t((force && low) || guard ? "ota.update_anyway" : "common.update"), danger: !!guard,
+        html: `<p>${th("ota.text1", { latest: esc(otaVer(u.latest_version)), installed: esc(otaVer(u.installed_version)) })}</p>${low ? `<div class="alert" style="--a:var(--warning)">${ic("battery-alert-variant-outline")}<div class="body">${th("ota.low_battery_warn", { reason: esc(otaReason(low)) })}</div></div>` : ""}${guard}${d ? zwFwNotes(d) : ""}` });
       if (!ok) return;
-      try { const r = await api("api/ota/queue", { ieees: [d.ieee], force: force || undefined }); snack(r.queued.length ? t(state.ota?.current ? "ota.queued_after" : "ota.starting_now") : t("ota.not_queued", { reason: r.skipped[0]?.reason ? otaReason(r.skipped[0].reason) : t("ota.reason.already_queued") }), 4000); } catch (err) { snack(err.message, 5000); }
+      try { const r = await api("api/ota/queue", { ieees: [d.ieee], force: force || undefined, confirmed: guard ? true : undefined }); snack(r.queued.length ? t(state.ota?.current ? "ota.queued_after" : "ota.starting_now") : t("ota.not_queued", { reason: r.skipped[0]?.reason ? otaReason(r.skipped[0].reason) : t("ota.reason.already_queued") }), 4000); } catch (err) { snack(err.message, 5000); }
       load();
     },
     async "ota-cancel"(b) { try { await api("api/ota/cancel", { ieee: b.dataset.ieee }); snack(t("ota.removed_from_queue")); } catch (err) { snack(err.message, ERR_MS); } load(); },
@@ -1135,14 +1172,18 @@
   const keepOpen = () => `<label>${th("pair.keep_open")}<select class="field" id="pairSecs">${[[120, 2], [180, 3], [254, 4]].map(([v, n]) => `<option value="${v}" ${v === 180 ? "selected" : ""}>${th("unit.minutes_long", { n })}</option>`).join("")}</select></label>`;
   const fmtLeft = (l) => `${Math.floor(l / 60)}:${String(l % 60).padStart(2, "0")}`;
   // Where a device that joined in this session has got to. Zigbee2MQTT's own interview state wins once it has one.
-  const pairStep = (d, session) => (d.interview_state === "SUCCESSFUL" ? "successful" : d.interview_state === "FAILED" ? "failed" : session?.progress?.[d.ieee] || "joined");
+  // ZHA says nothing about an earlier interview, so there the session alone decides.
+  const pairStep = (d, session) => (session?.zha ? session.progress?.[d.ieee] || "interviewing" : d.interview_state === "SUCCESSFUL" ? "successful" : d.interview_state === "FAILED" ? "failed" : session?.progress?.[d.ieee] || "joined");
   const PAIR_STEPS = ["joined", "interviewing", "successful"];
-  const pairSteps = (step) => {
-    const at = step === "failed" ? 2 : step === "announced" ? 0 : PAIR_STEPS.indexOf(step);
-    return `<ol class="pair-steps">${PAIR_STEPS.map((k, n) => {
-      const fail = step === "failed" && n === 2;
-      const cls = fail ? "fail" : n < at || (n === at && step === "successful") ? "done" : n === at ? "now" : "";
-      return `<li class="${cls}" ${n === at ? 'aria-current="step"' : ""}>${ic(fail ? "close" : cls === "done" ? "check" : n === at ? "refresh" : "minus", "s18")}${th(fail ? "pair.step.failed" : `pair.step.${k}`)}</li>`;
+  const ZHA_STEPS = ["joined", "interviewing", "configuring", "successful"];
+  const pairSteps = (step, zha) => {
+    const steps = zha ? ZHA_STEPS : PAIR_STEPS, last = steps.length - 1;
+    const at = step === "failed" || step === "unfinished" ? last : step === "announced" ? 0 : steps.indexOf(step);
+    return `<ol class="pair-steps">${steps.map((k, n) => {
+      const fail = (step === "failed" || step === "unfinished") && n === last;
+      // Unfinished: how far it got after joining isn't known.
+      const cls = fail ? "fail" : step === "unfinished" && n > 0 ? "" : n < at || (n === at && step === "successful") ? "done" : n === at ? "now" : "";
+      return `<li class="${cls}" ${n === at ? 'aria-current="step"' : ""}>${ic(fail ? "close" : cls === "done" ? "check" : n === at ? "refresh" : "minus", "s18")}${th(fail ? `pair.step.${step}` : zha && k === "successful" ? "pair.step.ready" : `pair.step.${k}`)}</li>`;
     }).join("")}</ol>`;
   };
   const areaName = (id) => (id ? (state.areas || []).find((a) => a.id === id)?.name ?? null : null);
@@ -1214,8 +1255,9 @@
     "compare-open"(b) { $("#compareDlg").close(); openDevice(b.dataset.ieee); },
   });
 
-  // Install code pairing (Zigbee2MQTT networks only). The typed code lives in state.pairCode only while the
-  // dialog is open, so the live re-renders keep it; the server checks it (api/pairing/install_code).
+  // Install code pairing (Zigbee2MQTT and ZHA networks). The typed code lives in state.pairCode only while the
+  // dialog is open, so the live re-renders keep it; the server checks it (api/pairing/install_code, api/zha/pairing).
+  // ZHA also wants the device's address with a typed code.
   const isZ2mNet = (net) => !!net && !(state.data?.ha_instances || ["zha", "matter"]).includes(net);
   const pairCodeHint = () => {
     const pc = state.pairCode || {};
@@ -1225,13 +1267,14 @@
     const text = tx(`pair.code.${h.code}`, { length: h.length }, h.message);
     return `<div class="${h.ok && h.code !== "hex_crc_bad" ? "field-hint" : "field-err"}">${esc(text)}</div>`;
   };
-  const pairCodeSection = () => {
+  const pairCodeSection = (zha) => {
     const pc = (state.pairCode ||= {});
     return `<details class="used-by pair-code" id="pairCode"${pc.open ? " open" : ""}><summary>${ic("link-variant", "s18")}<span>${th("pair.code.summary")}</span>${ic("chevron-down", "s18 chev")}</summary>
-      <p>${th("pair.code.explain")}</p>
+      <p>${th("pair.code.explain")}${zha ? ` ${th("pair.zha.code_net")}` : ""}</p>
       <div class="form"><label class="wide">${th("pair.code.label")}<input class="field mono" id="pairCodeIn" value="${esc(pc.value || "")}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="400" aria-describedby="pairCodeHint"></label>
-        <div class="wide" id="pairCodeHint" role="status">${pairCodeHint()}</div></div>
-      <p class="muted">${th("pair.code.secret")}</p>
+        <div class="wide" id="pairCodeHint" role="status">${pairCodeHint()}</div>
+        ${zha ? `<label class="wide">${th("pair.zha.address")}<input class="field mono" id="pairCodeAddr" value="${esc(pc.address || "")}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="40"></label>` : ""}</div>
+      <p class="muted">${th(zha ? "pair.zha.secret" : "pair.code.secret")}</p>
       <div class="more-actions"><button class="btn filled" data-act="pair-code">${ic("plus", "s18")}${th("pair.code.add")}</button></div></details>`;
   };
   // Touchlink (Zigbee2MQTT networks only): search near the coordinator, blink or factory reset what was found.
@@ -1304,7 +1347,7 @@
     pairCodeTimer = setTimeout(async () => {
       const pc = (state.pairCode ||= {}), value = pc.value || "";
       let hint = null;
-      if (value.trim()) { try { hint = await api("api/pairing/install_code", { check: true, code: value }); } catch (e) { hint = null; } }
+      if (value.trim()) { try { hint = await api(($("#pairNet")?.value || state.pairNet) === "zha" ? "api/zha/pairing" : "api/pairing/install_code", { check: true, code: value }); } catch (e) { hint = null; } }
       if ((state.pairCode?.value || "") !== value) return;
       pc.hint = hint;
       const el = $("#pairCodeHint"); if (el) el.innerHTML = pairCodeHint();
@@ -1313,7 +1356,7 @@
   const renderPair = () => {
     const dlg = $("#pairDlg");
     const move = state.move ? state.byIeee.get(state.move.target) : null;
-    const net = move ? move.instance : state.pairNet || state.data.instances[0];
+    const net = move ? move.instance : state.pairNet || pairNets()[0];
     const permit = state.data.permit?.[net] || {};
     const session = state.data.pairing?.[net];
     const left = permit.on && permit.end ? Math.max(0, Math.round((new Date(permit.end) - Date.now()) / 1000)) : 0;
@@ -1344,28 +1387,36 @@
       const joined = (session?.joined || []).map((ieee) => state.byIeee.get(ieee) || { ieee });
       // Prefilled names stay unique across the devices in this list too.
       const taken = takenNames(null);
-      body = `${permit.on ? `<div class="more-hero"><span class="state-ic" style="color:var(--primary)">${ic("cellphone-wireless")}</span><div class="big" id="pairLeft">${fmtLeft(left)}</div><div class="sub">${session?.via_name ? th("pair.open_on_via", { net: esc(netLabel(net)), via: `<b>${esc(session.via_name)}</b>` }) : th("pair.open_on", { net: esc(netLabel(net)) })}</div></div>
+      const zha = net === "zha", blocked = zha && !zhaAllowed();
+      const heroText = zha && session?.lost ? th("pair.zha.lost") : zha && session && !session.confirmed ? th("pair.zha.unconfirmed")
+        : session?.via_name ? th("pair.open_on_via", { net: esc(netLabel(net)), via: `<b>${esc(session.via_name)}</b>` }) : th("pair.open_on", { net: esc(netLabel(net)) });
+      body = `${permit.on ? `<div class="more-hero"><span class="state-ic" style="color:var(--primary)">${ic("cellphone-wireless")}</span><div class="big" id="pairLeft">${fmtLeft(left)}</div><div class="sub">${heroText}</div></div>
             <div class="more-actions"><button class="btn outlined danger" data-act="pair-stop">${th("pair.stop")}</button></div>`
-          : `<div class="form"><label>${th("more.network")}<select class="field" id="pairNet">${state.data.instances.map((bt) => `<option value="${esc(bt)}" ${bt === net ? "selected" : ""}>${esc(netLabel(bt))}</option>`).join("")}</select></label>
-              ${keepOpen()}
-              ${viaSelect(th("pair.through"), true)}</div>
-             <div class="card-content muted">${th("pair.new_hint")}</div>
+          : `<div class="form"><label>${th("more.network")}<select class="field" id="pairNet">${pairNets().map((bt) => `<option value="${esc(bt)}" ${bt === net ? "selected" : ""}>${esc(netLabel(bt))}</option>`).join("")}</select></label>
+              ${blocked ? "" : `${keepOpen()}
+              ${viaSelect(th("pair.through"), true)}`}</div>
+             ${session?.error ? `<div class="alerts"><div class="alert" style="--a:var(--error)">${ic("alert")}<div class="body">${th("pair.zha.refused")}</div></div></div>` : ""}
+             ${blocked ? `<div class="zha-note"><span class="muted">${th("pair.zha.off")}</span><button class="btn" data-act="pair-allow">${th("zha.allow_open")}</button></div>`
+              : `<div class="card-content muted">${th("pair.new_hint")}${zha ? ` ${th("pair.zha.what")}` : ""}</div>
              <div class="more-actions"><button class="btn filled" data-act="pair-start">${ic("plus", "s18")}${th("pair.start_pairing")}</button></div>
-             ${isZ2mNet(net) ? pairCodeSection() + pairTouchSection(net) : ""}`}
+             ${isZ2mNet(net) ? pairCodeSection() + pairTouchSection(net) : zha ? pairCodeSection(true) : ""}`}`}
         <div class="sub-h">${th("pair.joined")}</div>
         ${joined.length ? joined.map((d) => {
           const step = pairStep(d, session);
-          const ready = step === "successful";
+          // ZHA's device list follows a moment after "ready": the form waits for it.
+          const known = state.byIeee.has(d.ieee), ready = step === "successful" && known;
+          const about = session?.about?.[d.ieee];
           const isBat = d.power_source === "Battery" || typeof d.battery === "number";
           const f = state.pairForm[d.ieee] || {};
           const areaId = f.area ?? (state.areas || []).find((a) => a.name === d.area)?.id ?? "";
           const name = ready ? (f.touched ? f.name : pairPrefill(d, areaName(areaId) ?? d.area, taken) || nameOf(d) || "") : "";
           if (ready && name) taken.add(name.toLowerCase());
-          const line = ready ? esc(deviceLine(d) || t("pair.identified")) : step === "failed" ? th("pair.step.failed") : th("pair.interviewing");
-          return `<div class="pair-dev" data-ieee="${esc(d.ieee)}"><div class="row" style="border:0;min-height:56px">${d.type ? stateIc(d) : `<span class="state-ic">${ic("zigbee")}</span>`}<div class="text"><div class="t1">${esc(nameOf(d) || d.ieee)}</div><div class="t2">${line} · <span translate="no" class="mono">${esc(d.ieee)}</span></div></div></div>
-            ${pairSteps(step)}
+          const line = ready ? esc(deviceLine(d) || about || t("pair.identified")) : step === "failed" ? th("pair.step.failed") : zha ? `${about && known ? `${esc(about)} · ` : ""}${th(step === "successful" ? "pair.zha.reading" : step === "unfinished" ? "pair.step.unfinished" : step === "configuring" ? "pair.zha.configuring" : "pair.interviewing")}` : th("pair.interviewing");
+          return `<div class="pair-dev" data-ieee="${esc(d.ieee)}"><div class="row" style="border:0;min-height:56px">${d.type ? stateIc(d) : `<span class="state-ic">${ic("zigbee")}</span>`}<div class="text"><div class="t1">${esc(nameOf(d) || about || d.ieee)}</div><div class="t2">${line} · <span translate="no" class="mono">${esc(d.ieee)}</span></div></div></div>
+            ${pairSteps(step, zha)}
+            ${step === "unfinished" ? `<div class="alerts"><div class="alert" style="--a:var(--warning)">${ic("alert")}<div class="body">${th("pair.zha.unfinished")}</div></div></div>` : ""}
             ${step === "failed" ? `<div class="alerts"><div class="alert" style="--a:var(--warning)">${ic("alert")}<div class="body">${th("issue.unidentified.detail")} ${th("pair.failed_hint")}</div></div></div>` : ""}
-            ${ready ? `<div class="form"><label>${th("devices.col.name")}<input class="field" name="name" value="${esc(name)}" autocomplete="off" maxlength="120"></label>
+            ${ready ? `<div class="form">${zha ? "" : `<label>${th("devices.col.name")}<input class="field" name="name" value="${esc(name)}" autocomplete="off" maxlength="120"></label>`}
               <label>${th("devices.col.area")}<select class="field" name="area"><option value="">${th("common.choose")}</option>${(state.areas || []).map((a) => `<option value="${esc(a.id)}" ${a.id === areaId ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label>
               ${isBat ? `<label class="wide">${th("devices.col.battery")}<input class="field" name="btype" list="batTypes2" value="${esc(f.btype ?? (d.battery_record?.label || ""))}" placeholder="${esc(t("pair.battery_placeholder"))}"></label>` : ""}</div>
               <div class="row-actions"><button class="btn filled" data-act="pair-save" data-ieee="${esc(d.ieee)}">${th("pair.apply")}</button></div>` : ""}</div>`;
@@ -1380,8 +1431,9 @@
   };
   $("#pairDlg").addEventListener("close", () => { clearInterval(pairTick); clearTimeout(pairCodeTimer); state.move = null; state.pairForm = {}; state.pairCode = {}; state.pairTouch = {}; });
   $("#pairDlg").addEventListener("input", (e) => {
-    if (e.target.id !== "pairCodeIn") return;
     const pc = (state.pairCode ||= {});
+    if (e.target.id === "pairCodeAddr") { pc.address = e.target.value; return; }
+    if (e.target.id !== "pairCodeIn") return;
     pc.value = e.target.value; pc.error = null;
     checkPairCode();
   });
@@ -1407,7 +1459,7 @@
     if (name) input.value = name;
   });
   $("#pairDlg").addEventListener("change", (e) => { if (e.target.id === "pairVia") { if (state.move) state.move.via = e.target.value; else state.pairVia = e.target.value; } });
-  $("#pairDlg").addEventListener("change", (e) => { if (e.target.id === "pairNet") { state.pairNet = e.target.value; renderPair(); } });
+  $("#pairDlg").addEventListener("change", (e) => { if (e.target.id === "pairNet") { state.pairNet = e.target.value; Object.assign((state.pairCode ||= {}), { hint: null, error: null }); e.target.blur(); renderPair(); $("#pairNet")?.focus({ preventScroll: true }); if (state.pairCode.value) checkPairCode(); } });
 
   // ------------------------------------------------------------ replacement wizard
   const canReplace = (d) => d.type !== "Coordinator" && !d.successor && (["offline", "removed", "ghost"].includes(statusOf(d)) || (d.issues || []).some((i) => i.kind === "silent"));
@@ -1758,6 +1810,7 @@
       if (!hist.some((x) => x.at === a.at) || !hist.some((x) => x.at === a.before)) { snack(t("scanchange.gone"), 4000); return; }
       MAP.scanSel[bt] = hist[hist.length - 1].at === a.at ? null : a.at;
       MAP.cmpSel[bt] = a.before;
+      pbClose(bt);
       delete MAP.whatif[bt];
       delete (MAP.pos || {})[bt];
       renderMap(true);
@@ -1768,7 +1821,7 @@
       if (!ieee || !bt || !(await needPart("network"))) return;
       const job = { ieee, busy: true };
       MAP.whatif[bt] = job;
-      const older = MAP.scanSel[bt] || MAP.cmpSel[bt];
+      const played = pbClose(bt), older = played || MAP.scanSel[bt] || MAP.cmpSel[bt];
       if (older) { MAP.scanSel[bt] = null; MAP.cmpSel[bt] = null; delete (MAP.pos || {})[bt]; }
       const other = multiNet() && pickedNet() !== bt;
       if (other) state.net = bt;

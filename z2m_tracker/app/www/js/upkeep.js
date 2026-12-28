@@ -4,8 +4,8 @@
   const renderUpkeep = () => {
     if (state.sub.upkeep === "updates") { state.sub.upkeep = "batteries"; go("updates"); return; }
     const k = state.sub.upkeep;
-    const body = k === "batteries" ? (shoppingCard() + batteryDayCard() + chargingCard() + nextBatteryCard() + brandCard()) || subEmpty("battery", "batteries")
-      : k === "maintenance" ? holidayCard() + (maintenanceCard() + safetyCard() + powerOnCard() || subEmpty("calendar-clock", "maintenance")) + automationsCard() + automationRiskCard()
+    const body = k === "batteries" ? (shoppingCard() + batteryDayCard() + chargingCard() + cellsCard() + nextBatteryCard() + brandCard()) || subEmpty("battery", "batteries")
+      : k === "maintenance" ? holidayCard() + (maintenanceCard() + safetyCard() + powerOnCard() || subEmpty("calendar-clock", "maintenance")) + automationsCard() + automationRiskCard() + migrationCard()
       : k === "costs" ? costsCard() || subEmpty("cash", "costs")
       : k === "community" ? adviceCard() + (communityCard() || subEmpty("account-group-outline", "community"))
       : k === "review" ? reviewCard()
@@ -14,7 +14,7 @@
   };
 
   // serial.adapter -> a name people recognise. Unknown drivers show as sent.
-  const ADAPTERS = { zstack: "Z-Stack (Texas Instruments)", ember: "EmberZNet (Silicon Labs)", ezsp: "EZSP (Silicon Labs, legacy)", deconz: "deCONZ (ConBee / RaspBee)", zigate: "ZiGate", zboss: "ZBOSS (Nordic)", zoh: "Zigbee on Host" };
+  const ADAPTERS = { zstack: "Z-Stack (Texas Instruments)", znp: "Z-Stack (Texas Instruments)", ember: "EmberZNet (Silicon Labs)", ezsp: "EZSP (Silicon Labs, legacy)", deconz: "deCONZ (ConBee / RaspBee)", zigate: "ZiGate", zboss: "ZBOSS (Nordic)", zoh: "Zigbee on Host" };
   const coordConnection = (c) => !c ? null : t(`coord.conn_${["tcp", "mdns", "usb"].includes(c.mode) ? c.mode : "serial"}`, { target: c.name || c.target });
   // The rarely needed setup details behind "More details": adapter, IDs, versions, MQTT, frontend.
   const coordDetails = (info) => {
@@ -83,7 +83,7 @@
           [th("coord.last_7_days"), [t("coord.outages", { n: outages.length }) + (outages.length ? ` ${t("coord.down_for", { n: downMin })}` : ""), bt === "zha" ? null : t("coord.restarts", { n: restarts })].filter(Boolean).join(" · ")],
           [th("coord.leaves_week"), String(leaves)], [th("coord.backup"), backup]])}
         ${coordTemp(b)}
-        ${coordCopies(bt)}${zhaBackupRow(bt)}
+        ${coordCopies(bt)}${zhaBackupRow(bt)}${netChangeRow(bt, "swap")}
         ${more.length || (b.health && bt !== "zha") || pickTemp ? `<div class="coord-more"><button class="btn" data-act="toggle-coord" data-bt="${esc(bt)}" aria-expanded="${open}">${ic(open ? "chevron-up" : "chevron-down", "s18")}${th(open ? "coord.fewer_details" : "coord.more_details")}</button></div>` : ""}
         ${open ? `<div class="coord-detail">${kv(more)}${pickTemp}${bt === "zha" ? "" : coordHealth(bt, b)}${coordChanges(b)}${coordUpgrade(bt)}</div>` : ""}
       </div>`;
@@ -203,6 +203,7 @@
       <div class="set-row"><div class="text"><div class="t1">${th("settings.wifi")}</div><div class="t2">${th("settings.wifi_desc")}</div></div><div class="ctl"><input class="field" aria-label="${esc(t("settings.wifi"))}" autocomplete="off" style="width:120px" value="${esc(r.wifi.join(", "))}" placeholder="${esc(t("settings.wifi_placeholder"))}" inputmode="numeric"><button class="btn" data-act="save-wifi">${th("common.save")}</button></div></div>
       ${hoursChart()}
       <div class="advice">${r.findings.map((f) => { const unchecked = f.msg === "clear_no_wifi"; return `<div class="adv"><span class="state-ic" style="color:${f.sev >= 2 ? "var(--warning)" : f.sev === 1 || unchecked ? "var(--info)" : "var(--success)"}">${ic(unchecked ? "information-outline" : f.sev ? "alert" : "check")}</span><div class="text">${esc(findingText(f))}</div></div>`; }).join("")}</div>
+      ${r.networks.map((n) => netChangeRow(n.topic, "channel")).join("")}
       <div class="card-actions"><a class="btn" href="${CHANNEL_GUIDE}" target="_blank" rel="noopener">${th("issue.channel_overlap.how")}</a></div></div>`;
   };
   // The radio card's rows: each network's channel against Wi-Fi, the Wi-Fi channels and the clear Zigbee channels.
@@ -271,7 +272,7 @@
     const row = (f) => {
       const group = groupName(f.group_name, f.instance), known = f.ieee && state.byIeee.has(f.ieee);
       const title = !f.ieee ? esc(group) : known ? devLink(f.ieee) : esc(f.name || f.ieee);
-      const text = t(`gaudit.${f.kind}`, { group, scenes: (f.scenes || []).join(", ") });
+      const text = t(`gaudit.${f.kind}${f.instance === "zha" && ["member_gone", "group_empty"].includes(f.kind) ? "_zha" : ""}`, { group, scenes: (f.scenes || []).join(", ") });
       const act = f.action === "remove_member"
         ? `<button class="btn" data-act="group-remove-member" data-ieee="${esc(f.ieee)}" data-instance="${esc(f.instance)}" data-group="${esc(f.group)}" data-name="${esc(f.name || f.ieee)}" data-gname="${esc(group)}">${th("gaudit.remove")}</button>`
         : f.kind === "binding_group_gone" && known ? `<button class="btn" data-act="open-tab" data-tab="bindings" data-ieee="${esc(f.ieee)}">${th("sub.bindings")}</button>` : "";
@@ -285,7 +286,10 @@
   const groupListCard = () => {
     const shown = new Set(netsShown());
     const groups = (state.data.group_health || []).filter((g) => shown.has(g.instance));
-    if (!groups.length) return "";
+    // ZHA's groups are made and changed from here (zhanet.js), with "Allow changes to ZHA" on.
+    const zha = shown.has("zha"), zk = zha ? "_zha" : "", can = zha && zhaAllowed();
+    const bar = !zha ? "" : can ? `<div class="card-actions"><button class="btn outlined" data-act="zgroup-new">${ic("plus", "s18")}${th("zhanet.new")}</button></div>` : zhaAllowRow("zhanet.groups_off");
+    if (!groups.length) return zha ? `<div class="card">${emptyState("lightbulb", th("sub.empty_groups"), `<p>${th("sub.empty_groups_text_zha")}</p>`)}${bar}</div>` : "";
     const iconOf = (g) => {
       const count = {};
       g.members.forEach((m) => { const d = state.byIeee.get(m.ieee); if (d) { const k = kindIcon(d); count[k] = (count[k] || 0) + 1; } });
@@ -295,25 +299,29 @@
     const row = (g) => {
       const online = g.total - g.offline;
       const bad = g.offline > 0, left = g.left.length > 0;
-      const facts = [t("groups.online", { online, n: g.total })];
+      const facts = [g.total ? t("groups.online", { online, n: g.total }) : t("zhanet.no_members")];
+      const mine = g.instance === "zha" && (can || g.total > 0);
       if (left) facts.push(g.left.length === 1 ? t("groups.left_one", { date: fmtDate(g.left[0].at, false) }) : t("groups.left_many", { n: g.left.length }));
       const tone = bad ? "var(--warning)" : left ? "var(--state-icon)" : "var(--success)";
       const pill = bad ? `<span class="badge warn">${th("groups.offline_n", { n: g.offline })}</span>` : left ? `<span class="badge info">${th("groups.check")}</span>` : "";
       const key = `${g.instance}:${g.id}`, open = state.openGroupHist.has(key), hist = g.history || [];
       if (!hist.length && g.since) facts.push(t("ghist.no_changes", { date: fmtDate(g.since, false) }));
       const histBtn = hist.length ? `<button class="btn" data-act="group-history" data-key="${esc(key)}" aria-expanded="${open}">${th(open ? "ghist.hide" : "ghist.show", { n: hist.length })}</button>` : "";
-      const head = `<div class="row${bad || left || open ? " has-members" : " compact"}"><span class="state-ic" style="color:${tone}">${ic(iconOf(g), bad || left ? "" : "s18")}</span>
+      const head = `<div class="row${bad || left || open || mine ? " has-members" : " compact"}"><span class="state-ic" style="color:${tone}">${ic(iconOf(g), bad || left ? "" : "s18")}</span>
         <div class="text"><div class="t1">${esc(groupName(g.name, g.instance))}</div><div class="t2">${esc(facts.join(" · "))}</div></div>${pill}${histBtn}</div>${open ? groupSteps(g) : ""}`;
-      if (!bad && !left) return head;
+      if (!bad && !left && !mine) return head;
       const chips = g.members.map((m) => m.offline
         ? chip(m.ieee, "var(--error)", m.offline_seconds !== null && m.offline_seconds !== undefined ? t("groups.chip_offline", { name: m.name, duration: span(m.offline_seconds) }) : t("groups.chip_offline_now", { name: m.name }))
         : chip(m.ieee, null, m.name));
       const gone = g.left.map((m) => chip(m.ieee, "var(--disabled)", t("groups.chip_left", { name: m.name, date: fmtDate(m.at, false) })));
-      return `${head}<div class="members">${[...chips, ...gone].join("")}</div>`;
+      const act = (a, text, cls) => `<button class="btn${cls}" data-act="${a}" data-group="${esc(g.id)}" data-name="${esc(g.name)}" aria-label="${esc(`${t(text)}: ${g.name}`)}">${th(text)}</button>`;
+      const acts = mine && can ? `<span class="zg-acts">${act("zgroup-edit", "zhanet.edit", " outlined")}${act("zgroup-delete", "zhanet.delete", "")}</span>` : "";
+      const all = [...chips, ...gone].join("") + acts;
+      return all ? `${head}<div class="members">${all}</div>` : head;
     };
     const problems = groups.filter((g) => g.offline || g.left.length).length;
-    return `<div class="card"><div class="card-header">${ic("lightbulb")}<div><h2 class="ch">${th("groups.title")}</h2><small>${problems ? th("groups.subtitle_problems", { n: groups.length, bad: problems }) : th("groups.subtitle", { n: groups.length })}</small></div></div>
-      ${groups.map(row).join("")}</div>`;
+    return `<div class="card"><div class="card-header">${ic("lightbulb")}<div><h2 class="ch">${th("groups.title")}</h2><small>${problems ? th(`groups.subtitle_problems${zk}`, { n: groups.length, bad: problems }) : th(`groups.subtitle${zk}`, { n: groups.length })}</small></div></div>
+      ${groups.map(row).join("")}${bar}</div>`;
   };
 
   // Reliability by model (state.data.model_reliability): the user's own devices grouped by vendor + model, worst first.
@@ -920,6 +928,15 @@
   // Holiday check: the dates and the report live in a dialog (holiday.js, loaded on demand).
   const holidayCard = () => ((state.data.devices || []).some((d) => d.status === "active" && d.type !== "Coordinator")
     ? `<div class="card"><div class="card-header">${ic("calendar-clock")}<div><h2 class="ch">${th("holiday.title")}</h2><small>${th("holiday.card")}</small></div></div><div class="row-actions"><button class="btn outlined" data-act="holiday-open">${th("holiday.open")}</button></div></div>` : "");
+  // Moving between ZHA and Zigbee2MQTT: the plan lives in a dialog (migration.js, loaded on demand). In Simple mode
+  // only while a move runs or both are read.
+  const migrationCard = () => {
+    const m = state.data.migration, nets = state.data.instances || [], zha = nets.includes("zha"), z2m = nets.some((n) => stackOfNet(n) === "z2m");
+    if (state.data.demo || !(m || (isSimple() ? zha && z2m : zha || z2m))) return "";
+    const c = m?.counts, total = c ? c.waiting + c.seen + c.carried + c.done : 0;
+    const sub = m ? [t("migration.progress", { n: c.carried + c.done, total }), c.seen ? t("migration.n_seen", { n: c.seen }) : null, m.paused ? t("migration.paused_short") : null].filter(Boolean).join(" · ") : t("migration.card");
+    return `<div class="card"><div class="card-header">${ic("swap-horizontal")}<div><h2 class="ch">${th("migration.title")}</h2><small>${esc(sub)}</small></div></div><div class="row-actions"><button class="btn outlined" data-act="migration-open">${th(m ? "migration.show" : "migration.open")}</button></div></div>`;
+  };
   // ------------------------------------------------------------ warranties
   // state.data.warranties: devices whose warranty (asset details) ends in the next 60 days or ended
   // in the last 90, with days until then (negative once ended). Within 30 days is a Health row too.
@@ -1336,6 +1353,43 @@
       <div class="table-wrap"><table class="dt stock"><thead><tr><th scope="col">${th("batlist.col_device")}</th><th scope="col">${th("charge.col_state")}</th></tr></thead><tbody>
         ${rows.map((x) => { const d = state.byIeee.get(x.ieee); return `<tr><td class="type"><a href="#${esc(x.ieee)}" data-open="${esc(x.ieee)}">${esc((d && nameOf(d)) || x.name)}</a></td><td>${esc(facts(x))}</td></tr>`; }).join("")}
       </tbody></table></div></div>`;
+  };
+
+  // Numbered rechargeable cells (state.data.battery_cells, battery_cells.py). Nothing of this shows until the first
+  // one is added in Settings. Picking them at a battery change and a cell's own page are in cells.js, loaded on demand.
+  const cellList = () => state.data?.battery_cells || [];
+  const cellName = (c) => t(c.count > 1 ? "cells.set_n" : "cells.cell_n", { name: c.name });
+  const cellNameOf = (id) => { const c = cellList().find((x) => x.id === id); return c ? c.name : null; };
+  const cellFacts = (c) => [c.count > 1 ? `${c.count}× ${c.size}` : c.size, c.brand, c.capacity ? `${c.capacity} mAh` : null].filter(Boolean).join(" · ");
+  const cellPlace = (c) => { const d = state.byIeee.get(c.ieee); return (d && nameOf(d)) || c.device || c.ieee; };
+  // "AA" fits "AA", "Rechargeable AA" and "AA NiMH", never "AAA".
+  const cellFits = (c, type) => { const words = (x) => String(x || "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean); const has = words(type); return words(c.size).every((w) => has.includes(w)); };
+  // Whether a battery change of this device should ask for cells: one is in it, one fits it, or its type isn't known.
+  const cellsAsk = (d) => Boolean(d) && cellList().some((c) => (c.state === "in" && c.ieee === d.ieee) || (c.state !== "retired" && (!d.battery_record?.type || cellFits(c, d.battery_record.type))));
+  const cellWhy = (c) => {
+    const w = c.worn, d = state.byIeee.get(w.ieee), days = (n) => t("unit.days", { n });
+    return [t(`cells.why.${w.basis}`, { days: days(w.days), usual: days(w.usual), device: (d && nameOf(d)) || w.name, model: w.model }),
+      w.alone ? t("cells.why.alone") : null, w.with.length ? t("cells.why.with", { cells: w.with.map(cellNameOf).filter(Boolean).join(", ") }) : null].filter(Boolean).join(" ");
+  };
+  const cellRow = (c, acts = "") => {
+    const where = c.state === "in" ? t(c.gone ? "cells.in_gone" : "cells.in_since", { device: cellPlace(c), date: fmtDate(c.since, false) }) : c.worn ? t(`cells.state.${c.state}`) : null;
+    return `<div class="row hc-row bd-row"><span class="state-ic" style="color:${c.worn ? "var(--warning)" : c.state === "ready" ? "var(--success)" : "var(--text-2)"}">${ic(c.worn ? "battery-alert-variant-outline" : c.state === "charge" ? "battery-sync" : "battery")}</span><div class="text"><div class="t1"><button class="link-btn" type="button" data-act="cell-open" data-id="${esc(c.id)}">${esc(cellName(c))}</button></div>
+      <div class="t2">${esc([cellFacts(c), where, t("cells.charged_n", { n: c.charges })].filter(Boolean).join(" · "))}</div>${c.worn ? `<div class="t2">${esc(cellWhy(c))}</div>` : ""}</div>${acts ? `<span class="acts">${acts}</span>` : ""}</div>`;
+  };
+  const cellsCard = () => {
+    const all = cellList();
+    if (!all.length) return "";
+    const by = (s) => all.filter((c) => c.state === s && !c.worn).sort((a, b) => collator.compare(a.name, b.name));
+    const count = (s) => all.filter((c) => c.state === s).length;
+    const btn = (c, action, label) => `<button class="btn outlined" data-act="cell-state" data-action="${action}" data-id="${esc(c.id)}" aria-label="${esc(`${t(label)}: ${cellName(c)}`)}">${th(label)}</button>`;
+    const group = (title, rows) => (rows.length ? `<div class="sub-h">${th(title)}</div>${rows.join("")}` : "");
+    const charge = by("charge"), retired = by("retired");
+    return `<div class="card"><div class="card-header">${ic("battery-sync")}<div><h2 class="ch">${th("cells.title")}</h2><small>${th("cells.subtitle", { ready: count("ready"), charge: count("charge"), used: count("in") })}</small></div></div>
+      ${group("cells.worn_title", all.filter((c) => c.worn).map((c) => cellRow(c, btn(c, "retire", "cells.retire"))))}
+      ${group("cells.state.charge", charge.map((c) => cellRow(c, btn(c, "charged", "cells.mark_charged"))))}${count("charge") > 1 ? `<div class="row-actions"><button class="btn" data-act="cell-state" data-action="charged">${th("cells.all_charged")}</button></div>` : ""}
+      ${group("cells.state.ready", by("ready").map((c) => cellRow(c)))}${group("cells.state.in", by("in").map((c) => cellRow(c)))}
+      ${retired.length ? `<details class="cells-old"><summary>${th("cells.retired_n", { n: retired.length })}</summary>${retired.map((c) => cellRow(c)).join("")}</details>` : ""}
+      <div class="row-actions"><button class="btn outlined" data-act="cell-add">${ic("plus", "s18")}${th("cells.add")}</button></div></div>`;
   };
 
   // Next battery: the device's own estimate, or its model's typical life (battery_est_source "model").

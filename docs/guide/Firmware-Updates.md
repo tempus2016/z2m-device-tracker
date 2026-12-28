@@ -2,7 +2,7 @@
 
 **Upkeep → Updates** lists every device that Zigbee2MQTT says has a firmware (OTA) update. From there you can check for updates, install them one device at a time, and let the tracker install them overnight.
 
-Firmware updates need Zigbee2MQTT. ZHA and Matter devices don't show here, and with ZHA only the section is hidden. See [ZHA and Matter](ZHA-and-Matter.md).
+ZHA devices are listed too, and [Z-Wave nodes](#z-wave-nodes) with **Allow changes to Z-Wave** on. Installing on ZHA devices needs a setting: see [ZHA devices](#zha-devices). Matter devices don't show here.
 
 ![Upkeep → Updates: two devices with updates and their status, firmware notes and recent updates](../images/updates.png)
 
@@ -36,6 +36,16 @@ The status is one of these:
 When other Shepherd users reported on the version on offer, the row, the device's page and the question before an update say how it went for them: **worked for 12, broke something for 2**, and what broke. No line means nobody has reported on it. See [Firmware reports](Community-Ratings.md#firmware-reports).
 
 Updates you start from Zigbee2MQTT's own interface show here too, and are recorded the same way.
+
+## ZHA devices
+
+Shepherd reads the updates of ZHA devices from their firmware entities in Home Assistant. They are always listed. While [Allow changes to ZHA](ZHA-and-Matter.md#allow-changes-to-zha) is off they show **Listed only**. With it on, **Check now**, **Update now**, **Update all** and [Try one first](#try-one-first) work for them, through the same queue, and the results are in **Recent updates**. What differs:
+
+- **Check now** has ZHA tell all its devices at once to look for updates. A device that is awake answers within minutes. A sleeping one may not.
+- **The overnight run leaves ZHA devices out.** They are updated only when you press a button.
+- **Locks, alarms and devices marked critical** are left out of **Update all**. Update them one at a time: Shepherd first says what can go wrong and asks you to confirm. Alarms are sirens, alarm panels and smoke, gas and CO detectors.
+- After Home Assistant restarts, ZHA doesn't know which updates exist until a device asks again. Shepherd keeps showing the update it knew about. Installing it may fail until then: press **Check now** and try again.
+- If the connection to Home Assistant is lost during an update, Shepherd can't tell how it ended and records it as failed, with that reason. Check the version on the device's page.
 
 ## Checking for updates
 
@@ -116,6 +126,16 @@ An update that stops halfway, because the battery ran out, can leave the device 
 
 The skip applies to **Update now**, **Update all** and the overnight run. Skipped devices show **Skipped: Battery below 30%** (or the level you set) with an **Update anyway** button. Update anyway installs it for that one device, after a warning.
 
+## Z-Wave nodes
+
+With [Allow changes to Z-Wave](Z-Wave.md#allow-changes-to-z-wave) on, Z-Wave nodes with an update in Home Assistant are on the list too. Home Assistant installs the update; Shepherd puts it in the same queue and records how it ended. What is different:
+
+- Home Assistant looks for updates once a day by itself. **Check now** doesn't ask Z-Wave nodes.
+- Locks, alarms, devices you marked critical and nodes that sleep show **Update it on its own**. **Update all** and **Update the rest** leave them out, and so does an automation. **Update now** asks first and says what to expect.
+- A node that sleeps starts its update when it wakes up. Wake it after you press **Update now**, usually with a press of its button. If it doesn't start within 2 minutes, Shepherd goes on with the next device, and the row says **Waiting for the node to wake up**. The result is recorded when it comes.
+- No Z-Wave node is ever updated in the overnight run.
+- The controller's own firmware is not offered here.
+
 ## Firmware notes
 
 **Firmware notes** in the Updates section are your own notes against a device model and firmware version, for example "Drops off the mesh every few days. Stay on 2.1.3." Use **Add note**, **Edit** and **Delete** there. The app keeps up to 200.
@@ -132,4 +152,4 @@ Each result is also written to Home Assistant's logbook for the device, so it sh
 
 ## From automations
 
-With the integration, the `z2m_tracker.ota_update` [action](Assist-and-Actions.md#actions) installs one device's update, or every available update when you leave the device out. It goes through the same queue. Like the **Update** button on a device, it doesn't skip low batteries. It lists only Zigbee2MQTT devices.
+With the integration, the `z2m_tracker.ota_update` [action](Assist-and-Actions.md#actions) installs one device's update, or every available update when you leave the device out. It goes through the same queue. Like the **Update** button on a device, it doesn't skip low batteries. It updates Zigbee2MQTT devices, and Z-Wave nodes Shepherd may update; locks, alarms, critical devices and sleeping nodes on Z-Wave are refused, because nobody is there to confirm. It leaves ZHA devices alone.

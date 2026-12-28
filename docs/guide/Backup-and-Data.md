@@ -78,7 +78,7 @@ The page itself still comes from Home Assistant: if Home Assistant can't be reac
 - **Download** saves the full history and the signal and battery readings as one JSON file, named `zigbee-tracker-backup-<date>.json`. Routing scan history isn't included.
 - **Restore** replaces the tracker's history with a backup file. Anything recorded since the backup is lost. The dialog offers **Download current data** first, so you can keep what's there now.
 
-A restore brings back everything in the file, including firmware notes, your reporting-profile defaults, mesh score history, group history, battery stock, spare devices, stand-ins and storage groups. A pause, held quiet-hours alerts and running escalations are about now, so they stay as they were before the restore.
+A restore brings back everything in the file, including firmware notes, your reporting-profile defaults, mesh score history, group history, battery stock, numbered rechargeable cells, spare devices, stand-ins, storage groups and a running [move between ZHA and Zigbee2MQTT](ZHA-and-Matter.md#moving-between-zha-and-zigbee2mqtt). A pause, held quiet-hours alerts and running escalations are about now, so they stay as they were before the restore.
 
 Devices of a network the app doesn't listen to at the moment are restored as frozen, marked **Not listened to**. See [ZHA and Matter](ZHA-and-Matter.md#networks-the-app-no-longer-listens-to).
 
@@ -91,12 +91,13 @@ This is separate from Home Assistant's own backups, so you can move the history 
 - **Export** downloads a small JSON file named `shepherd-settings-<date>.json`.
 - **Import** reads such a file, shows what is in it, and lets you pick what to bring in.
 
-The file holds five groups:
+The file holds six groups:
 
 - **Thresholds and check switches**: every setting on the Settings page that isn't about where alerts go.
 - **Per-device limits**: each device's own low battery, frozen reading and weak signal limits, and the most end devices a router takes.
-- **Battery types and stock**: each device's battery type, count and fit date, your spare stock, brand list and prices.
+- **Battery types and stock**: each device's battery type, count and fit date, your spare stock, brand list and prices, and your numbered rechargeable cells without their history. Cells are matched by name; new ones start as "To charge", and retired ones are left out.
 - **Notes, warranty, price and purchase date**: each device's note, the other device details (shop, location, serial), the critical mark, the freezer or fridge mark and [what is plugged in](Devices-and-History.md#what-is-plugged-in) (without the normal learned for it).
+- **Devices picked from Home Assistant**: the devices and entities you [picked](Picked-Devices.md), with their limits. They are added to the ones already here; none is removed.
 - **Where alerts go**: the notify service, Home Assistant notifications, events and repairs, and the webhook, ntfy and Telegram switches, ntfy server and topic and Telegram chat.
 
 There is no history, no readings and no floor plan images. Secrets are never written: no MQTT password, no metrics token, no webhook address or secret, no ntfy or Telegram token. After an import, enter them again in **Settings → Where alerts go**.

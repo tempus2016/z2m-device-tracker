@@ -16,6 +16,9 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `zwave` | `false` | Read Home Assistant's Z-Wave JS integration (beta). See [Z-Wave](#z-wave-beta). |
 | `zwave_dropped_percent` | `5` | Warn when a Z-Wave node drops this share of its commands or more (1 to 100). Needs at least 20 commands. |
 | `bluetooth` | `false` | Read the Bluetooth devices Home Assistant has and the receivers that hear them (beta). See [Bluetooth](#bluetooth-beta). |
+| `hue` | `false` | Read the devices of a Philips Hue bridge from Home Assistant (beta). See [Philips Hue and deCONZ](#philips-hue-and-deconz-beta). |
+| `deconz` | `false` | Read the devices of a deCONZ gateway from Home Assistant (beta). See [Philips Hue and deCONZ](#philips-hue-and-deconz-beta). |
+| `picked` | `false` | Watch devices and entities you pick from Home Assistant yourself (beta). See [Picked devices](#picked-devices-beta). |
 | `zigbee_stack` | | Replaced by `zigbee2mqtt` and `zha`. An older install set to `zha` keeps reading ZHA only until you change one of the switches. |
 | `base_topics` | `zigbee2mqtt` | MQTT base topic of each Zigbee2MQTT instance to track. Spaces are kept, so a base topic that ends in a space works; in the YAML editor, quote it: `- "Z2MQTT "`. |
 | `z2m_panels` | empty | Links to each Zigbee2MQTT app, as `base_topic=app_slug`, e.g. `zigbee2mqtt=45df7312_zigbee2mqtt`. The slug is in the app's URL. |
@@ -38,7 +41,8 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `networkmap_hour` | `3` | Hour of the nightly routing scan, or `-1` to turn it off. |
 | `networkmap_timeout_minutes` | `60` | How long to wait for Zigbee2MQTT to finish a routing scan (5 to 240). A scan of a network with 100 devices can take over 20 minutes. The scan counts as running until it answers or this limit passes, so no second scan starts and the nightly router ping waits for it. An answer that comes after the limit is still saved. |
 | `scan_after_change` | `true` | Run one routing scan 30 minutes after a device joins, is moved or removed, or a router goes offline or comes back. At most 4 a day for each network, and never while `networkmap_hour` is `-1`. Also in **Settings → Routing scan**. |
-| `zha_actions` | `false` | Allow changes to ZHA: lets the app ask ZHA for a routing scan and a coordinator backup. Also in **Settings → Sources**. |
+| `zha_actions` | `false` | Allow changes to ZHA: lets the app ask ZHA for a routing scan and a coordinator backup, open pairing, change ZHA groups and bindings, and update, reconfigure, rename and ping ZHA devices when you press the button. Also in **Settings → Sources**. |
+| `zwave_actions` | `false` | Allow changes to Z-Wave: lets the app ping a Z-Wave node, rebuild the routes of one node and install its firmware update, each when you ask. Also in **Settings → Sources**. |
 | `ha_entities` | `true` | Add tracker sensors to each Zigbee2MQTT device via MQTT discovery. |
 | `weekly_summary` | `true` | Send a weekly summary notification. |
 | `summary_day` / `summary_hour` | `0` / `9` | When to send it (0 = Monday). The daily summary uses the same hour. |
@@ -90,17 +94,19 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 
 Turn on `zha` and restart the app if your Zigbee network runs on Home Assistant's ZHA integration. Turn off `zigbee2mqtt` too if you don't run Zigbee2MQTT: the app then reads ZHA through Home Assistant and doesn't use MQTT, so no broker is needed.
 
-With both on, the app reads your Zigbee2MQTT networks and ZHA side by side. ZHA shows as its own network, named ZHA, and the Zigbee2MQTT-only tools stay available for the Zigbee2MQTT devices. It only reads, unless you press **Identify** on a device or turn on **Allow changes to ZHA** (`zha_actions`), which adds a routing scan button and **Back up now** for the coordinator.
+With both on, the app reads your Zigbee2MQTT networks and ZHA side by side. ZHA shows as its own network, named ZHA, and the Zigbee2MQTT-only tools stay available for the Zigbee2MQTT devices. It only reads, unless you press **Identify** on a device or turn on **Allow changes to ZHA** (`zha_actions`), which adds a routing scan button, **Back up now** for the coordinator, pairing with install codes from **Pair device**, and firmware updates, **Reconfigure**, **Rename** and **Ping** for the devices, and buttons to change groups and bindings.
 
 ZHA support is in beta. Please report anything that looks wrong on GitHub.
 
 What works with ZHA: the device list and its history (added, removed, renamed, rejoined), last seen, online and offline with offline alerts, link quality and weak or dropping signal, battery level, low battery and battery predictions, readings from the sensors ZHA adds to Home Assistant with the Reading not changing, Measurement stuck, Impossible reading and Sensors that disagree checks (an unchanged value counts as reported again when ZHA has heard from the device), the mesh view once ZHA has scanned its neighbours, the radio channel view, alerts when a device joins or leaves (taken from ZHA's device list changing), and matching devices to Home Assistant areas and names. ZHA's own availability timeouts decide when a device is offline; the offline alert delay applies on top. ZHA doesn't report RSSI on every coordinator.
 
-Zigbee2MQTT-only parts are hidden with ZHA: firmware updates (OTA), reporting settings, pairing monitoring, Zigbee2MQTT health and settings, retained messages, broker statistics, the MQTT sensors (`ha_entities`), importing Zigbee2MQTT history, router pings, replacing a device, and sending commands to devices. `base_topics` and `z2m_panels` are ignored.
+Zigbee2MQTT-only parts are hidden with ZHA: reporting settings, the **Pairing left open** check, Zigbee2MQTT health and settings, retained messages, broker statistics, the MQTT sensors (`ha_entities`), importing Zigbee2MQTT history, nightly router pings, replacing a device, and sending commands to devices. `base_topics` and `z2m_panels` are ignored.
 
 The first time it starts with ZHA, the app removes the sensors it made over MQTT while it read Zigbee2MQTT, so they don't stay in Home Assistant as unavailable. That is the only time it talks to the broker; if there is no broker any more, it skips this.
 
 Switching between Zigbee2MQTT and ZHA keeps your history. Devices from the network the app no longer listens to stay in the list marked **Not listened to**, with no checks or alerts. If you switch back, they pick up where they left off. A device you re-pair onto the other network moves across and keeps its history.
+
+With both sources on, **Upkeep → Maintenance → Move between ZHA and Zigbee2MQTT** makes a checklist for moving devices: the order, what each one needs, and which are done. You pair and remove the devices; Shepherd carries the history, and if you want the name, area and entity IDs, over once you confirm. ZHA and Zigbee2MQTT can't share one coordinator at the same time, so moving bit by bit takes a second one.
 
 ## Matter (beta)
 
@@ -133,7 +139,7 @@ Devices that Bluetooth reads are never listed here, and nor are other sources' d
 
 ## Z-Wave (beta)
 
-Turn on `zwave` and restart the app to track your Z-Wave devices too. The app reads Home Assistant's Z-Wave JS integration and never sends anything to your devices. Z-Wave nodes show as their own network, named Z-Wave. The controller is not listed as a device.
+Turn on `zwave` and restart the app to track your Z-Wave devices too. The app reads Home Assistant's Z-Wave JS integration and sends nothing to your devices unless you turn on **Allow changes to Z-Wave**. Z-Wave nodes show as their own network, named Z-Wave. The controller is not listed as a device.
 
 A node's state is Z-Wave's own: alive, asleep, awake, dead or unknown. Only **dead** counts as offline. A sleeping battery node is normal and is never raised as offline, however long it sleeps. If it stops reporting altogether, the learned rhythm says so with "Stopped reporting".
 
@@ -146,7 +152,9 @@ What you get for each node: its history, when it was last seen, online and offli
 
 Network → Z-Wave lists every node with these. The statistics are read every 5 minutes and need an administrator account, which the app has. With the Docker image and a token of a user who is not an administrator, enable these Z-Wave JS sensors on each node in Home Assistant instead (they are off to start with): Signal strength, Round trip time, Successful commands (TX), Commands dropped (TX) and Last seen. The route is not available that way.
 
-Not in this version: a mesh map for Z-Wave, the controller's background noise, and anything that changes the network (rebuilding routes, including, excluding). Zigbee2MQTT's tools aren't available for Z-Wave nodes.
+With **Allow changes to Z-Wave** (`zwave_actions`, off by default, in **Settings → Sources**) a node's page also has **Ping** and **Rebuild routes**, and its firmware update can be installed from there and from **Upkeep → Updates**. Shepherd asks before a rebuild or an update. A node that sleeps can't be pinged, and gets a rebuild or an update only when it wakes up. Locks, alarms, critical devices and sleeping nodes are updated one by one, never with **Update all**, and no Z-Wave node is updated overnight. Only one node's routes are ever rebuilt, never the whole network's.
+
+Not in this version: a mesh map for Z-Wave, the controller's background noise and firmware, and including or excluding nodes. Zigbee2MQTT's tools aren't available for Z-Wave nodes.
 
 ## Bluetooth (beta)
 
@@ -168,6 +176,82 @@ Signal, receivers and connection slots come from Home Assistant's Bluetooth webs
 
 Not in this version: a coverage map and proxy placement hints. Zigbee2MQTT's tools aren't available for Bluetooth devices.
 
+## Philips Hue and deCONZ (beta)
+
+Turn on `hue` or `deconz` on the app's **Configuration** tab and restart the app to watch the Zigbee devices behind a Philips Hue bridge or a deCONZ gateway. Each shows as its own network. When Home Assistant has such devices and the switch is off, **Settings → Sources** and the setup guide say so; without them, neither is mentioned.
+
+Shepherd reads Home Assistant's own Philips Hue and deCONZ integrations, once a minute. It never contacts the bridge or gateway and changes nothing on it.
+
+For each device you get:
+
+- online and offline with its history, and offline alerts;
+- battery level, low battery alerts and forecasts;
+- when one of its values last changed;
+- model, firmware version, area, and its real Zigbee address.
+
+What Home Assistant doesn't have, Shepherd doesn't show:
+
+- **No signal, routes or map.** The integrations give none. On a Hue bridge with the newer API (v2), turn on a device's **Zigbee connectivity** sensor in Home Assistant to see the state of its link on its page.
+- **No firmware updates.** The installed version is shown, but neither integration has update entities.
+- **"Last changed" is not "last heard".** A lamp nobody switches keeps an old time and is fine. So there is no **Stopped reporting** or **Not heard from** check here, and no learned rhythm: offline comes from the hub.
+- Checks that need readings, signal, bindings or Zigbee2MQTT don't run for these devices.
+
+Good to know:
+
+- A lamp switched off at the wall is offline. If that is normal, mute the check on its page.
+- An integration set to treat unreachable devices as available (a Hue option) hides their offline times from Shepherd too.
+- When the integration isn't loaded, or five or more devices are all unavailable at once, Shepherd reports the hub as offline instead of every device.
+- Hue rooms and zones, deCONZ groups and the bridge itself are not listed, nor is a device with all of its entities switched off.
+- A device that was moved from Hue to Zigbee2MQTT has the same Zigbee address in both. Shepherd keeps the two apart, each with its own history.
+- With `hue` or `deconz` on, that integration is no longer offered under **Wi-Fi and other devices**. If you had ticked it there, those entries are kept as **Not listened to**.
+
+## Picked devices (beta)
+
+For devices no other source covers: a 433 MHz sensor, a cloud thermostat, a template sensor. You pick them from Home Assistant yourself, and Shepherd keeps their history.
+
+Turn on `picked` on the app's **Configuration** tab and restart the app. Then open **Settings → Sources**, press **Pick from Home Assistant**, and search by name, entity id, area or maker. The picks show as their own network, named **Picked devices**.
+
+- Pick a **device** to follow all of it. It is offline when all of its own entities are.
+- Pick a single **entity** when only that one matters, or when it has no device.
+
+You can pick up to 100. Automations, scripts, scenes, zones and voice assistants aren't offered, nor is anything Shepherd itself made.
+
+For each pick you get:
+
+- online and offline with its history, and offline alerts;
+- battery level, low battery alerts and forecasts, when it or its device has a battery entity;
+- when a value last changed;
+- its area, and the maker and model when it has a device.
+
+### When a pick counts as offline
+
+A pick is offline when Home Assistant says it is unavailable or unknown. A button nobody pressed yet is fine. A connectivity sensor that says disconnected counts as offline too.
+
+Some entities never become unavailable, even when the device is gone: a 433 MHz sensor simply keeps its last value. For those, press the pencil next to the pick, or **Set a change limit** on its page, and say after how many hours without a change it counts as offline (1 to 720). Good to know:
+
+- The same value sent again is no change. For a sensor in a room with a steady temperature, take a long limit.
+- A changed attribute counts as a change, such as the measured temperature of a thermostat that stays on "heat".
+- The usual wait before an offline alert comes on top.
+- A restart of Home Assistant is no change. If Shepherd couldn't read Home Assistant for more than ten minutes, the limit counts from when it could again.
+
+### Devices another source tracks
+
+What a switched-on source already tracks isn't offered; the search says how many matches that was and which source has them. When a pick gets a second source later (you switch on Hue, say), the pick says so in **Settings → Sources** and on its page. It is then watched twice until you remove the pick.
+
+### Renamed, removed or switched off
+
+- **Renamed:** a pick follows the entity or device, not its name or entity id. Only an entity without a unique ID (some YAML ones) is followed by its entity id.
+- **Removed from Home Assistant:** the pick says so in **Settings → Sources**, and its device moves to the removed ones with its history. It picks up again if it comes back.
+- **Switched off in Home Assistant:** kept as **Not listened to**, without checks, until you turn it on there.
+
+To stop watching a pick, press the bin next to it. Its history stays under the removed devices until you forget it.
+
+The picks are in Shepherd's backup and in the settings file. An import adds the picks in the file to the ones you have. On another Home Assistant they can't be found and say so.
+
+### What it doesn't do
+
+This source is read-only: it reads Home Assistant once a minute and never changes anything there. Home Assistant gives no signal, routes or map for these devices, so there are none. Checks that need readings, signal, firmware updates, bindings or a learned rhythm don't run.
+
 ## Where things are
 
 The sidebar has four tabs. On a phone they sit in a bar at the bottom of the screen.
@@ -177,7 +261,7 @@ The sidebar has four tabs. On a phone they sit in a bar at the bottom of the scr
 | **Health** | Problems, worst first, grouped into **New**, **Ongoing** and **Network**, with a score ring per network, **This week** and **Recent** beside them. **Activity** (the logbook and incidents) opens from **All activity**. |
 | **Devices** | Every device, with its own page: **Overview** (when it alerts, link quality or connection, battery, readings and reporting, about, trends), **Timeline**, **Reports**, **Messages**, **Community** and **Notes**. |
 | **Network** | **Map** (routing map as a graph or by room, what-if), **Floor plan** (devices on your own floor images, with a 30-day day slider), **Coordinator** (each Zigbee2MQTT and its coordinator, and copies of its backup), **Broker** (MQTT broker statistics, stale retained messages and devices left behind in Home Assistant), **Radio** (channels and Wi-Fi overlap), **Groups**, and **Thread** for the Matter network. Wi-Fi, Z-Wave and Bluetooth networks have **Signal** and **Floor plan** instead. |
-| **Upkeep** | **Batteries** (what to buy, a list for changing them all on one battery day, and how long each brand lasts and what it costs a month), **Updates** (firmware updates), **Maintenance** (recurring tasks and warranties), **Models** (reliability by model and device age), **Costs** (running costs), **Community** (community ratings, and your models nobody has rated yet) and **Review** (a month, three months or the year summed up). |
+| **Upkeep** | **Batteries** (what to buy, a list for changing them all on one battery day, your numbered rechargeable cells, and how long each brand lasts and what it costs a month), **Updates** (firmware updates), **Maintenance** (recurring tasks and warranties), **Models** (reliability by model and device age), **Costs** (running costs), **Community** (community ratings, and your models nobody has rated yet) and **Review** (a month, three months or the year summed up). |
 
 **Settings** (alerts, checks, limits, sources, naming and the rest) is behind the gear at the top. The **⋮** menu next to it has **Export CSV**, **Run routing scan**, **Import history**, **Pause alerts** and the theme.
 
@@ -392,7 +476,7 @@ These checks show in Health but don't notify until you set them to **Show and no
 | Naming | A device still named by its IEEE address (`0x…`), or, when `naming_pattern` is set, a name that doesn't follow it. Low priority. See [Device names](#device-names). |
 | Runs firmware you noted | A device runs a firmware version you wrote a firmware note about. Low priority. See [Firmware notes](#firmware-notes). |
 
-**Network → Groups** lists every Zigbee2MQTT group with how many of its members are online. Groups with offline members show each member, with the offline ones in red. A device that dropped out of a group but is still on the network (for example after it left and was re-paired) is flagged for 30 days, until it's back in the group, or until the group is deleted. Leaving a group is only noticed while the app is running.
+**Network → Groups** lists every Zigbee2MQTT and ZHA group with how many of its members are online. Groups with offline members show each member, with the offline ones in red. A device that dropped out of a group but is still on the network (for example after it left and was re-paired) is flagged for 30 days, until it's back in the group, or until the group is deleted. Leaving a group is only noticed while the app is running.
 
 Each group also has a **History**: members added and removed (marked when the removed device was replaced), renames, and when the group was created. It starts when the app first sees the group; a group that already existed then has no "created" line. Zigbee2MQTT keeps its group list on the broker, so changes made while the app was stopped are picked up, dated when the app started again. The last 50 changes per group are kept in `history.json`, and the history of a deleted group is dropped 90 days after it was deleted.
 
@@ -415,6 +499,10 @@ Zigbee2MQTT rewrites `coordinator_backup.json` in place, so a bad backup (a new 
 **Network → Coordinator** lists them with the date of each backup, how many devices it holds, and what changed from the copy before it: devices added or removed (by name, or IEEE address for a device the app doesn't know), and whether the network key, PAN ID or channel changed. **Download** saves that copy as a `coordinator_backup.json` you can give Zigbee2MQTT to restore the network.
 
 The copies contain the network key, like the original file. The app never logs or shows the key: it only keeps a short hash of it to tell whether it changed, and a copy is sent only when you click Download. The copies are in the app's data folder, so they are part of Home Assistant backups of the app.
+
+## A new channel or coordinator
+
+**Network → Radio → Plan a channel change** and **Network → Coordinator → Swap the coordinator** check what to look at first (backup, adapter, weak or offline devices), wait for you to make the change in Zigbee2MQTT or ZHA, then follow which devices are back, not heard yet, or probably need pairing again. The app changes nothing itself. Offline and silent alerts stay off for the first 70 minutes after the change, except for critical devices.
 
 ## Effect of an upgrade
 
@@ -462,7 +550,7 @@ Nothing is set by hand, and it stops applying within a week of the schedule stop
 
 ## Bindings
 
-For Zigbee2MQTT devices, Shepherd shows which remotes, dimmers and switches can control which lights, plugs and groups directly through a Zigbee binding, so they keep working when Home Assistant or Zigbee2MQTT is down. **Bind** and **Unbind** are on the device's page, under **Bindings**, and the whole network is on **Network → Bindings**. Only pairings that can work are offered. See [Bindings](https://tempus2016.github.io/z2m-device-tracker/bindings.html).
+For Zigbee2MQTT devices, Shepherd shows which remotes, dimmers and switches can control which lights, plugs and groups directly through a Zigbee binding, so they keep working when Home Assistant or Zigbee2MQTT is down. **Bind** and **Unbind** are on the device's page, under **Bindings**, and the whole network is on **Network → Bindings**. Only pairings that can work are offered. ZHA devices have it too, with **Allow changes to ZHA** on: ZHA can't list a device's bindings or say whether it took one, so only those asked for in Shepherd show. See [Bindings](https://tempus2016.github.io/z2m-device-tracker/bindings.html).
 
 ## Stored devices
 

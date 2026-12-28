@@ -351,6 +351,8 @@ class NetworkMixin:
             wifi = _stack_of(bt) == "wifi"
             zwave = _stack_of(bt) == "zwave"
             ble = _stack_of(bt) == "bluetooth"
+            hub = sources.is_hub(bt)
+            picks = _stack_of(bt) == "picked"
             label = sources.label(bt)
             if bridge.get("state") == "offline" and "network_offline" not in disabled:
                 try:
@@ -375,11 +377,19 @@ class NetworkMixin:
                         if matter
                         else "ZHA offline"
                         if zha
+                        else f"{label} offline"
+                        if hub
+                        else "Picked devices unreadable"
+                        if picks
                         else "Zigbee2MQTT offline",
                         "detail": f"Not read for {mins} min. Shepherd can't reach Home Assistant to read the Wi-Fi devices."
                         if wifi
                         else f"Not read for {mins} min. Shepherd can't reach Home Assistant to read the Bluetooth devices."
                         if ble
+                        else f"Not read for {mins} min. The hub, or Home Assistant's {label} integration, isn't answering."
+                        if hub
+                        else f"Not read for {mins} min. Shepherd can't reach Home Assistant to read the picked devices."
+                        if picks
                         else f"Not responding for {mins} min. Every device on this network is unreachable. Check the coordinator's power and network connection.",
                         "msg": "network_offline_wifi"
                         if wifi
@@ -391,8 +401,12 @@ class NetworkMixin:
                         if matter
                         else "network_offline_zha"
                         if zha
+                        else "network_offline_hub"
+                        if hub
+                        else "network_offline_picked"
+                        if picks
                         else "network_offline",
-                        "params": {"seconds": int(age)},
+                        "params": {"seconds": int(age), **({"hub": label} if hub else {})},
                         "name": f"{label} network",
                         "instance": bt,
                     }
@@ -635,7 +649,7 @@ class NetworkMixin:
                     findings.append(
                         {
                             "sev": 2,
-                            "text": f"{label(net['topic'])} network (Zigbee channel {net['channel']}, {net['mhz']} MHz) overlaps Wi-Fi channel {w}. The easiest fix is moving your Wi-Fi to channel {best_w} in the router settings. Changing the Zigbee channel means re-pairing every device.",
+                            "text": f"{label(net['topic'])} network (Zigbee channel {net['channel']}, {net['mhz']} MHz) overlaps Wi-Fi channel {w}. The easiest fix is moving your Wi-Fi to channel {best_w} in the router settings. Changing the Zigbee channel can mean that some devices have to be paired again.",
                             "msg": "overlap",
                             "params": {
                                 "net": net["topic"],
@@ -667,7 +681,7 @@ class NetworkMixin:
                 findings.append(
                     {
                         "sev": 1,
-                        "text": f"{names} both use Zigbee channel {channel}. Separate networks on one channel share its airtime, which matters if their coordinators or devices are within range of each other. If one of them has dropouts, moving the smaller network to channel {best} would separate them. That needs every device on it re-paired, so only do it if there's a real problem.",
+                        "text": f"{names} both use Zigbee channel {channel}. Separate networks on one channel share its airtime, which matters if their coordinators or devices are within range of each other. If one of them has dropouts, moving the smaller network to channel {best} would separate them. Some devices may have to be paired again after that, so only do it if there's a real problem.",
                         "msg": "shared",
                         "params": {"nets": [n["topic"] for n in group], "channel": channel, "best": best},
                     }

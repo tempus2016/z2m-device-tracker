@@ -26,7 +26,7 @@
     const tone = done ? "var(--success)" : r.why || r.waste > 0 || r.charge ? "var(--text-2)" : "var(--warning)";
     const act = done ? "batday-undo" : "batday-done", label = done ? "common.undo" : r.charge ? "batday.charged" : "battery.replaced";
     return `<div class="row hc-row bd-row${done ? " done" : ""}"><span class="state-ic" style="color:${tone}">${ic(icon)}</span><div class="text"><div class="t1"><a href="#${esc(r.ieee)}" data-bd-open="${esc(r.ieee)}">${esc(name)}</a>${r.safety ? ` <span class="pill warn">${th("holiday.safety")}</span>` : ""}</div>
-      <div class="t2"><b>${esc(r.charge ? t("batday.charge_it") : bdCells(r))}</b> · ${esc(done ? t(r.charge ? "batday.done_charge" : "batday.done") : bdWhy(r))}</div></div>
+      <div class="t2"><b>${esc(r.charge ? t("batday.charge_it") : bdCells(r))}</b> · ${esc(done ? t(r.charge && !done.recorded ? "batday.done_charge" : "batday.done") : bdWhy(r))}</div></div>
       <span class="acts"><button class="btn${done ? "" : " outlined"}" data-act="${act}" data-ieee="${esc(r.ieee)}" aria-label="${esc(`${t(label)}: ${name}`)}" ${busy ? "disabled" : ""}>${th(label)}</button></span></div>`;
   };
   const bdTake = (p) => (p.types.length ? `<div class="sub-h">${th("batday.take")}</div><div class="table-wrap"><table class="dt stock"><thead><tr><th scope="col">${th("shop.col_type")}</th><th scope="col" class="num">${th("shop.col_need")}</th><th scope="col" class="num">${th("shop.col_stock")}</th><th scope="col" class="num"><span class="sr">${th("shop.col_buy")}</span></th></tr></thead><tbody>
@@ -105,11 +105,23 @@
     "batday-run"() { return bdRun(); },
     "batday-done"(b) {
       return bdSave(b.dataset.ieee, async (s, r) => {
+        const d = state.byIeee.get(r.ieee);
+        let early = r.early === true;
+        if (cellsAsk(d) && await needPart("cells")) {
+          const got = await cellsForDay(d, r);
+          if (!got) return;
+          if (got.cells.length) {
+            s.done[r.ieee] = (await api("api/battery/replaced", { ieee: r.ieee, cells: got.cells, move: true, early: got.early })).entry;
+            load();
+            return;
+          }
+          early ||= got.early;
+        }
         // A charge is only ticked off here: there is no battery change to record.
         if (r.charge) { s.done[r.ieee] = {}; return; }
         const brand = Object.entries(s.brands).find(([ty]) => ty.toLowerCase() === r.type.toLowerCase())?.[1] || "";
         // No date: the app uses its own today.
-        const res = await api("api/battery/replaced", { ieee: r.ieee, brand, early: r.early === true });
+        const res = await api("api/battery/replaced", { ieee: r.ieee, brand, early });
         s.done[r.ieee] = res.entry;
         load();
       });
@@ -117,7 +129,7 @@
     "batday-undo"(b) {
       return bdSave(b.dataset.ieee, async (s, r) => {
         const entry = s.done[r.ieee];
-        if (!r.charge) {
+        if (entry.recorded) {
           await load();
           const index = bdIndex(state.byIeee.get(r.ieee)?.battery_record?.replacements, entry);
           if (index >= 0) await api("api/battery/remove", { ieee: r.ieee, index });

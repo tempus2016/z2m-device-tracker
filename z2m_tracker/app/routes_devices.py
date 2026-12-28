@@ -14,12 +14,13 @@ from app_demo import demo_set
 from app_feedback import feedback_report
 from app_jobs import run_networkmap
 from app_replace import replace_device
-from main import base_topics, discovery, home_assistant, tracker, zha_control
+from main import base_topics, discovery, home_assistant, tracker, zha_control, zha_devices, zwave_control
 from matter import MATTER_INSTANCE
 from reporting import clean_fix as clean_reporting_fix
 from routes import post
 from zha import ZHA_INSTANCE
 from zha_control import NOT_ALLOWED
+from zwave_control import NOT_ALLOWED as ZWAVE_NOT_ALLOWED
 
 
 @post("/api/feedback")
@@ -251,6 +252,9 @@ def _post_unlink(body: dict, ieee: str) -> tuple[int, dict]:
 
 @post("/api/reconfigure")
 def _post_reconfigure(body: dict, ieee: str) -> tuple[int, dict]:
+    if tracker.instance_of(ieee) == ZHA_INSTANCE:
+        result = zha_devices.reconfigure(ieee, body.get("confirmed") is True)
+        return 200 if result["ok"] else 409 if result.get("refused") else 502, result
     result = tracker.reconfigure(ieee)
     return 200 if result["ok"] else 502, result
 
@@ -286,6 +290,15 @@ def _post_zha_backup(body: dict, ieee: str) -> tuple[int, dict]:
         return 403, {"ok": False, "error": NOT_ALLOWED}
     result = zha_control.back_up()
     return 200 if result["ok"] else 502, result
+
+
+@post("/api/zwave/rebuild")
+def _post_zwave_rebuild(body: dict, ieee: str) -> tuple[int, dict]:
+    """Rebuild the routes of one Z-Wave node. There is no way to ask for the whole network."""
+    if not zwave_control.allowed:
+        return 403, {"ok": False, "error": ZWAVE_NOT_ALLOWED}
+    result = zwave_control.rebuild(ieee)
+    return 200 if result["ok"] else 400, result
 
 
 def ping_matter(ieee: str) -> dict:
@@ -334,7 +347,7 @@ def _post_ping(body: dict, ieee: str) -> tuple[int, dict]:
     if tracker.instance_of(ieee) == MATTER_INSTANCE:
         result = ping_matter(ieee)
         return 200 if result["ok"] or result.get("timeout") else 400, result
-    result = tracker.ping(ieee)
+    result = zha_devices.ping(ieee) if tracker.instance_of(ieee) == ZHA_INSTANCE else tracker.ping(ieee)
     return 200 if result["ok"] or result.get("timeout") else 400, result
 
 
