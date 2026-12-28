@@ -383,7 +383,7 @@
     // Never identified: pairing it again is the fix, so that leads; Snooze stays in the menu.
     if (i.kind === "unidentified") out.push(`<button class="btn" data-act="pair">${th("health.pair_again")}</button>`);
     if (i.kind === "battery_low" && d && isBattery(d)) out.push(`<button class="btn" data-act="battery-replaced" data-ieee="${esc(i.ieee)}">${th("battery.replaced")}</button>`);
-    if (i.kind === "frozen" || i.kind === "stuck_measurement" || i.kind === "silent" || i.kind === "late") out.push(`<button class="btn" data-act="reconfigure" data-ieee="${esc(i.ieee)}">${th("common.reconfigure")}</button>`);
+    if ((i.kind === "frozen" || i.kind === "stuck_measurement" || i.kind === "silent" || i.kind === "late") && !viaHa(d)) out.push(`<button class="btn" data-act="reconfigure" data-ieee="${esc(i.ieee)}">${th("common.reconfigure")}</button>`);
     if (i.kind === "late" && i.msg === "late_learned") out.push(`<button class="btn" data-act="rhythm-normal" data-ieee="${esc(i.ieee)}">${th("rhythm.normal")}</button>`);
     if (i.kind === "binding_removed_target" && d?.status === "active") {
       out.push(clearRemovedBtn(i.ieee, d.removed_target_bindings || []));

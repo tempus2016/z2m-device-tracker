@@ -398,6 +398,7 @@ class SnapshotMixin:
             if self.community is not None
             else None,
             "ha_leftovers": self.ha_leftovers,
+            "broken_automations": self.broken_automations(),
             "retained": self.retained_payload(),
             "broker": self.broker_stats.snapshot(bool(self.options.get("broker_stats", True)))
             if self.broker_stats is not None
@@ -411,6 +412,7 @@ class SnapshotMixin:
             "maintenance": self.maintenance_list(),
             "storage_groups": self.storage_groups(),
             "warranties": self.warranty_list(),
+            "power_on": self.power_on_rows(),
             "bridges": self.data.get("bridges") or {},
             "radio": self.radio(),
             "network_hours": self.network_hours(now),

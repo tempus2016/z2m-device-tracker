@@ -25,6 +25,7 @@ The status is one of these:
 | **Ready** | Nothing is scheduled. **Update now** installs it. |
 | **Queued for tonight** | The overnight run will install it. **Update now** installs it straight away instead. |
 | **Next in tonight's run** | The overnight run is going and will reach it soon. |
+| **Waits: another device goes first** | You are [trying this update on one device first](#try-one-first). **Update now** installs it on this one anyway. |
 | **Queued** | Waiting for the update in front of it to finish. **Cancel** takes it out of the queue. |
 | **Updating** | Installing, with the progress and time left when Zigbee2MQTT reports them. |
 | **Skipped** | It wasn't started, with the reason, for example **Battery below 30%** or **Device is offline**. See [Low batteries](#low-batteries). |
@@ -43,7 +44,7 @@ To check one device, choose **Check for firmware update** on its **Info** tab. T
 ## Installing updates
 
 - **Update now** on a row installs that device's update.
-- **Update all** installs every update on the list. It asks you first, and says which battery devices it will skip.
+- **Update all** installs every update on the list. It asks you first, and says which battery devices it will skip and how many wait for a device you are [trying first](#try-one-first).
 - **Update** on a device's page installs that device's update, even if its battery is below the minimum. It's in the **About** card, next to **Firmware update** and the two versions.
 
 All of them go through one queue. The tracker installs one device at a time, and waits 20 seconds between updates. If any device is already updating, including one you started in Zigbee2MQTT, the queue waits for it.
@@ -51,6 +52,38 @@ All of them go through one queue. The tracker installs one device at a time, and
 An update usually takes 10 to 60 minutes. The device may not respond while it updates. Keep it powered and in range of its router. Battery devices need to stay awake, so press a button on one if its update doesn't start.
 
 A slow update, such as a battery device on a weak link, can take longer. After an hour the tracker keeps waiting as long as Zigbee2MQTT still reports progress, up to 8 hours in all. Only then is it recorded as failed.
+
+## Try one first
+
+When two or more devices of the same model have the same update waiting, the **Try one first** card offers to update one of them and watch it before you update the others.
+
+1. Press **Try one first**. The tracker suggests a device: one that is online, runs on mains or has a good battery, has a strong signal, isn't marked critical and has no other devices behind it. You can pick another.
+2. The device is updated through the normal queue. The others wait.
+3. The tracker watches it for 48 hours and compares it with the 7 days before.
+4. If nothing got worse, **Update the rest** appears. The others are never updated until you press it.
+
+While it watches, the tracker looks for these, leaving out the first hour because the device restarts:
+
+- it went offline, dropped out more often than before, or left the network;
+- its link quality fell by a quarter or more;
+- its battery fell much faster than before;
+- it stopped reporting;
+- it missed commands;
+- a new **Not like itself** problem on Health.
+
+An outage of the whole network doesn't count, and neither does a problem the device already had before the update.
+
+| What it says | What to do |
+| --- | --- |
+| **Needs a look** | The update failed or something got worse. The reason is listed. Check the device, then press **Update the rest anyway** or **Stop**. |
+| **Not enough to tell** | The device reported too little to compare, or the app was off for more than a quarter of the 48 hours. This doesn't mean the update is bad. Decide for yourself. |
+| **Nothing got worse** | Press **Update the rest**. |
+
+Until you press **Update the rest** or **Stop**, the other devices are left out of **Update all** and the overnight run, on every network. **Update now** on a single device still works.
+
+**Stop** ends it, and the others are included again. It takes a queued update out of the queue, but can't stop one that is already running. If Zigbee2MQTT starts to offer another version for these devices, the try-out ends by itself and you can start again with the new version.
+
+There is no notification when the 48 hours are over: look at **Upkeep → Updates**.
 
 ## Overnight updates
 
@@ -63,6 +96,7 @@ The overnight run:
 - tries each device at most once a night;
 - skips devices that are offline, and battery devices below the minimum battery level;
 - skips updates to a version you've written a [firmware note](#firmware-notes) against;
+- skips devices that wait while you [try the update on one device first](#try-one-first);
 - installs every other update on the list, including any whose **Firmware update** problem you've [ignored](Health-Checks.md) on Health. Turn the overnight run off if you'd rather choose each one.
 
 ### When an update fails

@@ -11,6 +11,7 @@ from collections import deque
 from datetime import datetime, timezone
 from typing import Any
 
+import power_on
 import report_pattern
 import sources
 from health import (
@@ -207,6 +208,7 @@ class IntakeMixin:
                     )
                     if joins:
                         self._add_event(now, base_topic, ieee, name, "joined", "", notify=True)
+                        self._mesh_changed(base_topic, "joined", {**record, "friendly_name": name})
 
             if record["instance"] != base_topic:
                 if record["instance"] not in (None, "unknown"):
@@ -312,6 +314,11 @@ class IntakeMixin:
                 self.setting_specs[ieee] = specs
             else:
                 self.setting_specs.pop(ieee, None)
+            power_specs = power_on.specs(exposes) if not zha else {}
+            if power_specs.get("kind") or power_specs.get("settings"):
+                self.power_on_specs[ieee] = power_specs
+            else:
+                self.power_on_specs.pop(ieee, None)
             option_names = _option_names(definition.get("options")) if not zha else set()
             if option_names:
                 self.option_names[ieee] = option_names
@@ -785,15 +792,8 @@ class IntakeMixin:
                 record["link_rate"] = rate
 
         # Impossible readings: the believable range of each checked reading, and when it wasn't believable.
-        checked = [(key, parsed[key]) for key in ODD_KEYS if _finite(parsed.get(key))]
-        if checked:
-            store = record.get("odd_readings")
-            if not isinstance(store, dict):
-                store = record["odd_readings"] = {}
-            day = self._today().isoformat()
-            for key, value in checked:
-                if note_odd_reading(store, key, value, self.options, time.time(), day):
-                    structural = True
+        if self._note_odd_readings(record, parsed):
+            structural = True
         # Zigbee2MQTT keeps every key a device ever sent in its cache and resends it with each message,
         # so a key the device's definition doesn't expose (an old "temperature" beside "device_temperature")
         # holds one value for ever. Readings only come from exposed keys once the device list says which.
@@ -832,6 +832,8 @@ class IntakeMixin:
                 observe_stuck(watch, measured, time.time())
             if added or removed:
                 self._payload_changed(base_topic, record, name, added, removed, now)
+                structural = True
+            if self._note_power_on(record, parsed):
                 structural = True
             # The device's own settings, remembered so a replacement can be given the same ones.
             specs = self.setting_specs.get(ieee)
@@ -897,8 +899,30 @@ class IntakeMixin:
             for key in [k for k in readings if k not in exposed]:
                 del readings[key]
                 structural = True
+        self._note_measures(readings, measured, seen)
+
+        self._changed(structural=structural)
+
+    def _note_odd_readings(self, record: dict, payload: dict) -> bool:
+        """Note the checked readings of a payload (odd_readings.py). True when one was impossible."""
+        checked = [(key, payload[key]) for key in ODD_KEYS if _finite(payload.get(key))]
+        if not checked:
+            return False
+        store = record.get("odd_readings")
+        if not isinstance(store, dict):
+            store = record["odd_readings"] = {}
+        day = self._today().isoformat()
+        impossible = False
+        for key, value in checked:
+            if note_odd_reading(store, key, value, self.options, time.time(), day):
+                impossible = True
+        return impossible
+
+    @staticmethod
+    def _note_measures(readings: dict, payload: dict, seen: str) -> None:
+        """When each measurement last changed and how often it was repeated since, for the frozen check."""
         for key in MEASURE_KEYS:
-            value = measured.get(key)
+            value = payload.get(key)
             if not isinstance(value, (int, float)) or isinstance(value, bool):
                 continue
             reading = readings.get(key)
@@ -907,6 +931,23 @@ class IntakeMixin:
             else:
                 reading["reports"] = int(reading.get("reports", 0)) + 1
 
+    def _handle_readings(self, base_topic: str, name: str, payload: dict, keys: set[str], when: str | None) -> None:
+        """Readings from Home Assistant's entities (ZHA), for the same checks a Zigbee2MQTT message feeds."""
+        record = self._record_for(base_topic, name)
+        if record is None:
+            return
+        structural = self._note_odd_readings(record, payload)
+        self._note_climate(record["ieee"], payload)
+        watch = record.get("stuck_watch")
+        if not isinstance(watch, dict):
+            watch = record["stuck_watch"] = {}
+        observe_stuck(watch, payload, time.time())
+        readings = record.setdefault("readings", {})
+        # A reading whose entity is gone or disabled would look frozen for ever.
+        for key in [k for k in readings if k not in keys]:
+            del readings[key]
+            structural = True
+        self._note_measures(readings, payload, self._to_utc_iso(when) or _now())
         self._changed(structural=structural)
 
     def _payload_changed(

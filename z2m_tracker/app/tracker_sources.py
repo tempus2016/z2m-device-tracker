@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from collections.abc import Callable
 from typing import Any
 
@@ -52,6 +53,11 @@ class SourcesMixin:
         """rhythm=False: an event that isn't the device reporting (ZHA battery), so it files no report gap."""
         self._apply(f"{instance} state", self._handle_state, instance, name, json.dumps(payload), False, rhythm)
 
+    def apply_readings(self, instance: str, name: str, payload: dict, keys: set[str], when: str | None) -> None:
+        """What a device measures, read from its Home Assistant entities. Not a message: it counts for
+        no message rate, rhythm or last seen. keys: every reading the device has, payload or not."""
+        self._apply(f"{instance} readings", self._handle_readings, instance, name, payload, keys, when)
+
     def apply_networkmap(self, instance: str, value: dict) -> None:
         payload = {"status": "ok", "data": {"value": value}}
         self._apply(f"{instance} network map", self._ingest_networkmap, instance, payload)
@@ -72,6 +78,21 @@ class SourcesMixin:
     def mqtt_topics(self) -> list[str]:
         """The Zigbee2MQTT base topics read: every network except ZHA's, which isn't an MQTT topic."""
         return [bt for bt in self.base_topics if _stack_of(bt) == "z2m"]
+
+    @property
+    def scan_topics(self) -> list[str]:
+        """The networks Shepherd may start a routing scan on: Zigbee2MQTT's, and ZHA's with "Allow changes
+        to ZHA" on (zha_control.py). The others have no scan to start."""
+        zha = ["zha"] if "zha" in self.base_topics and self.options.get("zha_actions") is True else []
+        return self.mqtt_topics + zha
+
+    def set_zha_backup(self, info: dict) -> None:
+        """Facts about ZHA's newest coordinator backup, for the page and the check: never its key."""
+        with self.lock:
+            self.zha_backup = {"found": True, "via": "zha", **info, "read_at": time.time()}
+            self._backups_at = 0.0
+            self.coordinator_backups()  # now, not at the next health pass: Back up now shows its result
+            self._changed(structural=True)
 
     def instance_of(self, ieee: str) -> str | None:
         """The network a known device belongs to, or None."""

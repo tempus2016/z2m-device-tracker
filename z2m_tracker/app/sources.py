@@ -17,15 +17,16 @@ ZIGBEE_CHANNEL_CHECKS = frozenset({"channel_overlap", "coordinator_hot"})
 # Checks on Bluetooth receivers and the receivers that hear a device: only the Bluetooth source fires them.
 BLUETOOTH_CHECKS = frozenset({"receiver_offline", "receiver_full", "single_receiver"})
 
-# Checks that need what only Zigbee2MQTT provides (readings, firmware, bindings, commands, its own
-# settings and health, the broker). With ZHA they can never fire, so Settings doesn't list them.
-ZHA_UNUSED_CHECKS = frozenset(
+# Checks on what a device measures. Zigbee2MQTT sends the readings; ZHA's come from its Home Assistant
+# entities (zha_readings.py). Nothing reads them for the other sources.
+READING_CHECKS = frozenset({"frozen", "stuck_measurement", "impossible_reading", "sensor_disagree"})
+
+# Checks that need what a source read through Home Assistant doesn't provide (readings, firmware, bindings,
+# commands, Zigbee2MQTT's own settings and health, the broker). They can never fire, so Settings doesn't
+# list them.
+HA_UNUSED_CHECKS = frozenset(
     {
         "silent",
-        "frozen",
-        "stuck_measurement",
-        "impossible_reading",
-        "sensor_disagree",
         "unidentified",
         "update",
         "restart_required",
@@ -36,7 +37,6 @@ ZHA_UNUSED_CHECKS = frozenset(
         "slow_router",
         "slow_commands",
         "missed_commands",
-        "coordinator_backup",
         "z2m_memory",
         "upgrade_worse",
         "group_member_offline",
@@ -52,14 +52,16 @@ ZHA_UNUSED_CHECKS = frozenset(
         "reconnects",
         "zwave_dropped",
     }
+    | READING_CHECKS
     | THREAD_CHECKS
     | BLUETOOTH_CHECKS
 )
+ZHA_UNUSED_CHECKS = HA_UNUSED_CHECKS - READING_CHECKS
 
 # Wi-Fi devices are read from Home Assistant's entities: no Zigbee links, routing, bindings,
 # reporting setup, commands or Zigbee2MQTT. They do report firmware updates.
 WIFI_UNUSED_CHECKS = (
-    ZHA_UNUSED_CHECKS
+    HA_UNUSED_CHECKS
     | {
         "lqi_stuck",
         "signal_dip",
@@ -126,7 +128,7 @@ REGISTRY: dict[str, Source] = {
         "Matter",
         "matter",
         True,
-        (ZHA_UNUSED_CHECKS - THREAD_CHECKS) | ZIGBEE_CHANNEL_CHECKS | {"ghost_router"},
+        (HA_UNUSED_CHECKS - THREAD_CHECKS) | ZIGBEE_CHANNEL_CHECKS | {"ghost_router", "coordinator_backup"},
     ),
     "wifi": Source("wifi", "Wi-Fi", "wifi", True, WIFI_UNUSED_CHECKS),
     "zwave": Source("zwave", "Z-Wave", "zwave", True, ZWAVE_UNUSED_CHECKS),

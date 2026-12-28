@@ -76,7 +76,7 @@
   };
   // Settings → Sources: what is read, and the Wi-Fi integration tick list (saved live, no restart).
   const SOURCE_ROWS = [["z2m", "Zigbee2MQTT", "zigbee"], ["zha", "ZHA", "zigbee"], ["matter", "Matter", "chip"], ["bluetooth", "Bluetooth", "bluetooth"], ["wifi", null, "wifi"], ["zwave", "Z-Wave", "router-wireless"]];
-  const sourcesCard = (S) => {
+  const sourcesCard = (S, zhaSwitch = "") => {
     const d = state.data;
     if (!d) return "";
     const on = new Set(S.sources || []), ticked = new Set(S.settings.wifi_integrations || []);
@@ -91,7 +91,7 @@
       const n = devs.filter((x) => stackOfNet(x.instance) === key).length;
       const rx = key === "bluetooth" ? d.bluetooth?.receivers || [] : [];
       const line = !on.has(key) ? t("sources.off") : [key === "z2m" && nets > 1 ? t("sources.networks", { n: nets }) : null, t("sources.devices", { n }), rx.length ? t("sources.bt_receivers", { n: rx.length, names: rx.map((r) => r.name || r.source).join(", ") }) : null].filter(Boolean).join(" · ");
-      return `<div class="set-row"><span class="src-ic">${ic(icon)}</span><div class="text"><div class="t1">${esc(label || t("sources.wifi"))}</div><div class="t2">${esc(line)}</div></div><span class="pill">${th(on.has(key) ? "sources.on" : "sources.off_short")}</span></div>${key === "wifi" ? ticks : ""}`;
+      return `<div class="set-row"><span class="src-ic">${ic(icon)}</span><div class="text"><div class="t1">${esc(label || t("sources.wifi"))}</div><div class="t2">${esc(line)}</div></div><span class="pill">${th(on.has(key) ? "sources.on" : "sources.off_short")}</span></div>${key === "wifi" ? ticks : key === "zha" && on.has("zha") ? zhaSwitch : ""}`;
     }).join("");
     return `<div class="card"><div class="card-header"><div><h2 class="ch">${th("sources.title")}</h2><small>${th("sources.desc")}</small></div></div>${rows}<p class="tnote src-foot">${th("sources.restart_note")}</p></div>`;
   };
@@ -422,9 +422,11 @@
     const nm = S.networkmap || {};
     const scans = scanLine(S.networks.map((n) => n.topic), nm);
     const hours = [`<option value="-1" ${s.networkmap_hour < 0 ? "selected" : ""}>${th("settings.scan_off")}</option>`].concat([...Array(24).keys()].map((h) => `<option value="${h}" ${s.networkmap_hour === h ? "selected" : ""}>${th("settings.scan_daily", { time: `${String(h).padStart(2, "0")}:00` })}</option>`)).join("");
+    // Why Scan after a change can't run: ZHA alone needs its switch, Zigbee2MQTT its schedule.
+    const scanOff = S.stack === "zha" ? (s.zha_actions === true ? "" : "settings.scan_after_change_zha_off") : s.networkmap_hour < 0 ? "settings.scan_after_change_off" : "";
     const weekdays = [...Array(7).keys()].map((i) => intl((l) => new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(l, { weekday: "long", timeZone: "UTC" })));
     $("#view").innerHTML = `
-      ${sourcesCard(S)}
+      ${sourcesCard(S, sw("zha_actions", s.zha_actions === true, t("settings.zha_actions"), th("settings.zha_actions_desc")))}
       ${rulesCard(S)}
       <div class="card" data-section="alerts"><div class="card-header"><h2 class="ch">${th("settings.notifications")}</h2></div>
         ${off ? `<div class="card-content"><div class="alert" style="--a: var(--warning)">${ic("bell-off")}<div class="body"><b>${th("settings.alerts_off")}</b> ${th("settings.alerts_off_text")}</div></div></div>` : ""}
@@ -476,10 +478,10 @@
         ${num("humidity_stuck_hours", t("settings.humidity_stuck"), th("settings.humidity_stuck_desc"), 1, 168, th("settings.unit_h"))}
         ${num("coordinator_hot_celsius", t("settings.coordinator_hot"), th("settings.coordinator_hot_desc"), 40, 100, "°C")}
       </div>
-      <div class="card z2m-only"><div class="card-header"><div><h2 class="ch">${th("settings.routing_scan")}</h2><small>${th("settings.routing_scan_desc")}</small></div></div>
+      <div class="card ${(S.sources || []).includes("zha") ? "" : "z2m-only"}"><div class="card-header"><div><h2 class="ch">${th("settings.routing_scan")}</h2><small>${th(S.stack === "zha" ? "settings.routing_scan_desc_zha" : "settings.routing_scan_desc")}</small></div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("settings.wifi")}</div><div class="t2">${th("settings.wifi_desc")}</div></div><div class="ctl"><input class="field" id="wifiCh" aria-label="${esc(t("settings.wifi"))}" autocomplete="off" style="width:120px" value="${esc(s.wifi_channels || "")}" placeholder="${esc(t("settings.wifi_placeholder"))}" inputmode="numeric"><button class="btn" data-act="save-wifi">${th("common.save")}</button></div></div>
-        <div class="set-row"><div class="text"><div class="t1">${th("settings.schedule")}</div><div class="t2">${th("settings.last_scans", { scans: esc(scans) })}</div></div><div class="ctl"><select class="field" id="scanHour" aria-label="${esc(t("settings.schedule"))}">${hours}</select></div></div>
-        ${sw("scan_after_change", s.scan_after_change !== false && s.networkmap_hour >= 0, t("settings.scan_after_change"), th(s.networkmap_hour < 0 ? "settings.scan_after_change_off" : "settings.scan_after_change_desc"), s.networkmap_hour < 0)}
+        <div class="set-row z2m-only"><div class="text"><div class="t1">${th("settings.schedule")}</div><div class="t2">${th("settings.last_scans", { scans: esc(scans) })}</div></div><div class="ctl"><select class="field" id="scanHour" aria-label="${esc(t("settings.schedule"))}">${hours}</select></div></div>
+        ${sw("scan_after_change", s.scan_after_change !== false && !scanOff, t("settings.scan_after_change"), th(scanOff || "settings.scan_after_change_desc"), Boolean(scanOff))}
         <div class="card-actions"><button class="btn" data-act="scan">${ic("sitemap", "s18")}${th("settings.scan_now")}</button></div>
       </div>
       <div class="card"><div class="card-header"><div><h2 class="ch">${th("settings.naming")}</h2><small>${th("settings.naming_desc")}</small></div></div>
@@ -569,6 +571,7 @@
     markSetNav();
     fadeEdges();
     if (state.jumpPrices) { state.jumpPrices = false; const to = $("#batteryPrices"); if (to) { window.scrollTo({ top: to.getBoundingClientRect().top + window.scrollY - $(".toolbar").offsetHeight - 8 }); $("[data-bprice]")?.focus({ preventScroll: true }); } }
+    if (state.jumpZha) { state.jumpZha = false; const el = $('#view [data-set="zha_actions"]'); if (el) { window.scrollTo({ top: el.closest(".set-row").getBoundingClientRect().top + window.scrollY - $(".toolbar").offsetHeight - 8 }); el.focus({ preventScroll: true }); } }
     if (state.jumpBrands) { state.jumpBrands = false; const to = $("#view [data-section=brands]"); if (to) { window.scrollTo({ top: to.getBoundingClientRect().top + window.scrollY - $(".toolbar").offsetHeight - 8 }); $("#brandNew")?.focus({ preventScroll: true }); } }
   };
   // Settings → Help & feedback: a bug report or feature request, built by api/feedback as a

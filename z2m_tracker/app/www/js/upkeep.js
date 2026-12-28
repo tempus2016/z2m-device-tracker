@@ -5,7 +5,7 @@
     if (state.sub.upkeep === "updates") { state.sub.upkeep = "batteries"; go("updates"); return; }
     const k = state.sub.upkeep;
     const body = k === "batteries" ? (shoppingCard() + chargingCard() + nextBatteryCard() + brandCard()) || subEmpty("battery", "batteries")
-      : k === "maintenance" ? maintenanceCard() || subEmpty("calendar-clock", "maintenance")
+      : k === "maintenance" ? (maintenanceCard() + powerOnCard() || subEmpty("calendar-clock", "maintenance")) + automationsCard()
       : k === "costs" ? costsCard() || subEmpty("cash", "costs")
       : k === "community" ? communityCard() || subEmpty("account-group-outline", "community")
       : k === "review" ? reviewCard()
@@ -62,7 +62,7 @@
       const panel = state.data.panels?.[bt];
       const bk = (state.data.backups || {})[bt];
       const leaves = (state.data.events || []).filter((e) => e.kind === "left" && e.instance === bt && new Date(e.time).getTime() >= week).length;
-      const backup = !bk ? null : !bk.found ? t("coord.backup_not_found") : !bk.exists ? t("coord.backup_missing") : bk.error ? bk.error
+      const backup = !bk ? null : !bk.found ? t(bt === "zha" ? "coord.backup_zha_unread" : "coord.backup_not_found") : !bk.exists ? t("coord.backup_missing") : bk.error ? bk.error
         : [relTime(bk.date), t("coord.backup_devices", { n: bk.devices }), bk.has_key ? null : t("coord.backup_no_key")].filter(Boolean).join(" · ");
       // The five facts worth a glance stay visible; the rest opens on demand. A network that is down, or whose
       // Zigbee2MQTT memory is growing, starts open. Toggling flips it from that default.
@@ -80,12 +80,12 @@
           <div class="text"><div class="t1">${th("net.network", { name: esc(netLabel(bt)) })}</div><div class="t2">${b.state ? th(online ? "coord.online_since" : "coord.offline_since", { date: esc(fmtDate(b.since)) }) : th("coord.waiting")}</div></div>
           ${panel ? `<a class="btn" href="${esc(panel)}" target="_top">${th("common.open")}${ic("open-in-new", "s18")}</a>` : ""}</div>
         ${kv([["Zigbee2MQTT", info.version], [th("coord.coordinator"), [info.coordinator_type, info.firmware ? t("coord.firmware", { version: info.firmware }) : null].filter(Boolean).join(" · ")],
-          [th("coord.last_7_days"), [t("coord.outages", { n: outages.length }) + (outages.length ? ` ${t("coord.down_for", { n: downMin })}` : ""), t("coord.restarts", { n: restarts })].join(" · ")],
+          [th("coord.last_7_days"), [t("coord.outages", { n: outages.length }) + (outages.length ? ` ${t("coord.down_for", { n: downMin })}` : ""), bt === "zha" ? null : t("coord.restarts", { n: restarts })].filter(Boolean).join(" · ")],
           [th("coord.leaves_week"), String(leaves)], [th("coord.backup"), backup]])}
         ${coordTemp(b)}
-        ${coordCopies(bt)}
-        ${more.length || b.health || pickTemp ? `<div class="coord-more"><button class="btn" data-act="toggle-coord" data-bt="${esc(bt)}" aria-expanded="${open}">${ic(open ? "chevron-up" : "chevron-down", "s18")}${th(open ? "coord.fewer_details" : "coord.more_details")}</button></div>` : ""}
-        ${open ? `<div class="coord-detail">${kv(more)}${pickTemp}${coordHealth(bt, b)}${coordChanges(b)}${coordUpgrade(bt)}</div>` : ""}
+        ${coordCopies(bt)}${zhaBackupRow(bt)}
+        ${more.length || (b.health && bt !== "zha") || pickTemp ? `<div class="coord-more"><button class="btn" data-act="toggle-coord" data-bt="${esc(bt)}" aria-expanded="${open}">${ic(open ? "chevron-up" : "chevron-down", "s18")}${th(open ? "coord.fewer_details" : "coord.more_details")}</button></div>` : ""}
+        ${open ? `<div class="coord-detail">${kv(more)}${pickTemp}${bt === "zha" ? "" : coordHealth(bt, b)}${coordChanges(b)}${coordUpgrade(bt)}</div>` : ""}
       </div>`;
     }).join("");
     return `<div class="card"><div class="card-header">${ic("router-wireless")}<div><h2 class="ch">${th("coord.title")}</h2><small>${th("coord.subtitle")}</small></div></div>${nets}</div>`;
@@ -105,6 +105,10 @@
     if (c.channel_changed) parts.push(`<span class="pill err">${th("copies.channel_changed")}</span>`);
     return parts.length ? parts.join(" ") : `<span class="muted">${th("copies.no_change")}</span>`;
   };
+  // ZHA makes a backup a day by itself; another one on request needs "Allow changes to ZHA".
+  const zhaBackupRow = (bt) => (bt !== "zha" ? "" : zhaAllowed()
+    ? `<div class="zha-note"><span class="muted">${th("copies.zha_note")}</span><button class="btn" data-act="zha-backup">${ic("download", "s18")}${th("copies.zha_now")}</button></div>`
+    : `<div class="zha-note"><span class="muted">${th("copies.zha_off")}</span><button class="btn" data-act="zha-allow">${th("zha.allow_open")}</button></div>`);
   const coordCopies = (bt) => {
     const rows = (state.data.backup_copies || {})[bt] || [];
     if (!rows.length) return "";
@@ -821,6 +825,87 @@
       <span class="acts"><button class="btn" data-act="open-notes" data-ieee="${esc(w.ieee)}">${th("warranty.details")}</button></span></div>`;
     return `<div class="card"><div class="card-header">${ic("calendar-clock")}<div><h2 class="ch">${th("warranty.title")}</h2><small>${soon ? th("warranty.n_ending", { n: soon }) : th("warranty.subtitle")}</small></div></div>${all.map(row).join("")}</div>`;
   };
+  // ------------------------------------------------------------ after a power cut
+  // state.data.power_on (power_on.py): one row per power-on setting of a mains Zigbee2MQTT device, with its
+  // behaviour ("group"), and one "fixed" row for a light or switch without the setting. Empty when none has it.
+  const PO = { picked: new Set(), open: new Set(["on", "unknown"]) };
+  const PO_GROUPS = [["on", "lightbulb-on-outline"], ["off", "power-plug-outline"], ["previous", "history"], ["other", "tune"], ["unknown", "help-circle-outline"], ["fixed", "power-plug"]];
+  const poId = (r) => `${r.ieee}|${r.key || ""}`;
+  const poRows = () => state.data.power_on || [];
+  const poName = (r) => { const n = nameOf(state.byIeee.get(r.ieee)) || r.ieee; return r.endpoint ? `${n} (${r.endpoint})` : n; };
+  const poArea = (r) => state.byIeee.get(r.ieee)?.area || "";
+  // By room, devices without one last, then by name.
+  const poSort = (rows) => [...rows].sort((a, b) => (!poArea(a) - !poArea(b)) || poArea(a).localeCompare(poArea(b)) || poName(a).localeCompare(poName(b)));
+  const poPicked = () => poRows().filter((r) => r.key && PO.picked.has(poId(r)));
+  const poSetRow = (r) => Object.keys(r.choices || {}).length > 0;
+  const powerOnCard = () => {
+    const all = poRows();
+    if (!all.length) return "";
+    const own = all.filter((r) => r.group !== "fixed"), on = own.filter((r) => r.group === "on").length;
+    const row = (r) => {
+      const name = poName(r), off = state.byIeee.get(r.ieee)?.availability === "offline";
+      const facts = [poArea(r), r.group === "other" ? t("poweron.value", { value: String(r.value) }) : null, off ? t("poweron.offline") : null, r.key && !poSetRow(r) ? t("poweron.read_only") : null].filter(Boolean).join(" · ");
+      const tick = r.key && poSetRow(r) && !off ? `<label class="tick"><input type="checkbox" id="po-${esc(r.ieee)}-${esc(r.key)}" data-popick="${esc(poId(r))}" ${PO.picked.has(poId(r)) ? "checked" : ""} aria-label="${esc(t("select.one", { name }))}"></label>` : `<span class="tick" aria-hidden="true"></span>`;
+      return `<div class="row po-row">${tick}<div class="text"><div class="t1"><a href="#${esc(r.ieee)}" data-open="${esc(r.ieee)}">${esc(name)}</a></div>${facts ? `<div class="t2">${esc(facts)}</div>` : ""}</div></div>`;
+    };
+    const groups = PO_GROUPS.map(([key, icon]) => {
+      const rows = poSort(all.filter((r) => r.group === key));
+      if (!rows.length) return "";
+      const open = PO.open.has(key), ticks = rows.filter((r) => poSetRow(r) && state.byIeee.get(r.ieee)?.availability !== "offline");
+      const acts = [ticks.length > 1 ? `<button class="btn" data-act="po-all" data-group="${key}">${th(ticks.every((r) => PO.picked.has(poId(r))) ? "poweron.untick_all" : "poweron.tick_all")}</button>` : "",
+        key === "unknown" && rows.some((r) => r.readable) ? `<button class="btn" data-act="po-read">${ic("refresh", "s18")}${th("poweron.read")}</button>` : ""].join("");
+      const names = rows.map(poName);
+      return `<button type="button" class="ib-group ib-fold" id="po-g-${key}" data-act="po-fold" data-group="${key}" aria-expanded="${open}">${ic(open ? "chevron-down" : "chevron-right", "s18")}${ic(icon, "s18")}<b>${th(`poweron.group.${key}`)}</b><span class="badge">${rows.length}</span><span class="ib-names">${esc(open ? "" : names.length > 3 ? t("changes.names_more", { names: names.slice(0, 3).join(", "), n: names.length - 3 }) : names.join(", "))}</span></button>
+        ${open ? `<p class="tnote">${th(`poweron.hint.${key}`)}</p>${acts ? `<div class="row-actions">${acts}</div>` : ""}${rows.map(row).join("")}` : ""}`;
+    }).join("");
+    const n = poPicked().length;
+    const bar = n ? `<div class="po-bar" role="group" aria-label="${esc(t("poweron.change"))}"><b>${th("poweron.n_ticked", { n })}</b>${["off", "previous", "on"].map((b) => `<button class="btn outlined" data-act="po-set" data-to="${b}">${th(`poweron.to.${b}`)}</button>`).join("")}<button class="btn" data-act="po-clear">${th("poweron.clear")}</button></div>` : "";
+    return `<div class="card"><div class="card-header">${ic("power-plug-outline")}<div><h2 class="ch">${th("poweron.title")}</h2><small>${th("poweron.summary", { on, n: own.length })}</small></div></div>${groups}${bar}</div>`;
+  };
+  // Send items ({ieee, key, value}) in parts the app accepts, one after the other.
+  const poSend = async (items) => {
+    const out = [];
+    for (let i = 0; i < items.length; i += 50) {
+      snack(t("poweron.sending", { n: Math.min(i + 50, items.length), total: items.length }), 60000);
+      out.push(...(await api("api/power_on/set", { items: items.slice(i, i + 50) })).results);
+    }
+    return out;
+  };
+  const poDoneText = (results) => {
+    const count = (kind) => results.filter((r) => r.result === kind).length;
+    const refused = results.filter((r) => r.result === "refused");
+    const why = refused.map((r) => `${nameOf(state.byIeee.get(r.ieee)) || r.ieee}: ${r.error}`);
+    return [t("poweron.done", { n: count("done") + count("same") }), count("sent") ? t("poweron.no_answer", { n: count("sent") }) : "",
+      refused.length ? t("poweron.refused", { n: refused.length, names: why.slice(0, 3).join("; ") }) : ""].filter(Boolean).join(" ");
+  };
+  // Change the ticked rows to one behaviour, after a confirm that says how many change and how many can't.
+  const poSet = async (to) => {
+    const picked = poPicked(), todo = picked.filter((r) => r.choices[to] !== undefined && r.group !== to);
+    const cant = picked.filter((r) => r.choices[to] === undefined);
+    if (!todo.length) { snack(t(cant.length ? "poweron.none_can" : "poweron.already"), ERR_MS); return; }
+    const names = poSort(todo).map(poName);
+    const ok = await confirmDialog({ title: t("poweron.confirm_title", { n: todo.length }), ok: t(`poweron.to.${to}`), filled: true,
+      html: `<p>${th(`poweron.confirm.${to}`)}</p><p>${esc(names.length > 8 ? t("changes.names_more", { names: names.slice(0, 8).join(", "), n: names.length - 8 }) : names.join(", "))}</p>${cant.length ? `<p>${th("poweron.cant", { n: cant.length })}</p>` : ""}` });
+    if (!ok) return;
+    try {
+      const results = await poSend(todo.map((r) => ({ ieee: r.ieee, key: r.key, value: r.choices[to] })));
+      results.forEach((r) => { if (r.result !== "refused") PO.picked.delete(`${r.ieee}|${r.key}`); });
+      const back = results.filter((r) => r.result !== "refused" && r.result !== "same" && r.before !== null && r.before !== undefined).map((r) => ({ ieee: r.ieee, key: r.key, value: r.before }));
+      const trouble = results.some((r) => r.result === "refused" || r.result === "sent");
+      snack(poDoneText(results), trouble ? UNDO_MS : 0, back.length ? async () => { snack(poDoneText(await poSend(back)), 5000); load(); } : null);
+    } catch (err) { snack(err.message, ERR_MS); }
+    load();
+  };
+  const poRead = async () => {
+    try { const r = await api("api/power_on/read", {}); snack(r.asked ? t(r.later ? "poweron.asked_some" : "poweron.asked", { n: r.asked, later: r.later }) : t("poweron.asked_none"), 5000); setTimeout(load, 3000); }
+    catch (err) { snack(err.message, ERR_MS); }
+  };
+  const poToggle = (set, key) => { if (!set.delete(key)) set.add(key); render(); };
+  const poAll = (group) => {
+    const ids = poRows().filter((r) => r.group === group && poSetRow(r) && state.byIeee.get(r.ieee)?.availability !== "offline").map(poId), all = ids.every((id) => PO.picked.has(id));
+    ids.forEach((id) => (all ? PO.picked.delete(id) : PO.picked.add(id)));
+    render(); document.querySelector(`[data-act="po-all"][data-group="${CSS.escape(group)}"]`)?.focus();
+  };
   // The device panel's Maintenance section (Notes tab): its tasks, then a form to add one or edit the chosen one.
   const maintSection = (d) => {
     if (d.type === "Coordinator") return "";
@@ -1124,6 +1209,33 @@
     return `<div class="card"><div class="card-header">${ic("battery")}<div><h2 class="ch">${th("brands.title")}</h2><small>${th("brands.subtitle")}</small></div></div>
       ${types.map((g) => { const top = Math.max(0, ...g.brands.map((b) => b.average_days || 0)); return `<div class="brand-type">${esc(g.type === "Unknown type" ? t("shop.unknown_type") : g.type)}</div>${g.brands.map((b) => row(b, top)).join("")}`; }).join("")}
     </div>`;
+  };
+
+  // ------------------------------------------------------------ broken automations in Home Assistant
+  // state.data.broken_automations (automation_refs.py), null without Home Assistant: automations, scripts and scenes that name a device or
+  // entity that is gone or disabled. Shepherd only lists them; Open goes to Home Assistant's own editor.
+  const autoRef = (r) => {
+    const d = r.ieee && state.byIeee.get(r.ieee);
+    const link = d ? ` <a href="#${esc(d.ieee)}" data-open="${esc(d.ieee)}">${th("autos.show_device")}</a>` : "";
+    const name = r.type === "entity" && /\./.test(r.ref) ? r.ref : r.entity_id || r.name || "";
+    const shown = name ? `<b translate="no">${esc(name)}</b>` : "";
+    const why = r.now ? th("autos.renamed", { now: `<b translate="no">${esc(r.now)}</b>` })
+      : th(`autos.${r.type}_${r.why === "disabled" ? "disabled" : "missing"}`);
+    const unnamed = () => `${th(r.type === "device" ? "autos.unnamed_device" : "autos.unnamed_entity")} <span class="muted">(${th("autos.id", { id: esc(r.ref.slice(0, 8)) })})</span>`;
+    return `<div class="t2">${shown ? `${shown} · ${why}` : unnamed()}${link}</div>`;
+  };
+  const automationsCard = () => {
+    const a = state.data.broken_automations;
+    if (!a) return "";
+    const n = a.items.length;
+    const sub = !a.at ? t("autos.not_checked") : n ? t("autos.subtitle", { n }) : t("autos.none");
+    const row = (x) => `<div class="row auto-row"><span class="state-ic" style="color:${x.off ? "var(--text-2)" : "var(--warning)"}">${ic("robot-outline")}</span>
+      <div class="text"><div class="t1">${esc(x.name)} <span class="pill">${th(`used_by.type_${x.kind}`)}</span>${x.off ? ` <span class="pill">${th("autos.off")}</span>` : ""}</div>${x.refs.map(autoRef).join("")}${x.more ? `<div class="t2">${th("autos.more", { n: x.more })}</div>` : ""}${x.id ? "" : `<div class="t2">${th("used_by.no_editor")}</div>`}</div>
+      <span class="acts">${x.id ? `<a class="btn" href="/config/${esc(x.kind)}/edit/${esc(encodeURIComponent(x.id))}" target="_top" aria-label="${esc(t("autos.open_name", { name: x.name }))}">${th("common.open")}${ic("open-in-new", "s18")}</a>` : ""}<button class="btn" data-act="ghost-ignore" data-key="broken_automation:${esc(x.entity_id)}" data-name="${esc(x.name)}" aria-label="${esc(t("autos.ignore_name", { name: x.name }))}">${th("common.ignore")}</button></span></div>`;
+    const notes = [a.at ? th("autos.checked", { when: esc(relTime(a.at, true)) }) : null, a.waiting ? th("autos.waiting", { n: a.waiting }) : null, a.ignored ? th("autos.ignored", { n: a.ignored }) : null].filter(Boolean);
+    return `<div class="card"><div class="card-header">${ic("robot-outline")}<div><h2 class="ch">${th("autos.title")}</h2><small>${esc(sub)}</small></div></div>
+      ${a.items.map(row).join("")}${notes.length ? `<p class="tnote">${notes.join(" ")}</p>` : ""}
+      <div class="card-actions"><button class="btn" data-act="autos-check">${ic("refresh", "s18")}${th("autos.check")}</button></div></div>`;
   };
 
   // ------------------------------------------------------------ leftovers in Home Assistant
