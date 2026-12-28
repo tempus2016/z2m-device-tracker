@@ -958,7 +958,7 @@
   "copies.zha_off": "ZHA normally makes a backup every day by itself. To make one from here, allow changes to ZHA.",
   "copies.zha_running": "ZHA is making a backup. This can take 30 seconds…",
   "copies.zha_done": "Backup made and a copy kept",
-  "copies.zha_same": "Backup made. It matches the last copy, so no new copy was kept",
+  "copies.zha_same": "Backup made in ZHA, but Shepherd couldn't store a copy of it",
   "copies.note": "Keeps the last {n} copies: a new one each time the backup changes, and one a week when it doesn't.",
   "coord.online_since": "Online since {date}",
   "coord.offline_since": "Offline since {date}",

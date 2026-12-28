@@ -328,7 +328,7 @@ def test_failed_read_is_quiet_and_tried_again_soon(make, caplog):
 def test_back_up_now(make, caplog):
     tracker, control = make(answers={CREATE: {"backup": backup(), "is_complete": True}})
     assert control.back_up() == {"ok": True, "error": None, "kept": True}
-    assert control.back_up()["kept"] is False  # the same again: no second copy
+    assert control.back_up()["kept"] is True  # asked for: kept even though nothing changed
     assert tracker.coordinator_backups()["zha"]["exists"]
 
     tracker, control = make(answers={CREATE: {"backup": backup(), "is_complete": False}})

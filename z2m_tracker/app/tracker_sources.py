@@ -86,6 +86,7 @@ class SourcesMixin:
         with self.lock:
             self.zha_backup = {"found": True, "via": "zha", **info, "read_at": time.time()}
             self._backups_at = 0.0
+            self.coordinator_backups()  # now, not at the next health pass: Back up now shows its result
             self._changed(structural=True)
 
     def instance_of(self, ieee: str) -> str | None:

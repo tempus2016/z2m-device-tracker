@@ -202,9 +202,9 @@ class ZhaControl:
             self.lock.release()
         if made is None or result.get("is_complete") is False:
             return {"ok": False, "error": "ZHA's backup was incomplete, so it wasn't kept"}
-        return {"ok": True, "error": None, "kept": self._take(made)}
+        return {"ok": True, "error": None, "kept": self._take(made, asked=True)}
 
-    def _take(self, backup: dict | None) -> bool:
+    def _take(self, backup: dict | None, asked: bool = False) -> bool:
         """Give the newest backup to the tracker: its facts for the page and the check, its content for the copies."""
         if backup is None:
             self.tracker.set_zha_backup({"exists": False})
@@ -223,4 +223,4 @@ class ZhaControl:
         )
         raw = json.dumps(backup, indent=1).encode("utf-8")
         names = self.tracker._names_by_ieee()
-        return self.tracker.backup_history.consider(ZHA, raw, view, date, time.time(), names)
+        return self.tracker.backup_history.consider(ZHA, raw, view, date, time.time(), names, asked)
