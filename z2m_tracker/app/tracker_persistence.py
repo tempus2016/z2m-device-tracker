@@ -143,6 +143,7 @@ class PersistenceMixin:
                     self.data["group_state"] = clean_group_state(self.data["group_state"])
                 self._load_safety_test()
                 self._load_signal_marks()
+                self._load_removal()
                 if "storage_groups" in self.data:
                     self.data["storage_groups"] = clean_groups(self.data["storage_groups"])
                 if "floorplan" in self.data:
@@ -288,6 +289,7 @@ class PersistenceMixin:
             for key, value in kept.items():
                 if value or key == "quiet":
                     self.data[key] = value
+            self._load_removal()
             self.names = {}
             for record in self.data["devices"].values():
                 if record["status"] == STATUS_ACTIVE and record["friendly_name"] and record["instance"]:

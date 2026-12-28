@@ -1045,8 +1045,16 @@ def mutes_of(record: dict) -> dict[str, str | None]:
     return dict(muted)
 
 
+# What an unplugged router would raise about itself while it is tested whether the network can do without it.
+UNPLUG_QUIET = ("offline", "silent", "late")
+
+
 def active_mutes(record: dict, now: float) -> list[str]:
     out = []
+    # A time of its own (tracker_removal.py), so the mutes the user set stay as they are.
+    left = _age(record.get("unplug_test"), now)
+    if left is not None and left < 0:
+        out += UNPLUG_QUIET
     for kind, until in mutes_of(record).items():
         if until is None:
             out.append(kind)

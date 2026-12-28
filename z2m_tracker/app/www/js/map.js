@@ -237,7 +237,8 @@
       ${r.orphans.length ? `<div class="wi-list"><div class="wi-h">${th("whatif.orphans")}</div>${r.orphans.map((o) => `<div class="wi-row orphan"><i></i><span>${link(o.ieee, o.name)} ${why(o)}</span></div>`).join("")}</div>` : ""}
       ${r.moves.length ? `<div class="wi-list"><div class="wi-h">${th("whatif.moves")}</div>${r.moves.map((m) => `<div class="wi-row move"><i></i><span>${th("whatif.move_row", { device: link(m.ieee, m.name), to: link(m.to, m.to_name), lqi: esc(m.lqi) })} ${why(m)}</span></div>`).join("")}</div>` : ""}
       ${r.rejoin?.length ? `<div class="wi-list"><div class="wi-h">${th("whatif.rejoin")}</div>${r.rejoin.map((x) => `<div class="wi-row move"><i></i><span>${link(x.ieee, x.name)} ${why(x)}</span></div>`).join("")}<div class="wi-note">${th("whatif.rejoin_note")}</div></div>` : ""}
-      <div class="wi-note">${th("whatif.note", { when: esc(fmtDate(r.scanned_at)) })}</div>`;
+      <div class="wi-note">${th("whatif.note", { when: esc(fmtDate(r.scanned_at)) })}</div>
+      ${canUnplug(state.byIeee.get(r.ieee)) ? `<div class="wi-note">${removalBtn(state.byIeee.get(r.ieee))}</div>` : ""}`;
   };
   const updateWhatIf = (bt, scroll = false) => {
     const box = document.getElementById(`whatif-${bt}`);
@@ -356,6 +357,7 @@
         return `<div class="card map-card" data-net="${esc(bt)}">${head}${tools}
           ${MAP.layout === "floor" ? `<div class="map-stage fp-mode"><div class="map-info" id="mapinfo-${esc(bt)}" hidden></div>${FP.floors ? fpHtml(bt) : `<div class="card-content muted">${th("map.loading_floors")}</div>`}</div>` : `<div class="map-stage">${phone ? `<div class="map-ctl">${zoom}<button class="icon-btn" data-mapreset="${esc(bt)}" aria-label="${esc(t("map.reset"))}">${ic("refresh")}</button></div>` : ""}<svg class="map names-${MAP.names}" id="map-${esc(bt)}" role="group" aria-label="${esc(t("map.aria", { name: netLabel(bt) }))}"><g class="vp"><g class="links"></g><g class="wil"></g><g class="nodes"></g></g></svg>
             <div class="map-info" id="mapinfo-${esc(bt)}" hidden></div></div>`}
+          ${(() => { const run = state.byIeee.get(state.data.removal?.running[bt]?.ieee), note = run ? removalNote(run, true) : ""; return note ? `<div class="alerts">${note}</div>` : ""; })()}
           <div class="whatif" id="whatif-${esc(bt)}" aria-live="polite" ${MAP.whatif[bt] ? "" : "hidden"}>${whatifHtml(bt)}</div>
           ${diff ? `<div class="map-legend" style="padding:8px 16px 0"><span><b style="background:var(--info);height:4px"></b>${th("map.changed_router")}</span><span><b style="background:var(--success);height:4px"></b>${th("map.stronger")}</span><span><b style="background:var(--error);height:4px"></b>${th("map.weaker")}</span><span><b style="background:var(--disabled)"></b>${th("map.unchanged")}</span></div>` : ""}
           ${changes}
@@ -393,7 +395,7 @@
     box.innerHTML = `<div class="mi-head">${stateIc(d)}<div class="text"><b>${esc(nameOf(d) || (d.type === "Coordinator" ? t("map.coordinator") : d.ieee))}</b><small>${esc([d.area, typeLabel(d.type)].filter(Boolean).join(" · "))}</small></div><button class="icon-btn" data-mapclose="${esc(bt)}" aria-label="${esc(t("common.close"))}">${ic("close", "s20")}</button></div>
       ${kv([[d.type === "EndDevice" ? term("parent", th("map.connects_through")) : null, parent ? `${nameOf(parent) || parent.ieee} (LQI ${r.parent.lqi ?? "?"})` : d.type === "EndDevice" ? t("map.not_found") : null],
         [d.type !== "EndDevice" ? term("children", th("map.kids")) : null, d.type !== "EndDevice" ? kids : null], [term("lqi", th("more.signal_24h"), ...termLqi(d, lqiOf(d))), lqiOf(d) === null ? null : Math.round(lqiOf(d))], [th("devices.col.status"), statusOf(d) !== "active" ? STATUS[statusOf(d)].label : warnings(d)[0] ? issueLabel(warnings(d)[0]) : STATUS.active.label]].filter(([k]) => k))}
-      ${d.type !== "Coordinator" ? `<div class="row-actions">${d.type === "Router" && !MAP.scanSel[bt] && r.scanned_at && r.scanned_at === state.data.networkmap?.[bt]?.scanned_at ? `<button class="btn" data-act="whatif" data-net="${esc(bt)}" data-ieee="${esc(d.ieee)}" aria-pressed="${MAP.whatif[bt]?.ieee === d.ieee}">${ic("lan-disconnect", "s18")}${th("whatif.button")}</button>` : ""}<button class="btn" data-open="${esc(d.ieee)}">${th("map.open_details")}</button></div>` : ""}`;
+      ${d.type !== "Coordinator" ? `<div class="row-actions">${d.type === "Router" && !MAP.scanSel[bt] && r.scanned_at && r.scanned_at === state.data.networkmap?.[bt]?.scanned_at ? `<button class="btn" data-act="whatif" data-net="${esc(bt)}" data-ieee="${esc(d.ieee)}" aria-pressed="${MAP.whatif[bt]?.ieee === d.ieee}">${ic("lan-disconnect", "s18")}${th("whatif.button")}</button>` : ""}${canUnplug(d) ? removalBtn(d) : ""}<button class="btn" data-open="${esc(d.ieee)}">${th("map.open_details")}</button></div>` : ""}`;
   };
 
   const startSim = (bt, svg) => {
