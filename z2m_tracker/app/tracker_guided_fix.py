@@ -122,7 +122,7 @@ class GuidedFixMixin:
             "dropped": "signal_drop" in kinds or guided_fix.dropped(facts["signal"], facts["before"], facts["dbm"]),
             "can_ping": self.can_ping(record) is None,
             "can_identify": self.identify_route(record) is not None,
-            "can_reconfigure": not via_ha and not facts["offline"],
+            "can_reconfigure": (not via_ha or self.zha_tools(record)) and not facts["offline"],
             "area": area,
             "together": [row(r) for r in together],
             "area_down": [row(r) for r in down],

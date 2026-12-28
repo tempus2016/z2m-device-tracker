@@ -37,12 +37,13 @@ class RolloutMixin:
         return found
 
     def _model_offers(self) -> dict[str, list[dict]]:
-        """Active Zigbee2MQTT devices with an update waiting, by rollout key."""
+        """Active devices with an update waiting that can be installed from here, by rollout key."""
         return rollout.offers(
             [
                 r
                 for r in self.tracker.data["devices"].values()
-                if r["status"] == STATUS_ACTIVE and r.get("instance") in self.tracker.mqtt_topics
+                if r["status"] == STATUS_ACTIVE
+                and (r.get("instance") in self.tracker.mqtt_topics or self.tracker.zha_tools(r))
             ]
         )
 

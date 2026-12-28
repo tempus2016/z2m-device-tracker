@@ -322,6 +322,10 @@ class SnapshotMixin:
             item["reporting_profile"]["every"] or 0,
         )
         item["can_ping"] = self.can_ping(record) is None
+        if self.zha_tools(record):
+            item["zha_tools"] = True
+            if ieee in self.zha_guarded:
+                item["guarded"] = self.zha_guarded[ieee]
         item["can_identify"] = self.identify_route(record) is not None
         item["reporting_audit"] = self.reporting_audit(record, item["metrics"].get("msg_rate_6h"))
         item["kind"] = kind_of(record)
