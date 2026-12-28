@@ -1238,6 +1238,26 @@ class Metrics:
 
     # ---------------------------------------------------------------- history
 
+    def replay_rows(self, ieees: Iterable[str]) -> dict[str, dict[str, list]]:
+        """Copies of the stored hourly link quality and commands and daily battery levels, for
+        alert_replay.py: {"lqi": {ieee: rows}, "cmd": ..., "bat": ...}. Rows of another shape are left out."""
+        out: dict[str, dict[str, list]] = {"lqi": {}, "cmd": {}, "bat": {}}
+        with self.lock:
+            for ieee in ieees:
+                data = self.series.get(ieee) or {}
+                out["lqi"][ieee] = [
+                    list(p)
+                    for p in data.get("lqi") or []
+                    if isinstance(p, list) and len(p) == 3 and all(_finite(x) for x in p) and p[2] > 0
+                ]
+                out["cmd"][ieee] = [
+                    [*p[:3], list(p[3])]
+                    for p in data.get("cmd") or []
+                    if isinstance(p, list) and len(p) == 4 and all(_finite(x) for x in p[:3]) and isinstance(p[3], list)
+                ]
+                out["bat"][ieee] = [list(p) for p in data.get("bat") or [] if _real_battery(p) and _finite(p[0])]
+        return out
+
     def daily_rows(self, ieee: str) -> dict[str, list]:
         """Copies of the device's daily series: "lqid" and "rssi_d" [[day, min, sum, count, max], ...]
         and "bat" [[day, %], ...] (for the floor plan's day slider)."""

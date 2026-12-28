@@ -11,6 +11,7 @@ track_issues() runs after every check and keeps data["issue_log"]:
 - "closed": the same entries with a "cleared" time, oldest first, at most MAX_CLOSED and KEEP_DAYS old.
 The problems that are open on the very first run (an update from a version without the log) get no
 "first" time: nobody knows when they started, so they never count as new.
+"since" is when the log was started; a log from a version that didn't keep it has none.
 
 The summary
 -----------
@@ -97,7 +98,9 @@ def clean_log(value: Any) -> dict:
     log = value if isinstance(value, dict) else {}
     opened = log.get("open") if isinstance(log.get("open"), dict) else {}
     closed = log.get("closed") if isinstance(log.get("closed"), list) else []
+    since = {"since": log["since"]} if _ts(log.get("since")) is not None else {}
     return {
+        **since,
         "open": {str(key): entry for key, raw in opened.items() if (entry := _entry(raw)) is not None},
         "closed": [entry for raw in closed if (entry := _entry(raw)) is not None and "cleared" in entry][-MAX_CLOSED:],
     }
@@ -111,6 +114,8 @@ def track_issues(log: dict | None, issues: list[dict], now: float) -> tuple[dict
     log = clean_log(log)
     stamp = _iso(now)
     changed = first_run
+    if first_run:
+        log["since"] = stamp
     current = {str(issue["key"]): issue for issue in issues if isinstance(issue, dict) and issue.get("key")}
     opened = log["open"]
     for key, issue in current.items():

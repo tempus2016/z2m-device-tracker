@@ -8,6 +8,7 @@ from __future__ import annotations
 import threading
 import time
 
+import alert_replay
 import coordinator_temp
 import disk_usage
 import settings_file
@@ -103,6 +104,35 @@ def _post_settings(body: dict, ieee: str) -> tuple[int, dict]:
         return 409, {"ok": False, "error": settings_file.refusal(locked, managed_settings["path"]), "managed": locked}
     result = apply_settings(changes)
     return 200 if result["ok"] else 400, result
+
+
+# One replay at a time: it is a second or two of work on a big network.
+_replay_lock = threading.Lock()
+
+
+@post("/api/alerts/replay")
+def _post_alerts_replay(body: dict, ieee: str) -> tuple[int, dict]:
+    """How many alerts the last 30 days would have given with these unsaved settings. Saves nothing."""
+    changes = body.get("changes") if isinstance(body.get("changes"), dict) else {}
+    clean, errors = {}, {}
+    for key, value in changes.items():
+        if key not in alert_replay.SETTINGS:
+            errors[key] = "can't be tested"
+            continue
+        try:
+            clean[key] = SETTINGS[key](value)
+        except ValueError as err:
+            errors[key] = str(err)
+    if errors:
+        return 400, {"ok": False, "errors": errors}
+    if not _replay_lock.acquire(timeout=20):
+        return 409, {"ok": False, "error": "Another test is still running"}
+    try:
+        current = dict(options)
+        history = alert_replay.History(tracker.replay_history(), time.time(), tracker.local_tz, current)
+        return 200, {"ok": True, **alert_replay.compare(history, current, {**current, **clean})}
+    finally:
+        _replay_lock.release()
 
 
 def plan_settings_file(payload) -> dict:

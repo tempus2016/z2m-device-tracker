@@ -38,6 +38,33 @@ Above the sentences, the card warns when two settings work against each other, e
 
 Tokens, the webhook's secret and its full address never show in the card: a webhook is named by its host only.
 
+## Test settings before you save them
+
+**Test these settings** in **Settings → Notifications** and **Settings → Thresholds** opens a window where you can try other values and see how many alerts the last 30 days would have given. You can change the offline delays, how long repeated alerts are held, the low battery and weak signal limits, quiet hours and which checks notify.
+
+Choose the values and press **Test on history**. You get:
+
+- the number of alerts with your settings now and with the new values;
+- a chart with both numbers for each day, and a table with both for each check;
+- the differences by name, such as a device you would no longer have been told about;
+- what the test can't show.
+
+Nothing is saved until you press **Apply**. **Cancel** leaves everything as it was. A setting that comes from your settings file can't be changed here either.
+
+The test runs the real alert rules on what Shepherd has stored, with quiet hours, router outages and power cuts included. Not everything is stored for 30 days, so the result says how many days it covers, and names the checks that cover fewer:
+
+| Check | Worked out from | Reaches back |
+| --- | --- | --- |
+| Offline | Each device's list of outages | 30 days, or since Shepherd was installed |
+| Weak signal (Zigbee and Matter) | Hourly link quality | 13 days |
+| Low battery | The battery level of each day | 30 days, to the day |
+| Every other check | The record of past problems | 31 days, or since that record began |
+
+- For the checks in the last row only **notify or not** can be tested, not their own limits. A check that was off left no record, so the test says it can't count it.
+- The test uses today's devices. Devices that are removed, stored or off on purpose now are left out, and so are problems you ignore for good.
+- Times you paused alerts aren't kept, so both numbers include alerts you didn't get then.
+- On a very large or unstable network the test may cover fewer days to stay quick. It says so.
+
 ## When alerts are sent
 
 - A problem alerts **once**, when it first appears. It doesn't repeat while the problem lasts.
