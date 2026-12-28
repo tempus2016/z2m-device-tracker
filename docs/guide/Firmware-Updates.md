@@ -2,7 +2,7 @@
 
 **Upkeep → Updates** lists every device that Zigbee2MQTT says has a firmware (OTA) update. From there you can check for updates, install them one device at a time, and let the tracker install them overnight.
 
-Firmware updates need Zigbee2MQTT. ZHA and Matter devices don't show here, and with ZHA only the section is hidden. See [ZHA and Matter](ZHA-and-Matter.md).
+ZHA devices are listed too. Installing on them needs a setting: see [ZHA devices](#zha-devices). Matter devices don't show here.
 
 ![Upkeep → Updates: two devices with updates and their status, firmware notes and recent updates](../images/updates.png)
 
@@ -34,6 +34,16 @@ The status is one of these:
 | **Failed twice: retry by hand** | It failed again, so the overnight run leaves it alone. **Retry** tries again. |
 
 Updates you start from Zigbee2MQTT's own interface show here too, and are recorded the same way.
+
+## ZHA devices
+
+Shepherd reads the updates of ZHA devices from their firmware entities in Home Assistant. They are always listed. While [Allow changes to ZHA](ZHA-and-Matter.md#allow-changes-to-zha) is off they show **Listed only**. With it on, **Check now**, **Update now**, **Update all** and [Try one first](#try-one-first) work for them, through the same queue, and the results are in **Recent updates**. What differs:
+
+- **Check now** has ZHA tell all its devices at once to look for updates. A device that is awake answers within minutes. A sleeping one may not.
+- **The overnight run leaves ZHA devices out.** They are updated only when you press a button.
+- **Locks, alarms and devices marked critical** are left out of **Update all**. Update them one at a time: Shepherd first says what can go wrong and asks you to confirm. Alarms are sirens, alarm panels and smoke, gas and CO detectors.
+- After Home Assistant restarts, ZHA doesn't know which updates exist until a device asks again. Shepherd keeps showing the update it knew about. Installing it may fail until then: press **Check now** and try again.
+- If the connection to Home Assistant is lost during an update, Shepherd can't tell how it ended and records it as failed, with that reason. Check the version on the device's page.
 
 ## Checking for updates
 
@@ -130,4 +140,4 @@ Each result is also written to Home Assistant's logbook for the device, so it sh
 
 ## From automations
 
-With the integration, the `z2m_tracker.ota_update` [action](Assist-and-Actions.md#actions) installs one device's update, or every available update when you leave the device out. It goes through the same queue. Like the **Update** button on a device, it doesn't skip low batteries. It lists only Zigbee2MQTT devices.
+With the integration, the `z2m_tracker.ota_update` [action](Assist-and-Actions.md#actions) installs one device's update, or every available update when you leave the device out. It goes through the same queue. Like the **Update** button on a device, it doesn't skip low batteries. It only updates Zigbee2MQTT devices.

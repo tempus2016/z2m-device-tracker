@@ -30,6 +30,9 @@ Things you fill in yourself have no default to go back to, so they get no mark a
 | `zwave` | `false` | Read Home Assistant's Z-Wave JS integration (beta). See [Z-Wave](Z-Wave.md). |
 | `zwave_dropped_percent` | `5` | Warn when a Z-Wave node drops this share of its commands or more (1 to 100). Needs at least 20 commands. |
 | `bluetooth` | `false` | Read the Bluetooth devices Home Assistant has and the receivers that hear them (beta). See [Wi-Fi and Bluetooth devices](Wi-Fi-and-Bluetooth.md#bluetooth-beta). |
+| `hue` | `false` | Read the devices of a Philips Hue bridge from Home Assistant (beta). See [Philips Hue and deCONZ](Hue-and-deCONZ.md). |
+| `deconz` | `false` | Read the devices of a deCONZ gateway from Home Assistant (beta). See [Philips Hue and deCONZ](Hue-and-deCONZ.md). |
+| `picked` | `false` | Watch devices and entities you pick from Home Assistant yourself (beta). See [Picked devices](Picked-Devices.md). |
 
 Any mix can be on. See [ZHA and Matter](ZHA-and-Matter.md).
 
@@ -175,7 +178,7 @@ Stored devices are for things you put away for part of the year, such as Christm
 | --- | --- | --- |
 | `networkmap_hour` | `3` | Hour (0–23, local time) of the nightly routing scan. `-1` turns the nightly scan off; you can still run one by hand. |
 | `scan_after_change` | `true` | Run one routing scan 30 minutes after the mesh changes. See [Scan after a change](Network-Map.md#scan-after-a-change). |
-| `zha_actions` | `false` | **Allow changes to ZHA**, in **Settings → Sources**. Lets Shepherd ask ZHA for a routing scan and a coordinator backup, and open pairing. See [ZHA and Matter](ZHA-and-Matter.md#allow-changes-to-zha). |
+| `zha_actions` | `false` | **Allow changes to ZHA**, in **Settings → Sources**. Lets Shepherd ask ZHA for a routing scan and a coordinator backup, open pairing, and update, reconfigure, rename and ping ZHA devices when you press the button. See [ZHA and Matter](ZHA-and-Matter.md#allow-changes-to-zha). |
 | `networkmap_timeout_minutes` | `60` | (Configuration tab only.) How long to wait for Zigbee2MQTT to finish a routing scan, 5–240 minutes. A network with 100 devices can take over 20 minutes. An answer that comes later is still saved. |
 | `wifi_channels` | empty | Your 2.4 GHz Wi-Fi channels, for example `1, 6`. Up to six channels from 1 to 14. Used to check your Zigbee channels for overlap. Also editable on **Network → Radio**. See [Zigbee channel and Wi-Fi](Network-Map.md#zigbee-channel-and-wi-fi). |
 

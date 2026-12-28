@@ -261,10 +261,13 @@ async def _ota_update(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse
             )
         targets = [ieee]
     else:
+        # ZHA devices are only updated from Shepherd's own page, one the user picked.
         targets = [
             ieee
             for ieee, record in tracker.data["devices"].items()
-            if record.get("status") == STATUS_ACTIVE and (record.get("update") or {}).get("state") == "available"
+            if record.get("status") == STATUS_ACTIVE
+            and record.get("instance") != "zha"
+            and (record.get("update") or {}).get("state") == "available"
         ]
     started: list[str] = []
     failed: dict[str, str] = {}

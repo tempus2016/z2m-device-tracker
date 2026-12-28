@@ -296,10 +296,10 @@
         : d.status !== "removed" && power ? `<span class="muted">${esc(power)}</span>` : `<span class="muted">—</span>`;
       const prev = former.length ? t("devices.previously", { names: former.join(", ") }) : null;
       const second = pane ? [d.area, prev || deviceLine(d)].filter(Boolean).join(" · ") : prev || d.ieee;
-      const seen = esc(relTime(d.last_seen)), seenTitle = esc(fmtDate(d.last_seen));
+      const seen = esc(seenAgo(d)), seenTitle = `${isHub(d) ? `${th("hub.last_changed")}: ` : ""}${esc(fmtDate(d.last_seen) || seenAgo(d))}`;
       // Phones hide the battery, signal and last seen columns, so they move into the second line instead of the IEEE address.
       // A Wi-Fi device's name is whatever its integration gave it, so the model leads its line.
-      const phoneLine = d.status === "removed" ? esc(second) : [d.protocol === "wifi" && deviceLine(d) ? esc(deviceLine(d)) : null, typeof d.battery === "number" ? bat : power ? esc(power) : null, sigCell(d), `<span title="${seenTitle}">${seen}</span>`].filter(Boolean).join('<span class="sep"></span>');
+      const phoneLine = d.status === "removed" ? esc(second) : [(isWifi(d) || isHub(d)) && deviceLine(d) ? esc(deviceLine(d)) : null, typeof d.battery === "number" ? bat : power ? esc(power) : null, sigCell(d), `<span title="${seenTitle}">${seen}</span>`].filter(Boolean).join('<span class="sep"></span>');
       const html = `<tr class="${st === "removed" || st === "frozen" ? "removed" : ""}" data-open="${esc(d.ieee)}" tabindex="0" aria-selected="${state.open === d.ieee}">
         <td class="pick-cell"><label class="tick"><input type="checkbox" data-pick="${esc(d.ieee)}" ${state.picked.has(d.ieee) ? "checked" : ""} aria-label="${esc(t("select.one", { name: nameOf(d) || d.ieee }))}"></label></td>
         <td class="ic-cell">${stateIc(d)}</td>
@@ -391,7 +391,7 @@
     // Never identified: pairing it again is the fix, so that leads; Snooze stays in the menu.
     if (i.kind === "unidentified") out.push(`<button class="btn" data-act="pair">${th("health.pair_again")}</button>`);
     if (i.kind === "battery_low" && d && isBattery(d)) out.push(`<button class="btn" data-act="battery-replaced" data-ieee="${esc(i.ieee)}">${th("battery.replaced")}</button>`);
-    if ((i.kind === "frozen" || i.kind === "stuck_measurement" || i.kind === "silent" || i.kind === "late") && !viaHa(d)) out.push(`<button class="btn" data-act="reconfigure" data-ieee="${esc(i.ieee)}">${th("common.reconfigure")}</button>`);
+    if ((i.kind === "frozen" || i.kind === "stuck_measurement" || i.kind === "silent" || i.kind === "late") && (!viaHa(d) || d.zha_tools)) out.push(`<button class="btn" data-act="reconfigure" data-ieee="${esc(i.ieee)}">${th("common.reconfigure")}</button>`);
     if (i.kind === "late" && i.msg === "late_learned") out.push(`<button class="btn" data-act="rhythm-normal" data-ieee="${esc(i.ieee)}">${th("rhythm.normal")}</button>`);
     if (i.kind === "binding_removed_target" && d?.status === "active") {
       out.push(clearRemovedBtn(i.ieee, d.removed_target_bindings || []));
@@ -419,7 +419,7 @@
     if ((i.kind === "flapping" || i.kind === "reboots") && !(state.open === i.ieee && state.moreTab === "history")) out.push(`<button class="btn" data-act="open-history" data-ieee="${esc(i.ieee)}">${th("more.tab.history")}</button>`);
     if ((i.kind === "update" && !isZwave(d)) || i.kind === "firmware_note") out.push(`<button class="btn" data-view="updates">${th("tabs.updates")}</button>`);
     // A name is fixed by renaming: the dialog opens with the suggested name filled in.
-    if (i.kind === "naming" && d && d.status === "active" && !isZha() && !d.frozen && !viaHa(d)) out.push(`<button class="btn" data-act="rename" data-ieee="${esc(i.ieee)}" data-name="${esc(i.params?.suggested || "")}">${th("health.rename")}</button>`);
+    if (i.kind === "naming" && d && d.status === "active" && (d.zha_tools || (!isZha() && !d.frozen && !viaHa(d)))) out.push(`<button class="btn" data-act="rename" data-ieee="${esc(i.ieee)}" data-name="${esc(i.params?.suggested || "")}">${th("health.rename")}</button>`);
     // No map for a Wi-Fi device or one read from Home Assistant, and none helps with a dip or a stuck value: the signal chart does.
     const chart = ((i.kind === "weak_signal" || i.kind === "signal_drop") && d && (isWifi(d) || viaHa(d))) || i.kind === "signal_dip" || i.kind === "lqi_stuck";
     if (chart && d && !(state.open === i.ieee && state.moreTab === "trends")) out.push(`<button class="btn" data-act="open-tab" data-tab="trends" data-ieee="${esc(i.ieee)}">${th("more.tab.trends")}</button>`);

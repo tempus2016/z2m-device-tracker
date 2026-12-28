@@ -13,6 +13,7 @@ from typing import Any
 from ota_rollout import RolloutMixin
 from tracker import Tracker
 from tracker_base import STATUS_ACTIVE, _display_name, _now, friendly_z2m_error
+from zha_control import NOT_ALLOWED, ZHA
 
 _LOGGER = logging.getLogger("z2m_tracker")
 
@@ -61,8 +62,12 @@ def _version(value: Any) -> Any:
     return None if value in (None, -1, "") else value
 
 
+def _is_zha(record: dict) -> bool:
+    return record.get("instance") == ZHA
+
+
 class OtaManager(RolloutMixin):
-    """Runs firmware updates through Zigbee2MQTT one device at a time."""
+    """Runs firmware updates one device at a time, through Zigbee2MQTT or, for ZHA devices, Home Assistant."""
 
     def __init__(
         self,
@@ -76,6 +81,8 @@ class OtaManager(RolloutMixin):
         self.logbook = logbook
         # The clock of the staged rollouts (rollout.py), so a test can let two days pass.
         self.clock = clock
+        # The ZhaDevices (zha_devices.py) that installs updates of ZHA devices, set by main.py.
+        self.zha: Any = None
         self.started = clock()
         self.rollout_checked = 0.0
         self.lock = threading.RLock()
@@ -118,15 +125,22 @@ class OtaManager(RolloutMixin):
             return "Battery is low"
         return None
 
-    def _blocked(self, record: dict | None, force: bool) -> str | None:
+    def _zha_block(self, record: dict, confirmed: bool = False) -> str | None:
+        """Why a ZHA device's update can't be installed from here, or None."""
+        if not _is_zha(record):
+            return None
+        return self.zha.firmware_refusal(record, confirmed) if self.zha else NOT_ALLOWED
+
+    def _blocked(self, record: dict | None, force: bool, confirmed: bool = False) -> str | None:
         if record is None or record["status"] != STATUS_ACTIVE:
             return "Device is not active in Zigbee2MQTT"
         if record.get("availability") == "offline":
             return "Device is offline"
         if (record.get("update") or {}).get("state") != "available":
             return "No update available"
-        if force:
-            return None
+        reason = self._zha_block(record, confirmed)
+        if reason or force:
+            return reason
         return self.tracker.firmware_note_block(record) or self._battery_block(record)
 
     def _history(self) -> list[dict]:
@@ -177,7 +191,7 @@ class OtaManager(RolloutMixin):
 
     # ------------------------------------------------------------------ public
 
-    def enqueue(self, ieees: list[str], force: bool = False) -> dict:
+    def enqueue(self, ieees: list[str], force: bool = False, confirmed: bool = False) -> dict:
         added, skipped = [], []
         with self.lock, self.tracker.lock:
             busy = {item["ieee"] for item in self.queue} | ({self.current["ieee"]} if self.current else set())
@@ -187,14 +201,15 @@ class OtaManager(RolloutMixin):
                         for item in self.queue:
                             if item["ieee"] == ieee:
                                 item["force"] = True
+                                item["confirmed"] = item.get("confirmed") or confirmed
                     continue
                 record = self._record(ieee)
-                reason = self._blocked(record, force)
+                reason = self._blocked(record, force, confirmed)
                 if reason:
                     self.status[ieee] = {"state": "skipped", "reason": reason, "at": _now()}
                     skipped.append({"ieee": ieee, "reason": reason})
                     continue
-                self.queue.append({"ieee": ieee, "force": force, "queued": _now()})
+                self.queue.append({"ieee": ieee, "force": force, "confirmed": confirmed, "queued": _now()})
                 self.status[ieee] = {"state": "queued", "at": _now()}
                 added.append(ieee)
         self._changed()
@@ -206,7 +221,9 @@ class OtaManager(RolloutMixin):
             ieees = [
                 r["ieee"]
                 for r in self.tracker.data["devices"].values()
-                if r["status"] == STATUS_ACTIVE and (r.get("update") or {}).get("state") == "available"
+                if r["status"] == STATUS_ACTIVE
+                and (r.get("update") or {}).get("state") == "available"
+                and not self._zha_block(r)
             ]
             held = set(self._held_ieees())
         return {**self.enqueue([i for i in ieees if i not in held], force), "held": sorted(held)}
@@ -232,10 +249,16 @@ class OtaManager(RolloutMixin):
                     for r in self.tracker.data["devices"].values()
                     if r["status"] == STATUS_ACTIVE
                     and r.get("type") != "Coordinator"
+                    and not _is_zha(r)
                     and isinstance(r.get("update"), dict)
                     and r.get("availability") != "offline"
                 ]
-            self.check = {"running": True, "done": 0, "total": len(targets), "started": _now(), "errors": 0}
+                # One request asks all of ZHA's devices.
+                zha = len(self.tracker.zha_updates) if self.zha and self.zha.control.allowed else 0
+            if not targets and not zha and self.tracker.zha_updates:
+                return {"ok": False, "error": NOT_ALLOWED}
+            total = len(targets) + zha
+            self.check = {"running": True, "done": 0, "total": total, "started": _now(), "errors": 0}
         self._changed()
 
         def run() -> None:
@@ -254,16 +277,23 @@ class OtaManager(RolloutMixin):
                     self.check["done"] = index
                     self.check["errors"] = errors
                 self._changed()
+            if zha:
+                result = self.zha.check()
+                if not result["ok"]:
+                    errors += zha
+                    _LOGGER.warning("Firmware check in ZHA: %s", result["error"])
             with self.lock:
+                self.check["done"] = total
+                self.check["errors"] = errors
                 self.check["running"] = False
                 self.check["finished"] = _now()
             with self.tracker.lock:
                 self.tracker.data["ota_last_check"] = _now()
                 self.tracker._changed(structural=True)
-            _LOGGER.info("Firmware check finished: %d devices, %d without an answer", len(targets), errors)
+            _LOGGER.info("Firmware check finished: %d devices, %d without an answer", total, errors)
 
         threading.Thread(target=run, name="ota-check", daemon=True).start()
-        return {"ok": True, "total": len(targets)}
+        return {"ok": True, "total": total}
 
     def snapshot(self) -> dict:
         now_local = datetime.now(self.tracker.local_tz)
@@ -293,6 +323,13 @@ class OtaManager(RolloutMixin):
                     r["ieee"]: count
                     for r in self.tracker.data["devices"].values()
                     if (r.get("update") or {}).get("state") == "available" and (count := self._fail_count(r))
+                },
+                "zha_blocked": {
+                    r["ieee"]: reason
+                    for r in self.tracker.data["devices"].values()
+                    if r["status"] == STATUS_ACTIVE
+                    and (r.get("update") or {}).get("state") == "available"
+                    and (reason := self._zha_block(r))
                 },
                 "note_blocked": {
                     r["ieee"]: reason
@@ -348,7 +385,7 @@ class OtaManager(RolloutMixin):
                             "duration": round(now - seen["start"]),
                             "result": "ok" if ok else "failed",
                             "error": None if ok else friendly_z2m_error("Update did not finish"),
-                            "source": "Zigbee2MQTT",
+                            "source": "ZHA" if _is_zha(record) else "Zigbee2MQTT",
                         }
                     )
         for entry in finished:
@@ -363,7 +400,7 @@ class OtaManager(RolloutMixin):
                 return None
             while self.queue:
                 item = self.queue.pop(0)
-                reason = self._blocked(self._record(item["ieee"]), item["force"])
+                reason = self._blocked(self._record(item["ieee"]), item["force"], item.get("confirmed", False))
                 if reason:
                     self.status[item["ieee"]] = {"state": "skipped", "reason": reason, "at": _now()}
                     self._rollout_finished(item["ieee"], False, reason)
@@ -378,7 +415,8 @@ class OtaManager(RolloutMixin):
                 ieee = record["ieee"]
                 if ieee in done or (record.get("update") or {}).get("state") != "available":
                     continue
-                if self._fail_count(record) > AUTO_RETRIES:
+                # ZHA devices are only updated when the user asks for it, never by the overnight run.
+                if _is_zha(record) or self._fail_count(record) > AUTO_RETRIES:
                     continue
                 if self._held(record):
                     continue
@@ -396,7 +434,7 @@ class OtaManager(RolloutMixin):
             record = self._record(ieee)
             if record is None:
                 return
-            base_topic = record["instance"]
+            base_topic, zha = record["instance"], _is_zha(record)
             name = _display_name(record) or ieee
             update = record.get("update") or {}
             from_v, to_v = _version(update.get("installed_version")), _version(update.get("latest_version"))
@@ -426,17 +464,22 @@ class OtaManager(RolloutMixin):
             return UPDATE_EXTEND
 
         try:
-            result = self.tracker.request(
-                base_topic,
-                "device/ota_update/update",
-                {"id": ieee},
-                timeout=UPDATE_TIMEOUT,
-                keep_waiting=still_moving,
-            )
+            if zha:
+                result = self.zha.install(ieee, UPDATE_TIMEOUT, still_moving, item.get("confirmed", False))
+            else:
+                result = self.tracker.request(
+                    base_topic,
+                    "device/ota_update/update",
+                    {"id": ieee},
+                    timeout=UPDATE_TIMEOUT,
+                    keep_waiting=still_moving,
+                )
         except Exception as err:  # noqa: BLE001 - report as a failed update
             result = {"status": "error", "error": str(err)}
         ok = bool(result and result.get("status") == "ok")
-        error = None if ok else friendly_z2m_error((result or {}).get("error") or "No response")
+        error = None if ok else (result or {}).get("error") or "No response"
+        if error and not zha:  # ZHA's own texts already say what to do
+            error = friendly_z2m_error(error)
         builds: dict[str, Any] = {}
         with self.tracker.lock:
             record = self._record(ieee)
