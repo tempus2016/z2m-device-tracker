@@ -1215,6 +1215,11 @@
   .gf-tried li { display: flex; align-items: center; gap: 12px; padding: 4px 0; }
   .gf-tried .mdi { flex: none; color: var(--text-2); }
   .rep-foot .gf-back { margin-right: auto; }
+  .rm-intro { padding: 16px 16px 0; line-height: 1.5; }
+  .rm-intro p { margin: 0 0 8px; } .rm-intro ol { margin: 0 0 8px; padding-left: 20px; } .rm-intro li { margin-bottom: 4px; }
+  .rm-list { margin: 0; padding: 0 16px 12px 34px; font-size: 14px; overflow-wrap: anywhere; }
+  .rm-text { font-size: 14px; line-height: 1.5; }
+  .rm-err { padding: 8px 16px 0; }
   /* Report for a helper: the text as it will be shared. */
   .hr-pre { margin: 0 16px 16px; padding: 10px 12px; border-radius: 8px; background: var(--sec-bg); font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
   .hr-status { padding: 8px 16px; }

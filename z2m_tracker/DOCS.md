@@ -501,6 +501,10 @@ Every night, the hour after the routing scan (04:00 when `networkmap_hour` is `-
 
 Ping uses Zigbee2MQTT's `bridge/request/action` API, so it needs Zigbee2MQTT 2.7 or newer. The time includes the trip through MQTT and Zigbee2MQTT, a few milliseconds.
 
+## Can I do without this router?
+
+A Zigbee router's page and the network map have a **Can I do without it?** button. Start the test, unplug the router yourself, and Shepherd watches the other devices on that network for 24 hours. It then says whether the network is fine without it, or which devices got worse or were lost, compared with earlier days. Battery devices that weren't heard yet are listed as not known. The router's own offline and silent alerts are off during the test and come back afterwards. Nothing is changed in Zigbee2MQTT or ZHA. The guide has the details under **Network map**.
+
 ## Help me fix this
 
 A device that is offline, silent or has a weak signal has a **Help me fix this** button. It shows one thing to try at a time, in the order that fits what Shepherd knows (a router or a room that is down, a low battery, a weak last signal), and checks every few seconds whether it worked. Where the app can't see a step, it asks you. Nothing is sent to a device unless you press the button on a step, and nothing about it is stored.

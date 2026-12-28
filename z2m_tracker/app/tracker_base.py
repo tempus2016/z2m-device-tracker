@@ -130,6 +130,7 @@ RESTORE_KEYS = {
     "ota_failures": dict,
     "ota_history": list,
     "signal_marks": list,
+    "removal_results": dict,
     "ota_last_check": (str, int, float),
     "ota_rollouts": dict,
     "summary_sent": (str, dict),
@@ -162,6 +163,7 @@ RESTORE_KEEPS = (
     "issue_log",
     "automation_check",
     "safety_test",
+    "removal_tests",
 )
 
 # Problems hidden by their key rather than by device: settings advice on the Health tab, and ghost routers

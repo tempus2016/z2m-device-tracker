@@ -5600,5 +5600,118 @@
   "marks.delete_name": "Delete {name}",
   "marks.delete_title": "Delete “{name}”?",
   "marks.delete_text": "The mark and its result are removed for good.",
-  "marks.on_chart": "Shaded: marked in the interference log ({names})."
+  "marks.on_chart": "Shaded: marked in the interference log ({names}).",
+  "removal.button": "Can I do without it?",
+  "removal.title": "Can I do without this router?",
+  "removal.show": "Show",
+  "removal.note": "Unplug test.",
+  "removal.note_waiting": "Waiting for you to unplug it.",
+  "removal.note_running": "It is unplugged and Shepherd is watching the rest until {ends}. Its Offline alert is off until then.",
+  "removal.note_last": "{date}: {result}.",
+  "removal.intro": "Unplug the router for a day and see how the rest of the network copes. Shepherd changes nothing in your network.",
+  "removal.how.start": "Start the test. Shepherd notes how every other device is doing now.",
+  "removal.how.unplug": "Unplug the router yourself.",
+  "removal.how.watch": "Shepherd watches the others for 24 hours and tells you which were lost or got worse. You can stop at any time.",
+  "removal.quiet": "Alerts about this router being offline or silent stay off during the test and come back afterwards. Alerts for all other devices stay on.",
+  "removal.expected": "What to expect",
+  "removal.f.no_scan": "There is no routing scan to work this out from. The test works without one.",
+  "removal.f.none": "Nothing in the last routing scan depends on it.",
+  "removal.f.moves": {
+    "one": "1 device will likely move to another router.",
+    "other": "{n} devices will likely move to another router."
+  },
+  "removal.f.rejoin": {
+    "one": "1 battery device will look for a new router.",
+    "other": "{n} battery devices will look for a new router."
+  },
+  "removal.f.orphans": {
+    "one": "1 device heard no other router and may drop out.",
+    "other": "{n} devices heard no other router and may drop out."
+  },
+  "removal.now": "How it is now",
+  "removal.devices": "Other devices",
+  "removal.through": "Connected through it",
+  "removal.signal": "Typical signal (LQI)",
+  "removal.off": "Offline or silent already",
+  "removal.start": "Start test",
+  "removal.cancel": "Cancel test",
+  "removal.stop": "Stop test",
+  "removal.again": "Test again",
+  "removal.did_unplug": "I've unplugged it",
+  "removal.no.router": "This device can't be tested here.",
+  "removal.no.network": "The network is offline. Start the test when it is back.",
+  "removal.no.offline": "This router is offline already, so there is nothing to compare with. Plug it in, leave it for a day, then start.",
+  "removal.no.other": "A test is running for {device} on this network. Only one can run at a time.",
+  "removal.unplug": "Now unplug the router",
+  "removal.unplug_text": "Shepherd notices by itself when the router goes offline, usually within 10 to 15 minutes. To start the 24 hours at once, press the button below when it is unplugged.",
+  "removal.unplug_untracked": "Availability isn't tracked for this router, so Shepherd can't notice it by itself. Unplug it, then press the button below.",
+  "removal.unplug_wait": "If nothing happens within 24 hours, the test is dropped.",
+  "removal.running": "Watching the network",
+  "removal.running_text": "The result is ready on {ends}. Leave the router unplugged until then. If it comes back online, the test ends.",
+  "removal.not_noticed": "The router hasn't been marked offline yet. That can take a while.",
+  "removal.so_far": "So far",
+  "removal.heard": "Heard from since",
+  "removal.of": "{n} of {total}",
+  "removal.lost": "Lost",
+  "removal.lost.offline": "offline",
+  "removal.lost.quiet": "silent for longer than it normally is",
+  "removal.lost.often": "(it often drops out without the test too)",
+  "removal.worse": "Worse",
+  "removal.worse.drops": "dropped out {n} times, at most {usual} on a day of the week before",
+  "removal.worse.signal": "signal {before} → {after} (LQI)",
+  "removal.unknown": "Not known yet",
+  "removal.unknown_note": "Nothing heard from these since the router went off. A battery device can sleep for hours, so this doesn't mean it is lost, or that it is fine. Press a button on it or trigger it to find out.",
+  "removal.moved": "New router",
+  "removal.moved_row": "{device} → {to}",
+  "removal.children": "Heard again, of the devices that used this router: {n} of {total}.",
+  "removal.blips": {
+    "one": "1 device dropped out and came back, no more than can happen on any day.",
+    "other": "{n} devices dropped out and came back, no more than can happen on any day."
+  },
+  "removal.ordinary": {
+    "one": "1 device has a lower signal, no more than on an ordinary day.",
+    "other": "{n} devices have a lower signal, no more than on an ordinary day."
+  },
+  "removal.few": {
+    "one": "1 device has too few signal readings to compare.",
+    "other": "{n} devices have too few signal readings to compare."
+  },
+  "removal.skipped": {
+    "one": "1 device was offline or silent before the test and is left out.",
+    "other": "{n} devices were offline or silent before the test and are left out."
+  },
+  "removal.away": "Shepherd or the network was down for {span} of this time, so something may have been missed.",
+  "removal.ended.stopped": "You stopped the test after {span}.",
+  "removal.ended.back": "The router came back online after {span}, so the test ended.",
+  "removal.earlier": "Earlier tests",
+  "removal.v.lost": {
+    "one": "1 device was lost",
+    "other": "{n} devices were lost"
+  },
+  "removal.v.lost_text": "The network doesn't manage without this router as it is. Plug it back in, or put another router near these devices.",
+  "removal.v.worse": {
+    "one": "1 device got worse",
+    "other": "{n} devices got worse"
+  },
+  "removal.v.worse_text": "Nothing was lost, but these do worse than on ordinary days. Something else that changed in the same time could also be the cause.",
+  "removal.v.fine": "Fine without it",
+  "removal.v.fine_text": "Every device was heard from, and none did clearly worse than on ordinary days. Nothing was removed: the router is still in your network's device list.",
+  "removal.v.partly": {
+    "one": "Fine so far, 1 device not heard yet",
+    "other": "Fine so far, {n} devices not heard yet"
+  },
+  "removal.v.partly_text": "Every device that was heard from is fine. Check the ones below before you take the router away for good.",
+  "removal.v.nothing": "No answer",
+  "removal.v.nothing_text": "Nothing was heard from the other devices, so there is nothing to judge.",
+  "removal.v.early": "Too short for an answer",
+  "removal.v.early_text": "Nothing went wrong in the time Shepherd was watching, but it takes about a full day to be sure.",
+  "removal.v.failed": "The result couldn't be worked out",
+  "removal.v.failed_text": "Something went wrong in Shepherd. The app log says what. The router's alerts are back on.",
+  "removal.short.lost": "devices were lost",
+  "removal.short.worse": "some devices got worse",
+  "removal.short.fine": "fine without it",
+  "removal.short.partly": "fine, but some devices weren't heard",
+  "removal.short.nothing": "no answer",
+  "removal.short.early": "too short for an answer",
+  "removal.short.failed": "no result"
 }

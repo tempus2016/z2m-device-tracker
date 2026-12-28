@@ -41,6 +41,25 @@ def _post_signal_mark_delete(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if result["ok"] else 404, result
 
 
+@post("/api/removal/start")
+def _post_removal_start(body: dict, ieee: str) -> tuple[int, dict]:
+    """Can I do without this router? Nothing is sent to it: the user unplugs it."""
+    result = tracker.start_removal_test(ieee)
+    return 200 if result["ok"] else 409, result
+
+
+@post("/api/removal/unplugged")
+def _post_removal_unplugged(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.removal_unplugged(ieee)
+    return 200 if result["ok"] else 409, result
+
+
+@post("/api/removal/stop")
+def _post_removal_stop(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.stop_removal_test(ieee)
+    return 200 if result["ok"] else 409, result
+
+
 @post("/api/pairing")
 def _post_pairing(body: dict, ieee: str) -> tuple[int, dict]:
     instance = body.get("instance") if body.get("instance") in mqtt_topics else (mqtt_topics or [""])[0]
