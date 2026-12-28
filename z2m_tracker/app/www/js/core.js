@@ -120,6 +120,8 @@
   // Frozen: from a network the app no longer listens to (the other Zigbee stack, or a removed base topic).
   const forgetAct = () => `<div class="alert-acts"><button class="btn danger" data-act="forget">${ic("delete", "s18")}${th("forget.ok")}</button></div>`;
   const statusOf = (d) => (d.status === "removed" ? "removed" : d.frozen ? "frozen" : d.type !== "Coordinator" && d.interview_state && d.interview_state !== "SUCCESSFUL" ? "ghost" : d.availability === "offline" ? (d.off_duty ? "offduty" : "offline") : "active");
+  // The checks ignored on a device: {kind: until, or null for good}. One whose time has passed counts again.
+  const ignoredKinds = (d) => Object.entries(d.muted || {}).filter(([, until]) => !until || new Date(until) > Date.now()).map(([kind]) => kind);
   const warnings = (d) => (d.issues || []).filter((i) => i.severity === "warning");
   // Warnings that mean the device has stopped working (or is about to) show red, the rest amber.
   const SEVERE_KINDS = new Set(["offline", "silent", "unidentified", "network_offline"]);
