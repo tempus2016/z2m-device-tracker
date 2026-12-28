@@ -10,7 +10,7 @@ Everything is in the app's own data folder, which Home Assistant includes in its
 | `history.json.bak` | The previous `history.json`, kept as a spare copy on each save. |
 | `metrics.json` | Hourly signal and message counts (14 days), daily link quality (90 days) and daily battery readings (400 days). |
 | `scans.json` | The last 40 routing scans of each network. |
-| `coordinator_backups/` | Copies of each Zigbee2MQTT network's coordinator backup. They hold the network key, so only the app can read them. |
+| `coordinator_backups/` | Copies of each Zigbee2MQTT and ZHA network's coordinator backup. They hold the network key, so only the app can read them. |
 | `api_token` | The token the integration uses to talk to the app. |
 | `storage_sizes.json` | The size of each kind of data, noted once a day for 90 days. See [What Shepherd stores](#what-shepherd-stores). |
 

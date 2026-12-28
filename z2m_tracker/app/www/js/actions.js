@@ -542,7 +542,15 @@
     },
     "demo-off"() { setDemo(false); },
     async "resume-alerts"() { try { await api("api/alerts/resume", {}); snack(t("pause.resumed")); load(); } catch (err) { snack(err.message, 4000); } },
-    async scan() { try { await api("api/networkmap", {}); snack(t("snack.scan_started"), 4000); setTimeout(load, 1500); } catch (err) { snack(err.message, ERR_MS); } },
+    // Settings, at the switch that lets Shepherd ask ZHA for something.
+    "zha-allow"() { state.jumpZha = true; go("settings"); },
+    async "zha-backup"(b) {
+      b.disabled = true; b.classList.add("busy"); snack(t("copies.zha_running"), 0);
+      try { const r = await api("api/zha/backup", {}); snack(t(r.kept ? "copies.zha_done" : "copies.zha_same"), 5000); load(); }
+      catch (err) { snack(err.message, ERR_MS); }
+      finally { b.disabled = false; b.classList.remove("busy"); }
+    },
+    async scan() { try { await api("api/networkmap", scanNetZha() ? { instance: "zha" } : {}); snack(t("snack.scan_started"), 4000); setTimeout(load, 1500); } catch (err) { snack(err.message, ERR_MS); } },
     async import() { try { const r = await api("api/import", {}); snack(t("snack.import_done", { devices: r.new_devices, events: r.new_events }), 4000); load(); } catch (err) { snack(err.message, ERR_MS); } },
     theme() { theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]; store.set("z2mt.theme", theme); applyTheme(); snack(t("menu.theme", { theme: t(`theme.${theme}`) })); if (state.view === "settings") renderSettings(false); },
     "profile-edit"() { state.profEdit = !state.profEdit; renderSettings(false); },

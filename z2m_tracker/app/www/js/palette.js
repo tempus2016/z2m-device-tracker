@@ -104,7 +104,7 @@
       for (const [title, desc] of storedSecs()) subs.push({ kind: "page", title, sub: settings, keys: desc, icon: ic("cog", "s20"), run() { openSec(title); } });
       // Actions are the menu's own entries: picking one presses it, so both always do the same thing.
       for (const el of document.querySelectorAll('#menu [role="menuitem"]')) {
-        if (!(el.hasAttribute("download") || MENU_ACTS.has(el.dataset.act))) continue;
+        if (!(el.hasAttribute("download") || MENU_ACTS.has(el.dataset.act)) || (el.dataset.act === "scan" && !canScan())) continue;
         acts.push({ kind: "action", title: el.textContent.trim(), sub: action, keys: el.dataset.act === "theme" ? THEMES.map((x) => t(`theme.${x}`)).join(" ") : "", icon: (el.querySelector("svg")?.outerHTML || "").replace('class="mdi "', 'class="mdi s20"'), run() { el.click(); } });
       }
       acts.push({ kind: "action", title: t(isSimple() ? "mode.to_advanced" : "mode.to_simple"), sub: action, keys: `${t("mode.setting")} ${t("mode.simple")} ${t("mode.advanced")}`, icon: ic("tune", "s20"), run() { actions["mode-toggle"](); } });

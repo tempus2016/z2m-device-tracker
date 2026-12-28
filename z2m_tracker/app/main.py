@@ -54,6 +54,7 @@ from tracker import Tracker
 from tracker_base import base_topic_list
 from usage import UsageRefresher
 from zha import ZHA_INSTANCE, ZhaSource, sources
+from zha_control import RETRY_AFTER, ZhaControl
 
 # The modules this file is split into import names from `main`. Run as a script this module is
 # `__main__`: without this line their import would load and start a second copy of it.
@@ -374,6 +375,7 @@ scan_lock = threading.Lock()
 ping_lock = threading.Lock()
 ota_manager = OtaManager(tracker, options, home_assistant.logbook)
 usage_refresher = UsageRefresher(tracker, home_assistant)
+zha_control = ZhaControl(tracker, options, home_assistant._ws_call, home_assistant._ws_connect)
 
 
 # ---------------------------------------------------------------------- MQTT
@@ -771,6 +773,9 @@ def scheduler() -> None:
             if home_assistant.available and now - last_coordinator_temp >= COORDINATOR_TEMP_INTERVAL:
                 last_coordinator_temp = now
                 threading.Thread(target=poll_coordinator_temps, name="coordinator-temp", daemon=True).start()
+            if home_assistant.available and zha_control.read_due(now):
+                zha_control.read_at = now + RETRY_AFTER  # not again while this read runs
+                threading.Thread(target=zha_control.read_backups, name="zha-backups", daemon=True).start()
             tracker.metrics.decay_rhythm()
             hour = int(options.get("networkmap_hour", -1))
             local = datetime.now(tracker.local_tz)
@@ -886,6 +891,7 @@ def main() -> None:
             _LOGGER.info("Reading Zigbee2MQTT and Home Assistant's ZHA integration (beta) side by side")
         if home_assistant.available:
             source = ZhaSource(tracker, home_assistant._ws_connect, stop_event)
+            zha_control.source = source
             threading.Thread(target=source.run, name="zha", daemon=True).start()
         else:
             _LOGGER.error("ZHA mode needs Home Assistant access, which the app doesn't have")

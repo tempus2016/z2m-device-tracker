@@ -222,7 +222,8 @@ CHECKS = [
     (
         "coordinator_backup",
         "Coordinator backup",
-        "Zigbee2MQTT's coordinator_backup.json is missing, more than 3 days old, or doesn't match the running network.",
+        "Zigbee2MQTT's coordinator_backup.json is missing, more than 3 days old, or doesn't match the running network. "
+        "With ZHA: it has no backup, or none from the last 3 days.",
         False,
     ),
     (

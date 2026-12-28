@@ -207,6 +207,7 @@ class IntakeMixin:
                     )
                     if joins:
                         self._add_event(now, base_topic, ieee, name, "joined", "", notify=True)
+                        self._mesh_changed(base_topic, "joined", {**record, "friendly_name": name})
 
             if record["instance"] != base_topic:
                 if record["instance"] not in (None, "unknown"):

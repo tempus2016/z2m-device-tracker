@@ -39,6 +39,9 @@ from tracker_base import (
 
 _LOGGER = logging.getLogger("z2m_tracker")
 
+# ZHA's backups are read every hour; this long after the last answer the facts are too old to judge by.
+ZHA_BACKUP_TRUST = 86400
+
 
 class NetworkMixin:
     """Network-level health: coordinator backups and temperature, bridge problems, channels, the radio view."""
@@ -80,6 +83,11 @@ class NetworkMixin:
         dirs = self._z2m_dirs()
         out: dict[str, dict] = {}
         for bt in self.base_topics:
+            if bt == "zha":
+                # Read from Home Assistant, not from a file. After a day without an answer nothing is claimed.
+                fresh = self.zha_backup and time.time() - self.zha_backup["read_at"] < ZHA_BACKUP_TRUST
+                out[bt] = {k: v for k, v in self.zha_backup.items() if k != "read_at"} if fresh else {"found": False}
+                continue
             folder = dirs.get(bt)
             if not folder:
                 out[bt] = {"found": False}
@@ -133,6 +141,8 @@ class NetworkMixin:
         "backup_no_key": "coordinator_backup.json has no network key, so it can't restore the network.",
         "backup_channel": "The backup is for channel {backup} but the network runs on channel {network}. It's from an older network and wouldn't restore this one.",
         "backup_pan": "The backup's PAN ID ({backup}) doesn't match the running network ({network}). It's from an older network and wouldn't restore this one.",
+        "backup_missing_zha": "ZHA has no coordinator backup. Without one, a replacement coordinator can't take over the network and every device must be re-paired.",
+        "backup_old_zha": "ZHA's last coordinator backup is {n} days old. ZHA normally makes one every day, so making it may be failing.",
         "backup_old": "The last coordinator backup is {n} days old. Zigbee2MQTT normally refreshes it at least daily, so writing it may be failing.",
     }
 
@@ -140,11 +150,21 @@ class NetworkMixin:
         problem = self._backup_problem(bt, now)
         return self.BACKUP_TEXT[problem[0]].format(**problem[1]) if problem else None
 
+    @staticmethod
+    def _zha_backup_problem(info: dict, now: float) -> tuple[str, dict] | None:
+        """Only its age: the channel ZHA runs on is read once per connection, so comparing it could be wrong."""
+        if not info.get("exists"):
+            return "backup_missing_zha", {}
+        age = now - datetime.fromisoformat(info["date"]).timestamp()
+        return ("backup_old_zha", {"n": int(age // 86400)}) if age > BACKUP_MAX_AGE else None
+
     def _backup_problem(self, bt: str, now: float) -> tuple[str, dict] | None:
         """(msg, params) for the coordinator backup problem, if any."""
         info = self._backups.get(bt) or {}
         if not info.get("found"):
             return None
+        if info.get("via") == "zha":
+            return self._zha_backup_problem(info, now)
         bridge = (self.data.get("bridges") or {}).get(bt) or {}
         if not info.get("exists"):
             return "backup_missing", {}

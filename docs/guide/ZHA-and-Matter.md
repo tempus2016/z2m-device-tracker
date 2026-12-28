@@ -19,7 +19,7 @@ Each source shows as its own network: ZHA as **ZHA**, Matter as **Matter**, next
 
 ZHA and Matter are read through Home Assistant, not MQTT. If you turn off `zigbee2mqtt` and only read ZHA or Matter, no MQTT broker is needed.
 
-Both are read-only. The app never sends anything to ZHA, Matter or your devices.
+Both are read-only by default. The app sends something only when you ask for it: **Identify** and, for Matter, **Ping** on a device's page. With [Allow changes to ZHA](#allow-changes-to-zha) on, it can also ask ZHA for a routing scan and a coordinator backup.
 
 Older installs had a single `zigbee_stack` option. It is replaced by these switches. An install set to `zigbee_stack: zha` keeps reading ZHA only until you change one of the switches.
 
@@ -36,18 +36,36 @@ Turn on `zha` and restart the app. Turn off `zigbee2mqtt` as well if you don't r
 - **Device joined** and **Device left** alerts. ZHA sends no join or leave events, so the app raises them when a device appears in or goes from ZHA's device list.
 - The mesh map, from ZHA's neighbour scans. ZHA runs these by itself every few hours. The app takes a new map when the mesh has changed and settled, or once a day. See [Network map](Network-Map.md).
 - The radio channel view.
+- **Network → Coordinator**: outages, devices that left this week, and ZHA's [coordinator backups](#coordinator-backups).
 - The learned rhythm and **Stopped reporting**. The timing is to the nearest minute, because the app polls ZHA.
 - Matching devices to Home Assistant areas and names.
 
 ZHA doesn't report RSSI on every coordinator.
+
+### Allow changes to ZHA
+
+**Settings → Sources → Allow changes to ZHA** (`zha_actions`) is off by default. While it is off, the app starts no scans and no backups in ZHA. With it on you get:
+
+- **Run routing scan** for the ZHA network, and [Scan after a change](Network-Map.md#scan-after-a-change);
+- **Back up now** under **Network → Coordinator**.
+
+Neither changes a device or a setting in ZHA. A scan adds radio traffic for a few minutes.
+
+### Coordinator backups
+
+ZHA makes a backup of its coordinator every day by itself. The app reads them once an hour, also with **Allow changes to ZHA** off, and keeps the last 10 versions under **Network → Coordinator**, with what changed between them. **Download** gives you the file in ZHA's own format, for restoring in Home Assistant.
+
+A backup holds your Zigbee network key, so keep a downloaded file private. The key itself is never shown on the page or written to the log.
+
+The [Coordinator backup](Health-Checks.md#coordinator-backup) check warns when ZHA has no backup, or none from the last 3 days.
 
 ### Zigbee2MQTT only
 
 These parts need Zigbee2MQTT. They don't work for ZHA devices, and are hidden when the app reads no Zigbee2MQTT network:
 
 - firmware updates, reporting settings, pairing, bindings and replacing a device;
-- ping, renaming from the app, sending commands, and the network scan button;
-- the **Coordinator**, **Broker** and **Groups** sections, Zigbee2MQTT health and settings, retained messages and broker statistics;
+- ping, renaming from the app, and sending commands;
+- the **Broker** and **Groups** sections, Zigbee2MQTT health and settings, retained messages and broker statistics;
 - the **Messages** tab on a device's page;
 - the MQTT sensors the app adds to each device (`ha_entities`);
 - importing Zigbee2MQTT history.

@@ -116,7 +116,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `slow_router` | Router getting slower | Info | It's a router whose nightly reply time over the last 3 days is more than 3 times its median over the 14 days before, and above 150 ms. See [Ping](Devices-and-History.md#ping). |
 | `slow_commands` | Slow to respond | Info | Its typical reply to commands over the last 24 hours is above 1 s, or at least 3 times its usual over the 7 days before and above 300 ms. Needs 10 commands in the 24 hours. See [Commands](Devices-and-History.md#commands). |
 | `missed_commands` | Misses commands | Warning | At least 20 % of the commands sent to it over the last 24 hours got no reply within 10 s, out of at least 10. Commands sent while Zigbee2MQTT marks it offline don't count. |
-| `coordinator_backup` | Coordinator backup | Warning | Zigbee2MQTT's `coordinator_backup.json` is missing, has no network key, doesn't match the running channel or PAN ID, or is more than 3 days old while Zigbee2MQTT has been running for over a day. Only checked when the Zigbee2MQTT data folder is inside the Home Assistant config folder. |
+| `coordinator_backup` | Coordinator backup | Warning | Zigbee2MQTT's `coordinator_backup.json` is missing, has no network key, doesn't match the running channel or PAN ID, or is more than 3 days old while Zigbee2MQTT has been running for over a day. Only checked when the Zigbee2MQTT data folder is inside the Home Assistant config folder. With ZHA: it has no backup, or none from the last 3 days. |
 | `coordinator_hot` | Coordinator running hot | Warning | The coordinator's temperature has stayed at or above `coordinator_hot_celsius` (default 70 °C) for 3 hours. One per network. Needs a coordinator with a temperature sensor in Home Assistant. Zigbee2MQTT and ZHA only. See [Coordinator running hot](#coordinator-running-hot). |
 | `z2m_memory` | Zigbee2MQTT memory climbing | Info | Zigbee2MQTT's own memory use grew more than 50 % over the last 7 days, with at least 5 days of readings. One per network. Needs Zigbee2MQTT 2.5 or newer. |
 | `thread_split` | Thread network split | Warning | Matter devices are on more than one Thread network, so they can't route for each other. One per Matter network. Needs a Matter server that reports its network topology. |
@@ -164,7 +164,7 @@ A device with a problem also shows **Used by**: the Home Assistant automations, 
 
 ### With ZHA or Matter
 
-Many checks need what only Zigbee2MQTT provides: readings, firmware, bindings, commands, its own settings and health, and the broker. When Zigbee2MQTT is not one of your sources, **Settings → Checks** lists only the checks that can fire: Offline, Stopped reporting, Low battery, Battery running down, Weak signal, Signal dropping, Link quality stuck, Possible replacement, Network offline, Keeps dropping out, Battery draining fast, Single point of failure, Ghost router, Changes router often, Daily signal dip, Zigbee channel overlaps Wi-Fi, Maintenance overdue, Warranty ending, Naming, Rated poorly by others, Device joined and Device left. See [ZHA and Matter](ZHA-and-Matter.md).
+Many checks need what only Zigbee2MQTT provides: readings, firmware, bindings, commands, its own settings and health, and the broker. When Zigbee2MQTT is not one of your sources, **Settings → Checks** lists only the checks that can fire: Offline, Stopped reporting, Low battery, Battery running down, Weak signal, Signal dropping, Link quality stuck, Possible replacement, Network offline, Keeps dropping out, Battery draining fast, Single point of failure, Ghost router, Changes router often, Daily signal dip, Zigbee channel overlaps Wi-Fi, Coordinator backup (ZHA only), Maintenance overdue, Warranty ending, Naming, Rated poorly by others, Device joined and Device left. See [ZHA and Matter](ZHA-and-Matter.md).
 
 ## What to do about each
 
@@ -327,6 +327,8 @@ The router takes much longer to answer than it used to. That's often a failing p
 ### Coordinator backup
 
 Without a current `coordinator_backup.json`, a replacement coordinator can't take over the network and every device has to be re-paired. Zigbee2MQTT writes the file itself and normally refreshes it at least daily, so an old one means writing it is failing: check the Zigbee2MQTT log. A backup for a different channel or PAN ID is left over from an older network. Restarting Zigbee2MQTT writes a fresh one. **How to back up** on the problem opens **Network → Coordinator**.
+
+With ZHA the app reads the backups ZHA makes itself, normally one a day. If there is none, or the newest is over 3 days old, check that ZHA is running and look for backup errors in Home Assistant's log. With [Allow changes to ZHA](ZHA-and-Matter.md#allow-changes-to-zha) on, **Back up now** makes one.
 
 ### Coordinator running hot
 

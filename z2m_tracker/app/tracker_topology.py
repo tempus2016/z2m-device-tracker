@@ -218,10 +218,9 @@ class TopologyMixin:
     # ------------------------------------------------------ scan after a change
 
     def _mesh_changed(self, base_topic: str, kind: str, record: dict) -> None:
-        """A change that moves routes on a Zigbee2MQTT network: start (or extend) the wait for one
-        routing scan. Caller holds the lock. Networks read from Home Assistant keep their own gate
-        (map_gate.py) and are never scanned from here."""
-        if base_topic not in self.mqtt_topics or not self.options.get("scan_after_change", True):
+        """A change that moves routes on a network Shepherd may scan: start (or extend) the wait for one
+        routing scan. Caller holds the lock."""
+        if base_topic not in self.scan_topics or not self.options.get("scan_after_change", True):
             return
         waiting = self.scan_triggers.setdefault(base_topic, [])
         waiting.append(
@@ -253,7 +252,7 @@ class TopologyMixin:
                     [t["at"] for t in waiting],
                     last_scan,
                     max(len(starts), saved),
-                    enabled=enabled and topic in self.mqtt_topics,
+                    enabled=enabled and topic in self.scan_topics,
                     scans_off=scans_off,
                     running=running or bool(info.get("running_since")),
                     pairing=bool((self.permit.get(topic) or {}).get("on")),
