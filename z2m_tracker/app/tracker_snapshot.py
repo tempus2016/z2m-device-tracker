@@ -458,6 +458,7 @@ class SnapshotMixin:
             "power_on": self.power_on_rows(),
             "safety": self.safety_view(),
             "removal": self.removal_brief(),
+            "network_change": self.net_change_brief(),
             "bridges": self.data.get("bridges") or {},
             "radio": self.radio(),
             "network_hours": self.network_hours(now),

@@ -168,6 +168,19 @@ class ZhaControl:
                 info["status"] = status
             self.tracker._changed(structural=True)
 
+    # ------------------------------------------------------------ network settings
+
+    def read_network(self) -> bool:
+        """Read the channel and adapter ZHA runs on now. False when ZHA didn't answer."""
+        if self.source is None:
+            return False
+        try:
+            self.source.apply_network(self.call([{"type": "zha/network/settings"}], timeout=30)[0])
+        except Exception as err:  # noqa: BLE001 - the text is left out, see the top of this file
+            _LOGGER.debug("Reading ZHA's network settings failed: %s", type(err).__name__)
+            return False
+        return True
+
     # ------------------------------------------------------------ backups
 
     def read_due(self, now: float) -> bool:

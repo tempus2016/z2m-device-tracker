@@ -56,6 +56,7 @@ from tracker_helper_report import HelperReportMixin
 from tracker_intake import IntakeMixin
 from tracker_marks import MarksMixin
 from tracker_motion import MotionMixin
+from tracker_net_change import NetChangeMixin
 from tracker_network import NetworkMixin
 from tracker_persistence import PersistenceMixin
 from tracker_power_on import PowerOnMixin
@@ -104,6 +105,7 @@ PARTS = (
     "tracker_settings",
     "tracker_marks",
     "tracker_removal",
+    "tracker_net_change",
     "tracker_motion",
     "tracker_stand_in",
 )
@@ -139,6 +141,7 @@ class Tracker(
     SettingsMixin,
     MarksMixin,
     RemovalMixin,
+    NetChangeMixin,
     MotionMixin,
     StandInMixin,
 ):
@@ -317,6 +320,8 @@ class Tracker(
         self.safety_signals: dict[str, dict] = {}
         # After a start with an unplug test running: when it may be moved on (tracker_removal.py). None: not set yet.
         self._removal_hold: float | None = 0.0
+        # The same for a followed change of channel or coordinator (tracker_net_change.py).
+        self._change_hold: float | None = 0.0
         # IEEE -> the readings that show somebody is there (motion_blind.signals), their last known state and
         # when each device last noticed somebody. Memory only.
         self.presence_signals: dict[str, dict] = {}

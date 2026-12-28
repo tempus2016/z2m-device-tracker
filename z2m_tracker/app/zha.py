@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -17,6 +18,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import zha_readings
+from health import z2m_connection
 from map_gate import MapGate
 from sources import ZHA_UNUSED_CHECKS  # noqa: F401  (re-exported: tests and callers import it from here)
 from zha_control import scan_seconds
@@ -391,7 +393,8 @@ class ZhaSource:
         return moment.replace(tzinfo=self._tz).astimezone(timezone.utc).isoformat(timespec="seconds")
 
     def apply_network(self, settings: Any) -> None:
-        """ZHA's network settings: the channel and PAN ID, for the radio channel view."""
+        """ZHA's network settings: the channel, the PAN ID and which adapter it runs on. The network key in
+        them is never looked at."""
         info = ((settings or {}).get("settings") or {}).get("network_info") if isinstance(settings, dict) else None
         if not isinstance(info, dict):
             return
@@ -402,7 +405,18 @@ class ZhaSource:
             pan_id = int(str(info.get("pan_id")), 16)
         except (TypeError, ValueError):
             pan_id = None
-        self.tracker.set_network_info(ZHA_INSTANCE, int(channel), pan_id)
+        radio, device = settings.get("radio_type"), settings.get("device")
+        node = settings["settings"].get("node_info")
+        path = device.get("path") if isinstance(device, dict) else None
+        setup = {
+            "adapter": radio[:20] if isinstance(radio, str) else None,
+            "coordinator_ieee": zha_ieee(node.get("ieee")) if isinstance(node, dict) else None,
+            "extended_pan_id": zha_ieee(info.get("extended_pan_id")),
+            # ZHA writes a network adapter as socket://, Zigbee2MQTT as tcp://.
+            "connection": z2m_connection(re.sub(r"^socket://", "tcp://", path)) if isinstance(path, str) else None,
+        }
+        known = {k: v for k, v in setup.items() if v}
+        self.tracker.set_network_info(ZHA_INSTANCE, int(channel), pan_id, known)
 
     def apply_devices(self, devices: list[dict] | None) -> None:
         """One ZHA device list. None or empty (a failed read) only marks the network offline."""
@@ -623,6 +637,9 @@ class ZhaSource:
                     self._watch_entities(ws)
                 else:
                     self.apply_devices(devices)
+                if devices and self.tracker.net_change_running(ZHA_INSTANCE):
+                    # Otherwise read once per connection: a new channel keeps the connection.
+                    self.apply_network(self._optional(ws, {"type": "zha/network/settings"}))
                 last_poll = time.monotonic()
                 continue
             try:
