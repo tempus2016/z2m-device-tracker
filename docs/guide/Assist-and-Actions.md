@@ -67,7 +67,7 @@ The network score needs a version of the app that sends it; until then Shepherd 
 
 The integration adds these actions for automations and scripts. Pick the device by name with `device_id`. In YAML, `ieee` takes an IEEE address instead.
 
-**Battery replaced**, **Mute device** and **Add note** take Zigbee2MQTT, ZHA and Matter devices. **Reconfigure** and **Firmware update** list only Zigbee2MQTT devices, and say so if given another. See [ZHA and Matter](ZHA-and-Matter.md).
+**Battery replaced**, **Mute device** and **Add note** take Zigbee2MQTT, ZHA and Matter devices. **Reconfigure** and **Firmware update** list only Zigbee2MQTT devices, and say so if given another; for ZHA devices, use the buttons in Shepherd. See [ZHA and Matter](ZHA-and-Matter.md).
 
 | Action | What it does | Fields |
 | --- | --- | --- |

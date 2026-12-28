@@ -4,7 +4,7 @@ The **Replace…** wizard moves a device's setup to another one: name, area, bin
 
 Use it when a device dies, or to swap a working device for another one, including a different brand or model.
 
-Replacing needs Zigbee2MQTT: both devices must be Zigbee2MQTT devices. It isn't offered for ZHA or Matter devices. See [ZHA and Matter](ZHA-and-Matter.md).
+Replacing needs Zigbee2MQTT: both devices must be Zigbee2MQTT devices. It isn't offered for ZHA or Matter devices. See [ZHA and Matter](ZHA-and-Matter.md). To take the same device from ZHA to Zigbee2MQTT or back, use [the move checklist](ZHA-and-Matter.md#moving-between-zha-and-zigbee2mqtt).
 
 ## When you can use it
 
@@ -43,7 +43,7 @@ Tick what the new device takes over. Anything the old device doesn't have is gre
 | **Groups** | The new device joins the Zigbee2MQTT groups the old device was in, on the same endpoint. For another model with one endpoint, that endpoint is used; with several and none matching, the group is left out and the result says so. A removed device counts the groups it was in when it was removed. Only possible when both devices are on the same network. |
 | **Device settings** | The old device's own settings, such as motion sensitivity, occupancy timeout, LED indicator or power-on behaviour, and its Zigbee2MQTT options, such as `temperature_calibration`. The tracker records each setting as the device reports it, so it works for a dead device too. A setting the new device doesn't have, or a value it doesn't take, is left out, and the result says which. Reset, identify and firmware settings are never copied. |
 | **Notes, asset details and maintenance tasks** | The note, the [repair log](Devices-and-History.md#repair-log) and the asset fields are copied. The serial number isn't. The [photo of where it is](Devices-and-History.md#photo-of-where-it-is) goes along, unless the new device has its own. If the new device already has a note, the old one is added below it. Asset fields the new device already has are kept. [Maintenance tasks](Devices-and-History.md) move to the new device, or are copied when you keep the old one. |
-| **Battery record** | The battery type, count and replacement dates. Off by default, because a new device comes with a fresh battery. |
+| **Battery record** | The battery type, count and replacement dates. Off by default, because a new device comes with a fresh battery. [Numbered cells](Batteries.md#numbered-rechargeable-cells) in the old device move along, unless the old one stays in use. |
 | **Remove the old device** | Removes the old device from Zigbee2MQTT. Its history in the tracker is kept. See below. |
 | **Rename the old device** | Keeps the old device in Zigbee2MQTT as "<name> (old)", so its name is free for the new one. See below. |
 

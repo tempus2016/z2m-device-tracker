@@ -76,14 +76,31 @@
     return `${chips}<div class="card"><div class="card-header">${ic("wifi")}<div><h2 class="ch">${th("wifi.card_title")}</h2><small>${th("wifi.card_sub")}</small></div></div>
       <div class="table-wrap"><table class="dt"><thead><tr><th scope="col">${th("devices.col.name")}</th><th scope="col" class="hide-sm">${th("devices.col.area")}</th><th scope="col" class="hide-sm">${th("wifi.col.integration")}</th><th scope="col">${term("rssi", th("wifi.col.signal"))}</th><th scope="col" class="hide-md">${th("wifi.col.ip")}</th><th scope="col" class="num hide-md">${th("wifi.col.reboots")}</th><th scope="col">${th("wifi.col.last_seen")}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
   };
-  // Network > Bindings: every Zigbee2MQTT device that can control others, what it is bound to and what else
+  // Devices behind a hub: offline ones first, then the lowest battery. No signal and no map: Home Assistant has neither.
+  const hubDevicesCard = (net) => {
+    const devs = state.data.devices.filter((d) => d.instance === net && d.status === "active"), hub = HUBS[net] || netLabel(net);
+    if (!devs.length && net === "picked") return `<div class="card">${emptyState("home-assistant", th("picks.empty"), `<p>${th("picks.empty_text")}</p><p><button class="btn filled" data-act="pick-open">${ic("plus", "s18")}${th("picks.open")}</button></p>`)}</div>`;
+    if (!devs.length) return `<div class="card">${emptyState("lightbulb", th("hub.empty", { hub: esc(hub) }), `<p>${th("hub.empty_text", { hub: esc(hub) })}</p>`)}</div>`;
+    const rank = (d) => (d.availability === "offline" ? -1 : d.battery ?? Infinity);
+    const rows = [...devs].sort((a, b) => (rank(a) === rank(b) ? 0 : rank(a) < rank(b) ? -1 : 1) || collator.compare(nameOf(a) || "", nameOf(b) || "")).map((d) => {
+      const off = d.availability === "offline";
+      return `<tr data-open="${esc(d.ieee)}" tabindex="0"><td><div class="name">${esc(nameOf(d) || t("devices.unnamed"))}</div><div class="cell-sub">${esc(deviceLine(d))}</div></td>
+        <td class="cell-sub hide-sm">${esc(d.area || "—")}</td><td class="cell-sub hide-md">${esc(d.software_build_id || "—")}</td>
+        <td class="num">${typeof d.battery === "number" ? `<span style="color:${batColor(d.battery, batLow(d))}">${Math.round(d.battery)} %</span>` : '<span class="muted">—</span>'}</td>
+        <td class="cell-sub"${off ? ' style="color:var(--error-text)"' : ""}>${esc(off ? `${t("wifi.offline")} · ${relTime(d.availability_since)}` : seenAgo(d))}</td></tr>`;
+    }).join("");
+    return `<div class="card"><div class="card-header">${ic(net === "picked" ? "home-assistant" : "lightbulb")}<div><h2 class="ch">${esc(hub)}</h2><small>${th("hub.card_sub")}</small></div></div>
+      <div class="table-wrap"><table class="dt"><thead><tr><th scope="col">${th("devices.col.name")}</th><th scope="col" class="hide-sm">${th("devices.col.area")}</th><th scope="col" class="hide-md">${th("page.connection.firmware")}</th><th scope="col" class="num">${th("devices.col.battery")}</th><th scope="col">${th("hub.last_changed")}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  };
+  // Network > Bindings: every Zigbee device that can control others, what it is bound to and what else
   // it could control (the device page's rows), plus one card naming the devices that only report.
   const bindingsCard = () => {
     const shown = new Set(netsShown());
-    const devs = (state.data.devices || []).filter((d) => d.binding && shown.has(d.instance) && d.status === "active" && !viaHa(d));
+    const devs = (state.data.devices || []).filter((d) => d.binding && shown.has(d.instance) && d.status === "active" && canBindNet(d));
+    const zha = shown.has("zha"), note = zha ? `<p class="tnote">${th("zhanet.only_ours")}</p>` : "";
     const bound = (d) => (d.bindings || []).some((b) => !isCoordTarget(b.target)) || (d.removed_target_bindings || []).length > 0;
     const groups = { can: devs.filter((d) => d.binding.can), bound: devs.filter(bound), reports: devs.filter((d) => d.binding.sends === false) };
-    if (!groups.can.length && !groups.bound.length) return subEmpty("link-variant", "bindings");
+    if (!groups.can.length && !groups.bound.length) return subEmpty("link-variant", zha ? "bindings_zha" : "bindings");
     const pick = Object.hasOwn(groups, state.bindChip || "") ? state.bindChip : "can";
     const chips = `<div class="chips" role="group" aria-label="${esc(t("sub.bindings"))}">${[["can", "bindings.chip_can"], ["bound", "bindings.chip_bound"], ["reports", "bindings.chip_reports"]]
       .map(([k, l]) => `<button class="chip" data-act="bind-chip" data-k="${k}" aria-pressed="${pick === k}">${ic("check", "s18")}${th(l)} <span class="n">${groups[k].length}</span></button>`).join("")}</div>`;
@@ -98,7 +115,7 @@
       return `<div class="card"><div class="card-header">${ic(kindIcon(d))}<div class="ch">${devLink(d.ieee)}<small>${esc(deviceLine(d) || typeLabel(d.type))}</small></div></div>
         ${mine ? `<div class="sub-h">${th("bindings.bound_to")}</div><div class="rep-list">${mine}</div>` : ""}${more}</div>`;
     };
-    return `${chips}${groups[pick].sort(byName).map(card).join("")}`;
+    return `${chips}${note}${groups[pick].sort(byName).map(card).join("")}`;
   };
   const netPick = () => !multiNet() ? "" : `<div class="chips net-pick" role="group" aria-label="${esc(t("nets.picker"))}"><span class="muted">${th("nets.network")}</span>${["all", ...state.data.instances]
     .map((n) => `<button class="chip" data-act="pick-net" data-net="${esc(n)}" aria-pressed="${pickedNet() === n}">${ic("check", "s18")}${esc(n === "all" ? t("nets.all") : netLabel(n))}</button>`).join("")}</div>`;
@@ -106,7 +123,7 @@
     const B = state.data.bridges || {}, scores = state.data.mesh_scores || {};
     const devs = state.data.devices.filter((d) => d.status === "active" && d.type !== "Coordinator");
     const own = healthRows(ownIssues(state.data.issues || [])).filter((g) => g[0].severity === "warning");
-    // ZHA, Matter, Wi-Fi, Z-Wave and Bluetooth are read from Home Assistant: they never wait for Zigbee2MQTT.
+    // ZHA, Matter, Wi-Fi, Z-Wave, Bluetooth and hubs are read from Home Assistant: they never wait for Zigbee2MQTT.
     const fromHa = (bt) => (state.data.ha_instances || ["zha", "matter"]).includes(bt);
     const cards = state.data.instances.map((bt) => {
       const mine = devs.filter((d) => d.instance === bt), info = B[bt]?.info || {};
@@ -679,7 +696,7 @@
     if (state.sub.network === "thread" && !netIsMatter()) state.sub.network = "map";
     const k = state.sub.network;
     if (pickedNet() === "all") { $("#view").innerHTML = `${netPick()}${allNetsCard()}`; return; }
-    if (k === "signal") { $("#view").innerHTML = `${netPick()}${subNav("network")}${listNet() === "zwave" ? zwaveNodesCard() : listNet() === "bluetooth" ? btReceiversCard() + btDevicesCard() : wifiSignalCard()}`; return; }
+    if (k === "signal") { $("#view").innerHTML = `${netPick()}${subNav("network")}${listNet() === "zwave" ? zwaveNodesCard() : listNet() === "bluetooth" ? btReceiversCard() + btDevicesCard() : quietNet(listNet()) ? hubDevicesCard(listNet()) : wifiSignalCard()}`; return; }
     if (k === "map") { renderMap(); return; }
     const body = k === "coordinator" ? coordinatorsCard()
       : k === "broker" ? brokerCard() + retainedCard() + (leftoverCard() || leftoverNone())

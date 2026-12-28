@@ -6,7 +6,7 @@
   // the first time a page asks for them, in this order within a part, and all of them one by one once
   // the first screen is idle. Each file is in one part only; tests/test_sidebar_files.py checks the lists.
   const PARTS = {
-    network: ["coverage", "network", "map", "marks"],
+    network: ["coverage", "network", "map", "playback", "marks"],
     settings: ["rules", "settings"],
     activity: ["activity"],
     setup: ["setup"],
@@ -18,13 +18,19 @@
     guided: ["guided"],
     repairs: ["repairs"],
     devsettings: ["devsettings"],
-    removal: ["removal"],
+    removal: ["removal", "netchange"],
     standin: ["standin"],
     photo: ["photo"],
+    advice: ["advice"],
+    fwreport: ["fwreport"],
+    cells: ["cells"],
+    migration: ["migration"],
+    picks: ["picks"],
+    zhanet: ["zhanet"],
   };
   // The part a view needs before it can draw, and the part that adds an action a button can ask for first.
   const VIEW_PART = { network: "network", settings: "settings", activity: "activity" };
-  const ACT_PART = { "setup-open": "setup", palette: "palette", "replay-open": "replay", "holiday-open": "holiday", "batday-open": "batteryday", "helper-open": "helper", "guide-open": "guided", "repair-add": "repairs", "repair-edit": "repairs", "repair-remove": "repairs", "devset-restore": "devsettings", "devset-keep": "devsettings", "devset-check": "devsettings", "devset-copy": "devsettings", "removal-open": "removal", "standin-add": "standin", "standin-remove": "standin", "photo-edit": "photo", "photo-view": "photo", "photo-remove": "photo" };
+  const ACT_PART = { "setup-open": "setup", palette: "palette", "replay-open": "replay", "holiday-open": "holiday", "batday-open": "batteryday", "helper-open": "helper", "guide-open": "guided", "repair-add": "repairs", "repair-edit": "repairs", "repair-remove": "repairs", "devset-restore": "devsettings", "devset-keep": "devsettings", "devset-check": "devsettings", "devset-copy": "devsettings", "removal-open": "removal", "standin-add": "standin", "standin-remove": "standin", "photo-edit": "photo", "photo-view": "photo", "photo-remove": "photo", "advice-open": "advice", "fwrep-open": "fwreport", "cell-add": "cells", "cell-open": "cells", "cell-state": "cells", "cells-edit": "cells", "migration-open": "migration", "netchange-open": "removal", "zgroup-new": "zhanet", "zgroup-edit": "zhanet", "zgroup-delete": "zhanet", zbind: "zhanet", "zbind-again": "zhanet", zunbind: "zhanet", "pick-open": "picks", "pick-add": "picks", "pick-limit": "picks", "pick-remove": "picks" };
   // The page's policy runs a script only with this response's nonce: a script added here carries the same one.
   const LAZY = { nonce: document.currentScript?.nonce || "", done: new Set(), jobs: {}, failed: new Set(), waiting: new Set(), tried: new Set() };
   const partReady = (part) => PARTS[part].every((f) => LAZY.done.has(f));
@@ -99,7 +105,7 @@
     const isView = view === "upkeep" && k === "updates";
     const on = isView ? state.view === "updates" : state.view === view && state.sub[view] === k;
     const n = isView ? otaBadgeCount() : 0;
-    return `<button class="tab" role="tab" id="sub-${k}" ${isView ? 'data-view="updates"' : `data-sub="${view}/${k}"`} aria-selected="${on}" tabindex="${on ? 0 : -1}">${th(isView ? "tabs.updates" : `sub.${k}`)}${n ? ` <span class="badge info">${n}</span>` : ""}</button>`;
+    return `<button class="tab" role="tab" id="sub-${k}" ${isView ? 'data-view="updates"' : `data-sub="${view}/${k}"`} aria-selected="${on}" tabindex="${on ? 0 : -1}">${th(isView ? "tabs.updates" : k === "signal" && quietNet(listNet()) ? "tabs.devices" : `sub.${k}`)}${n ? ` <span class="badge info">${n}</span>` : ""}</button>`;
   }).join("")}</nav>`;
   // An empty section of Network or Upkeep.
   const subEmpty = (icon, key) => `<div class="card">${emptyState(icon, th(`sub.empty_${key}`), `<p>${th(`sub.empty_${key}_text`)}</p>`)}</div>`;
@@ -113,11 +119,11 @@
   };
   // The networks a section shows: the picked one, or all of them.
   const netsShown = () => { const p = pickedNet(); return p && p !== "all" ? [p] : state.data.instances; };
-  // The Wi-Fi and Z-Wave networks have no mesh map: their Network view is a list (signal, or nodes).
+  // The Wi-Fi, Z-Wave and hub networks have no mesh map: their Network view is a list (signal, or nodes).
   const listNet = () => {
     const p = pickedNet(), only = state.data?.instances?.length === 1 ? state.data.instances[0] : null;
     const net = p && p !== "all" ? p : only;
-    return net === "wifi" || net === "zwave" || net === "bluetooth" ? net : null;
+    return net === "wifi" || net === "zwave" || net === "bluetooth" || quietNet(net) ? net : null;
   };
   const netIsWifi = () => listNet() !== null;
   // A Z-Wave node's route, reply time and status, for its page here and the node list in network.js.
@@ -137,6 +143,29 @@
       d.software_build_id || d.update_available ? [th("page.connection.firmware"), `${esc(d.software_build_id || "")}${d.update_available ? `${d.software_build_id ? " · " : ""}<span style="color:var(--primary-text)">${th("page.connection.update")}</span>` : ""}`] : null,
     ].filter(Boolean);
     return `<div class="kv">${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>`;
+  };
+  // A hub device's page: what Home Assistant knows about its connection. The Zigbee link comes from Hue's
+  // connectivity sensor, which is off by default there.
+  const hubCard = (d) => {
+    const h = d.hub || {};
+    const rows = [
+      h.link ? [th("hub.link"), th(`hub.link.${h.link}`)] : null,
+      [th("wifi.col.signal"), `<span class="muted">${th("hub.no_signal")}</span>`],
+      h.address ? [th("hub.address"), `<span translate="no" class="mono">${esc(h.address)}</span>`] : null,
+      d.software_build_id ? [term("firmware", th("page.connection.firmware")), esc(d.software_build_id)] : null,
+    ].filter(Boolean);
+    return `<div class="kv">${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>${d.protocol === "hue" && !h.link ? `<p class="tnote">${th("hub.link_hint")}</p>` : ""}`;
+  };
+  // A picked device's page: what is followed in Home Assistant, and when it counts as offline.
+  const pickedCard = (d) => {
+    const p = d.picked || {};
+    const rows = [
+      [th("picks.follows"), p.kind === "device" ? th("picks.device_n", { n: p.entities || 0 }) : `<span translate="no" class="mono pick-id">${esc(p.entity_id || "")}</span>`],
+      [th("picks.offline_when"), th(p.every ? "picks.offline_limit" : "picks.offline_plain", { n: p.every || 0 })],
+      p.why && p.why !== "no_change" && d.availability === "offline" ? [th("picks.why"), th(`picks.why.${p.why}`)] : null,
+    ].filter(Boolean);
+    const acts = d.status === "removed" ? "" : `<div class="row-actions"><button class="btn" data-act="pick-limit" data-key="${esc(d.ieee)}">${ic("pencil", "s18")}${th("picks.limit")}</button></div>`;
+    return `<div class="kv">${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>${acts}`;
   };
   // Bluetooth receivers: built-in adapters and proxies.
   const btRx = () => state.data.bluetooth?.receivers || [];
@@ -163,7 +192,7 @@
   };
   // ------------------------------------------------------------ shared with settings.js (loaded on demand)
   // The source a network belongs to.
-  const stackOfNet = (bt) => (["zha", "matter", "wifi", "zwave", "bluetooth"].includes(bt) ? bt : "z2m");
+  const stackOfNet = (bt) => (OTHER_NETS.includes(bt) ? bt : "z2m");
   // A size in bytes, for the storage card and a Wi-Fi device's free memory.
   const fmtSize = (n) => { const a = Math.abs(n); return a < 1024 ? `${Math.round(n)} B` : a < 1048576 ? `${(n / 1024).toFixed(a < 10240 ? 1 : 0)} KB` : a < 1073741824 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(2)} GB`; };
   // Settings on a phone shows the list of sections, or the one section that is open.

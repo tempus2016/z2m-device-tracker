@@ -75,8 +75,20 @@
       </div>`;
   };
   // Settings → Sources: what is read, and the Wi-Fi integration tick list (saved live, no restart).
-  const SOURCE_ROWS = [["z2m", "Zigbee2MQTT", "zigbee"], ["zha", "ZHA", "zigbee"], ["matter", "Matter", "chip"], ["bluetooth", "Bluetooth", "bluetooth"], ["wifi", null, "wifi"], ["zwave", "Z-Wave", "router-wireless"]];
-  const sourcesCard = (S, zhaSwitch = "") => {
+  const SOURCE_ROWS = [["z2m", "Zigbee2MQTT", "zigbee"], ["zha", "ZHA", "zigbee"], ["matter", "Matter", "chip"], ["bluetooth", "Bluetooth", "bluetooth"], ["wifi", null, "wifi"], ["zwave", "Z-Wave", "router-wireless"], ...Object.entries(HUBS).map(([key, label]) => [key, label, "lightbulb"]), ["picked", null, "home-assistant"]];
+  // Under the Picked devices row: what is picked, with its problem if it has one, its limit and the way out.
+  const picksBlock = (P) => {
+    const row = (p) => {
+      const what = p.kind === "device" ? (p.problem || !p.read ? t("picks.device") : t("picks.device_n", { n: p.entities || 0 })) : p.entity_id;
+      const line = [what, p.every ? t("picks.every_n", { n: p.every }) : ""].filter(Boolean).join(" · ");
+      const bad = !p.read ? "" : p.problem ? th(`picks.problem.${p.problem}`) : p.covered ? th("picks.covered_note", { source: esc(p.covered) }) : "";
+      return `<div class="set-row"><div class="text"><div class="t1">${esc(p.name)}</div><div class="t2 pick-id">${esc(line)}</div>${bad ? `<div class="t2 ob-bad">${bad}</div>` : !p.read ? `<div class="t2">${th("picks.waiting")}</div>` : ""}</div><div class="ctl"><button class="icon-btn" data-act="pick-limit" data-key="${esc(p.key)}" aria-label="${esc(t("picks.limit_of", { name: p.name }))}" title="${esc(t("picks.limit"))}">${ic("pencil", "s18")}</button><button class="icon-btn" data-act="pick-remove" data-key="${esc(p.key)}" aria-label="${esc(t("picks.remove_of", { name: p.name }))}" title="${esc(t("common.remove"))}">${ic("delete", "s18")}</button></div></div>`;
+    };
+    const rows = [...P.rows].sort((a, b) => Boolean(b.problem || b.covered) - Boolean(a.problem || a.covered) || collator.compare(a.name, b.name));
+    const full = rows.length >= P.max;
+    return `<div class="src-sub">${rows.map(row).join("")}<div class="row-actions pick-acts"><button class="btn" data-act="pick-open" ${full ? "disabled" : ""}>${ic("plus", "s18")}${th("picks.open")}</button></div><p class="tnote">${full ? `${th("picks.full", { max: P.max })} ` : ""}${th("picks.note")}</p></div>`;
+  };
+  const sourcesCard = (S, zhaSwitch = "", zwaveSwitch = "") => {
     const d = state.data;
     if (!d) return "";
     const on = new Set(S.sources || []), ticked = new Set(S.settings.wifi_integrations || []);
@@ -86,12 +98,14 @@
       ? `<div class="src-sub">${srcGroups(choices, ticked)}<p class="tnote">${th("sources.wifi_note")}</p></div>`
       : `<p class="tnote src-sub">${th("sources.wifi_waiting")}</p>`;
     // The Wi-Fi tick list sits right under its own row, not after the last source.
-    const rows = SOURCE_ROWS.map(([key, label, icon]) => {
+    // A hub is only listed while it is read, or when Home Assistant has devices of one.
+    const hubs = S.hubs_found || {};
+    const rows = SOURCE_ROWS.filter(([key]) => !HUBS[key] || on.has(key) || hubs[key]).map(([key, label, icon]) => {
       const nets = d.instances.filter((bt) => stackOfNet(bt) === key).length;
       const n = devs.filter((x) => stackOfNet(x.instance) === key).length;
       const rx = key === "bluetooth" ? d.bluetooth?.receivers || [] : [];
-      const line = !on.has(key) ? t("sources.off") : [key === "z2m" && nets > 1 ? t("sources.networks", { n: nets }) : null, t("sources.devices", { n }), rx.length ? t("sources.bt_receivers", { n: rx.length, names: rx.map((r) => r.name || r.source).join(", ") }) : null].filter(Boolean).join(" · ");
-      return `<div class="set-row"><span class="src-ic">${ic(icon)}</span><div class="text"><div class="t1">${esc(label || t("sources.wifi"))}</div><div class="t2">${esc(line)}</div></div><span class="pill">${th(on.has(key) ? "sources.on" : "sources.off_short")}</span></div>${key === "wifi" ? ticks : key === "zha" && on.has("zha") ? zhaSwitch : ""}`;
+      const line = !on.has(key) && hubs[key] ? t("sources.hub_found", { n: hubs[key] }) : !on.has(key) ? t(key === "picked" ? "picks.off" : "sources.off") : [key === "z2m" && nets > 1 ? t("sources.networks", { n: nets }) : null, t("sources.devices", { n }), rx.length ? t("sources.bt_receivers", { n: rx.length, names: rx.map((r) => r.name || r.source).join(", ") }) : null].filter(Boolean).join(" · ");
+      return `<div class="set-row"><span class="src-ic">${ic(icon)}</span><div class="text"><div class="t1">${esc(label || t(key === "picked" ? "net.picked" : "sources.wifi"))}</div><div class="t2">${esc(line)}</div></div><span class="pill">${th(on.has(key) ? "sources.on" : "sources.off_short")}</span></div>${key === "wifi" ? ticks : key === "zha" && on.has("zha") ? zhaSwitch : key === "zwave" && on.has("zwave") ? zwaveSwitch : key === "picked" && on.has(key) && d.picks ? picksBlock(d.picks) : ""}`;
     }).join("");
     return `<div class="card"><div class="card-header"><div><h2 class="ch">${th("sources.title")}</h2><small>${th("sources.desc")}</small></div></div>${rows}<p class="tnote src-foot">${th("sources.restart_note")}</p></div>`;
   };
@@ -438,7 +452,7 @@
     const scanOff = S.stack === "zha" ? (s.zha_actions === true ? "" : "settings.scan_after_change_zha_off") : s.networkmap_hour < 0 ? "settings.scan_after_change_off" : "";
     const weekdays = [...Array(7).keys()].map((i) => intl((l) => new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(l, { weekday: "long", timeZone: "UTC" })));
     $("#view").innerHTML = `
-      ${sourcesCard(S, sw("zha_actions", s.zha_actions === true, t("settings.zha_actions"), th("settings.zha_actions_desc")))}
+      ${sourcesCard(S, sw("zha_actions", s.zha_actions === true, t("settings.zha_actions"), th("settings.zha_actions_desc")), sw("zwave_actions", s.zwave_actions === true, t("settings.zwave_actions"), th("settings.zwave_actions_desc")))}
       ${rulesCard(S)}
       <div class="card" data-section="alerts"><div class="card-header"><h2 class="ch">${th("settings.notifications")}</h2></div>
         ${off ? "" : tuningRows(S)}
@@ -516,6 +530,7 @@
       <div class="card" data-section="batteries"><div class="card-header"><div><h2 class="ch">${th("settings.batteries")}</h2><small>${th("settings.batteries_desc")}</small></div></div>
         ${sw("battery_auto_detect", s.battery_auto_detect !== false, t("settings.battery_detect"), th("settings.battery_detect_desc"))}
         ${sw("battery_confirm_detected", s.battery_confirm_detected === true, t("settings.battery_confirm"), th("settings.battery_confirm_desc"), s.battery_auto_detect === false)}
+        <div class="set-row"><div class="text"><div class="t1">${th("cells.settings")}</div><div class="t2">${th("cells.settings_desc")}</div></div><div class="ctl"><button class="btn" data-act="cell-add">${th("cells.add")}</button></div></div>
       </div>
       <div class="card" data-section="brands"><div class="card-header"><div><h2 class="ch">${th("brands.settings_title")}</h2><small>${th("brands.settings_desc")}</small></div></div>
         ${brandList().length ? brandList().map((b) => `<div class="set-row compact"><div class="text"><div class="t1">${esc(b)}</div></div><div class="ctl"><button class="icon-btn" data-act="brand-remove" data-brand="${esc(b)}" aria-label="${esc(t("brands.remove", { brand: b }))}">${ic("delete", "s20")}</button></div></div>`).join("") : `<div class="set-row"><div class="text"><div class="t2">${th("brands.none")}</div></div></div>`}

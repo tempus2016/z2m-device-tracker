@@ -74,6 +74,10 @@ A rating reaches that file through a public GitHub issue, a weekly rebuild and a
 maintainer reviews. One GitHub account counts once per model, accounts younger than 30 days
 don't count yet, and a model is only marked **Avoid** when at least 3 people say so.
 
+A firmware report ("it worked" or what it broke) takes the same route. It holds only the maker, the
+model, the firmware version and fixed choices, and a report with anything else in those fields isn't
+counted. **Should I buy it?** searches these files inside the app: what you type is not sent out.
+
 ## The integration and the card
 
 The integration talks only to the app's address on the Supervisor network

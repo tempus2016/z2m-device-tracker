@@ -27,7 +27,7 @@ import main
 import review
 import settings_file
 import since as since_last
-import sources as source_registry
+import sources
 import standalone
 import tracker_delta
 from app_demo import _demo
@@ -54,8 +54,8 @@ from main import (
     settings_payload,
     stack,
     stop_event,
+    zwave_control,
 )
-from matter import MATTER_INSTANCE
 from routes import POST_ROUTES
 from routes_settings import storage_payload, storage_plan
 from tracker import Tracker
@@ -74,7 +74,8 @@ from web_assets import (
     sessions,
     www_bytes,
 )
-from zha import ZHA_BLOCKED_PATHS
+from zha import path_blocked
+from zwave_control import takes as zwave_takes
 
 # Read through globals() too: a demo view stands in for them per request.
 base_topics = main.base_topics
@@ -453,6 +454,10 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, settings_payload(view))
         elif path == "/api/community":
             self._json(200, community.all_models())
+        elif path == "/api/model_advice":
+            # Should I buy it? The search runs here, on files the app has; nothing is asked of anyone else.
+            query = unquote_plus(self._query().get("q", ""))
+            self._json(200, tracker.model_advice(query, community, globals()["tracker"].battery_lib))
         elif path == "/api/version":
             self._json(200, version_payload(tracker))
         elif path == "/api/wait":
@@ -467,6 +472,22 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"error": "Unknown network"})
             else:
                 self._json(200, {"scans": tracker.scan_history(net)})
+        elif path == "/api/scans/frames":
+            # The map's playback: at most scan_playback.FRAMES scans from the one taken at `from` on.
+            query = self._query()
+            net = unquote_plus(query.get("net", ""))
+            # A scan time has no spaces: one here is the "+" of its offset, decoded twice on the way.
+            start = unquote_plus(query.get("from", "")).replace(" ", "+")
+            if net not in base_topics:
+                self._json(400, {"error": "Unknown network"})
+            elif (frames := tracker.scan_frames(net, start)) is None:
+                self._json(404, {"error": "No routing scan stored with that time"})
+            else:
+                body = json.dumps(frames, separators=(",", ":")).encode("utf-8")
+                if self._gzip_ok():
+                    self._send(200, gzip.compress(body, compresslevel=5), extra=GZIP_HEADERS)
+                else:
+                    self._send(200, body, extra={"Vary": "Accept-Encoding"})
         elif path == "/api/changes":
             # What changed on one network before its score fell. since/until (epoch seconds) are optional:
             # without them the window is picked from the score history (changes.drop_window).
@@ -525,6 +546,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "Unknown device"})
             else:
                 self._json(200, result)
+        elif path == "/api/zha/groupable":
+            result = main.zha_network.groupable(unquote(self._query().get("group", "")))
+            self._json(200 if result["ok"] else 400 if result.get("refused") else 502, result)
         elif path == "/api/parents":
             query = self._query()
             result = tracker.parent_history(unquote(query.get("ieee", "")))
@@ -587,6 +611,17 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "Not a router of a Zigbee network"})
             else:
                 self._json(200, found)
+        elif path == "/api/migration":
+            # The move between ZHA and Zigbee2MQTT (migration.py).
+            self._json(200, tracker.migration_view())
+        elif path == "/api/network_change":
+            # The check before a new channel or coordinator, and who came back after it (network_change.py).
+            query = self._query()
+            found = tracker.net_change_view(unquote(query.get("net", "")), query.get("kind", ""))
+            if found is None:
+                self._json(404, {"error": "Not a Zigbee network"})
+            else:
+                self._json(200, found)
         elif path == "/api/signal_marks":
             # The interference log for one network (signal_marks.py).
             found = tracker.signal_marks_view(unquote_plus(self._query().get("net", "")))
@@ -602,6 +637,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "Unknown device"})
             else:
                 self._json(200, choices)
+        elif path == "/api/battery_cells":
+            # Where one numbered cell has been.
+            found = tracker.cell_history(self._query().get("id", ""))
+            self._json(200 if found else 404, found or {"error": "That cell isn't there any more"})
         elif path == "/api/report_pattern":
             ieee = unquote(self._query().get("ieee", "")).lower()
             pattern = tracker.report_pattern(ieee) if IEEE_RE.match(ieee) else None
@@ -777,12 +816,12 @@ class Handler(BaseHTTPRequestHandler):
         body = self._body(limit)
         ieee = str(body.get("ieee") or "")
         # Actions that go through Zigbee2MQTT: not without it, nor for a device on the ZHA network.
-        # Ping is the one such action Matter devices have too: Home Assistant asks the Matter server.
-        matter_ping = path == "/api/ping" and tracker.instance_of(ieee) == MATTER_INSTANCE
-        if (
-            path in ZHA_BLOCKED_PATHS
-            and not matter_ping
-            and (stack == "zha" or source_registry.via_ha(tracker.instance_of(ieee)))
+        # ZHA devices have some of them through Home Assistant, and Matter devices the ping (zha.py).
+        # Z-Wave nodes have a ping and updates too, when that is allowed.
+        network = tracker.instance_of(ieee)
+        via_ha = sources.via_ha(network)
+        if path_blocked(path, stack, network, tracker.base_topics) and not zwave_takes(
+            path, network, via_ha, zwave_control.allowed
         ):
             self._json(409, {"ok": False, "error": "Only for Zigbee2MQTT devices"})
             return

@@ -9,8 +9,9 @@ import threading
 from datetime import datetime
 
 from app_replace import record_battery_replaced
-from main import automation_check, discovery, home_assistant, tracker
+from main import automation_check, discovery, home_assistant, tracker, zha_devices
 from routes import post
+from zha import ZHA_INSTANCE
 
 
 @post("/api/power_on/set")
@@ -72,8 +73,13 @@ def _post_battery(body: dict, ieee: str) -> tuple[int, dict]:
 def _post_battery_replaced(body: dict, ieee: str) -> tuple[int, dict]:
     date = str(body.get("date") or datetime.now(tracker.local_tz).date().isoformat())
     brand = body.get("brand") if isinstance(body.get("brand"), str) else None
+    cells = body.get("cells")
+    if cells is not None:
+        error = tracker.check_cells(ieee, cells, date, body.get("move") is True)
+        if error:
+            return 400, {"ok": False, "entry": None, "error": error}
     entry = record_battery_replaced(
-        ieee, date, "Shepherd", str(body.get("note") or ""), brand, body.get("early") is True
+        ieee, date, "Shepherd", str(body.get("note") or ""), brand, body.get("early") is True, cells
     )
     return (
         200 if entry else 400,
@@ -123,6 +129,33 @@ def _post_battery_brands_remove(body: dict, ieee: str) -> tuple[int, dict]:
 def _post_battery_brand(body: dict, ieee: str) -> tuple[int, dict]:
     ok = tracker.set_battery_brand(ieee, body.get("index"), body.get("brand"))
     return 200 if ok else 400, {"ok": ok, "error": None if ok else "Invalid device, entry or brand"}
+
+
+@post("/api/battery/cells")
+def _post_battery_cells(body: dict, ieee: str) -> tuple[int, dict]:
+    """Which numbered cells went in at a recorded change: {ieee, index, cells, move}."""
+    result = tracker.set_replacement_cells(ieee, body.get("index"), body.get("cells"), body.get("move") is True)
+    return 200 if result["ok"] else 400, result
+
+
+@post("/api/battery_cells")
+def _post_cells(body: dict, ieee: str) -> tuple[int, dict]:
+    """Add numbered rechargeable cells, or change one: {"cell": {...}, "amount"}."""
+    result = tracker.save_cell(body.get("cell"), body.get("amount", 1))
+    return 200 if result["ok"] else 400, result
+
+
+@post("/api/battery_cells/state")
+def _post_cells_state(body: dict, ieee: str) -> tuple[int, dict]:
+    """{"ids", "action"}: charged, charge, out, retire or unretire."""
+    result = tracker.set_cells_state(body.get("ids"), body.get("action"))
+    return 200 if result["ok"] else 400, result
+
+
+@post("/api/battery_cells/remove")
+def _post_cells_remove(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.remove_cell(body.get("id"))
+    return 200 if result["ok"] else 404, result
 
 
 @post("/api/battery/pending")
@@ -199,7 +232,8 @@ def _post_maintenance_done(body: dict, ieee: str) -> tuple[int, dict]:
 
 @post("/api/rename")
 def _post_rename(body: dict, ieee: str) -> tuple[int, dict]:
-    result = tracker.rename(ieee, str(body.get("name") or ""))
+    actions = zha_devices if tracker.instance_of(ieee) == ZHA_INSTANCE else tracker
+    result = actions.rename(ieee, str(body.get("name") or ""))
     return 200 if result["ok"] else 400, result
 
 
