@@ -741,7 +741,7 @@
   .rp-bars b.was, .rp-legend i.was { background: var(--text-2); opacity: .6; }
   .rp-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 0 16px; font-size: 13px; color: var(--text-2); }
   .rp-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; background: var(--primary); }
-  .rp-intro { padding-top: 12px; }
+  .tnote.rp-intro { padding-top: 12px; }
   #replayDlg .set-row { min-height: 56px; }
   .rp-times { flex-wrap: wrap; justify-content: flex-end; }
   .rp-checks { border-top: 1px solid var(--divider); }

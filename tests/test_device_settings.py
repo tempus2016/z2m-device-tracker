@@ -247,6 +247,12 @@ def test_the_page_gets_rows_not_the_store(home):
     assert "settings_watch" not in item and "settings_moves" not in item
 
 
+def test_the_page_leaves_out_settings_the_model_does_not_have(home):
+    home.data["devices"][PLUG]["device_settings"]["occupancy_timeout"] = 90
+    shown = page(home)["device_settings"]
+    assert "led" in shown and "occupancy_timeout" not in shown
+
+
 def test_every_reason_has_its_texts():
     en = json.loads((JS.parent / "i18n/en.json").read_text(encoding="utf-8"))
     for why in [*engine.WINDOWS, "reset"]:

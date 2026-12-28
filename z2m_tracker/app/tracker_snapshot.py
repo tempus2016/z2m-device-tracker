@@ -262,6 +262,10 @@ class SnapshotMixin:
         # On the page as the list of rows below (tracker_settings.py).
         for key in ("settings_drift", "settings_moves", "settings_watch"):
             item.pop(key, None)
+        # A record can keep values of settings its model no longer has, or never had (an old replace).
+        if isinstance(item.get("device_settings"), dict) and record.get("status") == STATUS_ACTIVE:
+            specs = self.setting_specs.get(ieee) or {}
+            item["device_settings"] = {k: v for k, v in item["device_settings"].items() if k in specs}
         drift = self.settings_drift(record)
         if drift:
             item["settings_drift"] = drift
