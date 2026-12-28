@@ -1190,6 +1190,7 @@
   .gf-said:empty { display: none; }
   .gf-live { display: flex; align-items: center; gap: 12px; margin: 0 16px; padding: 12px; border-radius: 12px; background: var(--sec-bg); font-size: 14px; line-height: 1.4; }
   .gf-live > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+  .gf-live + .tnote { padding-top: 8px; }
   .gf-dot { display: inline-flex; flex: none; color: var(--text-2); }
   .gf-tried { list-style: none; margin: 0; padding: 0 16px 8px; font-size: 14px; }
   .gf-tried li { display: flex; align-items: center; gap: 12px; padding: 4px 0; }
