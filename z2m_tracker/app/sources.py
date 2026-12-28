@@ -19,7 +19,7 @@ BLUETOOTH_CHECKS = frozenset({"receiver_offline", "receiver_full", "single_recei
 
 # Checks on what a device measures. Zigbee2MQTT sends the readings; ZHA's come from its Home Assistant
 # entities (zha_readings.py). Nothing reads them for the other sources.
-READING_CHECKS = frozenset({"frozen", "stuck_measurement", "impossible_reading", "sensor_disagree"})
+READING_CHECKS = frozenset({"frozen", "stuck_measurement", "impossible_reading", "sensor_disagree", "cold_storage"})
 
 # Checks that need what a source read through Home Assistant doesn't provide (readings, firmware, bindings,
 # commands, Zigbee2MQTT's own settings and health, the broker). They can never fire, so Settings doesn't
@@ -52,6 +52,7 @@ HA_UNUSED_CHECKS = frozenset(
         "reconnects",
         "zwave_dropped",
         "left_open",
+        "settings_drift",
     }
     | READING_CHECKS
     | THREAD_CHECKS

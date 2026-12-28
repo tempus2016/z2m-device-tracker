@@ -11,6 +11,7 @@ from collections import deque
 from datetime import datetime, timezone
 from typing import Any
 
+import device_settings
 import power_on
 import report_pattern
 import safety_tests
@@ -78,7 +79,6 @@ from tracker_base import (
     _stamp_offline_since,
     _text,
     _version,
-    setting_value,
     trim_events,
 )
 
@@ -284,9 +284,11 @@ class IntakeMixin:
                 if record.get(key) != value:
                     if key == "model" and record.get(key):
                         self._add_event(now, base_topic, ieee, name, "model changed", f"{record[key]} → {value}")
+                        record.pop("settings_drift", None)
                     if key == "software_build_id" and record.get(key):
                         # Device age view: when the firmware last changed (an update from anywhere).
                         record["firmware_changed"] = now
+                        self._watch_settings(record, "firmware")
                     record[key] = value
                     changed = True
             address = _ping_address(device)
@@ -316,6 +318,11 @@ class IntakeMixin:
                 self.setting_specs[ieee] = specs
             else:
                 self.setting_specs.pop(ieee, None)
+            moves = device_settings.kind(exposes) if specs else None
+            if moves:
+                self.setting_kinds[ieee] = moves
+            else:
+                self.setting_kinds.pop(ieee, None)
             power_specs = power_on.specs(exposes) if not zha else {}
             if power_specs.get("kind") or power_specs.get("settings"):
                 self.power_on_specs[ieee] = power_specs
@@ -487,6 +494,8 @@ class IntakeMixin:
                     if progress.get(ieee) != step:
                         progress[ieee] = step
                         self.revision += 1
+        if event_type != "device_leave":
+            self._watch_settings(record, "restarted" if event_type == "device_announce" else "rejoined")
         if event_type == "device_announce":
             self._changed(structural=False)
             return
@@ -642,6 +651,7 @@ class IntakeMixin:
             record = self._record_for(base_topic, name)
         if record is None:
             return
+        self._note_setting_command(record, rest, text)
         if record.get("status") == STATUS_ACTIVE and record.get("availability") != "offline":
             now = time.time()
             self.expire_commands(now)
@@ -858,15 +868,10 @@ class IntakeMixin:
                 structural = True
             if self._note_safety(record, parsed, live=not retained and not cached):
                 structural = True
-            # The device's own settings, remembered so a replacement can be given the same ones.
-            specs = self.setting_specs.get(ieee)
-            if specs:
-                settings = record.get("device_settings")
-                if not isinstance(settings, dict):
-                    settings = record["device_settings"] = {}
-                for key in specs:
-                    if key in parsed and setting_value(parsed[key]) and settings.get(key) != parsed[key]:
-                        settings[key] = parsed[key]
+            # The device's own settings, remembered so a replacement can be given the same ones, and to list
+            # those that changed by themselves.
+            if self._note_settings(record, parsed):
+                structural = True
 
         # ZHA readings carry the time ZHA heard them; a value replayed after a restart isn't new.
         reported = seen if _stack_of(base_topic) != "z2m" else now
@@ -904,6 +909,7 @@ class IntakeMixin:
             if previous.get("state") == "updating" and slim["state"] == "idle":
                 self._add_event(now, base_topic, ieee, name, "firmware updated", f"Now on {slim['installed_version']}")
                 record["firmware_changed"] = now
+                self._watch_settings(record, "firmware")
             if slim != previous:
                 if slim["state"] == "available" and previous.get("state") != "available":
                     self._add_event(
@@ -1127,5 +1133,6 @@ class IntakeMixin:
         events = self.data["events"]
         events.append(event)
         trim_events(events)
+        self._note_repair_event(ieee, kind, when)
         if notify and self.on_event:
             self.on_event(dict(event))

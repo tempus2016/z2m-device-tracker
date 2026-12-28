@@ -176,6 +176,8 @@
     // Actions that go through Zigbee2MQTT: not for ZHA, nor for a device of a network not listened to.
     const viaZ2m = !isZha() && !d.frozen && !viaHa(d);
     const all = [
+      // The problem has the same button: this one is for a device whose offline alert isn't due yet.
+      canGuide(d) && d.availability === "offline" && !(d.issues || []).some((i) => GUIDE_KINDS.has(i.kind)) && { k: "guide", a: `data-act="guide-open" data-ieee="${id}"`, i: "help-circle-outline", l: th("guide.button") },
       viaZ2m && !gone && d.availability !== "offline" && { k: "reconfigure", a: `data-act="reconfigure" data-ieee="${id}"`, i: "refresh", l: th("common.reconfigure") },
       viaZ2m && !gone && { k: "rename", a: 'data-act="rename"', i: "pencil", l: th("more.rename") },
       lowBat && { k: "battery", a: 'data-act="battery-replaced"', i: "battery-sync", l: th("battery.replaced") },
@@ -189,7 +191,7 @@
       d.ha_device_id && { href: `/config/devices/device/${esc(d.ha_device_id)}" target="_top`, i: "home-assistant", l: th("more.device_page") },
       z2m && !gone && { href: `${esc(z2m)}" target="_top`, i: "zigbee", l: "Zigbee2MQTT" },
     ].filter(Boolean);
-    const lead = [canReplace(d) && "replace", "battery", "rename"].map((k) => k && all.find((x) => x.k === k)).filter(Boolean);
+    const lead = ["guide", canReplace(d) && "replace", "battery", "rename"].map((k) => k && all.find((x) => x.k === k)).filter(Boolean);
     const shown = lead.slice(0, 2), rest = all.filter((x) => !shown.includes(x));
     if (rest.length === 1) shown.push(rest.pop());
     const el = (x, cls, extra = "") => x.href ? `<a class="${cls}" href="${x.href}" ${extra}>${ic(x.i, "s18")}${x.l}</a>` : `<button class="${cls}" ${x.a} ${extra}>${ic(x.i, "s18")}${x.l}</button>`;
@@ -207,7 +209,7 @@
     const bigState = st !== "active" ? STATUS[st].label : warnings(d)[0] ? issueLabel(warnings(d)[0]) : STATUS.active.label;
     const o = state.data.options || {};
     // What the device's problem breaks in HA, once, under its first alert.
-    const alerts = (d.issues || []).map((i, n) => `<div class="alert" style="--a:${i.severity !== "warning" ? "var(--info)" : severe(i, d) ? "var(--error)" : "var(--warning)"}">${ic(KIND_ICON[i.kind] || "alert")}<div class="body"><b>${esc(issueTitle(i))}.</b> ${esc(issueDetail(i))}${n === 0 ? usedBy(d) : ""}</div><div class="alert-acts">${issueActions(i)}</div></div>`).join("")
+    const alerts = (d.issues || []).map((i, n) => `<div class="alert" style="--a:${i.severity !== "warning" ? "var(--info)" : severe(i, d) ? "var(--error)" : "var(--warning)"}">${ic(KIND_ICON[i.kind] || "alert")}<div class="body"><b>${esc(issueTitle(i))}.</b> ${esc(issueDetail(i))}${n === 0 ? lastRepair(d) + usedBy(d) : ""}</div><div class="alert-acts">${issueActions(i)}</div></div>`).join("")
       + dutyNote(d)
       + (st === "removed" ? `<div class="alert" style="--a:var(--text-2)">${ic("information-outline")}<div class="body"><b>${th("more.removed")}</b> ${d.removed_at ? th("more.removed_on", { date: esc(fmtDate(d.removed_at)) }) : th("more.removed_no_date")}.${d.successor ? ` ${th("more.replaced_by", { device: devLink(d.successor) })}.` : ""}</div>${forgetAct()}</div>` : "");
     return `
@@ -216,6 +218,7 @@
       ${infoActions(d)}
       ${d.status !== "removed" ? `<div class="set-row"><div class="text"><div class="t1">${th("more.critical")}</div><div class="t2">${th("more.critical_desc", { minutes: esc(o.critical_offline_minutes ?? 5), normal: esc(o.offline_alert_minutes ?? 60) })}</div></div>
         <label class="switch"><input type="checkbox" id="critSw" data-ieee="${esc(d.ieee)}" ${d.critical ? "checked" : ""} aria-label="${esc(t("more.critical"))}"><span class="track"></span><span class="thumb"></span></label></div>` : ""}
+      ${d.cold?.kind ? `<div class="sub-h">${th("cold.title")}</div>${coldBody(d)}` : coldRow(d)}
       ${storeRow(d)}
       ${pingResult(d)}
       ${u.state === "updating" ? `<div class="alerts"><div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("more.updating")}${u.progress !== undefined && u.progress !== null ? ` · ${Math.round(u.progress)} %` : ""}</b>${u.remaining ? ` · ${th("more.time_left", { duration: esc(span(u.remaining)) })}` : ""}. ${th("more.keep_powered")}<div class="bar"><i style="width:${Math.max(2, Math.min(100, u.progress || 0))}%"></i></div></div></div></div>` : ""}
@@ -228,6 +231,7 @@
         [term("ota", th("more.ota")), u.installed_version !== undefined && u.installed_version !== -1 ? (u.state === "available" ? t("more.ota_available", { installed: u.installed_version, latest: u.latest_version }) : t("more.ota_latest", { installed: u.installed_version })) : null],
         [term("interview", th("more.interview")), d.interview_state && d.instance !== "matter" && !dbmNet(d) ? tx(`more.interview.${d.interview_state.toLowerCase()}`, null, cap(d.interview_state.toLowerCase().replace(/_/g, " "))) : null], [th("more.ha_name"), d.ha_name]])}
       ${d.status !== "removed" && u.installed_version !== undefined && u.installed_version !== -1 && u.state !== "updating" ? `<div class="row-actions"><button class="btn" data-act="ota-check">${ic("refresh", "s18")}${th("more.ota_check")}</button></div>` : ""}
+      ${showSettings(d) && settingsBody(d) ? `<div class="sub-h">${th("devset.title")}</div>${settingsBody(d)}` : ""}
       ${expertOn(d) ? `<div class="sub-h">${term("route", th("more.routing"))}</div>
       ${r ? kv([[d.type === "EndDevice" ? term("parent", th("map.connects_through")) : term("children", th("more.children")), d.type === "EndDevice" ? (r.parent ? nameOf(state.byIeee.get(r.parent.ieee)) || r.parent.ieee : t("more.not_in_scan")) : r.children], [term("hops", th("more.depth")), r.depth], [th("more.scanned"), fmtDate(r.scanned_at)]]) +
         (r.neighbours?.length ? `<div class="rep-list">${r.neighbours.slice(0, 6).map((n) => `<div><span>${devLink(n.ieee)}</span><span class="muted">LQI ${esc(n.lqi ?? "?")}</span></div>`).join("")}</div>` : "")
@@ -420,7 +424,7 @@
       <div class="sub-h">${th("dhealth.readings")}</div>
       ${readings.length ? `<div class="rep-list">${readings.map(([k, r]) => `<div><span>${esc(readingName(k))}: ${esc(r.value)}</span><span class="muted">${th("dhealth.changed", { when: esc(relTime(r.changed_at, true)), n: esc(r.reports) })}</span></div>`).join("")}</div>` : `<div class="card-content muted">${th("dhealth.no_readings")}</div>`}
       ${limitsHtml(d, readings.length > 0)}
-      ${(d.muted || []).length ? `<div class="sub-h">${th("settings.ignored")}</div><div class="rep-list">${d.muted.map((k) => `<div><span>${esc(tx(`check.${k}.label`, null, cap(k.replace(/_/g, " "))))}</span><button class="btn" data-act="unmute" data-ieee="${esc(d.ieee)}" data-kind="${esc(k)}">${th("common.stop_ignoring")}</button></div>`).join("")}</div>` : ""}`;
+      ${ignoredKinds(d).length ? `<div class="sub-h">${th("settings.ignored")}</div><div class="rep-list">${ignoredKinds(d).map((k) => `<div><span>${esc(tx(`check.${k}.label`, null, cap(k.replace(/_/g, " "))))}</span><button class="btn" data-act="unmute" data-ieee="${esc(d.ieee)}" data-kind="${esc(k)}">${th("common.stop_ignoring")}</button></div>`).join("")}</div>` : ""}`;
   };
 
   // "When this device alerts": the server works out the steps (health.offline_timing), this only draws them.
@@ -564,6 +568,36 @@
       r.gaps || r.days ? `<button class="btn danger" data-act="rhythm-forget" data-ieee="${esc(d.ieee)}">${th("rhythm.forget")}</button>` : "",
     ].join("");
     return `${body}${prof}${acts ? `<div class="rhythm-acts">${acts}</div>` : ""}`;
+  };
+  // A sensor in a freezer or fridge (cold_watch.py): where it sits, its limit, how it is doing, and whether
+  // anybody gets a message about it.
+  const coldRow = (d) => {
+    const c = d.cold;
+    if (!c || d.status === "removed") return "";
+    const hint = c.suggest ? th(`cold.suggest_${c.suggest}`) : th("cold.desc");
+    return `<div class="set-row"><div class="text"><div class="t1">${th("cold.title")}</div><div class="t2">${hint}</div></div><div class="ctl"><select class="field" id="coldKind" data-ieee="${esc(d.ieee)}" aria-label="${esc(t("cold.title"))}">${["", "freezer", "fridge"].map((k) => `<option value="${k}"${k === (c.kind || "") ? " selected" : ""}>${th(`cold.kind_${k || "none"}`)}</option>`).join("")}</select></div></div>`;
+  };
+  // "on", or why no message goes out: the check only shows, is off, all alerts are off, or they have nowhere to go.
+  const coldAlerts = (o) => (o.alerts_enabled === false ? "all_off" : (o.disabled_checks || []).includes("cold_storage") ? "off"
+    : !(o.notify_checks || []).includes("cold_storage") ? "show"
+      : o.persistent_notifications || o.notify_service || o.ntfy_enabled || o.telegram_enabled || o.webhook_enabled ? "on" : "nowhere");
+  const coldBody = (d) => {
+    const c = d.cold;
+    if (!c || d.status === "removed") return "";
+    if (!c.kind) return coldRow(d);
+    const alerts = ignoredKinds(d).includes("cold_storage") ? "muted" : coldAlerts(state.data.options || {});
+    // Above the limit, but not for long enough to be a problem yet: a defrost, or a door that was open.
+    const now = ["ok", "learning"].includes(c.state) && c.value > c.limit ? "over" : c.state;
+    const [min, max] = c.kind === "freezer" ? [-30, 0] : [0, 15];
+    const says = t(`cold.state.${now}`, { duration: c.seconds ? span(c.seconds) : "", rise: c.rise ? `${num1(c.rise)} °C (${num1(c.rise * 1.8)} °F)` : "", days: c.days, need: c.need_days });
+    const go = alerts === "show" || alerts === "off" ? `<button class="btn outlined" data-act="cold-notify">${th("cold.alerts.enable")}</button>`
+      : alerts === "on" || alerts === "muted" ? "" : `<button class="btn outlined" data-view="settings">${th("cold.alerts.settings")}</button>`;
+    return `${kv([[th("cold.now"), says],
+        [th("cold.last"), c.value === null || c.value === undefined ? t("cold.no_reading") : t("cold.last_value", { value: degBoth(c.value), when: relTime(new Date(c.last * 1000).toISOString()) })],
+        [th("cold.normal"), typeof c.normal === "number" ? t("cold.normal_value", { value: degBoth(c.normal) }) : t("cold.normal_learning", { days: c.days, need: c.need_days })]])}
+      ${coldRow(d)}
+      <div class="set-row"><div class="text"><div class="t1">${th("cold.limit")}</div><div class="t2">${th(`cold.limit_desc_${c.kind}`)}${c.own_limit ? ` ${th("cold.limit_own")}` : ""}</div></div><div class="ctl"><input class="field num" type="number" id="coldLimit" data-ieee="${esc(d.ieee)}" min="${min}" max="${max}" step="0.5" value="${esc(c.limit)}" aria-label="${esc(t("cold.limit"))}"><span class="unit">°C</span></div></div>
+      <div class="set-row"><div class="text"><div class="t1">${th("cold.alerts")}</div><div class="t2">${th(`cold.alerts.${alerts}`)}</div></div>${go ? `<div class="ctl">${go}</div>` : ""}</div>`;
   };
   // How long the door of a contact sensor usually stays open (open_time.py), under Expected reporting.
   const openTime = (d) => {
@@ -861,10 +895,44 @@
     const days = Math.round((end - now) / 86400000);
     return `<div class="card-content muted" style="font-size:13px">${th("warranty.line", { when: esc(warrantyWhen(days, a.warranty_until)) })}</div>`;
   };
+  // ------------------------------------------------------------ repair log
+  // What was tried on the device and whether it helped (repair_log.py works out the results). The dialogs are in repairs.js.
+  const REPAIR_ACTIONS = ["battery", "repaired", "moved", "power_cycled", "reconfigured", "firmware", "other"];
+  const REPAIR_SHOWN = 5;
+  const repairName = (r) => (r.action === "other" ? r.note || t("repair.action.other") : t(`repair.action.${r.action}`));
+  const repairSpan = (s) => (s < 172800 ? span(s) : batSpan(Math.round(s / 86400)));
+  const repairResult = (r) => {
+    if (r.result === "worked") return ["ok", r.lasted !== null ? t("repair.worked_for", { span: repairSpan(r.lasted) }) : t(r.outcome ? "repair.worked" : "repair.worked_so_far")];
+    if (r.result === "failed") return ["err", t("repair.failed")];
+    return ["", t(r.result === "pending" ? "repair.pending" : "repair.unknown")];
+  };
+  const repairRow = (d, r) => {
+    const [tone, word] = repairResult(r), name = repairName(r), at = `data-ieee="${esc(d.ieee)}" data-id="${esc(r.id)}"`;
+    const facts = [fmtDate(r.at, false), listOf(r.kinds.map((k) => t(`check.${k}.label`))), r.auto ? t("repair.by_shepherd") : ""].filter(Boolean).join(" · ");
+    const btn = (act, icon, key) => `<button class="icon-btn" data-act="${act}" ${at} aria-label="${esc(t(key, { what: name }))}" title="${esc(t(key, { what: name }))}">${ic(icon, "s20")}</button>`;
+    return `<div class="mt-item"><span class="mt-text"><span class="mt-title">${esc(name)}<span class="pill ${tone}">${esc(word)}</span></span><span class="muted">${esc(facts)}</span>${r.note && r.action !== "other" ? `<span class="muted">${esc(r.note)}</span>` : ""}</span>
+      <span class="lost-act">${btn("repair-edit", "pencil", "repair.edit_of")}${btn("repair-remove", "delete", "repair.remove_of")}</span></div>`;
+  };
+  const repairSection = (d) => {
+    if (d.type === "Coordinator") return "";
+    const rows = (d.repairs || []).map((r) => repairRow(d, r)), more = rows.slice(REPAIR_SHOWN);
+    return `${rows.length ? `<div class="rep-list">${rows.slice(0, REPAIR_SHOWN).join("")}</div>` : `<div class="card-content muted">${th("repair.empty")}</div>`}
+      ${more.length ? `<details class="sec-more"><summary>${th("repair.older", { n: more.length })}</summary><div class="rep-list">${more.join("")}</div></details>` : ""}
+      <div class="row-actions"><button class="btn" data-act="repair-add" data-ieee="${esc(d.ieee)}">${ic("plus", "s18")}${th("repair.add")}</button></div>`;
+  };
+  // Beside a problem: what helped (or didn't) the last time the device had it.
+  const lastRepair = (d) => {
+    const r = d?.last_repair && (d.repairs || []).find((x) => x.id === d.last_repair);
+    if (!r) return "";
+    const what = r.action === "other" ? `“${repairName(r)}”` : repairName(r);
+    const line = r.result === "failed" ? t("repair.last_failed", { what }) : r.lasted !== null ? t("repair.last_worked_for", { what, span: repairSpan(r.lasted) }) : t("repair.last_worked", { what });
+    return `<div class="last-repair">${ic("history", "s18")}<span>${esc(line)}</span></div>`;
+  };
   const tabAsset = (d) => {
     const a = d.asset || {};
     const f = (k, key, type = "text", cls = "") => `<label class="${cls}">${th(key)}<input class="field" name="${k}" type="${type}" value="${esc(a[k] || "")}" autocomplete="off"></label>`;
     return `${maintSection(d)}
+      ${d.type === "Coordinator" ? "" : `<div class="sub-h">${th("repair.title")}</div>${repairSection(d)}`}
       <div class="sub-h">${th("asset.title")}</div>${ageLine(d)}
       <form class="form" id="assetForm">${f("location", "asset.location", "text", "wide")}${f("purchase_date", "asset.purchased", "date")}${f("warranty_until", "asset.warranty", "date")}${f("shop", "asset.shop")}${f("price", "asset.price")}${f("serial", "asset.serial", "text", "wide")}</form>
       ${warrantyLine(a)}
@@ -1140,7 +1208,7 @@
     const alsoActs = (x) => { const [f, w] = split(x); return f.length ? f.join("") + menu(w, x) : menu(w, x); };
     return `<div class="todo tone-${tone}">
         <span class="disc">${ic(KIND_ICON[main.kind] || "alert", "s20")}</span>
-        <div class="todo-text"><h3>${esc(issueTitle(main))}</h3><p>${esc(issueDetail(main))}</p>${usedBy(d)}</div>
+        <div class="todo-text"><h3>${esc(issueTitle(main))}</h3><p>${esc(issueDetail(main))}</p>${lastRepair(d)}${usedBy(d)}</div>
         ${acts ? `<div class="todo-acts">${acts}</div>` : ""}
         ${rest.map((x) => `<div class="todo-also"><span class="also-t">${th("health.also", { what: esc(`${issueTitle(x)} · ${issueDetail(x)}`) })}</span><span class="acts">${alsoActs(x)}</span></div>`).join("")}
       </div>`;
@@ -1165,9 +1233,30 @@
     const inner = `${expertOn(d) ? cmdSection(d) + reportingSection(d) : ""}
       ${readings.length ? `<div class="sub-h">${th("dhealth.readings")}</div><div class="rep-list">${readings.map(([k, r]) => `<div><span>${esc(readingName(k))}: ${esc(r.value)}</span><span class="muted">${th("dhealth.changed", { when: esc(relTime(r.changed_at, true)), n: esc(r.reports) })}</span></div>`).join("")}</div>` : ""}
       ${limitsHtml(d, readings.length > 0)}
-      ${(d.muted || []).length ? `<div class="sub-h">${th("settings.ignored")}</div><div class="rep-list">${d.muted.map((k) => `<div><span>${esc(tx(`check.${k}.label`, null, cap(k.replace(/_/g, " "))))}</span><button class="btn" data-act="unmute" data-ieee="${esc(d.ieee)}" data-kind="${esc(k)}">${th("common.stop_ignoring")}</button></div>`).join("")}</div>` : ""}`;
+      ${ignoredKinds(d).length ? `<div class="sub-h">${th("settings.ignored")}</div><div class="rep-list">${ignoredKinds(d).map((k) => `<div><span>${esc(tx(`check.${k}.label`, null, cap(k.replace(/_/g, " "))))}</span><button class="btn" data-act="unmute" data-ieee="${esc(d.ieee)}" data-kind="${esc(k)}">${th("common.stop_ignoring")}</button></div>`).join("")}</div>` : ""}`;
     return inner.replace(/\s/g, "") ? inner : "";
   };
+  // The device's own settings: those that changed by themselves with Put back and Keep, then all of them.
+  // The buttons are in devsettings.js, loaded when one is pressed.
+  const setName = (key) => cap(String(key).replace(/_/g, " "));
+  const setValue = (v) => (v === true ? t("settings.on") : v === false ? t("settings.off") : String(v));
+  const settingsBody = (d) => {
+    const all = Object.entries(d.device_settings || {}), drift = d.settings_drift || [], id = esc(d.ieee);
+    if (!all.length || d.status !== "active" || isZha() || viaHa(d) || d.frozen) return "";
+    const row = (r) => `<div class="tune-row">${ic("tune", "s18")}<div class="text"><div class="t1">${esc(setName(r.key))}</div>
+      <div class="t2">${th("devset.was_now", { was: setValue(r.was), now: setValue(r.now) })} ${esc(t(`devset.why.${r.why}`, { date: fmtDate(r.at) }))}${r.blocked ? ` ${th(`devset.blocked.${r.blocked}`)}` : ""}</div>
+      <div class="tune-acts">${r.blocked ? "" : `<button class="btn outlined" data-act="devset-restore" data-ieee="${id}" data-key="${esc(r.key)}">${th("devset.restore")}</button>`}<button class="btn" data-act="devset-keep" data-ieee="${id}" data-key="${esc(r.key)}">${th("devset.keep")}</button></div></div></div>`;
+    const back = drift.filter((r) => !r.blocked).length;
+    const every = drift.length > 1 ? `<div class="row-actions">${back > 1 ? `<button class="btn outlined" data-act="devset-restore" data-ieee="${id}">${th("devset.restore_all")}</button>` : ""}<button class="btn" data-act="devset-keep" data-ieee="${id}">${th("devset.keep_all")}</button></div>` : "";
+    const others = state.data.devices.some((x) => x.ieee !== d.ieee && x.status === "active" && d.model && x.model === d.model && x.vendor === d.vendor && !viaHa(x));
+    const list = kv(all.sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => [esc(setName(k)), setValue(v)]));
+    const off = d.availability === "offline" ? "disabled" : "";
+    return `${drift.length ? `<p class="tnote">${th("devset.drift_intro")}</p>${drift.map(row).join("")}${every}` : ""}
+      ${drift.length ? `<details class="sec-more"><summary>${th("devset.all", { n: all.length })}</summary>${list}</details>` : list}
+      <div class="row-actions"><button class="btn" data-act="devset-check" data-ieee="${id}" ${off}>${ic("refresh", "s18")}${th("devset.check")}</button>${others && expertOn(d) ? `<button class="btn" data-act="devset-copy" data-ieee="${id}">${ic("content-copy", "s18")}${th("devset.copy")}</button>` : ""}</div>`;
+  };
+  // Simple mode shows them only when there is something to decide.
+  const showSettings = (d) => expertOn(d) || !!d.settings_drift?.length;
   const aboutCard = (d) => {
     const u = d.update || {}, o = state.data.options || {};
     const fw = (() => { const fn = notesFor(d); return fn.runs.map((n) => `<div class="alert" style="--a:var(--warning)">${ic("note-text-outline")}<div class="body">${th("fwnote.device_runs", { version: esc(n.version), text: esc(n.text) })}</div></div>`).join(""); })();
@@ -1180,6 +1269,7 @@
         [term("interview", th("more.interview")), d.interview_state && d.instance !== "matter" && !dbmNet(d) ? tx(`more.interview.${d.interview_state.toLowerCase()}`, null, cap(d.interview_state.toLowerCase().replace(/_/g, " "))) : null]])}
       ${d.status !== "removed" ? `<div class="set-row"><div class="text"><div class="t1">${th("more.critical")}</div><div class="t2">${th("more.critical_desc", { minutes: esc(o.critical_offline_minutes ?? 5), normal: esc(o.offline_alert_minutes ?? 60) })}</div></div>
         <label class="switch"><input type="checkbox" id="critSw" data-ieee="${esc(d.ieee)}" ${d.critical ? "checked" : ""} aria-label="${esc(t("more.critical"))}"><span class="track"></span><span class="thumb"></span></label></div>` : ""}
+      ${d.cold && !d.cold.kind && !d.cold.suggest ? coldRow(d) : ""}
       ${storeRow(d)}
       ${pingResult(d)}
       ${expertOn(d) && d.type !== "Coordinator" && d.status !== "removed" && d.instance !== "matter" && !dbmNet(d) ? `<details class="sec-more"><summary>${th("page.traffic")}</summary>${tabTraffic(d, !d.binding)}</details>` : ""}
@@ -1306,7 +1396,10 @@
           ${isWifi(d) ? pageCard("connection", th("page.connection.title"), connectionCard(d)) : isZwave(d) ? pageCard("connection", th("page.zwave.title"), zwaveCard(d)) : isBt(d) ? pageCard("connection", th("bt.heard_title"), heardByCard(d), esc(t("bt.heard_sub"))) : d.instance === "matter" && lqiOf(d) == null ? "" : pageCard("signal", th("page.link_quality"), linkCard(d), esc(t("page.higher_better")))}
           ${isBat ? pageCard("battery", th("more.tab.battery"), tabBattery(d, true)) : ""}
           ${pageCard("reporting", th("page.readings"), readingsCard(d))}
+          ${d.cold && (d.cold.kind || d.cold.suggest) && d.status !== "removed" ? pageCard("cold", th("cold.title"), coldBody(d)) : ""}
           ${d.binding && !viaHa(d) && expertOn(d) ? pageCard("bindings", term("binding", th("bindings.title")), bindingsBody(d)) : ""}
+          ${d.repairs?.length || (d.status !== "removed" && warnings(d).length) ? pageCard("repairs", th("repair.title"), repairSection(d)) : ""}
+          ${showSettings(d) ? pageCard("settings", th("devset.title"), settingsBody(d)) : ""}
           ${pageCard("info", th("page.about"), aboutCard(d))}
           ${pageCard("trends", th("more.tab.trends"), tabTrends(d))}
         </div>${expertNote(d)}`
@@ -1533,6 +1626,18 @@
     if (e.target.id === "storeSw") {
       const ieee = e.target.dataset.ieee, stored = e.target.checked;
       try { await api("api/stored", { ieee, stored }); snack(t(stored ? "storage.stored_one" : "storage.back_one")); await load(); renderMore(true); } catch (err) { e.target.checked = !stored; snack(err.message, ERR_MS); }
+      return;
+    }
+    if (e.target.id === "coldKind" || e.target.id === "coldLimit") {
+      const el = e.target, ieee = el.dataset.ieee, was = state.byIeee.get(ieee)?.cold || {}, picked = el.id === "coldKind";
+      const kind = picked ? el.value : was.kind;
+      const limit = picked || el.value.trim() === "" ? null : Number(el.value);
+      try {
+        await api("api/cold", { ieee, kind, limit });
+        state.editing = false;
+        snack(t(!picked ? "common.saved" : kind ? "cold.on" : "cold.off"));
+        await load(); renderMore(true); $(`#${el.id}`)?.focus({ preventScroll: true });
+      } catch (err) { el.value = picked ? was.kind || "" : was.limit; snack(err.message, ERR_MS); }
       return;
     }
     if (e.target.id !== "critSw") return;

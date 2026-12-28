@@ -136,7 +136,7 @@ The other tabs:
 | **Reports** | A heatmap of messages per hour over the last 7 days, and what changed in each hour. See [Reports tab](#reports-tab). |
 | **Messages** | The last 50 messages to and from the device. Zigbee2MQTT devices only. |
 | **Community** | What other users think of this model. See [Community ratings](Community-Ratings.md). |
-| **Notes** | Free-text notes, asset details and [maintenance tasks](#maintenance-tasks). **Forget device** is at the bottom. |
+| **Notes** | Free-text notes, asset details, the [repair log](#repair-log) and [maintenance tasks](#maintenance-tasks). **Forget device** is at the bottom. |
 
 ![The Timeline tab: battery changes, storage and other logbook entries](../images/device-history.png)
 
@@ -175,6 +175,7 @@ From a device you can:
 - **Change router**: move it to another router. See [Pairing and moving devices](Pairing-and-Moving-Devices.md).
 - **What if it goes?** (routers only): see what would happen to the mesh if it lost power. See [What if a router goes](Network-Map.md#what-if-a-router-goes).
 - **Replace…** it with a new device, working or not, of the same or another model. See [Replacing a device](Replacing-a-Device.md).
+- **Help me fix this** (offline, silent or weak devices): one thing to try at a time, checked live. See [Help me fix this](Health-Checks.md#help-me-fix-this).
 - **Report for a helper**: a summary of the device to post when you ask for help, with the names left out. See [Report for a helper](Troubleshooting.md#report-for-a-helper).
 - **Forget** it. See [Forgetting a device](#forgetting-a-device).
 
@@ -193,6 +194,21 @@ The same section shows the device's traffic: messages an hour over the last 6 ho
 ![The About card on a device's page: model, firmware, addresses, and the Critical device and Stored switches](../images/device-info.png)
 
 Turn on **Critical device** in a device's **About** card for devices that must never fail quietly, such as smoke and leak sensors or the freezer plug. A critical device alerts sooner when it goes offline (after `critical_offline_minutes`, default 5), sends high-priority phone alerts, and alerts straight away during quiet hours. It has a red **Critical** tag and its own filter in the device list. See [Alerts and notifications](Alerts-and-Notifications.md).
+
+## Freezer or fridge
+
+In the **About** card of a device that sends a temperature, **Freezer or fridge** tells Shepherd where the sensor sits. It then gets its own **Freezer or fridge** card, with:
+
+- **Now**: close to its normal, warmer than usual, above the limit, or not being watched because no temperature came in for hours;
+- **Normal**: the typical temperature of the last two weeks, learned from 5 days of history. If the sensor was already in there, it is known at once;
+- **Too warm above**: the limit, from the first day. -12 °C for a freezer and 8 °C for a fridge, or your own;
+- **Alerts**: whether you get a message. The check only shows on Health until you turn alerts on; **Send alerts** does that for every freezer and fridge you watch.
+
+A sensor that has been steadily cold for two days gets the card with a question. Shepherd never turns the watch on by itself, because a cold shed reads the same.
+
+Temperatures are in °C, with °F behind them. Works for Zigbee2MQTT and ZHA sensors. Shepherd keeps one average an hour, so it can't show how often the compressor runs. What each problem means is in [Health checks](Health-Checks.md#freezer-or-fridge-too-warm).
+
+When you [replace](Replacing-a-Device.md) the sensor, the new one takes over the watch and learns its own normal.
 
 ## Stored devices
 
@@ -314,6 +330,34 @@ Recommended values change only the part that's wrong and keep the rest. **Use re
 
 The [Reporting settings](Health-Checks.md#reporting-settings) check lists every device with a flag. Its **Review settings** button opens this section. Reporting settings are a Zigbee2MQTT feature.
 
+## Device settings
+
+The **Device settings** card lists the settings a Zigbee2MQTT device keeps itself, such as its motion sensitivity, its LED or what it does after a power cut, with the value Shepherd last heard. In Simple mode the card is there only when something changed by itself.
+
+### Settings that changed by themselves
+
+Pairing a device again, new firmware or a fault can put its settings back to the factory values without telling you. Shepherd remembers each value, and lists a setting here and on Health when it changed without a command:
+
+- within 6 hours of the device being paired again or getting new firmware,
+- within 10 minutes of it coming back on the network, or of **Check now**, or
+- together with at least one other setting, at the same moment.
+
+**Put back** sends the old value, after asking. **Keep the new value** makes the new one the value to compare with. The line also goes when the setting gets its old value back, or is changed with a command.
+
+A change you make in Home Assistant, in an automation or in Shepherd is a command, so it is never listed. Zigbee2MQTT's own page sends no command that Shepherd can see. A single change made there is taken as the new normal, but one made soon after pairing, or several that arrive together, are listed: choose **Keep all**. Values that keep changing in normal use (a countdown), the first day of a new device, and changes made while Shepherd wasn't running are not listed.
+
+Many devices report a setting only when asked. **Check now** asks for the settings that can be read; press a button on a battery device just before, so it is awake.
+
+Shepherd never sends settings to a lock, and never those that decide how a cover moves. They are listed, but change them in Zigbee2MQTT.
+
+### Copy settings to others
+
+**Copy to others** gives settings of one device to others of the same model. Tick the settings and the devices. **What changes** shows the old and new value for each device before anything is sent, and only values that differ are sent.
+
+The result says for each device which settings it confirmed within a few seconds. A battery device sleeps most of the time, so its settings are often sent but not confirmed: press its button and use **Check now** on its page.
+
+Devices marked critical, locks and offline devices can't be ticked. Calibration and offsets belong to one device and aren't offered, nor are settings that make a device do something.
+
 ## Trends
 
 ![The Trends card: link quality over 30 days with a daily min–max band, and battery with a replacement marked](../images/trends.png)
@@ -354,6 +398,7 @@ For each device the tracker keeps:
 - **Reply times.** For routers, the nightly [ping](#ping) time, kept for 30 nights.
 - **Readings.** For temperature, humidity, pressure, CO₂, VOC, PM2.5 and soil moisture: the last value and when it last changed, for the frozen-reading check.
 - **Commands.** How long the device took to answer each command, and which it missed. See [Commands](#commands).
+- **Settings.** The last value of each of its own settings, at most 40, and the old value of those that [changed by themselves](#settings-that-changed-by-themselves).
 - **Reporting.** The attribute reporting Zigbee2MQTT set up for it. See [Reporting](#reporting).
 
 The **Activity** page shows the same events across all devices, newest first, grouped by day. Open it with **All activity** on the **Health** tab. It keeps the latest 3,000 events. When that is full, room is made first from devices with more than 50 events of one kind, such as a device that keeps going offline and online, so one noisy device doesn't push out the history of the others.
@@ -424,6 +469,39 @@ Maintenance tasks are recurring jobs for a device, such as "Test smoke alarm" ev
 With the integration, the tasks are also a to-do list and a calendar. See [Integration and card](Integration-and-Card.md).
 
 Tasks are part of the device's history, so they are in backups.
+
+## Repair log
+
+The repair log of a device lists what was tried when it had a problem, and whether that helped. It is on the device's **Notes** tab, and on its **Overview** while the device has a warning or has entries.
+
+Shepherd adds these by itself, marked **Added by Shepherd**, when the device has a problem at that moment or had one in the last day:
+
+- a battery change, recorded by you or detected
+- the device paired again
+- **Reconfigure** pressed in Shepherd
+- a finished firmware update
+
+A battery you change as a routine, on a device with no problem, isn't a repair and gets no entry. Add anything else with **Add a repair**: a new battery, paired again, moved, switched off and on, reconfigured, a firmware update, or something else in your own words. Each entry has a date and an optional note of up to 200 characters. If Shepherd already added the same thing that day, yours completes that entry.
+
+Leave **Did it work?** on **Let Shepherd work it out** and Shepherd compares the problems the device had at the time with what its health checks find afterwards:
+
+| Result | Meaning |
+|---|---|
+| **Works so far** | The problem has been gone for 3 days. |
+| **Worked for 4 months** | It was gone for 3 days or more, then came back. |
+| **Did not help** | It was still there after 3 days, came back within 3 days, or was still there when you tried the next thing. Two things done within half an hour of each other share one result. |
+| **Too early to tell** | Less than 3 days have passed, or the check is ignored or switched off, so Shepherd can't tell. |
+| **No result** | Shepherd knew of no problem at that time. Say yourself whether it worked. |
+
+Your own answer always wins, and you can change it with the pencil button. A result is a good hint, not proof: a problem can also go away by itself.
+
+When the same problem returns, the device's page says what helped before, such as **Last time: New battery, worked for 4 months**. If nothing has worked yet, it names the last thing that did not help.
+
+- A device keeps its 30 newest entries. They are part of the app's backups.
+- When you [replace](Replacing-a-Device.md) a device with **Notes and asset details** ticked, the new device gets a copy, with the results fixed as they were.
+- Removing a battery entry here leaves the battery change itself on the Battery tab.
+- Your notes stay in Shepherd. They are not in a report you share, a community rating, the metrics or the app's log.
+- Problems from more than a month ago can't be looked up, so an entry with an older date has no result unless you give one.
 
 ## Safety tests
 

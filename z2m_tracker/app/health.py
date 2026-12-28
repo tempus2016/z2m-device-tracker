@@ -13,6 +13,7 @@ import bluetooth as bt_source
 import sources
 import wifi_detail
 import zwave
+from cold_watch import SILENT_HOURS, degrees, step
 from incidents import POWER_MIN_DEVICES, POWER_WINDOW, is_battery, is_mains
 from metrics import CMD_MIN, CMD_SLOW_FLOOR_MS
 from odd_readings import issue as odd_reading_issue
@@ -306,6 +307,18 @@ CHECKS = [
         False,
     ),
     (
+        "cold_storage",
+        "Freezer or fridge too warm",
+        "A sensor you marked as being in a freezer or fridge reads above its limit for 2 hours, well above its own normal for 4 hours, or higher and higher over two weeks. Also when it has sent no temperature for 6 hours, because then nothing is being watched.",
+        False,
+    ),
+    (
+        "settings_drift",
+        "Settings changed by themselves",
+        "Settings of a device that changed without a command after it was paired again, got new firmware or came back on the network, or two or more at once. Zigbee2MQTT only.",
+        False,
+    ),
+    (
         "maintenance_due",
         "Maintenance overdue",
         "A maintenance task set on the device (such as testing a smoke alarm) is past its due date.",
@@ -484,6 +497,8 @@ KIND_LABELS = {
     "sensor_disagree": "Sensors that disagree",
     "group_member_offline": "Group members offline",
     "left_open": "Open longer than usual",
+    "cold_storage": "Freezer or fridge too warm",
+    "settings_drift": "Settings changed by themselves",
     "maintenance_due": "Maintenance overdue",
     "warranty_ending": "Warranty ending",
     "replacement_silent": "Not heard from since replacing",
@@ -1159,6 +1174,31 @@ def answers_quickly(commands: dict) -> bool:
     )
 
 
+COLD_PARAMS = ("kind", "value", "limit", "normal", "seconds", "rise", "last")
+
+
+def _cold_issue(cold: dict, summary: dict, issues: list[dict], now: float) -> tuple[str, str, str, str] | None:
+    """(severity, title, detail, msg) for a freezer or fridge that is too warm or not being watched."""
+    state, name = cold["state"], cold["kind"].capitalize()
+    if state == "silent":
+        # Offline says it already, and after a restart the sensor first gets the time to send something.
+        said = any(issue["kind"] in ("offline", "silent", "late") for issue in issues)
+        if said or summary.get("network_down") or now - (summary.get("started") or 0) < SILENT_HOURS * 3600:
+            return None
+        detail = f"No temperature for more than {SILENT_HOURS} hours, so Shepherd can't tell whether it is still cold."
+        return WARNING, f"{name} not being watched", detail, f"cold_silent_{cold['kind']}"
+    if state == "limit":
+        detail = f"{degrees(cold['value'])}, above the limit of {degrees(cold['limit'])} for {_span(cold['seconds'])}."
+        return WARNING, f"{name} too warm", detail, f"cold_limit_{cold['kind']}"
+    if state == "warm":
+        detail = (
+            f"{degrees(cold['value'])} for {_span(cold['seconds'])}. It is normally around {degrees(cold['normal'])}."
+        )
+        return WARNING, f"{name} warmer than usual", detail, f"cold_warm_{cold['kind']}"
+    detail = f"Its typical temperature rose by {step(cold['rise'])} in two weeks, a little at a time."
+    return INFO, f"{name} slowly getting warmer", detail, f"cold_creep_{cold['kind']}"
+
+
 def device_issues(
     record: dict, summary: dict, options: dict, now: float, suggestions: list[dict]
 ) -> list[dict[str, Any]]:
@@ -1567,6 +1607,35 @@ def device_issues(
             "left_open" if left_open["part"] is None else "left_open_part",
             seconds=left_open["seconds"],
             usual=left_open["usual"],
+        )
+
+    cold = summary.get("cold")
+    if cold and cold["state"] not in ("ok", "learning"):
+        found = _cold_issue(cold, summary, issues, now)
+        if found:
+            before = len(issues)
+            add("cold_storage", *found)
+            if len(issues) > before:
+                # Each stage is its own problem: an alert for a slow rise mustn't swallow the one for the limit.
+                issues[-1]["key"] += f":{cold['state']}"
+                issues[-1]["params"] = {k: cold[k] for k in COLD_PARAMS if cold.get(k) is not None}
+    drift = summary.get("settings_drift")
+    if drift:
+        names = [key.replace("_", " ") for key in drift["keys"]]
+        shown = ", ".join(names[:3]) + ("…" if len(names) > 3 else "")
+        when = {
+            "rejoined": "after it was paired again",
+            "firmware": "after a firmware update",
+            "restarted": "after it came back on the network",
+            "check": "since Shepherd last heard them",
+        }.get(drift["why"], "at the same moment, without a command")
+        add(
+            "settings_drift",
+            INFO,
+            "Settings changed by themselves",
+            f"Changed {when}: {shown}. Put them back or keep them on the device's page.",
+            f"settings_drift_{drift['why']}",
+            names=shown,
         )
 
     overdue = summary.get("maintenance_overdue") or []

@@ -156,6 +156,15 @@ class BoundedServer(ThreadingHTTPServer):
                 self._open.pop(peer, None)
 
 
+def query_number(text: str | None) -> float | None:
+    """A number from the query string; None when it is missing or isn't one."""
+    try:
+        value = float(text or "")
+    except ValueError:
+        return None
+    return value if math.isfinite(value) else None
+
+
 def changes_span(since: str | None, until: str | None) -> tuple[float, float] | None | bool:
     """The /api/changes window from its query values: None when neither is given, False when invalid."""
     if since is None and until is None:
@@ -541,6 +550,31 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "Unknown device or network"})
             else:
                 self._json(200, {"markdown": text})
+        elif path == "/api/guide":
+            # Help me fix this: the steps to try for one device (guided_fix.py).
+            guide = tracker.guided_fix(unquote(self._query().get("ieee", "")))
+            if guide is None:
+                self._json(404, {"error": "Unknown device"})
+            else:
+                self._json(200, guide)
+        elif path == "/api/guide/check":
+            # What changed since a step was shown. The page sends back the state it was shown with.
+            query = self._query()
+            base = {key: query_number(query.get(key)) for key in ("seen", "signal", "level", "offline")}
+            watch = [unquote(x) for x in query.get("watch", "").split(",") if x][:12]
+            result = tracker.guided_fix_check(unquote(query.get("ieee", "")), query.get("check"), base, watch)
+            if result is None:
+                self._json(404, {"error": "Unknown device"})
+            else:
+                self._json(200, result)
+        elif path == "/api/device_settings":
+            # The settings one device can give to others of its model, with what those have now.
+            ieee = unquote(self._query().get("ieee", "")).lower()
+            preview = tracker.copy_preview(ieee) if IEEE_RE.match(ieee) else None
+            if preview is None:
+                self._json(404, {"error": "Unknown device"})
+            else:
+                self._json(200, preview)
         elif path == "/api/signal_marks":
             # The interference log for one network (signal_marks.py).
             found = tracker.signal_marks_view(unquote_plus(self._query().get("net", "")))

@@ -45,9 +45,11 @@ from tracker_base import (
 from tracker_battery import BatteryMixin
 from tracker_bindings import BindingsMixin
 from tracker_bridge import BridgeMixin
+from tracker_cold import ColdMixin
 from tracker_delta import DELTA_LOG, DeltaMixin
 from tracker_disagree import DisagreeMixin
 from tracker_groups import GroupsMixin
+from tracker_guided_fix import GuidedFixMixin
 from tracker_health import HealthMixin
 from tracker_helper_report import HelperReportMixin
 from tracker_intake import IntakeMixin
@@ -55,8 +57,10 @@ from tracker_marks import MarksMixin
 from tracker_network import NetworkMixin
 from tracker_persistence import PersistenceMixin
 from tracker_power_on import PowerOnMixin
+from tracker_repairs import RepairsMixin
 from tracker_replace import ReplaceMixin
 from tracker_safety import SafetyMixin
+from tracker_settings import SettingsMixin
 from tracker_snapshot import SnapshotMixin
 from tracker_sources import SourcesMixin
 from tracker_topology import TopologyMixin
@@ -76,6 +80,7 @@ PARTS = (
     "tracker_actions",
     "tracker_replace",
     "tracker_disagree",
+    "tracker_cold",
     "tracker_snapshot",
     "tracker_intake",
     "tracker_sources",
@@ -89,6 +94,9 @@ PARTS = (
     "tracker_power_on",
     "tracker_safety",
     "tracker_helper_report",
+    "tracker_guided_fix",
+    "tracker_repairs",
+    "tracker_settings",
     "tracker_marks",
 )
 
@@ -102,6 +110,7 @@ class Tracker(
     ReplaceMixin,
     FloorplanMixin,
     DisagreeMixin,
+    ColdMixin,
     DeltaMixin,
     SnapshotMixin,
     IntakeMixin,
@@ -116,6 +125,9 @@ class Tracker(
     PowerOnMixin,
     SafetyMixin,
     HelperReportMixin,
+    GuidedFixMixin,
+    RepairsMixin,
+    SettingsMixin,
     MarksMixin,
 ):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
@@ -277,6 +289,12 @@ class Tracker(
         # names of its Zigbee2MQTT options. Not saved: bridge/devices is retained.
         self.setting_specs: dict[str, dict[str, dict]] = {}
         self.option_names: dict[str, set[str]] = {}
+        # IEEE -> "lock" or "cover" for a device that moves something (device_settings.kind). Not saved either.
+        self.setting_kinds: dict[str, str] = {}
+        # IEEE -> setting -> (value, time) of the last set command for it, and who was heard since the start.
+        self._settings_sent: dict[str, dict[str, tuple]] = {}
+        self._settings_heard: set[str] = set()
+        self._settings_busy = threading.Lock()
         # IEEE -> its relay or light and power-on settings (power_on.specs). Not saved, like the two above.
         self.power_on_specs: dict[str, dict] = {}
         # One change or read of them at a time, and when each unknown one was last asked for (monotonic).
@@ -478,6 +496,8 @@ class Tracker(
                 new["note"] = old["note"]
             if not new.get("asset") and old.get("asset"):
                 new["asset"] = dict(old["asset"])
+            if not new.get("repairs"):
+                self._carry_repairs(old, new)
             now = _now()
             self._add_event(
                 now,

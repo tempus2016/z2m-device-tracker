@@ -376,10 +376,18 @@
 
   const restoreBindingsBtn = (ieee, lost) => `<button class="btn" data-act="restore-bindings" data-ieee="${esc(ieee)}">${ic("refresh", "s18")}${th(lost.length > 1 ? "bindings.restore_all" : "common.restore")}</button>`;
 
+  // "Help me fix this" (guided.js): for a device that is offline, silent or has a weak signal. The app has the same
+  // rule (tracker_guided_fix.py): nothing for one that is gone or off on purpose.
+  const GUIDE_KINDS = new Set(["offline", "silent", "late", "weak_signal", "signal_drop"]);
+  const canGuide = (d) => Boolean(d) && d.type !== "Coordinator" && d.status === "active" && !d.frozen && !d.stored && !d.off_duty;
+  const guideBtn = (d) => `<button class="btn" data-act="guide-open" data-ieee="${esc(d.ieee)}">${th("guide.button")}</button>`;
   const issueActions = (i) => issueActionList(i).join("");
   const issueActionList = (i) => {
     const d = state.byIeee.get(i.ieee);
     const out = [];
+    // Offline or silent: the steps lead. For a weak signal the map stays first and they follow it.
+    const silent = ["offline", "silent", "late"].includes(i.kind);
+    if (silent && canGuide(d)) out.push(guideBtn(d));
     // Never identified: pairing it again is the fix, so that leads; Snooze stays in the menu.
     if (i.kind === "unidentified") out.push(`<button class="btn" data-act="pair">${th("health.pair_again")}</button>`);
     if (i.kind === "battery_low" && d && isBattery(d)) out.push(`<button class="btn" data-act="battery-replaced" data-ieee="${esc(i.ieee)}">${th("battery.replaced")}</button>`);
@@ -405,6 +413,7 @@
     // an update at the Updates list.
     if (i.kind === "chatty" && d) out.push(`<button class="btn" data-act="open-reporting" data-ieee="${esc(i.ieee)}">${th("page.review_settings")}</button>`);
     if ((i.kind === "weak_signal" || i.kind === "signal_drop") && d && !isWifi(d) && !viaHa(d)) out.push(`<button class="btn" data-view="network/map" data-net="${esc(d.instance)}">${th("health.show_map")}</button>`);
+    if (!silent && GUIDE_KINDS.has(i.kind) && canGuide(d)) out.push(guideBtn(d));
     if (["receiver_offline", "receiver_full", "single_receiver"].includes(i.kind)) out.push(`<button class="btn" data-view="network/signal" data-net="bluetooth">${th("health.show_receivers")}</button>`);
     if (i.kind === "zwave_dropped") out.push(`<button class="btn" data-view="network/signal" data-net="zwave">${th("health.show_nodes")}</button>`);
     if ((i.kind === "flapping" || i.kind === "reboots") && !(state.open === i.ieee && state.moreTab === "history")) out.push(`<button class="btn" data-act="open-history" data-ieee="${esc(i.ieee)}">${th("more.tab.history")}</button>`);
@@ -419,6 +428,10 @@
     if (i.kind === "odd_behaviour" && d) {
       const tab = i.msg === "odd_battery" ? (isBattery(d) ? "battery" : "") : "trends";
       if (tab && !(state.open === i.ieee && state.moreTab === tab)) out.push(`<button class="btn" data-act="open-tab" data-tab="${tab}" data-ieee="${esc(i.ieee)}">${th(`more.tab.${tab}`)}</button>`);
+    }
+    if (i.kind === "settings_drift" && d) {
+      if ((d.settings_drift || []).some((r) => !r.blocked)) out.push(`<button class="btn" data-act="devset-restore" data-ieee="${esc(i.ieee)}">${th("devset.restore")}</button>`);
+      out.push(`<button class="btn" data-act="devset-keep" data-ieee="${esc(i.ieee)}">${th("devset.keep")}</button>`);
     }
     if (i.kind === "reporting_config") out.push(`<button class="btn" data-act="open-reporting" data-ieee="${esc(i.ieee)}">${th("page.review_settings")}</button>`);
     if (i.kind === "community_avoid" && !(state.open === i.ieee && state.moreTab === "community")) out.push(`<button class="btn" data-act="cm-open" data-ieee="${esc(i.ieee)}">${th("more.tab.community")}</button>`);
@@ -444,7 +457,7 @@
     const u = d?.used_by;
     const counts = u ? USED_KINDS.filter(([k]) => u[k]?.length).map(([k, s]) => t(`used_by.${s}`, { n: u[k].length })) : [];
     if (!counts.length) return "";
-    const item = (s, x) => `<li>${x.id ? `<a href="/config/${s}/edit/${esc(encodeURIComponent(x.id))}" target="_top">${esc(x.name)}</a>` : `<span class="name" title="${esc(t("used_by.no_editor"))}">${esc(x.name)}</span>`}<span class="kind">${th(`used_by.type_${s}`)}</span></li>`;
+    const item = (s, x) => `<li>${x.id ? `<a href="/config/${s}/edit/${esc(encodeURIComponent(x.id))}" target="_top">${esc(x.name)}</a>` : `<span class="name" title="${esc(t("used_by.no_editor"))}">${esc(x.name)}</span>`}<span class="kind">${th(`used_by.type_${s}`)}${x.role === "reads" ? ` · ${th("used_by.role_reads")}` : ""}</span></li>`;
     return `<details class="used-by" data-used="${esc(d.ieee)}"${state.usedOpen.has(d.ieee) ? " open" : ""}><summary>${ic("robot-outline", "s18")}<span>${th("used_by.summary", { what: esc(listOf(counts)) })}</span>${ic("chevron-down", "s18 chev")}</summary><ul>${USED_KINDS.flatMap(([k, s]) => (u[k] || []).map((x) => item(s, x))).join("")}</ul></details>`;
   };
 

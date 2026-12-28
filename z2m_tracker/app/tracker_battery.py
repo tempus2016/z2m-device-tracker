@@ -181,6 +181,7 @@ class BatteryMixin:
             "battery replaced",
             f"{date}{f' · {note}' if note else ''} ({source.lower()})",
         )
+        self._note_battery_repair(record, date)
         return entry
 
     def _stock_key(self, btype: str) -> str | None:
@@ -513,6 +514,7 @@ class BatteryMixin:
             if not 0 <= index < len(replacements):
                 return False
             removed = replacements.pop(index)
+            self._drop_battery_repair(record, removed.get("date"))
             used = removed.get("stock_used")
             if isinstance(used, int) and used > 0:
                 # Undo a change recorded by mistake: its batteries go back in the drawer.

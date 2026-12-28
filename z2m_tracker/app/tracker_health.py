@@ -630,6 +630,9 @@ class HealthMixin:
                 self.data["issue_log"], logged = since_last.track_issues(self.data.get("issue_log"), issues, now)
                 if logged:
                     self._soft_change()
+                if self._follow_repairs(issues, now):
+                    self.dirty = True
+                    changed = True
             if self._update_mesh_scores(issues, lqi_by_net, signal_by_net):
                 changed = True
             if changed:

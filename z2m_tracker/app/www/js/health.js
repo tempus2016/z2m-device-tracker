@@ -177,6 +177,8 @@
       const panel = d.status !== "removed" && state.data.panels?.[d.instance];
       return [canReplace(d) ? `<button class="btn" data-act="replace" data-ieee="${esc(d.ieee)}">${th("replace.button")}</button>` : "", panel ? `<a class="btn" href="${esc(panel)}" target="_top">${th("health.open_z2m")}</a>` : ""].filter(Boolean);
     };
+    // An offline device's row leads with the steps to try, when it has them, then replacing it.
+    const offlineFirst = (list, own) => { const at = list.findIndex((h) => h.includes('data-act="guide-open"')); return at < 0 ? [...own, ...list] : [list[at], ...own, ...list.filter((_, n) => n !== at)]; };
     // One main action on the row, the rest in its menu.
     // Giving a problem to someone is never the main one: a row with nothing else to do has just the menu.
     const actions = (list, label, owner = []) => {
@@ -265,7 +267,7 @@
       return row({ key: i.key, tone: toneOf(i, d), icon: d ? kindIcon(d) : KIND_ICON[i.kind] || "alert", name: `${esc(issueName(i))}${i.critical ? ` ${critTag()}` : ""}`, open: i.ieee,
         sub: esc([d?.area, multi ? netLabel(i.instance) : null].filter(Boolean).join(" · ")), title: esc(issueTitle(i)), detail: esc(issueDetail(i)),
         why: cause ? `<span>${esc(cause)}</span>` : "", used: usedBy(d), also: alsoList(i.ieee, rest, off && nearlyFlat(d) ? new Set(["battery_low"]) : undefined),
-        acts: [...(off ? offlineActs(d) : []), ...issueActionList(i)], owner: ownerActs(i), own: ownerLine(i), label: issueName(i) });
+        acts: off ? offlineFirst(issueActionList(i), offlineActs(d)) : issueActionList(i), owner: ownerActs(i), own: ownerLine(i), label: issueName(i) });
     };
     const keys = new Set(issues.map((i) => i.key));
     // Firmware updates live under Upkeep; listing them here too counted them twice.

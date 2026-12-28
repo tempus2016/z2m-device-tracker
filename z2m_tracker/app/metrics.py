@@ -1189,7 +1189,8 @@ class Metrics:
             "days": DRAIN_RECENT_DAYS,
             "dropped": round(dropped, 1),
             "rate": round(recent_rate, 2),
-            "usual_rate": round(max(-usual_slope, 0.0), 2),
+            # A flat line has slope 0, and -0.0 would be shown as "-0.00%".
+            "usual_rate": round(max(0.0, -usual_slope), 2),
             "factor": round(recent_rate / usual_rate, 1),
         }
 

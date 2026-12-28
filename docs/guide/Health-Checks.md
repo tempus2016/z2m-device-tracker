@@ -129,6 +129,8 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `upgrade_worse` | Worse since the upgrade | Info | After a Zigbee2MQTT or coordinator firmware upgrade, the week after looks clearly worse than the week before, once at least 2 days of it have passed. Shown for 30 days. One per network. See [Effect of an upgrade](#effect-of-an-upgrade). |
 | `group_member_offline` | Group members offline | Info | A Zigbee2MQTT group has members that have been offline for longer than `offline_alert_minutes`. One per group, listing the offline members. Members whose Offline check is ignored don't count. |
 | `left_open` | Open longer than usual | Info | A door or window has been open for at least 3 times as long as is usual for it at that time of day, and at least 30 minutes. Zigbee2MQTT contact sensors only. See [Open longer than usual](#open-longer-than-usual). |
+| `cold_storage` | Freezer or fridge too warm | Warning | A sensor you marked as being in a freezer or fridge reads too warm, or has gone quiet. A slow rise is Info. See [Freezer or fridge too warm](#freezer-or-fridge-too-warm). |
+| `settings_drift` | Settings changed by themselves | Info | Settings of a device changed without a command after it was paired again, got new firmware or came back on the network, or two or more changed at once. Zigbee2MQTT only. See [Settings that changed by themselves](Devices-and-History.md#settings-that-changed-by-themselves). |
 | `maintenance_due` | Maintenance overdue | Info | One of its [maintenance tasks](Devices-and-History.md#maintenance-tasks) is past its due date. |
 | `warranty_ending` | Warranty ending | Info | The warranty date in its asset details (**Notes** tab) is 30 days away or less. |
 | `replacement_silent` | Not heard from since replacing | Warning | It replaced another device with the [Replace wizard](Replacing-a-Device.md) and has sent nothing since: 10 minutes for a mains device, 4 hours for a battery one. Watched for 2 days after replacing. |
@@ -170,6 +172,24 @@ A device with a problem also shows **Used by**: the Home Assistant automations, 
 Many checks need what only Zigbee2MQTT provides: firmware, bindings, commands, its own settings and health, and the broker. When Zigbee2MQTT is not one of your sources, **Settings → Checks** lists only the checks that can fire: Offline, Stopped reporting, Low battery, Battery running down, Weak signal, Signal dropping, Link quality stuck, Possible replacement, Network offline, Keeps dropping out, Battery draining fast, Single point of failure, Ghost router, Changes router often, Daily signal dip, Zigbee channel overlaps Wi-Fi, Coordinator backup (ZHA only), Maintenance overdue, Warranty ending, Naming, Broken automations, Rated poorly by others, Device joined and Device left. With ZHA also Reading not changing, Measurement stuck, Impossible reading and Sensors that disagree, from [its Home Assistant sensors](ZHA-and-Matter.md#readings-with-zha). See [ZHA and Matter](ZHA-and-Matter.md).
 
 ## What to do about each
+
+### Help me fix this
+
+A device that is offline, not heard from, stopped reporting, or has a weak or dropping signal has a **Help me fix this** button, on its Health row and on its own page. It opens a window with one thing to try at a time.
+
+The order comes from what Shepherd knows about the device:
+
+- **What it shares with others comes first**: the network is down, other devices in the room went offline at about the same time, or the router it last connected through is offline.
+- **Then the device itself**: a low battery, waking a battery device up, a ping, power, distance. When its last signal was weak, the distance step moves up.
+- **For a weak signal**: what changed when the signal fell, moving the device a little, a router in between, letting it pick another router, and the place of the coordinator. Wi-Fi and Bluetooth devices get steps about the access point or the receiver instead.
+
+While a step is open, Shepherd looks every few seconds whether it worked. A device that was silent counts as fixed when a message comes in, when it is back online, or, for an offline device, when it answers a ping. For a weak signal it compares each new reading with the average from before. One reading can be lucky, so there you decide when it is good enough. The problem itself goes away once the average over 24 hours is over the limit.
+
+Some steps can't be seen from the app, such as a look at your router's list of Wi-Fi devices. Then the window says so and asks whether you did it.
+
+Nothing is sent to a device unless you press the button on a step (**Ping**, **Identify** or **Reconfigure**). Those buttons are only there when the device can take them: most need Zigbee2MQTT. For ZHA, Z-Wave, Matter, Wi-Fi and Bluetooth devices the steps point to Home Assistant where the app can't act.
+
+When all steps are done and it still doesn't work, the window lists what is left: pairing the device again, replacing it, or a [report for a helper](Troubleshooting.md#report-for-a-helper). Your place in the steps isn't saved: closing the window ends it.
 
 ### Offline
 
@@ -433,6 +453,19 @@ The device page shows what was learned under **Time open** in the **When it aler
 
 This check doesn't notify unless you turn that on. It is no alarm: use a Home Assistant automation for a door that must never be open.
 
+### Freezer or fridge too warm
+
+Only for sensors you [marked as being in a freezer or fridge](Devices-and-History.md#freezer-or-fridge). The row says which of these it is:
+
+- **Too warm**: above its limit for at least 2 hours. The limit is -12 °C (10 °F) for a freezer and 8 °C (46 °F) for a fridge until you set your own. Check that the door is shut and the appliance is running.
+- **Warmer than usual**: under the limit, but for at least 4 hours at least 3 °C above its own normal in a freezer, 2 °C in a fridge. An appliance whose temperature swings a lot needs a bigger step. A door that isn't quite closed often starts like this. So does a big load of warm food, which clears by itself.
+- **Slowly getting warmer**: its typical temperature rose step by step over two weeks, by 2 °C or more in a freezer and 1.5 °C in a fridge. Look for ice on the back wall, a dusty condenser or a worn door seal. A single jump, such as a thermostat you turned, isn't shown.
+- **Not being watched**: no temperature for more than 6 hours. The freezer may be fine, but Shepherd can't tell. A metal door weakens the signal and cold drains a battery, so check both. Not shown when the device is already listed as offline or not heard from.
+
+Shepherd works with one average an hour, so these can take an hour longer to show than the times above. A defrost or an open door for a few minutes doesn't trigger them. A setting you change for good becomes the new normal after about a week.
+
+It only watches the temperature the sensor reports. It can't tell you whether food is still good.
+
 ### Maintenance overdue
 
 A job you set on the device, such as testing a smoke alarm, is due. Do it, then choose **Mark done** under **Upkeep → Maintenance** or on the device's **Notes** tab. See [Maintenance tasks](Devices-and-History.md#maintenance-tasks).
@@ -620,6 +653,22 @@ It leaves out whatever it can't be certain about, so it can miss some:
 - blueprint inputs that aren't clearly an entity.
 
 An entity that only exists some of the time, such as one made by a Python script, can be listed by mistake. Use **Ignore** for it.
+
+### Automations at risk
+
+An automation is only as reliable as the devices in it. Below the broken ones, **Upkeep → Maintenance → Automations at risk** lists the automations, scripts and scenes that depend on a device with a real problem, worst first. Each row names the weakest device, why, and what to do about it.
+
+| Mark | Reasons |
+|---|---|
+| **Not working now** | The device is offline or stopped reporting. |
+| **Likely to fail** | It keeps dropping out, its battery is low, it was offline at least twice and for more than 5% of the last 30 days, its reading is stuck or impossible, it stopped sending a value, or it misses commands. |
+| **May fail** | Its battery is running down, its signal is weak, it was offline at least twice and for more than 1% of the last 30 days (or four or more times, however short), or it can only be reached through a router that has problems itself. |
+
+It matters how the automation uses the device. When a trigger, a condition or a wait names it, the automation doesn't start or decides wrongly, so that ranks higher. When only an action names it, the rest still runs. A stuck reading only counts for the first, missed commands only for the second. A blueprint input doesn't say which it is, so both count. The **Used by** list on a device with a problem also says when an automation's trigger or condition goes by that device.
+
+Under the list you see how many use devices Shepherd tracks and how many of those have no known risk. **Not known yet** means nothing was found, but a device in it has been watched for less than 7 days or doesn't report whether it is online. Automations that are turned off are left out, and so are devices in storage or off duty. In Simple mode, the **May fail** ones are only counted.
+
+Automations are read together with the broken automations check, at the same times, so after turning that check off this list no longer notices changed automations. The state of the devices is always current. What that check can't read, listed above, is missing here too, and members of a Home Assistant group aren't followed. A problem type you turned off under **Settings → Checks** doesn't count here either. Shepherd keeps only which devices an automation uses, not its contents.
 
 ### Leftover in Home Assistant
 

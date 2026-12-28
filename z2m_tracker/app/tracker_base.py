@@ -14,6 +14,7 @@ from datetime import date as date_cls
 from typing import Any
 
 import sources
+from cold_watch import clean as clean_cold
 from health import (
     mutes_of,
 )
@@ -22,6 +23,7 @@ from odd_readings import clean as clean_odd_readings
 from off_duty import clean_mark
 from outbound import OPTION_KEYS as OUTBOUND_OPTIONS
 from payload_keys import clean as clean_payload_keys
+from repair_log import clean as clean_repairs
 from reporting import clean as clean_reportings
 from reporting import clean_sent as clean_reporting_sent
 from safety_tests import clean_log as clean_safety_log
@@ -464,6 +466,8 @@ def _clean_record(record: dict) -> dict:
         if isinstance(kind, str) and re.fullmatch(r"[a-z_]{2,30}", kind) and (until is None or isinstance(until, str))
     }
     record["maintenance"] = _clean_tasks(record.get("maintenance"))
+    if "repairs" in record:
+        record["repairs"] = clean_repairs(record["repairs"])
     if "safety_log" in record:
         record["safety_log"] = clean_safety_log(record["safety_log"])
     if "safety_on" in record:
@@ -481,6 +485,12 @@ def _clean_record(record: dict) -> dict:
             del record["off_duty"]
         else:
             record["off_duty"] = mark
+    if "cold_watch" in record:
+        mark = clean_cold(record["cold_watch"])
+        if mark is None:
+            del record["cold_watch"]
+        else:
+            record["cold_watch"] = mark
     if "odd_readings" in record:
         record["odd_readings"] = clean_odd_readings(record["odd_readings"])
     if "payload_keys" in record:
@@ -730,6 +740,9 @@ Z2M_ONLY_FIELDS = (
     "payload_keys",
     "payload_change",
     "reporting_sent",
+    "settings_drift",
+    "settings_moves",
+    "settings_watch",
 )
 
 
@@ -1048,6 +1061,9 @@ def _setting_specs(exposes: Any) -> dict[str, dict]:
             for key in ("value_min", "value_max"):
                 if _finite(item.get(key)):
                     spec[key] = item[key]
+        if access & 4:
+            # Zigbee2MQTT can ask the device for it.
+            spec["get"] = True
         found[prop] = spec
     return found
 
