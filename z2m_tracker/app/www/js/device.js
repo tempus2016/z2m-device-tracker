@@ -216,6 +216,7 @@
       ${infoActions(d)}
       ${d.status !== "removed" ? `<div class="set-row"><div class="text"><div class="t1">${th("more.critical")}</div><div class="t2">${th("more.critical_desc", { minutes: esc(o.critical_offline_minutes ?? 5), normal: esc(o.offline_alert_minutes ?? 60) })}</div></div>
         <label class="switch"><input type="checkbox" id="critSw" data-ieee="${esc(d.ieee)}" ${d.critical ? "checked" : ""} aria-label="${esc(t("more.critical"))}"><span class="track"></span><span class="thumb"></span></label></div>` : ""}
+      ${d.cold?.kind ? `<div class="sub-h">${th("cold.title")}</div>${coldBody(d)}` : coldRow(d)}
       ${storeRow(d)}
       ${pingResult(d)}
       ${u.state === "updating" ? `<div class="alerts"><div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("more.updating")}${u.progress !== undefined && u.progress !== null ? ` · ${Math.round(u.progress)} %` : ""}</b>${u.remaining ? ` · ${th("more.time_left", { duration: esc(span(u.remaining)) })}` : ""}. ${th("more.keep_powered")}<div class="bar"><i style="width:${Math.max(2, Math.min(100, u.progress || 0))}%"></i></div></div></div></div>` : ""}
@@ -564,6 +565,36 @@
       r.gaps || r.days ? `<button class="btn danger" data-act="rhythm-forget" data-ieee="${esc(d.ieee)}">${th("rhythm.forget")}</button>` : "",
     ].join("");
     return `${body}${prof}${acts ? `<div class="rhythm-acts">${acts}</div>` : ""}`;
+  };
+  // A sensor in a freezer or fridge (cold_watch.py): where it sits, its limit, how it is doing, and whether
+  // anybody gets a message about it.
+  const coldRow = (d) => {
+    const c = d.cold;
+    if (!c || d.status === "removed") return "";
+    const hint = c.suggest ? th(`cold.suggest_${c.suggest}`) : th("cold.desc");
+    return `<div class="set-row"><div class="text"><div class="t1">${th("cold.title")}</div><div class="t2">${hint}</div></div><div class="ctl"><select class="field" id="coldKind" data-ieee="${esc(d.ieee)}" aria-label="${esc(t("cold.title"))}">${["", "freezer", "fridge"].map((k) => `<option value="${k}"${k === (c.kind || "") ? " selected" : ""}>${th(`cold.kind_${k || "none"}`)}</option>`).join("")}</select></div></div>`;
+  };
+  // "on", or why no message goes out: the check only shows, is off, all alerts are off, or they have nowhere to go.
+  const coldAlerts = (o) => (o.alerts_enabled === false ? "all_off" : (o.disabled_checks || []).includes("cold_storage") ? "off"
+    : !(o.notify_checks || []).includes("cold_storage") ? "show"
+      : o.persistent_notifications || o.notify_service || o.ntfy_enabled || o.telegram_enabled || o.webhook_enabled ? "on" : "nowhere");
+  const coldBody = (d) => {
+    const c = d.cold;
+    if (!c || d.status === "removed") return "";
+    if (!c.kind) return coldRow(d);
+    const alerts = (d.muted || []).includes("cold_storage") ? "muted" : coldAlerts(state.data.options || {});
+    // Above the limit, but not for long enough to be a problem yet: a defrost, or a door that was open.
+    const now = ["ok", "learning"].includes(c.state) && c.value > c.limit ? "over" : c.state;
+    const [min, max] = c.kind === "freezer" ? [-30, 0] : [0, 15];
+    const says = t(`cold.state.${now}`, { duration: c.seconds ? span(c.seconds) : "", rise: c.rise ? `${num1(c.rise)} °C (${num1(c.rise * 1.8)} °F)` : "", days: c.days, need: c.need_days });
+    const go = alerts === "show" || alerts === "off" ? `<button class="btn outlined" data-act="cold-notify">${th("cold.alerts.enable")}</button>`
+      : alerts === "on" || alerts === "muted" ? "" : `<button class="btn outlined" data-view="settings">${th("cold.alerts.settings")}</button>`;
+    return `${kv([[th("cold.now"), says],
+        [th("cold.last"), c.value === null || c.value === undefined ? t("cold.no_reading") : t("cold.last_value", { value: degBoth(c.value), when: relTime(new Date(c.last * 1000).toISOString()) })],
+        [th("cold.normal"), typeof c.normal === "number" ? t("cold.normal_value", { value: degBoth(c.normal) }) : t("cold.normal_learning", { days: c.days, need: c.need_days })]])}
+      ${coldRow(d)}
+      <div class="set-row"><div class="text"><div class="t1">${th("cold.limit")}</div><div class="t2">${th(`cold.limit_desc_${c.kind}`)}${c.own_limit ? ` ${th("cold.limit_own")}` : ""}</div></div><div class="ctl"><input class="field num" type="number" id="coldLimit" data-ieee="${esc(d.ieee)}" min="${min}" max="${max}" step="0.5" value="${esc(c.limit)}" aria-label="${esc(t("cold.limit"))}"><span class="unit">°C</span></div></div>
+      <div class="set-row"><div class="text"><div class="t1">${th("cold.alerts")}</div><div class="t2">${th(`cold.alerts.${alerts}`)}</div></div>${go ? `<div class="ctl">${go}</div>` : ""}</div>`;
   };
   // How long the door of a contact sensor usually stays open (open_time.py), under Expected reporting.
   const openTime = (d) => {
@@ -1174,6 +1205,7 @@
         [term("interview", th("more.interview")), d.interview_state && d.instance !== "matter" && !dbmNet(d) ? tx(`more.interview.${d.interview_state.toLowerCase()}`, null, cap(d.interview_state.toLowerCase().replace(/_/g, " "))) : null]])}
       ${d.status !== "removed" ? `<div class="set-row"><div class="text"><div class="t1">${th("more.critical")}</div><div class="t2">${th("more.critical_desc", { minutes: esc(o.critical_offline_minutes ?? 5), normal: esc(o.offline_alert_minutes ?? 60) })}</div></div>
         <label class="switch"><input type="checkbox" id="critSw" data-ieee="${esc(d.ieee)}" ${d.critical ? "checked" : ""} aria-label="${esc(t("more.critical"))}"><span class="track"></span><span class="thumb"></span></label></div>` : ""}
+      ${d.cold && !d.cold.kind && !d.cold.suggest ? coldRow(d) : ""}
       ${storeRow(d)}
       ${pingResult(d)}
       ${expertOn(d) && d.type !== "Coordinator" && d.status !== "removed" && d.instance !== "matter" && !dbmNet(d) ? `<details class="sec-more"><summary>${th("page.traffic")}</summary>${tabTraffic(d, !d.binding)}</details>` : ""}
@@ -1300,6 +1332,7 @@
           ${isWifi(d) ? pageCard("connection", th("page.connection.title"), connectionCard(d)) : isZwave(d) ? pageCard("connection", th("page.zwave.title"), zwaveCard(d)) : isBt(d) ? pageCard("connection", th("bt.heard_title"), heardByCard(d), esc(t("bt.heard_sub"))) : d.instance === "matter" && lqiOf(d) == null ? "" : pageCard("signal", th("page.link_quality"), linkCard(d), esc(t("page.higher_better")))}
           ${isBat ? pageCard("battery", th("more.tab.battery"), tabBattery(d, true)) : ""}
           ${pageCard("reporting", th("page.readings"), readingsCard(d))}
+          ${d.cold && (d.cold.kind || d.cold.suggest) && d.status !== "removed" ? pageCard("cold", th("cold.title"), coldBody(d)) : ""}
           ${d.binding && !viaHa(d) && expertOn(d) ? pageCard("bindings", term("binding", th("bindings.title")), bindingsBody(d)) : ""}
           ${pageCard("info", th("page.about"), aboutCard(d))}
           ${pageCard("trends", th("more.tab.trends"), tabTrends(d))}
@@ -1527,6 +1560,18 @@
     if (e.target.id === "storeSw") {
       const ieee = e.target.dataset.ieee, stored = e.target.checked;
       try { await api("api/stored", { ieee, stored }); snack(t(stored ? "storage.stored_one" : "storage.back_one")); await load(); renderMore(true); } catch (err) { e.target.checked = !stored; snack(err.message, ERR_MS); }
+      return;
+    }
+    if (e.target.id === "coldKind" || e.target.id === "coldLimit") {
+      const el = e.target, ieee = el.dataset.ieee, was = state.byIeee.get(ieee)?.cold || {}, picked = el.id === "coldKind";
+      const kind = picked ? el.value : was.kind;
+      const limit = picked || el.value.trim() === "" ? null : Number(el.value);
+      try {
+        await api("api/cold", { ieee, kind, limit });
+        state.editing = false;
+        snack(t(!picked ? "common.saved" : kind ? "cold.on" : "cold.off"));
+        await load(); renderMore(true); $(`#${el.id}`)?.focus({ preventScroll: true });
+      } catch (err) { el.value = picked ? was.kind || "" : was.limit; snack(err.message, ERR_MS); }
       return;
     }
     if (e.target.id !== "critSw") return;
