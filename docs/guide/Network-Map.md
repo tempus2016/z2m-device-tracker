@@ -2,7 +2,7 @@
 
 **Network → Map** draws each network from its latest routing scan: which router every battery device connects through, which routers can hear each other, and how strong each link is.
 
-The **Network** tab also has **Coordinator**, **Broker**, **Radio** and **Groups**. See [Health checks](Health-Checks.md) for those, and [Radio channels](#radio-channels) below.
+The **Network** tab also has **Coordinator**, **Broker**, **Radio** and **Groups**. See [Health checks](Health-Checks.md) for those, and [Radio channels](#radio-channels) and the [Interference log](#interference-log) below.
 
 ## One map per network
 
@@ -217,6 +217,29 @@ Without Wi-Fi channels entered, only the last check runs.
 Once a network has a week of link quality from at least 3 devices, the page also shows its average link quality by hour over the last 7 days. That's where a [daily signal dip](Health-Checks.md#daily-signal-dip) shows up.
 
 The radio view works for ZHA networks too. See [ZHA and Matter](ZHA-and-Matter.md).
+
+## Interference log
+
+**Network → Radio → Interference log** answers "did that do anything to my Zigbee signal?". Choose **Mark something**, give it a name such as *Microwave on* or *New access point*, and say which kind it is:
+
+- **It lasts a while**: something that starts and stops. Leave **End** empty while it is going, and choose **It has ended** later. You can also enter a start and an end in the past.
+- **A change that stays**: something new from then on. The first result comes after one whole day, the final one after a week.
+
+The Radio page is part of Advanced mode. The log works for Zigbee2MQTT and ZHA networks, and each network gets its own result.
+
+Each device is compared with itself, and the result is the typical (median) change over the network. **Details** shows it with the number of devices at least 10 points lower or higher, the drop-outs and the most affected devices. What a mark is compared with depends on its length:
+
+| Mark | Compared with | Needs |
+|---|---|---|
+| Up to 3 hours | The time just before it, by the minute | Readings from the last 12 hours, since Shepherd last started. Minute readings are not saved. |
+| Up to 48 hours, or a short one without minute readings | The same hours on earlier days | At least one whole clock hour, in the last 14 days |
+| Longer, or a change that stays | The week before, by whole days (UTC) | At least one whole day after it. It can start up to 60 days ago. |
+
+So mark something short, like a microwave, on the day itself. A battery sensor that reports once an hour says nothing about ten minutes: with fewer than 3 devices heard in that time, the log says it can't be judged.
+
+**Clear or not.** Signal always moves a little. Shepherd makes the same comparison at 4 to 12 ordinary moments, leaving out the other periods you marked. A result is only called clear when the change is at least 5 points and more than 1.5 times the largest ordinary one. Otherwise it says **No clear effect**. That can still happen by chance, and a clear result shows that the signal changed at that time, not what caused it. Mark the same thing again under the same name: **Marked more than once** then says how often the signal was clearly lower, such as 4 of 5 times. If you never mark something that happens at the same time every day, it is part of the ordinary signal and can't be seen.
+
+A finished mark keeps its result after the readings behind it are gone. Marks are shaded in the link quality chart on a device's **Trends**. The log holds 60 marks, is included in backups, and each mark can be deleted.
 
 ## Zigbee channel and Wi-Fi
 

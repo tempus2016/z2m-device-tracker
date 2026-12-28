@@ -53,6 +53,7 @@ from tracker_guided_fix import GuidedFixMixin
 from tracker_health import HealthMixin
 from tracker_helper_report import HelperReportMixin
 from tracker_intake import IntakeMixin
+from tracker_marks import MarksMixin
 from tracker_network import NetworkMixin
 from tracker_persistence import PersistenceMixin
 from tracker_power_on import PowerOnMixin
@@ -96,6 +97,7 @@ PARTS = (
     "tracker_guided_fix",
     "tracker_repairs",
     "tracker_settings",
+    "tracker_marks",
 )
 
 
@@ -126,6 +128,7 @@ class Tracker(
     GuidedFixMixin,
     RepairsMixin,
     SettingsMixin,
+    MarksMixin,
 ):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
 

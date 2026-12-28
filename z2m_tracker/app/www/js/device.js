@@ -798,6 +798,11 @@
           ...(b ? [t("chart.lqi_range", { min: Math.round(b[1]), max: Math.round(b[2]) })] : [])];
       }) }),
       body: (sx, sy) => {
+        // Moments and periods marked in the interference log (Network > Radio).
+        const marked = (h.marks || []).map((m) => {
+          const at = (x) => sx(Math.max(h.start, Math.min(h.end, x))), a = at(m.start), b = m.lasting ? a : at(m.end ?? h.end);
+          return `<rect x="${a.toFixed(1)}" y="0" width="${Math.max(b - a, 2).toFixed(1)}" height="${CH.H}" fill="var(--state-icon)" fill-opacity="${b - a > 2 ? 0.2 : 0.6}"/>`;
+        }).join("");
         const clampX = (x) => sx(Math.max(h.start, Math.min(h.end, x)));
         // One stepped shape per run of consecutive days, so neighbouring days don't leave seams.
         const runs = [];
@@ -808,7 +813,7 @@
           return `M${topEdge} ${bottomEdge}Z`;
         }).join("");
         return `<rect x="0" y="${sy(50).toFixed(1)}" width="${CH.W}" height="${(sy(0) - sy(50)).toFixed(1)}" fill="var(--warning)" fill-opacity="0.05"/>
-          <path d="${rects}" fill="var(--primary)" fill-opacity="0.18"/>
+          ${marked}<path d="${rects}" fill="var(--primary)" fill-opacity="0.18"/>
           <line x1="0" x2="${CH.W}" y1="${sy(50).toFixed(1)}" y2="${sy(50).toFixed(1)}" stroke="var(--warning)" stroke-width="1.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>
           <path d="${gapPath(line, sx, sy, step * 3)}" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
       } });
@@ -874,6 +879,7 @@
     return `${chips}
       ${hasLqi ? `<div class="sub-h">${th("trends.lqi_title")}</div>
       ${lqiChart(h)}
+      ${h.marks?.length && h.lqi.line.length > 1 ? `<p class="tnote">${th("marks.on_chart", { names: esc(listOf([...new Set(h.marks.map((m) => m.label))].slice(-5))) })}</p>` : ""}
       ${trendLegend([["var(--primary)", th(h.range === "24h" || h.range === "7d" ? "trends.hourly_avg" : "trends.daily_avg")], ["var(--primary)", th("trends.daily_range"), "opacity:.3;height:8px;vertical-align:0"], ["var(--warning)", th("trends.weak")]])}` : ""}
       ${pingChart(d)}
       ${isBat ? `<div class="sub-h">${batLabel}</div>${batteryChart(h, d)}${trendLegend([["var(--success)", th("trends.battery_pct")], ["var(--text-2)", th("trends.projection")], ["var(--state-icon)", th("trends.replaced"), "background:repeating-linear-gradient(90deg,var(--state-icon) 0 4px,transparent 4px 7px);opacity:.8"]])}` : ""}

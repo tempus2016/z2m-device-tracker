@@ -798,6 +798,8 @@ class IntakeMixin:
         if _finite(lqi):
             record["lqi"] = lqi
             self.metrics.add_lqi(ieee, lqi)
+            if not cached:
+                self.metrics.add_lqi_fine(ieee, lqi)
 
         if sources.protocol_of(base_topic) in ("wifi", "zwave", "bluetooth"):
             rssi = parsed.get("rssi")

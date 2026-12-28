@@ -9,6 +9,7 @@ import os
 import random
 import threading
 import time
+from array import array
 from bisect import bisect_left
 from collections.abc import Callable, Iterable
 from datetime import datetime, timedelta, timezone, tzinfo
@@ -37,6 +38,8 @@ def _finite_only(value: Any) -> Any:
 
 LQI_KEEP_HOURS = 24 * 14
 LQI_DAILY_KEEP_DAYS = 90
+# Link quality per minute, for judging a short mark in the interference log (signal_marks.py).
+LQI_FINE_KEEP = 12 * 3600
 # Stuck link quality (see Metrics.lqi_stuck): the same value on this many reports in a row, across
 # at least this long, on a device that showed this many different values in the days before.
 STUCK_REPORTS = 50
@@ -123,6 +126,8 @@ class Metrics:
     def __init__(self, path: str) -> None:
         self.path = path
         self.lock = threading.RLock()
+        # {ieee: [minute, sum, count, minute, sum, count, ...]} for the last LQI_FINE_KEEP seconds. Memory only.
+        self._fine: dict[str, array] = {}
         # {ieee: {"lqi": [[hour_ts, sum, count], ...], "msg": [[hour_ts, count], ...], "bat": [[day_ts, value], ...],
         #         "lqid": [[day_ts, min, sum, count, max], ...], "ping": [[day_ts, ms or None], ...],
         #         "cmd": [[hour_ts, commands, missed, [reply ms, ...]], ...]}}
@@ -206,6 +211,7 @@ class Metrics:
             self._rev += 1
             self._wide_rev = self._rev
             self._summaries.clear()
+            self._fine.clear()
             self._steady.clear()
             self._climates.clear()
             self._described.clear()
@@ -252,6 +258,7 @@ class Metrics:
         """Drop the device's series and hand it back, so a forget can be undone."""
         with self.lock:
             series = self.series.pop(ieee, None)
+            self._fine.pop(ieee, None)
             self._summaries.pop(ieee, None)
             self._steady.pop(ieee, None)
             self._climates.pop(ieee, None)
@@ -292,6 +299,38 @@ class Metrics:
             self._add_daily_lqi(device["lqid"], now, float(value))
             self._add_lqi_run(device, now, float(value))
             self._touch(ieee)
+
+    def add_lqi_fine(self, ieee: str, value: Any, now: float | None = None) -> None:
+        """The same reading by the minute, for a message the device sent just now (not a repeated one)."""
+        if not _finite(value):
+            return
+        minute = (now or time.time()) // 60 * 60
+        with self.lock:
+            points = self._fine.setdefault(ieee, array("d"))
+            if points and points[-3] == minute:
+                points[-2] += value
+                points[-1] += 1
+                return
+            points.extend((minute, value, 1))
+            # Trimmed an hour at a time: cutting the front moves the rest.
+            if points[0] < minute - LQI_FINE_KEEP - 3600:
+                first = bisect_left(range(0, len(points), 3), minute - LQI_FINE_KEEP, key=lambda i: points[i])
+                del points[: first * 3]
+
+    def signal_rows(self, ieees: Iterable[str]) -> dict[str, dict[str, list]]:
+        """Copies of the stored link quality as [[time, sum, count], ...] at each resolution, for
+        signal_marks.py: {"minutes": {ieee: rows}, "hours": ..., "days": ...}."""
+        out: dict[str, dict[str, list]] = {"minutes": {}, "hours": {}, "days": {}}
+        with self.lock:
+            for ieee in ieees:
+                data = self.series.get(ieee) or {}
+                fine = self._fine.get(ieee, ())
+                out["minutes"][ieee] = [list(fine[i : i + 3]) for i in range(0, len(fine), 3)]
+                hourly = [list(p) for p in data.get("lqi") or [] if isinstance(p, list) and len(p) == 3]
+                daily = data["lqid"] if "lqid" in data else self._daily_from_hourly(hourly)
+                out["hours"][ieee] = hourly
+                out["days"][ieee] = [[p[0], p[2], p[3]] for p in daily if isinstance(p, list) and len(p) == 5]
+        return out
 
     def add_rssi(self, ieee: str, value: Any, now: float | None = None) -> None:
         """A Wi-Fi signal reading in dBm: "rssi_h" [[hour, sum, count]] for 14 days, "rssi_d"
