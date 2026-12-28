@@ -516,6 +516,8 @@ Recurring physical jobs for a device, such as "Test smoke alarm" every month or 
 
 The next due date is the last done date plus the interval, or the day the task was added plus the interval if it was never done. **Mark done** sets today and adds a "maintenance done" entry to the device's logbook. **Upkeep → Maintenance** lists overdue tasks and those due in the next 14 days. An overdue task is the **Maintenance overdue** check; it shows in Health but doesn't notify unless you turn that on in Settings → Checks.
 
+**Safety tests** on the same tab checks that the signal of your smoke, gas, CO and water leak sensors gets through to Shepherd. Tick the sensors, choose **Start test** and press the test button on each: one whose signal arrives is ticked off, the others are noted as "No signal" and stay due. It doesn't check that a sensor detects smoke, gas or water. Your automations and sirens react as in a real alarm; Shepherd only listens and never holds an alarm back. An alarm outside a test never counts as one. **Set reminder** adds a recurring task (every 30 days unless you change it). Zigbee2MQTT devices only.
+
 With the integration, `todo.z2m_tracker_maintenance` lists the same tasks (ticking one marks it done) and `calendar.z2m_tracker_maintenance` shows each task's next due date and the day it was last done. Tasks are part of the device's history, so they are in backups.
 
 ## Warranties

@@ -1878,6 +1878,60 @@
   "asset.save_note": "Save note",
   "asset.forget": "Forget device",
   "asset.sources": "Sources: {sources}",
+  "safety.title": "Safety tests",
+  "safety.n_due": {
+    "one": "{n} test due",
+    "other": "{n} tests due"
+  },
+  "safety.n_sensors": {
+    "one": "{n} sensor",
+    "other": "{n} sensors"
+  },
+  "safety.note": "Checks that a sensor's signal gets through to Shepherd. It can't tell whether the sensor detects smoke, gas or water.",
+  "safety.kind.smoke": "Smoke",
+  "safety.kind.gas": "Gas",
+  "safety.kind.carbon_monoxide": "CO",
+  "safety.kind.water_leak": "Water leak",
+  "safety.task.gas": "Test gas alarm",
+  "safety.task.co": "Test CO alarm",
+  "safety.never": "Never tested here",
+  "safety.result.ok": "Signal arrived {date}",
+  "safety.result.none": "No signal in the test of {date}",
+  "safety.result.cut": "Not known: Shepherd restarted during the test of {date}",
+  "safety.no_reminder": "No reminder",
+  "safety.earlier": {
+    "one": "{n} earlier test",
+    "other": "{n} earlier tests"
+  },
+  "safety.alarm_now": "Alarm is on",
+  "safety.heard": "Signal arrived",
+  "safety.waiting": "Waiting",
+  "safety.running": "Test running until {time}",
+  "safety.progress": "{n} of {total} arrived.",
+  "safety.press": "Press the test button on each sensor, or put a damp cloth on a leak sensor. An alarm in this time counts as a test, so check that it is yours.",
+  "safety.stop": "Stop the test",
+  "safety.stopped": "Test stopped",
+  "safety.start": "Start test",
+  "safety.started": "Shepherd is listening",
+  "safety.start_title": {
+    "one": "Test {n} sensor?",
+    "other": "Test {n} sensors?"
+  },
+  "safety.warn": "Your automations and sirens react as in a real alarm. Shepherd doesn't hold anything back.",
+  "safety.how": "Shepherd listens for the time you choose. A sensor whose signal arrives is ticked off. The others are noted as “no signal” and stay due.",
+  "safety.limits": "This shows that the signal reaches Shepherd. It doesn't show that the sensor detects smoke, gas or water.",
+  "safety.minutes": "Listen for (minutes)",
+  "safety.remind": "Set reminder",
+  "safety.remind_title": {
+    "one": "Remind you to test {n} sensor?",
+    "other": "Remind you to test {n} sensors?"
+  },
+  "safety.remind_text": "Adds a recurring maintenance task to each sensor, or changes the one it has. A test ticks it off when the signal arrives.",
+  "safety.days": "Repeat every (days)",
+  "safety.reminded": {
+    "one": "Reminder set for {n} sensor",
+    "other": "Reminder set for {n} sensors"
+  },
   "poweron.title": "After a power cut",
   "poweron.summary": {
     "one": "{on} of {n} light or switch comes on when the power is back",
