@@ -1837,6 +1837,85 @@
   "asset.save_note": "Save note",
   "asset.forget": "Forget device",
   "asset.sources": "Sources: {sources}",
+  "holiday.title": "Holiday check",
+  "holiday.card": "What is likely to fail while you are away",
+  "holiday.open": "Check my dates",
+  "holiday.intro": "Pick your dates. Shepherd lists what may need attention before you go.",
+  "holiday.leave": "Leaving",
+  "holiday.back": "Back home",
+  "holiday.private": "The dates are used for this check only. Shepherd doesn't save them or send them anywhere.",
+  "holiday.run": "Check",
+  "holiday.running": "Checking…",
+  "holiday.found": "{n} to look at",
+  "holiday.none": "Nothing found in what was checked",
+  "holiday.group.safety": "Safety sensors",
+  "holiday.group.fix": "Fix before you leave",
+  "holiday.group.look": "Worth a look",
+  "holiday.group.unknown": "Batteries that can't be judged",
+  "holiday.unknown_note": "Shepherd can't tell whether these last. Look at them yourself, or fit a new battery.",
+  "holiday.safety": "Safety",
+  "holiday.charge": "Rechargeable: charge it before you leave.",
+  "holiday.r.network_offline": "This network is offline.",
+  "holiday.r.offline": "Offline, or silent for much longer than usual.",
+  "holiday.r.battery_low": "Battery low now ({level}%).",
+  "holiday.r.battery_low_flag": "The device says its battery is low.",
+  "holiday.r.battery_now": "The battery is expected to be nearly empty now.",
+  "holiday.r.battery_before": "The battery is expected to be nearly empty in about {span}, before you leave.",
+  "holiday.r.battery_out": "The battery is expected to be nearly empty in about {span}, while you are away.",
+  "holiday.r.battery_close": "The battery has about {span} left. That is close to your return.",
+  "holiday.r.battery_level": "Battery at {level}%, with no estimate of how long it lasts.",
+  "holiday.r.dropping": "Went offline {n} times in the last 30 days.",
+  "holiday.r.dropping_now": "Keeps dropping out.",
+  "holiday.r.only_path": {
+    "one": "{n} device has no other way to the coordinator.",
+    "other": "{n} devices have no other way to the coordinator."
+  },
+  "holiday.r.task": {
+    "one": "{title}: due in {n} day.",
+    "other": "{title}: due in {n} days."
+  },
+  "holiday.r.task_overdue": {
+    "one": "{title}: overdue by {n} day.",
+    "other": "{title}: overdue by {n} days."
+  },
+  "holiday.why.new_battery": "New battery, no reading since.",
+  "holiday.why.unreliable": "You marked its battery level as not to be trusted.",
+  "holiday.why.untrusted": "Its level can't be trusted, and there is no earlier battery to go by.",
+  "holiday.why.no_level": "It doesn't report a battery level.",
+  "holiday.why.no_estimate": "Battery at {level}%, but not enough history for an estimate.",
+  "holiday.checked": "What was checked",
+  "holiday.c.devices": {
+    "one": "{n} device: offline now, dropping out and weak signal.",
+    "other": "{n} devices: offline now, dropping out and weak signal."
+  },
+  "holiday.c.batteries": {
+    "one": "{n} battery device.",
+    "other": "{n} battery devices."
+  },
+  "holiday.c.safety": {
+    "one": "{n} leak, smoke, gas or CO sensor.",
+    "other": "{n} leak, smoke, gas or CO sensors."
+  },
+  "holiday.c.tasks": {
+    "one": "{n} maintenance task.",
+    "other": "{n} maintenance tasks."
+  },
+  "holiday.c.no_scan": "Routers that others depend on were not checked: no routing scan yet for {names}.",
+  "holiday.c.off": "Not checked, because the health check is switched off: {names}.",
+  "holiday.c.resting": {
+    "one": "{n} device in storage or off duty was left out.",
+    "other": "{n} devices in storage or off duty were left out."
+  },
+  "holiday.c.ignored": {
+    "one": "{n} problem you ignored was left out.",
+    "other": "{n} problems you ignored were left out."
+  },
+  "holiday.c.long": "This is a long way ahead, so the battery estimates are rough.",
+  "holiday.no_promise": "This covers what Shepherd can see today. A device can still fail without a warning.",
+  "holiday.bad.both": "Enter both dates.",
+  "holiday.bad.past": "The leaving date is in the past.",
+  "holiday.bad.order": "The return date is before the leaving date.",
+  "holiday.bad.far": "The return date is more than a year away.",
   "poweron.title": "After a power cut",
   "poweron.summary": {
     "one": "{on} of {n} light or switch comes on when the power is back",

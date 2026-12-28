@@ -26,6 +26,14 @@ def _post_power_on_read(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if result["ok"] else 409 if result.get("busy") else 400, result
 
 
+@post("/api/holiday")
+def _post_holiday(body: dict, ieee: str) -> tuple[int, dict]:
+    """What is likely to fail while away: {"leave", "back"}. A POST so the dates are in no address, which a
+    proxy may log. Nothing is saved."""
+    result = tracker.holiday_check(body.get("leave"), body.get("back"))
+    return 200 if result["ok"] else 400, result
+
+
 @post("/api/battery")
 def _post_battery(body: dict, ieee: str) -> tuple[int, dict]:
     ok = tracker.set_battery_info(ieee, body.get("info") if isinstance(body.get("info"), dict) else {})

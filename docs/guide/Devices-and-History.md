@@ -419,6 +419,21 @@ With the integration, the tasks are also a to-do list and a calendar. See [Integ
 
 Tasks are part of the device's history, so they are in backups.
 
+## Holiday check
+
+**Upkeep → Maintenance → Holiday check** answers "what will fail while we are away?". Choose **Check my dates**, pick when you leave and when you are back, and Shepherd lists what may need attention first:
+
+- **Safety sensors** (leak, smoke, gas and CO) with any problem come first.
+- **Fix before you leave**: devices or networks that are offline, batteries that are low, and batteries expected to be nearly empty before you are back.
+- **Worth a look**: devices that dropped out 4 times or more in the last 30 days, weak or falling signal, batteries that only just last, a router that is the only way to the coordinator for 5 or more devices, and [maintenance tasks](#maintenance-tasks) due before you are back.
+- **Batteries that can't be judged**: no estimate yet, no level, a level that can't be trusted, or a new battery with no reading since. Shepherd doesn't call these fine.
+
+It uses the same battery estimates, health checks and routing scan as the other pages. Rechargeable devices are included, with a note to charge them. The end of the report says what was checked and what wasn't, such as a check you switched off, a network without a routing scan, or a problem you ignored. An empty report means nothing was found today; a device can still fail without a warning.
+
+The return can be up to a year away. Past 90 days the report says that battery estimates are rough.
+
+Shepherd doesn't save your dates. They are used for that one report and are not in the app's log, its history, backups, notifications or MQTT.
+
 ## After a power cut
 
 **Upkeep → Maintenance** has an **After a power cut** card: what each mains-powered light, plug and switch does when the power comes back. It answers the question before the next cut does, such as whether every bulb in the house will come on at 3 in the morning. Devices are listed by room in these groups:
