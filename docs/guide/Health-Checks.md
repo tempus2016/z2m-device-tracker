@@ -621,6 +621,22 @@ It leaves out whatever it can't be certain about, so it can miss some:
 
 An entity that only exists some of the time, such as one made by a Python script, can be listed by mistake. Use **Ignore** for it.
 
+### Automations at risk
+
+An automation is only as reliable as the devices in it. Below the broken ones, **Upkeep → Maintenance → Automations at risk** lists the automations, scripts and scenes that depend on a device with a real problem, worst first. Each row names the weakest device, why, and what to do about it.
+
+| Mark | Reasons |
+|---|---|
+| **Not working now** | The device is offline or stopped reporting. |
+| **Likely to fail** | It keeps dropping out, its battery is low, it was offline at least twice and for more than 5% of the last 30 days, its reading is stuck or impossible, it stopped sending a value, or it misses commands. |
+| **May fail** | Its battery is running down, its signal is weak, it was offline at least twice and for more than 1% of the last 30 days (or four or more times, however short), or it can only be reached through a router that has problems itself. |
+
+It matters how the automation uses the device. When a trigger, a condition or a wait names it, the automation doesn't start or decides wrongly, so that ranks higher. When only an action names it, the rest still runs. A stuck reading only counts for the first, missed commands only for the second. A blueprint input doesn't say which it is, so both count. The **Used by** list on a device with a problem also says when an automation's trigger or condition goes by that device.
+
+Under the list you see how many use devices Shepherd tracks and how many of those have no known risk. **Not known yet** means nothing was found, but a device in it has been watched for less than 7 days or doesn't report whether it is online. Automations that are turned off are left out, and so are devices in storage or off duty. In Simple mode, the **May fail** ones are only counted.
+
+Automations are read together with the broken automations check, at the same times, so after turning that check off this list no longer notices changed automations. The state of the devices is always current. What that check can't read, listed above, is missing here too, and members of a Home Assistant group aren't followed. A problem type you turned off under **Settings → Checks** doesn't count here either. Shepherd keeps only which devices an automation uses, not its contents.
+
 ### Leftover in Home Assistant
 
 ![Removing leftover Zigbee2MQTT devices from Home Assistant](../images/leftover-entities.png)

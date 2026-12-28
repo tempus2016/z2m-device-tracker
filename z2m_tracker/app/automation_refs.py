@@ -8,6 +8,7 @@ CONFIRM_SECONDS apart both found it broken: entities come and go while integrati
 
 The result is one dict, kept in history.json ("automation_check"):
 {"at": ISO, "items": [...], "pending": {key: first seen}, "seen": {reference: what it was called}}.
+The same dict holds "needs", which devices each automation uses (automation_risk.py).
 """
 
 from __future__ import annotations
@@ -104,7 +105,7 @@ def collect(config: Any, services: frozenset[str] | set[str] = frozenset()) -> R
             inputs = blueprint.get("input")
             for value in inputs.values() if isinstance(inputs, dict) else ():
                 _walk_input(value, out, services)
-        _walk({k: v for k, v in config.items() if k != "use_blueprint"}, out, 0)
+        walk({k: v for k, v in config.items() if k != "use_blueprint"}, out, 0)
     return out
 
 
@@ -112,7 +113,7 @@ def _walk_input(value: Any, out: References, services: frozenset[str] | set[str]
     texts = value if isinstance(value, list) else [value]
     for text in texts:
         if not isinstance(text, str):
-            _walk(text, out, 1)
+            walk(text, out, 1)
             continue
         if ENTITY_RE.match(text) and text.split(".", 1)[0] in INPUT_DOMAINS and text not in services:
             out.entities.add(text)
@@ -123,12 +124,13 @@ def _action(node: dict) -> str:
     return name.strip().lower() if isinstance(name, str) else ""
 
 
-def _walk(node: Any, out: References, depth: int) -> None:
+def walk(node: Any, out: References, depth: int) -> None:
+    """Add everything a part of a config names to out."""
     if depth > MAX_DEPTH:
         return
     if isinstance(node, list):
         for item in node:
-            _walk(item, out, depth + 1)
+            walk(item, out, depth + 1)
         return
     if not isinstance(node, dict) or node.get("enabled") is False:
         return
@@ -155,7 +157,7 @@ def _walk(node: Any, out: References, depth: int) -> None:
             out.entities.add(entity)
     for key, value in node.items():
         if key not in SKIP_KEYS and key not in ("device_id", "entity_id") and isinstance(value, (dict, list)):
-            _walk(value, out, depth + 1)
+            walk(value, out, depth + 1)
 
 
 class Inventory:
