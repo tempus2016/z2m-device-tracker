@@ -590,13 +590,18 @@
       document.querySelectorAll("[data-limit]").forEach((el) => { body[el.dataset.limit] = el.value.trim() === "" ? null : Number(el.value); });
       try { await api("api/limits", body); flash("#savedLimits"); state.editing = false; load(); } catch (err) { snack(err.message, ERR_MS); }
     },
-    async "cold-notify"() {
+    async "check-notify"(b) {
       try {
         // The saved lists, not the page's copy: another tab may have changed them.
-        const s = (await api("api/settings")).settings, without = (list) => (list || []).filter((k) => k !== "cold_storage");
-        await api("api/settings", { changes: { notify_checks: [...without(s.notify_checks), "cold_storage"], disabled_checks: without(s.disabled_checks) } });
-        state.settings = null; snack(t("cold.alerts.enabled")); await load(); renderMore(true);
+        const s = (await api("api/settings")).settings, { kind, done } = b.dataset, without = (list) => (list || []).filter((k) => k !== kind);
+        await api("api/settings", { changes: { notify_checks: [...without(s.notify_checks), kind], disabled_checks: without(s.disabled_checks) } });
+        state.settings = null; snack(t(done)); await load(); renderMore(true);
       } catch (err) { snack(t("settings.save_failed", { error: err.message }), ERR_MS); }
+    },
+    async "app-relearn"(b) {
+      const { ieee, outlet } = b.dataset, a = (state.byIeee.get(ieee)?.appliance || []).find((x) => x.outlet === outlet);
+      if (!a || !(await confirmDialog({ title: t("appliance.relearn_title"), ok: t("appliance.relearn_do"), danger: true, filled: true, html: `<p>${th("appliance.relearn_text")}</p>` }))) return;
+      try { await api("api/appliance", { ieee, outlet, kind: a.kind, label: a.label, relearn: true }); snack(t("appliance.relearn_done")); await load(); renderMore(true); } catch (err) { snack(err.message, ERR_MS); }
     },
     async "limits-reset"() {
       try { await api("api/limits", { ieee: state.open, battery_percent: null, frozen_hours: null, weak_lqi: null, max_children: null }); state.editing = false; snack(t("common.saved")); load(); } catch (err) { snack(err.message, ERR_MS); }

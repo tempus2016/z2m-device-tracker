@@ -13,6 +13,8 @@ import bluetooth as bt_source
 import sources
 import wifi_detail
 import zwave
+from appliance_power import PROBLEMS as APPLIANCE_PROBLEMS
+from appliance_power import SERIOUS as APPLIANCE_SERIOUS
 from cold_watch import SILENT_HOURS, degrees, step
 from incidents import POWER_MIN_DEVICES, POWER_WINDOW, is_battery, is_mains
 from metrics import CMD_MIN, CMD_SLOW_FLOOR_MS
@@ -325,6 +327,12 @@ CHECKS = [
         False,
     ),
     (
+        "appliance_power",
+        "Appliance not running as usual",
+        "What you said is plugged into a metering plug draws clearly more than its own normal, runs without a break, or has stopped drawing power. Learned over 7 days, or 8 runs of a washing machine, dishwasher or dryer. Not checked while the outlet is switched off. Zigbee2MQTT only.",
+        False,
+    ),
+    (
         "maintenance_due",
         "Maintenance overdue",
         "A maintenance task set on the device (such as testing a smoke alarm) is past its due date.",
@@ -505,6 +513,7 @@ KIND_LABELS = {
     "left_open": "Open longer than usual",
     "motion_blind": "Motion sensor not seeing right",
     "cold_storage": "Freezer or fridge too warm",
+    "appliance_power": "Appliance not running as usual",
     "settings_drift": "Settings changed by themselves",
     "maintenance_due": "Maintenance overdue",
     "warranty_ending": "Warranty ending",
@@ -1214,6 +1223,35 @@ def _cold_issue(cold: dict, summary: dict, issues: list[dict], now: float) -> tu
     return INFO, f"{name} slowly getting warmer", detail, f"cold_creep_{cold['kind']}"
 
 
+APPLIANCE_PARAMS = ("kind", "label", "value", "normal", "seconds", "usual", "outlet")
+
+
+def _appliance_issue(row: dict) -> tuple[str, str, str, str]:
+    """(severity, title, detail, msg) for an appliance away from its own normal (appliance_power.py)."""
+    state = row["state"]
+    name = row["label"] or row["kind"].replace("_", " ").capitalize()
+    severity = WARNING if row["kind"] in APPLIANCE_SERIOUS.get(state, ()) else INFO
+    if state == "nonstop":
+        detail = (
+            f"Running for {_span(row['seconds'])} without a break. Its longest run is normally {_span(row['usual'])}."
+        )
+        return severity, f"{name} doesn't stop", detail, "appliance_nonstop"
+    if state == "stopped":
+        never = row["usual"] < 60
+        usual = "It normally never pauses." if never else f"Its longest pause is normally {_span(row['usual'])}."
+        detail = f"No real power drawn for {_span(row['seconds'])}, though the outlet is on. {usual}"
+        return severity, f"{name} has stopped", detail, "appliance_stopped_always" if never else "appliance_stopped"
+    if row["way"] == "runs":
+        detail = f"About {row['value']} kWh in each of its last 3 runs. Normal is around {row['normal']} kWh."
+        return severity, f"{name} uses more than usual", detail, "appliance_high_runs"
+    level = row["way"] == "level"
+    detail = (
+        f"{row['value']:g} W on average{' while running' if level else ''} over the last two days. "
+        f"Normal is around {row['normal']:g} W."
+    )
+    return severity, f"{name} uses more than usual", detail, "appliance_high_level" if level else "appliance_high"
+
+
 def device_issues(
     record: dict, summary: dict, options: dict, now: float, suggestions: list[dict]
 ) -> list[dict[str, Any]]:
@@ -1679,6 +1717,16 @@ def device_issues(
             f"settings_drift_{drift['why']}",
             names=shown,
         )
+
+    for row in summary.get("appliance") or []:
+        if row.get("state") not in APPLIANCE_PROBLEMS:
+            continue
+        before = len(issues)
+        add("appliance_power", *_appliance_issue(row))
+        if len(issues) > before:
+            # Each outlet and each problem is its own: a washing machine's mustn't swallow the freezer's.
+            issues[-1]["key"] += f":{row['outlet'].strip('_') or 'main'}:{row['state']}"
+            issues[-1]["params"] = {k: row[k] for k in APPLIANCE_PARAMS if row.get(k) is not None}
 
     overdue = summary.get("maintenance_overdue") or []
     if overdue:

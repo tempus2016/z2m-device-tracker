@@ -54,6 +54,7 @@ HA_UNUSED_CHECKS = frozenset(
         "left_open",
         "motion_blind",
         "settings_drift",
+        "appliance_power",
     }
     | READING_CHECKS
     | THREAD_CHECKS

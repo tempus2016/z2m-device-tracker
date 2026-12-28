@@ -131,6 +131,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `left_open` | Open longer than usual | Info | A door or window has been open for at least 3 times as long as is usual for it at that time of day, and at least 30 minutes. Zigbee2MQTT contact sensors only. See [Open longer than usual](#open-longer-than-usual). |
 | `motion_blind` | Motion sensor not seeing right | Info | A motion or presence sensor still reports, but no longer sees anybody while the rest of its area does, or it always sees motion. Zigbee2MQTT only. See [Motion sensor not seeing right](#motion-sensor-not-seeing-right). |
 | `cold_storage` | Freezer or fridge too warm | Warning | A sensor you marked as being in a freezer or fridge reads too warm, or has gone quiet. A slow rise is Info. See [Freezer or fridge too warm](#freezer-or-fridge-too-warm). |
+| `appliance_power` | Appliance not running as usual | Info or warning | What you said is plugged into a metering plug uses more than its own normal, runs without a break, or has stopped drawing power. Zigbee2MQTT only. See [Appliance not running as usual](#appliance-not-running-as-usual). |
 | `settings_drift` | Settings changed by themselves | Info | Settings of a device changed without a command after it was paired again, got new firmware or came back on the network, or two or more changed at once. Zigbee2MQTT only. See [Settings that changed by themselves](Devices-and-History.md#settings-that-changed-by-themselves). |
 | `maintenance_due` | Maintenance overdue | Info | One of its [maintenance tasks](Devices-and-History.md#maintenance-tasks) is past its due date. |
 | `warranty_ending` | Warranty ending | Info | The warranty date in its asset details (**Notes** tab) is 30 days away or less. |
@@ -479,6 +480,20 @@ Only for sensors you [marked as being in a freezer or fridge](Devices-and-Histor
 Shepherd works with one average an hour, so these can take an hour longer to show than the times above. A defrost or an open door for a few minutes doesn't trigger them. A setting you change for good becomes the new normal after about a week.
 
 It only watches the temperature the sensor reports. It can't tell you whether food is still good.
+
+### Appliance not running as usual
+
+Only for outlets where you set [what is plugged in](Devices-and-History.md#what-is-plugged-in). Everything is compared with what that appliance normally does, never with a fixed number of watts. The row says which of these it is:
+
+- **Doesn't stop**: a fridge or freezer that has run for at least 24 hours without a break, a pump, washing machine, dishwasher or dryer for at least 6, and at least 3 times its usual longest run. For a fridge, check the door and its seal, the back wall for ice and the condenser for dust. A warning for a fridge, freezer or pump, otherwise info. A fridge that has always run without a break isn't flagged for it.
+- **Has stopped**: no real power for at least 6 hours (2 for something always on) and at least 3 times its usual longest pause, while the outlet is on. For fridges, freezers, pumps and things that are always on. Check the appliance's own switch, its plug and its thermostat. Info for a pump, which may have nothing to do; otherwise a warning.
+- **Uses more than usual**: on both of the last two days at least half as much again as normal, at least 5 W more, and more than it usually varies. For a heater or something else only the power while running counts, since how long it runs follows the weather or you. For a washing machine, dishwasher or dryer, each of the last 3 runs. Always info: a hot week, a fuller fridge or a hotter programme can do it too.
+
+A change that stays becomes the new normal by itself, after 28 days at most. An appliance that stopped for good isn't listed any more after about three weeks.
+
+Nothing is checked while the outlet is switched off, while no message came in for 2 hours, or when the meter itself has the [Measurement stuck](#measurement-stuck) problem. This check doesn't notify unless you turn that on.
+
+It only sees the power a plug reports. Don't rely on it to keep food or a cellar safe: use a temperature or leak sensor for that.
 
 ### Maintenance overdue
 

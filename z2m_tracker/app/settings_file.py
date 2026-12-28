@@ -10,7 +10,7 @@ settings   thresholds and check switches: every sidebar setting that isn't an al
 limits     each device's own battery, frozen and weak signal limits, and the most end devices a router takes
 battery    each device's battery type, count and fit date; spare stock, brand list and prices
 details    each device's note, warranty, price, purchase date and other asset fields, critical mark,
-              freezer or fridge mark
+              freezer or fridge mark, what is plugged into a metering plug
 routes     where alerts go: the notify service and the places without Home Assistant, never their secrets
 
 Devices are keyed by IEEE address and matched by it on import; devices that aren't known here are
@@ -38,6 +38,7 @@ import math
 import re
 from typing import Any
 
+from appliance_power import clean as clean_appliance
 from battery_verdict import clean_brand_prices
 from cold_watch import clean as clean_cold
 from costs import MAX_BATTERY_PRICE, MAX_BATTERY_TYPES
@@ -209,6 +210,13 @@ def _clean_device(entry: dict) -> tuple[dict, list[str]]:
             errors.append("details: cold_watch must have the kind freezer or fridge")
         else:
             details["cold_watch"] = mark
+    if "appliance" in entry:
+        raw = entry["appliance"]
+        marks = clean_appliance(raw)
+        if not isinstance(raw, dict) or len(marks) != len(raw):
+            errors.append("details: appliance must have a known kind for each outlet")
+        elif marks:
+            details["appliance"] = {o: {"kind": m["kind"], "label": m["label"]} for o, m in marks.items()}
     if details:
         out["details"] = details
     return out, errors

@@ -138,6 +138,14 @@ def _post_cold(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if result["ok"] else (404 if result["error"] == "Unknown device" else 400), result
 
 
+@post("/api/appliance")
+def _post_appliance(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.set_appliance(
+        ieee, body.get("outlet", ""), body.get("kind"), body.get("label"), body.get("relearn")
+    )
+    return 200 if result["ok"] else (404 if result["error"] == "Unknown device" else 400), result
+
+
 @post("/api/limits")
 def _post_limits(body: dict, ieee: str) -> tuple[int, dict]:
     changes = {k: body[k] for k in ("battery_percent", "frozen_hours", "weak_lqi", "max_children") if k in body}

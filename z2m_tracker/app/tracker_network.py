@@ -739,6 +739,8 @@ class NetworkMixin:
                 extra["motion"] = motion
             if record.get("cold_watch"):
                 extra["cold"] = self.cold_state(record, now)
+            if record.get("appliance"):
+                extra["appliance"] = self.appliance_state(record, now)
             if record.get("settings_drift"):
                 drift = self.settings_drift(record)
                 if drift:

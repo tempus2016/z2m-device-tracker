@@ -25,6 +25,7 @@ from live_messages import MessageLog
 from metrics import Metrics
 from tracker_actions import ActionsMixin
 from tracker_alerts import AlertsMixin
+from tracker_appliance import ApplianceMixin
 from tracker_automations import AutomationsMixin
 from tracker_base import (
     FORGET_UNDO_SECONDS,
@@ -83,6 +84,7 @@ PARTS = (
     "tracker_replace",
     "tracker_disagree",
     "tracker_cold",
+    "tracker_appliance",
     "tracker_snapshot",
     "tracker_intake",
     "tracker_sources",
@@ -115,6 +117,7 @@ class Tracker(
     FloorplanMixin,
     DisagreeMixin,
     ColdMixin,
+    ApplianceMixin,
     DeltaMixin,
     SnapshotMixin,
     IntakeMixin,
