@@ -120,12 +120,11 @@ def _battery(device: dict, options: dict, leaving: int, back: int, fresh: bool) 
     if info.get("unreliable"):
         return None, {"why": "unreliable"}
     level, left = _number(device.get("battery")), _number(metrics.get("battery_estimate_days"))
-    low = device.get("battery_low") is True or (
-        level is not None and level <= limit_of(device, options, "battery_percent")
-    )
+    under = level is not None and level <= limit_of(device, options, "battery_percent")
     facts = {"charge": charge, "level": None if level is None else round(level)}
-    if low:
-        return {"kind": "battery_low", **facts, "days": 0}, None
+    if under or device.get("battery_low") is True:
+        # The device's own low battery flag can be set while its level still reads high: then no level is given.
+        return {"kind": "battery_low", **facts, "level": facts["level"] if under else None, "days": 0}, None
     if left is not None:
         days = max(0, round(left))
         if left <= back:

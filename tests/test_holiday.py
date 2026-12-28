@@ -91,6 +91,9 @@ def test_a_battery_that_ends_before_leaving_says_so():
 def test_a_low_battery_counts_whatever_the_estimate():
     assert kinds(report(dev(level=10, left=300))) == ["battery_low"]
     assert kinds(report(dev(level=90, left=300, battery_low=True))) == ["battery_low"]
+    # The device's own flag against a high level: the page must not say "low now (90%)".
+    assert report(dev(level=90, left=300, battery_low=True))["rows"][0]["reasons"][0]["level"] is None
+    assert report(dev(level=10, left=300))["rows"][0]["reasons"][0]["level"] == 10
     # The device's own limit, then the setting.
     assert kinds(report(dev(level=30, left=300, limits={"battery_percent": 40}))) == ["battery_low"]
     assert kinds(report(dev(level=30, left=300), options={"battery_alert_percent": 30})) == ["battery_low"]
