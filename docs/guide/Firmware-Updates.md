@@ -33,6 +33,8 @@ The status is one of these:
 | **Failed: tries again tonight** | The update failed. The overnight run tries it once more. |
 | **Failed twice: retry by hand** | It failed again, so the overnight run leaves it alone. **Retry** tries again. |
 
+When other Shepherd users reported on the version on offer, the row, the device's page and the question before an update say how it went for them: **worked for 12, broke something for 2**, and what broke. No line means nobody has reported on it. See [Firmware reports](Community-Ratings.md#firmware-reports).
+
 Updates you start from Zigbee2MQTT's own interface show here too, and are recorded the same way.
 
 ## Checking for updates
@@ -124,7 +126,7 @@ The skip applies to **Update now**, **Update all** and the overnight run. Skippe
 
 ## Recent updates
 
-**Recent updates** lists finished updates, newest first: the device, the old and new versions, when it started and how long it took. A failed update shows the error from Zigbee2MQTT, and **Retry** while the update is still available. The tracker keeps the last 200.
+**Recent updates** lists finished updates, newest first: the device, the old and new versions, when it started and how long it took. A failed update shows the error from Zigbee2MQTT, and **Retry** while the update is still available. The tracker keeps the last 200. **How did it go?** next to a finished update [tells other users](Community-Ratings.md#firmware-reports) whether it worked.
 
 Each result is also written to Home Assistant's logbook for the device, so it shows on the device's page in Home Assistant. For example: "firmware updated from 100 to 120 in 25 min", or "firmware update failed: …". This needs the device to be linked to a Home Assistant device. The device's **Timeline** in the tracker logs when each update started and any failure.
 

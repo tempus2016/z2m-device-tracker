@@ -55,6 +55,7 @@ GET_PATHS = frozenset(
         "/api/delta",
         "/api/settings",
         "/api/community",
+        "/api/model_advice",
         "/api/version",
         "/api/wait",
         "/api/ota",

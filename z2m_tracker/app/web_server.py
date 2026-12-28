@@ -449,6 +449,10 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, settings_payload(view))
         elif path == "/api/community":
             self._json(200, community.all_models())
+        elif path == "/api/model_advice":
+            # Should I buy it? The search runs here, on files the app has; nothing is asked of anyone else.
+            query = unquote_plus(self._query().get("q", ""))
+            self._json(200, tracker.model_advice(query, community, globals()["tracker"].battery_lib))
         elif path == "/api/version":
             self._json(200, version_payload(tracker))
         elif path == "/api/wait":

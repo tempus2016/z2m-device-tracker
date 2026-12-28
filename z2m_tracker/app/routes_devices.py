@@ -37,6 +37,14 @@ def _post_community_report(body: dict, ieee: str) -> tuple[int, dict]:
         return 200, result
 
 
+@post("/api/community/firmware")
+def _post_firmware_report(body: dict, ieee: str) -> tuple[int, dict]:
+    # Only writes the report and its link for the page to show: the user posts it on GitHub.
+    choice = body.get("choice") if isinstance(body.get("choice"), dict) else {}
+    result = tracker.firmware_report(ieee, choice)
+    return (200, result) if result else (404, {"error": "No finished firmware update to report on"})
+
+
 @post("/api/note")
 def _post_note(body: dict, ieee: str) -> tuple[int, dict]:
     ok = tracker.set_note(ieee, str(body.get("note") or "")[:2000])

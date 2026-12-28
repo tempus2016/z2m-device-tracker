@@ -736,6 +736,10 @@ Retained discovery topics: Zigbee2MQTT clears a device's discovery messages when
 
 What other Shepherd users think of each device model, in the spirit of the Battery Notes device library. A device's **Community** tab shows its model's verdict (**Recommended**, **Mixed** or **Avoid**, once at least 5 people have rated it), how many people rated it, the measured numbers they shared (median uptime, drop-outs a month, link quality and battery life) next to your own, the most common tags, the firmware version people rate best, and a few recent comments. **Upkeep → Community** lists every model on your networks first, then every other rated model, with a search box: useful before buying a device.
 
+**Should I buy it?** (**Upkeep → Community → Look up a model**) finds any model by brand, name or model number and shows its rating, reported faults, battery type and life, firmware reports and your own experience, each with its source. The search runs inside the app.
+
+**How did it go?** next to a finished firmware update tells others whether that version worked or what it broke. The report holds the maker, model, firmware version and your choices, and is posted by you on GitHub like a rating. Others see "worked for 12, broke something for 2" before they install the same update.
+
 **Share your experience** on the Community tab rates a model:
 
 1. Pick **Recommend**, **It's OK** or **Avoid**, any tags that fit, and an optional comment.

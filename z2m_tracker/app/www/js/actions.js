@@ -422,7 +422,7 @@
     async "ota-update"() {
       const d = state.byIeee.get(state.open), u = d.update || {};
       const ok = await confirmDialog({ title: t("ota.title", { name: nameOf(d) || d.ieee }), ok: t("common.update"),
-        html: `<p>${th("ota.text1", { latest: esc(u.latest_version), installed: esc(u.installed_version) })}</p><p>${th("ota.text2")}</p>` });
+        html: `<p>${th("ota.text1", { latest: esc(u.latest_version), installed: esc(u.installed_version) })}</p>${fwSaid(fwOffered(d))}<p>${th("ota.text2")}</p>` });
       if (!ok) return;
       try { await api("api/ota", { ieee: d.ieee, action: "update" }); snack(t("ota.started")); load(); } catch (err) { snack(err.message, 5000); }
     },
@@ -1031,13 +1031,14 @@
         <td class="nw c-ver"><span translate="no" class="mono">${esc(otaVer(u.installed_version))}</span>${d.software_build_id ? `<div class="name-2">${th("ota.build", { build: esc(d.software_build_id) })}</div>` : ""}</td>
         <td class="mono nw c-ver">${esc(otaVer(u.latest_version))}</td>
         <td class="nw c-pow">${power(d)}</td>
-        <td class="wrap c-st">${st}</td>
+        <td class="wrap c-st">${st}${fwSaid(fwOffered(d))}</td>
         <td class="num nw c-act">${act}</td></tr>`;
     }).join("");
+    const reportable = fwReportable((O.history || []).slice(0, 20));
     const hist = (O.history || []).slice(0, 20).map((h) => {
       const d = state.byIeee.get(h.ieee), ok = h.result === "ok";
       const from = h.from_build && h.to_build ? h.from_build : otaVer(h.from), to = h.from_build && h.to_build ? h.to_build : otaVer(h.to);
-      const retry = !ok && d?.update?.state === "available" && !O.status?.[h.ieee] ? `<button class="btn" data-act="ota-now" data-ieee="${esc(h.ieee)}" data-force="1">${th("ota.retry")}</button>` : "";
+      const retry = !ok && d?.update?.state === "available" && !O.status?.[h.ieee] ? `<button class="btn" data-act="ota-now" data-ieee="${esc(h.ieee)}" data-force="1">${th("ota.retry")}</button>` : reportable.has(h) ? fwReportBtn(d) : "";
       const dur = h.duration ? ` · ${span(h.duration)}` : "";
       return `<div class="row" style="min-height:52px"><span style="color:${ok ? "var(--success)" : "var(--error)"}">${ic(ok ? "check" : "alert-circle")}</span>
         <button type="button" class="text row-open open-btn" data-open="${esc(h.ieee)}"><span class="ln">${esc((d && nameOf(d)) || h.name || h.ieee)} <span translate="no" class="mono muted">${esc(from)} → ${esc(to)}</span></span>${ok ? "" : `<span class="ln muted" style="font-size:14px">${th("ota.failed_error", { error: esc(h.error ? otaReason(h.error) : t("ota.unknown_error")) })}</span>`}</button>
