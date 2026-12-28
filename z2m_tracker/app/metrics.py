@@ -594,6 +594,23 @@ class Metrics:
                 counts[key] = (kept if _finite(kept) else 0) + 1
             self._touch(ieee)
 
+    def message_hours(self, first: int, before: int, skip: set[str]) -> dict[int, int]:
+        """Messages per hour over every device but those in `skip`, for hours from `first` up to `before`."""
+        out: dict[int, int] = {}
+        with self.lock:
+            for ieee, data in self.series.items():
+                rows = data.get("msg")
+                if ieee in skip or not isinstance(rows, list):
+                    continue
+                for row in reversed(rows):
+                    if not isinstance(row, list) or len(row) != 2 or not _finite(row[0]) or not _finite(row[1]):
+                        continue
+                    if row[0] < first:
+                        break
+                    if row[0] < before:
+                        out[int(row[0])] = out.get(int(row[0]), 0) + int(row[1])
+        return out
+
     def pattern_rows(self, ieee: str) -> tuple[list, list]:
         """Copies of the hourly message counts and of what changed, for report_pattern.build."""
         with self.lock:

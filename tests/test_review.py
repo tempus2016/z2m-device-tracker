@@ -187,11 +187,11 @@ def test_no_cost_when_a_changed_type_has_no_price():
     assert r["count"] == 2 and r["cost"] is None
 
 
-def test_no_battery_tile_without_battery_devices_and_no_messages_tile():
+def test_no_battery_tile_without_battery_devices():
     r = build(history(dev(1, "Sim Plug Lounge")))
     assert r["batteries"] is None
-    # Message counts are kept for 14 days only, so no period can be summed.
-    assert "messages" not in r
+    # No monthly totals yet: nothing to say, not zero.
+    assert r["messages"] is None and r["solved"] is None
 
 
 # ------------------------------------------------------------ network score
@@ -228,6 +228,7 @@ def test_ranking_needs_most_of_the_period():
     assert r["best"][0] == {
         "ieee": "0xf00dcafe00000001",
         "name": "Sim Plug Lounge",
+        "model": "",
         "n": 1,
         "online": 100.0,
         "dropouts": 0,
@@ -314,6 +315,7 @@ def test_longest_battery_and_hungriest_device():
     assert happened["longest_battery"] == {
         "ieee": "0xf00dcafe00000001",
         "name": "Sim Window Hall",
+        "model": "",
         # The three ranked devices took 1 to 3.
         "n": 4,
         "days": 425,
@@ -346,3 +348,83 @@ def test_every_named_device_has_one_number_for_hiding_names():
         assert numbers.setdefault(item["ieee"], item["n"]) == item["n"]
     assert sorted(numbers.values()) == [1, 2, 3]
     assert r["happened"]["hungriest"]["n"] == next(d["n"] for d in r["best"] if d["name"] == "Sim Garage Door")
+
+
+# ------------------------------------------------------------ years, models, months, outages
+
+
+def test_an_earlier_year_is_a_whole_year():
+    data = history(dev(1, "Sim Plug Lounge", first="2024-11-14", outages=[outage("2025-03-01", 48)]))
+    r = review.build(data, "year", NOW, UTC, "2025")
+    assert (r["start"], r["end"], r["since"], r["days"]) == ("2025-01-01", "2025-12-31", None, 365)
+    assert r["years"] == [2026, 2025, 2024]
+    assert "now" not in r["devices"]
+    assert r["happened"]["longest_outage"]["seconds"] == 48 * 3600
+    assert r["happened"]["first_seen"] == "2024-11-14"
+    # The first year says from when it counts.
+    assert review.build(data, "year", NOW, UTC, "2024")["since"] == "2024-11-14"
+    # This year can be asked for by number too, and a month ignores the year.
+    assert review.build(data, "year", NOW, UTC, "2026") == build(data, "year")
+    assert build(data, "year")["devices"]["now"] == 1
+
+
+def test_years_that_are_not_offered():
+    data = history(dev(1, "Sim Plug Lounge", first="2025-12-29"))
+    for year in ("2027", "1999", "20x5", "2025\n", "-1", "202"):
+        assert review.build(data, "year", NOW, UTC, year) is None, year
+    # Three days of 2025 are not enough to sum up.
+    assert build(data)["years"] == [2026]
+    assert review.build(data, "year", NOW, UTC, "2025")["enough"] is False
+
+
+def test_models_put_their_devices_together():
+    plug = {"vendor": "Sim", "model": "SW-PLUG-01"}
+    door = {"vendor": "Sim", "model": "SW-DOOR-04"}
+    data = history(
+        dev(1, "Sim Plug Lounge", **plug),
+        dev(2, "Sim Plug Hall", outages=[outage("2026-11-05", 72)], **plug),
+        dev(3, "Sim Garage Door", outages=[outage("2026-11-05", 12)], **door),
+        dev(4, "Sim Mystery"),
+    )
+    models = build(data)["models"]
+    assert models["best"] == [{"model": "Sim SW-DOOR-04", "devices": 1, "dropouts": 1, "online": 98.33}]
+    assert models["worst"] == [{"model": "Sim SW-PLUG-01", "devices": 2, "dropouts": 1, "online": 95.0}]
+    # One model has nothing to be compared with.
+    assert build(history(dev(1, "Sim Plug Lounge", **plug)))["models"] == {"best": [], "worst": []}
+
+
+def test_a_model_that_would_give_the_home_away_is_left_out():
+    for model in ("Sim Tablet", "Cam 192.0.2.7", "ESP_f0:0d:ca:fe:00:01", "plug-f00dcafe0001"):
+        record = dev(1, "Sim Tablet", vendor="Sim", model=model, outages=[outage("2026-11-05", 5)])
+        assert build(history(record))["happened"]["longest_outage"]["model"] == "", model
+
+
+def test_best_and_worst_month():
+    data = history(dev(1, "Sim Plug Lounge", outages=[outage("2026-10-05", 24 * 3)]))
+    months = build(data, "quarter")["happened"]["months"]
+    assert months["best"] == {"month": "2026-09", "online": 100.0}
+    assert months["worst"] == {"month": "2026-10", "online": 90.32}
+    # Nothing to tell apart: no row. A month alone has no best.
+    assert "months" not in build(history(dev(1, "Sim Plug Lounge")), "quarter")["happened"]
+    assert "months" not in build(data)["happened"]
+
+
+def test_longest_outage_counts_the_part_in_the_period():
+    going = {"start": at("2026-10-20", 0), "end": None}
+    r = build(history(dev(1, "Sim Plug Lounge", outages=[going])))["happened"]["longest_outage"]
+    assert (r["seconds"], r["ongoing"]) == (30 * 86400, False)  # the month is over, whatever came after
+    r = build(history(dev(1, "Sim Plug Lounge", outages=[going])), "year")["happened"]["longest_outage"]
+    assert r["ongoing"] and r["start"].startswith("2026-10-20")
+
+
+def test_messages_and_solved_problems_say_from_when():
+    totals = {
+        "months": {"2026-10": {"messages": 5, "solved": 1}, "2026-11": {"messages": 700, "solved": 3}},
+        "since": {"messages": at("2026-10-14"), "solved": at("2026-09-01", 0)},
+        "upto": {"messages": 1, "solved": 1},
+    }
+    data = history(dev(1, "Sim Plug Lounge", first="2025-01-01"), month_totals=totals)
+    assert build(data)["messages"] == {"count": 700, "since": None}
+    assert build(data, "year")["messages"] == {"count": 705, "since": "2026-10-14"}
+    assert build(data, "quarter")["solved"] == {"count": 4, "since": None}
+    assert review.build(data, "year", NOW, UTC, "2025")["messages"] is None

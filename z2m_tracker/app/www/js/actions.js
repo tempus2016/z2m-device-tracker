@@ -119,9 +119,9 @@
       state.ibAll.add(b.dataset.group); renderHealth();
       box()?.querySelectorAll(".inbox-row")[at]?.querySelector("button, summary, a")?.focus({ preventScroll: true });
     },
-    "rv-period"(b) { const rv = rvState(); if (!RV_PERIODS.includes(b.dataset.period)) return; rv.period = b.dataset.period; rv.error = null; store.set("z2mt.rvPeriod", rv.period); render(); },
+    "rv-period"(b) { const rv = rvState(); if (!RV_PERIODS.includes(b.dataset.period)) return; rv.period = b.dataset.period; rv.year = b.dataset.year || null; rv.error = null; store.set("z2mt.rvPeriod", rv.period); render(); },
     "rv-anon"() { const rv = rvState(); rv.anon = !rv.anon; render(); },
-    "rv-copy"() { const rv = rvState(), r = rv.got[rv.period]?.r; if (r?.enough) fbCopy(rvText(r, rv.anon), "review.copied"); },
+    "rv-copy"() { const rv = rvState(), r = rv.got[rvKey(rv)]?.r; if (r?.enough) fbCopy(rvText(r, rv.anon), "review.copied"); },
     "rv-image": () => rvImage(),
     "rv-pdf": () => rvPdf(),
     async "cm-all"() { try { state.cmAll = await api("api/community"); render(); document.getElementById("cmSearch")?.focus(); } catch (err) { snack(err.message, ERR_MS); } },

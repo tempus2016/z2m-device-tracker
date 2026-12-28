@@ -14,6 +14,7 @@ from typing import Any
 import assignments as owners
 import firmware_notes
 import floorplan
+import month_totals
 import rollout
 import signal_marks
 from battery_verdict import clean_brand_prices
@@ -132,6 +133,8 @@ class PersistenceMixin:
                     self.data["ota_rollouts"] = rollout.clean(self.data["ota_rollouts"])
                 if "mesh_scores" in self.data:
                     self.data["mesh_scores"] = clean_mesh_scores(self.data["mesh_scores"])
+                if "month_totals" in self.data:
+                    self.data["month_totals"] = month_totals.clean(self.data["month_totals"])
                 if "router_failures" in self.data:
                     self.data["router_failures"] = clean_router_failures(self.data["router_failures"])
                 if "group_history" in self.data:
@@ -256,6 +259,8 @@ class PersistenceMixin:
             restored["ota_rollouts"] = rollout.clean(restored["ota_rollouts"])
         if "mesh_scores" in restored:
             restored["mesh_scores"] = clean_mesh_scores(restored["mesh_scores"])
+        if "month_totals" in restored:
+            restored["month_totals"] = month_totals.clean(restored["month_totals"])
         if "router_failures" in restored:
             restored["router_failures"] = clean_router_failures(restored["router_failures"])
         if "group_history" in restored:
