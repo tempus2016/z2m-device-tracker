@@ -263,6 +263,12 @@
   const bindIcon = (tgt) => (tgt.startsWith("group:") ? "account-group-outline" : (() => { const o = state.byIeee.get(tgt.split("/")[0]); return o ? kindIcon(o) : "zigbee"; })());
   const sourceName = (d, ep) => { const s = (d.binding?.sources || []).find((x) => x.ep === String(ep)); return s?.name ? cap(s.name) : t("bindings.button", { ep }); };
   const isCoordTarget = (tgt) => state.byIeee.get(String(tgt).split("/")[0])?.type === "Coordinator";
+  // ZHA: when Shepherd asked for it, and the buttons to ask again or to unbind (zhanet.js).
+  const zhaBoundActs = (d, g, can) => {
+    const asked = (d.bindings || []).filter((b) => b.ep === g.ep && b.target === g.target).map((b) => b.asked || "").sort().pop();
+    const btn = (act, icon, text) => `<button class="btn" data-act="${act}" data-ieee="${esc(d.ieee)}" data-target="${esc(g.target)}" data-ep="${esc(g.ep)}">${ic(icon, "s18")}${th(text)}</button>`;
+    return `<span class="lost-act">${asked ? `<span class="muted">${th("zhanet.asked", { when: esc(relTime(asked, true)) })}</span>` : ""}${can ? btn("zbind-again", "refresh", "zhanet.ask_again") + btn("zunbind", "link-variant-off", "bindings.unbind") : ""}</span>`;
+  };
   const boundRows = (d) => {
     const groups = new Map();
     for (const b of d.bindings || []) {
@@ -271,11 +277,12 @@
       groups.get(k).clusters.push(b.cluster);
     }
     const many = (d.binding?.sources || []).length > 1;
-    const canUnbind = d.status === "active" && !viaHa(d) && !d.frozen;
+    const zha = d.instance === "zha", canUnbind = d.status === "active" && canBindNet(d) && !d.frozen;
     return [...groups.values()].map((g) => {
       const coord = isCoordTarget(g.target);
       const cs = [...g.clusters].sort((a, b) => (BIND_CAPS.indexOf(a) + 1 || 99) - (BIND_CAPS.indexOf(b) + 1 || 99));
-      return `<div><span class="bind-line">${ic(bindIcon(g.target), "s18")}<span>${bindLabel(d, g.target)}${many ? ` <span class="muted">· ${esc(sourceName(d, g.ep))}</span>` : ""}</span><span class="bind-caps">${coord ? cs.map((c) => `<span class="pill">${esc(c)}</span>`).join("") : capPills(cs)}</span></span>${coord ? `<span class="muted">${th("bindings.endpoint", { ep: esc(g.ep) })}</span>`
+      return `<div${zha ? ' class="zb-item"' : ""}><span class="bind-line">${ic(bindIcon(g.target), "s18")}<span>${bindLabel(d, g.target)}${many ? ` <span class="muted">· ${esc(sourceName(d, g.ep))}</span>` : ""}</span><span class="bind-caps">${coord ? cs.map((c) => `<span class="pill">${esc(c)}</span>`).join("") : capPills(cs)}</span></span>${coord ? `<span class="muted">${th("bindings.endpoint", { ep: esc(g.ep) })}</span>`
+        : zha ? zhaBoundActs(d, g, canUnbind && zhaAllowed())
         : canUnbind ? `<button class="btn" data-act="unbind" data-ieee="${esc(d.ieee)}" data-target="${esc(g.target)}" data-ep="${esc(g.ep)}">${ic("link-variant-off", "s18")}${th("bindings.unbind")}</button>` : ""}</div>`;
     }).join("");
   };
@@ -299,20 +306,21 @@
   const offerTargets = (d) => (bindView(d)?.targets || []).filter((x) => x.pairs.some((p) => p.offer.length));
   const bindRows = (d) => offerTargets(d).map((x) => {
     const caps = BIND_CAPS.filter((c) => x.pairs.some((p) => p.offer.includes(c)));
-    return `<div><span class="bind-line">${ic(bindIcon(x.target), "s18")}<span>${x.kind === "group" ? th("bindings.group", { name: esc(bindName(d, `group:${x.target.slice(6)}`)) }) : devLink(x.target)}</span><span class="bind-caps">${capPills(caps)}</span></span><button class="btn outlined" data-act="bind" data-ieee="${esc(d.ieee)}" data-target="${esc(x.target)}">${ic("link-variant", "s18")}${th("bindings.bind")}</button></div>`;
+    return `<div><span class="bind-line">${ic(bindIcon(x.target), "s18")}<span>${x.kind === "group" ? th("bindings.group", { name: esc(bindName(d, `group:${x.target.slice(6)}`)) }) : devLink(x.target)}</span><span class="bind-caps">${capPills(caps)}</span></span>${d.instance === "zha" && !zhaAllowed() ? "" : `<button class="btn outlined" data-act="${d.instance === "zha" ? "zbind" : "bind"}" data-ieee="${esc(d.ieee)}" data-target="${esc(x.target)}">${ic("link-variant", "s18")}${th("bindings.bind")}</button>`}</div>`;
   }).join("");
   const canControlHtml = (d) => {
     const b = d.binding;
-    if (!b || viaHa(d) || d.status !== "active" || d.frozen) return "";
+    if (!b || !canBindNet(d) || d.status !== "active" || d.frozen) return "";
+    const zha = d.instance === "zha" ? "_zha" : "";
     const note = (k) => `<div class="card-content muted">${th(k)}</div>`;
     const head = `<div class="sub-h">${th("bindings.can_control")}</div>`;
-    if (b.sends === null) return head + note("bindings.no_endpoints");
-    if (b.sends === false) return head + note("bindings.reports_only");
+    if (b.sends === null) return head + note(`bindings.no_endpoints${zha}`);
+    if (b.sends === false) return head + note(`bindings.reports_only${zha}`);
     if (!b.can) return `${head}${b.group_only ? note("bindings.group_only") : ""}${note("bindings.nothing_to_offer")}`;
     const c = BINDV.cache.get(d.ieee);
     if (!bindView(d)) return head + note(c?.error ? "bindings.load_failed" : "bindings.loading");
     const rows = bindRows(d);
-    return `${head}${b.group_only ? note("bindings.group_only") : ""}${rows ? `<div class="card-content muted small">${th("bindings.can_control_hint")}</div><div class="rep-list">${rows}</div>` : note("bindings.nothing_to_offer")}`;
+    return `${head}${b.group_only ? note("bindings.group_only") : ""}${rows ? `${zha && !zhaAllowed() ? zhaAllowRow("zhanet.bind_off") : ""}<div class="card-content muted small">${th(`bindings.can_control_hint${zha}`)}</div><div class="rep-list">${rows}</div>` : note("bindings.nothing_to_offer")}`;
   };
   // Bindings still on the device that point at a device removed from Zigbee2MQTT (it no longer lists them).
   const clearRemovedBtn = (ieee, list, key) => `<button class="btn" data-act="clear-removed-bindings" data-ieee="${esc(ieee)}"${key ? ` data-key="${esc(key)}"` : ""}>${ic("link-variant-off", "s18")}${th(!key && list.length > 1 ? "bindings.clear_all" : "bindings.clear")}</button>`;
@@ -321,6 +329,8 @@
     const lost = d.lost_bindings || [];
     const orphaned = d.removed_target_bindings || [];
     const bindings = d.bindings;
+    // ZHA can't list what a device is bound to, so only what was asked for here shows, and the card says so.
+    if (d.instance === "zha") return `<div class="card-content muted small">${th("zhanet.only_ours")}</div>${bindings?.length ? `<div class="rep-list">${boundRows(d)}</div>` : ""}${canControlHtml(d)}`;
     const list = bindings === null || bindings === undefined ? `<div class="card-content muted">${th("bindings.not_reported")}</div>`
       : !bindings.length && !lost.length && !orphaned.length ? `<div class="card-content muted">${th("bindings.none")}</div>`
       : `<div class="rep-list">${boundRows(d)}${removedTargetRows(d)}${lost.map((b) => `<div><span style="color:var(--error-text)">${esc(b.cluster)} → ${bindLabel(d, b.target || "")}</span><span class="lost-act"><span class="muted">${th("bindings.lost", { when: esc(relTime(b.lost_at, true)) })}</span>${d.status === "active" ? `<button class="btn" data-act="restore-bindings" data-ieee="${esc(d.ieee)}" data-key="${esc(b.key)}">${ic("refresh", "s18")}${th("common.restore")}</button>` : ""}</span></div>`).join("")}</div>`;
@@ -338,7 +348,7 @@
     const pair = usable.find((p) => p.from_ep === bindCtx.from && p.to_ep === bindCtx.to) || usable[0];
     const src = esc(nameOf(d) || d.ieee), tgt = esc(bindName(d, x.kind === "group" ? x.target : x.target));
     const pick = (id, label, opts, cur, name) => `<label class="bind-pick"><span class="muted">${th(label)}</span><select class="field" id="${id}">${opts.map((o) => `<option value="${esc(o ?? "")}"${o === cur ? " selected" : ""}>${esc(name(o))}</option>`).join("")}</select></label>`;
-    return `<p>${th("bindings.bind_intro", { source: src, target: tgt })}</p>
+    return `<p>${th(d.instance === "zha" ? "bindings.bind_intro_zha" : "bindings.bind_intro", { source: src, target: tgt })}</p>
       ${froms.length > 1 ? pick("bindFrom", "bindings.from", froms, bindCtx.from, (e) => sourceName(d, e)) : ""}
       ${tos.length > 1 ? pick("bindTo", "bindings.to", tos, bindCtx.to, (e) => t("bindings.endpoint", { ep: e })) : ""}
       <div class="muted small">${th("bindings.what")}</div>
@@ -1469,7 +1479,7 @@
           ${d.cold && (d.cold.kind || d.cold.suggest) && d.status !== "removed" ? pageCard("cold", th("cold.title"), coldBody(d)) : ""}
           ${pageCard("appliance", th("appliance.title"), appBody(d))}
           ${d.stand_ins?.length ? pageCard("standin", th("standin.title"), standInCard(d)) : ""}
-          ${d.binding && !viaHa(d) && expertOn(d) ? pageCard("bindings", term("binding", th("bindings.title")), bindingsBody(d)) : ""}
+          ${d.binding && canBindNet(d) && expertOn(d) ? pageCard("bindings", term("binding", th("bindings.title")), bindingsBody(d)) : ""}
           ${d.repairs?.length || (d.status !== "removed" && warnings(d).length) ? pageCard("repairs", th("repair.title"), repairSection(d)) : ""}
           ${showSettings(d) ? pageCard("settings", th("devset.title"), settingsBody(d)) : ""}
           ${pageCard("info", th("page.about"), aboutCard(d))}
@@ -1552,9 +1562,14 @@
   const zhaAllowed = () => hasZha() && state.data.options?.zha_actions === true;
   // Is there a network whose routing scan can be started from here? With ZHA only, not until it is allowed.
   const scanNetZha = () => state.view === "network" && pickedNet() === "zha";
+  // What needs the setting, with the button to it, while it is off.
+  const zhaAllowRow = (key) => `<div class="zha-note"><span class="muted">${th(key)}</span><button class="btn" data-act="zha-allow">${th("zha.allow_open")}</button></div>`;
+  // Bindings: Zigbee2MQTT's devices and ZHA's.
+  const canBindNet = (d) => !viaHa(d) || d?.instance === "zha";
   const canScan = () => (scanNetZha() || isZha() ? zhaAllowed() : true);
-  // The coordinator section also shows what ZHA has.
-  const subGone = (k) => isZha() && Z2M_ONLY_SUBS.has(k) && !(k === "coordinator" && hasZha());
+  // The coordinator section, the groups and the bindings also show what ZHA has.
+  const ZHA_SUBS = new Set(["coordinator", "groups", "bindings"]);
+  const subGone = (k) => isZha() && Z2M_ONLY_SUBS.has(k) && !(ZHA_SUBS.has(k) && hasZha());
   // A device read from Home Assistant (ZHA or Matter) rather than Zigbee2MQTT: none of Zigbee2MQTT's tools.
   const viaHa = (d) => (state.data?.ha_instances || ["zha", "matter"]).includes(d?.instance);
   // Simple mode leaves out the expert sub-tabs, except the one that is open (a link or button asked for it).

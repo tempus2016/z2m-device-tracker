@@ -38,7 +38,7 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `networkmap_hour` | `3` | Hour of the nightly routing scan, or `-1` to turn it off. |
 | `networkmap_timeout_minutes` | `60` | How long to wait for Zigbee2MQTT to finish a routing scan (5 to 240). A scan of a network with 100 devices can take over 20 minutes. The scan counts as running until it answers or this limit passes, so no second scan starts and the nightly router ping waits for it. An answer that comes after the limit is still saved. |
 | `scan_after_change` | `true` | Run one routing scan 30 minutes after a device joins, is moved or removed, or a router goes offline or comes back. At most 4 a day for each network, and never while `networkmap_hour` is `-1`. Also in **Settings → Routing scan**. |
-| `zha_actions` | `false` | Allow changes to ZHA: lets the app ask ZHA for a routing scan and a coordinator backup. Also in **Settings → Sources**. |
+| `zha_actions` | `false` | Allow changes to ZHA: lets the app ask ZHA for a routing scan and a coordinator backup, and change ZHA groups and bindings when you ask for it. Also in **Settings → Sources**. |
 | `ha_entities` | `true` | Add tracker sensors to each Zigbee2MQTT device via MQTT discovery. |
 | `weekly_summary` | `true` | Send a weekly summary notification. |
 | `summary_day` / `summary_hour` | `0` / `9` | When to send it (0 = Monday). The daily summary uses the same hour. |
@@ -90,7 +90,7 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 
 Turn on `zha` and restart the app if your Zigbee network runs on Home Assistant's ZHA integration. Turn off `zigbee2mqtt` too if you don't run Zigbee2MQTT: the app then reads ZHA through Home Assistant and doesn't use MQTT, so no broker is needed.
 
-With both on, the app reads your Zigbee2MQTT networks and ZHA side by side. ZHA shows as its own network, named ZHA, and the Zigbee2MQTT-only tools stay available for the Zigbee2MQTT devices. It only reads, unless you press **Identify** on a device or turn on **Allow changes to ZHA** (`zha_actions`), which adds a routing scan button and **Back up now** for the coordinator.
+With both on, the app reads your Zigbee2MQTT networks and ZHA side by side. ZHA shows as its own network, named ZHA, and the Zigbee2MQTT-only tools stay available for the Zigbee2MQTT devices. It only reads, unless you press **Identify** on a device or turn on **Allow changes to ZHA** (`zha_actions`), which adds a routing scan button, **Back up now** for the coordinator, and buttons to change groups and bindings.
 
 ZHA support is in beta. Please report anything that looks wrong on GitHub.
 
@@ -392,7 +392,7 @@ These checks show in Health but don't notify until you set them to **Show and no
 | Naming | A device still named by its IEEE address (`0x…`), or, when `naming_pattern` is set, a name that doesn't follow it. Low priority. See [Device names](#device-names). |
 | Runs firmware you noted | A device runs a firmware version you wrote a firmware note about. Low priority. See [Firmware notes](#firmware-notes). |
 
-**Network → Groups** lists every Zigbee2MQTT group with how many of its members are online. Groups with offline members show each member, with the offline ones in red. A device that dropped out of a group but is still on the network (for example after it left and was re-paired) is flagged for 30 days, until it's back in the group, or until the group is deleted. Leaving a group is only noticed while the app is running.
+**Network → Groups** lists every Zigbee2MQTT and ZHA group with how many of its members are online. Groups with offline members show each member, with the offline ones in red. A device that dropped out of a group but is still on the network (for example after it left and was re-paired) is flagged for 30 days, until it's back in the group, or until the group is deleted. Leaving a group is only noticed while the app is running.
 
 Each group also has a **History**: members added and removed (marked when the removed device was replaced), renames, and when the group was created. It starts when the app first sees the group; a group that already existed then has no "created" line. Zigbee2MQTT keeps its group list on the broker, so changes made while the app was stopped are picked up, dated when the app started again. The last 50 changes per group are kept in `history.json`, and the history of a deleted group is dropped 90 days after it was deleted.
 
@@ -462,7 +462,7 @@ Nothing is set by hand, and it stops applying within a week of the schedule stop
 
 ## Bindings
 
-For Zigbee2MQTT devices, Shepherd shows which remotes, dimmers and switches can control which lights, plugs and groups directly through a Zigbee binding, so they keep working when Home Assistant or Zigbee2MQTT is down. **Bind** and **Unbind** are on the device's page, under **Bindings**, and the whole network is on **Network → Bindings**. Only pairings that can work are offered. See [Bindings](https://tempus2016.github.io/z2m-device-tracker/bindings.html).
+For Zigbee2MQTT devices, Shepherd shows which remotes, dimmers and switches can control which lights, plugs and groups directly through a Zigbee binding, so they keep working when Home Assistant or Zigbee2MQTT is down. **Bind** and **Unbind** are on the device's page, under **Bindings**, and the whole network is on **Network → Bindings**. Only pairings that can work are offered. ZHA devices have it too, with **Allow changes to ZHA** on: ZHA can't list a device's bindings or say whether it took one, so only those asked for in Shepherd show. See [Bindings](https://tempus2016.github.io/z2m-device-tracker/bindings.html).
 
 ## Stored devices
 

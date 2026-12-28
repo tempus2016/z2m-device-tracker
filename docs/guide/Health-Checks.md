@@ -127,7 +127,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `channel_overlap` | Zigbee channel overlaps Wi-Fi | Info | A Zigbee network's channel sits inside one of the 2.4 GHz Wi-Fi channels you entered (`wifi_channels`). One per network. Zigbee2MQTT and ZHA only. |
 | `sensor_disagree` | Sensors that disagree | Info | It reads a steady 1.0 °C or more above another device in the same Home Assistant area (5 % for humidity), over at least 7 of the last 14 days. One row per pair. See [Sensors that disagree](#sensors-that-disagree). |
 | `upgrade_worse` | Worse since the upgrade | Info | After a Zigbee2MQTT or coordinator firmware upgrade, the week after looks clearly worse than the week before, once at least 2 days of it have passed. Shown for 30 days. One per network. See [Effect of an upgrade](#effect-of-an-upgrade). |
-| `group_member_offline` | Group members offline | Info | A Zigbee2MQTT group has members that have been offline for longer than `offline_alert_minutes`. One per group, listing the offline members. Members whose Offline check is ignored don't count. |
+| `group_member_offline` | Group members offline | Info | A Zigbee2MQTT or ZHA group has members that have been offline for longer than `offline_alert_minutes`. One per group, listing the offline members. Members whose Offline check is ignored don't count. |
 | `left_open` | Open longer than usual | Info | A door or window has been open for at least 3 times as long as is usual for it at that time of day, and at least 30 minutes. Zigbee2MQTT contact sensors only. See [Open longer than usual](#open-longer-than-usual). |
 | `motion_blind` | Motion sensor not seeing right | Info | A motion or presence sensor still reports, but no longer sees anybody while the rest of its area does, or it always sees motion. Zigbee2MQTT only. See [Motion sensor not seeing right](#motion-sensor-not-seeing-right). |
 | `cold_storage` | Freezer or fridge too warm | Warning | A sensor you marked as being in a freezer or fridge reads too warm, or has gone quiet. A slow rise is Info. See [Freezer or fridge too warm](#freezer-or-fridge-too-warm). |
@@ -638,7 +638,7 @@ Passwords, the network key, the PAN ID and tokens are never stored or shown. A c
 
 ![The Groups card: each Zigbee2MQTT group with how many members are online](../images/group-health.png)
 
-**Network → Groups** lists every Zigbee2MQTT group with how many of its members are online. A group with offline members shows each member, with the offline ones in red.
+**Network → Groups** lists every Zigbee2MQTT and ZHA group with how many of its members are online. ZHA groups always show their members, and can be [made and changed here](ZHA-and-Matter.md#groups). A group with offline members shows each member, with the offline ones in red.
 
 A device that dropped out of a group but is still on the network (for example after it left and was re-paired) is shown for 30 days, until it's back in the group, or until the group is deleted. Leaving a group is only noticed while the app is running.
 

@@ -19,7 +19,7 @@ Each source shows as its own network: ZHA as **ZHA**, Matter as **Matter**, next
 
 ZHA and Matter are read through Home Assistant, not MQTT. If you turn off `zigbee2mqtt` and only read ZHA or Matter, no MQTT broker is needed.
 
-Both are read-only by default. The app sends something only when you ask for it: **Identify** and, for Matter, **Ping** on a device's page. With [Allow changes to ZHA](#allow-changes-to-zha) on, it can also ask ZHA for a routing scan and a coordinator backup.
+Both are read-only by default. The app sends something only when you ask for it: **Identify** and, for Matter, **Ping** on a device's page. With [Allow changes to ZHA](#allow-changes-to-zha) on, it can also ask ZHA for a routing scan and a coordinator backup, and change groups and bindings when you press the button for it.
 
 Older installs had a single `zigbee_stack` option. It is replaced by these switches. An install set to `zigbee_stack: zha` keeps reading ZHA only until you change one of the switches.
 
@@ -39,6 +39,8 @@ Turn on `zha` and restart the app. Turn off `zigbee2mqtt` as well if you don't r
 - The radio channel view.
 - **Network → Coordinator**: outages, devices that left this week, and ZHA's [coordinator backups](#coordinator-backups).
 - The learned rhythm and **Stopped reporting**. The timing is to the nearest minute, because the app polls ZHA.
+- ZHA's [groups](#groups), with their members and history, and the **Group members offline** check.
+- Which devices can control which, and [bindings](Bindings.md#with-zha) made from Shepherd.
 - Matching devices to Home Assistant areas and names.
 
 ZHA doesn't report RSSI on every coordinator.
@@ -58,12 +60,22 @@ These readings don't count as messages, so they don't change **Reports per day**
 
 ### Allow changes to ZHA
 
-**Settings → Sources → Allow changes to ZHA** (`zha_actions`) is off by default. While it is off, the app starts no scans and no backups in ZHA. With it on you get:
+**Settings → Sources → Allow changes to ZHA** (`zha_actions`) is off by default. While it is off, the app changes nothing in ZHA and starts no scans or backups. With it on you get:
 
 - **Run routing scan** for the ZHA network, and [Scan after a change](Network-Map.md#scan-after-a-change);
-- **Back up now** under **Network → Coordinator**.
+- **Back up now** under **Network → Coordinator**;
+- **New group**, **Change members** and **Delete** under **Network → Groups**;
+- **Bind** and **Unbind** on a device's page. See [Bindings with ZHA](Bindings.md#with-zha).
 
-Neither changes a device or a setting in ZHA. A scan adds radio traffic for a few minutes.
+A scan or a backup changes no device. A scan adds radio traffic for a few minutes. Groups and bindings do change devices, and only when you press the button and confirm. If a device you marked critical, a lock or an alarm is involved, Shepherd names it and asks once more.
+
+### Groups
+
+**Network → Groups** lists ZHA's groups with their members. The app reads them every 5 minutes, also with **Allow changes to ZHA** off, so a change made in ZHA itself shows within that time.
+
+When you add or remove a member, the device itself has to answer. Shepherd reads the group back afterwards and names every device that didn't. An offline device can't be added.
+
+**Delete** first asks every member to leave, then deletes the group. A member that didn't answer may still listen to the old group. ZHA has no command to rename a group.
 
 ### Coordinator backups
 
@@ -77,9 +89,9 @@ The [Coordinator backup](Health-Checks.md#coordinator-backup) check warns when Z
 
 These parts need Zigbee2MQTT. They don't work for ZHA devices, and are hidden when the app reads no Zigbee2MQTT network:
 
-- firmware updates, reporting settings, pairing, bindings and replacing a device;
+- firmware updates, reporting settings, pairing and replacing a device;
 - ping, renaming from the app, and sending commands;
-- the **Broker** and **Groups** sections, Zigbee2MQTT health and settings, retained messages and broker statistics;
+- the **Broker** section, Zigbee2MQTT health and settings, retained messages and broker statistics;
 - the **Messages** tab on a device's page;
 - the MQTT sensors the app adds to each device (`ha_entities`);
 - importing Zigbee2MQTT history.

@@ -61,7 +61,7 @@ HA_UNUSED_CHECKS = frozenset(
     | THREAD_CHECKS
     | BLUETOOTH_CHECKS
 )
-ZHA_UNUSED_CHECKS = HA_UNUSED_CHECKS - READING_CHECKS
+ZHA_UNUSED_CHECKS = HA_UNUSED_CHECKS - READING_CHECKS - {"group_member_offline"}
 
 # Wi-Fi devices are read from Home Assistant's entities: no Zigbee links, routing, bindings,
 # reporting setup, commands or Zigbee2MQTT. They do report firmware updates.
