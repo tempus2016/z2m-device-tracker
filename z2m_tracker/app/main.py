@@ -400,6 +400,7 @@ MQTT_PORT = int(os.environ.get("MQTT_PORT") or 1883)
 MQTT_MANUAL = os.environ.get("MQTT_MANUAL") == "true" or (STANDALONE and bool(os.environ.get("MQTT_HOST")))
 mqtt_status = MqttStatus(MQTT_HOST, MQTT_PORT, configured=bool(os.environ.get("MQTT_HOST")))
 discovery.connected = lambda: mqtt_status.connected
+tracker.on_stand_in = discovery.push_stand_ins
 # Open pages and the integration all ask again within seconds of a change: they share one build.
 tracker.snapshot_seconds = 5
 # A device's summary and headline strip are worked out again when it reports, else once a minute at most.

@@ -63,6 +63,9 @@ SKIP_KINDS = frozenset(
         "update available",
         "firmware update started",
         "maintenance done",
+        "stand-in took over",
+        "back from stand-in",
+        "no stand-in left",
         "battery change suggested",
         "device list held",
     }

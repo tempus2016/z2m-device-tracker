@@ -313,6 +313,12 @@ CHECKS = [
         False,
     ),
     (
+        "stand_in",
+        "Stand-in in use",
+        "A sensor you gave a stand-in has stopped working, so its entity in Home Assistant shows the stand-in's reading. A warning when the stand-in doesn't work either. Zigbee2MQTT only.",
+        False,
+    ),
+    (
         "settings_drift",
         "Settings changed by themselves",
         "Settings of a device that changed without a command after it was paired again, got new firmware or came back on the network, or two or more at once. Zigbee2MQTT only.",
@@ -498,6 +504,7 @@ KIND_LABELS = {
     "group_member_offline": "Group members offline",
     "left_open": "Open longer than usual",
     "cold_storage": "Freezer or fridge too warm",
+    "stand_in": "Stand-in in use",
     "settings_drift": "Settings changed by themselves",
     "maintenance_due": "Maintenance overdue",
     "warranty_ending": "Warranty ending",
@@ -1619,6 +1626,26 @@ def device_issues(
                 # Each stage is its own problem: an alert for a slow rise mustn't swallow the one for the limit.
                 issues[-1]["key"] += f":{cold['state']}"
                 issues[-1]["params"] = {k: cold[k] for k in COLD_PARAMS if cold.get(k) is not None}
+    standing_in = summary.get("stand_in")
+    if standing_in:
+        none, before = standing_in["none"], len(issues)
+        entity, sensor, other = standing_in["entity"], standing_in["sensor"], standing_in["other"]
+        add(
+            "stand_in",
+            WARNING if none else INFO,
+            "Sensor and stand-in both down" if none else "Stand-in in use",
+            f"{entity} is unavailable in Home Assistant: neither {sensor} nor {other} works."
+            if none
+            else f"{entity} has shown the reading of {other} for {_span(standing_in['seconds'])}.",
+            "stand_in_none" if none else "stand_in",
+            entity=entity,
+            sensor=sensor,
+            other=other,
+            seconds=standing_in["seconds"],
+        )
+        if none and len(issues) > before:
+            # Its own problem: an alert for the first step mustn't swallow this one.
+            issues[-1]["key"] += ":none"
     drift = summary.get("settings_drift")
     if drift:
         names = [key.replace("_", " ") for key in drift["keys"]]

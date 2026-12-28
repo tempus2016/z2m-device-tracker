@@ -16,6 +16,7 @@ import time
 from collections.abc import Callable
 
 import sources
+import stand_in
 
 _LOGGER = logging.getLogger("z2m_tracker")
 
@@ -27,6 +28,8 @@ AVAILABILITY = f"{BASE}/status"
 HEARTBEAT_SECONDS = 60
 # Home Assistant marks "Shepherd running" unavailable after this long without one.
 HEARTBEAT_EXPIRE = 300
+# A stand-in pair's entity: homeassistant/<component>/z2m_tracker/pair_<id>/config.
+PAIR_CONFIG = re.compile(rf"^{PREFIX}/[a-z_]+/{BASE}/pair_([0-9a-f]+)/config$")
 RUNNING_TOPIC = f"{PREFIX}/binary_sensor/{BASE}/app_running/config"
 
 
@@ -64,6 +67,10 @@ def running_entity(version: str) -> dict:
     }
 
 
+def pair_topic(pair_id: str) -> str:
+    return f"{BASE}/pair/{pair_id}"
+
+
 class Discovery:
     def __init__(self, tracker, version: str, enabled: bool) -> None:
         self.tracker = tracker
@@ -75,6 +82,8 @@ class Discovery:
         self.lock = threading.Lock()
         self._configs: dict[str, str] = {}
         self._states: dict[str, str] = {}
+        # Stand-in pair id -> its state message as last published. Guarded by the tracker's lock.
+        self._pair_states: dict[str, str] = {}
 
     # ------------------------------------------------------------- building
 
@@ -296,6 +305,58 @@ class Discovery:
             },
         }
 
+    def _pair(self, pair: dict) -> tuple[str, dict]:
+        """The entity of a stand-in pair (stand_in.py), on a device of its own: it outlives either sensor.
+
+        MQTT rather than the integration, so a reading goes on the moment it arrives, and the entity is
+        there without the integration too."""
+        kind, topic = stand_in.KINDS[pair["kind"]], pair_topic(pair["id"])
+        binary = stand_in.is_binary(pair["kind"])
+        payload = {
+            "availability": [
+                {"topic": AVAILABILITY},
+                {"topic": topic, "value_template": "{{ value_json.available }}"},
+            ],
+            "availability_mode": "all",
+            "device": {
+                "identifiers": [f"z2m_tracker_pair_{pair['id']}"],
+                "name": pair["name"],
+                "manufacturer": "Shepherd",
+                "model": "Sensor with stand-in",
+            },
+            "origin": {"name": "Shepherd", "sw_version": self.version},
+            "unique_id": f"z2m_tracker_pair_{pair['id']}",
+            # The device's main feature: the entity takes the device's name.
+            "name": None,
+            "device_class": kind.device_class,
+            "state_topic": topic,
+            "value_template": "{{ value_json.state }}",
+            "json_attributes_topic": topic,
+            "json_attributes_template": "{{ value_json.attributes | tojson }}",
+        }
+        if not binary:
+            payload |= {"state_class": "measurement", "unit_of_measurement": pair["unit"]}
+        component = "binary_sensor" if binary else "sensor"
+        return f"{PREFIX}/{component}/{BASE}/pair_{pair['id']}/config", payload
+
+    def push_stand_ins(self, force: bool = False) -> None:
+        """Publish what changed for the stand-in pairs. The tracker calls this while it handles a message, so
+        a motion goes straight on. All under the tracker's lock: an older state can't overtake a newer one."""
+        if not self.publish or (self.connected is not None and not self.connected()):
+            return
+        with self.tracker.lock:
+            pairs = self.enabled and self.tracker.data.get("stand_ins")
+            states = {
+                pair["id"]: json.dumps(state, separators=(",", ":"))
+                for pair, state in (self.tracker.stand_in_entities() if pairs else [])
+            }
+            for pair_id, payload in states.items():
+                if force or self._pair_states.get(pair_id) != payload:
+                    self.publish(pair_topic(pair_id), payload, True)
+            for pair_id in set(self._pair_states) - set(states):
+                self.publish(pair_topic(pair_id), "", True)
+            self._pair_states = states
+
     # ------------------------------------------------------------- syncing
 
     def cleanup_topics(self) -> list[str]:
@@ -309,6 +370,7 @@ class Discovery:
             states = [f"{BASE}/{ieee}" for ieee in self.tracker.data["devices"]]
             networks = {r.get("instance") for r in self.tracker.data["devices"].values()}
             networks |= set(self.tracker.data.get("bridges") or {})
+        states += [pair_topic(m[1]) for m in map(PAIR_CONFIG.match, configs) if m]
         for bt in sorted(n for n in networks if isinstance(n, str) and n):
             states.append(f"{BASE}/network/{re.sub(r'[^A-Za-z0-9_]', '_', bt)}")
         return configs + states
@@ -354,6 +416,9 @@ class Discovery:
                     for topic, cfg in configs.items():
                         desired[topic] = json.dumps(cfg, separators=(",", ":"))
                     states[state_topic] = json.dumps(self._network_state(mesh), separators=(",", ":"))
+                for pair in self.tracker.data.get("stand_ins") or []:
+                    topic, cfg = self._pair(pair)
+                    desired[topic] = json.dumps(cfg, separators=(",", ":"))
             previous_topics = set(self.tracker.data.get("discovery_topics") or [])
 
         with self.lock:
@@ -361,6 +426,10 @@ class Discovery:
             for topic in stale:
                 self.publish(topic, "", True)
                 self._configs.pop(topic, None)
+                pair = PAIR_CONFIG.match(topic)
+                if pair:
+                    # Also when it was deleted before a restart or while the broker was away.
+                    self.publish(pair_topic(pair[1]), "", True)
             for topic, payload in desired.items():
                 if force or self._configs.get(topic) != payload:
                     self.publish(topic, payload, True)
@@ -372,6 +441,7 @@ class Discovery:
             for topic in set(self._states) - set(states):
                 self.publish(topic, "", True)
                 self._states.pop(topic, None)
+        self.push_stand_ins(force)
 
         with self.tracker.lock:
             if sorted(desired) != sorted(previous_topics):

@@ -23,6 +23,7 @@ REFUSED_GETS = {
     "/api/settings_file",
     "/api/coordinator_backup",
     "/api/device_settings",
+    "/api/stand_in",
     "/api/replace/check",
     "/api/since",
     "/api/storage",

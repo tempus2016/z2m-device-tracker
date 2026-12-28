@@ -219,6 +219,7 @@
       ${d.status !== "removed" ? `<div class="set-row"><div class="text"><div class="t1">${th("more.critical")}</div><div class="t2">${th("more.critical_desc", { minutes: esc(o.critical_offline_minutes ?? 5), normal: esc(o.offline_alert_minutes ?? 60) })}</div></div>
         <label class="switch"><input type="checkbox" id="critSw" data-ieee="${esc(d.ieee)}" ${d.critical ? "checked" : ""} aria-label="${esc(t("more.critical"))}"><span class="track"></span><span class="thumb"></span></label></div>` : ""}
       ${d.cold?.kind ? `<div class="sub-h">${th("cold.title")}</div>${coldBody(d)}` : coldRow(d)}
+      ${d.stand_ins?.length ? `<div class="sub-h">${th("standin.title")}</div>${standInCard(d)}` : standInRow(d)}
       ${storeRow(d)}
       ${pingResult(d)}
       ${u.state === "updating" ? `<div class="alerts"><div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("more.updating")}${u.progress !== undefined && u.progress !== null ? ` · ${Math.round(u.progress)} %` : ""}</b>${u.remaining ? ` · ${th("more.time_left", { duration: esc(span(u.remaining)) })}` : ""}. ${th("more.keep_powered")}<div class="bar"><i style="width:${Math.max(2, Math.min(100, u.progress || 0))}%"></i></div></div></div></div>` : ""}
@@ -599,6 +600,18 @@
       <div class="set-row"><div class="text"><div class="t1">${th("cold.limit")}</div><div class="t2">${th(`cold.limit_desc_${c.kind}`)}${c.own_limit ? ` ${th("cold.limit_own")}` : ""}</div></div><div class="ctl"><input class="field num" type="number" id="coldLimit" data-ieee="${esc(d.ieee)}" min="${min}" max="${max}" step="0.5" value="${esc(c.limit)}" aria-label="${esc(t("cold.limit"))}"><span class="unit">°C</span></div></div>
       <div class="set-row"><div class="text"><div class="t1">${th("cold.alerts")}</div><div class="t2">${th(`cold.alerts.${alerts}`)}</div></div>${go ? `<div class="ctl">${go}</div>` : ""}</div>`;
   };
+  // A sensor with a stand-in (stand_in.py): which of the two its Home Assistant entity shows, and why.
+  const standInRow = (d) => (d.stand_ins?.length || !d.can_stand_in || !expertOn(d) ? "" : `<div class="set-row"><div class="text"><div class="t1">${th("standin.title")}</div><div class="t2">${th("standin.desc")}</div></div><div class="ctl"><button class="btn outlined" data-act="standin-add" data-ieee="${esc(d.ieee)}">${th("standin.add")}</button></div></div>`);
+  const standInPair = (d, p) => {
+    const [tone, word] = p.using === "main" ? ["ok", "standin.state.main"] : p.using === "stand_in" ? ["warn", "standin.state.stand_in"] : ["err", "standin.state.none"];
+    const side = (k) => `<div class="muted">${th(`standin.${k}`)}: ${p[k] === d.ieee ? esc(nameOf(d) || d.ieee) : devLink(p[k])}${p.why[k] ? ` · ${th(`standin.why.${p.why[k]}`)}` : ""}</div>`;
+    const back = p.back_at ? Math.max(60, p.back_at - Date.now() / 1000) : null;
+    return `<div class="mt-item"><span class="mt-text"><span class="mt-title">${esc(p.name)}<span class="pill ${tone}">${th(word)}</span></span>${side("main")}${side("stand_in")}
+      ${p.since ? `<span class="muted">${esc(t("standin.since", { when: fmtDate(p.since) }))}${back ? ` · ${esc(t("standin.back_in", { duration: span(back) }))}` : ""}</span>` : ""}</span>
+      <span class="lost-act"><button class="icon-btn" data-act="standin-remove" data-ieee="${esc(d.ieee)}" data-id="${esc(p.id)}" aria-label="${esc(t("standin.remove_of", { name: p.name }))}" title="${esc(t("standin.remove_of", { name: p.name }))}">${ic("delete", "s20")}</button></span></div>`;
+  };
+  const standInCard = (d) => `${state.data.options?.ha_entities === false ? `<div class="card-content muted">${th("standin.entities_off")}</div>` : ""}<div class="rep-list">${d.stand_ins.map((p) => standInPair(d, p)).join("")}</div>
+    ${d.can_stand_in ? `<div class="row-actions"><button class="btn" data-act="standin-add" data-ieee="${esc(d.ieee)}">${ic("plus", "s18")}${th("standin.add")}</button></div>` : ""}`;
   // How long the door of a contact sensor usually stays open (open_time.py), under Expected reporting.
   const openTime = (d) => {
     const o = d.open_time;
@@ -1270,6 +1283,7 @@
       ${d.status !== "removed" ? `<div class="set-row"><div class="text"><div class="t1">${th("more.critical")}</div><div class="t2">${th("more.critical_desc", { minutes: esc(o.critical_offline_minutes ?? 5), normal: esc(o.offline_alert_minutes ?? 60) })}</div></div>
         <label class="switch"><input type="checkbox" id="critSw" data-ieee="${esc(d.ieee)}" ${d.critical ? "checked" : ""} aria-label="${esc(t("more.critical"))}"><span class="track"></span><span class="thumb"></span></label></div>` : ""}
       ${d.cold && !d.cold.kind && !d.cold.suggest ? coldRow(d) : ""}
+      ${standInRow(d)}
       ${storeRow(d)}
       ${pingResult(d)}
       ${expertOn(d) && d.type !== "Coordinator" && d.status !== "removed" && d.instance !== "matter" && !dbmNet(d) ? `<details class="sec-more"><summary>${th("page.traffic")}</summary>${tabTraffic(d, !d.binding)}</details>` : ""}
@@ -1397,6 +1411,7 @@
           ${isBat ? pageCard("battery", th("more.tab.battery"), tabBattery(d, true)) : ""}
           ${pageCard("reporting", th("page.readings"), readingsCard(d))}
           ${d.cold && (d.cold.kind || d.cold.suggest) && d.status !== "removed" ? pageCard("cold", th("cold.title"), coldBody(d)) : ""}
+          ${d.stand_ins?.length ? pageCard("standin", th("standin.title"), standInCard(d)) : ""}
           ${d.binding && !viaHa(d) && expertOn(d) ? pageCard("bindings", term("binding", th("bindings.title")), bindingsBody(d)) : ""}
           ${d.repairs?.length || (d.status !== "removed" && warnings(d).length) ? pageCard("repairs", th("repair.title"), repairSection(d)) : ""}
           ${showSettings(d) ? pageCard("settings", th("devset.title"), settingsBody(d)) : ""}

@@ -53,6 +53,7 @@ HA_UNUSED_CHECKS = frozenset(
         "zwave_dropped",
         "left_open",
         "settings_drift",
+        "stand_in",
     }
     | READING_CHECKS
     | THREAD_CHECKS

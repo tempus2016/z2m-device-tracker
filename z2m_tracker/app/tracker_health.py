@@ -637,6 +637,7 @@ class HealthMixin:
                 changed = True
             if changed:
                 self.revision += 1
+            self.refresh_stand_ins()
         return issues, changed
 
     def _mesh_inputs(

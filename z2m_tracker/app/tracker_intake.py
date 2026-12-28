@@ -16,6 +16,7 @@ import power_on
 import report_pattern
 import safety_tests
 import sources
+import stand_in
 from health import (
     MISMATCH_MESSAGES,
 )
@@ -122,6 +123,7 @@ class IntakeMixin:
                         parsed = _loads(text)
                         if isinstance(parsed, list):
                             self._handle_devices(base_topic, parsed)
+                            self.refresh_stand_ins()
                     elif rest == "bridge/event":
                         parsed = _loads(text)
                         if isinstance(parsed, dict):
@@ -136,6 +138,7 @@ class IntakeMixin:
                             self._handle_info(base_topic, parsed)
                     elif rest == "bridge/state":
                         self._handle_bridge_state(base_topic, text)
+                        self.refresh_stand_ins()
                     elif rest == "bridge/request/permit_join":
                         self._handle_permit_request(base_topic, text)
                     elif rest == "bridge/groups":
@@ -153,6 +156,7 @@ class IntakeMixin:
                     return
                 if rest.endswith("/availability"):
                     self._handle_availability(base_topic, rest[: -len("/availability")], text)
+                    self.refresh_stand_ins()
                     return
                 if rest.endswith("/set") or "/set/" in rest:
                     self._handle_command(base_topic, rest, retained, text)
@@ -333,6 +337,11 @@ class IntakeMixin:
                 self.safety_signals[ieee] = alarms
             else:
                 self.safety_signals.pop(ieee, None)
+            pairable = stand_in.readings(exposes) if not zha else {}
+            if pairable:
+                self.stand_in_specs[ieee] = pairable
+            else:
+                self.stand_in_specs.pop(ieee, None)
             option_names = _option_names(definition.get("options")) if not zha else set()
             if option_names:
                 self.option_names[ieee] = option_names
@@ -793,6 +802,10 @@ class IntakeMixin:
             self.metrics.add_message(ieee, real=rhythm, limit=self._report_limits.get(ieee))
             if moved is not None:
                 self.metrics.add_changes(ieee, moved)
+
+        # Before the bookkeeping: a motion must reach its entity without a wait. A retained state can be years old.
+        if not retained and self.data.get("stand_ins"):
+            self.note_stand_in(record, parsed)
 
         lqi = parsed.get("linkquality")
         if _finite(lqi):

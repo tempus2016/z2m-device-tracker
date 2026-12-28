@@ -736,6 +736,9 @@ class NetworkMixin:
                 extra["left_open"] = left_open
             if record.get("cold_watch"):
                 extra["cold"] = self.cold_state(record, now)
+            standing_in = self.stand_in_problem(ieee, now)
+            if standing_in:
+                extra["stand_in"] = standing_in
             if record.get("settings_drift"):
                 drift = self.settings_drift(record)
                 if drift:

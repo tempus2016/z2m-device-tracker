@@ -5,6 +5,7 @@ Part of the app that main.py starts: it reads the state main.py builds (tracker,
 
 from __future__ import annotations
 
+import threading
 import time
 
 import demo
@@ -13,7 +14,7 @@ from app_demo import demo_set
 from app_feedback import feedback_report
 from app_jobs import run_networkmap
 from app_replace import replace_device
-from main import base_topics, home_assistant, tracker, zha_control
+from main import base_topics, discovery, home_assistant, tracker, zha_control
 from matter import MATTER_INSTANCE
 from reporting import clean_fix as clean_reporting_fix
 from routes import post
@@ -136,6 +137,23 @@ def _post_critical(body: dict, ieee: str) -> tuple[int, dict]:
 def _post_cold(body: dict, ieee: str) -> tuple[int, dict]:
     result = tracker.set_cold(ieee, body.get("kind"), body.get("limit"))
     return 200 if result["ok"] else (404 if result["error"] == "Unknown device" else 400), result
+
+
+@post("/api/stand_in")
+def _post_stand_in(body: dict, ieee: str) -> tuple[int, dict]:
+    """Give a sensor a stand-in: one entity in Home Assistant for the two of them."""
+    result = tracker.add_stand_in(ieee, body.get("key"), body.get("other"), body.get("other_key"), body.get("name"))
+    if result["ok"]:
+        threading.Thread(target=discovery.sync, daemon=True).start()
+    return 200 if result["ok"] else (404 if result["error"] == "Unknown device" else 400), result
+
+
+@post("/api/stand_in/remove")
+def _post_stand_in_remove(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.remove_stand_in(body.get("id"))
+    if result["ok"]:
+        threading.Thread(target=discovery.sync, daemon=True).start()
+    return 200 if result["ok"] else 404, result
 
 
 @post("/api/limits")

@@ -308,6 +308,8 @@ def replace_device(old_ieee: str, new_ieee: str, carry: dict) -> dict:
     if want["battery"]:
         carried += ["battery record"] if "battery" in copied else []
         step("battery", "Battery record", True, "Copied" if "battery" in copied else "Nothing to copy")
+    if "stand_in" in copied:
+        carried.append("stand-in")
     linked = tracker.link_replacement(old_ieee, new_ieee, carried, new_name)
     tracker.mark_replaced(new_ieee)
     step("link", "Link both histories", linked, "Each logbook points to the other" if linked else "Couldn't link")
