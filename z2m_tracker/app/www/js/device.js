@@ -406,7 +406,7 @@
       ${sparkline(m.lqi_spark, { min: 0, max: 255, hover: { key: "spark-lqi", hourly: true, value: (v) => t("chart.lqi", { value: Math.round(v) }) } })}
       <div class="sub-h">${th("more.availability")}${d.uptime_30d !== null && d.uptime_30d !== undefined ? ` · ${th("dhealth.uptime", { percent: esc(d.uptime_30d) })}` : ""}</div>
       ${outages.length ? `<div class="rep-list">${outages.map((o) => { const s = (new Date(o.end || Date.now()) - new Date(o.start)) / 1000; return `<div><span>${esc(fmtDate(o.start))}</span><span class="muted">${o.end ? esc(span(s)) : th("dhealth.ongoing", { duration: esc(span(s)) })}</span></div>`; }).join("")}</div>` : `<div class="card-content muted">${th(d.availability ? "dhealth.no_outages" : "dhealth.no_outages_no_avail")}</div>`}
-      ${reportEvery(d)}
+      ${reportEvery(d)}${openTime(d)}
       ${expertOn(d) ? cmdSection(d) + reportingSection(d) : ""}
       <div class="sub-h">${th("dhealth.readings")}</div>
       ${readings.length ? `<div class="rep-list">${readings.map(([k, r]) => `<div><span>${esc(readingName(k))}: ${esc(r.value)}</span><span class="muted">${th("dhealth.changed", { when: esc(relTime(r.changed_at, true)), n: esc(r.reports) })}</span></div>`).join("")}</div>` : `<div class="card-content muted">${th("dhealth.no_readings")}</div>`}
@@ -555,6 +555,23 @@
       r.gaps || r.days ? `<button class="btn danger" data-act="rhythm-forget" data-ieee="${esc(d.ieee)}">${th("rhythm.forget")}</button>` : "",
     ].join("");
     return `${body}${prof}${acts ? `<div class="rhythm-acts">${acts}</div>` : ""}`;
+  };
+  // How long the door of a contact sensor usually stays open (open_time.py), under Expected reporting.
+  const openTime = (d) => {
+    const o = d.open_time;
+    if (!o || d.status !== "active") return "";
+    const open = o.since ? span(Date.now() / 1000 - o.since) : null;
+    const rows = [[th("opentime.now"), open]];
+    if (o.learned) {
+      const parts = Object.entries(o.parts || {});
+      const rules = [o, ...parts.map(([, p]) => p)];
+      const limits = rules.map((r) => r.limit).filter(Boolean);
+      const [low, high] = [Math.min(...limits), Math.max(...limits)];
+      rows.unshift([th("opentime.usual"), t("opentime.within", { usual: span(o.usual) })],
+        [th("opentime.parts"), parts.length ? parts.map(([k, p]) => t(`opentime.part.${k}`, { usual: span(p.usual) })).join(" · ") : null],
+        [th("opentime.alert"), !limits.length ? t("opentime.left_open") : low === high ? t("opentime.after", { limit: span(low) }) : t("opentime.after_range", { low: span(low), high: span(high) })]);
+    } else rows.unshift([th("opentime.usual"), t("opentime.learning", { days: o.days, need_days: o.need_days, n: o.openings, need_n: o.need_openings })]);
+    return `<div class="sub-h">${th("opentime.title")}</div>${kv(rows)}`;
   };
   // Settings > Checks: the default profile for each device type, summed up on one line, edited in place.
   const profileDefaults = () => {
@@ -1270,7 +1287,7 @@
     ];
     const body = state.moreTab === "overview"
       ? `<div class="page-grid">
-          ${d.type !== "Coordinator" && d.status !== "removed" ? pageCard("health", th("page.when_alerts"), offlineTiming(d, false) + reportEvery(d)) : ""}
+          ${d.type !== "Coordinator" && d.status !== "removed" ? pageCard("health", th("page.when_alerts"), offlineTiming(d, false) + reportEvery(d) + openTime(d)) : ""}
           ${isWifi(d) ? pageCard("connection", th("page.connection.title"), connectionCard(d)) : isZwave(d) ? pageCard("connection", th("page.zwave.title"), zwaveCard(d)) : isBt(d) ? pageCard("connection", th("bt.heard_title"), heardByCard(d), esc(t("bt.heard_sub"))) : d.instance === "matter" && lqiOf(d) == null ? "" : pageCard("signal", th("page.link_quality"), linkCard(d), esc(t("page.higher_better")))}
           ${isBat ? pageCard("battery", th("more.tab.battery"), tabBattery(d, true)) : ""}
           ${pageCard("reporting", th("page.readings"), readingsCard(d))}

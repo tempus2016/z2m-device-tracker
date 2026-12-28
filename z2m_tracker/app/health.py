@@ -293,6 +293,12 @@ CHECKS = [
         False,
     ),
     (
+        "left_open",
+        "Open longer than usual",
+        "A door or window that has been open for at least 3 times as long as is usual for it at that time of day, and at least 30 minutes. Learned from its contact sensor over 7 days and 20 openings. Zigbee2MQTT only.",
+        False,
+    ),
+    (
         "maintenance_due",
         "Maintenance overdue",
         "A maintenance task set on the device (such as testing a smoke alarm) is past its due date.",
@@ -469,6 +475,7 @@ KIND_LABELS = {
     "channel_overlap": "Zigbee channel overlaps Wi-Fi",
     "sensor_disagree": "Sensors that disagree",
     "group_member_offline": "Group members offline",
+    "left_open": "Open longer than usual",
     "maintenance_due": "Maintenance overdue",
     "warranty_ending": "Warranty ending",
     "replacement_silent": "Not heard from since replacing",
@@ -1530,6 +1537,25 @@ def device_issues(
             "slow_router",
             from_ms=slow["from"],
             to_ms=slow["to"],
+        )
+
+    left_open = summary.get("left_open")
+    # A sensor that isn't heard from says nothing about its door.
+    if left_open and record.get("availability") != "offline" and not raised & {"silent", "late"}:
+        add(
+            "left_open",
+            INFO,
+            "Open longer than usual",
+            f"Open for {_span(left_open['seconds'])}. "
+            + (
+                "At this time of day it is usually closed again within "
+                if left_open["part"] is not None
+                else "It is usually closed again within "
+            )
+            + f"{_span(left_open['usual'])}.",
+            "left_open" if left_open["part"] is None else "left_open_part",
+            seconds=left_open["seconds"],
+            usual=left_open["usual"],
         )
 
     overdue = summary.get("maintenance_overdue") or []

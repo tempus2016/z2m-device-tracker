@@ -27,6 +27,7 @@ from payload_keys import describe as describe_payload_change
 from payload_keys import merge as merge_payload_change
 from payload_keys import observe as observe_payload_keys
 from reporting import note_sent as note_reporting_sent
+from storage import is_resting
 from stuck import observe as observe_stuck
 from stuck import seed as seed_stuck
 from stuck import unseeded as stuck_unseeded
@@ -576,6 +577,8 @@ class IntakeMixin:
                 self._changed(structural=True)
             return
         now = _now()
+        if state == "offline":
+            self.metrics.open_unknown(record["ieee"])
         record["availability"] = state
         record["availability_since"] = now
         outages = record.setdefault("outages", [])
@@ -808,6 +811,14 @@ class IntakeMixin:
                 self.metrics.add_energy(ieee, measured["energy"])
 
             self._note_battery_temp(record, measured)
+
+            # How long a door stays open: Zigbee2MQTT sends contact false for open. A sensor put away or off
+            # duty isn't on its door.
+            if _stack_of(base_topic) == "z2m" and isinstance(measured.get("contact"), bool):
+                if is_resting(record):
+                    self.metrics.open_unknown(ieee)
+                elif self.metrics.note_open(ieee, not measured["contact"]):
+                    structural = True
 
         # Which keys a device sends, and how often: Zigbee2MQTT's payloads only. ZHA's updates come in
         # pieces (signal from the device list, battery from its sensor), which would look like changes.

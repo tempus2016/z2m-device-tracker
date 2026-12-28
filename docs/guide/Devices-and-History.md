@@ -242,6 +242,10 @@ A **Stopped reporting** alert based on the learned rhythm has a **Normal for thi
 
 Learning works for Zigbee2MQTT, ZHA and Matter devices. Turn it off with **Learn each device's rhythm** in **Settings → Checks** (`learn_rhythm`). Gaps keep being recorded while it's off, so turning it back on needs no new learning period.
 
+### Time open
+
+For a Zigbee2MQTT contact sensor the card also shows how long its door or window usually stays open, by time of day, and how long it takes before Health lists it as [open longer than usual](Health-Checks.md#open-longer-than-usual).
+
 ### Reporting profiles
 
 | Profile | Flagged after |
@@ -345,6 +349,7 @@ For each device the tracker keeps:
 - **Bindings.** The current bindings Zigbee2MQTT reports, and any that disappeared. A binding removed with Zigbee2MQTT's Unbind is logged as unbound rather than lost. See [Binding lost](Health-Checks.md#binding-lost).
 - **Traffic.** Hourly message counts, for the message rates, the [chatty device](Health-Checks.md#chatty-device) check and the usual gap shown under [Expected reporting](#expected-reporting). For Zigbee2MQTT devices also which fields changed in each hour, and how many messages repeated the same values, kept for 8 days for the [Reports tab](#reports-tab).
 - **Rhythm.** The gaps between its messages, by time of week, for the [learned rhythm](#learned-rhythm).
+- **Time open.** For Zigbee2MQTT contact sensors: per day and part of the day, how often the door was opened and its longest time open, kept for 45 days. See [Open longer than usual](Health-Checks.md#open-longer-than-usual).
 - **Reply times.** For routers, the nightly [ping](#ping) time, kept for 30 nights.
 - **Readings.** For temperature, humidity, pressure, CO₂, VOC, PM2.5 and soil moisture: the last value and when it last changed, for the frozen-reading check.
 - **Commands.** How long the device took to answer each command, and which it missed. See [Commands](#commands).

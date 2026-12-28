@@ -484,6 +484,8 @@ class ReplaceMixin:
                     copied.append("maintenance")
             # How often the spot reports was learned on the old device: the new one adds it to what it has.
             self.metrics.merge_rhythm(old_ieee, new_ieee)
+            # So does how long its door usually stays open.
+            self.metrics.merge_open(old_ieee, new_ieee)
             if battery and old.get("battery_info"):
                 info = json.loads(json.dumps(old["battery_info"]))
                 for entry in info.get("replacements") or []:
