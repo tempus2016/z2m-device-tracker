@@ -1250,6 +1250,16 @@ class Metrics:
                 "bat": [list(p) for p in data.get("bat", [])],
             }
 
+    def rollout_rows(self, ieee: str) -> dict[str, list]:
+        """Copies of the series a firmware rollout compares (rollout.py): "lqi" [[hour, sum, count], ...],
+        "msg" [[hour, n], ...], "bat" [[day, %], ...] and "cmd" [[hour, sent, missed], ...]."""
+        with self.lock:
+            data = self.series.get(ieee) or {}
+            return {
+                key: [list(p[:3]) for p in data.get(key, []) if isinstance(p, list)]
+                for key in ("lqi", "msg", "bat", "cmd")
+            }
+
     def strip_rows(self, ieee: str, dbm: bool = False) -> tuple[list, list]:
         """Copies of the hourly series behind the device page's headline strip (device_strip.py):
         signal [[hour, sum, count], ...] (dBm readings when dbm, else LQI) and messages [[hour, n], ...]."""

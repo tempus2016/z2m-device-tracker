@@ -5,7 +5,7 @@
     if (state.sub.upkeep === "updates") { state.sub.upkeep = "batteries"; go("updates"); return; }
     const k = state.sub.upkeep;
     const body = k === "batteries" ? (shoppingCard() + chargingCard() + nextBatteryCard() + brandCard()) || subEmpty("battery", "batteries")
-      : k === "maintenance" ? maintenanceCard() + powerOnCard() || subEmpty("calendar-clock", "maintenance")
+      : k === "maintenance" ? (maintenanceCard() + powerOnCard() || subEmpty("calendar-clock", "maintenance")) + automationsCard()
       : k === "costs" ? costsCard() || subEmpty("cash", "costs")
       : k === "community" ? communityCard() || subEmpty("account-group-outline", "community")
       : k === "review" ? reviewCard()
@@ -62,7 +62,7 @@
       const panel = state.data.panels?.[bt];
       const bk = (state.data.backups || {})[bt];
       const leaves = (state.data.events || []).filter((e) => e.kind === "left" && e.instance === bt && new Date(e.time).getTime() >= week).length;
-      const backup = !bk ? null : !bk.found ? t("coord.backup_not_found") : !bk.exists ? t("coord.backup_missing") : bk.error ? bk.error
+      const backup = !bk ? null : !bk.found ? t(bt === "zha" ? "coord.backup_zha_unread" : "coord.backup_not_found") : !bk.exists ? t("coord.backup_missing") : bk.error ? bk.error
         : [relTime(bk.date), t("coord.backup_devices", { n: bk.devices }), bk.has_key ? null : t("coord.backup_no_key")].filter(Boolean).join(" · ");
       // The five facts worth a glance stay visible; the rest opens on demand. A network that is down, or whose
       // Zigbee2MQTT memory is growing, starts open. Toggling flips it from that default.
@@ -80,12 +80,12 @@
           <div class="text"><div class="t1">${th("net.network", { name: esc(netLabel(bt)) })}</div><div class="t2">${b.state ? th(online ? "coord.online_since" : "coord.offline_since", { date: esc(fmtDate(b.since)) }) : th("coord.waiting")}</div></div>
           ${panel ? `<a class="btn" href="${esc(panel)}" target="_top">${th("common.open")}${ic("open-in-new", "s18")}</a>` : ""}</div>
         ${kv([["Zigbee2MQTT", info.version], [th("coord.coordinator"), [info.coordinator_type, info.firmware ? t("coord.firmware", { version: info.firmware }) : null].filter(Boolean).join(" · ")],
-          [th("coord.last_7_days"), [t("coord.outages", { n: outages.length }) + (outages.length ? ` ${t("coord.down_for", { n: downMin })}` : ""), t("coord.restarts", { n: restarts })].join(" · ")],
+          [th("coord.last_7_days"), [t("coord.outages", { n: outages.length }) + (outages.length ? ` ${t("coord.down_for", { n: downMin })}` : ""), bt === "zha" ? null : t("coord.restarts", { n: restarts })].filter(Boolean).join(" · ")],
           [th("coord.leaves_week"), String(leaves)], [th("coord.backup"), backup]])}
         ${coordTemp(b)}
-        ${coordCopies(bt)}
-        ${more.length || b.health || pickTemp ? `<div class="coord-more"><button class="btn" data-act="toggle-coord" data-bt="${esc(bt)}" aria-expanded="${open}">${ic(open ? "chevron-up" : "chevron-down", "s18")}${th(open ? "coord.fewer_details" : "coord.more_details")}</button></div>` : ""}
-        ${open ? `<div class="coord-detail">${kv(more)}${pickTemp}${coordHealth(bt, b)}${coordChanges(b)}${coordUpgrade(bt)}</div>` : ""}
+        ${coordCopies(bt)}${zhaBackupRow(bt)}
+        ${more.length || (b.health && bt !== "zha") || pickTemp ? `<div class="coord-more"><button class="btn" data-act="toggle-coord" data-bt="${esc(bt)}" aria-expanded="${open}">${ic(open ? "chevron-up" : "chevron-down", "s18")}${th(open ? "coord.fewer_details" : "coord.more_details")}</button></div>` : ""}
+        ${open ? `<div class="coord-detail">${kv(more)}${pickTemp}${bt === "zha" ? "" : coordHealth(bt, b)}${coordChanges(b)}${coordUpgrade(bt)}</div>` : ""}
       </div>`;
     }).join("");
     return `<div class="card"><div class="card-header">${ic("router-wireless")}<div><h2 class="ch">${th("coord.title")}</h2><small>${th("coord.subtitle")}</small></div></div>${nets}</div>`;
@@ -105,6 +105,10 @@
     if (c.channel_changed) parts.push(`<span class="pill err">${th("copies.channel_changed")}</span>`);
     return parts.length ? parts.join(" ") : `<span class="muted">${th("copies.no_change")}</span>`;
   };
+  // ZHA makes a backup a day by itself; another one on request needs "Allow changes to ZHA".
+  const zhaBackupRow = (bt) => (bt !== "zha" ? "" : zhaAllowed()
+    ? `<div class="zha-note"><span class="muted">${th("copies.zha_note")}</span><button class="btn" data-act="zha-backup">${ic("download", "s18")}${th("copies.zha_now")}</button></div>`
+    : `<div class="zha-note"><span class="muted">${th("copies.zha_off")}</span><button class="btn" data-act="zha-allow">${th("zha.allow_open")}</button></div>`);
   const coordCopies = (bt) => {
     const rows = (state.data.backup_copies || {})[bt] || [];
     if (!rows.length) return "";
@@ -1205,6 +1209,33 @@
     return `<div class="card"><div class="card-header">${ic("battery")}<div><h2 class="ch">${th("brands.title")}</h2><small>${th("brands.subtitle")}</small></div></div>
       ${types.map((g) => { const top = Math.max(0, ...g.brands.map((b) => b.average_days || 0)); return `<div class="brand-type">${esc(g.type === "Unknown type" ? t("shop.unknown_type") : g.type)}</div>${g.brands.map((b) => row(b, top)).join("")}`; }).join("")}
     </div>`;
+  };
+
+  // ------------------------------------------------------------ broken automations in Home Assistant
+  // state.data.broken_automations (automation_refs.py), null without Home Assistant: automations, scripts and scenes that name a device or
+  // entity that is gone or disabled. Shepherd only lists them; Open goes to Home Assistant's own editor.
+  const autoRef = (r) => {
+    const d = r.ieee && state.byIeee.get(r.ieee);
+    const link = d ? ` <a href="#${esc(d.ieee)}" data-open="${esc(d.ieee)}">${th("autos.show_device")}</a>` : "";
+    const name = r.type === "entity" && /\./.test(r.ref) ? r.ref : r.entity_id || r.name || "";
+    const shown = name ? `<b translate="no">${esc(name)}</b>` : "";
+    const why = r.now ? th("autos.renamed", { now: `<b translate="no">${esc(r.now)}</b>` })
+      : th(`autos.${r.type}_${r.why === "disabled" ? "disabled" : "missing"}`);
+    const unnamed = () => `${th(r.type === "device" ? "autos.unnamed_device" : "autos.unnamed_entity")} <span class="muted">(${th("autos.id", { id: esc(r.ref.slice(0, 8)) })})</span>`;
+    return `<div class="t2">${shown ? `${shown} · ${why}` : unnamed()}${link}</div>`;
+  };
+  const automationsCard = () => {
+    const a = state.data.broken_automations;
+    if (!a) return "";
+    const n = a.items.length;
+    const sub = !a.at ? t("autos.not_checked") : n ? t("autos.subtitle", { n }) : t("autos.none");
+    const row = (x) => `<div class="row auto-row"><span class="state-ic" style="color:${x.off ? "var(--text-2)" : "var(--warning)"}">${ic("robot-outline")}</span>
+      <div class="text"><div class="t1">${esc(x.name)} <span class="pill">${th(`used_by.type_${x.kind}`)}</span>${x.off ? ` <span class="pill">${th("autos.off")}</span>` : ""}</div>${x.refs.map(autoRef).join("")}${x.more ? `<div class="t2">${th("autos.more", { n: x.more })}</div>` : ""}${x.id ? "" : `<div class="t2">${th("used_by.no_editor")}</div>`}</div>
+      <span class="acts">${x.id ? `<a class="btn" href="/config/${esc(x.kind)}/edit/${esc(encodeURIComponent(x.id))}" target="_top" aria-label="${esc(t("autos.open_name", { name: x.name }))}">${th("common.open")}${ic("open-in-new", "s18")}</a>` : ""}<button class="btn" data-act="ghost-ignore" data-key="broken_automation:${esc(x.entity_id)}" data-name="${esc(x.name)}" aria-label="${esc(t("autos.ignore_name", { name: x.name }))}">${th("common.ignore")}</button></span></div>`;
+    const notes = [a.at ? th("autos.checked", { when: esc(relTime(a.at, true)) }) : null, a.waiting ? th("autos.waiting", { n: a.waiting }) : null, a.ignored ? th("autos.ignored", { n: a.ignored }) : null].filter(Boolean);
+    return `<div class="card"><div class="card-header">${ic("robot-outline")}<div><h2 class="ch">${th("autos.title")}</h2><small>${esc(sub)}</small></div></div>
+      ${a.items.map(row).join("")}${notes.length ? `<p class="tnote">${notes.join(" ")}</p>` : ""}
+      <div class="card-actions"><button class="btn" data-act="autos-check">${ic("refresh", "s18")}${th("autos.check")}</button></div></div>`;
   };
 
   // ------------------------------------------------------------ leftovers in Home Assistant

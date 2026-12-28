@@ -279,9 +279,13 @@
   // Area name -> 1-based rank among the suggested areas, for the floor plan flags.
   const placeRank = (bt) => new Map((state.data.router_placement?.[bt]?.areas || []).map((a, i) => [a.area, i + 1]));
 
+  // ZHA scans by itself; asking it for one needs the setting. Also says when the last one asked for failed.
+  const zhaScanNote = (info) => (!zhaAllowed()
+    ? `<div class="zha-note"><span class="muted">${th("map.zha_scan_off")}</span><button class="btn" data-act="zha-allow">${th("zha.allow_open")}</button></div>`
+    : !info.running_since && (info.status === "timeout" || info.status === "error") ? `<div class="zha-note"><span class="muted">${th(`map.zha_scan_${info.status}`)}</span></div>` : "");
   const renderMap = (force = false) => {
     const nm = state.data.networkmap || {};
-    const sig = JSON.stringify(netsShown().map((bt) => [bt, nm[bt]?.scanned_at, nm[bt]?.running_since, MAP.scanSel[bt], MAP.cmpSel[bt], (MAP.hist[bt] || []).length, MAP.opts[bt], state.data.router_failures?.[bt]])) + (state.data.thread?.links || []).map((l) => l.ieee + l.router).join() + MAP.allLinks + MAP.layout + !!FP.floors + PHONE();
+    const sig = JSON.stringify(netsShown().map((bt) => [bt, nm[bt]?.scanned_at, nm[bt]?.running_since, bt === "zha" && [nm[bt]?.status, zhaAllowed()], MAP.scanSel[bt], MAP.cmpSel[bt], (MAP.hist[bt] || []).length, MAP.opts[bt], state.data.router_failures?.[bt]])) + (state.data.thread?.links || []).map((l) => l.ieee + l.router).join() + MAP.allLinks + MAP.layout + !!FP.floors + PHONE();
     if (!force && MAP.rendered === sig && $("#view .map-card")) { refreshMapInfo(); return; }
     MAP.rendered = sig;
     // A what-if belongs to one scan; a newer scan makes it stale.
@@ -303,6 +307,7 @@
         // Matter: which Thread networks the devices on this map are on.
         if (bt === "matter") head += threadCaption();
         head += afterChangeRow(bt);
+        if (bt === "zha") head += zhaScanNote(info);
         if (!g.devs.some((d) => d.routing) && !g.links.length) return `<div class="card map-card">${head}${emptyState("sitemap", th("map.no_data"), bt === "matter" ? matterMapEmptyText() : th(isZha() ? "map.no_data_text_zha" : "map.no_data_text"))}${failuresHtml(bt)}</div>`;
         const advice = mapAdvice(bt);
         const times = (state.data.scan_times?.[bt] || []).slice().reverse();

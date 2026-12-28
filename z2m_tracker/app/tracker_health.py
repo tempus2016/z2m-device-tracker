@@ -325,7 +325,8 @@ class HealthMixin:
         """Hide one problem of an ADVICE_KINDS kind (such as last_seen_off:<base topic>) for good, or for
         `days`. The last choice counts: it replaces an earlier one for the same key."""
         with self.lock:
-            if not any(i["key"] == key and i["kind"] in ADVICE_KINDS for i in self.issues):
+            automation = self._is_broken_automation(key)
+            if not automation and not any(i["key"] == key and i["kind"] in ADVICE_KINDS for i in self.issues):
                 return False
             snoozed = self.data.setdefault("snoozed_advice", {})
             dismissed = self.data.setdefault("dismissed_advice", [])
@@ -344,7 +345,10 @@ class HealthMixin:
                     dismissed.append(key)
             self.issues = [i for i in self.issues if i["key"] != key]
             self._changed(structural=True)
-            return True
+        if automation:
+            # All of them share one problem on Health: count it again without this one.
+            self._health_changed()
+        return True
 
     def restore_advice(self, key: str) -> bool:
         """Bring back what dismiss_advice hid. False when the key isn't hidden."""
@@ -583,6 +587,7 @@ class HealthMixin:
             group_power_loss(issues, live, self.options, now)
             issues.extend(self._network_issues(now))
             issues.extend(self._retained_issues())
+            issues.extend(self._automation_issues())
             issues.extend(self._group_issues(now))
             # Stored devices (put away for the season) and those off duty get no checks.
             checked = [r for r in live.values() if not is_resting(r)]

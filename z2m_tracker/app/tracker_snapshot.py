@@ -398,6 +398,7 @@ class SnapshotMixin:
             if self.community is not None
             else None,
             "ha_leftovers": self.ha_leftovers,
+            "broken_automations": self.broken_automations(),
             "retained": self.retained_payload(),
             "broker": self.broker_stats.snapshot(bool(self.options.get("broker_stats", True)))
             if self.broker_stats is not None

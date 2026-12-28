@@ -424,6 +424,15 @@
     "ret-more"() { state.retAll = true; render(); },
     "ret-clear"(b) { retClear([b.dataset.topic]); },
     "ret-clear-all"() { retClear(retShown().map((x) => x.topic)); },
+    async "autos-check"(b) {
+      b.disabled = true; b.classList.add("busy");
+      try {
+        const r = await api("api/automations/check", {});
+        snack(r.waiting ? t("autos.check_waiting", { n: r.waiting }) : t("autos.check_done"), r.waiting ? 6000 : 3000);
+      } catch (err) { snack(err.message, ERR_MS); }
+      b.disabled = false; b.classList.remove("busy");
+      load();
+    },
     async "ret-scan"(b) {
       b.disabled = true;
       try { await api("api/retained/scan", {}); snack(t("ret.scan_started")); } catch (err) { snack(err.message, 5000); }
@@ -548,7 +557,15 @@
     },
     "demo-off"() { setDemo(false); },
     async "resume-alerts"() { try { await api("api/alerts/resume", {}); snack(t("pause.resumed")); load(); } catch (err) { snack(err.message, 4000); } },
-    async scan() { try { await api("api/networkmap", {}); snack(t("snack.scan_started"), 4000); setTimeout(load, 1500); } catch (err) { snack(err.message, ERR_MS); } },
+    // Settings, at the switch that lets Shepherd ask ZHA for something.
+    "zha-allow"() { state.jumpZha = true; go("settings"); },
+    async "zha-backup"(b) {
+      b.disabled = true; b.classList.add("busy"); snack(t("copies.zha_running"), 0);
+      try { const r = await api("api/zha/backup", {}); snack(t(r.kept ? "copies.zha_done" : "copies.zha_same"), 5000); load(); }
+      catch (err) { snack(err.message, ERR_MS); }
+      finally { b.disabled = false; b.classList.remove("busy"); }
+    },
+    async scan() { try { await api("api/networkmap", scanNetZha() ? { instance: "zha" } : {}); snack(t("snack.scan_started"), 4000); setTimeout(load, 1500); } catch (err) { snack(err.message, ERR_MS); } },
     async import() { try { const r = await api("api/import", {}); snack(t("snack.import_done", { devices: r.new_devices, events: r.new_events }), 4000); load(); } catch (err) { snack(err.message, ERR_MS); } },
     theme() { theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]; store.set("z2mt.theme", theme); applyTheme(); snack(t("menu.theme", { theme: t(`theme.${theme}`) })); if (state.view === "settings") renderSettings(false); },
     "profile-edit"() { state.profEdit = !state.profEdit; renderSettings(false); },
@@ -766,7 +783,7 @@
   // The app sends English reasons; translate the ones it can send, keep anything else as it came.
   const OTA_REASONS = [[/^Battery below (\d+)%$/, "battery_below", "limit"], [/^Battery is low$/, "battery_low"], [/^Device is not active in Zigbee2MQTT$/, "not_active"],
     [/^Device is offline$/, "offline"], [/^No update available$/, "no_update"], [/^Already queued$/i, "already_queued"],
-    [/^You noted problems with (.+)$/, "noted", "version"]];
+    [/^You noted problems with (.+)$/, "noted", "version"], [/^This device no longer has that update waiting$/, "no_update"], [/^A device of this model is already queued or updating$/, "model_busy"]];
   const otaReason = (text) => {
     const s = String(text || "");
     for (const [re, key, name] of OTA_REASONS) { const m = s.match(re); if (m) return t(`ota.reason.${key}`, name ? { [name]: m[1] } : undefined); }
@@ -801,6 +818,7 @@
       const force = /battery|noted/i.test(block);
       return [`<span class="st" style="--c:var(--warning)">${th("ota.skipped", { reason: esc(otaReason(block)) })}</span>`, force || s?.state === "skipped" ? `<button class="btn" data-act="ota-now" data-ieee="${esc(d.ieee)}" data-force="1">${th(force ? "ota.update_anyway" : "ota.try_again")}</button>` : ""];
     }
+    if (O.held?.includes(d.ieee)) return [`<span class="st" style="--c:var(--text-2)">${th("rollout.held")}</span>`, `<button class="btn" data-act="ota-now" data-ieee="${esc(d.ieee)}">${th("ota.update_now")}</button>`];
     const label = th(O.window && O.window_valid ? (O.window_open ? "ota.next_tonight" : "ota.queued_tonight") : "ota.ready");
     return [`<span class="st" style="--c:var(--text-2)">${label}</span>`, `<button class="btn" data-act="ota-now" data-ieee="${esc(d.ieee)}">${th("ota.update_now")}</button>`];
   };
@@ -883,13 +901,94 @@
       await load(); loadOta();
     },
   });
+  // Staged rollouts (rollout.py): one device of a model gets the update first, the others wait 48 hours for the user's word.
+  const rolloutName = (r) => esc([r.vendor, r.model].filter(Boolean).join(" "));
+  const rolloutReason = (r) => {
+    const key = `rollout.reason.${r.code}`;
+    if (r.code === "failed") return t(key, { error: r.text ? otaReason(r.text) : t("ota.unknown_error") });
+    return t(hasT(key) ? key : "rollout.reason.odd", { from: r.from, to: r.to, n: r.n, percent: r.percent });
+  };
+  const rolloutBtn = (act, r, label, cls = "") => `<button class="btn ${cls}" data-act="${act}" data-key="${esc(r.key)}" aria-label="${esc(`${label}: ${[r.vendor, r.model].filter(Boolean).join(" ")}`)}">${esc(label)}</button>`;
+  const rolloutRow = (r) => {
+    const name = `<button type="button" class="link-btn" data-open="${esc(r.first)}">${esc(nameOf(state.byIeee.get(r.first)) || r.name)}</button>`;
+    const stop = rolloutBtn("rollout-stop", r, t("rollout.stop"));
+    const thin = (r.reasons || []).some((x) => ["thin", "not_watched", "interrupted"].includes(x.code));
+    let icon = "update", color = "var(--primary)", text = "", bar = "", acts = stop;
+    if (r.state === "updating") {
+      const u = state.byIeee.get(r.first)?.update || {}, p = u.state === "updating" && typeof u.progress === "number" ? Math.round(u.progress) : null;
+      text = th(p !== null ? "rollout.updating_pct" : "rollout.updating", { device: name, p });
+      bar = p !== null ? pbar(p, t("ota.updating_pct", { p })) : "";
+    } else if (r.state === "watching") {
+      const from = new Date(r.from).getTime(), until = new Date(r.until).getTime(), left = Math.max(0, (until - Date.now()) / 1000);
+      icon = "calendar-clock";
+      text = th("rollout.watching", { device: name, when: esc(fmtDate(r.until)) });
+      bar = pbar(Math.min(100, Math.max(0, Math.round(((Date.now() - from) / (until - from)) * 100))), t("rollout.time_left", { time: span(left) }));
+    } else if (r.state === "ready") {
+      icon = "check-circle"; color = "var(--success)";
+      text = th("rollout.ready", { device: name });
+      acts = (r.rest ? rolloutBtn("rollout-rest", r, t("rollout.update_rest", { n: r.rest }), "filled") : "") + stop;
+    } else if (r.state === "look") {
+      icon = "alert"; color = "var(--warning)";
+      text = `${th(thin ? "rollout.look_thin" : "rollout.look", { device: name })}<ul class="roll-why">${(r.reasons || []).map((x) => `<li>${esc(rolloutReason(x))}</li>`).join("")}</ul>`;
+      acts = (r.rest ? rolloutBtn("rollout-rest", r, t("rollout.rest_anyway", { n: r.rest })) : "") + stop;
+    } else {
+      const done = Math.max(0, (r.total || 0) - r.rest);
+      icon = r.rest ? "update" : "check-circle"; color = r.rest ? "var(--primary)" : "var(--success)";
+      text = th("rollout.done", { done, total: r.total || 0 });
+      bar = r.rest && r.total ? pbar(Math.round((done / r.total) * 100), t("rollout.done", { done, total: r.total })) : "";
+      acts = (r.rest && !r.queued ? rolloutBtn("rollout-rest", r, t("rollout.update_rest", { n: r.rest })) : "") + rolloutBtn("rollout-hide", r, t("rollout.hide"));
+    }
+    return `<div class="row roll"><span style="color:${color}">${ic(icon)}</span><div class="text"><div class="t1">${rolloutName(r)} <span class="muted" translate="no">→ ${esc(otaVer(r.to))}</span></div>
+      <div class="t2">${text}${["updating", "watching", "ready", "look"].includes(r.state) && r.rest ? ` ${th("rollout.waiting", { n: r.rest })}` : ""}</div>${bar}</div><div class="roll-acts">${acts}</div></div>`;
+  };
+  const pbar = (p, label) => `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}" aria-label="${esc(label)}"><i style="width:${Math.max(2, p)}%"></i></div>`;
+  const rolloutCard = () => {
+    const rows = state.ota?.rollouts || [], tips = state.ota?.rollout_offers || [];
+    if (!rows.length && !tips.length) return "";
+    return `<div class="card"><div class="card-header">${ic("chip")}<div><h2 class="ch">${th("rollout.title")}</h2><small>${th("rollout.subtitle")}</small></div></div>
+      ${rows.map(rolloutRow).join("")}
+      ${tips.map((o) => `<div class="row roll"><span class="muted">${ic("update")}</span><div class="text"><div class="t1">${rolloutName(o)} <span class="muted" translate="no">→ ${esc(otaVer(o.to))}</span></div>
+        <div class="t2">${o.replaced ? `${th("rollout.replaced")} ` : ""}${th("rollout.offer", { n: o.count })}</div></div><div class="roll-acts">${rolloutBtn("rollout-start", o, t("rollout.try_one"), "outlined")}</div></div>`).join("")}</div>`;
+  };
+  const rolloutChoice = (c, best) => [c.name, best ? t("rollout.suggested") : null, c.mains ? null : typeof c.battery === "number" ? `${Math.round(c.battery)} %` : null,
+    c.lqi ? t("rollout.lqi", { n: c.lqi }) : null, c.critical ? t("rollout.critical") : null, c.relays ? t("rollout.relays", { n: c.relays }) : null].filter(Boolean).join(" · ");
+  const rolloutPost = async (body, done) => {
+    try { const r = await api("api/ota/rollout", body); snack(done(r), 4000); } catch (err) { snack(otaReason(err.message), 5000); }
+    await load(); loadOta();
+  };
+  Object.assign(actions, {
+    async "rollout-start"(b) {
+      const o = (state.ota?.rollout_offers || []).find((x) => x.key === b.dataset.key);
+      if (!o) return;
+      const ok = await confirmDialog({ title: t("rollout.start_title", { model: o.model }), ok: t("rollout.start_ok"),
+        html: `<p>${th("rollout.start_text", { version: esc(otaVer(o.to)), n: o.count - 1 })}</p><div class="form"><label class="wide">${th("rollout.first")}
+          <select class="field" id="rollFirst">${o.choices.map((c, i) => `<option value="${esc(c.ieee)}">${esc(rolloutChoice(c, i === 0))}</option>`).join("")}</select></label></div><p class="field-hint">${th("ota.text2")}</p>` });
+      if (!ok) return;
+      await rolloutPost({ action: "start", key: o.key, ieee: $("#rollFirst").value }, () => t("rollout.started"));
+    },
+    async "rollout-rest"(b) {
+      const r = (state.ota?.rollouts || []).find((x) => x.key === b.dataset.key);
+      if (!r) return;
+      const why = r.state === "look" ? `<div class="alert" style="--a:var(--warning)">${ic("alert")}<div class="body">${(r.reasons || []).map((x) => esc(rolloutReason(x))).join("<br>")}</div></div>` : "";
+      if (!(await confirmDialog({ title: t("ota.update_n_title", { n: r.rest }), ok: t("rollout.update_rest", { n: r.rest }), html: `${why}<p>${th("ota.update_all_text")}</p>` }))) return;
+      await rolloutPost({ action: "rest", key: r.key }, (x) => (x.skipped.length ? t("ota.queued_skipped", { queued: x.queued.length, skipped: x.skipped.length }) : t("ota.queued_n", { queued: x.queued.length })));
+    },
+    async "rollout-stop"(b) {
+      const r = (state.ota?.rollouts || []).find((x) => x.key === b.dataset.key);
+      if (!r) return;
+      const running = r.state === "updating" && state.ota?.current === r.first;
+      if (!(await confirmDialog({ title: t("rollout.stop_title", { model: r.model }), ok: t("rollout.stop"), html: `<p>${th("rollout.stop_text")}</p>${running ? `<p>${th("rollout.stop_running")}</p>` : ""}` }))) return;
+      await rolloutPost({ action: "stop", key: r.key }, () => t("rollout.stopped"));
+    },
+    async "rollout-hide"(b) { await rolloutPost({ action: "stop", key: b.dataset.key }, () => t("rollout.hidden")); },
+  });
   const renderUpdates = () => {
     const O = state.ota;
     if (!O) { $("#view").innerHTML = `${subNav("upkeep")}<div class="card">${emptyState("update", th("ota.loading"), th("ota.loading_text"))}</div>`; loadOta(); return; }
     if (Date.now() - (state.otaAt || 0) > 30000) loadOta();
     const list = otaList().sort((a, b) => { const r = (d) => (d.update?.state === "updating" ? 0 : O.status?.[d.ieee]?.state === "queued" ? 1 : 2); return r(a) - r(b) || collator.compare(nameOf(a) || a.ieee, nameOf(b) || b.ieee); });
     const avail = list.filter((d) => ["available", "updating"].includes(d.update?.state)).length;
-    const ready = list.filter((d) => d.update?.state === "available" && !O.status?.[d.ieee] && !O.battery_blocked?.[d.ieee] && !O.note_blocked?.[d.ieee]).length;
+    const ready = list.filter((d) => d.update?.state === "available" && !O.status?.[d.ieee] && !O.battery_blocked?.[d.ieee] && !O.note_blocked?.[d.ieee] && !O.held?.includes(d.ieee)).length;
     const chk = O.check || {};
     const nextWin = O.next_window ? new Date(O.next_window) : null;
     const when = !nextWin ? "" : nextWin.getHours() < 6 || nextWin.getHours() >= 20 ? "ota.next_run_tonight" : nextWin.toDateString() === new Date().toDateString() ? "ota.next_run_today" : "ota.next_run_tomorrow";
@@ -916,7 +1015,10 @@
         <span class="muted when">${esc(fmtDate(h.start))}${ok ? esc(dur) : ""}</span>${retry}</div>`;
     }).join("");
     const [wFrom, wTo] = (O.window_valid && O.window ? O.window : "02:00-05:00").split("-");
+    // A rollout that is going on may need an answer, so it sits above the list; a suggestion sits below it.
+    const rolling = (O.rollouts || []).length > 0;
     $("#view").innerHTML = `${subNav("upkeep")}
+      ${rolling ? rolloutCard() : ""}
       <div class="card">
         <div class="ota-head"><div class="text"><div class="t1">${avail ? th("ota.available_n", { n: avail }) : th("ota.all_up_to_date")}</div><div class="t2">${checked} · ${sched}</div></div>
           <button class="btn outlined ${chk.running ? "busy" : ""}" data-act="ota-check-all" ${chk.running ? "disabled" : ""}>${ic("refresh", "s18")}${th(chk.running ? "ota.checking_short" : "ota.check_now")}</button>
@@ -924,6 +1026,7 @@
         ${list.length ? `<div class="table-wrap"><table class="dt ota"><thead><tr><th scope="col" class="ic-cell"><span class="sr">${th("devices.col.type")}</span></th><th scope="col">${th("ota.col.device")}</th><th scope="col">${term("firmware", th("ota.col.installed"))}</th><th scope="col">${th("ota.col.available")}</th><th scope="col">${th("ota.col.power")}</th><th scope="col">${th("ota.col.status")}</th><th scope="col"><span class="sr">${th("ota.col.actions")}</span></th></tr></thead><tbody>${rows}</tbody></table></div>`
           : emptyState("check", th("ota.nothing"), th("ota.nothing_text"))}
       </div>
+      ${rolling ? "" : rolloutCard()}
       ${firmwareNotesCard()}
       <h2 class="section-title">${th("ota.recent")} <span>${(O.history || []).length}</span></h2>
       <div class="card ota-hist">${hist || `<div class="card-content muted" style="padding-top:16px">${th("ota.no_history")}</div>`}</div>
@@ -961,7 +1064,8 @@
       loadOta();
     },
     async "ota-update-all"() {
-      const avail = otaList().filter((d) => d.update?.state === "available" && !state.ota?.status?.[d.ieee] && !state.ota?.note_blocked?.[d.ieee]);
+      const all = otaList().filter((d) => d.update?.state === "available" && !state.ota?.status?.[d.ieee] && !state.ota?.note_blocked?.[d.ieee]);
+      const avail = all.filter((d) => !state.ota?.held?.includes(d.ieee)), held = all.length - avail.length;
       const go = avail.filter((d) => !state.ota?.battery_blocked?.[d.ieee]), low = avail.filter((d) => state.ota?.battery_blocked?.[d.ieee]);
       const n = go.length, name = (d) => esc(nameOf(d) || d.ieee);
       // Each update takes 10 to 60 minutes and they run one at a time, so the total is n times that.
@@ -969,7 +1073,7 @@
       const ok = await confirmDialog({ title: t("ota.update_n_title", { n }), ok: t("ota.update_all"),
         html: `<div class="facts">${go.slice(0, 8).map(name).join("<br>")}${n > 8 ? `<br><span class="muted">${th("ota.and_more", { n: n - 8 })}</span>` : ""}</div>
           <p>${th("ota.update_all_total", { total: esc(total) })} ${th("ota.update_all_text")}</p>
-          <p>${low.length ? th("ota.update_all_skipped", { n: low.length, pct: esc(state.ota?.min_battery ?? 30), names: esc(listFmt.format(low.map((d) => nameOf(d) || d.ieee))) }) : th("ota.update_all_battery", { pct: esc(state.ota?.min_battery ?? 30) })}</p>` });
+          <p>${low.length ? th("ota.update_all_skipped", { n: low.length, pct: esc(state.ota?.min_battery ?? 30), names: esc(listFmt.format(low.map((d) => nameOf(d) || d.ieee))) }) : th("ota.update_all_battery", { pct: esc(state.ota?.min_battery ?? 30) })}</p>${held ? `<p>${th("rollout.update_all_held", { n: held })}</p>` : ""}` });
       if (!ok) return;
       try { const r = await api("api/ota/queue", { all: true }); snack(r.skipped.length ? t("ota.queued_skipped", { queued: r.queued.length, skipped: r.skipped.length }) : t("ota.queued_n", { queued: r.queued.length })); } catch (err) { snack(err.message, 5000); }
       load();

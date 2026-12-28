@@ -145,7 +145,7 @@
 
   // A refresh redraws the view. Remember which control had keyboard focus so it can be focused again,
   // instead of focus dropping to the top of the page every minute.
-  const FOCUS_ATTRS = ["data-open", "data-act", "data-ieee", "data-view", "data-sub", "data-chip", "data-sort", "data-kind", "data-tab", "data-carry", "data-bt", "data-net", "data-type", "data-delta", "data-jump", "data-bulk", "data-n", "data-mode", "data-inc", "data-ep", "data-cluster", "data-attribute", "data-term"];
+  const FOCUS_ATTRS = ["data-open", "data-act", "data-ieee", "data-view", "data-sub", "data-chip", "data-sort", "data-kind", "data-tab", "data-carry", "data-bt", "data-net", "data-type", "data-delta", "data-jump", "data-bulk", "data-n", "data-mode", "data-inc", "data-ep", "data-cluster", "data-attribute", "data-term", "data-key"];
   const focusKey = (el) => {
     if (!el || el === document.body || el === document.documentElement) return null;
     if (el.id) return `#${CSS.escape(el.id)}`;
@@ -162,13 +162,14 @@
   const render = (background = false) => {
     wallMode();
     if (!state.data) return;
+    document.body.dataset.scan = canScan() ? "on" : "off";
     const fk = focusKey(document.activeElement);
     const keepView = background && state.view !== "devices" && typingInView();
     const issues = ownIssues(state.data.issues || []);
     // ZHA has no firmware updates tab or Zigbee2MQTT sections: send an old link or saved tab elsewhere.
     if (isZha()) {
       if (state.view === "updates") state.view = "health";
-      if (Z2M_ONLY_SUBS.has(state.sub.network)) state.sub.network = "map";
+      if (subGone(state.sub.network)) state.sub.network = "map";
     }
     // The badge is the "Needs attention" count Health opens on, so the two always match.
     const warn = healthRows(issues).filter((g) => g[0].severity === "warning").length;

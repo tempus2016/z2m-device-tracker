@@ -231,6 +231,7 @@
         const icon = { network_offline: "lan-disconnect", coordinator_backup: "download", pairing_open: "link-variant", last_seen_off: "information-outline" }[i.kind] || KIND_ICON[i.kind] || "refresh";
         const acts = i.kind === "pairing_open" ? [`<button class="btn danger" data-act="pair-stop" data-net="${esc(i.instance)}">${th("health.close_now")}</button>`]
           : i.kind === "last_seen_off" ? [`<button class="btn" data-act="last-seen-on" data-net="${esc(i.instance)}">${th("advice.turn_on")}</button>`, `<button class="btn" data-act="advice-dismiss" data-key="${esc(i.key)}">${th("advice.dismiss")}</button>`]
+          : i.kind === "broken_automation" ? [`<button class="btn" data-view="upkeep/maintenance">${th("autos.review")}</button>`]
           : i.kind === "stale_retained" ? [`<button class="btn" data-view="network/broker">${th("ret.review")}</button>`]
           : i.kind === "coordinator_backup" ? [`<button class="btn" data-view="network/coordinator">${th("health.backup_how")}</button>`]
           : i.kind === "thread_split" || i.kind === "thread_mesh_pieces" || i.kind === "thread_single_border_router" ? [`<button class="btn" data-view="network/thread" data-net="matter">${th("sub.thread")}</button>`]
@@ -446,7 +447,7 @@
     const d = state.data, B = d.bridges || {};
     const lines = [];
     // With ZHA the Zigbee2MQTT-only sections don't exist, so they get no line.
-    const add = (to, tone, label, detail) => { if (!(isZha() && Z2M_ONLY_SUBS.has(to.split("/")[1]))) lines.push(`<button data-view="${to}" style="--c:${tone}">${esc(label)}<small>${esc(detail)}</small></button>`); };
+    const add = (to, tone, label, detail) => { if (!subGone(to.split("/")[1])) lines.push(`<button data-view="${to}" style="--c:${tone}">${esc(label)}<small>${esc(detail)}</small></button>`); };
     const ok = "var(--success)", warn = "var(--warning)", bad = "var(--error)";
     const down = d.instances.filter((bt) => B[bt]?.state === "offline");
     const backups = d.instances.map((bt) => d.backups?.[bt]).filter(Boolean);

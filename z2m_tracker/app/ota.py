@@ -10,6 +10,7 @@ from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from ota_rollout import RolloutMixin
 from tracker import Tracker
 from tracker_base import STATUS_ACTIVE, _display_name, _now, friendly_z2m_error
 
@@ -60,7 +61,7 @@ def _version(value: Any) -> Any:
     return None if value in (None, -1, "") else value
 
 
-class OtaManager:
+class OtaManager(RolloutMixin):
     """Runs firmware updates through Zigbee2MQTT one device at a time."""
 
     def __init__(
@@ -68,10 +69,15 @@ class OtaManager:
         tracker: Tracker,
         options: dict,
         logbook: Callable[[str, str, str], None] | None = None,
+        clock: Callable[[], float] = time.time,
     ) -> None:
         self.tracker = tracker
         self.options = options
         self.logbook = logbook
+        # The clock of the staged rollouts (rollout.py), so a test can let two days pass.
+        self.clock = clock
+        self.started = clock()
+        self.rollout_checked = 0.0
         self.lock = threading.RLock()
         self.queue: list[dict] = []
         self.current: dict | None = None
@@ -202,7 +208,8 @@ class OtaManager:
                 for r in self.tracker.data["devices"].values()
                 if r["status"] == STATUS_ACTIVE and (r.get("update") or {}).get("state") == "available"
             ]
-        return self.enqueue(ieees, force)
+            held = set(self._held_ieees())
+        return {**self.enqueue([i for i in ieees if i not in held], force), "held": sorted(held)}
 
     def cancel(self, ieee: str) -> dict:
         with self.lock:
@@ -211,6 +218,7 @@ class OtaManager:
             removed = len(self.queue) != before
             if removed:
                 self.status.pop(ieee, None)
+                self._rollout_cancelled(ieee)
         self._changed()
         return {"ok": removed, "error": None if removed else "Not in the queue"}
 
@@ -280,6 +288,7 @@ class OtaManager:
                 "next_window": next_start.isoformat(timespec="minutes") if next_start else None,
                 "min_battery": self.min_battery(),
                 "auto_retries": AUTO_RETRIES,
+                **self.rollout_snapshot(),
                 "failures": {
                     r["ieee"]: count
                     for r in self.tracker.data["devices"].values()
@@ -357,6 +366,7 @@ class OtaManager:
                 reason = self._blocked(self._record(item["ieee"]), item["force"])
                 if reason:
                     self.status[item["ieee"]] = {"state": "skipped", "reason": reason, "at": _now()}
+                    self._rollout_finished(item["ieee"], False, reason)
                     continue
                 return item
             if not is_open or key is None:
@@ -369,6 +379,8 @@ class OtaManager:
                 if ieee in done or (record.get("update") or {}).get("state") != "available":
                     continue
                 if self._fail_count(record) > AUTO_RETRIES:
+                    continue
+                if self._held(record):
                     continue
                 done.add(ieee)
                 reason = self._blocked(record, False)
@@ -456,6 +468,7 @@ class OtaManager:
             else:
                 self.status[ieee] = {"state": "failed", "reason": error, "at": _now()}
             self.last_finished = time.time()
+        self._rollout_finished(ieee, ok, error)
         _LOGGER.info("Firmware update %s: %s%s", "finished" if ok else "failed", name, "" if ok else f" ({error})")
         self._add_history(
             {
@@ -479,6 +492,7 @@ class OtaManager:
             self.wake.clear()
             try:
                 self._watch_external()
+                self.rollout_tick()
                 if time.time() - self.last_finished < GAP_SECONDS:
                     continue
                 item = self._next()

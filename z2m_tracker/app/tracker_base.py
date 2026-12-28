@@ -127,6 +127,7 @@ RESTORE_KEYS = {
     "ota_failures": dict,
     "ota_history": list,
     "ota_last_check": (str, int, float),
+    "ota_rollouts": dict,
     "summary_sent": (str, dict),
     "daily_summary": dict,
     "z2m_config": dict,
@@ -153,6 +154,7 @@ RESTORE_KEEPS = (
     "alert_actions",
     "alert_cleared",
     "issue_log",
+    "automation_check",
 )
 
 # Problems hidden by their key rather than by device: settings advice on the Health tab, and ghost routers
@@ -692,11 +694,13 @@ def _new_record(ieee: str, instance: str | None) -> dict[str, Any]:
     }
 
 
-# Data only Zigbee2MQTT provides. Cleared when a device moves between Zigbee2MQTT and ZHA, so no
+# Data only Zigbee2MQTT provides, and readings (each source has its own keys and timing). Cleared when a device moves between Zigbee2MQTT and ZHA, so no
 # Zigbee2MQTT-only check runs on what the other stack left behind. History (names, outages, metrics) stays.
 Z2M_ONLY_FIELDS = (
     "features",
     "stuck_watch",
+    "readings",
+    "odd_readings",
     "software_build_id",
     "date_code",
     "supported",
