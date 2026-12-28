@@ -765,7 +765,7 @@
   .bd-row.done .t1, .bd-row.done .t2 { color: var(--text-2); }
   .bd-row .acts { align-self: center; flex: none; }
   .bd-row .btn { white-space: normal; height: auto; min-height: 36px; }
-  @media (max-width: 480px) { .bd-row { flex-wrap: wrap; } .bd-row .text { flex-basis: calc(100% - 56px); } .bd-row .acts { margin-left: 40px; } }
+  @media (max-width: 480px) { .row.bd-row > .acts:not(:empty) { padding: 4px 0 0 56px; } }
   .hc-row { align-items: flex-start; }
   .hc-row .t1, .hc-row .t2 { white-space: normal; overflow-wrap: anywhere; }
   /* Network > Radio: the interference log. */
