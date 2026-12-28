@@ -122,6 +122,21 @@ def _post_ota_cancel(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if result["ok"] else 404, result
 
 
+@post("/api/ota/rollout")
+def _post_ota_rollout(body: dict, ieee: str) -> tuple[int, dict]:
+    """Staged rollout of one model's update: "start" (with the first device), "rest" or "stop"."""
+    key, action = str(body.get("key") or ""), body.get("action")
+    if action == "start":
+        result = ota_manager.rollout_start(key, ieee)
+    elif action == "rest":
+        result = ota_manager.rollout_rest(key)
+    elif action == "stop":
+        result = ota_manager.rollout_stop(key)
+    else:
+        return 400, {"ok": False, "error": "Unknown action"}
+    return 200 if result["ok"] else 409, result
+
+
 @post("/api/ha/remove_leftovers")
 def _post_ha_remove_leftovers(body: dict, ieee: str) -> tuple[int, dict]:
     ids = body.get("device_ids")

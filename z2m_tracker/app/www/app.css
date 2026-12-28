@@ -121,6 +121,16 @@
   .dt.ota { min-width: 760px; }
   .dt.ota .ota-ver { display: none; }
   .ota-hist .when { white-space: nowrap; }
+  .row.roll { align-items: flex-start; padding-block: 12px; }
+  .row.roll .t1, .row.roll .t2 { white-space: normal; overflow-wrap: anywhere; }
+  .row.roll .bar { max-width: 320px; margin-top: 8px; }
+  .roll-why { margin: 4px 0; padding-inline-start: 20px; }
+  .roll-acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+  @media (max-width: 600px) {
+    .row.roll { flex-wrap: wrap; gap: 8px 16px; }
+    .row.roll .text { flex: 1 1 calc(100% - 40px); }
+    .roll-acts { flex: 1 1 100%; }
+  }
   /* Phones: seven columns don't fit, and a sideways scroll hides Status and the buttons. Each update
      becomes a block: name, model and versions on the left, power on the right, status and button below. */
   @media (max-width: 600px) {
