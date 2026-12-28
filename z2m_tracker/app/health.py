@@ -910,18 +910,26 @@ def stuck_measurement_issue(record: dict, options: dict, now: float, skip: str |
         names = ", ".join(f"{item['key'].replace('_', ' ')} ({_value_text(item['value'])})" for item in found)
     value = _value_text(first["value"])
     seconds = first["seconds"]
+    via_ha = sources.via_ha(record.get("instance"))
+    fix = (
+        "Reconfigure the device on its Home Assistant page first: it sets up the reporting again."
+        if via_ha
+        else "Reconfigure the device in Zigbee2MQTT first: it sets up the reporting again."
+    )
     if any(item["switched_on"] for item in found):
         detail = (
             f"{names} stuck at {value} for {_span(seconds)}, including while switched on, though the device keeps "
-            "reporting and it used to change. Reconfigure the device in Zigbee2MQTT first: it sets up the reporting again."
+            f"reporting and it used to change. {fix}"
         )
         msg = "stuck_measurement_on"
     else:
         detail = (
             f"{names} stuck at {value} for {_span(seconds)}, though the device keeps reporting and it used to change. "
-            "Reconfigure the device in Zigbee2MQTT first: it sets up the reporting again."
+            f"{fix}"
         )
         msg = "stuck_measurement"
+    if via_ha:
+        msg += "_ha"
     return {
         "detail": detail,
         "msg": msg,
@@ -1220,12 +1228,14 @@ def device_issues(
         for key, reading in (record.get("readings") or {}).items():
             age = _age(reading.get("changed_at"), now)
             if age is not None and age >= frozen_hours * 3600 and reading.get("reports", 0) >= 20:
+                via_ha = sources.via_ha(record.get("instance"))
                 add(
                     "frozen",
                     WARNING,
                     "Reading not changing",
-                    f"{key.replace('_', ' ')} stuck at {reading.get('value')} for {_span(age)} across {reading['reports']} reports. Try Reconfigure.",
-                    "frozen",
+                    f"{key.replace('_', ' ')} stuck at {reading.get('value')} for {_span(age)} across {reading['reports']} reports. "
+                    + ("Try Reconfigure on its Home Assistant page." if via_ha else "Try Reconfigure."),
+                    "frozen_ha" if via_ha else "frozen",
                     reading=key,
                     value=reading.get("value"),
                     seconds=int(age),
