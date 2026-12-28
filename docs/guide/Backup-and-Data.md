@@ -91,12 +91,13 @@ This is separate from Home Assistant's own backups, so you can move the history 
 - **Export** downloads a small JSON file named `shepherd-settings-<date>.json`.
 - **Import** reads such a file, shows what is in it, and lets you pick what to bring in.
 
-The file holds five groups:
+The file holds six groups:
 
 - **Thresholds and check switches**: every setting on the Settings page that isn't about where alerts go.
 - **Per-device limits**: each device's own low battery, frozen reading and weak signal limits, and the most end devices a router takes.
 - **Battery types and stock**: each device's battery type, count and fit date, your spare stock, brand list and prices.
 - **Notes, warranty, price and purchase date**: each device's note, the other device details (shop, location, serial), the critical mark, the freezer or fridge mark and [what is plugged in](Devices-and-History.md#what-is-plugged-in) (without the normal learned for it).
+- **Devices picked from Home Assistant**: the devices and entities you [picked](Picked-Devices.md), with their limits. They are added to the ones already here; none is removed.
 - **Where alerts go**: the notify service, Home Assistant notifications, events and repairs, and the webhook, ntfy and Telegram switches, ntfy server and topic and Telegram chat.
 
 There is no history, no readings and no floor plan images. Secrets are never written: no MQTT password, no metrics token, no webhook address or secret, no ntfy or Telegram token. After an import, enter them again in **Settings → Where alerts go**.

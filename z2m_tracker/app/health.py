@@ -1325,7 +1325,15 @@ def device_issues(
         # A device that keeps sending messages isn't offline: the mismatch above says so instead.
         age = _age(record.get("availability_since"), now) or 0
         if age >= offline_minutes * 60:
-            add("offline", WARNING, "Offline", f"Unavailable for {_span(age)}.", "offline", seconds=int(age))
+            detail = record.get("picked")
+            quiet = _age(record.get("last_seen"), now)
+            if isinstance(detail, dict) and detail.get("why") == "no_change" and detail.get("every") and quiet:
+                # A picked device that never says it is unavailable: the user's own limit (picked.py).
+                every = detail["every"]
+                text = f"No change for {_span(quiet)}. You said it changes at least every {every} h."
+                add("offline", WARNING, "Offline", text, "offline_no_change", seconds=int(quiet), hours=every)
+            else:
+                add("offline", WARNING, "Offline", f"Unavailable for {_span(age)}.", "offline", seconds=int(age))
     elif record.get("availability") is None:
         age = _age(record.get("last_seen"), now)
         if age is not None and min(age, now - on_duty_since(record)) > 2 * 86400:
@@ -2106,7 +2114,14 @@ def nested(issue: dict, keys: set[str]) -> bool:
     return bool(issue.get("behind")) and f"offline:{issue['behind']}" in keys
 
 
-_RADIO_NAMES = {"zigbee": "Zigbee", "matter": "Matter", "wifi": "Wi-Fi", "zwave": "Z-Wave", "bluetooth": "Bluetooth"}
+_RADIO_NAMES = {
+    "zigbee": "Zigbee",
+    "matter": "Matter",
+    "wifi": "Wi-Fi",
+    "zwave": "Z-Wave",
+    "bluetooth": "Bluetooth",
+    "picked": "Picked devices",
+} | {key: source.label for key, source in sources.REGISTRY.items() if source.hub}
 
 
 def radio_name(instance: Any) -> str:

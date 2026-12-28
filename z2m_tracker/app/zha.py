@@ -2,7 +2,8 @@
 
 ZHA's data is turned into the shapes the tracker already understands from Zigbee2MQTT and fed in
 under one network named "zha". Read-only: nothing here sends commands to ZHA or the Zigbee network.
-What Shepherd may ask ZHA to do, with the user's leave, is in zha_control.py.
+What Shepherd may ask ZHA to do, with the user's leave, is in zha_control.py, zha_devices.py and
+zha_pairing.py.
 """
 
 from __future__ import annotations
@@ -17,10 +18,11 @@ from datetime import datetime, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
 
+import zha_firmware
 import zha_readings
 from health import z2m_connection
 from map_gate import MapGate
-from sources import ZHA_UNUSED_CHECKS  # noqa: F401  (re-exported: tests and callers import it from here)
+from sources import ZHA_UNUSED_CHECKS, via_ha  # noqa: F401  (the checks are re-exported: tests and callers import them from here)
 from zha_control import scan_seconds
 
 _LOGGER = logging.getLogger(__name__)
@@ -52,6 +54,29 @@ ZHA_BLOCKED_PATHS = frozenset(
         "/api/import",
     }
 )
+# Of those, the ones ZHA devices have too: they go through Home Assistant (zha_devices.py).
+ZHA_DEVICE_PATHS = frozenset(
+    {
+        "/api/reconfigure",
+        "/api/ping",
+        "/api/rename",
+        "/api/ota",
+        "/api/ota/check",
+        "/api/ota/queue",
+        "/api/ota/cancel",
+        "/api/ota/rollout",
+    }
+)
+
+
+def path_blocked(path: str, stack: str, instance: Any, networks: list[str]) -> bool:
+    """Whether an action is refused: it goes through Zigbee2MQTT, and the app doesn't read it or the device
+    (on network `instance`, None when the request names no known device) isn't one of its."""
+    if path not in ZHA_BLOCKED_PATHS or (path == "/api/ping" and instance == "matter"):
+        return False
+    if path in ZHA_DEVICE_PATHS and ZHA_INSTANCE in networks and instance in (None, ZHA_INSTANCE):
+        return False
+    return stack == "zha" or via_ha(instance)
 
 
 def zha_checks(checks: list) -> list:
@@ -75,18 +100,21 @@ SOURCE_SWITCHES = (
     ("wifi", "wifi"),
     ("zwave", "zwave"),
     ("bluetooth", "bluetooth"),
+    ("hue", "hue"),
+    ("deconz", "deconz"),
+    ("picked", "picked"),
 )
 
 
 def sources(options: dict) -> set[str]:
     """The sources to read: "z2m" (the `zigbee2mqtt` switch, on unless switched off), "zha", "matter", "wifi",
-    "zwave", "bluetooth".
+    "zwave", "bluetooth", "hue", "deconz", "picked".
 
     An install from before the switches that chose `zigbee_stack: zha` keeps reading ZHA only, as
     long as the switches are left as they came (Zigbee2MQTT on, ZHA off). Changing a switch wins."""
     on = {key: options.get(key) for key, _ in SOURCE_SWITCHES}
     untouched = on["zigbee2mqtt"] is not False and not any(
-        on[k] is True for k in ("zha", "matter", "wifi", "zwave", "bluetooth")
+        on[k] is True for k, _ in SOURCE_SWITCHES if k != "zigbee2mqtt"
     )
     if untouched and zigbee_stack(options) == "zha":
         return {"zha"}
@@ -254,6 +282,11 @@ def reading_entities(
 ) -> tuple[dict[str, zha_readings.Reading], dict[str, zha_readings.Switch]]:
     """The entities that hold the readings of ZHA's devices, and the switches next to them. The address in
     ZHA's unique ID names the device, also for an entity Home Assistant shows under a part of it."""
+    return zha_readings.find_entities(owner_of(devices), registry, states)
+
+
+def owner_of(devices: list[dict]) -> Callable[[dict, str], str | None]:
+    """Tells which device a registry entry belongs to: by the address in its unique ID, else by its device."""
     known = {ieee for d in devices if isinstance(d, dict) and (ieee := zha_ieee(d.get("ieee")))}
     by_device = {d.get("device_reg_id"): zha_ieee(d.get("ieee")) for d in devices if isinstance(d, dict)}
 
@@ -261,7 +294,7 @@ def reading_entities(
         ieee = zha_ieee(address)
         return ieee if ieee in known else by_device.get(entry.get("device_id"))
 
-    return zha_readings.find_entities(ieee_of, registry, states)
+    return ieee_of
 
 
 DEAD_STATES = zha_readings.DEAD_STATES
@@ -305,6 +338,11 @@ class ZhaSource:
         self._on: dict[str, bool | None] = {}
         # The same by device: its reading entities and its switch entities.
         self._of_device: dict[str, tuple[list[str], list[str]]] = {}
+        # The firmware entities (zha_firmware.py): entity id -> IEEE.
+        self._updates: dict[str, str] = {}
+        # Set to have the device list read now instead of at the next poll, and once that is done.
+        self._read_soon = threading.Event()
+        self._read_done = threading.Event()
         self._names: dict[str, str] = {}
         self._last_seen: dict[str, str] = {}
         # Last seen of unavailable devices, waiting for a second read to confirm it (see apply_devices).
@@ -324,6 +362,7 @@ class ZhaSource:
         self._next_id = 0
         self._logged_down = False
         self._registry_stale = False
+        self._read_soon = threading.Event()
         self.call_timeout = CALL_TIMEOUT
 
     # ------------------------------------------------------------ a requested routing scan
@@ -331,6 +370,16 @@ class ZhaSource:
     @property
     def online(self) -> bool:
         return self._online is True
+
+    def read_soon(self) -> None:
+        """Read the device list at the next chance: a device that was just paired is ready."""
+        self._read_soon.set()
+
+    def read_now(self, wait: float) -> bool:
+        """Read ZHA's device list soon and wait for it, so a change made just now shows. False without one."""
+        self._read_done.clear()
+        self._read_soon.set()
+        return self._read_done.wait(wait)
 
     def begin_scan(self) -> None:
         self._scan_done.clear()
@@ -591,7 +640,14 @@ class ZhaSource:
         states = self._call(ws, {"type": "get_states"}) or []
         self.set_battery_entities(battery_entities(devices, registry, states))
         self.set_reading_entities(devices, registry, states)
+        self._updates, guarded = zha_firmware.find(owner_of(devices), registry, states)
+        self.tracker.set_zha_firmware(self._updates, guarded)
         return states
+
+    def _apply_firmware(self, states: list[dict]) -> None:
+        for state in states:
+            if isinstance(state, dict) and state.get("entity_id") in self._updates:
+                self.tracker.apply_firmware(self._updates[state["entity_id"]], state)
 
     def _refresh_batteries(self, ws: Any, devices: list[dict]) -> None:
         """After HA's entity registry changed (a device was paired, an entity renamed): find the
@@ -599,6 +655,7 @@ class ZhaSource:
         known = set(self._battery)
         states = self._load_batteries(ws, devices)
         self.apply_devices(devices)
+        self._apply_firmware(states)
         for state in states:
             entity_id = state.get("entity_id") if isinstance(state, dict) else None
             if entity_id in self._battery and entity_id not in known:
@@ -613,6 +670,7 @@ class ZhaSource:
         self.set_time_zone((self._optional(ws, {"type": "get_config"}) or {}).get("time_zone"))
         states = self._load_batteries(ws, devices or [])
         self.apply_devices(devices)
+        self._apply_firmware(states)
         for state in states:
             if isinstance(state, dict) and state.get("entity_id") in self._battery:
                 self.apply_battery(state["entity_id"], state.get("state"), replay=True)
@@ -627,7 +685,9 @@ class ZhaSource:
         last_poll = time.monotonic()
         while not self.stop_event.is_set():
             wait = min(SCAN_POLL_SECONDS, self.poll_seconds) if self._map.requested else self.poll_seconds
-            if time.monotonic() - last_poll >= wait:
+            asked = self._read_soon.is_set()
+            if asked or time.monotonic() - last_poll >= wait:
+                self._read_soon.clear()
                 devices = self._call(ws, {"type": "zha/devices"})
                 if self.stop_event.is_set():
                     return
@@ -640,6 +700,8 @@ class ZhaSource:
                 if devices and self.tracker.net_change_running(ZHA_INSTANCE):
                     # Otherwise read once per connection: a new channel keeps the connection.
                     self.apply_network(self._optional(ws, {"type": "zha/network/settings"}))
+                if asked:
+                    self._read_done.set()
                 last_poll = time.monotonic()
                 continue
             try:
@@ -653,7 +715,7 @@ class ZhaSource:
 
     def _watch_entities(self, ws: Any) -> None:
         """Ask HA for the state changes of the entities read only, not of everything in the house."""
-        wanted = sorted({*self._battery, *self._readings, *self._switches})
+        wanted = sorted({*self._battery, *self._readings, *self._switches, *self._updates})
         if wanted == self._watched:
             return
         if self._watch_sub is not None:
@@ -681,6 +743,9 @@ class ZhaSource:
             self._registry_stale = True
 
     def _entity_changed(self, entity_id: Any, old: Any, new: Any) -> None:
+        if entity_id in self._updates:
+            self.tracker.apply_firmware(self._updates[entity_id], new or {})
+            return
         self._battery_changed(entity_id, old, new)
         self._reading_changed(entity_id, old or {}, new or {})
 

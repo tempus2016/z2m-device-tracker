@@ -156,6 +156,7 @@ RESTORE_KEYS = {
     "assignments": dict,
     "assignment_people": list,
     "stand_ins": list,
+    "picks": list,
 }
 # Alert state that is about now, not about when a backup was made: a restore keeps what is loaded.
 RESTORE_KEEPS = (
@@ -1172,6 +1173,13 @@ def setting_value(value: Any) -> bool:
 def _z2m_version(text: Any) -> tuple[int, int] | None:
     match = re.match(r"\s*(\d+)\.(\d+)", str(text or ""))
     return (int(match.group(1)), int(match.group(2))) if match else None
+
+
+def name_problem(name: str) -> str | None:
+    """Why this can't be a device's new name, or None."""
+    if not name or len(name) > 120 or name.endswith("/") or re.search(r"[+#]", name):
+        return "Enter a name without + or # and no trailing slash"
+    return None
 
 
 def friendly_z2m_error(raw: str | None) -> str:

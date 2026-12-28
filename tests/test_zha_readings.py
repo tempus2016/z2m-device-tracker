@@ -423,4 +423,4 @@ def test_only_zha_gained_the_reading_checks():
     assert {c[0] for c in zha_checks([(k, "", "", False) for k in (*kinds, "chatty")])} == kinds
     for name in ("matter", "wifi", "zwave", "bluetooth"):
         assert kinds <= sources.REGISTRY[name].unused_checks
-    assert "update" in sources.ZHA_UNUSED_CHECKS
+    assert "chatty" in sources.ZHA_UNUSED_CHECKS and "update" not in sources.ZHA_UNUSED_CHECKS

@@ -7,6 +7,8 @@
 - [Thread](Thread.md)
 - [Z-Wave](Z-Wave.md)
 - [Wi-Fi and Bluetooth devices](Wi-Fi-and-Bluetooth.md)
+- [Philips Hue and deCONZ](Hue-and-deCONZ.md)
+- [Picked devices](Picked-Devices.md)
 
 **Using it**
 

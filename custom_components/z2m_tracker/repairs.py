@@ -21,7 +21,7 @@ SNOOZE_BINDINGS = 10 * 60  # Z2M republishes the bindings once the device answer
 
 def menu_for(kind: str, instance: str | None = None) -> list[str]:
     """The fixes that make sense for one kind of issue; muting fits every device issue.
-    A ZHA device has no Reconfigure here: the app sends nothing to ZHA."""
+    A ZHA device has no Reconfigure or update here: those are on its page in Shepherd."""
     if kind == "binding_lost":
         options = ["restore_binding", "bindings_removed"]
     elif kind in BATTERY_KINDS:
@@ -29,7 +29,7 @@ def menu_for(kind: str, instance: str | None = None) -> list[str]:
     elif kind in ("frozen", "stuck_measurement"):
         options = [] if instance == "zha" else ["reconfigure"]
     elif kind == "update":
-        options = ["install_update"]
+        options = [] if instance == "zha" else ["install_update"]
     else:
         options = []
     return [*options, "mute_day", "mute_forever"]
