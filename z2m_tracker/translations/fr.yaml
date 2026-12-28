@@ -80,6 +80,9 @@ configuration:
   scan_after_change:
     name: Analyser après un changement
     description: Lancer une analyse du routage 30 minutes après qu'un appareil a rejoint le réseau, a été déplacé ou supprimé, ou qu'un routeur est passé hors ligne ou est revenu.
+  zha_actions:
+    name: Autoriser les modifications de ZHA
+    description: Permet à Shepherd de demander à ZHA une analyse du routage et une sauvegarde du coordinateur. Désactivé, il ne fait que lire ZHA.
   networkmap_timeout_minutes:
     name: Durée limite de l'analyse du routage (minutes)
     description: Durée d'attente pour que Zigbee2MQTT termine une analyse du routage. Augmentez-la pour les grands réseaux.

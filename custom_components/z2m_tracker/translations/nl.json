@@ -531,6 +531,7 @@
         "binding_lost": "Binding verloren",
         "binding_removed_target": "Gebonden aan een verwijderd apparaat",
         "single_point": "Enkel storingspunt",
+        "router_filling": "Router raakt vol",
         "router_hopping": "Wisselt vaak van router",
         "slow_router": "Router wordt trager",
         "maintenance_due": "Onderhoud te laat",

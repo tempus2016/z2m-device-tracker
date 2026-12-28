@@ -80,6 +80,9 @@ configuration:
   scan_after_change:
     name: 变化后扫描
     description: 设备加入、被移动或被移除，或者路由器离线或恢复后 30 分钟运行一次路由扫描。
+  zha_actions:
+    name: 允许更改 ZHA
+    description: 允许 Shepherd 请求 ZHA 进行路由扫描和协调器备份。关闭时只读取 ZHA。
   networkmap_timeout_minutes:
     name: 路由扫描时限（分钟）
     description: 等待 Zigbee2MQTT 完成路由扫描的最长时间。大型网络请调高。

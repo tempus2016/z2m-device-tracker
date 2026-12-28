@@ -80,6 +80,9 @@ configuration:
   scan_after_change:
     name: Değişiklikten sonra tara
     description: Bir cihaz katıldıktan, taşındıktan veya kaldırıldıktan ya da bir yönlendirici çevrimdışı olduktan veya geri geldikten 30 dakika sonra bir yönlendirme taraması çalıştırır.
+  zha_actions:
+    name: ZHA'da değişikliğe izin ver
+    description: Shepherd'ın ZHA'dan yönlendirme taraması ve koordinatör yedeği istemesine izin verir. Kapalıyken ZHA'yı yalnızca okur.
   networkmap_timeout_minutes:
     name: Yönlendirme taraması süre sınırı (dakika)
     description: Zigbee2MQTT'nin bir yönlendirme taramasını bitirmesi için ne kadar bekleneceği. Büyük ağlar için artırın.

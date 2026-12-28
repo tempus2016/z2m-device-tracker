@@ -80,6 +80,9 @@ configuration:
   scan_after_change:
     name: Nach einer Änderung scannen
     description: Startet einen Routing-Scan 30 Minuten, nachdem ein Gerät beitritt, verschoben oder entfernt wird oder ein Router offline geht oder zurückkommt.
+  zha_actions:
+    name: Änderungen an ZHA erlauben
+    description: Damit kann Shepherd ZHA um einen Routing-Scan und ein Koordinator-Backup bitten. Ist das aus, liest es ZHA nur.
   networkmap_timeout_minutes:
     name: Zeitlimit für den Routing-Scan (Minuten)
     description: Wie lange darauf gewartet wird, dass Zigbee2MQTT einen Routing-Scan abschließt. Erhöhe den Wert bei großen Netzwerken.

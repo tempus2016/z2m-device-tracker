@@ -1,5 +1,31 @@
 # Changelog
 
+## 4.2.0
+
+Shepherd now helps before something breaks: check your home before a holiday, test your smoke and leak sensors, try a firmware update on one device first, and see which automations point at something that is gone. ZHA gets routing scans, coordinator backups and the reading checks. Update the app and the integration together.
+
+### Added
+- **Holiday check** (**Upkeep → Maintenance**). Pick when you leave and when you are back, and get one list of what may need attention first: safety sensors, then low batteries and batteries that won't last the trip, offline devices, weak signal, routers many devices depend on and maintenance that falls due. Batteries that can't be judged are listed too. Your dates are not saved. ([#442](https://github.com/tempus2016/z2m-device-tracker/pull/442))
+- **Safety tests** (**Upkeep → Maintenance**). Start a test, press the button on your smoke, gas, CO and leak sensors, and Shepherd ticks off each signal that arrives and keeps a log. A reminder can bring the test back every 30 days. It shows that the signal gets through, not that the sensor detects smoke, gas or water, and your sirens and automations react as they do to a real alarm. Zigbee2MQTT devices only. ([#440](https://github.com/tempus2016/z2m-device-tracker/pull/440))
+- **Broken automations** (**Upkeep → Maintenance**). Lists the automations, scripts and scenes in Home Assistant that name a device or entity that is missing or disabled, with the new name when it was renamed. Shepherd never changes an automation. Templates are not read. ([#435](https://github.com/tempus2016/z2m-device-tracker/pull/435))
+- **After a power cut** (**Upkeep → Maintenance**). Shows which lights, plugs and switches come on, stay off or go back to what they were when the power returns, and changes many at once, with Undo. Zigbee2MQTT devices only. ([#437](https://github.com/tempus2016/z2m-device-tracker/pull/437))
+- **Try one first** (**Upkeep → Updates**). With the same update waiting for several devices of one model, Shepherd updates one, watches it for 48 hours against its week before, and then offers **Update the rest**. The rest never starts by itself. Zigbee2MQTT devices only. ([#436](https://github.com/tempus2016/z2m-device-tracker/pull/436))
+- **Test these settings** (**Settings → Notifications** and **Thresholds**). Try other alert settings and see how many alerts the last 30 days would have given, now and with the new values. Nothing is saved until **Apply**. ([#438](https://github.com/tempus2016/z2m-device-tracker/pull/438))
+- **Suggestions for quieter alerts** (**Settings → Notifications**), from problems you ignored and problems that cleared within minutes, each with its numbers. Smoke, gas, CO and leak detectors and critical devices are never made quieter. ([#443](https://github.com/tempus2016/z2m-device-tracker/pull/443))
+- **End devices per router** (**Network → Map**) and the check **Router filling up**. Routers don't report how many devices they take, so the limit is a guide; set your own under **Most end devices** on the router's page. ([#441](https://github.com/tempus2016/z2m-device-tracker/pull/441))
+- **Open longer than usual.** A check that learns how long each door or window usually stays open at that time of day. Zigbee2MQTT devices only. ([#445](https://github.com/tempus2016/z2m-device-tracker/pull/445))
+- **Report for a helper.** A text about a device or a whole network to paste in a forum post or GitHub issue, without names, areas or addresses. Shepherd shows it and sends it nowhere. ([#444](https://github.com/tempus2016/z2m-device-tracker/pull/444))
+- **ZHA: reading checks.** **Reading not changing**, **Measurement stuck**, **Impossible reading** and **Sensors that disagree** now work for ZHA devices, and their last readings show on the device page. ([#433](https://github.com/tempus2016/z2m-device-tracker/pull/433))
+- **ZHA: routing scan and coordinator backups.** Shepherd keeps the backups ZHA makes, shows what changed between them and warns when there is no recent one. With the new option **Allow changes to ZHA** (off by default) it can also start a routing scan and make a backup. ([#434](https://github.com/tempus2016/z2m-device-tracker/pull/434))
+
+### Changed
+- **Reading not changing** and **Measurement stuck** notify by default, so an existing ZHA install can get new alerts.
+- The ZHA additions were tested against a simulated ZHA network, not real hardware. Please report what you see.
+- The new text, and the Reports tab and Off Duty text from 4.1.0, are translated into every language. ([#421](https://github.com/tempus2016/z2m-device-tracker/pull/421))
+
+### Fixed
+- An offline device could gain a message in **Reports per day** and the **Reports** tab each time Home Assistant restarted, because Zigbee2MQTT sends its last known state again. Those are left out now. Needs `last_seen` turned on in Zigbee2MQTT. ([#425](https://github.com/tempus2016/z2m-device-tracker/issues/425))
+
 ## 4.1.0
 
 A device's page has a new Reports tab that shows when the device was busy or quiet, hour by hour, and what it was sending. **Group members offline** can now be ignored for one group. Update the app and the integration together.

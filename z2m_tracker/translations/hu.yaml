@@ -80,6 +80,9 @@ configuration:
   scan_after_change:
     name: Felmérés változás után
     description: Egy útvonal-felmérés futtatása 30 perccel azután, hogy egy eszköz csatlakozik, áthelyezik vagy eltávolítják, illetve egy router offline lesz vagy visszatér.
+  zha_actions:
+    name: ZHA módosításának engedélyezése
+    description: Lehetővé teszi, hogy a Shepherd útvonal-felmérést és koordinátor-mentést kérjen a ZHA-tól. Kikapcsolva csak olvassa a ZHA-t.
   networkmap_timeout_minutes:
     name: Útvonal-felmérés időkorlátja (perc)
     description: Meddig várjon, hogy a Zigbee2MQTT befejezze az útvonal-felmérést. Nagy hálózatoknál növeld.

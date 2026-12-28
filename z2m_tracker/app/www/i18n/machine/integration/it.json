@@ -117,6 +117,7 @@
 "selector.check.options.replacement_silent",
 "selector.check.options.reporting_config",
 "selector.check.options.retained_command",
+"selector.check.options.router_filling",
 "selector.check.options.router_hopping",
 "selector.check.options.single_receiver",
 "selector.check.options.slow_commands",

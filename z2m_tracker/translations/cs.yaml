@@ -80,6 +80,9 @@ configuration:
   scan_after_change:
     name: Skenovat po změně
     description: Spustit jedno skenování směrování 30 minut poté, co se zařízení připojí, přesune nebo odebere, nebo router přejde do stavu offline či se vrátí.
+  zha_actions:
+    name: Povolit změny v ZHA
+    description: Umožní Shepherd požádat ZHA o skenování směrování a zálohu koordinátoru. Když je vypnuto, ZHA jen čte.
   networkmap_timeout_minutes:
     name: Časový limit skenování směrování (minuty)
     description: Jak dlouho čekat, než Zigbee2MQTT dokončí skenování směrování. U velkých sítí hodnotu zvyšte.

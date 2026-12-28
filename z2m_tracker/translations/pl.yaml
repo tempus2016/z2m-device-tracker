@@ -80,6 +80,9 @@ configuration:
   scan_after_change:
     name: Skanuj po zmianie
     description: Uruchamia jeden skan tras 30 minut po tym, jak urządzenie dołączy, zostanie przeniesione lub usunięte albo router przejdzie w tryb offline lub wróci.
+  zha_actions:
+    name: Zezwalaj na zmiany w ZHA
+    description: Pozwala Shepherd prosić ZHA o skan tras i kopię zapasową koordynatora. Gdy wyłączone, tylko odczytuje ZHA.
   networkmap_timeout_minutes:
     name: Limit czasu skanu tras (minuty)
     description: Jak długo czekać, aż Zigbee2MQTT zakończy skan tras. Zwiększ dla dużych sieci.

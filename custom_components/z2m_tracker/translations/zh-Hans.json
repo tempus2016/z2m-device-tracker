@@ -531,6 +531,7 @@
         "binding_lost": "绑定丢失",
         "binding_removed_target": "绑定到已移除的设备",
         "single_point": "单点故障",
+        "router_filling": "路由器即将满载",
         "router_hopping": "经常更换路由器",
         "slow_router": "路由器越来越慢",
         "maintenance_due": "维护已逾期",

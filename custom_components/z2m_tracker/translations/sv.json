@@ -531,6 +531,7 @@
         "binding_lost": "Bindning förlorad",
         "binding_removed_target": "Bunden till en borttagen enhet",
         "single_point": "Enskild felpunkt",
+        "router_filling": "Routern börjar bli full",
         "router_hopping": "Byter router ofta",
         "slow_router": "Routern blir långsammare",
         "maintenance_due": "Underhåll försenat",

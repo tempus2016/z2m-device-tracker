@@ -80,6 +80,9 @@ configuration:
   scan_after_change:
     name: Varrer após uma mudança
     description: Roda uma varredura de rotas 30 minutos depois que um dispositivo entra, é movido ou removido, ou que um roteador fica offline ou volta.
+  zha_actions:
+    name: Permitir alterações no ZHA
+    description: Permite que o Shepherd peça ao ZHA uma varredura de rotas e um backup do coordenador. Desativado, ele só lê o ZHA.
   networkmap_timeout_minutes:
     name: Tempo limite da varredura de rotas (minutos)
     description: Quanto tempo esperar o Zigbee2MQTT terminar uma varredura de rotas. Aumente para redes grandes.

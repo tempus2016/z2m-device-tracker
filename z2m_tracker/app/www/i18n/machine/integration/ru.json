@@ -71,6 +71,7 @@
 "selector.check.options.reboots",
 "selector.check.options.reconnects",
 "selector.check.options.replacement_silent",
+"selector.check.options.router_filling",
 "selector.check.options.single_receiver",
 "selector.check.options.stuck_measurement",
 "selector.check.options.zwave_dropped",

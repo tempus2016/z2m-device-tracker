@@ -531,6 +531,7 @@
         "binding_lost": "Привязка потеряна",
         "binding_removed_target": "Привязано к удалённому устройству",
         "single_point": "Единая точка отказа",
+        "router_filling": "Роутер заполняется",
         "router_hopping": "Часто меняет роутер",
         "slow_router": "Роутер замедляется",
         "maintenance_due": "Обслуживание просрочено",
