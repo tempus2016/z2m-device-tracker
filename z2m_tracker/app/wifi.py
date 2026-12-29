@@ -29,6 +29,7 @@ from ha_devices import (
     pick_devices,
     source_ids,
 )
+from ha_parts import parents
 from hub_devices import HUBS
 
 WIFI_INSTANCE = "wifi"
@@ -133,6 +134,13 @@ def _skipped(device: dict) -> bool:
     return bluetooth_only(device)
 
 
+def skipped_ids(registry: list[dict]) -> set[str]:
+    """The Home Assistant ids of the devices left out, and of their parts: a part says nothing of its own."""
+    rows = [d for d in registry if isinstance(d, dict)] if isinstance(registry, list) else []
+    out = {d.get("id") for d in rows if _skipped(d)}
+    return out | {part for part, whole in parents(rows).items() if whole in out}
+
+
 def claimed_domains(options: dict) -> set[str]:
     """Hub integrations read as their own network (hub_devices.py): their devices aren't read twice. With
     that source off, the integration can still be ticked here."""
@@ -201,8 +209,9 @@ def integration_choices(
     # Devices with a sign of being on the network: a MAC or a local address. Cloud integrations (Tuya,
     # Alexa) record neither for real Wi-Fi devices, so it sorts the list, it doesn't filter it.
     network: dict[str, int] = {}
+    skipped = skipped_ids(registry)
     for device in registry if isinstance(registry, list) else []:
-        if not isinstance(device, dict) or device.get("disabled_by") or _skipped(device):
+        if not isinstance(device, dict) or device.get("disabled_by") or device.get("id") in skipped:
             continue
         on_net = bool(has_connection(device, "mac") or ip_of(device))
         for domain in {entry_domains[e] for e in owner_entries(device) if e in entry_domains}:
@@ -268,7 +277,8 @@ class WifiSource(HaDeviceSource):
             for e in (entries if isinstance(entries, list) else [])
             if isinstance(e, dict) and e.get("entry_id") and e.get("domain")
         }
-        picked = pick_devices(registry, every, ticked, _skipped, entities)
+        skipped = skipped_ids(registry)
+        picked = pick_devices(registry, every, ticked, lambda d: d.get("id") in skipped, entities)
         for device in picked:
             device["_loaded"] = any(e in loaded for e in owner_entries(device) if every.get(e) in ticked)
         picked = merge_same_device(picked)
@@ -282,15 +292,8 @@ class WifiSource(HaDeviceSource):
         self.tracker.wifi_choices = self.choices
         # Bluetooth devices and accounts were read as Wi-Fi before they were told apart: a tracked one
         # leaves the list rather than freezing.
-        bluetooth = {
-            d.get("id") for d in (registry if isinstance(registry, list) else []) if isinstance(d, dict) and _skipped(d)
-        }
-        read = (
-            {d.get("id") for d in picked}
-            | {a.get("id") for d in picked for a in d.get("_also", [])}
-            | hidden
-            | bluetooth
-        )
+        read = {d.get("id") for d in picked} | {a.get("id") for d in picked for a in d.get("_also", [])}
+        read |= hidden | skipped
         # Known to Home Assistant but not read now (its integration unticked): frozen.
         paused = {
             key

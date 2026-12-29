@@ -13,6 +13,14 @@
     "@tempus2016"
   ],
   "config_flow": true,
+  "connectivity": [
+    "bluetooth",
+    "matter",
+    "mqtt",
+    "network",
+    "zigbee",
+    "zwave"
+  ],
   "dependencies": [
     "http",
     "frontend",

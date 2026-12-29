@@ -16,6 +16,7 @@ from typing import Any, Callable
 
 import bluetooth
 import coordinator_temp
+import ha_parts
 import hub_devices
 from matter import device_key as matter_key
 from zha import zha_ieee
@@ -434,7 +435,7 @@ class HomeAssistant:
 
     def find_device(self, ieee: str) -> str | None:
         """Look one device up live; the registry file on disk can lag behind HA."""
-        devices = self._ws_call([{"type": "config/device_registry/list"}])[0] or []
+        devices, _ = ha_parts.whole_devices(self._ws_call([{"type": "config/device_registry/list"}])[0], [])
         device = _by_ieee(devices, self.stack).get(ieee)
         return device["id"] if device else None
 
@@ -452,9 +453,10 @@ class HomeAssistant:
         if not isinstance(states, list):
             # Without states every entity would look dead, so list nothing.
             raise RuntimeError("Couldn't read Home Assistant's entity states")
+        devices, entities = ha_parts.whole_devices(devices, entities)
         found = find_leftovers(
-            devices or [],
-            entities or [],
+            devices,
+            entities,
             {s.get("entity_id"): s.get("state") for s in states},
             {e["entry_id"] for e in entries or [] if e.get("domain", "mqtt") == "mqtt" and e.get("entry_id")},
             known,
@@ -645,18 +647,18 @@ class HomeAssistant:
         devices, entities = self._ws_call(
             [{"type": "config/device_registry/list"}, {"type": "config/entity_registry/list"}]
         )
-        return z2m_entity_ids(devices or [], entities or [], ieee, base_topic)
+        return z2m_entity_ids(*ha_parts.whole_devices(devices, entities), ieee, base_topic)
 
     def set_device_name(self, device_id: str, name: str) -> None:
         """The name the user gives a device, which is also the name ZHA shows for it."""
         self._ws_call([{"type": "config/device_registry/update", "device_id": device_id, "name_by_user": name}])
 
     def device_lists(self) -> tuple[list[dict], list[dict], list[dict]]:
-        """(devices, entities, states), read live and as Home Assistant gives them."""
+        """(devices, entities, states), read live, the parts of a device counted in with it."""
         devices, entities, states = self._ws_call(
             [{"type": "config/device_registry/list"}, {"type": "config/entity_registry/list"}, {"type": "get_states"}]
         )
-        return devices or [], entities or [], states or []
+        return *ha_parts.whole_devices(devices, entities), states or []
 
     def daily_statistics(self, statistic_ids: list[str], days: int) -> dict[str, list[dict]]:
         """Daily rows (min, max, mean, state) from the recorder's long-term statistics, oldest first.
@@ -740,7 +742,7 @@ class HomeAssistant:
             return {}
 
     def _registries(self) -> tuple[list, list, list]:
-        """Device, area and entity registries. Asked live, because HA writes the files
+        """Device, area and entity registries, the parts of a device counted in with it. Asked live, because HA writes the files
         to disk a few seconds after a change; the files are the fallback."""
         if self.token:
             try:
@@ -751,14 +753,15 @@ class HomeAssistant:
                         {"type": "config/entity_registry/list"},
                     ]
                 )
-                return devices or [], areas or [], entities or []
+                devices, entities = ha_parts.whole_devices(devices, entities)
+                return devices, areas or [], entities
             except Exception as err:  # noqa: BLE001 - fall back to the files
                 _LOGGER.warning("Reading HA registries over the WebSocket failed, using the files: %s", err)
-        return (
-            self._load_storage("core.device_registry").get("devices", []),
-            self._load_storage("core.area_registry").get("areas", []),
+        devices, entities = ha_parts.whole_devices(
+            ha_parts.stored(self._load_storage("core.device_registry")),
             self._load_storage("core.entity_registry").get("entities", []),
         )
+        return devices, self._load_storage("core.area_registry").get("areas", []), entities
 
     def refresh(self) -> None:
         """Map IEEE → HA device id, name and area, and collect Battery Notes info."""

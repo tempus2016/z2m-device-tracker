@@ -144,6 +144,10 @@ def ieee_from_device(hass: HomeAssistant, device_id: str, tracker: Z2MTracker) -
             translation_key="unknown_device_id",
             translation_placeholders={"device": device_id},
         )
+    # Home Assistant 2026.9 and newer: a part of a device (one side of a double switch) stands for the device.
+    whole = getattr(device, "parent_device_id", None)
+    if whole and (parent := dr.async_get(hass).async_get(whole)):
+        device, device_id = parent, whole
     for domain, identifier in device.identifiers:
         if domain == "zha":
             # ZHA writes the IEEE address as "aa:bb:cc:dd:ee:ff:00:11".
