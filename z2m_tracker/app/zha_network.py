@@ -313,6 +313,7 @@ class ZhaNetwork:
             ]
             after = group_members(self.call(messages, timeout=CHANGE_TIMEOUT)[-1]) if messages else before
             self._groups_changed()
+            self.tracker.forget_group_left(ZHA, str(number), {ieee for ieee, _ in remove})
             failed = [m for m in add if m not in after] + [m for m in remove if m in after]
             return {"ok": True, "group": str(group.get("name")), "failed": self._names(failed)}
 
