@@ -63,7 +63,16 @@ class RemovalMixin:
     def _removal_net_down(self, net: str) -> bool:
         return ((self.data.get("bridges") or {}).get(net) or {}).get("state") == "offline"
 
-    def _removal_others(self, net: str, router: str) -> list[dict]:
+    def _net_away(self, net: str, begin: float, end: float) -> float:
+        """Seconds the network itself was offline in that time. Caller holds the lock."""
+        away = 0.0
+        for gap in ((self.data.get("bridges") or {}).get(net) or {}).get("outages") or []:
+            start = _iso_ts(gap.get("start")) if isinstance(gap, dict) else 0
+            if start:
+                away += max(0, min(_iso_ts(gap.get("end")) or end, end) - max(start, begin))
+        return away
+
+    def _removal_others(self, net: str, router: str | None) -> list[dict]:
         """The devices a test looks at. Caller holds the lock."""
         return [
             r
@@ -89,6 +98,9 @@ class RemovalMixin:
             return "router"
         if self._removal_net_down(record["instance"]):
             return "network"
+        # A new channel or coordinator loses devices by itself: nothing could be told apart.
+        if self.net_change_running(record["instance"]):
+            return "change"
         # Nothing to compare with: the network has already done without it for a while.
         return "offline" if record.get("availability") == "offline" else None
 
@@ -121,6 +133,7 @@ class RemovalMixin:
                 errors = {
                     "router": "This device can't be tested",
                     "network": "The network is offline",
+                    "change": "A change of channel or coordinator is being followed on this network",
                     "offline": "The router is offline already",
                 }
                 return {"ok": False, "error": errors[why]}
@@ -191,10 +204,7 @@ class RemovalMixin:
                     "drops": [s for s in starts if s],
                     "parent": (routing.get("parent") or {}).get("ieee") if rescanned else None,
                 }
-            for gap in ((self.data.get("bridges") or {}).get(net) or {}).get("outages") or []:
-                start = _iso_ts(gap.get("start")) if isinstance(gap, dict) else 0
-                if start:
-                    away += max(0, min(_iso_ts(gap.get("end")) or end, end) - max(start, test["off_at"]))
+            away += self._net_away(net, test["off_at"], end)
             busy = [(r["from"], r["to"]) for r in (self.data.get(RESULTS) or {}).get(net) or []]
         rows = self.metrics.signal_rows(facts)["hours"]
         for ieee, fact in facts.items():

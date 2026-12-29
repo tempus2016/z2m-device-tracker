@@ -232,7 +232,7 @@ Use it to check a change worked. For example: add a smart plug, wait for the nex
 
 It warns when:
 
-- a Zigbee channel overlaps a Wi-Fi channel. The easiest fix is usually moving the Wi-Fi to the channel it suggests (1, 6 or 11), because changing the Zigbee channel means re-pairing every device. This also shows on the Health tab as [Zigbee channel overlaps Wi-Fi](Health-Checks.md#zigbee-channel-overlaps-wi-fi);
+- a Zigbee channel overlaps a Wi-Fi channel. The easiest fix is usually moving the Wi-Fi to the channel it suggests (1, 6 or 11), because changing the Zigbee channel can mean pairing some devices again. This also shows on the Health tab as [Zigbee channel overlaps Wi-Fi](Health-Checks.md#zigbee-channel-overlaps-wi-fi);
 - a Zigbee channel's edge touches a Wi-Fi channel. Usually fine, but busy Wi-Fi can cause the odd drop;
 - two of your Zigbee networks share a channel. That only matters if they're in range of each other and one has dropouts. It suggests a clearer channel.
 
@@ -282,19 +282,62 @@ An overlap is common and often harmless. Only change a channel if devices drop o
 
 Moving your Wi-Fi is usually easier: pick 1, 6 or 11 in the router's settings, away from your Zigbee channel. Nothing on Zigbee needs to change.
 
-Moving Zigbee affects every device on the network, and some or all of them may need re-pairing. Do it when you have time to walk round the house.
+Moving Zigbee affects every device on the network, and some may need pairing again. Do it when you have time to walk round the house. **Plan a channel change** on **Network → Radio** helps with that: see [Changing the channel or the coordinator](#changing-the-channel-or-the-coordinator).
 
 ### Changing the channel in Zigbee2MQTT
 
 1. Take a backup of the Zigbee2MQTT data folder.
-2. Check the Zigbee2MQTT documentation for your version and adapter. Often a new channel means re-pairing every device.
+2. Check your adapter. [Zigbee2MQTT's documentation](https://www.zigbee2mqtt.io/guide/configuration/zigbee-network.html#changing-the-zigbee-channel) says a channel change is only supported with `zstack` and `ember` adapters, and that some devices can't follow one.
 3. In Zigbee2MQTT, open **Settings → Advanced** and set **ZigBee channel** to the new channel, or set `advanced.channel` in `configuration.yaml`.
-4. Restart Zigbee2MQTT, then re-pair or wake the devices that don't come back. **Devices** shows which are offline.
+4. Restart Zigbee2MQTT. It tells the devices about the new channel while it starts. Battery devices that are asleep follow the next time they wake, so press a button on them or trigger them. Pair a device again when it still doesn't respond some minutes after that.
 
 ### Changing the channel in ZHA
 
-1. In Home Assistant, go to **Settings → Devices & services → Zigbee Home Automation → Configure**.
-2. Under **Network settings**, pick **Change channel** and choose the new channel. ZHA tells the devices to move.
-3. Wait an hour, then check for devices that stopped reporting. Re-pair any that didn't follow.
+1. In Home Assistant, go to **Settings → Connectivity → Zigbee** and select **Network information**.
+2. Select the pencil next to the channel, choose the new one and confirm. ZHA tells the devices to move.
+3. Give it time: it can take up to an hour. Turning a device's power off and on speeds it up. Pair any that didn't follow again.
 
 After the change, **Network → Radio** shows the new channel once Zigbee2MQTT or ZHA reports it, and the check clears by itself.
+
+## Changing the channel or the coordinator
+
+Shepherd can follow your devices through both, on Zigbee2MQTT and ZHA. It changes nothing itself: you make the change.
+
+- A new channel: **Network → Radio → Plan a channel change**.
+- A new adapter: **Network → Coordinator → Swap the coordinator**.
+
+**Before.** The window shows what to check first:
+
+- the coordinator backup, judged like the [Coordinator backup](Health-Checks.md#coordinator-backup) check;
+- for a channel: whether your adapter supports the change, and which of the recommended channels (11, 15, 20 and 25) are clear of your Wi-Fi and your other Zigbee networks;
+- for a new adapter: pick its kind to see whether your devices can stay paired;
+- **Devices to keep an eye on**, each with the reason: offline or silent already, a weak signal, dropping out often this week, or trouble after an earlier change you followed here (that device, or another of the same model). Shepherd only names what it has seen on your network, so a device that isn't listed can still stay behind;
+- **Devices that follow when they wake up**: battery devices, with the longest silence they are known for.
+
+| From → to, in Zigbee2MQTT | Devices stay paired? |
+|---|---|
+| `zstack` → `zstack`, `ember` → `ember` | Yes |
+| CC2531 or CC2530 with Z-Stack 1.2 → newer `zstack` | No |
+| `zstack` ↔ `ember` | Perhaps. Zigbee2MQTT doesn't officially support it |
+| Anything else | No |
+
+This table follows [Zigbee2MQTT's documentation](https://www.zigbee2mqtt.io/guide/faq/#what-does-and-does-not-require-re-pairing-of-all-devices). ZHA can move a network between Silicon Labs, Texas Instruments and ConBee or RaspBee adapters.
+
+**The change.** Choose **I'm ready to change it**. Shepherd notes how every device is and shows the steps. It notices a new channel, or a coordinator with another type, address or port, by itself. If your new adapter looks the same as the old one, choose **The new one is running**. If nothing changes within 24 hours, it is dropped.
+
+**After.** Each device is one of these:
+
+| | What it means |
+|---|---|
+| Back | A message from it since the change, or Zigbee2MQTT still reaches it. |
+| Not heard yet | Its time isn't over. A battery device gets the longest silence Shepherd has learned for it, and at least an hour. One without a regular rhythm, such as a button, has no limit: trigger it to know. |
+| Probably need pairing again | It left the network, is gone from the device list, or was silent for longer than its time. Wake it or restart it first, wait a few minutes, then pair it again. |
+| Offline or silent before the change already | The change isn't the cause. |
+
+It stops by itself when every device is back, and after 7 days at the latest. A restart of the app doesn't end it, and time in which Shepherd or the network was down is added for every device. The last 10 results per network are kept.
+
+For the first 70 minutes after the change, alerts about devices being offline or silent stay off. Critical devices, and devices that were off before, keep theirs. Mutes you set yourself stay as they are.
+
+With Zigbee2MQTT's `last_seen` setting off, a message it repeats from its memory can look new, so a device may be counted as back too early. The window says so.
+
+An [unplug test](#can-i-do-without-this-router) and a change can't run on the same network at the same time.

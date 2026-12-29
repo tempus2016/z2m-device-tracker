@@ -14,7 +14,7 @@
   };
 
   // serial.adapter -> a name people recognise. Unknown drivers show as sent.
-  const ADAPTERS = { zstack: "Z-Stack (Texas Instruments)", ember: "EmberZNet (Silicon Labs)", ezsp: "EZSP (Silicon Labs, legacy)", deconz: "deCONZ (ConBee / RaspBee)", zigate: "ZiGate", zboss: "ZBOSS (Nordic)", zoh: "Zigbee on Host" };
+  const ADAPTERS = { zstack: "Z-Stack (Texas Instruments)", znp: "Z-Stack (Texas Instruments)", ember: "EmberZNet (Silicon Labs)", ezsp: "EZSP (Silicon Labs, legacy)", deconz: "deCONZ (ConBee / RaspBee)", zigate: "ZiGate", zboss: "ZBOSS (Nordic)", zoh: "Zigbee on Host" };
   const coordConnection = (c) => !c ? null : t(`coord.conn_${["tcp", "mdns", "usb"].includes(c.mode) ? c.mode : "serial"}`, { target: c.name || c.target });
   // The rarely needed setup details behind "More details": adapter, IDs, versions, MQTT, frontend.
   const coordDetails = (info) => {
@@ -83,7 +83,7 @@
           [th("coord.last_7_days"), [t("coord.outages", { n: outages.length }) + (outages.length ? ` ${t("coord.down_for", { n: downMin })}` : ""), bt === "zha" ? null : t("coord.restarts", { n: restarts })].filter(Boolean).join(" · ")],
           [th("coord.leaves_week"), String(leaves)], [th("coord.backup"), backup]])}
         ${coordTemp(b)}
-        ${coordCopies(bt)}${zhaBackupRow(bt)}
+        ${coordCopies(bt)}${zhaBackupRow(bt)}${netChangeRow(bt, "swap")}
         ${more.length || (b.health && bt !== "zha") || pickTemp ? `<div class="coord-more"><button class="btn" data-act="toggle-coord" data-bt="${esc(bt)}" aria-expanded="${open}">${ic(open ? "chevron-up" : "chevron-down", "s18")}${th(open ? "coord.fewer_details" : "coord.more_details")}</button></div>` : ""}
         ${open ? `<div class="coord-detail">${kv(more)}${pickTemp}${bt === "zha" ? "" : coordHealth(bt, b)}${coordChanges(b)}${coordUpgrade(bt)}</div>` : ""}
       </div>`;
@@ -203,6 +203,7 @@
       <div class="set-row"><div class="text"><div class="t1">${th("settings.wifi")}</div><div class="t2">${th("settings.wifi_desc")}</div></div><div class="ctl"><input class="field" aria-label="${esc(t("settings.wifi"))}" autocomplete="off" style="width:120px" value="${esc(r.wifi.join(", "))}" placeholder="${esc(t("settings.wifi_placeholder"))}" inputmode="numeric"><button class="btn" data-act="save-wifi">${th("common.save")}</button></div></div>
       ${hoursChart()}
       <div class="advice">${r.findings.map((f) => { const unchecked = f.msg === "clear_no_wifi"; return `<div class="adv"><span class="state-ic" style="color:${f.sev >= 2 ? "var(--warning)" : f.sev === 1 || unchecked ? "var(--info)" : "var(--success)"}">${ic(unchecked ? "information-outline" : f.sev ? "alert" : "check")}</span><div class="text">${esc(findingText(f))}</div></div>`; }).join("")}</div>
+      ${r.networks.map((n) => netChangeRow(n.topic, "channel")).join("")}
       <div class="card-actions"><a class="btn" href="${CHANNEL_GUIDE}" target="_blank" rel="noopener">${th("issue.channel_overlap.how")}</a></div></div>`;
   };
   // The radio card's rows: each network's channel against Wi-Fi, the Wi-Fi channels and the clear Zigbee channels.

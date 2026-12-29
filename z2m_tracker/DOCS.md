@@ -498,6 +498,10 @@ Zigbee2MQTT rewrites `coordinator_backup.json` in place, so a bad backup (a new 
 
 The copies contain the network key, like the original file. The app never logs or shows the key: it only keeps a short hash of it to tell whether it changed, and a copy is sent only when you click Download. The copies are in the app's data folder, so they are part of Home Assistant backups of the app.
 
+## A new channel or coordinator
+
+**Network → Radio → Plan a channel change** and **Network → Coordinator → Swap the coordinator** check what to look at first (backup, adapter, weak or offline devices), wait for you to make the change in Zigbee2MQTT or ZHA, then follow which devices are back, not heard yet, or probably need pairing again. The app changes nothing itself. Offline and silent alerts stay off for the first 70 minutes after the change, except for critical devices.
+
 ## Effect of an upgrade
 
 When a network's Zigbee2MQTT version or coordinator firmware changes, the app records the upgrade (the last 20 per network, kept in `history.json` and in backups) and compares the week before it with the week after. Health → Coordinators → More details shows the latest upgrade, the before and after numbers, and a short list of earlier upgrades. Numbers appear once there is at least a day of data on both sides; until the week is over the card says how many days the "after" side has so far. The first hour after the upgrade is left out, because the restart itself drops devices for a moment. Two changes within an hour (firmware flashed, then Zigbee2MQTT updated) count as one upgrade.

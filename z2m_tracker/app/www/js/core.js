@@ -155,6 +155,13 @@
     const text = mine ? th(run.ends ? "removal.note_running" : "removal.note_waiting", { ends: esc(fmtDate(run.ends)) }) : th("removal.note_last", { date: esc(fmtDate(last.at, false)), result: th(`removal.short.${last.verdict}`) });
     return `<div class="alert" style="--a:${mine ? "var(--info)" : "var(--text-2)"}">${ic("power-plug-outline")}<div class="body"><b>${named ? `${esc(nameOf(d))}: ` : ""}${th("removal.note")}</b> ${text}</div>${removalBtn(d, "btn", "removal.show")}</div>`;
   };
+  // A new channel (Network > Radio) or coordinator (Network > Coordinator), step by step (netchange.js): the button, and what is followed now.
+  const netChangeRow = (net, kind) => {
+    if (state.data.demo) return "";
+    const run = state.data.network_change?.running[net], mine = run?.kind === kind;
+    const text = mine ? th(run.at ? "netchange.row_running" : "netchange.row_waiting") : th(`netchange.row_${kind}`, { net: esc(netLabel(net)) });
+    return `<div class="zha-note"><span class="muted">${text}</span><button class="btn" data-act="netchange-open" data-net="${esc(net)}" data-kind="${kind}">${ic("swap-horizontal", "s18")}${th(mine ? "removal.show" : `netchange.button.${kind}`)}</button></div>`;
+  };
   const storeRow = (d) => d.status !== "removed" && d.type !== "Coordinator" ? `<div class="set-row"><div class="text"><div class="t1">${th("storage.device")}</div><div class="t2">${d.stored ? th("storage.device_since", { date: esc(fmtDate(d.stored.since, false)) }) : th("storage.device_desc")}</div></div>
         <label class="switch"><input type="checkbox" id="storeSw" data-ieee="${esc(d.ieee)}" ${d.stored ? "checked" : ""} aria-label="${esc(t("storage.device"))}"><span class="track"></span><span class="thumb"></span></label></div>` : "";
   const vendorOf = (d) => d.vendor || (/^_T[ZY]/.test(d.manufacturer || "") ? "Tuya" : d.manufacturer);

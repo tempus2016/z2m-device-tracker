@@ -68,11 +68,12 @@ class SourcesMixin:
     def set_bridge_state(self, instance: str, state: str) -> None:
         self._apply(f"{instance} network state", self._handle_bridge_state, instance, state)
 
-    def set_network_info(self, instance: str, channel: int, pan_id: int | None) -> None:
-        """The channel and PAN ID of a network that isn't Zigbee2MQTT's (which sends bridge/info)."""
+    def set_network_info(self, instance: str, channel: int, pan_id: int | None, setup: dict | None = None) -> None:
+        """The channel and PAN ID of a network that isn't Zigbee2MQTT's (which sends bridge/info), with what
+        is known about its coordinator in `setup`."""
         with self.lock:
             bridge = self._bridge(instance)
-            info = {"channel": channel, "pan_id": pan_id}
+            info = {"channel": channel, "pan_id": pan_id, **(setup or {})}
             if bridge.get("info") != info:
                 bridge["info"] = info
                 self._changed(structural=True)

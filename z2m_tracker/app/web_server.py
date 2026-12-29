@@ -587,6 +587,14 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "Not a router of a Zigbee network"})
             else:
                 self._json(200, found)
+        elif path == "/api/network_change":
+            # The check before a new channel or coordinator, and who came back after it (network_change.py).
+            query = self._query()
+            found = tracker.net_change_view(unquote(query.get("net", "")), query.get("kind", ""))
+            if found is None:
+                self._json(404, {"error": "Not a Zigbee network"})
+            else:
+                self._json(200, found)
         elif path == "/api/signal_marks":
             # The interference log for one network (signal_marks.py).
             found = tracker.signal_marks_view(unquote_plus(self._query().get("net", "")))

@@ -649,7 +649,7 @@ class NetworkMixin:
                     findings.append(
                         {
                             "sev": 2,
-                            "text": f"{label(net['topic'])} network (Zigbee channel {net['channel']}, {net['mhz']} MHz) overlaps Wi-Fi channel {w}. The easiest fix is moving your Wi-Fi to channel {best_w} in the router settings. Changing the Zigbee channel means re-pairing every device.",
+                            "text": f"{label(net['topic'])} network (Zigbee channel {net['channel']}, {net['mhz']} MHz) overlaps Wi-Fi channel {w}. The easiest fix is moving your Wi-Fi to channel {best_w} in the router settings. Changing the Zigbee channel can mean that some devices have to be paired again.",
                             "msg": "overlap",
                             "params": {
                                 "net": net["topic"],
@@ -681,7 +681,7 @@ class NetworkMixin:
                 findings.append(
                     {
                         "sev": 1,
-                        "text": f"{names} both use Zigbee channel {channel}. Separate networks on one channel share its airtime, which matters if their coordinators or devices are within range of each other. If one of them has dropouts, moving the smaller network to channel {best} would separate them. That needs every device on it re-paired, so only do it if there's a real problem.",
+                        "text": f"{names} both use Zigbee channel {channel}. Separate networks on one channel share its airtime, which matters if their coordinators or devices are within range of each other. If one of them has dropouts, moving the smaller network to channel {best} would separate them. Some devices may have to be paired again after that, so only do it if there's a real problem.",
                         "msg": "shared",
                         "params": {"nets": [n["topic"] for n in group], "channel": channel, "best": best},
                     }

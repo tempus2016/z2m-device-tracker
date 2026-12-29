@@ -1069,14 +1069,15 @@ def mutes_of(record: dict) -> dict[str, str | None]:
 
 
 # What an unplugged router would raise about itself while it is tested whether the network can do without it.
+# The same goes for every device in the first hour after a new channel or coordinator.
 UNPLUG_QUIET = ("offline", "silent", "late")
+QUIET_TIMES = ("unplug_test", "change_quiet")
 
 
 def active_mutes(record: dict, now: float) -> list[str]:
     out = []
-    # A time of its own (tracker_removal.py), so the mutes the user set stay as they are.
-    left = _age(record.get("unplug_test"), now)
-    if left is not None and left < 0:
+    # Times of their own (tracker_removal.py, tracker_net_change.py), so the mutes the user set stay as they are.
+    if any((left := _age(record.get(key), now)) is not None and left < 0 for key in QUIET_TIMES):
         out += UNPLUG_QUIET
     for kind, until in mutes_of(record).items():
         if until is None:

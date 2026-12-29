@@ -18,14 +18,14 @@
     guided: ["guided"],
     repairs: ["repairs"],
     devsettings: ["devsettings"],
-    removal: ["removal"],
+    removal: ["removal", "netchange"],
     standin: ["standin"],
     picks: ["picks"],
     zhanet: ["zhanet"],
   };
   // The part a view needs before it can draw, and the part that adds an action a button can ask for first.
   const VIEW_PART = { network: "network", settings: "settings", activity: "activity" };
-  const ACT_PART = { "setup-open": "setup", palette: "palette", "replay-open": "replay", "holiday-open": "holiday", "batday-open": "batteryday", "helper-open": "helper", "guide-open": "guided", "repair-add": "repairs", "repair-edit": "repairs", "repair-remove": "repairs", "devset-restore": "devsettings", "devset-keep": "devsettings", "devset-check": "devsettings", "devset-copy": "devsettings", "removal-open": "removal", "standin-add": "standin", "standin-remove": "standin", "zgroup-new": "zhanet", "zgroup-edit": "zhanet", "zgroup-delete": "zhanet", zbind: "zhanet", "zbind-again": "zhanet", zunbind: "zhanet", "pick-open": "picks", "pick-add": "picks", "pick-limit": "picks", "pick-remove": "picks" };
+  const ACT_PART = { "setup-open": "setup", palette: "palette", "replay-open": "replay", "holiday-open": "holiday", "batday-open": "batteryday", "helper-open": "helper", "guide-open": "guided", "repair-add": "repairs", "repair-edit": "repairs", "repair-remove": "repairs", "devset-restore": "devsettings", "devset-keep": "devsettings", "devset-check": "devsettings", "devset-copy": "devsettings", "removal-open": "removal", "netchange-open": "removal", "standin-add": "standin", "standin-remove": "standin", "zgroup-new": "zhanet", "zgroup-edit": "zhanet", "zgroup-delete": "zhanet", zbind: "zhanet", "zbind-again": "zhanet", zunbind: "zhanet", "pick-open": "picks", "pick-add": "picks", "pick-limit": "picks", "pick-remove": "picks" };
   // The page's policy runs a script only with this response's nonce: a script added here carries the same one.
   const LAZY = { nonce: document.currentScript?.nonce || "", done: new Set(), jobs: {}, failed: new Set(), waiting: new Set(), tried: new Set() };
   const partReady = (part) => PARTS[part].every((f) => LAZY.done.has(f));

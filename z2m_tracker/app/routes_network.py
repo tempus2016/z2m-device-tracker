@@ -61,6 +61,28 @@ def _post_removal_unplugged(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if result["ok"] else 409, result
 
 
+@post("/api/network_change/start")
+def _post_network_change_start(body: dict, ieee: str) -> tuple[int, dict]:
+    """Note how every device is before a new channel or coordinator. The user makes the change."""
+    net, kind = body.get("net"), body.get("kind")
+    if net == "zha" and net in tracker.base_topics and not zha_control.read_network():
+        return 502, {"ok": False, "error": "ZHA didn't answer. Check that it is running and try again"}
+    result = tracker.start_net_change(net, kind, body.get("target"))
+    return 200 if result["ok"] else 409, result
+
+
+@post("/api/network_change/changed")
+def _post_network_change_changed(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.net_changed(body.get("net"))
+    return 200 if result["ok"] else 409, result
+
+
+@post("/api/network_change/stop")
+def _post_network_change_stop(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.stop_net_change(body.get("net"))
+    return 200 if result["ok"] else 409, result
+
+
 @post("/api/removal/stop")
 def _post_removal_stop(body: dict, ieee: str) -> tuple[int, dict]:
     result = tracker.stop_removal_test(ieee)
