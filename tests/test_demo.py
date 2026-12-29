@@ -30,6 +30,7 @@ REFUSED_GETS = {
     "/api/replace/check",
     "/api/since",
     "/api/storage",
+    "/api/other_homes",
     "/api/storage/plan",
     "/api/signal_marks",
     "/api/removal",

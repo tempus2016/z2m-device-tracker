@@ -260,6 +260,15 @@ These are easier to set in **Settings → Where alerts go**, where a change need
 
 The endpoint also needs port `9099/tcp` mapped under **Network** on the app's **Configuration** tab. See [Prometheus metrics](Prometheus-Metrics.md).
 
+## Other homes
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `share_summary` | `false` | Share this home's summary with another Shepherd, on port `9098/tcp`. Needs a token made in **Settings → Other homes** too. See [Other homes](Other-Homes.md). |
+| `other_home_alert` | `false` | One alert when a home added in **Settings → Other homes** hasn't answered for an hour. |
+
+The homes themselves and the tokens are not options: they are set in **Settings → Other homes** and kept apart.
+
 ## Home Assistant entities
 
 | Option | Default | Settings | What it does |

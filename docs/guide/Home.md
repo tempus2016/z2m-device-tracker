@@ -42,6 +42,7 @@ It comes in two parts, both in the [same repository](https://github.com/tempus20
 | Make a switch control a light even when Home Assistant is down | [Bindings](Bindings.md) |
 | Know which batteries to buy, or stop false battery changes | [Batteries](Batteries.md) |
 | Rate my devices, or see which models others recommend | [Community ratings](Community-Ratings.md) |
+| Keep an eye on Shepherd in a second home | [Other homes](Other-Homes.md) |
 | Look up a model before I buy it | [Should I buy it?](Community-Ratings.md#should-i-buy-it) |
 | See how last month went | [Monthly review](Monthly-Review.md) |
 | See which Zigbee models to buy, or avoid | [Device ratings](https://tempus2016.github.io/z2m-device-tracker/ratings.html) |

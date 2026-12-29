@@ -32,6 +32,7 @@ import standalone
 import tracker_delta
 from app_demo import _demo
 from app_feedback import _integration_seen, feedback_environment, feedback_hosts
+from app_homes import homes_payload
 from app_jobs import refresh_leftovers
 from app_options import SETTINGS
 from app_replace import replace_check
@@ -745,6 +746,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(502, {"error": str(err)})
             else:
                 self._json(200, {"ready": found is not None, "leftovers": found or []})
+        elif path == "/api/other_homes":
+            self._json(200, homes_payload())
         elif path == "/api/storage":
             self._json(200, storage_payload())
         elif path == "/api/storage/plan":

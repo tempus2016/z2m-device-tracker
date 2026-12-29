@@ -79,6 +79,8 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `metrics_token` | empty | Token for the Prometheus endpoint, 16 characters or more. Empty keeps the endpoint off. See [Prometheus metrics](#prometheus-metrics). |
 | `community_ratings_fetch` | `true` | Download the newest community device ratings from GitHub once a day. Off uses the copy that comes with the app, updated with each release. See [Community ratings](#community-ratings). |
 | `saved_views` | empty | The views saved on the **Devices** tab: a name with its search, filter, protocol, sort order and List or Rooms. At most 20. Add, rename and delete them on the Devices tab, not here. |
+| `share_summary` | `false` | Share this home's summary with another Shepherd, on port `9098/tcp`. Needs a token made in **Settings → Other homes** too. See [Other homes](#other-homes). |
+| `other_home_alert` | `false` | One alert when a home added in **Settings → Other homes** hasn't answered for an hour. |
 | `webhook_enabled` | `false` | Post every alert as JSON to `webhook_url`. Set these in **Settings → Where alerts go**. See [Alerts without Home Assistant](#alerts-without-home-assistant). |
 | `webhook_url` | empty | The `http://` or `https://` address alerts are posted to. No user name or password in the address. |
 | `webhook_secret` | empty | Optional. Sent with each post in the `X-Shepherd-Secret` header. |
@@ -327,6 +329,19 @@ scrape_configs:
 Every request must send the token, or it gets `401`. The endpoint serves only `/metrics` and changes nothing. The data includes device names and areas, so keep the token private.
 
 Each device has gauges for whether it is online, link quality (latest and 24-hour average), battery level and days left, when it was last seen, messages in the last 24 hours, uptime over 30 days and open issues. Each sample has `ieee`, `name` and `network` labels. `z2m_tracker_device_info` adds the type, power source, vendor, model and area. There are also network totals: devices per status, open issues per check, whether each Zigbee2MQTT is online, each network's mesh score (`z2m_tracker_network_mesh_score`), and whether alerts are paused.
+
+## Other homes
+
+With Shepherd in two places, one can show a short summary of the other on **Health**: whether it answers, how many devices are offline or low on battery, and the open problems with their device names. It is off by default and only reads.
+
+At the home to look at:
+
+1. Turn on **Settings → Other homes → Share this home's summary** and press **Make a token**. The token is shown once.
+2. On the **Configuration** tab, under **Network**, give port `9098/tcp` a host port and restart the app.
+
+At the other home, press **Add a home** in **Settings → Other homes** and enter the address with that port, and the token.
+
+The port speaks plain http. Use it over a VPN or behind a reverse proxy with https, and don't forward it on your router. What is shared, and what the messages mean, is in the [guide](https://tempus2016.github.io/z2m-device-tracker/other-homes.html).
 
 ## Mesh score
 

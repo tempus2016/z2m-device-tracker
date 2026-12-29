@@ -108,7 +108,7 @@ The file holds six groups:
 - **Devices picked from Home Assistant**: the devices and entities you [picked](Picked-Devices.md), with their limits. They are added to the ones already here; none is removed.
 - **Where alerts go**: the notify service, Home Assistant notifications, events and repairs, and the webhook, ntfy and Telegram switches, ntfy server and topic and Telegram chat.
 
-There is no history, no readings, no floor plan images and no device photos. Secrets are never written: no MQTT password, no metrics token, no webhook address or secret, no ntfy or Telegram token. After an import, enter them again in **Settings → Where alerts go**.
+There is no history, no readings, no floor plan images and no device photos. Secrets are never written: no MQTT password, no metrics token, no webhook address or secret, no ntfy or Telegram token. [Other homes](Other-Homes.md#tokens-and-backups) and their tokens are left out too, here and in the backup. After an import, enter them again in **Settings → Where alerts go**.
 
 The import dialog ticks every group except **Where alerts go**. Untick a group to leave it as it is. For a ticked group, each device in the file gets the file's values, and a value the file doesn't have is cleared. Devices are matched by IEEE address. Devices in the file that aren't on this network are skipped, and the dialog says how many. Devices on this network that aren't in the file are left alone. Battery stock counts and prices in the file replace the ones for the same battery types; brands are added to your list.
 

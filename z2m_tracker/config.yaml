@@ -20,8 +20,10 @@ map:
   - homeassistant_config:ro
 ports:
   9099/tcp: null
+  9098/tcp: null
 ports_description:
   9099/tcp: Prometheus metrics (needs metrics_token)
+  9098/tcp: Summary for your other home (needs share_summary and a token)
 options:
   zigbee2mqtt: true
   zha: false
@@ -113,6 +115,8 @@ options:
   metrics_token: ""
   community_ratings_fetch: true
   saved_views: []
+  share_summary: false
+  other_home_alert: false
   webhook_enabled: false
   webhook_url: ""
   webhook_secret: ""
@@ -211,6 +215,8 @@ schema:
       sort: str?
       dir: list(asc|desc)?
       mode: list(list|rooms)?
+  share_summary: bool?
+  other_home_alert: bool?
   webhook_enabled: bool?
   webhook_url: password?
   webhook_secret: password?
