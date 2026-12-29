@@ -23,6 +23,15 @@ configuration:
   bluetooth:
     name: Bluetooth (beta)
     description: Home Assistant'taki Bluetooth cihazlarını (BTHome, Xiaomi BLE, SwitchBot ve diğerleri) ve onları duyan alıcıları okur. Salt okunur. Değiştirdikten sonra uygulamayı yeniden başlatın.
+  hue:
+    name: Philips Hue (beta)
+    description: Hue köprünüzün cihazlarını Home Assistant'ın Philips Hue entegrasyonundan okur. Sinyal ve yol bilgisi olmadan ayrı bir ağ olarak görünürler. Salt okunur. Değiştirdikten sonra uygulamayı yeniden başlatın.
+  deconz:
+    name: deCONZ (beta)
+    description: deCONZ ağ geçidinizin cihazlarını Home Assistant'ın deCONZ entegrasyonundan okur. Sinyal ve yol bilgisi olmadan ayrı bir ağ olarak görünürler. Salt okunur. Değiştirdikten sonra uygulamayı yeniden başlatın.
+  picked:
+    name: Seçilen cihazlar (beta)
+    description: Başka hiçbir kaynağın kapsamadığı şeyler için Home Assistant'tan kendi seçtiğiniz cihazları ve varlıkları izler. Bunları Ayarlar, Kaynaklar altında seçin. Salt okunur. Değiştirdikten sonra uygulamayı yeniden başlatın.
   zigbee_stack:
     name: Zigbee yığını (eski)
     description: Yerini Zigbee2MQTT ve ZHA anahtarları aldı. ZHA olarak ayarlanmış eski bir kurulum, siz bir anahtarı değiştirene kadar yalnızca ZHA okumaya devam eder.
@@ -82,13 +91,16 @@ configuration:
     description: Bir cihaz katıldıktan, taşındıktan veya kaldırıldıktan ya da bir yönlendirici çevrimdışı olduktan veya geri geldikten 30 dakika sonra bir yönlendirme taraması çalıştırır.
   zha_actions:
     name: ZHA'da değişikliğe izin ver
-    description: Shepherd'ın ZHA'dan yönlendirme taraması ve koordinatör yedeği istemesine izin verir. Kapalıyken ZHA'yı yalnızca okur.
+    description: Shepherd'ın, siz düğmeye bastığınızda ZHA'dan yönlendirme taraması ve koordinatör yedeği istemesine, eşleştirmeyi açmasına, ZHA gruplarını ve bağlamalarını değiştirmesine ve ZHA cihazlarını güncellemesine, yeniden yapılandırmasına, yeniden adlandırmasına ve onlara ping göndermesine izin verir. Kapalıyken ZHA'yı yalnızca okur.
+  zwave_actions:
+    name: Z-Wave'de değişikliğe izin ver
+    description: Shepherd'ın bir Z-Wave düğümüne ping göndermesine, tek bir düğümün yollarını yeniden oluşturmasına ve ürün yazılımı güncellemesini yüklemesine izin verir. Kapalıyken Z-Wave'i yalnızca okur.
   networkmap_timeout_minutes:
     name: Yönlendirme taraması süre sınırı (dakika)
     description: Zigbee2MQTT'nin bir yönlendirme taramasını bitirmesi için ne kadar bekleneceği. Büyük ağlar için artırın.
   ha_entities:
     name: İzleyici sensörleri
-    description: MQTT discovery ile her Zigbee2MQTT cihazına izleyici sensörleri ekler.
+    description: MQTT discovery ile her Zigbee2MQTT cihazına, entegrasyon aracılığıyla da her ZHA cihazına izleyici sensörleri ekler.
   weekly_summary:
     name: Haftalık özet
     description: Haftalık özet bildirimi gönderir.
@@ -212,6 +224,12 @@ configuration:
   saved_views:
     name: Kayıtlı görünümler
     description: Cihazlar sekmesinde kaydedilen görünümler - arama, filtre, protokol ve sıralama düzeniyle birlikte bir ad. Bunları burada değil, Cihazlar sekmesinde ekleyin, yeniden adlandırın ve silin.
+  share_summary:
+    name: Bu evin özetini paylaş
+    description: Başka bir Shepherd'ın, Ayarlar, Diğer evler altında oluşturulan belirteçle 9098 portundan bu evin küçük bir özetini okumasına izin verir. Varsayılan olarak kapalıdır.
+  other_home_alert:
+    name: Başka bir ev yanıt vermediğinde uyar
+    description: Ayarlar, Diğer evler altında eklenen bir ev bir saattir yanıt vermediğinde tek bir uyarı gönderir. Varsayılan olarak kapalıdır.
   webhook_enabled:
     name: Uyarıları bir webhook'a gönder
     description: Her uyarıyı JSON olarak webhook adresine gönderir. Uygulamanın Ayarlar → Uyarıların gideceği yer bölümünden ayarlamak daha kolaydır.

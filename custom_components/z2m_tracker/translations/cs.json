@@ -402,6 +402,17 @@
       },
       "network": {
         "name": "Síť {network}"
+      },
+      "zha_attention": {
+        "name": "Vyžaduje pozornost"
+      },
+      "zha_frozen": {
+        "name": "Zamrzlá hodnota"
+      }
+    },
+    "button": {
+      "zha_battery_replaced": {
+        "name": "Baterie vyměněna"
       }
     },
     "calendar": {
@@ -497,6 +508,24 @@
       },
       "battery_stock": {
         "name": "Zásoba baterií {type}"
+      },
+      "zha_lqi_24h": {
+        "name": "Signál (průměr 24 h)"
+      },
+      "zha_uptime_30d": {
+        "name": "Dostupnost (30 dní)"
+      },
+      "zha_battery_days": {
+        "name": "Zbývající dny baterie"
+      },
+      "zha_battery_last_replaced": {
+        "name": "Poslední výměna baterie"
+      },
+      "zha_battery_kind": {
+        "name": "Typ baterie"
+      },
+      "zha_parent": {
+        "name": "Připojeno přes"
       }
     },
     "todo": {

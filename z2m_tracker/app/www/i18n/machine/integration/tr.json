@@ -1,3 +1,12 @@
 [
+"entity.binary_sensor.zha_attention.name",
+"entity.binary_sensor.zha_frozen.name",
+"entity.button.zha_battery_replaced.name",
+"entity.sensor.zha_battery_days.name",
+"entity.sensor.zha_battery_kind.name",
+"entity.sensor.zha_battery_last_replaced.name",
+"entity.sensor.zha_lqi_24h.name",
+"entity.sensor.zha_parent.name",
+"entity.sensor.zha_uptime_30d.name",
 "selector.check.options.router_filling"
 ]

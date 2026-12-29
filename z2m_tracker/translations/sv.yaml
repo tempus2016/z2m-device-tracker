@@ -23,6 +23,15 @@ configuration:
   bluetooth:
     name: Bluetooth (beta)
     description: Läs de Bluetooth-enheter som Home Assistant har (BTHome, Xiaomi BLE, SwitchBot och andra) och mottagarna som hör dem. Endast läsning. Starta om appen efter en ändring.
+  hue:
+    name: Philips Hue (beta)
+    description: Läs enheterna på din Hue-brygga från Home Assistants integration Philips Hue. De visas som ett eget nätverk, utan signal eller vägar. Endast läsning. Starta om appen efter en ändring.
+  deconz:
+    name: deCONZ (beta)
+    description: Läs enheterna på din deCONZ-gateway från Home Assistants integration deCONZ. De visas som ett eget nätverk, utan signal eller vägar. Endast läsning. Starta om appen efter en ändring.
+  picked:
+    name: Utvalda enheter (beta)
+    description: Bevaka enheter och entiteter som du själv väljer från Home Assistant, för det som ingen annan källa täcker. Välj dem under Inställningar, Källor. Endast läsning. Starta om appen efter en ändring.
   zigbee_stack:
     name: Zigbee-stack (gammal)
     description: Ersatt av reglagen Zigbee2MQTT och ZHA. En äldre installation inställd på ZHA fortsätter läsa enbart ZHA tills du ändrar ett reglage.
@@ -82,13 +91,16 @@ configuration:
     description: Kör en routingskanning 30 minuter efter att en enhet ansluter, flyttas eller tas bort, eller att en router går offline eller kommer tillbaka.
   zha_actions:
     name: Tillåt ändringar i ZHA
-    description: Låter Shepherd be ZHA om en routingskanning och en koordinatorbackup. När det är av läser Shepherd bara ZHA.
+    description: Låter Shepherd be ZHA om en routingskanning och en koordinatorbackup, öppna parkoppling, ändra ZHA-grupper och bindningar, samt uppdatera, konfigurera om, byta namn på och pinga ZHA-enheter när du trycker på knappen. När det är av läser den bara ZHA.
+  zwave_actions:
+    name: Tillåt ändringar i Z-Wave
+    description: Låter Shepherd pinga en Z-Wave-nod, bygga om rutterna för en nod och installera dess firmwareuppdatering. När det är av läser den bara Z-Wave.
   networkmap_timeout_minutes:
     name: Tidsgräns för routingskanning (minuter)
     description: Hur länge appen väntar på att Zigbee2MQTT ska slutföra en routingskanning. Höj den för stora nätverk.
   ha_entities:
     name: Trackersensorer
-    description: Lägg till trackersensorer på varje Zigbee2MQTT-enhet via MQTT discovery.
+    description: Lägg till trackersensorer på varje Zigbee2MQTT-enhet via MQTT discovery, och på varje ZHA-enhet via integrationen.
   weekly_summary:
     name: Veckosammanfattning
     description: Skicka en avisering med veckosammanfattning.
@@ -212,6 +224,12 @@ configuration:
   saved_views:
     name: Sparade vyer
     description: Vyerna som sparats på fliken Enheter - ett namn med sin sökning, sitt filter, protokoll, sin sortering och Lista eller Rum. Lägg till, byt namn på och ta bort dem på fliken Enheter, inte här.
+  share_summary:
+    name: Dela det här hemmets sammanfattning
+    description: Låt en annan Shepherd läsa en liten sammanfattning av det här hemmet på port 9098, med den token som skapas under Inställningar, Andra hem. Av som standard.
+  other_home_alert:
+    name: Larma när ett annat hem inte svarar
+    description: Skicka ett larm när ett hem som lagts till under Inställningar, Andra hem inte har svarat på en timme. Av som standard.
   webhook_enabled:
     name: Skicka larm till en webhook
     description: Skicka varje larm som JSON till webhook-adressen. Enklare att ställa in i appens Inställningar → Vart larmen skickas.

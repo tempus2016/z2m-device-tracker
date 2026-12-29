@@ -402,6 +402,17 @@
       },
       "network": {
         "name": "Nätverket {network}"
+      },
+      "zha_attention": {
+        "name": "Behöver åtgärd"
+      },
+      "zha_frozen": {
+        "name": "Värde fryst"
+      }
+    },
+    "button": {
+      "zha_battery_replaced": {
+        "name": "Batteri bytt"
       }
     },
     "calendar": {
@@ -497,6 +508,24 @@
       },
       "battery_stock": {
         "name": "Batterilager {type}"
+      },
+      "zha_lqi_24h": {
+        "name": "Signal (snitt 24 h)"
+      },
+      "zha_uptime_30d": {
+        "name": "Drifttid (30 dagar)"
+      },
+      "zha_battery_days": {
+        "name": "Batteridagar kvar"
+      },
+      "zha_battery_last_replaced": {
+        "name": "Batteri senast bytt"
+      },
+      "zha_battery_kind": {
+        "name": "Batterityp"
+      },
+      "zha_parent": {
+        "name": "Ansluten via"
       }
     },
     "todo": {

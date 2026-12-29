@@ -23,6 +23,15 @@ configuration:
   bluetooth:
     name: Bluetooth (bêta)
     description: Lire les appareils Bluetooth connus de Home Assistant (BTHome, Xiaomi BLE, SwitchBot et autres) et les récepteurs qui les captent. Lecture seule. Redémarrez l'application après modification.
+  hue:
+    name: Philips Hue (bêta)
+    description: Lire les appareils de votre pont Hue depuis l'intégration Philips Hue de Home Assistant. Ils s'affichent comme un réseau à part, sans signal ni routes. Lecture seule. Redémarrez l'application après modification.
+  deconz:
+    name: deCONZ (bêta)
+    description: Lire les appareils de votre passerelle deCONZ depuis l'intégration deCONZ de Home Assistant. Ils s'affichent comme un réseau à part, sans signal ni routes. Lecture seule. Redémarrez l'application après modification.
+  picked:
+    name: Appareils choisis (bêta)
+    description: Surveiller des appareils et entités que vous choisissez vous-même dans Home Assistant, pour ce qu'aucune autre source ne couvre. Choisissez-les sous Paramètres, Sources. Lecture seule. Redémarrez l'application après modification.
   zigbee_stack:
     name: Pile Zigbee (ancienne option)
     description: Remplacé par les interrupteurs Zigbee2MQTT et ZHA. Une ancienne installation réglée sur ZHA continue de lire uniquement ZHA jusqu'à ce que vous changiez un interrupteur.
@@ -82,13 +91,16 @@ configuration:
     description: Lancer une analyse du routage 30 minutes après qu'un appareil a rejoint le réseau, a été déplacé ou supprimé, ou qu'un routeur est passé hors ligne ou est revenu.
   zha_actions:
     name: Autoriser les modifications de ZHA
-    description: Permet à Shepherd de demander à ZHA une analyse du routage et une sauvegarde du coordinateur. Désactivé, il ne fait que lire ZHA.
+    description: Permet à Shepherd de demander à ZHA une analyse du routage et une sauvegarde du coordinateur, d'ouvrir l'appairage, de modifier les groupes et liaisons ZHA, et de mettre à jour, reconfigurer, renommer et interroger par ping les appareils ZHA quand vous appuyez sur le bouton. Désactivé, il ne fait que lire ZHA.
+  zwave_actions:
+    name: Autoriser les modifications de Z-Wave
+    description: Permet à Shepherd d'envoyer un ping à un nœud Z-Wave, de reconstruire les routes d'un seul nœud et d'installer sa mise à jour du firmware. Désactivé, il ne fait que lire Z-Wave.
   networkmap_timeout_minutes:
     name: Durée limite de l'analyse du routage (minutes)
     description: Durée d'attente pour que Zigbee2MQTT termine une analyse du routage. Augmentez-la pour les grands réseaux.
   ha_entities:
     name: Capteurs du tracker
-    description: Ajouter les capteurs du tracker à chaque appareil Zigbee2MQTT via la découverte MQTT.
+    description: Ajouter les capteurs du tracker à chaque appareil Zigbee2MQTT via la découverte MQTT, et à chaque appareil ZHA via l'intégration.
   weekly_summary:
     name: Résumé hebdomadaire
     description: Envoyer une notification de résumé hebdomadaire.
@@ -212,6 +224,12 @@ configuration:
   saved_views:
     name: Vues enregistrées
     description: Les vues enregistrées dans l'onglet Appareils - un nom avec sa recherche, son filtre, son protocole, son ordre de tri et Liste ou Pièces. Ajoutez-les, renommez-les et supprimez-les dans l'onglet Appareils, pas ici.
+  share_summary:
+    name: Partager le résumé de cette maison
+    description: Permettre à un autre Shepherd de lire un petit résumé de cette maison sur le port 9098, avec le jeton créé sous Paramètres, Autres maisons. Désactivé par défaut.
+  other_home_alert:
+    name: Alerter quand une autre maison ne répond pas
+    description: Envoyer une alerte quand une maison ajoutée sous Paramètres, Autres maisons n'a pas répondu depuis une heure. Désactivé par défaut.
   webhook_enabled:
     name: Envoyer les alertes à un webhook
     description: Envoyer chaque alerte en JSON à l'adresse du webhook. Plus facile à régler dans les Paramètres de l'application → Où envoyer les alertes.

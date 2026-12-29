@@ -23,6 +23,15 @@ configuration:
   bluetooth:
     name: Bluetooth（测试版）
     description: 读取 Home Assistant 中的 Bluetooth 设备（BTHome、Xiaomi BLE、SwitchBot 等）以及接收它们的接收器。只读。更改后请重启应用。
+  hue:
+    name: Philips Hue（测试版）
+    description: 通过 Home Assistant 的 Philips Hue 集成读取你的 Hue 网桥的设备。它们显示为独立的网络，没有信号或路由。只读。更改后请重启应用。
+  deconz:
+    name: deCONZ（测试版）
+    description: 通过 Home Assistant 的 deCONZ 集成读取你的 deCONZ 网关的设备。它们显示为独立的网络，没有信号或路由。只读。更改后请重启应用。
+  picked:
+    name: 自选设备（测试版）
+    description: 监测你自己从 Home Assistant 选择的设备和实体，用于其他来源都未涵盖的内容。请在“设置 → 来源”中选择。只读。更改后请重启应用。
   zigbee_stack:
     name: Zigbee 协议栈（旧）
     description: 已被 Zigbee2MQTT 和 ZHA 开关取代。设为 ZHA 的旧安装会继续只读取 ZHA，直到你更改某个开关。
@@ -82,13 +91,16 @@ configuration:
     description: 设备加入、被移动或被移除，或者路由器离线或恢复后 30 分钟运行一次路由扫描。
   zha_actions:
     name: 允许更改 ZHA
-    description: 允许 Shepherd 请求 ZHA 进行路由扫描和协调器备份。关闭时只读取 ZHA。
+    description: 允许 Shepherd 请求 ZHA 进行路由扫描和协调器备份、开放配对、更改 ZHA 群组和绑定，并在你按下按钮时更新、重新配置、重命名和 Ping ZHA 设备。关闭时只读取 ZHA。
+  zwave_actions:
+    name: 允许更改 Z-Wave
+    description: 允许 Shepherd Ping 某个 Z-Wave 节点、重建单个节点的路由以及安装其固件更新。关闭时只读取 Z-Wave。
   networkmap_timeout_minutes:
     name: 路由扫描时限（分钟）
     description: 等待 Zigbee2MQTT 完成路由扫描的最长时间。大型网络请调高。
   ha_entities:
     name: 追踪器传感器
-    description: 通过 MQTT 发现为每个 Zigbee2MQTT 设备添加追踪器传感器。
+    description: 通过 MQTT 发现为每个 Zigbee2MQTT 设备添加追踪器传感器，并通过集成为每个 ZHA 设备添加。
   weekly_summary:
     name: 每周摘要
     description: 发送每周摘要通知。
@@ -212,6 +224,12 @@ configuration:
   saved_views:
     name: 已保存的视图
     description: 在“设备”选项卡上保存的视图：一个名称及其搜索、筛选、协议、排序方式以及“列表”或“房间”。请在“设备”选项卡上添加、重命名和删除它们，不要在这里操作。
+  share_summary:
+    name: 共享这个家的摘要
+    description: 允许另一个 Shepherd 通过端口 9098 读取这个家的简短摘要，使用在“设置 → 其他住所”中创建的令牌。默认关闭。
+  other_home_alert:
+    name: 另一个家没有应答时发出警报
+    description: 当在“设置 → 其他住所”中添加的家一小时没有应答时，发送一条警报。默认关闭。
   webhook_enabled:
     name: 将警报发送到 webhook
     description: 将每条警报以 JSON 形式 POST 到 webhook 地址。在应用的“设置 → 警报发到哪里”中设置更方便。

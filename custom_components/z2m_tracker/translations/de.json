@@ -402,6 +402,17 @@
       },
       "network": {
         "name": "Netzwerk {network}"
+      },
+      "zha_attention": {
+        "name": "Handlungsbedarf"
+      },
+      "zha_frozen": {
+        "name": "Messwert eingefroren"
+      }
+    },
+    "button": {
+      "zha_battery_replaced": {
+        "name": "Batterie gewechselt"
       }
     },
     "calendar": {
@@ -497,6 +508,24 @@
       },
       "battery_stock": {
         "name": "Batterievorrat {type}"
+      },
+      "zha_lqi_24h": {
+        "name": "Signal (24-Std.-Mittel)"
+      },
+      "zha_uptime_30d": {
+        "name": "Verfügbarkeit (30 Tage)"
+      },
+      "zha_battery_days": {
+        "name": "Verbleibende Batterietage"
+      },
+      "zha_battery_last_replaced": {
+        "name": "Batterie zuletzt gewechselt"
+      },
+      "zha_battery_kind": {
+        "name": "Batterietyp"
+      },
+      "zha_parent": {
+        "name": "Verbunden über"
       }
     },
     "todo": {

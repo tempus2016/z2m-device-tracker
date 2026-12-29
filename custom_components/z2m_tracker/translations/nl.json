@@ -402,6 +402,17 @@
       },
       "network": {
         "name": "Netwerk {network}"
+      },
+      "zha_attention": {
+        "name": "Aandacht nodig"
+      },
+      "zha_frozen": {
+        "name": "Meting bevroren"
+      }
+    },
+    "button": {
+      "zha_battery_replaced": {
+        "name": "Batterij vervangen"
       }
     },
     "calendar": {
@@ -497,6 +508,24 @@
       },
       "battery_stock": {
         "name": "Batterijvoorraad {type}"
+      },
+      "zha_lqi_24h": {
+        "name": "Signaal (gem. 24 u)"
+      },
+      "zha_uptime_30d": {
+        "name": "Beschikbaarheid (30 dagen)"
+      },
+      "zha_battery_days": {
+        "name": "Resterende batterijdagen"
+      },
+      "zha_battery_last_replaced": {
+        "name": "Batterij laatst vervangen"
+      },
+      "zha_battery_kind": {
+        "name": "Batterijtype"
+      },
+      "zha_parent": {
+        "name": "Verbonden via"
       }
     },
     "todo": {
