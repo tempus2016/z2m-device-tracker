@@ -174,7 +174,9 @@ Three checks are Bluetooth's own: **Bluetooth receiver offline** (a proxy or ada
 
 Signal, receivers and connection slots come from Home Assistant's Bluetooth websocket commands, which need an administrator account. The app has one. With the Docker image the token must belong to an administrator. Without them the app still tracks the devices, and takes the signal from the device's own signal strength sensor in dBm when it has one that is on.
 
-Not in this version: a coverage map and proxy placement hints. Zigbee2MQTT's tools aren't available for Bluetooth devices.
+**Network → Signal** also has a **Coverage per room** card: how well each Home Assistant area is heard, which receiver Home Assistant uses there, and whether another proxy would help. Each device is judged on the middle value of 7 days, and there is no advice before it has readings on 3 days and 100 readings in all. Devices that are carried around are left out; you can leave out or count any device yourself.
+
+Zigbee2MQTT's tools aren't available for Bluetooth devices.
 
 ## Philips Hue and deCONZ (beta)
 

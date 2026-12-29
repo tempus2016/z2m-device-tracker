@@ -390,6 +390,16 @@ def _post_bluetooth_forget_receiver(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if ok else 404, {"ok": ok, **({} if ok else {"error": "No offline receiver with that source"})}
 
 
+@post("/api/bluetooth/place")
+def _post_bluetooth_place(body: dict, ieee: str) -> tuple[int, dict]:
+    """Whether a Bluetooth device counts for its room on the coverage card: auto, in or out."""
+    choice = body.get("choice")
+    if choice not in ("auto", "in", "out"):
+        return 400, {"ok": False, "error": "choice must be auto, in or out"}
+    ok = tracker.set_bt_place(ieee, choice)
+    return 200 if ok else 404, {"ok": ok, **({} if ok else {"error": "Not a Bluetooth device"})}
+
+
 @post("/api/forget_removed")
 def _post_forget_removed(body: dict, ieee: str) -> tuple[int, dict]:
     ieees = body.get("ieees")

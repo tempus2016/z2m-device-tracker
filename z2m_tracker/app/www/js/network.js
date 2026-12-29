@@ -696,7 +696,7 @@
     if (state.sub.network === "thread" && !netIsMatter()) state.sub.network = "map";
     const k = state.sub.network;
     if (pickedNet() === "all") { $("#view").innerHTML = `${netPick()}${allNetsCard()}`; return; }
-    if (k === "signal") { $("#view").innerHTML = `${netPick()}${subNav("network")}${listNet() === "zwave" ? zwaveNodesCard() : listNet() === "bluetooth" ? btReceiversCard() + btDevicesCard() : quietNet(listNet()) ? hubDevicesCard(listNet()) : wifiSignalCard()}`; return; }
+    if (k === "signal") { $("#view").innerHTML = `${netPick()}${subNav("network")}${listNet() === "zwave" ? zwaveNodesCard() : listNet() === "bluetooth" ? btReceiversCard() + btCoverageCard() + btDevicesCard() : quietNet(listNet()) ? hubDevicesCard(listNet()) : wifiSignalCard()}`; return; }
     if (k === "map") { renderMap(); return; }
     const body = k === "coordinator" ? coordinatorsCard()
       : k === "broker" ? brokerCard() + retainedCard() + (leftoverCard() || leftoverNone())

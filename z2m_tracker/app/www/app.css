@@ -794,6 +794,13 @@
   .slog-kind b { font-weight: 500; }
   .slog-kind small { display: block; color: var(--text-2); }
   .slog-err { padding: 0 16px 12px; }
+  /* Network > Signal: Bluetooth coverage per room. */
+  .bc-list { list-style: none; margin: 0; padding: 0; }
+  .bc-room { margin: 0; font-size: 16px; }
+  .bc-dev { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--divider); }
+  .bc-dev .text { flex: 1 1 200px; }
+  .bc-dev .btn { flex: none; margin-left: -8px; }
+  .bc > .tnote { padding-bottom: 8px; }
   .rp-skips { margin: 0; padding: 0 16px 16px 34px; font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
   .rp-skips li { margin: 0 0 6px; }
   /* Settings > Notifications: suggestions for quieter alerts. */

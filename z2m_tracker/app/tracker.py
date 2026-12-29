@@ -47,6 +47,7 @@ from tracker_base import (
 from tracker_battery import BatteryMixin
 from tracker_bindings import BindingsMixin
 from tracker_bridge import BridgeMixin
+from tracker_bt_coverage import BtCoverageMixin
 from tracker_cells import CellsMixin
 from tracker_cold import ColdMixin
 from tracker_delta import DELTA_LOG, DeltaMixin
@@ -111,6 +112,7 @@ PARTS = (
     "tracker_settings",
     "tracker_marks",
     "tracker_removal",
+    "tracker_bt_coverage",
     "tracker_net_change",
     "tracker_motion",
     "tracker_stand_in",
@@ -154,6 +156,7 @@ class Tracker(
     SettingsMixin,
     MarksMixin,
     RemovalMixin,
+    BtCoverageMixin,
     NetChangeMixin,
     MotionMixin,
     StandInMixin,
@@ -274,6 +277,8 @@ class Tracker(
         self.wifi_choices: list[dict] | None = None
         # Which Bluetooth subscriptions Home Assistant gives (set by bluetooth.BluetoothSource).
         self.bluetooth_info: dict = {}
+        # Address -> Home Assistant area name, for the room a receiver is in (bt_coverage.py).
+        self.bt_areas: dict[str, str] = {}
         self.scans: dict[str, list] = {}
         self.scans_path: str | None = None
         # Scan after a change (scan_after_change.py): waiting triggers, start times of the automatic

@@ -121,6 +121,7 @@ def refresh_home_assistant() -> None:
             tracker.ha_device_ids = dict(home_assistant.device_ids)
             tracker.ha_identify = dict(home_assistant.identify)
             tracker.ha_battery = dict(home_assistant.battery)
+            tracker.bt_areas = dict(home_assistant.address_areas)
             tracker.coordinator_candidates = list(home_assistant.coordinator_candidates)
             for ieee, found in home_assistant.entities.items():
                 tracker.ha_entities.setdefault(ieee, {}).update(found)

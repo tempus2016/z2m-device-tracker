@@ -12,6 +12,7 @@ from collections.abc import Callable
 from typing import Any
 
 import bluetooth as bt_source
+import bt_coverage
 import wifi_detail
 import zha_firmware
 import zwave as zwave_source
@@ -311,6 +312,8 @@ class SourcesMixin:
             structural = detail.get("receiver") != source or detail.get("receiver_name") != receiver_name
             detail.update(address=address, receiver=source, receiver_name=receiver_name)
             detail["heard"] = bt_source.add_heard(detail.get("heard"), at, source, rssi if _finite(rssi) else None)
+            if _finite(rssi):
+                detail["levels"] = bt_coverage.add_level(detail.get("levels"), at, source, rssi)
             record["bluetooth"] = detail
             self._changed(structural=structural)
 
