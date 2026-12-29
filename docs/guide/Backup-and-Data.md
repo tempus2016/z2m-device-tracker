@@ -11,6 +11,7 @@ Everything is in the app's own data folder, which Home Assistant includes in its
 | `metrics.json` | Hourly signal and message counts (14 days), daily link quality (90 days) and daily battery readings (400 days). |
 | `scans.json` | The last 40 routing scans of each network. |
 | `coordinator_backups/` | Copies of each Zigbee2MQTT and ZHA network's coordinator backup. They hold the network key, so only the app can read them. |
+| `photos/` | The [photos of where devices are](Devices-and-History.md#photo-of-where-it-is), without location or camera data. Only the app can read them. |
 | `api_token` | The token the integration uses to talk to the app. |
 | `storage_sizes.json` | The size of each kind of data, noted once a day for 90 days. See [What Shepherd stores](#what-shepherd-stores). |
 
@@ -44,7 +45,7 @@ If `history.json` can't be read when the app starts, after a disk fault or a fil
 | Signal and battery trends | `metrics.json` | Old signal, message, battery, ping and command readings. The learned rhythm stays. |
 | Routing scans | `scans.json` | Old routing scans. |
 | Coordinator backups | `coordinator_backups/` | Old kept copies. The newest copy of each network always stays. |
-| Other | Everything else: settings, tokens, floor plan images | No Trim. |
+| Other | Everything else: settings, tokens, floor plan images, device photos | No Trim. |
 
 **Size** is what the files take on disk now. Links in the folder are not followed, so nothing outside the data folder is counted.
 
@@ -84,6 +85,12 @@ Devices of a network the app doesn't listen to at the moment are restored as fro
 
 This is separate from Home Assistant's own backups, so you can move the history to a new install, or between the app and the Docker image, or keep a copy before trying something risky.
 
+### Photos of devices
+
+The [photos of where devices are](Devices-and-History.md#photo-of-where-it-is) are **not** in the file **Download** makes, nor in the settings file: they show the inside of your home, and would make the file large. Home Assistant's own backup of the app has the whole data folder, so it has the photos. With the Docker image, copy the `photos/` folder together with `history.json`.
+
+A restore leaves the photos you have now on their devices. A device that isn't in the backup file loses its photo with the rest of its history.
+
 ## Settings only
 
 **Settings → Appearance & data → Settings only** moves your settings without the history: to new hardware, or to set up a second Shepherd.
@@ -100,7 +107,7 @@ The file holds six groups:
 - **Devices picked from Home Assistant**: the devices and entities you [picked](Picked-Devices.md), with their limits. They are added to the ones already here; none is removed.
 - **Where alerts go**: the notify service, Home Assistant notifications, events and repairs, and the webhook, ntfy and Telegram switches, ntfy server and topic and Telegram chat.
 
-There is no history, no readings and no floor plan images. Secrets are never written: no MQTT password, no metrics token, no webhook address or secret, no ntfy or Telegram token. After an import, enter them again in **Settings → Where alerts go**.
+There is no history, no readings, no floor plan images and no device photos. Secrets are never written: no MQTT password, no metrics token, no webhook address or secret, no ntfy or Telegram token. After an import, enter them again in **Settings → Where alerts go**.
 
 The import dialog ticks every group except **Where alerts go**. Untick a group to leave it as it is. For a ticked group, each device in the file gets the file's values, and a value the file doesn't have is cleared. Devices are matched by IEEE address. Devices in the file that aren't on this network are skipped, and the dialog says how many. Devices on this network that aren't in the file are left alone. Battery stock counts and prices in the file replace the ones for the same battery types; brands are added to your list.
 

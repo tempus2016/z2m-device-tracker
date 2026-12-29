@@ -62,6 +62,7 @@ from tracker_motion import MotionMixin
 from tracker_net_change import NetChangeMixin
 from tracker_network import NetworkMixin
 from tracker_persistence import PersistenceMixin
+from tracker_photos import PhotosMixin
 from tracker_picks import PicksMixin
 from tracker_power_on import PowerOnMixin
 from tracker_removal import RemovalMixin
@@ -113,6 +114,7 @@ PARTS = (
     "tracker_net_change",
     "tracker_motion",
     "tracker_stand_in",
+    "tracker_photos",
     "tracker_advice",
     "tracker_cells",
     "tracker_migration",
@@ -129,6 +131,7 @@ class Tracker(
     ActionsMixin,
     ReplaceMixin,
     FloorplanMixin,
+    PhotosMixin,
     DisagreeMixin,
     ColdMixin,
     ApplianceMixin,
@@ -559,6 +562,7 @@ class Tracker(
                 new["asset"] = dict(old["asset"])
             if not new.get("repairs"):
                 self._carry_repairs(old, new)
+            self._carry_photo(old, new)
             now = _now()
             self._add_event(
                 now,
@@ -600,6 +604,7 @@ class Tracker(
         record = self.data["devices"].pop(ieee, None)
         if record is None:
             return None
+        self._photo_given_up(record.get("photo"))
         events = [event for event in self.data["events"] if event.get("ieee") == ieee]
         self.data["events"] = [event for event in self.data["events"] if event.get("ieee") != ieee]
         predecessor_of: dict[str, int] = {}

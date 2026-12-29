@@ -637,7 +637,7 @@
       const ieee = b?.dataset?.ieee || state.open, d = state.byIeee.get(ieee);
       const ask = cellsAsk(d) && await needPart("cells");
       const ok = await confirmDialog({ title: t("battery.replaced"), ok: t("common.save"),
-        html: `<p>${th(d?.battery_notes ? "battery.records_bn" : "battery.records", { name: esc(nameOf(d) || ieee) })}</p><label>${th("battery.replaced_on")}<input class="field" type="date" id="cDate" value="${todayIso()}" max="${todayIso()}"></label>${brandField(lastBrandFor(d?.battery_record?.type))}<label>${th("battery.note")}<input class="field" id="cNote" maxlength="200" autocomplete="off"></label>${ask ? cellsField(d) + cellsEarly(d) : ""}` });
+        html: `<p>${th(d?.battery_notes ? "battery.records_bn" : "battery.records", { name: esc(nameOf(d) || ieee) })}</p>${photoThumb(d)}<label>${th("battery.replaced_on")}<input class="field" type="date" id="cDate" value="${todayIso()}" max="${todayIso()}"></label>${brandField(lastBrandFor(d?.battery_record?.type))}<label>${th("battery.note")}<input class="field" id="cNote" maxlength="200" autocomplete="off"></label>${ask ? cellsField(d) + cellsEarly(d) : ""}` });
       if (!ok) return;
       // Read before a question about moved cells takes the dialog over.
       const entry = { ieee, date: $("#cDate").value || todayIso(), note: $("#cNote").value, brand: $("#cBrand").value.trim(), early: $("#cEarly")?.checked === true };
@@ -759,7 +759,7 @@
       const ieee = state.open, d = state.byIeee.get(ieee);
       const events = (state.data.events || []).filter((e) => e.ieee === ieee).length;
       const ok = await confirmDialog({ title: nameOf(d) ? t("forget.title", { name: nameOf(d) }) : t("forget.title_unnamed"), ok: t("forget.ok"), danger: true,
-        html: `<p>${th("forget.text")}</p><div class="facts"><span translate="no" class="mono">${esc(ieee)}</span><br>${esc([t("forget.names", { n: formerOf(d).length }), t("forget.events", { n: events }), d?.note ? t("forget.note") : null].filter(Boolean).join(" · "))}</div>${d?.status !== "removed" ? `<p>${th("forget.still_in_z2m")}</p>` : ""}` });
+        html: `<p>${th("forget.text")}</p><div class="facts"><span translate="no" class="mono">${esc(ieee)}</span><br>${esc([t("forget.names", { n: formerOf(d).length }), t("forget.events", { n: events }), d?.note ? t("forget.note") : null, d?.photo ? t("photo.a_photo") : null].filter(Boolean).join(" · "))}</div>${d?.status !== "removed" ? `<p>${th("forget.still_in_z2m")}</p>` : ""}` });
       if (!ok) return;
       try { await api("api/forget", { ieee }); closeDevice(true); snack(t("forget.done"), 2600, unforget([ieee])); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
@@ -1536,7 +1536,7 @@
   const repItems = (old, neu) => {
     const a = old.asset || {}, rec = old.battery_record, binds = repBindings(old);
     const sameNet = !neu || neu.instance === old.instance;
-    const assetBits = [a.purchase_date ? t("replace.bought", { date: a.purchase_date.slice(0, 7) }) : "", a.shop, a.location, old.note ? t("replace.a_note") : "", old.repairs?.length ? t("replace.a_repair_log") : ""].filter(Boolean);
+    const assetBits = [a.purchase_date ? t("replace.bought", { date: a.purchase_date.slice(0, 7) }) : "", a.shop, a.location, old.note ? t("replace.a_note") : "", old.photo ? t("photo.a_photo") : "", old.repairs?.length ? t("replace.a_repair_log") : ""].filter(Boolean);
     const bindNames = [...new Set(binds.map((b) => repBindLabel(old, b)))];
     const groups = repGroups(old);
     const setNames = [...new Set([...Object.keys(old.device_settings || {}), ...Object.keys(old.z2m_options || {})])].map((k) => k.replace(/_/g, " "));

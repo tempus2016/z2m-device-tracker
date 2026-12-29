@@ -26,7 +26,7 @@
     const tone = done ? "var(--success)" : r.why || r.waste > 0 || r.charge ? "var(--text-2)" : "var(--warning)";
     const act = done ? "batday-undo" : "batday-done", label = done ? "common.undo" : r.charge ? "batday.charged" : "battery.replaced";
     return `<div class="row hc-row bd-row${done ? " done" : ""}"><span class="state-ic" style="color:${tone}">${ic(icon)}</span><div class="text"><div class="t1"><a href="#${esc(r.ieee)}" data-bd-open="${esc(r.ieee)}">${esc(name)}</a>${r.safety ? ` <span class="pill warn">${th("holiday.safety")}</span>` : ""}</div>
-      <div class="t2"><b>${esc(r.charge ? t("batday.charge_it") : bdCells(r))}</b> · ${esc(done ? t(r.charge && !done.recorded ? "batday.done_charge" : "batday.done") : bdWhy(r))}</div></div>
+      <div class="t2"><b>${esc(r.charge ? t("batday.charge_it") : bdCells(r))}</b> · ${esc(done ? t(r.charge && !done.recorded ? "batday.done_charge" : "batday.done") : bdWhy(r))}</div>${photoLink(state.byIeee.get(r.ieee))}</div>
       <span class="acts"><button class="btn${done ? "" : " outlined"}" data-act="${act}" data-ieee="${esc(r.ieee)}" aria-label="${esc(`${t(label)}: ${name}`)}" ${busy ? "disabled" : ""}>${th(label)}</button></span></div>`;
   };
   const bdTake = (p) => (p.types.length ? `<div class="sub-h">${th("batday.take")}</div><div class="table-wrap"><table class="dt stock"><thead><tr><th scope="col">${th("shop.col_type")}</th><th scope="col" class="num">${th("shop.col_need")}</th><th scope="col" class="num">${th("shop.col_stock")}</th><th scope="col" class="num"><span class="sr">${th("shop.col_buy")}</span></th></tr></thead><tbody>

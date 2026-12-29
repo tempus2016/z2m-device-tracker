@@ -59,6 +59,7 @@
     return `<p class="gf-count">${th("guide.count", { n: g.i + 1, total: g.steps.length })}</p>
       <div class="gf-step"><span class="disc">${ic(GF_ICON[s.key] || "information-outline", "s20")}</span><div><h3 id="gfHead" tabindex="-1">${esc(t(`guide.step.${s.key}.title`, p))}</h3>
       ${why ? `<p class="gf-why">${esc(why)}</p>` : ""}<p>${esc(t(s.acts.includes("rebuild") ? "guide.step.zwave_routes.text_here" : `guide.step.${s.key}.text`, p))}</p></div></div>
+      ${photoThumb(d)}
       ${acts ? `<div class="gf-acts">${acts}</div>` : ""}<p class="gf-said" id="gfSaid" role="status">${esc(g.said || "")}</p>
       <div class="gf-live" id="gfLive" role="status">${gfCheckLine(g)}</div>
       ${s.check === "heard" && every > GF_SLOW ? `<p class="tnote">${th("guide.every", { span: esc(span(every)) })}</p>` : ""}

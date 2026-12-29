@@ -18,6 +18,7 @@ from main import base_topics, discovery, home_assistant, tracker, zha_control, z
 from matter import MATTER_INSTANCE
 from reporting import clean_fix as clean_reporting_fix
 from routes import post
+from tracker_photos import NO_PHOTO, UNKNOWN_DEVICE
 from zha import ZHA_INSTANCE
 from zha_control import NOT_ALLOWED
 from zwave_control import NOT_ALLOWED as ZWAVE_NOT_ALLOWED
@@ -50,6 +51,29 @@ def _post_firmware_report(body: dict, ieee: str) -> tuple[int, dict]:
 def _post_note(body: dict, ieee: str) -> tuple[int, dict]:
     ok = tracker.set_note(ieee, str(body.get("note") or "")[:2000])
     return 200 if ok else 404, {"ok": ok}
+
+
+@post("/api/photo")
+def _post_photo(body: dict, ieee: str) -> tuple[int, dict]:
+    """A photo of where the device is: {"ieee", "data": a JPEG as base64, "caption"}."""
+    return _photo_answer(tracker.set_photo(ieee, body.get("data"), body.get("caption")))
+
+
+@post("/api/photo/caption")
+def _post_photo_caption(body: dict, ieee: str) -> tuple[int, dict]:
+    return _photo_answer(tracker.set_photo_caption(ieee, body.get("caption")))
+
+
+@post("/api/photo/remove")
+def _post_photo_remove(body: dict, ieee: str) -> tuple[int, dict]:
+    return _photo_answer(tracker.remove_photo(ieee))
+
+
+def _photo_answer(result: dict) -> tuple[int, dict]:
+    if result["ok"]:
+        return 200, result
+    missing = result["error"] in (UNKNOWN_DEVICE, NO_PHOTO)
+    return 404 if missing else 507 if result.get("full") else 400, result
 
 
 @post("/api/asset")

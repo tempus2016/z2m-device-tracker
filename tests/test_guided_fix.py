@@ -407,7 +407,7 @@ const t = (key, vars = {}) => { let s = EN[key]; if (s === undefined) { missing.
   return s.replace(/\{(\w+)\}/g, (m, k) => { if (vars[k] === undefined || vars[k] === null) missing.add(`${key} {${k}}`); return String(vars[k]); }); };
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 const th = (key, vars) => esc(t(key, vars)), ic = () => "<i></i>", listOf = (x) => x.join(", ");
-const relTime = () => "1 min ago", span = (s) => `${s} s`, nameOf = (d) => d.friendly_name;
+const relTime = () => "1 min ago", span = (s) => `${s} s`, nameOf = (d) => d.friendly_name, photoThumb = () => "";
 const dev = { ieee: "x", friendly_name: "<b>Sim", instance: "zigbee2mqtt", ha_device_id: "h", reporting_profile: { every: 3600 } };
 const state = { byIeee: new Map([["x", dev]]) }, actions = {}, store = {};
 const isZha = () => false, viaHa = () => false, canSwap = () => true, PING = new Map();
