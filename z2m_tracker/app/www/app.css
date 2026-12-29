@@ -308,7 +308,7 @@
   .dt .name-2 { font-size: 12px; color: var(--text-2); max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
   .dt .cell-sub { color: var(--text-2); max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
   .st { display: inline-flex; align-items: center; gap: 8px; }
-  .st::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .st::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
   .bat { display: inline-flex; align-items: center; gap: 4px; }
   .bat .mdi { width: 18px; height: 18px; color: var(--c); }
   .empty { padding: 48px 16px; text-align: center; color: var(--text-2); }
@@ -886,6 +886,7 @@
   .hop .chg { font-size: 12px; color: var(--warning-text); font-weight: 500; }
   .rep-list .lost-act { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
   .rep-list > div.mt-item { flex-wrap: wrap; }
+  .rep-list > div.zb-item { flex-wrap: wrap; } .zb-item .lost-act { flex-wrap: wrap; flex-shrink: 1; min-width: 0; margin-left: auto; justify-content: flex-end; }
   .last-repair { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
   .last-repair .mdi { flex: none; }
   .mt-text { flex: 1 1 180px; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
@@ -1168,6 +1169,7 @@
   .adv .text { padding-top: 6px; line-height: 1.5; flex: 1; min-width: 0; }
   .members { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 14px 72px; border-bottom: 1px solid var(--divider); }
   .members:last-child { border-bottom: 0; }
+  .zg-acts { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 0 100%; margin-top: 4px; }
   .members a { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 10px; border-radius: 13px; border: 1px solid var(--divider); font-size: 12px; color: var(--text); text-decoration: none; max-width: 100%; overflow-wrap: anywhere; }
   @media (hover: hover) and (pointer: fine) { .members a:hover { background: var(--hover); } }
   .members a::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--success)); }
@@ -1401,6 +1403,7 @@
     [data-act^="ret-"], [data-act="retcmd-clear"], [data-act="import"], [data-act="last-seen-on"], [data-act="reporting-fix"], [data-act="leftovers"], [data-act="move"]) { display: none !important; }
   .zha-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 0 16px 12px; font-size: 13px; }
   .zha-note > span { flex: 1 1 240px; min-width: 0; }
+  :is(.row, .members, .empty) + .zha-note { padding-top: 12px; }
   /* No network here whose routing scan Shepherd may start. */
   body[data-scan="off"] [data-act="scan"] { display: none !important; }
   /* Section tabs: Updates, Activity and Settings sit behind "More" on a phone. */

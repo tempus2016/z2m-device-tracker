@@ -70,6 +70,7 @@ from tracker_sources import SourcesMixin
 from tracker_stand_in import StandInMixin
 from tracker_topology import TopologyMixin
 from tracker_upkeep import UpkeepMixin
+from tracker_zha_network import ZhaNetworkMixin
 
 _LOGGER = logging.getLogger("z2m_tracker")
 
@@ -108,6 +109,7 @@ PARTS = (
     "tracker_motion",
     "tracker_stand_in",
     "tracker_picks",
+    "tracker_zha_network",
 )
 
 
@@ -144,6 +146,7 @@ class Tracker(
     MotionMixin,
     StandInMixin,
     PicksMixin,
+    ZhaNetworkMixin,
 ):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
 

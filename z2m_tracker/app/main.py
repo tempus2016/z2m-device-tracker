@@ -59,6 +59,7 @@ from usage import UsageRefresher
 from zha import SOURCE_SWITCHES, ZHA_INSTANCE, ZhaSource, sources
 from zha_control import RETRY_AFTER, ZhaControl
 from zha_devices import ZhaDevices
+from zha_network import ZhaNetwork
 from zha_pairing import ZhaPairing
 
 # The modules this file is split into import names from `main`. Run as a script this module is
@@ -384,6 +385,7 @@ zha_control = ZhaControl(tracker, options, home_assistant._ws_call, home_assista
 zha_pairing = ZhaPairing(zha_control)
 zha_devices = ZhaDevices(tracker, zha_control)
 ota_manager.zha = zha_devices
+zha_network = ZhaNetwork(tracker, zha_control, home_assistant._ws_call)
 automation_check = AutomationCheck(tracker, home_assistant)
 tracker.reads_automations = home_assistant.available
 
@@ -796,6 +798,9 @@ def scheduler() -> None:
             if home_assistant.available and zha_control.read_due(now):
                 zha_control.read_at = now + RETRY_AFTER  # not again while this read runs
                 threading.Thread(target=zha_control.read_backups, name="zha-backups", daemon=True).start()
+            if home_assistant.available and zha_network.read_due(now):
+                zha_network.read_at = now + RETRY_AFTER  # not again while this read runs
+                threading.Thread(target=zha_network.read, name="zha-groups", daemon=True).start()
             tracker.metrics.decay_rhythm()
             hour = int(options.get("networkmap_hour", -1))
             local = datetime.now(tracker.local_tz)
@@ -1022,6 +1027,7 @@ import routes_network  # noqa: E402, F401
 import routes_picks  # noqa: E402, F401
 import routes_settings  # noqa: E402, F401
 import routes_upkeep  # noqa: E402, F401
+import routes_zha_network  # noqa: E402, F401
 from app_alerts import alerts, on_notification_action  # noqa: E402
 from app_demo import demo_state  # noqa: E402
 from app_jobs import (  # noqa: E402

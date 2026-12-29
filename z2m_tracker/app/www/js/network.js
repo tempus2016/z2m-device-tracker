@@ -92,14 +92,15 @@
     return `<div class="card"><div class="card-header">${ic(net === "picked" ? "home-assistant" : "lightbulb")}<div><h2 class="ch">${esc(hub)}</h2><small>${th("hub.card_sub")}</small></div></div>
       <div class="table-wrap"><table class="dt"><thead><tr><th scope="col">${th("devices.col.name")}</th><th scope="col" class="hide-sm">${th("devices.col.area")}</th><th scope="col" class="hide-md">${th("page.connection.firmware")}</th><th scope="col" class="num">${th("devices.col.battery")}</th><th scope="col">${th("hub.last_changed")}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
   };
-  // Network > Bindings: every Zigbee2MQTT device that can control others, what it is bound to and what else
+  // Network > Bindings: every Zigbee device that can control others, what it is bound to and what else
   // it could control (the device page's rows), plus one card naming the devices that only report.
   const bindingsCard = () => {
     const shown = new Set(netsShown());
-    const devs = (state.data.devices || []).filter((d) => d.binding && shown.has(d.instance) && d.status === "active" && !viaHa(d));
+    const devs = (state.data.devices || []).filter((d) => d.binding && shown.has(d.instance) && d.status === "active" && canBindNet(d));
+    const zha = shown.has("zha"), note = zha ? `<p class="tnote">${th("zhanet.only_ours")}</p>` : "";
     const bound = (d) => (d.bindings || []).some((b) => !isCoordTarget(b.target)) || (d.removed_target_bindings || []).length > 0;
     const groups = { can: devs.filter((d) => d.binding.can), bound: devs.filter(bound), reports: devs.filter((d) => d.binding.sends === false) };
-    if (!groups.can.length && !groups.bound.length) return subEmpty("link-variant", "bindings");
+    if (!groups.can.length && !groups.bound.length) return subEmpty("link-variant", zha ? "bindings_zha" : "bindings");
     const pick = Object.hasOwn(groups, state.bindChip || "") ? state.bindChip : "can";
     const chips = `<div class="chips" role="group" aria-label="${esc(t("sub.bindings"))}">${[["can", "bindings.chip_can"], ["bound", "bindings.chip_bound"], ["reports", "bindings.chip_reports"]]
       .map(([k, l]) => `<button class="chip" data-act="bind-chip" data-k="${k}" aria-pressed="${pick === k}">${ic("check", "s18")}${th(l)} <span class="n">${groups[k].length}</span></button>`).join("")}</div>`;
@@ -114,7 +115,7 @@
       return `<div class="card"><div class="card-header">${ic(kindIcon(d))}<div class="ch">${devLink(d.ieee)}<small>${esc(deviceLine(d) || typeLabel(d.type))}</small></div></div>
         ${mine ? `<div class="sub-h">${th("bindings.bound_to")}</div><div class="rep-list">${mine}</div>` : ""}${more}</div>`;
     };
-    return `${chips}${groups[pick].sort(byName).map(card).join("")}`;
+    return `${chips}${note}${groups[pick].sort(byName).map(card).join("")}`;
   };
   const netPick = () => !multiNet() ? "" : `<div class="chips net-pick" role="group" aria-label="${esc(t("nets.picker"))}"><span class="muted">${th("nets.network")}</span>${["all", ...state.data.instances]
     .map((n) => `<button class="chip" data-act="pick-net" data-net="${esc(n)}" aria-pressed="${pickedNet() === n}">${ic("check", "s18")}${esc(n === "all" ? t("nets.all") : netLabel(n))}</button>`).join("")}</div>`;

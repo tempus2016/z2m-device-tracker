@@ -62,7 +62,7 @@ HA_UNUSED_CHECKS = frozenset(
     | BLUETOOTH_CHECKS
 )
 # ZHA's firmware comes from its update entities (zha_firmware.py).
-ZHA_UNUSED_CHECKS = HA_UNUSED_CHECKS - READING_CHECKS - {"update", "firmware_note"}
+ZHA_UNUSED_CHECKS = HA_UNUSED_CHECKS - READING_CHECKS - {"group_member_offline", "update", "firmware_note"}
 
 # Wi-Fi devices are read from Home Assistant's entities: no Zigbee links, routing, bindings,
 # reporting setup, commands or Zigbee2MQTT. They do report firmware updates.
