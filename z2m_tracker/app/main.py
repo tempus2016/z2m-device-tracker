@@ -58,6 +58,7 @@ from tracker_base import base_topic_list
 from usage import UsageRefresher
 from zha import SOURCE_SWITCHES, ZHA_INSTANCE, ZhaSource, sources
 from zha_control import RETRY_AFTER, ZhaControl
+from zha_devices import ZhaDevices
 
 # The modules this file is split into import names from `main`. Run as a script this module is
 # `__main__`: without this line their import would load and start a second copy of it.
@@ -379,6 +380,8 @@ ping_lock = threading.Lock()
 ota_manager = OtaManager(tracker, options, home_assistant.logbook)
 usage_refresher = UsageRefresher(tracker, home_assistant)
 zha_control = ZhaControl(tracker, options, home_assistant._ws_call, home_assistant._ws_connect)
+zha_devices = ZhaDevices(tracker, zha_control)
+ota_manager.zha = zha_devices
 automation_check = AutomationCheck(tracker, home_assistant)
 tracker.reads_automations = home_assistant.available
 

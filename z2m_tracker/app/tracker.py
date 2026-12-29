@@ -223,6 +223,9 @@ class Tracker(
         self.pick_info: dict[str, dict] = {}
         # IEEE -> the device's Identify button in Home Assistant (ZHA, Matter and others).
         self.ha_identify: dict[str, str] = {}
+        # IEEE -> a ZHA device's firmware entity, and which ZHA devices are a lock or an alarm (zha_firmware.py).
+        self.zha_updates: dict[str, str] = {}
+        self.zha_guarded: dict[str, str] = {}
         # SMLIGHT devices with a temperature sensor, from HA's registries (coordinator_temp.smlight_candidates).
         self.coordinator_candidates: list[dict] = []
         self.ha_battery: dict[str, dict] = {}

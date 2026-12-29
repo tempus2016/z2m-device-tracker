@@ -13,9 +13,11 @@ from typing import Any
 
 import bluetooth as bt_source
 import wifi_detail
+import zha_firmware
 from tracker_base import (
     MAX_OUTAGES,
     MAX_REBOOTS,
+    STATUS_ACTIVE,
     _finite,
     _iso_ts,
     _now,
@@ -85,6 +87,39 @@ class SourcesMixin:
         to ZHA" on (zha_control.py). The others have no scan to start."""
         zha = ["zha"] if "zha" in self.base_topics and self.options.get("zha_actions") is True else []
         return self.mqtt_topics + zha
+
+    def zha_tools(self, record: dict) -> bool:
+        """Whether Shepherd may reconfigure, rename and update this ZHA device (zha_devices.py)."""
+        return (
+            record.get("instance") == "zha"
+            and "zha" in self.base_topics
+            and self.options.get("zha_actions") is True
+            and record.get("status") == STATUS_ACTIVE
+            and record.get("type") != "Coordinator"
+        )
+
+    def set_zha_firmware(self, updates: dict[str, str], guarded: dict[str, str]) -> None:
+        """ZHA's firmware entities ({entity id: IEEE}) and its locks and alarms, from zha_firmware.find."""
+        with self.lock:
+            entities = {ieee: entity_id for entity_id, ieee in updates.items()}
+            if (entities, guarded) == (self.zha_updates, self.zha_guarded):
+                return
+            self.zha_updates, self.zha_guarded = entities, dict(guarded)
+            for record in self.data["devices"].values():
+                # The entity is gone: what it offered can't be installed any more.
+                if record.get("instance") == "zha" and record["ieee"] not in entities:
+                    record["update"] = None
+            self._changed(structural=True)
+
+    def apply_firmware(self, ieee: str, state: dict) -> None:
+        """The state of a ZHA device's update entity."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is None or record.get("instance") != "zha":
+                return
+            update = zha_firmware.payload(state, record.get("update"))
+            if update and self._note_update(record, update, _now()):
+                self._changed(structural=True)
 
     def set_zha_backup(self, info: dict) -> None:
         """Facts about ZHA's newest coordinator backup, for the page and the check: never its key."""

@@ -167,9 +167,9 @@
     const fk = focusKey(document.activeElement);
     const keepView = background && state.view !== "devices" && typingInView();
     const issues = ownIssues(state.data.issues || []);
-    // ZHA has no firmware updates tab or Zigbee2MQTT sections: send an old link or saved tab elsewhere.
+    // Without Zigbee2MQTT its sections are gone: send an old link or saved tab elsewhere.
     if (isZha()) {
-      if (state.view === "updates") state.view = "health";
+      if (state.view === "updates" && subGone("updates")) state.view = "health";
       if (subGone(state.sub.network)) state.sub.network = "map";
     }
     // The badge is the "Needs attention" count Health opens on, so the two always match.
@@ -177,7 +177,7 @@
     const badge = $("#issueBadge"); badge.textContent = warn; badge.classList.toggle("warn", warn > 0);
     const otaCount = otaBadgeCount();
     // Upkeep's count covers what needs buying or doing there, firmware updates included.
-    const upkeep = upkeepCount() + (isZha() ? 0 : otaCount);
+    const upkeep = upkeepCount() + (subGone("updates") ? 0 : otaCount);
     $("#upkeepBadge").textContent = upkeep; $("#upkeepBadge").hidden = !upkeep;
     renderPause(); renderDemo(); syncMode();
     syncTabs();

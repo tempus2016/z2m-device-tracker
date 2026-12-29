@@ -17,8 +17,10 @@ from main import (
     ota_manager,
     scan_retained,
     tracker,
+    zha_devices,
 )
 from routes import post
+from zha import ZHA_INSTANCE
 
 
 @post("/api/signal_marks")
@@ -129,10 +131,12 @@ def _post_touchlink_reset(body: dict, ieee: str) -> tuple[int, dict]:
 @post("/api/ota")
 def _post_ota(body: dict, ieee: str) -> tuple[int, dict]:
     if body.get("action") == "update":
-        result = ota_manager.enqueue([ieee], force=True)
+        result = ota_manager.enqueue([ieee], force=True, confirmed=body.get("confirmed") is True)
         result["ok"] = bool(result["queued"])
         if not result["ok"]:
             result["error"] = (result["skipped"] or [{}])[0].get("reason") or "Already queued"
+    elif body.get("action") == "check" and tracker.instance_of(ieee) == ZHA_INSTANCE:
+        result = zha_devices.check()
     else:
         result = tracker.ota(ieee, str(body.get("action") or ""))
     return 200 if result["ok"] else 502, result
@@ -151,7 +155,8 @@ def _post_ota_queue(body: dict, ieee: str) -> tuple[int, dict]:
         result = ota_manager.enqueue_all(force)
     else:
         ieees = [str(x) for x in body.get("ieees") or [] if isinstance(x, str)][:500]
-        result = ota_manager.enqueue(ieees, force)
+        # A lock, an alarm or a critical ZHA device only goes in when the page asked about that one device.
+        result = ota_manager.enqueue(ieees, force, confirmed=body.get("confirmed") is True and len(ieees) == 1)
     return 200, result
 
 

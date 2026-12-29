@@ -332,7 +332,7 @@
   const takenNames = (except) => new Set((state.data?.devices || []).filter((d) => d.status === "active" && d.type !== "Coordinator" && d.friendly_name && d.ieee !== except).map((d) => d.friendly_name.toLowerCase()));
   const NAME_TOKENS_HTML = Object.fromEntries(["area", "type", "model", "n"].map((k) => [k, `<span translate="no" class="mono">{${k}}</span>`]));
   // Naming issues with a suggested name: what Rename to pattern offers.
-  const namingRenames = () => (state.data?.issues || []).filter((i) => i.kind === "naming" && i.params?.suggested && state.byIeee.get(i.ieee)?.status === "active");
+  const namingRenames = () => (state.data?.issues || []).filter((i) => { const d = state.byIeee.get(i.ieee); return i.kind === "naming" && i.params?.suggested && d?.status === "active" && (!viaHa(d) || d.zha_tools); });
   const namingOk = () => { const n = document.querySelectorAll('#cText input[name="nm"]:checked').length; $("#cOk").textContent = t("naming.rename_n", { n }); $("#cOk").disabled = !n; };
   const namingExample = (pattern) => (pattern ? renderPattern(pattern, { area: t("settings.naming_sample_area"), type: "Motion", model: "RTCGQ11LM" }, new Set()) || t("settings.naming_example_none") : t("settings.naming_off"));
   // Simple mode: a plain-words variant ("issue.<msg>.title.simple") when this language has one, else the usual text.

@@ -63,7 +63,7 @@ Its [expected reporting](Devices-and-History.md) limit is shorter than the gaps 
 - Only mains devices have **Ping**. Battery devices sleep, so they have none.
 - Ping, and the nightly reply times for routers, need Zigbee2MQTT 2.7 or newer.
 - If an online mains device shows "No reply in 10 s", try again, and check its signal on the [network map](Network-Map.md).
-- Ping is a Zigbee2MQTT tool. ZHA and Matter devices have none.
+- A ZHA device can be pinged when [Allow changes to ZHA](ZHA-and-Matter.md#allow-changes-to-zha) is on and ZHA says it runs on mains power.
 
 ## The Coordinators card shows no memory or MQTT traffic
 
@@ -120,7 +120,7 @@ Update the integration. Before 2.6.0 the cards stopped updating after the integr
 
 Battery devices sleep and miss requests. Press a button on the device just before you try, and keep it close to a router. The error from Zigbee2MQTT is shown in the message and in the device's logbook.
 
-Reconfigure and firmware updates are Zigbee2MQTT tools. The `z2m_tracker.reconfigure` and `z2m_tracker.ota_update` actions refuse ZHA and Matter devices.
+For ZHA devices, reconfigure and firmware updates are on the device's page in Shepherd, with [Allow changes to ZHA](ZHA-and-Matter.md#allow-changes-to-zha) on. The `z2m_tracker.reconfigure` and `z2m_tracker.ota_update` actions refuse ZHA and Matter devices.
 
 ## A firmware update was skipped
 

@@ -54,19 +54,25 @@ The app reads each device's temperature, humidity, pressure, CO₂, VOC, PM2.5, 
 - **A value that comes back** after ZHA or Home Assistant restarts isn't taken as a new reading.
 - **A plug with several outlets** gets one reading per outlet, named after its endpoint: `power_1`, `power_2`. Of several temperature or humidity sensors on one device, only the one on the lowest endpoint is checked.
 - **Left out:** disabled sensors, diagnostic sensors such as the chip's own temperature, the second and third phase of a three-phase meter, and the temperature inside a thermostat's climate entity.
-- **To fix a stuck reading,** use **Reconfigure** on the device's page in Home Assistant. The app doesn't offer it, because it changes no device in ZHA. Calibration isn't offered either.
+- **To fix a stuck reading,** use **Reconfigure** on the device's page. It needs [Allow changes to ZHA](#allow-changes-to-zha). Calibration isn't offered.
 - **Learning starts from scratch.** Measurement stuck needs a day or more of changing values before it can alert, and Sensors that disagree needs 7 days.
 
 These readings don't count as messages, so they don't change **Reports per day**, the learned rhythm or the device's last seen.
 
 ### Allow changes to ZHA
 
-**Settings → Sources → Allow changes to ZHA** (`zha_actions`) is off by default. While it is off, the app starts no scans and no backups in ZHA. With it on you get:
+**Settings → Sources → Allow changes to ZHA** (`zha_actions`) is off by default. While it is off, the app only reads ZHA. With it on you get:
 
 - **Run routing scan** for the ZHA network, and [Scan after a change](Network-Map.md#scan-after-a-change);
-- **Back up now** under **Network → Coordinator**.
+- **Back up now** under **Network → Coordinator**;
+- **firmware updates** for ZHA devices. See [Firmware updates](Firmware-Updates.md#zha-devices);
+- **Reconfigure**, **Rename** and **Ping** on a ZHA device's page.
 
-Neither changes a device or a setting in ZHA. A scan adds radio traffic for a few minutes.
+A scan and a backup change no device. A scan adds radio traffic for a few minutes. Nothing is sent to a device until you press its button, and a lock, an alarm or a device marked critical gets a warning of its own before an update or a reconfigure.
+
+- **Reconfigure** has ZHA interview the device again and set up its bindings and reporting. It takes up to 90 seconds, and the device's entities may be unavailable for a moment. Shepherd counts what the device confirmed: it says so when some parts weren't, and calls it failed when nothing was. Don't pair another device meanwhile, because ZHA doesn't say which device an answer came from.
+- **Rename** changes the device's name in Home Assistant, which ZHA shows too. Entity IDs stay as they are, unlike a rename in Zigbee2MQTT.
+- **Ping** reads one value from the device and times the answer, including the way through Home Assistant. It is there for devices ZHA lists as mains powered. ZHA devices aren't pinged at night, so they have no reply time chart.
 
 ### Coordinator backups
 
@@ -80,8 +86,8 @@ The [Coordinator backup](Health-Checks.md#coordinator-backup) check warns when Z
 
 These parts need Zigbee2MQTT. They don't work for ZHA devices, and are hidden when the app reads no Zigbee2MQTT network:
 
-- firmware updates, reporting settings, pairing, bindings and replacing a device;
-- ping, renaming from the app, and sending commands;
+- reporting settings, pairing, bindings and replacing a device;
+- overnight firmware updates, nightly pings and sending commands;
 - the **Broker** and **Groups** sections, Zigbee2MQTT health and settings, retained messages and broker statistics;
 - the **Messages** tab on a device's page;
 - the MQTT sensors the app adds to each device (`ha_entities`);
