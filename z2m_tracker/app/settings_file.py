@@ -11,6 +11,7 @@ limits     each device's own battery, frozen and weak signal limits, and the mos
 battery    each device's battery type, count and fit date; spare stock, brand list, prices and numbered rechargeable cells
 details    each device's note, warranty, price, purchase date and other asset fields, critical mark,
               freezer or fridge mark, what is plugged into a metering plug
+goals      the reliability goals: which group of devices and what percentage, without their results
 picks      the devices and entities picked from Home Assistant (picked.py). Added to the ones here
 routes     where alerts go: the notify service and the places without Home Assistant, never their secrets
 
@@ -48,6 +49,7 @@ from costs import MAX_BATTERY_PRICE, MAX_BATTERY_TYPES
 from health import LIMITS, clean_limits
 from picked import MAX_PICKS
 from picked import clean as clean_picks
+from reliability_goals import MAX_GOALS, check_percent, check_target
 from tracker_base import ASSET_FIELDS, MAX_BRAND, MAX_BRANDS, MAX_DEVICES, MAX_STOCK, _ieee
 
 FORMAT = "shepherd-settings"
@@ -55,9 +57,9 @@ VERSION = 1
 # The largest settings file an import reads. A large network's file is a few hundred KB.
 MAX_BYTES = 1_000_000
 
-GROUPS = ("settings", "limits", "battery", "details", "picks", "routes")
+GROUPS = ("settings", "limits", "battery", "details", "goals", "picks", "routes")
 # Where alerts go is left unticked: its secrets must be entered again anyway.
-DEFAULT_GROUPS = ("settings", "limits", "battery", "details", "picks")
+DEFAULT_GROUPS = ("settings", "limits", "battery", "details", "goals", "picks")
 
 # Settings that say where alerts go. Everything else editable in the sidebar is a threshold or switch.
 ROUTE_KEYS = frozenset(
@@ -125,6 +127,7 @@ def build(options: dict, setting_keys: Any, stored: dict, created: str, app_vers
         "routes": {k: options[k] for k in keys if k in ROUTE_KEYS},
         "devices": stored.get("devices") or {},
         "battery": stored.get("battery") or {},
+        "goals": stored.get("goals") or [],
         "picks": stored.get("picks") or [],
         "reference": {k: options[k] for k in REFERENCE_OPTIONS if k in options and not is_secret(k)},
     }
@@ -292,6 +295,20 @@ def _clean_battery(raw: Any) -> tuple[dict, list[str]]:
     return out, errors
 
 
+def _clean_goals(raw: Any) -> tuple[list[dict], list[str]]:
+    if not isinstance(raw, list) or len(raw) > MAX_GOALS:
+        return [], [f"goals: must be a list of at most {MAX_GOALS}"]
+    out, errors = [], []
+    for item in raw:
+        target = check_target(item)
+        percent = check_percent(item.get("percent")) if target else None
+        if percent is None:
+            errors.append("goals: each needs a known group of devices and a percentage from 90 to 99.99")
+            break
+        out.append({**target, "percent": percent, "name": str(item.get("name") or "")[:MAX_ASSET]})
+    return out, errors
+
+
 def _check_settings(raw: Any, validators: dict, route: bool) -> tuple[dict, list[str]]:
     if not isinstance(raw, dict):
         return {}, [f"{'routes' if route else 'settings'}: must be an object"]
@@ -341,6 +358,7 @@ def plan(payload: Any, validators: dict, known: Any, options: dict) -> dict:
     settings, errors["settings"] = _check_settings(payload.get("settings") or {}, validators, route=False)
     routes, errors["routes"] = _check_settings(payload.get("routes") or {}, validators, route=True)
     battery, errors["battery"] = _clean_battery(payload.get("battery") or {})
+    goals, errors["goals"] = _clean_goals(payload.get("goals") or [])
 
     raw_picks = payload.get("picks") or []
     picks = clean_picks(raw_picks)
@@ -377,6 +395,7 @@ def plan(payload: Any, validators: dict, known: Any, options: dict) -> dict:
         "settings": settings,
         "routes": routes,
         "battery": battery,
+        "goals": goals,
         "devices": devices,
         "picks": picks,
         "unknown": unknown,
@@ -388,6 +407,7 @@ def plan(payload: Any, validators: dict, known: Any, options: dict) -> dict:
             "stock": len(battery.get("stock") or {}),
             "cells": len(battery.get("cells") or []),
             "details": sum(1 for d in devices.values() if "details" in d),
+            "goals": len(goals),
             "picks": len(picks),
             "routes": len(routes),
         },
@@ -516,7 +536,7 @@ def managed(payload: Any, validators: dict, current: dict) -> dict:
                 if values.pop(key, None) is not None:
                     rejected.append({"key": key, "reason": "the lowest temperature must be below the highest"})
     # Device details and battery stock are for the import dialog: devices may not be known yet at start.
-    skipped = [section for section in ("devices", "battery", "picks") if payload.get(section)]
+    skipped = [section for section in ("devices", "battery", "goals", "picks") if payload.get(section)]
     return {"error": None, "values": values, "rejected": rejected, "skipped": skipped}
 
 

@@ -152,6 +152,7 @@ class PersistenceMixin:
                 self._load_migration()
                 self._load_net_change()
                 self._load_stand_ins()
+                self._load_goals()
                 self._load_picks()
                 if "storage_groups" in self.data:
                     self.data["storage_groups"] = clean_groups(self.data["storage_groups"])
@@ -304,6 +305,7 @@ class PersistenceMixin:
                 if value or key == "quiet":
                     self.data[key] = value
             self._load_removal()
+            self._load_goals()
             self._load_migration()
             self._load_net_change()
             self._load_picks()
@@ -330,8 +332,8 @@ class PersistenceMixin:
 
     def settings_export(self) -> dict:
         """Each device's limits, battery details, note, asset fields, critical mark, freezer or fridge mark and what
-        is plugged in (only what is set), the spare stock, brand list, prices and numbered cells, and what was
-        picked from Home Assistant. No history."""
+        is plugged in (only what is set), the spare stock, brand list, prices and numbered cells, the
+        reliability goals, and what was picked from Home Assistant. No history."""
         devices: dict[str, dict] = {}
         with self.lock:
             for ieee, record in self.data["devices"].items():
@@ -365,17 +367,18 @@ class PersistenceMixin:
             }
             if self.data.get("battery_brand_prices"):
                 battery["brand_prices"] = {k: dict(v) for k, v in self.data["battery_brand_prices"].items()}
+            goals = self.goals_export()
             cells = self.cells_export()
             if cells:
                 battery["cells"] = cells
             picks = picked.export(self.data.get("picks") or [])
-        return {"devices": devices, "battery": battery, "picks": picks}
+        return {"devices": devices, "battery": battery, "goals": goals, "picks": picks}
 
     def apply_settings_file(self, planned: dict, groups: set[str]) -> dict:
         """Write the device groups of a checked settings file (settings_file.plan) for the ticked
         groups only. A device in the file gets the file's values for those groups (a value it
         doesn't list is cleared); devices that aren't in the file are left alone."""
-        counts = {"limits": 0, "battery": 0, "details": 0}
+        counts = {"limits": 0, "battery": 0, "details": 0, "goals": 0}
         with self.lock:
             for ieee, entry in planned["devices"].items():
                 record = self.data["devices"].get(ieee)
@@ -427,6 +430,8 @@ class PersistenceMixin:
                     for brand, price in brands.items():
                         self._put_brand_price(btype, brand, price)
                 self._import_cells(battery.get("cells") or [])
+            if "goals" in groups:
+                counts["goals"] = self.import_goals(planned.get("goals") or [])
             self._changed(structural=True)
         if "picks" in groups:
             counts["picks"] = self.merge_picks(planned.get("picks") or [])

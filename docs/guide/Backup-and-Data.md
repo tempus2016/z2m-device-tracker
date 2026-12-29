@@ -104,6 +104,7 @@ The file holds six groups:
 - **Per-device limits**: each device's own low battery, frozen reading and weak signal limits, and the most end devices a router takes.
 - **Battery types and stock**: each device's battery type, count and fit date, your spare stock, brand list and prices, and your numbered rechargeable cells without their history. Cells are matched by name; new ones start as "To charge", and retired ones are left out.
 - **Notes, warranty, price and purchase date**: each device's note, the other device details (shop, location, serial), the critical mark, the freezer or fridge mark and [what is plugged in](Devices-and-History.md#what-is-plugged-in) (without the normal learned for it).
+- **Reliability goals**: the group of devices and the percentage of each goal, not its past months. Importing adds goals and updates those you have; it removes none. A goal for a storage group needs a storage group of the same name.
 - **Devices picked from Home Assistant**: the devices and entities you [picked](Picked-Devices.md), with their limits. They are added to the ones already here; none is removed.
 - **Where alerts go**: the notify service, Home Assistant notifications, events and repairs, and the webhook, ntfy and Telegram switches, ntfy server and topic and Telegram chat.
 

@@ -52,6 +52,7 @@ from tracker_cells import CellsMixin
 from tracker_cold import ColdMixin
 from tracker_delta import DELTA_LOG, DeltaMixin
 from tracker_disagree import DisagreeMixin
+from tracker_goals import GoalsMixin
 from tracker_groups import GroupsMixin
 from tracker_guided_fix import GuidedFixMixin
 from tracker_health import HealthMixin
@@ -116,6 +117,7 @@ PARTS = (
     "tracker_net_change",
     "tracker_motion",
     "tracker_stand_in",
+    "tracker_goals",
     "tracker_photos",
     "tracker_advice",
     "tracker_cells",
@@ -160,6 +162,7 @@ class Tracker(
     NetChangeMixin,
     MotionMixin,
     StandInMixin,
+    GoalsMixin,
     AdviceMixin,
     CellsMixin,
     MigrationMixin,

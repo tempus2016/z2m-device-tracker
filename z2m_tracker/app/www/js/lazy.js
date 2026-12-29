@@ -20,6 +20,7 @@
     devsettings: ["devsettings"],
     removal: ["removal", "netchange"],
     standin: ["standin"],
+    goals: ["goals"],
     photo: ["photo"],
     advice: ["advice"],
     fwreport: ["fwreport"],

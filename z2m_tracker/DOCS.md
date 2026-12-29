@@ -456,6 +456,7 @@ These checks show in Health but don't notify until you set them to **Show and no
 | Thread network split | Matter devices are on more than one Thread network, so they can't route for each other. One issue for the Matter network, naming each Thread network and its device count. Needs a Matter server that reports its network topology. |
 | One border router | A Thread network with Matter devices on it has a single border router: if it loses power, its devices can't be reached. One issue for the Matter network. Needs Home Assistant's Thread integration, which lists the border routers. |
 | Group members offline | A Zigbee2MQTT group with members that have been offline for longer than `offline_alert_minutes`. One issue per group, listing the offline members. Members whose Offline check is ignored don't count. |
+| Reliability goal at risk | A reliability goal you set in **Upkeep → Review** has at most a fifth of its offline time left this month and is behind, or it was missed. One issue per goal, until the month ends. |
 | Open longer than usual | A door or window that has been open for at least 3 times as long as is usual for it at that time of day, and at least 30 minutes. Learned per contact sensor from 20 openings on 7 days. Zigbee2MQTT only. Doors often left open for hours are not checked. |
 | Motion sensor not seeing right | A motion or presence sensor that still reports but saw nobody at least 6 times in a row, over more than a day, when another motion sensor, a door contact or a button in its Home Assistant area noticed somebody and it usually sees them too. Also one that has reported motion for 24 hours while the rest of its area is quiet. Learned per sensor from 20 such times on 7 days. Lights and switches don't count. Zigbee2MQTT only. |
 | Freezer or fridge too warm | A sensor you marked as being in a freezer or fridge (**About** card on its page) reads above its limit for 2 hours (-12 °C for a freezer, 8 °C for a fridge, or your own), well above its own normal for 4 hours, or higher and higher over two weeks. Also when it has sent no temperature for 6 hours. Zigbee2MQTT and ZHA. |
@@ -688,6 +689,12 @@ If Shepherd's history starts inside the period, the review counts from the first
 **Copy as text** puts the review on the clipboard. **Save as image** draws a picture to share and shows it before you download it, or press and hold it on a phone. It is made in your browser and sent nowhere.
 
 **Hide device names** is on until you turn it off. The picture then has models and counts only: no device names, areas, addresses, network names or battery cost. A device whose model isn't known, or whose model is its own name, is "Device 1". The copied text and the PDF have "Device 1", "Device 2" and so on. Turn it off for a copy with the names in it.
+
+### Reliability goals
+
+**Upkeep → Review → Reliability goals** follows a goal such as "99.5 % online" for all devices, your critical devices, an area, a Zigbee group or a storage group. It shows the month so far, whether the goal is on course, how much offline time is left, which devices used most of it, and the past months as met or missed. 10 goals at most.
+
+The figure is the average over all device time in the group. Time a device was off on purpose, and time when Shepherd or the network wasn't running, is left out. A past month is worked out once, when it ends, and kept. See [Reliability goals](https://tempus2016.github.io/z2m-device-tracker/monthly-review.html#reliability-goals) for the details.
 
 ## Critical devices
 
