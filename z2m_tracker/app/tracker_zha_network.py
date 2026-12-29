@@ -31,6 +31,19 @@ class ZhaNetworkMixin:
                     record["bindings"] = None
                     self._changed(structural=True)
 
+    def forget_group_left(self, instance: str, gid: str, ieees: set[str]) -> None:
+        """Members taken out from here left on purpose: the groups list has nothing to check. The group's
+        history keeps the change."""
+        with self.lock:
+            facts = self.data.get("group_left") or []
+            kept = [
+                f for f in facts if f.get("instance") != instance or f.get("group") != gid or f.get("ieee") not in ieees
+            ]
+            if len(kept) != len(facts):
+                self.data["group_left"] = kept
+                self.revision += 1
+                self._changed(structural=True)
+
     def set_zha_endpoints(self, found: dict[str, dict]) -> None:
         """What ZHA's devices send and accept, for the binding helper. Kept in memory, read again at a start."""
         with self.lock:
