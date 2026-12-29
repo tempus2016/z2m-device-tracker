@@ -56,7 +56,7 @@
     const cur = s.svc ?? S.settings.notify_service ?? "";
     const ha = S.home_assistant !== false;
     return `<p class="rep-intro">${th("setup.alerts.intro")}</p>
-      ${ha ? `<div class="form"><label class="wide" for="setupSvc">${th("settings.mobile")}<input class="field" id="setupSvc" autocomplete="off" spellcheck="false" value="${esc(cur)}" placeholder="notify.mobile_app_…" aria-describedby="setupSvcHint"></label><p class="field-hint" id="setupSvcHint">${th("setup.alerts.hint", { example: '<span translate="no" class="mono">notify.mobile_app_your_phone</span>' })}</p></div>
+      ${ha ? `<div class="form"><label class="wide" for="setupSvc">${th("settings.mobile")}<input class="field" id="setupSvc" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(cur)}" placeholder="notify.mobile_app_…" aria-describedby="setupSvcHint"></label><p class="field-hint" id="setupSvcHint">${th("setup.alerts.hint", { example: '<span translate="no" class="mono">notify.mobile_app_your_phone</span>' })}</p></div>
         <div class="more-actions"><button class="btn outlined" data-act="setup-test" ${s.busy ? "disabled" : ""}>${ic("bell", "s18")}${th("setup.alerts.test")}</button></div>`
         : `<div class="alerts setup-notes">${setupNote("info", "information-outline", th("setup.alerts.no_ha"))}</div>`}
       <div class="card-content muted" role="status" id="setupStatus">${esc(s.status || "")}</div>
