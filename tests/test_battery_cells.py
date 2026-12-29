@@ -337,6 +337,8 @@ def test_names_limits_and_removal(home, clock):
     for bad in ({"count": 0}, {"capacity": -1}, {"capacity": float("nan")}, {"bought": "2999-01-01"}, {"size": ""}):
         assert not home.save_cell({"name": "9", "size": "AA", **bad})["ok"]
     put(home, A, ids[:2], clock)
+    # A change with no cells noted on it is left alone.
+    home.data["devices"][B].setdefault("battery_info", {})["replacements"] = [{"date": "2026-01-01"}]
     assert home.remove_cell(ids[0])["ok"] and not home.remove_cell(ids[0])["ok"]
     assert home.data["devices"][A]["battery_info"]["replacements"][0]["cells"] == [ids[1]]
     while len(home.data["battery_cells"]) < bc.MAX_CELLS:

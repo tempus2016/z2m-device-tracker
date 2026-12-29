@@ -166,7 +166,7 @@ class CellsMixin:
             self.data[KEY] = [c for c in self.data[KEY] if c["id"] != ident]
             for record in self.data["devices"].values():
                 for entry in (record.get("battery_info") or {}).get("replacements") or []:
-                    if ident in entry.get("cells") or ():
+                    if ident in (entry.get("cells") or ()):
                         entry["cells"].remove(ident)
                         (entry.get("cells_out") or {}).pop(ident, None)
             self._changed(structural=True)
