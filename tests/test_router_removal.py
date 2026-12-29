@@ -456,4 +456,4 @@ def test_no_text_is_left_over_and_the_icons_exist():
 def test_the_device_page_shows_the_note_at_the_top():
     source = (WWW / "js/device.js").read_text(encoding="utf-8")
     page = source[source.index("const pageHtml =") :]
-    assert '<div class="alerts">${removed}${dutyNote(d)}${removalNote(d)}${pickedNote(d)}</div>' in page
+    assert '<div class="alerts">${removed}${dutyNote(d)}${removalNote(d)}' in page

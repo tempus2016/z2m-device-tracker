@@ -1079,6 +1079,10 @@ def active_mutes(record: dict, now: float) -> list[str]:
     # Times of their own (tracker_removal.py, tracker_net_change.py), so the mutes the user set stay as they are.
     if any((left := _age(record.get(key), now)) is not None and left < 0 for key in QUIET_TIMES):
         out += UNPLUG_QUIET
+    # The same while the user moves it to another network (tracker_migration.py), never for a critical device.
+    left = None if record.get("critical") else _age(record.get("migrating"), now)
+    if left is not None and left < 0:
+        out += UNPLUG_QUIET
     for kind, until in mutes_of(record).items():
         if until is None:
             out.append(kind)

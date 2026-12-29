@@ -55,6 +55,7 @@ from tracker_health import HealthMixin
 from tracker_helper_report import HelperReportMixin
 from tracker_intake import IntakeMixin
 from tracker_marks import MarksMixin
+from tracker_migration import MigrationMixin
 from tracker_motion import MotionMixin
 from tracker_net_change import NetChangeMixin
 from tracker_network import NetworkMixin
@@ -110,6 +111,7 @@ PARTS = (
     "tracker_net_change",
     "tracker_motion",
     "tracker_stand_in",
+    "tracker_migration",
     "tracker_picks",
     "tracker_zha_network",
 )
@@ -148,6 +150,7 @@ class Tracker(
     NetChangeMixin,
     MotionMixin,
     StandInMixin,
+    MigrationMixin,
     PicksMixin,
     ZhaNetworkMixin,
 ):
@@ -337,6 +340,10 @@ class Tracker(
         self.safety_signals: dict[str, dict] = {}
         # After a start with an unplug test running: when it may be moved on (tracker_removal.py). None: not set yet.
         self._removal_hold: float | None = 0.0
+        # During a move between ZHA and Zigbee2MQTT: the new network's last device list. Memory only.
+        self._migration_list: list[dict] | None = None
+        # The device being taken over right now, whose place on the new network counts (tracker_migration.py).
+        self._migration_taking: str | None = None
         # The same for a followed change of channel or coordinator (tracker_net_change.py).
         self._change_hold: float | None = 0.0
         # IEEE -> the readings that show somebody is there (motion_blind.signals), their last known state and

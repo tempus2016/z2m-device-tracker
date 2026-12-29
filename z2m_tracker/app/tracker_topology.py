@@ -103,7 +103,7 @@ class TopologyMixin:
                 continue
             ieee = _ieee(node.get("ieeeAddr")) or ""
             record = self.data["devices"].get(ieee)
-            if record is None:
+            if record is None or self._on_other_side(base_topic, ieee):
                 continue
             nbrs = {}
             for entry in neighbours.get(ieee, []):

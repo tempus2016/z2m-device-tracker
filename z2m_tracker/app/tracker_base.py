@@ -136,6 +136,7 @@ RESTORE_KEYS = {
     "network_change_results": dict,
     "ota_last_check": (str, int, float),
     "ota_rollouts": dict,
+    "migration": dict,
     "summary_sent": (str, dict),
     "daily_summary": dict,
     "z2m_config": dict,
@@ -533,6 +534,8 @@ def _clean_record(record: dict) -> dict:
         if isinstance(inputs, dict)
         else {}
     )
+    if "twin_on" in record and not isinstance(record["twin_on"], str):
+        del record["twin_on"]
     if record.get("instance") is not None and not isinstance(record["instance"], str):
         record["instance"] = None
     if record.get("status") not in (STATUS_ACTIVE, STATUS_REMOVED):

@@ -644,6 +644,17 @@ class HomeAssistant:
         )
         return z2m_entity_ids(devices or [], entities or [], ieee, base_topic)
 
+    def set_device_name(self, device_id: str, name: str) -> None:
+        """The name the user gives a device, which is also the name ZHA shows for it."""
+        self._ws_call([{"type": "config/device_registry/update", "device_id": device_id, "name_by_user": name}])
+
+    def device_lists(self) -> tuple[list[dict], list[dict], list[dict]]:
+        """(devices, entities, states), read live and as Home Assistant gives them."""
+        devices, entities, states = self._ws_call(
+            [{"type": "config/device_registry/list"}, {"type": "config/entity_registry/list"}, {"type": "get_states"}]
+        )
+        return devices or [], entities or [], states or []
+
     def daily_statistics(self, statistic_ids: list[str], days: int) -> dict[str, list[dict]]:
         """Daily rows (min, max, mean, state) from the recorder's long-term statistics, oldest first.
         Entities the recorder keeps no statistics for are missing from the result."""

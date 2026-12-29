@@ -106,6 +106,8 @@ The first time it starts with ZHA, the app removes the sensors it made over MQTT
 
 Switching between Zigbee2MQTT and ZHA keeps your history. Devices from the network the app no longer listens to stay in the list marked **Not listened to**, with no checks or alerts. If you switch back, they pick up where they left off. A device you re-pair onto the other network moves across and keeps its history.
 
+With both sources on, **Upkeep → Maintenance → Move between ZHA and Zigbee2MQTT** makes a checklist for moving devices: the order, what each one needs, and which are done. You pair and remove the devices; Shepherd carries the history, and if you want the name, area and entity IDs, over once you confirm. ZHA and Zigbee2MQTT can't share one coordinator at the same time, so moving bit by bit takes a second one.
+
 ## Matter (beta)
 
 Turn on `matter` and restart the app to track your Matter devices too, over Thread or Wi-Fi. The app reads Home Assistant's Matter integration and never sends anything to your devices. Matter devices show as their own network, named Matter, next to your Zigbee networks.

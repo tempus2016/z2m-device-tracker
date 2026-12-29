@@ -108,6 +108,29 @@ A backup holds your Zigbee network key, so keep a downloaded file private. The k
 
 The [Coordinator backup](Health-Checks.md#coordinator-backup) check warns when ZHA has no backup, or none from the last 3 days.
 
+### Moving between ZHA and Zigbee2MQTT
+
+**Upkeep → Maintenance → Move between ZHA and Zigbee2MQTT** makes a checklist for moving devices, in either direction, and carries their history over. It pairs nothing and removes nothing: you do both, and Shepherd follows.
+
+Before you start:
+
+- ZHA and Zigbee2MQTT can't use the same coordinator at the same time. To move devices bit by bit you need a second coordinator. With only one, you switch it over completely, and devices you haven't paired again yet stop working until you do.
+- A Zigbee device can be on one network only, so each one has to be reset and paired again.
+- Shepherd has to read both. See [Choosing what the app reads](#choosing-what-the-app-reads).
+
+How it goes:
+
+1. Pick the direction and the devices, then **Make the plan**. Routers come first, the ones nearest the coordinator at the top when a routing scan knows the way, then other mains devices, then battery devices.
+2. Open a device in the plan to see what it needs: the groups, bindings and settings Shepherd knows of, and the automations that use it. Shepherd can't see ZHA's groups and bindings, or read dashboards, and says so.
+3. Press **I'm moving it now**, open pairing on the new side, and reset the device. The device's offline alerts are held back for 2 hours, or longer if you press **More time**. A critical, smoke, gas, CO or leak device keeps its alerts. Your own ignored checks aren't touched.
+4. When the new side lists the device, the plan says **Seen**. Until you confirm, its record stays with the old side.
+5. **Carry over** moves the record with its history, notes, battery record and limits. You choose whether the name, the area and the Home Assistant entity IDs go along. You can also carry over all the seen devices at once.
+6. Remove the device from the old side yourself. When it is gone from that list, the plan marks it **Done**. If the old side is switched off for good, use **Mark as done**.
+
+An entity ID is only carried over when there is one sure match, for example one switch on both sides. The rest are listed so you can rename them by hand. If the old entity still exists, it gets `_old` at the end of its ID. Automations that pick the device itself, and not an entity, have to be pointed at the new one; the plan lists those it finds.
+
+The plan is kept when the app restarts and is part of a [backup](Backup-and-Data.md#backup-and-restore). You can skip a device, pause the move, or end it. Ending changes nothing on either network, and devices you carried over stay where they are.
+
 ### Zigbee2MQTT only
 
 These parts need Zigbee2MQTT. They don't work for ZHA devices, and are hidden when the app reads no Zigbee2MQTT network:

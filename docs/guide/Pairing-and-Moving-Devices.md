@@ -62,6 +62,8 @@ Run a routing scan a few minutes later to see the new connection on the map.
 
 **Change router** is only offered for end devices (most battery devices), not for routers.
 
+To move devices between ZHA and Zigbee2MQTT, see [ZHA and Matter](ZHA-and-Matter.md#moving-between-zha-and-zigbee2mqtt).
+
 ## Reconfiguring
 
 **Reconfigure** asks Zigbee2MQTT to set up the device's reporting again. It's the first thing to try for a frozen reading or a device that has gone quiet (see [Health checks](Health-Checks.md)). Battery devices are asleep most of the time, so press a button on one just before you reconfigure it. It isn't offered while the device is offline.

@@ -155,6 +155,12 @@
     const text = mine ? th(run.ends ? "removal.note_running" : "removal.note_waiting", { ends: esc(fmtDate(run.ends)) }) : th("removal.note_last", { date: esc(fmtDate(last.at, false)), result: th(`removal.short.${last.verdict}`) });
     return `<div class="alert" style="--a:${mine ? "var(--info)" : "var(--text-2)"}">${ic("power-plug-outline")}<div class="body"><b>${named ? `${esc(nameOf(d))}: ` : ""}${th("removal.note")}</b> ${text}</div>${removalBtn(d, "btn", "removal.show")}</div>`;
   };
+  // Moving between ZHA and Zigbee2MQTT (migration.js): the note on a device that is in the plan and not finished.
+  const migrationNote = (d) => {
+    const m = state.data.migration, at = m?.devices[d.ieee];
+    if (!at || at === "done" || at === "skipped") return "";
+    return `<div class="alert" style="--a:var(--info)">${ic("swap-horizontal")}<div class="body"><b>${th("migration.note")}</b> ${th(m.paused ? "migration.paused" : `migration.s.${at}`, { from: esc(netLabel(m.from)), to: esc(netLabel(m.to)) })}</div><button class="btn" data-act="migration-open">${th("migration.show")}</button></div>`;
+  };
   // A new channel (Network > Radio) or coordinator (Network > Coordinator), step by step (netchange.js): the button, and what is followed now.
   const netChangeRow = (net, kind) => {
     if (state.data.demo) return "";

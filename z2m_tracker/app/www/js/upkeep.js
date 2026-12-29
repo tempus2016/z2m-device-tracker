@@ -5,7 +5,7 @@
     if (state.sub.upkeep === "updates") { state.sub.upkeep = "batteries"; go("updates"); return; }
     const k = state.sub.upkeep;
     const body = k === "batteries" ? (shoppingCard() + batteryDayCard() + chargingCard() + nextBatteryCard() + brandCard()) || subEmpty("battery", "batteries")
-      : k === "maintenance" ? holidayCard() + (maintenanceCard() + safetyCard() + powerOnCard() || subEmpty("calendar-clock", "maintenance")) + automationsCard() + automationRiskCard()
+      : k === "maintenance" ? holidayCard() + (maintenanceCard() + safetyCard() + powerOnCard() || subEmpty("calendar-clock", "maintenance")) + automationsCard() + automationRiskCard() + migrationCard()
       : k === "costs" ? costsCard() || subEmpty("cash", "costs")
       : k === "community" ? communityCard() || subEmpty("account-group-outline", "community")
       : k === "review" ? reviewCard()
@@ -900,6 +900,15 @@
   // Holiday check: the dates and the report live in a dialog (holiday.js, loaded on demand).
   const holidayCard = () => ((state.data.devices || []).some((d) => d.status === "active" && d.type !== "Coordinator")
     ? `<div class="card"><div class="card-header">${ic("calendar-clock")}<div><h2 class="ch">${th("holiday.title")}</h2><small>${th("holiday.card")}</small></div></div><div class="row-actions"><button class="btn outlined" data-act="holiday-open">${th("holiday.open")}</button></div></div>` : "");
+  // Moving between ZHA and Zigbee2MQTT: the plan lives in a dialog (migration.js, loaded on demand). In Simple mode
+  // only while a move runs or both are read.
+  const migrationCard = () => {
+    const m = state.data.migration, nets = state.data.instances || [], zha = nets.includes("zha"), z2m = nets.some((n) => stackOfNet(n) === "z2m");
+    if (state.data.demo || !(m || (isSimple() ? zha && z2m : zha || z2m))) return "";
+    const c = m?.counts, total = c ? c.waiting + c.seen + c.carried + c.done : 0;
+    const sub = m ? [t("migration.progress", { n: c.carried + c.done, total }), c.seen ? t("migration.n_seen", { n: c.seen }) : null, m.paused ? t("migration.paused_short") : null].filter(Boolean).join(" · ") : t("migration.card");
+    return `<div class="card"><div class="card-header">${ic("swap-horizontal")}<div><h2 class="ch">${th("migration.title")}</h2><small>${esc(sub)}</small></div></div><div class="row-actions"><button class="btn outlined" data-act="migration-open">${th(m ? "migration.show" : "migration.open")}</button></div></div>`;
+  };
   // ------------------------------------------------------------ warranties
   // state.data.warranties: devices whose warranty (asset details) ends in the next 60 days or ended
   // in the last 90, with days until then (negative once ended). Within 30 days is a Health row too.
