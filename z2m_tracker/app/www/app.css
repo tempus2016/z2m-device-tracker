@@ -1339,6 +1339,42 @@
   .map-opts .map-hist { padding: 0 12px 8px; }
   .map-opts .map-tools { padding: 0 8px 8px; }
   .map-key { padding-top: 0; }
+  /* Map playback (playback.js): the player under the map, and the marks on the map and in its legend. */
+  .pb { margin: 8px 16px 0; padding: 8px 0 4px; border: 1px solid var(--divider); border-radius: 12px; }
+  .pb-bar { padding: 0 16px 0 8px; gap: 4px; }
+  .pb-bar .icon-btn { flex: none; }
+  .pb-bar .icon-btn[aria-disabled="true"] { opacity: 0.38; cursor: default; }
+  .pb-bar input { margin-left: 8px; min-height: 32px; }
+  .pb-flip .mdi { transform: scaleX(-1); }
+  .pb-ends { display: flex; justify-content: space-between; padding: 0 16px 0 144px; font-size: 12px; color: var(--text-2); }
+  .pb-now { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 16px; }
+  .pb-now .text { flex: 1 1 180px; min-width: 0; }
+  .pb-now .text b, .pb-now .text small { display: block; }
+  .pb-now .text b { font-weight: 500; }
+  .pb-now small { color: var(--text-2); }
+  .pb-now label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+  .pb-more summary { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 16px; cursor: pointer; color: var(--primary-text); list-style: none; }
+  .pb-more summary::-webkit-details-marker { display: none; }
+  .pb-more[open] summary .mdi { transform: rotate(180deg); }
+  svg.map line.pb-same { stroke: var(--disabled); stroke-width: 1.6; opacity: 0.5; }
+  svg.map line.pb-same.thin { stroke-width: 1.1; stroke-dasharray: 5 4; }
+  svg.map line.pb-moved { stroke: var(--info); stroke-width: 3; }
+  svg.map line.pb-was { stroke: var(--info); stroke-width: 1.6; stroke-dasharray: 2 4; }
+  svg.map line.pb-new { stroke: var(--success); stroke-width: 3; }
+  svg.map line.pb-lost { stroke: var(--error); stroke-width: 2.4; stroke-dasharray: 7 5; }
+  svg.map line.dim { opacity: 0.12; }
+  .mnode.pb-out { opacity: 0; visibility: hidden; pointer-events: none; }
+  .mnode.pb-gone circle { fill: var(--card); stroke: var(--error); stroke-width: 2; stroke-dasharray: 3 2; }
+  .mnode.pb-in circle { stroke: var(--success); stroke-width: 3; }
+  .mnode.pb-moved circle { stroke: var(--info); stroke-width: 3; }
+  svg.map.pb-few:not(.names-off) .mnode:is(.pb-in, .pb-gone, .pb-moved) text.lbl { display: block; }
+  .map-legend b.pb-same { background: var(--disabled); }
+  .map-legend b.pb-moved { background: var(--info); }
+  .map-legend b.pb-was { background: repeating-linear-gradient(90deg, var(--info) 0 2px, transparent 2px 5px); }
+  .map-legend b.pb-new { background: var(--success); }
+  .map-legend b.pb-lost { background: repeating-linear-gradient(90deg, var(--error) 0 5px, transparent 5px 9px); }
+  .map-legend i.pb-in { box-shadow: inset 0 0 0 3px var(--success); }
+  .map-legend i.pb-gone { box-sizing: border-box; border: 2px dashed var(--error); }
   .map-ctl { position: absolute; top: 8px; left: 8px; z-index: 2; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--divider); border-radius: 20px; box-shadow: var(--shadow); }
   .pair-dev { border-top: 1px solid var(--divider); }
   .pair-steps { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 0; padding: 0 16px 8px; font-size: 13px; color: var(--text-2); }

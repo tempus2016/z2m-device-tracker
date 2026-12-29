@@ -464,6 +464,22 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"error": "Unknown network"})
             else:
                 self._json(200, {"scans": tracker.scan_history(net)})
+        elif path == "/api/scans/frames":
+            # The map's playback: at most scan_playback.FRAMES scans from the one taken at `from` on.
+            query = self._query()
+            net = unquote_plus(query.get("net", ""))
+            # A scan time has no spaces: one here is the "+" of its offset, decoded twice on the way.
+            start = unquote_plus(query.get("from", "")).replace(" ", "+")
+            if net not in base_topics:
+                self._json(400, {"error": "Unknown network"})
+            elif (frames := tracker.scan_frames(net, start)) is None:
+                self._json(404, {"error": "No routing scan stored with that time"})
+            else:
+                body = json.dumps(frames, separators=(",", ":")).encode("utf-8")
+                if self._gzip_ok():
+                    self._send(200, gzip.compress(body, compresslevel=5), extra=GZIP_HEADERS)
+                else:
+                    self._send(200, body, extra={"Vary": "Accept-Encoding"})
         elif path == "/api/changes":
             # What changed on one network before its score fell. since/until (epoch seconds) are optional:
             # without them the window is picked from the score history (changes.drop_window).

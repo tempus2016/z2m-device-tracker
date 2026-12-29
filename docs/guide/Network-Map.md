@@ -54,6 +54,7 @@ Above each map:
 
 - **Graph** and **Rooms** switch the layout. Your browser remembers the one you used last.
 - On the graph, the zoom buttons (+ and −) and **Reset layout** sit beside **Options**. On a phone they sit on the map itself.
+- **Play back** runs the map through past scans. See [Playing back past scans](#playing-back-past-scans).
 - **Options** opens the less-used settings: **Showing** and **Compare with** (see [Comparing scans](#comparing-scans)), [**Names**](#names), and **All router links** on the graph or [**Links**](#rooms) on the Rooms layout. It opens by itself while an older scan or a comparison is shown.
 
 The colour key is under the controls. On a phone, **How the map works** opens a short help text.
@@ -223,6 +224,33 @@ Once there's more than one scan, **Options** has **Showing** and **Compare with*
 - **Compare with** lists what changed since an earlier scan: devices that moved to a different router, and links whose LQI went up or down by 25 or more. The map marks them as **Changed router**, **Stronger** or **Weaker**.
 
 Use it to check a change worked. For example: add a smart plug, wait for the next nightly scan (or run one), then compare with the scan before.
+
+## Playing back past scans
+
+**Play back**, above the map, plays the map through every scan Shepherd still has, oldest to newest. It works for each network with a map and needs at least 2 scans.
+
+- **Play** runs through the scans, and starts again from the oldest when you are at the latest. Pick the pace under **Speed**. It pauses when you move to another tab or hide the page.
+- The arrows go one scan back or forward. The slider jumps to any scan. All of them work from the keyboard.
+- The dots stay where they are while the lines change, so you can follow one device. You can still drag a dot, zoom, or select a device to see which router it used in the scan on screen.
+
+Below the slider is what changed since the scan before, also marked on the map:
+
+| Change | On the map |
+|---|---|
+| A device moved to another router | Thick blue line to the new router, dotted blue line to the old one |
+| New or clearly stronger link between two routers | Thick green line |
+| Link between two routers gone or clearly weaker | Dashed red line |
+| Device new in the scans, or found again | Green ring |
+| Device not found in this scan | Dashed red ring, for that one scan |
+
+Good to know:
+
+- **Not found in this scan** doesn't mean the device left. Sleepy battery devices often miss a scan.
+- A scan keeps only the strongest few links of each router. A link that made way for one about as strong isn't listed as lost.
+- Advice under the map is always for the latest scan.
+- Playback has the graph to itself: it closes an older scan, a comparison or a what-if, and switches from **Rooms** to **Graph**.
+- Devices are drawn only while Shepherd still knows them. One you have forgotten shows in the list by its address, without a dot. Border routers that aren't tracked devices aren't part of the scans.
+- The last 40 scans are kept: about 40 days of nightly scans, less with scans after a change.
 
 ## Radio channels
 
