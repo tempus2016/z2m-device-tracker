@@ -16,6 +16,7 @@ Three switches on the app's **Configuration** tab choose the sources. Any mix ca
 | `bluetooth` | `false` | Home Assistant's Bluetooth devices and receivers (beta). See [Wi-Fi and Bluetooth devices](Wi-Fi-and-Bluetooth.md#bluetooth-beta). |
 | `hue` | `false` | Read the devices of a Philips Hue bridge from Home Assistant (beta). See [Philips Hue and deCONZ](Hue-and-deCONZ.md). |
 | `deconz` | `false` | Read the devices of a deCONZ gateway from Home Assistant (beta). See [Philips Hue and deCONZ](Hue-and-deCONZ.md). |
+| `picked` | `false` | Watch devices and entities you pick from Home Assistant yourself (beta). See [Picked devices](Picked-Devices.md). |
 
 Each source shows as its own network: ZHA as **ZHA**, Matter as **Matter**, next to your Zigbee2MQTT networks. The tools that need Zigbee2MQTT stay available for the Zigbee2MQTT devices.
 
@@ -116,7 +117,7 @@ Zigbee2MQTT's tools (firmware updates, reporting settings, pairing, bindings, re
 
 ## Other sources
 
-These have their own pages: [Z-Wave](Z-Wave.md), [Wi-Fi and Bluetooth devices](Wi-Fi-and-Bluetooth.md) and [Philips Hue and deCONZ](Hue-and-deCONZ.md).
+These have their own pages: [Z-Wave](Z-Wave.md), [Wi-Fi and Bluetooth devices](Wi-Fi-and-Bluetooth.md), [Philips Hue and deCONZ](Hue-and-deCONZ.md) and [Picked devices](Picked-Devices.md).
 
 ## Networks the app no longer listens to
 

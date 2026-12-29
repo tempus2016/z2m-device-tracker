@@ -58,6 +58,7 @@ from tracker_marks import MarksMixin
 from tracker_motion import MotionMixin
 from tracker_network import NetworkMixin
 from tracker_persistence import PersistenceMixin
+from tracker_picks import PicksMixin
 from tracker_power_on import PowerOnMixin
 from tracker_removal import RemovalMixin
 from tracker_repairs import RepairsMixin
@@ -106,6 +107,7 @@ PARTS = (
     "tracker_removal",
     "tracker_motion",
     "tracker_stand_in",
+    "tracker_picks",
 )
 
 
@@ -141,6 +143,7 @@ class Tracker(
     RemovalMixin,
     MotionMixin,
     StandInMixin,
+    PicksMixin,
 ):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
 
@@ -216,6 +219,8 @@ class Tracker(
         self.ha_source_ids: dict[str, dict[str, str]] = {}
         # The same the other way round, all networks together: key -> HA device id.
         self.ha_source_keys: dict[str, str] = {}
+        # What the last read found for each picked device or entity (tracker_picks.py).
+        self.pick_info: dict[str, dict] = {}
         # IEEE -> the device's Identify button in Home Assistant (ZHA, Matter and others).
         self.ha_identify: dict[str, str] = {}
         # SMLIGHT devices with a temperature sensor, from HA's registries (coordinator_temp.smlight_candidates).

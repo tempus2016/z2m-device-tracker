@@ -15,7 +15,7 @@
   const I18N = () => window.Z2MTrackerI18n;
   const T = (key, vars, fallback) => I18N()?.t(key, vars, fallback) ?? fallback ?? key;
   const netLabel = (bt) => I18N()?.netLabel(bt) ?? String(bt);
-  const VIA_HA = new Set(["matter", "wifi", "zwave", "bluetooth", "hue", "deconz"]);
+  const VIA_HA = new Set(["matter", "wifi", "zwave", "bluetooth", "hue", "deconz", "picked"]);
   const KIND_ICON = { offline: "mdi:wifi-off", silent: "mdi:wifi-off", late: "mdi:timer-sand", frozen: "mdi:thermometer-alert", stuck_measurement: "mdi:meter-electric", weak_signal: "mdi:signal-cellular-1", signal_drop: "mdi:signal-cellular-2", battery_low: "mdi:battery-alert-variant-outline", battery_soon: "mdi:battery-clock-outline", update: "mdi:chip", unidentified: "mdi:help-circle-outline", replacement: "mdi:link-variant", router_filling: "mdi:sitemap", router_hopping: "mdi:swap-horizontal", slow_router: "mdi:router-wireless", maintenance_due: "mdi:wrench-clock", slow_commands: "mdi:timer-sand", missed_commands: "mdi:gesture-tap-button", reporting_config: "mdi:tune", naming: "mdi:rename", community_avoid: "mdi:thumb-down-outline" };
   const C_BAD = "var(--error-color, #db4437)";
   const C_WARN = "var(--warning-color, #ffa600)";
@@ -346,7 +346,7 @@
         return T("card.network.only_route", { what });
       };
       const kv = (label, [value, color]) => `<div><span>${esc(label)}</span><b style="${color ? `--c:${color}` : ""}">${esc(value)}</b></div>`;
-      // Networks Shepherd reads through Home Assistant (Matter, Wi-Fi, Z-Wave, Bluetooth, Philips Hue, deCONZ) have no channel, coordinator backup or routing scan.
+      // Networks Shepherd reads through Home Assistant (Matter, Wi-Fi, Z-Wave, Bluetooth, Philips Hue, deCONZ, picked devices) have no channel, coordinator backup or routing scan.
       const viaHa = (n) => VIA_HA.has(n.topic);
       const counted = (n) => (n ? [T("card.network.devices_count", { n }), C_WARN] : [T("card.network.none_yet"), ""]);
       const haRows = (n) => {

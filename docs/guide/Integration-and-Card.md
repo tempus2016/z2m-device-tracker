@@ -300,8 +300,8 @@ network: zigbee2mqtt
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `title` | `Mesh score` | The card's heading. Matter, Wi-Fi, Z-Wave, Bluetooth, Philips Hue and deCONZ say `Network score`. |
-| `network` | the lowest score | The network to show: a Zigbee2MQTT base topic such as `zigbee2mqtt`, or `zha`, `matter`, `wifi`, `zwave`, `bluetooth`, `hue` or `deconz`. The editor lists the networks that have a score. |
+| `title` | `Mesh score` | The card's heading. Matter, Wi-Fi, Z-Wave, Bluetooth, Philips Hue, deCONZ and Picked devices say `Network score`. |
+| `network` | the lowest score | The network to show: a Zigbee2MQTT base topic such as `zigbee2mqtt`, or `zha`, `matter`, `wifi`, `zwave`, `bluetooth`, `hue`, `deconz` or `picked`. The editor lists the networks that have a score. |
 
 Until Shepherd has a score the card says so.
 

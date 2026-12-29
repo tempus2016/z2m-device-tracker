@@ -1,8 +1,8 @@
 """Devices of any Home Assistant integration, read from HA's registries and states.
 
-The shared core of the sources read through Home Assistant's device registry (Wi-Fi, Bluetooth, and the
-hubs of hub_devices.py). The functions here are pure: they take what the websocket returned and give the shapes the
-tracker understands from Zigbee2MQTT, the way matter.py does for Matter.
+The shared core of the sources read through Home Assistant's device registry (Wi-Fi, Bluetooth, the hubs of
+hub_devices.py and the user's picks of picked.py). The functions here are pure: they take what the websocket
+returned and give the shapes the tracker understands from Zigbee2MQTT, the way matter.py does for Matter.
 
 Device keys: the tracker keys devices by a 64-bit Zigbee address. A device here gets a 2-byte prefix
 no Zigbee radio uses (one per source) plus its MAC address, or 12 hex characters of a hash of its
@@ -38,7 +38,9 @@ STATES_TEMPLATE = (
     "{% set ns.out = ns.out + [{'entity_id': e, 'state': s.state,"
     " 'last_reported': s.last_reported.isoformat() if s.last_reported else '',"
     " 'last_updated': s.last_updated.isoformat() if s.last_updated else '',"
-    " 'attributes': {'device_class': s.attributes.device_class | default('', true),"
+    " 'last_changed': s.last_changed.isoformat() if s.last_changed else '',"
+    " 'attributes': {'friendly_name': s.attributes.friendly_name | default('', true),"
+    " 'device_class': s.attributes.device_class | default('', true),"
     " 'unit_of_measurement': s.attributes.unit_of_measurement | default('', true),"
     " 'source_type': s.attributes.source_type | default('', true), 'band': s.attributes.band | default('', true),"
     " 'connection': s.attributes.connection | default('', true),"

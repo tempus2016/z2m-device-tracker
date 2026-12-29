@@ -357,7 +357,7 @@
   const meshDelta = (now, then) => (now == null || then == null ? "" : ` (${now - then > 0 ? "+" : now - then < 0 ? "−" : "±"}${Math.abs(now - then)})`);
   // zw: no signal part. Z-Wave has none in its score, and a hub gives none.
   const scoreParts = (bt) => {
-    const m = state.data.mesh_scores[bt], w = m.week, wifi = bt === "wifi", zw = bt === "zwave" || Boolean(HUBS[bt]), ble = bt === "bluetooth";
+    const m = state.data.mesh_scores[bt], w = m.week, wifi = bt === "wifi", zw = bt === "zwave" || quietNet(bt), ble = bt === "bluetooth";
     const diff = w && w.score != null ? m.score - w.score : null;
     const rebooting = wifi ? (state.data.issues || []).filter((i) => i.kind === "reboots" && i.instance === bt).length : 0;
     return { m, w, wifi, zw, ble, diff, rebooting, pct: Math.max(0, Math.min(100, m.score)),

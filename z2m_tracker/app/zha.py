@@ -75,12 +75,13 @@ SOURCE_SWITCHES = (
     ("bluetooth", "bluetooth"),
     ("hue", "hue"),
     ("deconz", "deconz"),
+    ("picked", "picked"),
 )
 
 
 def sources(options: dict) -> set[str]:
     """The sources to read: "z2m" (the `zigbee2mqtt` switch, on unless switched off), "zha", "matter", "wifi",
-    "zwave", "bluetooth", "hue", "deconz".
+    "zwave", "bluetooth", "hue", "deconz", "picked".
 
     An install from before the switches that chose `zigbee_stack: zha` keeps reading ZHA only, as
     long as the switches are left as they came (Zigbee2MQTT on, ZHA off). Changing a switch wins."""

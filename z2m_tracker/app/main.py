@@ -26,6 +26,7 @@ import feedback
 import hub_devices
 import outbound
 import paho.mqtt.client as mqtt
+import picked
 import saved_views
 import settings_defaults
 import settings_file
@@ -329,6 +330,7 @@ base_topics = (
     + ([zwave.ZWAVE_INSTANCE] if "zwave" in SOURCES else [])
     + ([bluetooth.BLUETOOTH_INSTANCE] if "bluetooth" in SOURCES else [])
     + [name for name in hub_devices.HUBS if name in SOURCES]
+    + ([picked.PICKED_INSTANCE] if "picked" in SOURCES else [])
 )
 # The Zigbee2MQTT base topics only: what is read and sent over MQTT. The ZHA network is not a topic.
 mqtt_topics = [t for t in base_topics if not source_registry.via_ha(t)]
@@ -947,6 +949,14 @@ def main() -> None:
             threading.Thread(target=hub_source.run, name=name, daemon=True).start()
         else:
             _LOGGER.error("%s needs Home Assistant access, which the app doesn't have", hub.label)
+    if "picked" in SOURCES:
+        _LOGGER.info("Reading %d devices and entities picked from Home Assistant (beta)", len(tracker.pick_list()))
+        if home_assistant.available:
+            picked_source = picked.PickedSource(tracker, home_assistant._ws_connect, stop_event)
+            tracker.picks_changed = picked_source.wake.set
+            threading.Thread(target=picked_source.run, name="picked", daemon=True).start()
+        else:
+            _LOGGER.error("Picked devices need Home Assistant access, which the app doesn't have")
     if stack == "z2m":
         client = start_mqtt()
         threading.Thread(target=command_worker, name="commands", daemon=True).start()
@@ -1004,6 +1014,7 @@ import app_feedback  # noqa: E402, F401
 import routes  # noqa: E402, F401
 import routes_devices  # noqa: E402, F401
 import routes_network  # noqa: E402, F401
+import routes_picks  # noqa: E402, F401
 import routes_settings  # noqa: E402, F401
 import routes_upkeep  # noqa: E402, F401
 from app_alerts import alerts, on_notification_action  # noqa: E402

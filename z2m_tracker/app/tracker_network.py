@@ -352,6 +352,7 @@ class NetworkMixin:
             zwave = _stack_of(bt) == "zwave"
             ble = _stack_of(bt) == "bluetooth"
             hub = sources.is_hub(bt)
+            picks = _stack_of(bt) == "picked"
             label = sources.label(bt)
             if bridge.get("state") == "offline" and "network_offline" not in disabled:
                 try:
@@ -378,6 +379,8 @@ class NetworkMixin:
                         if zha
                         else f"{label} offline"
                         if hub
+                        else "Picked devices unreadable"
+                        if picks
                         else "Zigbee2MQTT offline",
                         "detail": f"Not read for {mins} min. Shepherd can't reach Home Assistant to read the Wi-Fi devices."
                         if wifi
@@ -385,6 +388,8 @@ class NetworkMixin:
                         if ble
                         else f"Not read for {mins} min. The hub, or Home Assistant's {label} integration, isn't answering."
                         if hub
+                        else f"Not read for {mins} min. Shepherd can't reach Home Assistant to read the picked devices."
+                        if picks
                         else f"Not responding for {mins} min. Every device on this network is unreachable. Check the coordinator's power and network connection.",
                         "msg": "network_offline_wifi"
                         if wifi
@@ -398,6 +403,8 @@ class NetworkMixin:
                         if zha
                         else "network_offline_hub"
                         if hub
+                        else "network_offline_picked"
+                        if picks
                         else "network_offline",
                         "params": {"seconds": int(age), **({"hub": label} if hub else {})},
                         "name": f"{label} network",

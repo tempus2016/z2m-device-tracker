@@ -29,6 +29,9 @@ configuration:
   deconz:
     name: deCONZ (beta)
     description: Read the devices of your deCONZ gateway from Home Assistant's deCONZ integration. They show as their own network, without signal or routes. Read-only. Restart the app after changing it.
+  picked:
+    name: Picked devices (beta)
+    description: Watch devices and entities you pick from Home Assistant yourself, for what no other source covers. Pick them under Settings, Sources. Read-only. Restart the app after changing it.
   zigbee_stack:
     name: Zigbee stack (old)
     description: Replaced by the Zigbee2MQTT and ZHA switches. An older install set to ZHA keeps reading ZHA only until you change a switch.

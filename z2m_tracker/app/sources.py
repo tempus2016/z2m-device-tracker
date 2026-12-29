@@ -113,6 +113,9 @@ BLUETOOTH_UNUSED_CHECKS = (WIFI_UNUSED_CHECKS | {"reboots", "reconnects"}) - BLU
 # signal nor firmware updates, and says when a value changed, not when the device was heard.
 HUB_UNUSED_CHECKS = WIFI_UNUSED_CHECKS | {"update", "reboots", "reconnects", "late", "weak_signal", "signal_drop"}
 
+# What the user picked from Home Assistant (picked.py): the same, any kind of device.
+PICKED_UNUSED_CHECKS = HUB_UNUSED_CHECKS
+
 
 @dataclass(frozen=True)
 class Source:
@@ -146,13 +149,14 @@ REGISTRY: dict[str, Source] = {
     "bluetooth": Source("bluetooth", "Bluetooth", "bluetooth", True, BLUETOOTH_UNUSED_CHECKS),
     "hue": Source("hue", "Philips Hue", "hue", True, HUB_UNUSED_CHECKS, hub=True),
     "deconz": Source("deconz", "deCONZ", "deconz", True, HUB_UNUSED_CHECKS, hub=True),
+    "picked": Source("picked", "Picked devices", "picked", True, PICKED_UNUSED_CHECKS),
 }
 
 # The instances read through Home Assistant rather than over MQTT.
 HA_INSTANCES: tuple[str, ...] = tuple(key for key, source in REGISTRY.items() if source.via_ha)
 
 # Short names used in event text for the stack a device list comes from.
-_LIST_LABELS = {"z2m": "Z2M"}
+_LIST_LABELS = {"z2m": "Z2M", "picked": "picked"}
 
 
 def stack_of(instance: Any) -> str:

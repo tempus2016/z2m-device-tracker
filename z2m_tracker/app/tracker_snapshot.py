@@ -327,8 +327,8 @@ class SnapshotMixin:
         item["kind"] = kind_of(record)
         item["frozen"] = self.is_frozen(record)
         item["protocol"] = sources.protocol_of(record.get("instance"))
-        hub = sources.is_hub(record.get("instance"))  # no signal and no reports to draw
-        if record.get("status") != STATUS_REMOVED and record.get("type") != "Coordinator" and not hub:
+        quiet = not sources.can_fire("late", record.get("instance"))  # no signal and no reports to draw
+        if record.get("status") != STATUS_REMOVED and record.get("type") != "Coordinator" and not quiet:
             strip = self._strip(record, item["protocol"], bool(item["rhythm"].get("learned")), now)
             if strip:
                 item["strip"] = strip
@@ -405,6 +405,7 @@ class SnapshotMixin:
             # Only a new install that has not finished or skipped the setup guide (setup_guide.py).
             **({"setup_guide": True} if self.data.get("setup_done") is False else {}),
             **({"wifi": {"choices": self.wifi_choices or []}} if "wifi" in self.base_topics else {}),
+            **({"picks": self.pick_rows()} if "picked" in self.base_topics else {}),
             **({"zwave": self.zwave_info or {}} if "zwave" in self.base_topics else {}),
             **(
                 {
