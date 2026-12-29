@@ -1,5 +1,42 @@
 # Changelog
 
+## 4.4.0
+
+The largest update so far. Shepherd can now look after ZHA and Z-Wave devices as well as watch them, reads Philips Hue, deCONZ and anything else you pick in Home Assistant, and helps with the big jobs: a move between ZHA and Zigbee2MQTT, a new channel or coordinator, and a battery day. Update the app and the integration together.
+
+### Added
+- **Changes to ZHA devices** (beta). With **Allow changes to ZHA** on, Shepherd can install firmware, reconfigure, rename and ping ZHA devices, pair new ones with live progress and install codes, and manage ZHA groups and bindings. Off by default. ([#467](https://github.com/tempus2016/z2m-device-tracker/pull/467), [#468](https://github.com/tempus2016/z2m-device-tracker/pull/468), [#469](https://github.com/tempus2016/z2m-device-tracker/pull/469))
+- **Shepherd's sensors on ZHA devices.** The integration adds the same entities Zigbee2MQTT devices have, such as Needs attention and Battery last replaced, to the device's page in Home Assistant. Needs Home Assistant 2025.8 or newer. ([#482](https://github.com/tempus2016/z2m-device-tracker/pull/482))
+- **Changes to Z-Wave devices** (beta). With **Allow changes to Z-Wave** on: ping a node, rebuild its routes and install its firmware. Off by default. ([#470](https://github.com/tempus2016/z2m-device-tracker/pull/470))
+- **Philips Hue and deCONZ** (beta). Two new sources that show the devices behind your bridge or gateway, read only through Home Assistant. ([#465](https://github.com/tempus2016/z2m-device-tracker/pull/465))
+- **Watch anything in Home Assistant** (beta). The new source `picked` follows any device or entity you pick, with an optional limit for how often it should change. ([#466](https://github.com/tempus2016/z2m-device-tracker/pull/466))
+- **Move between ZHA and Zigbee2MQTT** (**Upkeep → Maintenance**). An ordered checklist that follows along and carries each device's history over. ([#473](https://github.com/tempus2016/z2m-device-tracker/pull/473))
+- **Change the channel or swap the coordinator.** Shepherd checks what to know before, and shows afterwards which devices came back. ([#471](https://github.com/tempus2016/z2m-device-tracker/pull/471))
+- **Can I do without this router?** Unplug it for a day and Shepherd says how the rest of the network coped. ([#460](https://github.com/tempus2016/z2m-device-tracker/pull/460))
+- **Play back** on the map runs through past routing scans and marks what changed. ([#472](https://github.com/tempus2016/z2m-device-tracker/pull/472))
+- **Walk test.** Carry a device round the home and see how well each room is heard. ([#480](https://github.com/tempus2016/z2m-device-tracker/pull/480))
+- **Bluetooth coverage per room** (**Network → Signal**), with where another proxy would help. ([#478](https://github.com/tempus2016/z2m-device-tracker/pull/478))
+- **Battery day** (**Upkeep → Batteries**). One list of every battery to change, what to take along and what to buy. **Battery life by brand** now also says which brand costs least. ([#459](https://github.com/tempus2016/z2m-device-tracker/pull/459))
+- **Rechargeable cells.** Number them, and Shepherd says where each one is, how long it lasts and when it is worn out. ([#474](https://github.com/tempus2016/z2m-device-tracker/pull/474))
+- **Stand-in.** Give a sensor a second one, with one Home Assistant entity that always shows the one that works. Zigbee2MQTT only. ([#463](https://github.com/tempus2016/z2m-device-tracker/pull/463))
+- **What is plugged in.** Tell Shepherd which appliance a power-measuring plug feeds, and the new check **Appliance not running as usual** says when it stops, never stops or uses more. Zigbee2MQTT only. ([#462](https://github.com/tempus2016/z2m-device-tracker/pull/462))
+- **Motion sensor not seeing right.** A new check for a sensor that still reports but no longer sees anybody. Zigbee2MQTT only. ([#461](https://github.com/tempus2016/z2m-device-tracker/pull/461))
+- **Reliability goals** (**Upkeep → Review**), such as 99.5 % online for your critical devices, followed month by month. ([#479](https://github.com/tempus2016/z2m-device-tracker/pull/479))
+- **A fuller year review**, with earlier years and a picture that leaves out device names. ([#458](https://github.com/tempus2016/z2m-device-tracker/pull/458))
+- **A photo per device** that shows where it is. Photos stay in the app, and the location in the picture is removed. ([#477](https://github.com/tempus2016/z2m-device-tracker/pull/477))
+- **Look up a model** before you buy it (**Upkeep → Community**), and tell others how a firmware update went. ([#476](https://github.com/tempus2016/z2m-device-tracker/pull/476))
+- **Other homes.** A short, read-only summary of Shepherd in a second home on Health. Off by default. ([#481](https://github.com/tempus2016/z2m-device-tracker/pull/481))
+
+### Changed
+- The sidebar feels better on a phone: buttons clear of the home bar, no rows that stay grey after a tap, and names cut short show in full when the mouse rests on them. ([#488](https://github.com/tempus2016/z2m-device-tracker/pull/488))
+- The device page always has a **Battery replaced** button. ([#474](https://github.com/tempus2016/z2m-device-tracker/pull/474))
+- The new checks show on Health but don't notify unless you turn that on.
+- The new text is translated into every language. ([#487](https://github.com/tempus2016/z2m-device-tracker/pull/487))
+
+### Fixed
+- Parts of a device that Home Assistant 2026.9 and newer files separately, such as one side of a double switch, now count as the device: its last report, Identify button, automations and leftovers. Matter devices are no longer listed once per part. ([#489](https://github.com/tempus2016/z2m-device-tracker/pull/489))
+- The text about a new Zigbee channel no longer says every device needs pairing again: most follow, some may not. ([#471](https://github.com/tempus2016/z2m-device-tracker/pull/471))
+
 ## 4.3.0
 
 Shepherd now helps you fix a device, step by step, and remembers what worked. It can watch a freezer or fridge, put back settings a device lost, show which automations depend on your weakest devices, and tell you what the microwave really does to your signal. Update the app and the integration together.
