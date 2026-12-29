@@ -117,6 +117,14 @@
 
   // ------------------------------------------------------------ render
   // Horizontal scrollers (filter chips, section tabs) fade at an edge that has more to scroll to.
+  // Text cut short with "…" shows in full when the mouse rests on it. Set on the way in, so it follows the width of the column.
+  const CLIPS = ".name, .name-2, .cell-sub, .t1, .t2, .ib-names, .more-head h2, .more-head small, .page-stats b, .mi-head b, .pl-item > span, .fp-dev span";
+  document.addEventListener("mouseover", (e) => {
+    const el = e.target.closest?.(CLIPS);
+    if (!el || (el.title && !el.dataset.clip) || el.parentElement?.closest("[title]")) return;
+    if (el.scrollWidth > el.clientWidth + 1) { el.title = el.textContent.trim(); el.dataset.clip = "1"; }
+    else if (el.dataset.clip) { el.removeAttribute("title"); delete el.dataset.clip; }
+  });
   const fadeEdge = (el) => { el.classList.toggle("fade-l", el.scrollLeft > 1); el.classList.toggle("fade-r", el.scrollLeft + el.clientWidth < el.scrollWidth - 1); };
   // A newly drawn scroller starts at its left end: bring the picked tab or chip into sight first.
   const showPicked = (el) => {
