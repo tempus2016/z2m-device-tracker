@@ -252,6 +252,7 @@ class _Request:
             raise error or OSError("no address")
         if self.parts.scheme == "https":
             context = ssl.create_default_context()
+            context.minimum_version = ssl.TLSVersion.TLSv1_2
             self.sock = context.wrap_socket(
                 self.sock, server_hostname=self.parts.hostname, do_handshake_on_connect=False
             )
