@@ -26,6 +26,7 @@ import main
 import review
 import settings_file
 import since as since_last
+import sources
 import standalone
 import tracker_delta
 from app_demo import _demo
@@ -52,6 +53,7 @@ from main import (
     settings_payload,
     stack,
     stop_event,
+    zwave_control,
 )
 from routes import POST_ROUTES
 from routes_settings import storage_payload, storage_plan
@@ -72,6 +74,7 @@ from web_assets import (
     www_bytes,
 )
 from zha import path_blocked
+from zwave_control import takes as zwave_takes
 
 # Read through globals() too: a demo view stands in for them per request.
 base_topics = main.base_topics
@@ -761,7 +764,12 @@ class Handler(BaseHTTPRequestHandler):
         ieee = str(body.get("ieee") or "")
         # Actions that go through Zigbee2MQTT: not without it, nor for a device on the ZHA network.
         # ZHA devices have some of them through Home Assistant, and Matter devices the ping (zha.py).
-        if path_blocked(path, stack, tracker.instance_of(ieee), tracker.base_topics):
+        # Z-Wave nodes have a ping and updates too, when that is allowed.
+        network = tracker.instance_of(ieee)
+        via_ha = sources.via_ha(network)
+        if path_blocked(path, stack, network, tracker.base_topics) and not zwave_takes(
+            path, network, via_ha, zwave_control.allowed
+        ):
             self._json(409, {"ok": False, "error": "Only for Zigbee2MQTT devices"})
             return
         route = POST_ROUTES.get(path)

@@ -37,14 +37,9 @@ class RolloutMixin:
         return found
 
     def _model_offers(self) -> dict[str, list[dict]]:
-        """Active devices with an update waiting that can be installed from here, by rollout key."""
+        """Active devices with an update waiting that Shepherd can install, by rollout key."""
         return rollout.offers(
-            [
-                r
-                for r in self.tracker.data["devices"].values()
-                if r["status"] == STATUS_ACTIVE
-                and (r.get("instance") in self.tracker.mqtt_topics or self.tracker.zha_tools(r))
-            ]
+            [r for r in self.tracker.data["devices"].values() if r["status"] == STATUS_ACTIVE and self._installs(r)]
         )
 
     def _held(self, record: dict | None) -> bool:

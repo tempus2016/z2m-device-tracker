@@ -30,7 +30,7 @@
     return ({ joined: ["plus", "var(--success)"], added: ["plus", "var(--success)"], rejoined: ["plus", "var(--success)"], online: ["wifi", "var(--success)"], offline: ["wifi-off", "var(--error)"],
       left: ["minus", "var(--warning)"], removed: ["delete", "var(--text-2)"], renamed: ["pencil", "var(--state-icon)"], "model changed": ["swap-horizontal", "var(--state-icon)"], moved: ["swap-horizontal", "var(--state-icon)"],
       linked: ["link-variant", "var(--state-icon)"], replaced: ["swap-horizontal", "var(--state-icon)"], "replaced by": ["swap-horizontal", "var(--text-2)"], reconfigured: ["refresh", "var(--success)"], "reconfigure failed": ["refresh", "var(--error)"], "battery replaced": ["battery-sync", "var(--success)"], "battery change suggested": ["battery-sync", "var(--info)"], "maintenance done": ["calendar-clock", "var(--success)"], "stand-in took over": ["swap-horizontal", "var(--warning)"], "back from stand-in": ["swap-horizontal", "var(--success)"], "no stand-in left": ["alert-circle", "var(--error)"], stored: ["archive-outline", "var(--text-2)"], unstored: ["archive-arrow-up-outline", "var(--success)"],
-      "update available": ["chip", "var(--info)"], "routing scanned": ["sitemap", "var(--state-icon)"],
+      "update available": ["chip", "var(--info)"], "routing scanned": ["sitemap", "var(--state-icon)"], "routes rebuilt": ["sitemap", "var(--success)"], "rebuilding routes failed": ["sitemap", "var(--error)"],
       "binding added": ["link-variant", "var(--success)"], "binding restored": ["link-variant", "var(--success)"], "binding removed": ["link-variant", "var(--error)"], unbound: ["link-variant", "var(--text-2)"], "binding asked": ["link-variant", "var(--state-icon)"], "unbind asked": ["link-variant-off", "var(--state-icon)"], "binding forgotten": ["link-variant-off", "var(--text-2)"], "binding change accepted": ["check", "var(--text-2)"],
       "payload changed": ["pencil", "var(--warning)"], "reporting changed": ["tune", "var(--success)"], "reporting change failed": ["tune", "var(--error)"], "settings changed": ["cog", "var(--state-icon)"], "install code added": ["link-variant", "var(--success)"], "touchlink reset": ["lightbulb", "var(--warning)"] })[k] || ["information-outline", "var(--text-2)"];
   };
@@ -183,6 +183,9 @@
   const rssiOf = (d) => (d.status === "removed" ? null : d.rssi_summary?.avg_24h ?? d.rssi ?? null);
   const isWifi = (d) => d?.protocol === "wifi";
   const isZwave = (d) => d?.protocol === "zwave";
+  // Only a node that can sleep is ever asleep or awake. Its firmware update starts when it wakes up.
+  const zwSleeps = (d) => isZwave(d) && ["asleep", "awake"].includes(d.zwave?.status);
+  const zwWaits = (d) => zwSleeps(d) && d.update?.state === "updating" && !d.update.progress;
   const isBt = (d) => d?.protocol === "bluetooth";
   // Behind a hub, or picked from Home Assistant (picked.py): both have no signal, and a last change instead of a last message.
   const isHub = (d) => Boolean(HUBS[d?.protocol]) || d?.protocol === "picked";

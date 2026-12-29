@@ -46,7 +46,11 @@ STATES_TEMPLATE = (
     " 'connection': s.attributes.connection | default('', true),"
     " 'online_time': s.attributes.online_time | default('', true),"
     " 'battery_level': s.attributes.battery_level | default('', false),"
-    " 'tx_rate': s.attributes.tx_rate | default('', true), 'rx_rate': s.attributes.rx_rate | default('', true)}}] %}"
+    " 'tx_rate': s.attributes.tx_rate | default('', true), 'rx_rate': s.attributes.rx_rate | default('', true),"
+    " 'installed_version': s.attributes.installed_version | default(none),"
+    " 'latest_version': s.attributes.latest_version | default(none),"
+    " 'in_progress': s.attributes.in_progress | default(none),"
+    " 'update_percentage': s.attributes.update_percentage | default(none)}}] %}"
     "{% endif %}{% endfor %}{{ ns.out | tojson }}"
 )
 DEAD_STATES = ("unavailable", "unknown", None)

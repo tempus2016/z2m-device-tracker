@@ -53,7 +53,7 @@ def test_wifi_integrations_live_setting_saved():
 
 def test_wifi_device_post_actions_are_409():
     assert sources.via_ha("wifi")
-    assert "if path_blocked(path, stack, tracker.instance_of(ieee), tracker.base_topics):" in WEB_SERVER
+    assert "path_blocked(path, stack, network, tracker.base_topics)" in WEB_SERVER
     for path in ZHA_BLOCKED_PATHS:
         for stack, networks in (("z2m", ["zigbee2mqtt", "wifi"]), ("z2m", ["zigbee2mqtt", "zha", "wifi"])):
             assert path_blocked(path, stack, "wifi", networks), path

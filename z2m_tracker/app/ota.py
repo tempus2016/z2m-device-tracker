@@ -1,4 +1,8 @@
-"""Firmware (OTA) updates: one-at-a-time queue, optional overnight window and update history."""
+"""Firmware (OTA) updates: one-at-a-time queue, optional overnight window and update history.
+
+Zigbee2MQTT installs its devices' updates. Z-Wave nodes go through Home Assistant (zwave_control.py), only
+with "Allow changes to Z-Wave" on, and never in the overnight window.
+"""
 
 from __future__ import annotations
 
@@ -14,6 +18,8 @@ from ota_rollout import RolloutMixin
 from tracker import Tracker
 from tracker_base import STATUS_ACTIVE, _display_name, _now, friendly_z2m_error
 from zha_control import NOT_ALLOWED, ZHA
+from zwave import NOT_ALLOWED as ZWAVE_NOT_ALLOWED
+from zwave import ZWAVE_INSTANCE
 
 _LOGGER = logging.getLogger("z2m_tracker")
 
@@ -62,12 +68,16 @@ def _version(value: Any) -> Any:
     return None if value in (None, -1, "") else value
 
 
+# Where an update came from, in the firmware history of a device outside Zigbee2MQTT.
+SOURCES = {ZHA: "ZHA", ZWAVE_INSTANCE: "Home Assistant"}
+
+
 def _is_zha(record: dict) -> bool:
     return record.get("instance") == ZHA
 
 
 class OtaManager(RolloutMixin):
-    """Runs firmware updates one device at a time, through Zigbee2MQTT or, for ZHA devices, Home Assistant."""
+    """Runs firmware updates one device at a time, through Zigbee2MQTT or, for ZHA and Z-Wave, Home Assistant."""
 
     def __init__(
         self,
@@ -79,6 +89,8 @@ class OtaManager(RolloutMixin):
         self.tracker = tracker
         self.options = options
         self.logbook = logbook
+        # zwave_control.ZwaveControl, set by main.py.
+        self.zwave: Any = None
         # The clock of the staged rollouts (rollout.py), so a test can let two days pass.
         self.clock = clock
         # The ZhaDevices (zha_devices.py) that installs updates of ZHA devices, set by main.py.
@@ -125,6 +137,24 @@ class OtaManager(RolloutMixin):
             return "Battery is low"
         return None
 
+    def _installs(self, record: dict) -> bool:
+        """Is there a way to install this device's update from here?"""
+        if record.get("instance") == ZWAVE_INSTANCE:
+            return self.zwave is not None and self.zwave.allowed
+        return record.get("instance") in self.tracker.mqtt_topics or self.tracker.zha_tools(record)
+
+    def _alone(self, record: dict) -> str | None:
+        """Why a Z-Wave node is only updated when the user picks it by itself, or None."""
+        if record.get("instance") != ZWAVE_INSTANCE:
+            return None
+        if (self.tracker.zwave_links.get(record["ieee"]) or {}).get("guard"):
+            return "It is a lock or an alarm"
+        if record.get("critical"):
+            return "It is marked critical"
+        if (record.get("zwave") or {}).get("status") in ("asleep", "awake"):
+            return "It sleeps, so you have to wake it up"
+        return None
+
     def _zha_block(self, record: dict, confirmed: bool = False) -> str | None:
         """Why a ZHA device's update can't be installed from here, or None."""
         if not _is_zha(record):
@@ -134,6 +164,8 @@ class OtaManager(RolloutMixin):
     def _blocked(self, record: dict | None, force: bool, confirmed: bool = False) -> str | None:
         if record is None or record["status"] != STATUS_ACTIVE:
             return "Device is not active in Zigbee2MQTT"
+        if record.get("instance") == ZWAVE_INSTANCE and not self._installs(record):
+            return ZWAVE_NOT_ALLOWED
         if record.get("availability") == "offline":
             return "Device is offline"
         if (record.get("update") or {}).get("state") != "available":
@@ -141,7 +173,7 @@ class OtaManager(RolloutMixin):
         reason = self._zha_block(record, confirmed)
         if reason or force:
             return reason
-        return self.tracker.firmware_note_block(record) or self._battery_block(record)
+        return self.tracker.firmware_note_block(record) or self._alone(record) or self._battery_block(record)
 
     def _history(self) -> list[dict]:
         history = self.tracker.data.get("ota_history")
@@ -251,6 +283,7 @@ class OtaManager(RolloutMixin):
                     and r.get("type") != "Coordinator"
                     and not _is_zha(r)
                     and isinstance(r.get("update"), dict)
+                    and r.get("instance") != ZWAVE_INSTANCE  # Home Assistant checks those once a day
                     and r.get("availability") != "offline"
                 ]
                 # One request asks all of ZHA's devices.
@@ -338,6 +371,13 @@ class OtaManager(RolloutMixin):
                     and (r.get("update") or {}).get("state") == "available"
                     and (reason := self.tracker.firmware_note_block(r))
                 },
+                "alone": {
+                    r["ieee"]: reason
+                    for r in self.tracker.data["devices"].values()
+                    if r["status"] == STATUS_ACTIVE
+                    and (r.get("update") or {}).get("state") == "available"
+                    and (reason := self._alone(r))
+                },
                 "battery_blocked": {
                     r["ieee"]: reason
                     for r in self.tracker.data["devices"].values()
@@ -369,6 +409,8 @@ class OtaManager(RolloutMixin):
                     )
                 elif ieee in self.external:
                     seen = self.external.pop(ieee)
+                    if not update:  # changes to Z-Wave were turned off meanwhile: the end can't be seen
+                        continue
                     installed = _version(update.get("installed_version"))
                     ok = update.get("state") == "idle" or (installed is not None and installed != seen["from"])
                     if ok:
@@ -385,7 +427,7 @@ class OtaManager(RolloutMixin):
                             "duration": round(now - seen["start"]),
                             "result": "ok" if ok else "failed",
                             "error": None if ok else friendly_z2m_error("Update did not finish"),
-                            "source": "ZHA" if _is_zha(record) else "Zigbee2MQTT",
+                            "source": SOURCES.get(record.get("instance"), "Zigbee2MQTT"),
                         }
                     )
         for entry in finished:
@@ -396,7 +438,11 @@ class OtaManager(RolloutMixin):
         now_local = datetime.now(self.tracker.local_tz)
         is_open, key, _ = window_state(self.window(), now_local)
         with self.lock, self.tracker.lock:
-            if any((r.get("update") or {}).get("state") == "updating" for r in self.tracker.data["devices"].values()):
+            # A Z-Wave node that waits to wake up is on another radio: it holds up nothing.
+            if any(
+                (r.get("update") or {}).get("state") == "updating" and r.get("instance") != ZWAVE_INSTANCE
+                for r in self.tracker.data["devices"].values()
+            ):
                 return None
             while self.queue:
                 item = self.queue.pop(0)
@@ -413,6 +459,8 @@ class OtaManager(RolloutMixin):
                 del self.window_done[stale]
             for record in sorted(self.tracker.data["devices"].values(), key=lambda r: r["ieee"]):
                 ieee = record["ieee"]
+                if record.get("instance") == ZWAVE_INSTANCE:
+                    continue
                 if ieee in done or (record.get("update") or {}).get("state") != "available":
                     continue
                 # ZHA devices are only updated when the user asks for it, never by the overnight run.
@@ -463,9 +511,12 @@ class OtaManager(RolloutMixin):
             seen["progress"] = progress
             return UPDATE_EXTEND
 
+        zwave = base_topic == ZWAVE_INSTANCE
         try:
             if zha:
                 result = self.zha.install(ieee, UPDATE_TIMEOUT, still_moving, item.get("confirmed", False))
+            elif zwave:
+                result = self.zwave.install(ieee, still_moving)
             else:
                 result = self.tracker.request(
                     base_topic,
@@ -476,9 +527,19 @@ class OtaManager(RolloutMixin):
                 )
         except Exception as err:  # noqa: BLE001 - report as a failed update
             result = {"status": "error", "error": str(err)}
+        if result and result.get("status") == "waiting":
+            # Home Assistant goes on with it by itself: _watch_external writes down how it ends.
+            with self.lock:
+                self.current = None
+                self.status.pop(ieee, None)
+                self.last_finished = time.time()
+            self._changed()
+            return
         ok = bool(result and result.get("status") == "ok")
         error = None if ok else (result or {}).get("error") or "No response"
-        if error and not zha:  # ZHA's own texts already say what to do
+        if error and zwave:  # Home Assistant's own words
+            error = str(error)[:300]
+        elif error and not zha:  # ZHA's own texts already say what to do
             error = friendly_z2m_error(error)
         builds: dict[str, Any] = {}
         with self.tracker.lock:

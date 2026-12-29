@@ -14,6 +14,7 @@ from typing import Any
 import bluetooth as bt_source
 import wifi_detail
 import zha_firmware
+import zwave as zwave_source
 from tracker_base import (
     MAX_OUTAGES,
     MAX_REBOOTS,
@@ -230,6 +231,63 @@ class SourcesMixin:
             if record.get("zwave") != detail:
                 record["zwave"] = detail
                 self._changed(structural=True)
+
+    def set_zwave_update(self, ieee: str, update: dict | None) -> None:
+        """The firmware versions and progress Home Assistant gives for a Z-Wave node (zwave.firmware_of_state)."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is None or record.get("update") == update:
+                return
+            old = (record.get("update") or {}).get("installed_version")
+            new = (update or {}).get("installed_version")
+            if old and new and old != new:
+                record["firmware_changed"] = _now()
+                self._add_event(
+                    _now(), record["instance"], ieee, record.get("friendly_name"), "firmware updated", f"Now on {new}"
+                )
+            record["update"] = update
+            self._changed(structural=True)
+
+    def zwave_event(self, ieee: str, kind: str) -> None:
+        """How something Shepherd asked a Z-Wave node for ended, in its timeline."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is not None:
+                self._add_event(_now(), record["instance"], ieee, record.get("friendly_name"), kind, "")
+                self._changed(structural=True)
+
+    def _zwave_block(self, record: dict) -> str | None:
+        """Why nothing can be asked of this Z-Wave node, or None. Caller holds the lock."""
+        if self.options.get(zwave_source.SETTING) is not True:
+            return zwave_source.NOT_ALLOWED
+        if record["status"] != STATUS_ACTIVE or self.is_frozen(record):
+            return "Device is not active in Z-Wave"
+        if not (self.zwave_links.get(record["ieee"]) or {}).get("device_id"):
+            return "Home Assistant hasn't listed this node yet"
+        return None
+
+    def can_ping_zwave(self, record: dict) -> str | None:
+        """Why this node can't be pinged, or None. Only a battery node that is awake answers."""
+        block = self._zwave_block(record)
+        if block:
+            return block
+        if not self.zwave_links[record["ieee"]].get("ping"):
+            return "Home Assistant has no Ping button for this node"
+        status = (record.get("zwave") or {}).get("status")
+        if status == "asleep" or (status not in ("alive", "awake", "dead") and self.is_battery_device(record)):
+            return "Battery devices sleep, so they can't be pinged"
+        return None
+
+    def can_rebuild(self, record: dict) -> str | None:
+        """Why this node's routes can't be rebuilt, or None."""
+        block = self._zwave_block(record)
+        if block:
+            return block
+        # Node IDs above 255 are Z-Wave Long Range: those nodes talk to the controller directly.
+        node = (record.get("zwave") or {}).get("node_id")
+        if isinstance(node, int) and node > 255:
+            return "Z-Wave Long Range nodes have no routes to rebuild"
+        return None
 
     def set_hub_detail(self, ieee: str, area: str | None, detail: dict) -> None:
         """The area of a device behind a hub, its real Zigbee address and the state of its Zigbee link when

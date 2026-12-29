@@ -61,6 +61,7 @@ from zha_control import RETRY_AFTER, ZhaControl
 from zha_devices import ZhaDevices
 from zha_network import ZhaNetwork
 from zha_pairing import ZhaPairing
+from zwave_control import ZwaveControl
 
 # The modules this file is split into import names from `main`. Run as a script this module is
 # `__main__`: without this line their import would load and start a second copy of it.
@@ -386,6 +387,9 @@ zha_pairing = ZhaPairing(zha_control)
 zha_devices = ZhaDevices(tracker, zha_control)
 ota_manager.zha = zha_devices
 zha_network = ZhaNetwork(tracker, zha_control, home_assistant._ws_call)
+zwave_control = ZwaveControl(tracker, options, home_assistant._ws_connect)
+tracker.zwave_ping = zwave_control.ping
+ota_manager.zwave = zwave_control
 automation_check = AutomationCheck(tracker, home_assistant)
 tracker.reads_automations = home_assistant.available
 
@@ -976,7 +980,7 @@ def main() -> None:
         threading.Thread(
             target=home_assistant.announce, args=(socket.gethostname(), PORT, API_TOKEN), name="announce", daemon=True
         ).start()
-    if stack == "z2m":
+    if stack == "z2m" or "zwave" in SOURCES:
         ota_manager.start(stop_event)
     if home_assistant.available:
         threading.Thread(

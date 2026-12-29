@@ -42,6 +42,7 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `networkmap_timeout_minutes` | `60` | How long to wait for Zigbee2MQTT to finish a routing scan (5 to 240). A scan of a network with 100 devices can take over 20 minutes. The scan counts as running until it answers or this limit passes, so no second scan starts and the nightly router ping waits for it. An answer that comes after the limit is still saved. |
 | `scan_after_change` | `true` | Run one routing scan 30 minutes after a device joins, is moved or removed, or a router goes offline or comes back. At most 4 a day for each network, and never while `networkmap_hour` is `-1`. Also in **Settings → Routing scan**. |
 | `zha_actions` | `false` | Allow changes to ZHA: lets the app ask ZHA for a routing scan and a coordinator backup, open pairing, change ZHA groups and bindings, and update, reconfigure, rename and ping ZHA devices when you press the button. Also in **Settings → Sources**. |
+| `zwave_actions` | `false` | Allow changes to Z-Wave: lets the app ping a Z-Wave node, rebuild the routes of one node and install its firmware update, each when you ask. Also in **Settings → Sources**. |
 | `ha_entities` | `true` | Add tracker sensors to each Zigbee2MQTT device via MQTT discovery. |
 | `weekly_summary` | `true` | Send a weekly summary notification. |
 | `summary_day` / `summary_hour` | `0` / `9` | When to send it (0 = Monday). The daily summary uses the same hour. |
@@ -136,7 +137,7 @@ Devices that Bluetooth reads are never listed here, and nor are other sources' d
 
 ## Z-Wave (beta)
 
-Turn on `zwave` and restart the app to track your Z-Wave devices too. The app reads Home Assistant's Z-Wave JS integration and never sends anything to your devices. Z-Wave nodes show as their own network, named Z-Wave. The controller is not listed as a device.
+Turn on `zwave` and restart the app to track your Z-Wave devices too. The app reads Home Assistant's Z-Wave JS integration and sends nothing to your devices unless you turn on **Allow changes to Z-Wave**. Z-Wave nodes show as their own network, named Z-Wave. The controller is not listed as a device.
 
 A node's state is Z-Wave's own: alive, asleep, awake, dead or unknown. Only **dead** counts as offline. A sleeping battery node is normal and is never raised as offline, however long it sleeps. If it stops reporting altogether, the learned rhythm says so with "Stopped reporting".
 
@@ -149,7 +150,9 @@ What you get for each node: its history, when it was last seen, online and offli
 
 Network → Z-Wave lists every node with these. The statistics are read every 5 minutes and need an administrator account, which the app has. With the Docker image and a token of a user who is not an administrator, enable these Z-Wave JS sensors on each node in Home Assistant instead (they are off to start with): Signal strength, Round trip time, Successful commands (TX), Commands dropped (TX) and Last seen. The route is not available that way.
 
-Not in this version: a mesh map for Z-Wave, the controller's background noise, and anything that changes the network (rebuilding routes, including, excluding). Zigbee2MQTT's tools aren't available for Z-Wave nodes.
+With **Allow changes to Z-Wave** (`zwave_actions`, off by default, in **Settings → Sources**) a node's page also has **Ping** and **Rebuild routes**, and its firmware update can be installed from there and from **Upkeep → Updates**. Shepherd asks before a rebuild or an update. A node that sleeps can't be pinged, and gets a rebuild or an update only when it wakes up. Locks, alarms, critical devices and sleeping nodes are updated one by one, never with **Update all**, and no Z-Wave node is updated overnight. Only one node's routes are ever rebuilt, never the whole network's.
+
+Not in this version: a mesh map for Z-Wave, the controller's background noise and firmware, and including or excluding nodes. Zigbee2MQTT's tools aren't available for Z-Wave nodes.
 
 ## Bluetooth (beta)
 

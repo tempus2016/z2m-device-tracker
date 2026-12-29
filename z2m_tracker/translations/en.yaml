@@ -92,6 +92,9 @@ configuration:
   zha_actions:
     name: Allow changes to ZHA
     description: Lets Shepherd ask ZHA for a routing scan and a coordinator backup, open pairing, change ZHA groups and bindings, and update, reconfigure, rename and ping ZHA devices when you press the button. Off, it only reads ZHA.
+  zwave_actions:
+    name: Allow changes to Z-Wave
+    description: Lets Shepherd ping a Z-Wave node, rebuild the routes of one node and install its firmware update. Off, it only reads Z-Wave.
   networkmap_timeout_minutes:
     name: Routing scan time limit (minutes)
     description: How long to wait for Zigbee2MQTT to finish a routing scan. Raise it for large networks.

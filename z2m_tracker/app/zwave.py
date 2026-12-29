@@ -2,7 +2,7 @@
 network, named "zwave".
 
 Read-only, through Home Assistant's websocket (see ha_devices.py for the shared loop). Nothing here
-sends a command to a Z-Wave node.
+sends a command to a Z-Wave node: what Shepherd may ask for, with the user's leave, is in zwave_control.py.
 
 What is read:
 - the device registry: devices of the `zwave_js` config entries with a node identifier
@@ -48,6 +48,9 @@ _LOGGER = logging.getLogger(__name__)
 ZWAVE_INSTANCE = "zwave"
 DOMAIN = "zwave_js"
 KEY_PREFIX = "0xff5a"
+# The setting without which nothing is sent (zwave_control.py).
+SETTING = "zwave_actions"
+NOT_ALLOWED = "Turn on Allow changes to Z-Wave in Settings first"
 # Statistics are one subscribe and one unsubscribe per node: not on every poll.
 STATS_SECONDS = 300
 # zwave-js NodeStatus, as Home Assistant's websocket sends it (a number) and its sensor says it (a word).
@@ -57,6 +60,9 @@ STATUSES = frozenset(STATUS_NAMES.values())
 UID_STATUS = ".node_status"
 UID_CONTROLLER = ".controller_status"
 UID_UPDATE = ".firmware_update"
+UID_PING = ".ping"
+# Entity domains of a device that guards the home: its firmware is only updated on its own.
+GUARDS = {"lock": "lock", "alarm_control_panel": "alarm", "siren": "alarm"}
 UID_STATS = ".statistics_"
 STAT_KEYS = ("rssi", "rtt", "commands_tx", "commands_dropped_tx")
 # A node is judged on dropped commands only after this many were sent: one miss in three is not 33 %.
@@ -223,6 +229,44 @@ def node_readings(devices: list[dict], entities: list[dict], states: list[dict])
     return out
 
 
+def firmware_of_state(state: Any) -> dict[str, Any] | None:
+    """An update entity's state as the tracker's update record: state ("available", "updating", "idle"),
+    the versions and the progress in percent. None while Home Assistant can't tell."""
+    if not isinstance(state, dict) or state.get("state") not in ("on", "off"):
+        return None
+    attrs = state.get("attributes") or {}
+    installed, latest = attrs.get("installed_version"), attrs.get("latest_version")
+    if not installed:
+        return None
+    busy = attrs.get("in_progress") not in (None, False, "")
+    return {
+        "state": "updating" if busy else "available" if state["state"] == "on" and latest else "idle",
+        "installed_version": str(installed)[:80],
+        "latest_version": str(latest)[:80] if latest else None,
+        "progress": _float(attrs.get("update_percentage")) if busy else None,
+    }
+
+
+def node_links(devices: list[dict], entities: list[dict]) -> dict[str, dict]:
+    """What an action needs of each node, by the tracker's key: its Home Assistant device, its Ping button
+    and its firmware update entity, and "guard" for a lock or an alarm."""
+    keys = {d.get("id"): device_key(d) for d in devices}
+    out: dict[str, dict] = {key: {"device_id": device_id} for device_id, key in keys.items() if key and device_id}
+    for entity in entities if isinstance(entities, list) else []:
+        key = keys.get(entity.get("device_id")) if isinstance(entity, dict) else None
+        entity_id = str(entity.get("entity_id") or "") if key else ""
+        if not entity_id or entity.get("disabled_by"):
+            continue
+        domain = entity_id.split(".", 1)[0]
+        if domain == "button" and _uid(entity).endswith(UID_PING):
+            out[key]["ping"] = entity_id
+        elif domain == "update" and _uid(entity).endswith(UID_UPDATE):
+            out[key]["update"] = entity_id
+        elif domain in GUARDS:
+            out[key]["guard"] = GUARDS[domain]
+    return out
+
+
 def parse_statistics(event: Any, names: dict[str, str]) -> dict[str, Any]:
     """A `zwave_js/subscribe_node_statistics` event as {rssi, rtt, commands_tx, commands_dropped_tx,
     route}. route is the repeaters' names of the last working route, nearest the controller's end
@@ -284,7 +328,8 @@ def issues(record: dict, summary: dict, options: dict, add: Callable[..., None],
     """Z-Wave's own health issues for health.device_issues: dropped commands, a weak signal and a
     waiting firmware update. A dead node is already offline, so its dropped commands are not raised
     on top."""
-    if record.get("update_available") is True:
+    # With "Allow changes to Z-Wave" on the versions are known, and health.py says it as for Zigbee2MQTT.
+    if record.get("update_available") is True and not record.get("update"):
         add(
             "update",
             info,
@@ -493,7 +538,21 @@ class ZwaveSource(HaDeviceSource):
         names = {d.get("id"): _name(d) for d in devices}
         merge(nodes, readings, node_statuses(networks), self.statistics(ws, nodes, names))
         self.apply(nodes, readings, set(), controller)
+        self.firmware(nodes, entities, states)
         return len(nodes)
+
+    def firmware(self, nodes: list[dict], entities: list[dict], states: list[dict]) -> None:
+        """The versions behind each node's firmware update, only kept while Shepherd may install it."""
+        links = node_links(nodes, entities)
+        state_of = {s.get("entity_id"): s for s in states if isinstance(s, dict)}
+        self.tracker.zwave_links = links
+        for key, link in links.items():
+            if self.tracker.options.get(SETTING) is not True:
+                self.tracker.set_zwave_update(key, None)
+                continue
+            found = firmware_of_state(state_of.get(link.get("update")))
+            if found:  # else the node is out of reach just now: what was known stays
+                self.tracker.set_zwave_update(key, found)
 
 
 def split_controller(devices: list[dict], entities: list[dict], networks: list[dict]) -> tuple[list[dict], str | None]:

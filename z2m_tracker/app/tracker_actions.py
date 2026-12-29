@@ -38,6 +38,7 @@ from tracker_base import (
     name_problem,
 )
 from zha_control import NOT_ALLOWED, ZHA
+from zwave import ZWAVE_INSTANCE
 
 _LOGGER = logging.getLogger("z2m_tracker")
 
@@ -359,6 +360,8 @@ class ActionsMixin:
         if record["instance"] == MATTER_INSTANCE:
             # Asked through Home Assistant (matter/ping_node, main.py), which pings the node's IP addresses.
             return None if record["ieee"] in self.ha_device_ids else "Home Assistant hasn't linked this device yet"
+        if record["instance"] == ZWAVE_INSTANCE:
+            return self.can_ping_zwave(record)
         if self.is_battery_device(record):
             return "Battery devices sleep, so they can't be pinged"
         if record["instance"] == ZHA:
@@ -383,6 +386,8 @@ class ActionsMixin:
         within PING_TIMEOUT seconds, or {"ok": False, "error": ...} when it couldn't be asked at all.
         Read-only: nothing is written to the device and Z2M's stored state isn't touched.
         """
+        if self.instance_of(ieee) == ZWAVE_INSTANCE and self.zwave_ping:
+            return self.zwave_ping(ieee)
         with self.lock:
             record = self.data["devices"].get(ieee)
             if record is None:
@@ -740,6 +745,8 @@ class ActionsMixin:
             if record is None or record["status"] != STATUS_ACTIVE:
                 return {"ok": False, "error": "Device is not active in Zigbee2MQTT"}
             base_topic = record["instance"]
+            if base_topic == ZWAVE_INSTANCE:
+                return {"ok": False, "error": "Home Assistant checks Z-Wave nodes for updates once a day"}
             name = record.get("friendly_name")
         if action == "check":
             result = self.request(base_topic, "device/ota_update/check", {"id": ieee}, timeout=60)

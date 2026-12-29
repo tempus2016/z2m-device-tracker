@@ -251,6 +251,10 @@ class Tracker(
         self.permit: dict[str, dict] = {}
         # The Z-Wave controller's name and whether statistics are read (set by zwave.ZwaveSource).
         self.zwave_info: dict | None = None
+        # Z-Wave node -> what an action needs of it in Home Assistant (zwave.node_links).
+        self.zwave_links: dict[str, dict] = {}
+        # zwave_control.ZwaveControl.ping, set by main.py.
+        self.zwave_ping: Callable[[str], dict] | None = None
         # The Wi-Fi source's integration tick list for Settings (set by wifi.WifiSource).
         self.wifi_choices: list[dict] | None = None
         # Which Bluetooth subscriptions Home Assistant gives (set by bluetooth.BluetoothSource).
