@@ -109,14 +109,19 @@ ZWAVE_UNUSED_CHECKS = (WIFI_UNUSED_CHECKS | {"reboots", "reconnects"}) - {"zwave
 # checks instead. Their firmware updates come from update entities.
 BLUETOOTH_UNUSED_CHECKS = (WIFI_UNUSED_CHECKS | {"reboots", "reconnects"}) - BLUETOOTH_CHECKS
 
+# Devices behind a Philips Hue bridge or a deCONZ gateway (hub_devices.py): Home Assistant gives neither
+# signal nor firmware updates, and says when a value changed, not when the device was heard.
+HUB_UNUSED_CHECKS = WIFI_UNUSED_CHECKS | {"update", "reboots", "reconnects", "late", "weak_signal", "signal_drop"}
+
 
 @dataclass(frozen=True)
 class Source:
     key: str
     label: str
-    protocol: str  # "zigbee", "matter", "wifi", "zwave" or "bluetooth"
+    protocol: str  # "zigbee", or the key of a source that is its own protocol
     via_ha: bool
     unused_checks: frozenset[str]
+    hub: bool = False  # read by hub_devices.py
 
 
 REGISTRY: dict[str, Source] = {
@@ -139,6 +144,8 @@ REGISTRY: dict[str, Source] = {
     "wifi": Source("wifi", "Wi-Fi", "wifi", True, WIFI_UNUSED_CHECKS),
     "zwave": Source("zwave", "Z-Wave", "zwave", True, ZWAVE_UNUSED_CHECKS),
     "bluetooth": Source("bluetooth", "Bluetooth", "bluetooth", True, BLUETOOTH_UNUSED_CHECKS),
+    "hue": Source("hue", "Philips Hue", "hue", True, HUB_UNUSED_CHECKS, hub=True),
+    "deconz": Source("deconz", "deCONZ", "deconz", True, HUB_UNUSED_CHECKS, hub=True),
 }
 
 # The instances read through Home Assistant rather than over MQTT.
@@ -155,6 +162,15 @@ def stack_of(instance: Any) -> str:
 
 def via_ha(instance: Any) -> bool:
     return REGISTRY[stack_of(instance)].via_ha
+
+
+def is_hub(instance: Any) -> bool:
+    return REGISTRY[stack_of(instance)].hub
+
+
+def can_fire(check: str, instance: Any) -> bool:
+    """Whether a network's source gives what a check needs."""
+    return check not in REGISTRY[stack_of(instance)].unused_checks
 
 
 def protocol_of(instance: Any) -> str:

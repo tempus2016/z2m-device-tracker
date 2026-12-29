@@ -98,7 +98,7 @@
     const isView = view === "upkeep" && k === "updates";
     const on = isView ? state.view === "updates" : state.view === view && state.sub[view] === k;
     const n = isView ? otaBadgeCount() : 0;
-    return `<button class="tab" role="tab" id="sub-${k}" ${isView ? 'data-view="updates"' : `data-sub="${view}/${k}"`} aria-selected="${on}" tabindex="${on ? 0 : -1}">${th(isView ? "tabs.updates" : `sub.${k}`)}${n ? ` <span class="badge info">${n}</span>` : ""}</button>`;
+    return `<button class="tab" role="tab" id="sub-${k}" ${isView ? 'data-view="updates"' : `data-sub="${view}/${k}"`} aria-selected="${on}" tabindex="${on ? 0 : -1}">${th(isView ? "tabs.updates" : k === "signal" && HUBS[listNet()] ? "tabs.devices" : `sub.${k}`)}${n ? ` <span class="badge info">${n}</span>` : ""}</button>`;
   }).join("")}</nav>`;
   // An empty section of Network or Upkeep.
   const subEmpty = (icon, key) => `<div class="card">${emptyState(icon, th(`sub.empty_${key}`), `<p>${th(`sub.empty_${key}_text`)}</p>`)}</div>`;
@@ -112,11 +112,11 @@
   };
   // The networks a section shows: the picked one, or all of them.
   const netsShown = () => { const p = pickedNet(); return p && p !== "all" ? [p] : state.data.instances; };
-  // The Wi-Fi and Z-Wave networks have no mesh map: their Network view is a list (signal, or nodes).
+  // The Wi-Fi, Z-Wave and hub networks have no mesh map: their Network view is a list (signal, or nodes).
   const listNet = () => {
     const p = pickedNet(), only = state.data?.instances?.length === 1 ? state.data.instances[0] : null;
     const net = p && p !== "all" ? p : only;
-    return net === "wifi" || net === "zwave" || net === "bluetooth" ? net : null;
+    return net === "wifi" || net === "zwave" || net === "bluetooth" || HUBS[net] ? net : null;
   };
   const netIsWifi = () => listNet() !== null;
   // A Z-Wave node's route, reply time and status, for its page here and the node list in network.js.
@@ -136,6 +136,18 @@
       d.software_build_id || d.update_available ? [th("page.connection.firmware"), `${esc(d.software_build_id || "")}${d.update_available ? `${d.software_build_id ? " · " : ""}<span style="color:var(--primary-text)">${th("page.connection.update")}</span>` : ""}`] : null,
     ].filter(Boolean);
     return `<div class="kv">${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>`;
+  };
+  // A hub device's page: what Home Assistant knows about its connection. The Zigbee link comes from Hue's
+  // connectivity sensor, which is off by default there.
+  const hubCard = (d) => {
+    const h = d.hub || {};
+    const rows = [
+      h.link ? [th("hub.link"), th(`hub.link.${h.link}`)] : null,
+      [th("wifi.col.signal"), `<span class="muted">${th("hub.no_signal")}</span>`],
+      h.address ? [th("hub.address"), `<span translate="no" class="mono">${esc(h.address)}</span>`] : null,
+      d.software_build_id ? [term("firmware", th("page.connection.firmware")), esc(d.software_build_id)] : null,
+    ].filter(Boolean);
+    return `<div class="kv">${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>${d.protocol === "hue" && !h.link ? `<p class="tnote">${th("hub.link_hint")}</p>` : ""}`;
   };
   // Bluetooth receivers: built-in adapters and proxies.
   const btRx = () => state.data.bluetooth?.receivers || [];
@@ -162,7 +174,7 @@
   };
   // ------------------------------------------------------------ shared with settings.js (loaded on demand)
   // The source a network belongs to.
-  const stackOfNet = (bt) => (["zha", "matter", "wifi", "zwave", "bluetooth"].includes(bt) ? bt : "z2m");
+  const stackOfNet = (bt) => (OTHER_NETS.includes(bt) ? bt : "z2m");
   // A size in bytes, for the storage card and a Wi-Fi device's free memory.
   const fmtSize = (n) => { const a = Math.abs(n); return a < 1024 ? `${Math.round(n)} B` : a < 1048576 ? `${(n / 1024).toFixed(a < 10240 ? 1 : 0)} KB` : a < 1073741824 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(2)} GB`; };
   // Settings on a phone shows the list of sections, or the one section that is open.

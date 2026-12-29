@@ -20,7 +20,7 @@
   };
   const setupDevices = () => (state.data?.devices || []).filter((d) => d.status !== "removed" && !d.frozen && d.type !== "Coordinator");
   const setupTicked = (s, d) => (s.picks.has(d.ieee) ? s.picks.get(d.ieee) : !!d.critical || setupRank(d) === 0);
-  const setupNetIcon = (bt) => (bt === "wifi" ? "wifi" : bt === "bluetooth" ? "bluetooth" : bt === "matter" || bt === "zwave" ? "router-wireless" : "zigbee");
+  const setupNetIcon = (bt) => (HUBS[bt] ? "lightbulb" : bt === "wifi" ? "wifi" : bt === "bluetooth" ? "bluetooth" : bt === "matter" || bt === "zwave" ? "router-wireless" : "zigbee");
   const setupStepper = (n) => `<div class="stepper" role="group" aria-label="${esc(t("setup.step_of", { n, total: SETUP_STEPS.length }))}">${SETUP_STEPS.map((l, i) => `<span class="s ${i + 1 < n ? "done" : i + 1 === n ? "cur" : ""}" ${i + 1 === n ? 'aria-current="step"' : ""}><i>${i + 1 < n ? ic("check") : i + 1}</i><span>${th(l)}</span></span>`).join("<hr>")}</div>`;
   const setupNote = (tone, icon, html) => `<div class="alert" style="--a:var(--${tone})">${ic(icon)}<div class="body">${html}</div></div>`;
 
@@ -32,6 +32,7 @@
     }).join("");
     const notes = [];
     (d.instances || []).filter((bt) => B[bt]?.state === "offline").forEach((bt) => notes.push(setupNote("warning", "alert", th("setup.found.offline", { name: esc(netLabel(bt)) }))));
+    Object.entries(state.settings?.hubs_found || {}).filter(([hub]) => HUBS[hub] && !(d.instances || []).includes(hub)).forEach(([hub, n]) => notes.push(setupNote("info", "lightbulb", th("setup.found.hub", { hub: esc(HUBS[hub]), n }))));
     if (!devs.length) notes.push(setupNote("info", "information-outline", `${th("setup.found.no_devices")} <a href="${TROUBLE_GUIDE}" target="_blank" rel="noopener">${th("setup.found.troubleshooting")}</a>`));
     return `<p class="rep-intro">${th("setup.found.intro")}</p>${rows}${notes.length ? `<div class="alerts setup-notes">${notes.join("")}</div>` : ""}${isSimple() ? `<p class="rep-intro">${th("mode.setup_note")}</p>` : ""}`;
   };
@@ -120,7 +121,10 @@
     $("#setupStep")?.focus();
     const s = state.setup;
     try { state.settings = await api("api/settings"); } catch (err) { s.settingsError = !state.settings; }
-    if (state.setup === s && s.step === 3) renderSetup();
+    if (state.setup !== s) return;
+    if (s.step === 3) renderSetup();
+    // The first step also names the hubs Home Assistant has that aren't read.
+    else if (s.step === 1 && Object.keys(state.settings?.hubs_found || {}).length) { renderSetup(); $("#setupStep")?.focus(); }
   };
   Object.assign(actions, {
     "setup-open"() { return openSetup(); },

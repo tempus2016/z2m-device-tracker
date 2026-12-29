@@ -98,6 +98,8 @@ class BridgeMixin:
                 if _stack_of(base_topic) == "bluetooth"
                 else "Z-Wave stopped (Z-Wave JS or Home Assistant's Z-Wave integration unavailable)"
                 if _stack_of(base_topic) == "zwave"
+                else f"{sources.label(base_topic)} not read (the hub or its Home Assistant integration unavailable)"
+                if sources.is_hub(base_topic)
                 else "Zigbee2MQTT stopped (coordinator or service offline)",
             )
         else:

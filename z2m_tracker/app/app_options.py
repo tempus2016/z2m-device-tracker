@@ -26,6 +26,8 @@ DEFAULT_OPTIONS = {
     "zwave": False,
     "zwave_dropped_percent": 5,
     "bluetooth": False,
+    "hue": False,
+    "deconz": False,
     "base_topics": ["zigbee2mqtt"],
     "z2m_panels": [],
     "persistent_notifications": True,

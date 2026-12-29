@@ -84,6 +84,8 @@ REFERENCE_OPTIONS = (
     "wifi",
     "zwave",
     "bluetooth",
+    "hue",
+    "deconz",
     "wifi_integrations",
     "base_topics",
     "z2m_panels",

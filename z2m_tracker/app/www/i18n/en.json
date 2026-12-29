@@ -5952,5 +5952,33 @@
   "removal.short.partly": "fine, but some devices weren't heard",
   "removal.short.nothing": "no answer",
   "removal.short.early": "too short for an answer",
-  "removal.short.failed": "no result"
+  "removal.short.failed": "no result",
+  "devices.protocol.hue": "Philips Hue",
+  "devices.protocol.deconz": "deCONZ",
+  "issue.network_offline_hub.title": "{hub} offline",
+  "issue.network_offline_hub.detail": "Not read for {duration}. The hub, or Home Assistant's {hub} integration, isn't answering.",
+  "hub.last_changed": "Last changed",
+  "hub.no_change": "No change seen yet",
+  "hub.card_sub": "Read from Home Assistant. It gives no signal or routes for these devices",
+  "hub.empty": "No {hub} devices yet",
+  "hub.empty_text": "Devices show here after the first read of Home Assistant's {hub} integration.",
+  "hub.no_signal": "Not given by Home Assistant",
+  "hub.address": "Zigbee address",
+  "hub.link": "Zigbee link",
+  "hub.link.connected": "Connected",
+  "hub.link.disconnected": "Disconnected",
+  "hub.link.connectivity_issue": "Connection problem",
+  "hub.link.unidirectional_incoming": "One way: heard, but can't be reached",
+  "hub.link.pending_discovery": "Waiting to be found",
+  "hub.link_hint": "Turn on this device's Zigbee connectivity sensor in Home Assistant to see its link state here. Bridges with the older Hue API don't have it.",
+  "page.hub_key": "Tracker ID (made from its Zigbee address)",
+  "page.hub_no_trends": "Nothing to chart here: Home Assistant gives no signal for this device, and it has no battery.",
+  "sources.hub_found": {
+    "one": "Off. Home Assistant has {n} device. Turn it on in the app's Configuration tab.",
+    "other": "Off. Home Assistant has {n} devices. Turn it on in the app's Configuration tab."
+  },
+  "setup.found.hub": {
+    "one": "Home Assistant also has {n} {hub} device. To watch it, turn on {hub} in the app's Configuration tab and restart the app.",
+    "other": "Home Assistant also has {n} {hub} devices. To watch them, turn on {hub} in the app's Configuration tab and restart the app."
+  }
 }
