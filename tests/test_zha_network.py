@@ -230,6 +230,12 @@ def test_change_members(home):
     }
     assert [m["type"] for m in zha.sent] == ["zha/group/members/add", "zha/group/members/remove"]
     assert tracker.group_members["zha"]["2"] == [BULB]
+    # Taken out on purpose: nothing to check. A member that leaves by itself still shows.
+    assert LAMP not in [f["ieee"] for f in tracker.data["group_left"]]
+    zha.groups[2]["members"] = []
+    network.read()
+    assert BULB in [f["ieee"] for f in tracker.data["group_left"]]
+    zha.groups[2]["members"] = [(BULB, 1)]
     zha.silent = {BULB}
     assert network.change_members("2", [], members(BULB))["failed"] == ["Sim Bulb"]
     assert network.change_members("2", [], [])["refused"] and network.change_members("8", members(LAMP), [])["refused"]

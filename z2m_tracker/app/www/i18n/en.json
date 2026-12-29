@@ -6556,6 +6556,7 @@
   "zwave.fw_waits": "Waiting for the node to wake up",
   "zwave.fw_alone": "Update it on its own",
   "zwave.fw_none": "Home Assistant has no firmware updates for your Z-Wave nodes. It checks once a day.",
+  "zwave.fw_not_overnight": "Z-Wave nodes aren't included: update those yourself.",
   "zwave.fw_all_alone": "Left out, because they are updated one by one: {names}.",
   "ota.reason.sleeps": "It sleeps, so you have to wake it up",
   "ota.reason.guard": "It is a lock or an alarm",
