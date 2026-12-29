@@ -1551,6 +1551,8 @@
   const isZha = () => state.data?.stack === "zha";
   // ZHA is one of the networks read, and whether Shepherd may ask it for something (zha_control.py, zha_devices.py).
   const hasZha = () => (state.data?.instances || []).includes("zha");
+  // The networks Shepherd can open pairing on: Zigbee2MQTT's and ZHA's (which first asks to allow changes).
+  const pairNets = () => (state.data?.instances || []).filter((net) => net === "zha" || !(state.data.ha_instances || ["zha", "matter"]).includes(net));
   // A ZHA device Shepherd only reads: its updates are listed, not installed.
   const zhaListed = (d) => d?.instance === "zha" && !d.zha_tools;
   const otaButton = (d) => (zhaListed(d) ? `<button class="btn" data-act="zha-allow">${th("zha.allow_open")}</button>` : `<button class="btn" data-act="ota-update">${th("common.update")}</button>`);

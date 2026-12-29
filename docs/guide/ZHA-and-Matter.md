@@ -22,7 +22,7 @@ Each source shows as its own network: ZHA as **ZHA**, Matter as **Matter**, next
 
 ZHA and Matter are read through Home Assistant, not MQTT. If you turn off `zigbee2mqtt` and only read ZHA or Matter, no MQTT broker is needed.
 
-Both are read-only by default. The app sends something only when you ask for it: **Identify** and, for Matter, **Ping** on a device's page. With [Allow changes to ZHA](#allow-changes-to-zha) on, it can also ask ZHA for a routing scan and a coordinator backup.
+Both are read-only by default. The app sends something only when you ask for it: **Identify** and, for Matter, **Ping** on a device's page. With [Allow changes to ZHA](#allow-changes-to-zha) on, it can also ask ZHA for a routing scan and a coordinator backup, and open pairing.
 
 Older installs had a single `zigbee_stack` option. It is replaced by these switches. An install set to `zigbee_stack: zha` keeps reading ZHA only until you change one of the switches.
 
@@ -65,14 +65,28 @@ These readings don't count as messages, so they don't change **Reports per day**
 
 - **Run routing scan** for the ZHA network, and [Scan after a change](Network-Map.md#scan-after-a-change);
 - **Back up now** under **Network → Coordinator**;
+- **Pair device** on the **Devices** tab, also for [devices with an install code](#pairing-with-zha);
 - **firmware updates** for ZHA devices. See [Firmware updates](Firmware-Updates.md#zha-devices);
 - **Reconfigure**, **Rename** and **Ping** on a ZHA device's page.
 
-A scan and a backup change no device. A scan adds radio traffic for a few minutes. Nothing is sent to a device until you press its button, and a lock, an alarm or a device marked critical gets a warning of its own before an update or a reconfigure.
+A scan and a backup change no device. A scan adds radio traffic for a few minutes. Pairing lets new devices join your network while it is open. Nothing is sent to a device until you press its button, and a lock, an alarm or a device marked critical gets a warning of its own before an update or a reconfigure.
 
 - **Reconfigure** has ZHA interview the device again and set up its bindings and reporting. It takes up to 90 seconds, and the device's entities may be unavailable for a moment. Shepherd counts what the device confirmed: it says so when some parts weren't, and calls it failed when nothing was. Don't pair another device meanwhile, because ZHA doesn't say which device an answer came from.
 - **Rename** changes the device's name in Home Assistant, which ZHA shows too. Entity IDs stay as they are, unlike a rename in Zigbee2MQTT.
 - **Ping** reads one value from the device and times the answer, including the way through Home Assistant. It is there for devices ZHA lists as mains powered. ZHA devices aren't pinged at night, so they have no reply time chart.
+
+### Pairing with ZHA
+
+**Pair device** works as it does [for Zigbee2MQTT](Pairing-and-Moving-Devices.md#pairing-a-new-device): pick the **ZHA** network, how long to keep pairing open, and the whole network or one router. Each device that joins goes through **Joined**, **Interviewing**, **Setting up** and **Ready**. Once it is ready, set its area and battery type there. To rename it, use **Rename** on its page or do it in Home Assistant.
+
+- **Not finished** means ZHA hadn't said the device was ready when Shepherd stopped waiting, 2 minutes after pairing closed. ZHA doesn't report a failed interview, so look for the device in ZHA before you pair it again.
+- **A device that is already in ZHA** may come back without ZHA announcing it, and then it isn't listed in the dialog.
+- **One router:** if that router can't be reached, ZHA still answers that all is well. If nothing joins, try the whole network.
+- **Install codes:** type the 32 or 36 characters of the code and the device's address (IEEE, EUI64 or MAC on the label), or paste the text of its QR code, which holds both. ZHA doesn't take shorter codes. With a code, pairing always opens on the whole network. Shepherd checks the code first and sends nothing if it has a mistake.
+- **"Hasn't answered yet":** with an install code, coordinators with a Texas Instruments chip only answer when the time is up. Devices can join meanwhile. Until then, such a coordinator may only accept devices with an install code.
+- **Home Assistant's log:** Home Assistant turns on ZHA's debug log while Shepherd listens for new devices, as its own page for adding a device does. That log can hold Zigbee keys, so look through it before you share it.
+
+Shepherd doesn't keep the install code. **Activity** only says that one was added.
 
 ### Coordinator backups
 
@@ -86,7 +100,7 @@ The [Coordinator backup](Health-Checks.md#coordinator-backup) check warns when Z
 
 These parts need Zigbee2MQTT. They don't work for ZHA devices, and are hidden when the app reads no Zigbee2MQTT network:
 
-- reporting settings, pairing, bindings and replacing a device;
+- reporting settings, moving a device to another router, bindings and replacing a device;
 - overnight firmware updates, nightly pings and sending commands;
 - the **Broker** and **Groups** sections, Zigbee2MQTT health and settings, retained messages and broker statistics;
 - the **Messages** tab on a device's page;

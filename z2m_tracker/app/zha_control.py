@@ -2,7 +2,7 @@
 
 Everything else about ZHA only reads (zha.py). The scan and a new backup need the setting "Allow changes
 to ZHA" (`zha_actions`, off by default); without it `allowed` is False and nothing is sent. Listing the
-backups ZHA already has only reads, so it always works.
+backups ZHA already has only reads, so it always works. Pairing is in zha_pairing.py, behind the same setting.
 
 A backup holds the Zigbee network key. It goes from Home Assistant straight into the kept copies
 (backup_history.py, mode 600) and never into a log line, an error text or the page's data: errors here are

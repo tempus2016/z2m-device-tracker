@@ -207,11 +207,11 @@
           <div class="ib-what"><span class="ib-title">${title}</span>${detail ? ` · ${detail}` : ""}</div>
           ${why ? `<div class="ib-why">${why}</div>` : ""}${sub || used || also ? `<div class="ib-meta">${sub ? `<span>${sub}</span>` : ""}${used}${also}</div>` : ""}${own}${extra}
         </div>${actions(acts, label, owner)}</div>`;
-    // Ghost router: the devices that list it as a neighbour open under the row; pairing it again needs Zigbee2MQTT.
+    // Ghost router: the devices that list it as a neighbour open under the row; pairing it again needs Zigbee2MQTT, or ZHA with changes allowed.
     const ghostActs = (i) => {
       const open = state.openGroups.has(i.key);
       return [`<button class="btn" data-act="toggle-group" data-ieee="${esc(i.key)}" aria-expanded="${open}">${open ? th("health.hide_devices") : th("health.ghost_which")}</button>`,
-        viaHa(i) ? "" : `<button class="btn" data-act="ghost-pair" data-net="${esc(i.instance)}">${th("health.ghost_pair")}</button>`,
+        viaHa(i) && !(i.instance === "zha" && zhaAllowed()) ? "" : `<button class="btn" data-act="ghost-pair" data-net="${esc(i.instance)}">${th("health.ghost_pair")}</button>`,
         `<button class="btn" data-act="ghost-snooze" data-key="${esc(i.key)}">${th("health.snooze")}</button>`,
         `<button class="btn" data-act="ghost-ignore" data-key="${esc(i.key)}" data-ieee="${esc(i.ghost)}">${th("common.ignore")}</button>`];
     };

@@ -1396,7 +1396,7 @@
   .sm-only { display: none; }
   /* ZHA mode (beta): Zigbee2MQTT-only tabs, settings and actions are hidden. */
   body[data-stack="zha"] #tab-updates, body[data-stack="zha"] .z2m-only,
-  body[data-stack="zha"] :is([data-act^="ota-"], [data-act^="pair"], [data-act="reconfigure"], [data-act="replace"], [data-act^="rep-"],
+  body[data-stack="zha"] :is([data-act^="ota-"], [data-act="reconfigure"], [data-act="replace"], [data-act^="rep-"],
     [data-act="restore-bindings"], [data-act="bindings-ack"], [data-act="ping"], [data-act="rename"],
     [data-act^="ret-"], [data-act="retcmd-clear"], [data-act="import"], [data-act="last-seen-on"], [data-act="reporting-fix"], [data-act="leftovers"], [data-act="move"]) { display: none !important; }
   .zha-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 0 16px 12px; font-size: 13px; }
