@@ -6,6 +6,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -16,6 +17,7 @@ from homeassistant.util import slugify
 from .batteries import due_within, to_replace_within
 from .const import DOMAIN, SIGNAL_UPDATED, VERSION
 from .tracker import Z2MTracker
+from .zha_entities import async_setup_zha_entities
 
 
 async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddConfigEntryEntitiesCallback) -> None:
@@ -44,6 +46,7 @@ async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddC
 
     _add_stock()
     entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_UPDATED, _add_stock))
+    async_setup_zha_entities(hass, entry, Platform.SENSOR, async_add_entities)
 
 
 # A device that needs a battery within this many days counts as due.

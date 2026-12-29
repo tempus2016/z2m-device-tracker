@@ -45,6 +45,7 @@ Turn on `zha` and restart the app. Turn off `zigbee2mqtt` as well if you don't r
 - ZHA's [groups](#groups-with-zha), with their members and history, and the **Group members offline** check.
 - Which devices can control which, and [bindings](Bindings.md#with-zha) made from Shepherd.
 - Matching devices to Home Assistant areas and names.
+- Shepherd's sensors on each device's page in Home Assistant, added by the integration. See [ZHA devices](Home-Assistant-Entities.md#zha-devices).
 
 ZHA doesn't report RSSI on every coordinator.
 
@@ -139,7 +140,6 @@ These parts need Zigbee2MQTT. They don't work for ZHA devices, and are hidden wh
 - overnight firmware updates, nightly pings and sending commands;
 - the **Broker** section, Zigbee2MQTT health and settings, retained messages and broker statistics;
 - the **Messages** tab on a device's page;
-- the MQTT sensors the app adds to each device (`ha_entities`);
 - importing Zigbee2MQTT history.
 
 When the app reads ZHA only, `base_topics` and `z2m_panels` are ignored, and **Settings → Checks** lists only the checks that can fire with ZHA.

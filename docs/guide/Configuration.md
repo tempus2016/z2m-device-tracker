@@ -273,7 +273,7 @@ The homes themselves and the tokens are not options: they are set in **Settings 
 
 | Option | Default | Settings | What it does |
 | --- | --- | --- | --- |
-| `ha_entities` | `true` | Home Assistant entities → Add entities to Zigbee devices | Adds tracker entities to each Zigbee2MQTT device through MQTT discovery. Turning it off removes them. Not used for ZHA or Matter devices. |
+| `ha_entities` | `true` | Home Assistant entities → Add entities to Zigbee devices | Adds tracker entities to each Zigbee2MQTT device through MQTT discovery, and to each ZHA device [through the integration](Home-Assistant-Entities.md#zha-devices). Turning it off removes them. Not used for Matter devices. |
 
 See [Home Assistant entities](Home-Assistant-Entities.md).
 

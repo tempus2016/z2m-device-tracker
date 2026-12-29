@@ -1,14 +1,14 @@
 # Home Assistant entities
 
-The app adds a few entities to each Zigbee2MQTT device Home Assistant already knows, so they appear on that device's page and can be used in automations. They're created through MQTT discovery, so you don't need the integration for them.
+The app adds a few entities to each Zigbee2MQTT device Home Assistant already knows, so they appear on that device's page and can be used in automations. They're created through MQTT discovery, so you don't need the integration for them. ZHA devices get the same ones [from the integration](#zha-devices).
 
 Turn them on or off with **Settings → Home Assistant entities → Add entities to Zigbee devices** (`ha_entities`). Turning it off removes them.
 
 ## Which devices get them
 
-The entities attach to the device Zigbee2MQTT created in Home Assistant, so only Zigbee2MQTT devices get them. These don't:
+The entities attach to the device Zigbee2MQTT created in Home Assistant, so only Zigbee2MQTT devices get them this way. These don't:
 
-- **ZHA and Matter devices.** They have no Zigbee2MQTT device in Home Assistant to attach to. If the app reads ZHA only, the **Home Assistant entities** setting is hidden. The first time the app starts that way, it removes the entities it made while it read Zigbee2MQTT, so they don't stay behind as unavailable. See [ZHA and Matter](ZHA-and-Matter.md).
+- **ZHA and Matter devices.** They have no Zigbee2MQTT device in Home Assistant to attach to. ZHA devices get theirs [from the integration](#zha-devices); Matter devices have none. The first time the app starts without Zigbee2MQTT, it removes the entities it made while it read Zigbee2MQTT, so they don't stay behind as unavailable. See [ZHA and Matter](ZHA-and-Matter.md).
 - **Devices marked Not listened to**, from a network the app no longer reads (a base topic you removed from `base_topics`, or the other Zigbee stack after a switch). Their entities are removed. If the app listens to that network again, they come back.
 - **The coordinator and removed devices.**
 
@@ -32,6 +32,18 @@ A stored device keeps its entities. Its checks are off, so **Needs attention** s
 Enable the ones that are off by default from the device's page, under the entity's settings. **Settings → Home Assistant entities** shows how many entities are published.
 
 The entities become unavailable when the app stops, and come back when it starts.
+
+## ZHA devices
+
+With the [Shepherd integration](Integration-and-Card.md) installed, every ZHA device the app reads gets the entities in the table above on its own page in Home Assistant, with the same names and the same ones enabled. **Reconfigure** is the exception: use ZHA's own on the device's page.
+
+- **They follow the same setting**, **Add entities to Zigbee devices** (`ha_entities`), which is on by default. A mains device gets one enabled entity, or two when it has monitored readings. A battery device gets up to four. The rest are added disabled.
+- **They need Home Assistant 2025.8 or newer.** Older versions can't put an entity on another integration's device without making Shepherd a second owner of it, so there you get none.
+- **The device stays ZHA's.** Shepherd doesn't become an owner of it, and removing it works as before.
+- They go when the device leaves ZHA, when the app no longer lists or reads it, and when you turn the setting off. A device you pair again gets them back.
+- The state is written when it changes. Signal, uptime and battery figures are read every 2 minutes at most, or sooner when something else changed. The `issues` attribute of **Needs attention** isn't kept in the history.
+- **Battery replaced** counts once a day per device. Only an administrator, or an automation, can press it.
+- Entities you don't want on one device can be disabled on its page and stay disabled.
 
 ## Mesh score sensor
 

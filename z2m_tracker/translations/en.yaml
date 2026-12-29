@@ -100,7 +100,7 @@ configuration:
     description: How long to wait for Zigbee2MQTT to finish a routing scan. Raise it for large networks.
   ha_entities:
     name: Tracker sensors
-    description: Add tracker sensors to each Zigbee2MQTT device via MQTT discovery.
+    description: Add tracker sensors to each Zigbee2MQTT device via MQTT discovery, and to each ZHA device through the integration.
   weekly_summary:
     name: Weekly summary
     description: Send a weekly summary notification.

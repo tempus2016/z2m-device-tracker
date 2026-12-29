@@ -402,6 +402,17 @@
       },
       "network": {
         "name": "{network} network"
+      },
+      "zha_attention": {
+        "name": "Needs attention"
+      },
+      "zha_frozen": {
+        "name": "Reading frozen"
+      }
+    },
+    "button": {
+      "zha_battery_replaced": {
+        "name": "Battery replaced"
       }
     },
     "calendar": {
@@ -497,6 +508,24 @@
       },
       "battery_stock": {
         "name": "Battery stock {type}"
+      },
+      "zha_lqi_24h": {
+        "name": "Signal (24 h avg)"
+      },
+      "zha_uptime_30d": {
+        "name": "Uptime (30 days)"
+      },
+      "zha_battery_days": {
+        "name": "Battery days left"
+      },
+      "zha_battery_last_replaced": {
+        "name": "Battery last replaced"
+      },
+      "zha_battery_kind": {
+        "name": "Battery type"
+      },
+      "zha_parent": {
+        "name": "Connected via"
       }
     },
     "todo": {
