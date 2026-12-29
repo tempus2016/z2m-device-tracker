@@ -395,16 +395,16 @@ def test_routes(home, clock, monkeypatch):
     assert routes._post_cells_remove({"id": {}}, "")[0] == 404
 
 
-def test_a_full_list_is_worked_out_quickly():
-    import time
-
+def test_a_full_list_compares_each_pair_of_cells_a_few_times_at_most(monkeypatch):
+    # Counted, not timed: a busy machine must not fail this. Comparing once per run instead is far over it.
+    compared, alike = [], bc.alike
+    monkeypatch.setattr(bc, "alike", lambda *pair: compared.append(1) or alike(*pair))
     cells = {c["id"]: c for c in (cell(n) for n in range(1, bc.MAX_CELLS + 1))}
     devices = [
         lives(f"0xf00dcafe0000{n:04x}", *[([(n * 7 + k) % bc.MAX_CELLS + 1], 30) for k in range(50)]) for n in range(60)
     ]
-    start = time.perf_counter()
     bc.view(cells, bc.all_runs(devices, cells))
-    assert time.perf_counter() - start < 2
+    assert 0 < len(compared) <= 2 * bc.MAX_CELLS**2
 
 
 # ------------------------------------------------------------------ page
