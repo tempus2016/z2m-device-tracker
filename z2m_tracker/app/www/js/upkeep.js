@@ -7,7 +7,7 @@
     const body = k === "batteries" ? (shoppingCard() + batteryDayCard() + chargingCard() + cellsCard() + nextBatteryCard() + brandCard()) || subEmpty("battery", "batteries")
       : k === "maintenance" ? holidayCard() + (maintenanceCard() + safetyCard() + powerOnCard() || subEmpty("calendar-clock", "maintenance")) + automationsCard() + automationRiskCard() + migrationCard()
       : k === "costs" ? costsCard() || subEmpty("cash", "costs")
-      : k === "community" ? communityCard() || subEmpty("account-group-outline", "community")
+      : k === "community" ? adviceCard() + (communityCard() || subEmpty("account-group-outline", "community"))
       : k === "review" ? reviewCard()
       : (modelsCard() || subEmpty("zigbee", "models")) + sparesCard();
     $("#view").innerHTML = `${subNav("upkeep")}${body}`;
@@ -755,7 +755,7 @@
       : "";
     const quotes = (m?.comments || []).map((q) => `<div class="cm-quote">${esc(q.text)}<small>${esc([t(`community.choice.${q.verdict}`), q.firmware ? t("community.firmware", { v: q.firmware }) : null, q.adapter, q.date ? fmtDate(`${q.date}T12:00:00`, false) : null].filter(Boolean).join(" · "))}</small></div>`).join("");
     const sharing = state.share?.ieee === d.ieee;
-    return `${hero}${stats}${fw}${tags}${quotes}
+    return `${hero}${stats}${fw}${tags}${quotes}${fwCommunity(d)}
       <div class="row-actions" style="padding-top:12px">${m ? `<a class="btn" href="${esc(cmIssues(m))}" target="_blank" rel="noopener">${ic("open-in-new", "s18")}${th("community.see_all")}</a>` : ""}<span class="spacer"></span>${sharing ? "" : `<button class="btn filled" data-act="cm-share">${th("community.share")}</button>`}</div>
       ${sharing ? cmShareForm(d) : ""}
       <p class="cm-note">${th(c.updated ? "community.updated" : "community.updated_never", { date: esc(c.updated ? fmtDate(c.updated, false) : "") })}${c.fetch === false ? ` ${th("community.fetch_off")}` : ""}</p>`;
@@ -820,6 +820,34 @@
     // The link opens GitHub in a new tab; the form closes here, and the report counts once it's submitted there.
     setTimeout(() => { state.share = null; renderMore(true); snack(t("community.opened"), 5000); }, 0);
   });
+  // Should I buy it?: the search lives in a dialog (advice.js, loaded on demand).
+  const adviceCard = () => `<div class="card"><div class="card-header">${ic("magnify")}<div><h2 class="ch">${th("buy.title")}</h2><small>${th("buy.card")}</small></div></div><div class="row-actions"><button class="btn outlined" data-act="advice-open">${th("buy.open")}</button></div></div>`;
+  // ------------------------------------------------------------ community firmware reports
+  // What others say of the update waiting for a device, and of the one it got last (state.data.community.firmware,
+  // firmware_reports.py). Only counts: how many it worked for, and how many it broke something for.
+  const FW_FAULTS = ["drops_off", "stopped_working", "lost_feature", "wrong_readings", "slow_response", "battery_drain", "lost_settings"];
+  const fwOffered = (d) => state.data.community?.firmware?.offered?.[d?.ieee] || null;
+  const fwInstalled = (d) => state.data.community?.firmware?.installed?.[d?.ieee] || null;
+  const fwName = (f) => (f.build && f.build !== f.version ? `${f.version} (${f.build})` : f.version);
+  const fwFaults = (f) => Object.entries(f.faults || {}).filter(([k]) => FW_FAULTS.includes(k)).map(([k, n]) => `${t(`fwreport.fault.${k}`)} (${n})`).join(", ");
+  const fwSaid = (f) => (f ? `<div class="fw-said"><b>${th("fwreport.others")}</b> ${th("fwreport.counts", { worked: f.worked, broke: f.broke })}${fwFaults(f) ? ` · ${esc(fwFaults(f))}` : ""}</div>` : "");
+  const fwReportBtn = (d) => `<button class="btn" data-act="fwrep-open" data-ieee="${esc(d.ieee)}">${th("fwreport.open")}</button>`;
+  // The Community tab of a device that Shepherd saw updated: how that went for others, and the way to say how it went here.
+  const fwCommunity = (d) => {
+    const f = fwInstalled(d);
+    return f ? `<div class="sub-h">${th("fwreport.last", { version: esc(fwName(f)) })}</div><div class="cm-note">${f.said ? fwSaid(f.said) : th("fwreport.none")}</div><div class="row-actions">${fwReportBtn(d)}</div>` : "";
+  };
+  // The updates in a history list that can be reported on: each device's last one, once per model and version.
+  const fwReportable = (history) => {
+    const seen = new Set(), out = new Set();
+    for (const h of history) {
+      const d = state.byIeee.get(h.ieee), f = fwInstalled(d);
+      if (!f || h.result !== "ok" || String(h.to) !== f.version) continue;
+      const key = [d.vendor || d.manufacturer, d.model || d.model_id, f.version].join("|");
+      if (!seen.has(key)) { seen.add(key); out.add(h); }
+    }
+    return out;
+  };
   // Health card: models on this install's networks first, worst first; "Browse all" adds every rated model.
   const CM_LIMIT = 50;
   const communityCard = () => {

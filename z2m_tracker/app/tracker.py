@@ -24,6 +24,7 @@ from incidents import build_incidents
 from live_messages import MessageLog
 from metrics import Metrics
 from tracker_actions import ActionsMixin
+from tracker_advice import AdviceMixin
 from tracker_alerts import AlertsMixin
 from tracker_appliance import ApplianceMixin
 from tracker_automations import AutomationsMixin
@@ -112,6 +113,7 @@ PARTS = (
     "tracker_net_change",
     "tracker_motion",
     "tracker_stand_in",
+    "tracker_advice",
     "tracker_cells",
     "tracker_migration",
     "tracker_picks",
@@ -152,6 +154,7 @@ class Tracker(
     NetChangeMixin,
     MotionMixin,
     StandInMixin,
+    AdviceMixin,
     CellsMixin,
     MigrationMixin,
     PicksMixin,

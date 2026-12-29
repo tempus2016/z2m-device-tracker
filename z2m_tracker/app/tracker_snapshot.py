@@ -447,9 +447,7 @@ class SnapshotMixin:
             "battery_charging": charging,
             "model_reliability": model_reliability(live, self.data["events"], now),
             "device_ages": device_ages(live, self.data["events"], self._today()),
-            "community": self.community.snapshot(live, bool(self.options.get("community_ratings_fetch", True)))
-            if self.community is not None
-            else None,
+            "community": self._community_page(live),
             "ha_leftovers": self.ha_leftovers,
             "broken_automations": self.broken_automations(),
             "automations_at_risk": self.automations_at_risk(),

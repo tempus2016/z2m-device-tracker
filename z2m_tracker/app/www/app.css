@@ -1250,6 +1250,18 @@
   .hr-net .field { flex: 1; min-width: 0; }
   .fb a.btn[aria-disabled="true"] { opacity: 0.5; }
   .cm-search { padding: 0 16px 8px; }
+  /* Should I buy it?, and what others say of a firmware update. */
+  .av-model { border-top: 1px solid var(--divider); padding-bottom: 8px; } .av-model:first-child { border-top: 0; }
+  .av-model:not([open]) { padding-bottom: 0; }
+  .av-model summary { display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 8px 16px; cursor: pointer; }
+  .av-model summary .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .av-model summary .t1, .av-model summary .t2 { display: block; } .av-model summary .t2 { color: var(--text-2); font-size: 14px; }
+  .av-fact { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 2px 16px; padding: 8px 16px; overflow-wrap: anywhere; }
+  .av-fact .av-l, .av-fact small { color: var(--text-2); } .av-fact small { display: block; font-size: 12px; } .av-fact b { font-weight: 500; }
+  @media (max-width: 480px) { .av-fact { grid-template-columns: minmax(0, 1fr); } }
+  .fw-said { font-size: 13px; margin-top: 4px; white-space: normal; overflow-wrap: anywhere; } .fw-said b { font-weight: 500; }
+  .cm-share.fr-form { border-top: 0; margin-top: 0; padding-top: 0; } #frName { margin: 0 0 6px; overflow-wrap: anywhere; } .fr-form .cm-note { padding: 12px 0 4px; }
+  #frGo[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
   a.row.cm-row { color: inherit; text-decoration: none; }
   .cm-search .field { width: 100%; }
   .whatif { margin: 12px 16px 0; border: 1px solid var(--divider); border-radius: 12px; padding: 4px 8px 10px; }
