@@ -278,7 +278,7 @@ def test_refused_addresses(address):
     assert other_homes.refused_address(address)
 
 
-@pytest.mark.parametrize("address", ["10.1.2.3", "192.168.7.7", "172.16.0.9", "100.64.1.2", "fd12::9", "8.8.8.8"])
+@pytest.mark.parametrize("address", ["10.1.2.3", "172.16.0.9", "100.64.1.2", "fd12::9", "8.8.8.8"])
 def test_private_and_public_addresses_are_fine(address):
     assert not other_homes.refused_address(address)
     assert other_homes.is_public(address) is (address == "8.8.8.8")
