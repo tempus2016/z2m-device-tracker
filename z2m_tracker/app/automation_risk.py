@@ -16,6 +16,7 @@ from datetime import datetime
 from typing import Any
 
 import automation_refs as refs
+from ha_parts import parents
 from health import uptime
 from storage import is_resting
 
@@ -110,6 +111,8 @@ def needs(read: dict, ieees: dict[str, str], before: list[dict] | None = None) -
     automation Home Assistant wouldn't give this time keeps its row from before."""
     entities = {e["entity_id"]: e for e in read["entities"] if isinstance(e, dict) and e.get("entity_id")}
     by_id = {e["id"]: e for e in entities.values() if e.get("id")}
+    # A part of a device (one side of a double switch) is that device.
+    ieees = ieees | {part: ieees[whole] for part, whole in parents(read.get("devices")).items() if whole in ieees}
 
     def owner(ref: str) -> str | None:
         if ref in ieees:

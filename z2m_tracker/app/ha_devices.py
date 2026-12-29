@@ -125,8 +125,8 @@ def device_key(prefix: str, device: dict, kind: str = "mac") -> str | None:
 
 
 def _parent_finder(registry: list[dict]) -> Callable[[dict], dict | None]:
-    """The device a sub-device hangs off: its via_device_id, else the device whose identifier its own
-    extends with "-<part>". A Shelly EM's "Channel 1" is ("shelly", "<MAC>-emeter_0") under
+    """The device a sub-device hangs off: the one it is a part of (parent_device_id, see ha_parts.py), else
+    its via_device_id, else the device whose identifier its own extends with "-<part>". A Shelly EM's "Channel 1" is ("shelly", "<MAC>-emeter_0") under
     ("shelly", "<MAC>"), with no via_device_id."""
     devices = [d for d in registry if isinstance(d, dict) and d.get("id")] if isinstance(registry, list) else []
     by_id = {d["id"]: d for d in devices}
@@ -137,7 +137,7 @@ def _parent_finder(registry: list[dict]) -> Callable[[dict], dict | None]:
                 by_ident.setdefault((str(ident[0]), str(ident[1])), d)
 
     def find(device: dict) -> dict | None:
-        parent = by_id.get(device.get("via_device_id"))
+        parent = by_id.get(device.get("parent_device_id")) or by_id.get(device.get("via_device_id"))
         if parent:
             return parent
         for ident in device.get("identifiers") or []:

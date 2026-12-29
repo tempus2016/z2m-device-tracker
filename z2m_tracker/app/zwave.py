@@ -42,6 +42,7 @@ from ha_devices import (
     _ts,
     owner_entries,
 )
+from ha_parts import whole_devices
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -527,6 +528,7 @@ class ZwaveSource(HaDeviceSource):
 
     def poll(self, ws: Any) -> int:
         entries, registry, entities = self.read(ws)
+        registry, entities = whole_devices(registry, entities)
         loaded = loaded_entries(entries)
         if not loaded:
             raise ZwaveUnavailable("the Z-Wave JS integration isn't loaded")

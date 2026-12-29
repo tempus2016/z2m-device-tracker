@@ -41,6 +41,7 @@ from ha_devices import (
     pick_devices,
     source_ids,
 )
+from ha_parts import whole_devices
 
 
 @dataclass(frozen=True)
@@ -100,7 +101,7 @@ def _list(value: Any) -> list[dict]:
 
 def found(registry: list[dict]) -> dict[str, int]:
     """How many devices each hub integration has in Home Assistant, for hubs with any."""
-    registry = _list(registry)
+    registry, _ = whole_devices(registry, [])
     out = {}
     for domain in HUBS:
         bridges = _bridges(registry, domain)
@@ -198,12 +199,12 @@ class HubSource(HaDeviceSource):
         self._after_gap = True
 
     def read(self, ws: Any) -> tuple[list[dict], list[dict], list[dict]]:
-        out = super().read(ws)
+        entries, registry, entities = super().read(ws)
         if self._areas_at != self._registry[0]:
             rows = _list(self._call(ws, {"type": "config/area_registry/list"}))
             self.areas = {r["area_id"]: str(r.get("name") or "") for r in rows if r.get("area_id")}
             self._areas_at = self._registry[0]
-        return out
+        return entries, *whole_devices(registry, entities)
 
     def select(
         self, entries: list[dict], registry: list[dict], entities: list[dict] | None = None

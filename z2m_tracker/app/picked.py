@@ -33,11 +33,14 @@ from ha_devices import (
     HaDeviceSource,
     _float,
     _iso,
+    _name,
     _own_name,
     _ts,
     device_entries,
     owner_entries,
+    parent_or_own,
 )
+from ha_parts import with_parents
 
 PICKED_INSTANCE = "picked"
 KEY_PREFIX = "0xff70"
@@ -205,7 +208,7 @@ def _entity_name(entity: dict, device: dict | None) -> str:
 def build_catalog(registry: Any, entities: Any, states: Any, areas: Any) -> dict:
     """Everything that can be picked, small enough to keep for a minute: {"things", "devices"}."""
     area_name = {a.get("area_id"): str(a.get("name") or "") for a in _rows(areas)}
-    devices = {d["id"]: d for d in _rows(registry) if d.get("id")}
+    devices = {d["id"]: d for d in with_parents(registry) if d.get("id")}
     friendly = {
         s["entity_id"]: str((s.get("attributes") or {}).get("friendly_name") or "")
         for s in _rows(states)
@@ -243,11 +246,11 @@ def build_catalog(registry: Any, entities: Any, states: Any, areas: Any) -> dict
             {
                 "kind": "device",
                 "id": id_,
-                "name": _own_name(device),
+                "name": _name(device),
                 "entity_id": "",
                 "device_id": id_,
                 "area": area_name.get(device.get("area_id")) or "",
-                "maker": " ".join(str(x) for x in (device.get("manufacturer"), device.get("model")) if x),
+                "maker": " ".join(str(x) for x in (parent_or_own(device, k) for k in ("manufacturer", "model")) if x),
                 "platform": "",
                 "minor": device.get("entry_type") == "service",
                 "entities": count,
@@ -500,7 +503,7 @@ class PickedSource(HaDeviceSource):
 
     def _read(self, ws: Any, picks: list[dict]) -> tuple[list[dict], list[dict], dict[str, dict], list[dict]]:
         _, registry, entities = self.read(ws)
-        registry, entities = _rows(registry), _rows(entities)
+        registry, entities = with_parents(registry), _rows(entities)
         found = [resolve(p, registry, entities) for p in picks]
         wanted = {e["entity_id"] for f in found for e in [*f["entities"], *f["battery"]] if e.get("entity_id")}
         # One made-up device holds them all, so states() asks for exactly these.
@@ -546,7 +549,7 @@ class PickedSource(HaDeviceSource):
         """The device behind a pick, in the shape device_entries takes. A picked entity keeps its own name."""
         pick, device = found["pick"], found["device"] or {}
         if pick["kind"] == "device":
-            name = _own_name(device)
+            name = _name(device)
         else:
             entity = found["entities"][0]
             attrs = _state(entity, state_of).get("attributes") or {}
@@ -555,7 +558,7 @@ class PickedSource(HaDeviceSource):
             "id": device.get("id"),
             "_key": pick["key"],
             "name": _short(name, MAX_NAME) or pick["name"],
-            **{k: device.get(k) for k in ("manufacturer", "model", "sw_version")},
+            **{k: parent_or_own(device, k) for k in ("manufacturer", "model", "sw_version")},
         }
 
     def feed(self, found: list[dict], state_of: dict[str, dict], taken: dict[str, str]) -> None:

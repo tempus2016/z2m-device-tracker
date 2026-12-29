@@ -28,6 +28,7 @@ from typing import Any
 
 import thread
 from ha_devices import DEAD_STATES, STATES_TEMPLATE, _iso, _ts
+from ha_parts import whole_devices
 from map_gate import MapGate
 
 _LOGGER = logging.getLogger(__name__)
@@ -330,6 +331,8 @@ class MatterSource:
         if time.monotonic() - at >= REGISTRY_REFRESH_SECONDS or not registry:
             registry = self._call(ws, {"type": "config/device_registry/list"}) or []
             entities = self._call(ws, {"type": "config/entity_registry/list"}) or []
+            # A part of a device has an identifier that starts like the device's: it isn't a second one.
+            registry, entities = whole_devices(registry, entities)
             self._registry = (time.monotonic(), registry, entities)
         devices = matter_devices(registry, loaded)
         states = self.states(ws, devices, entities)
