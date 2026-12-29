@@ -199,6 +199,38 @@ During the test the router's own alerts for being offline or silent are off. The
 
 Shepherd never removes the router or changes anything in Zigbee2MQTT or ZHA. If the router is still unplugged when the test ends, its Offline alert returns: plug it back in, or remove it from the network yourself.
 
+## Walk test
+
+Carry one device round your home with your phone and see where the network hears it well. Open **Walk test** in the **⋮** menu, or on the page of the device you want to carry. It works with Zigbee2MQTT devices.
+
+1. **Choose a device.** A plug on an extension lead is best. A battery sensor or a button works too. Locks, covers, alarms, and smoke, gas, CO and leak detectors aren't offered, and neither is a device Zigbee2MQTT has no definition for.
+2. **Go to a room and tap it.** The rooms are your Home Assistant areas. You can also type a name. Only readings from after the tap count, so the last one from the room before can't end up in this one.
+3. **Wait for the result, then go on.** Tapping a room again measures it again and replaces its result.
+4. **Finish** shows the rooms from best to worst. The last 10 walks are kept. Open one and choose **Compare with** to put two side by side, for example before and after you added a router.
+
+| Result | What it means |
+|---|---|
+| Good | The device answered, or was heard, and its signal isn't under your weak signal limit. |
+| Weak | Two or more answers went missing, or the signal is under the limit. |
+| No answer | Nothing was heard from the device in that room. |
+
+**Where the readings come from**
+
+- **A mains device is asked.** Shepherd sends it the same harmless read as [Ping](Devices-and-History.md#ping), one at a time with at least 4 seconds between them, and stops after five. It only asks while a room is being measured and the window is open. Ping needs Zigbee2MQTT 2.7 or newer. The answer brings a new signal reading unless `last_seen` is off in Zigbee2MQTT. A device with a long `debounce` or `throttle` in Zigbee2MQTT shows its reading late.
+- **A battery device is never asked.** It sleeps, and is only heard when it sends something. Press its button, or make the sensor react, until three readings have arrived. If nothing arrives, choose **I pressed it and nothing arrives**.
+
+**What a result can't tell you**
+
+- The signal is that of the last hop into the coordinator. When the device goes through a router, the number is that router's signal, not the device's own. Whether the device answers says more.
+- A Zigbee device often keeps the router it had while you carry it. A poor result can mean that it hasn't switched yet, and a good one that it still has a good router from before. Restart the device in the room and tap the room again before you decide. The window shows the route from the last [routing scan](#routing-scans) and says when it changed. Without a new scan it can't notice a change.
+- A device you plug in again needs a moment to rejoin. Silence before its first answer isn't held against the room, and "No answer" takes at least 75 seconds.
+
+**While you walk**
+
+- The device's own offline and silent alerts wait while you carry it and for 15 minutes after the walk, and its dropouts and readings stay out of its history. Mutes you set yourself aren't touched. A device marked [critical](Alerts-and-Notifications.md) keeps its alerts.
+- The screen stays on if your browser allows it, which needs Home Assistant to be opened over `https`. If the phone locks, the questions stop. Open it again and the walk goes on. After more than 45 seconds away, tap the room again, as you may have moved.
+- A walk ends by itself after 2 hours, or 30 minutes after the window was last open. What was measured is kept.
+
 ## Where to add a router
 
 Under the advice, **Where to add a router** ranks your Home Assistant areas by how much an extra router would help, and flags the top 3 on the Rooms layout. Each line names the area, what counts against it and what to do, for example "Hallway: 2 with no backup route, 1 weak device → add a plug-in router here". An area that has routers already gets "move one closer to them, or add another" instead.

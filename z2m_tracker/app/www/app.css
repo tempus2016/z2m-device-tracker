@@ -1250,6 +1250,45 @@
   .rm-list { margin: 0; padding: 0 16px 12px 34px; font-size: 14px; overflow-wrap: anywhere; }
   .rm-text { font-size: 14px; line-height: 1.5; }
   .rm-err { padding: 8px 16px 0; }
+  /* Walk test: one hand, one phone. Big type for the reading, big buttons for the rooms, no hover. */
+  .wk-intro { padding: 16px 16px 8px; line-height: 1.5; overflow-wrap: anywhere; }
+  .wk-intro h3 { margin: 0 0 8px; font-size: 18px; font-weight: 500; outline: none; }
+  .wk-intro p { margin: 0 0 8px; } .wk-intro ol { margin: 0 0 8px; padding-left: 20px; } .wk-intro li { margin-bottom: 4px; }
+  .wk-more { padding: 0 16px 12px; line-height: 1.5; }
+  .wk-more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 500; color: var(--primary-text); }
+  .wk-more p { margin: 0 0 8px; }
+  .wk-find { padding: 0 16px 8px; } .wk-find .field { width: 100%; height: 48px; font-size: 16px; }
+  .wk-list { display: grid; gap: 8px; padding: 8px 16px; }
+  .wk-pick, .wk-room { appearance: none; border: 1px solid var(--divider); border-radius: 12px; background: var(--card); color: inherit; font: inherit; text-align: start; cursor: pointer; touch-action: manipulation; overflow-wrap: anywhere; min-width: 0; }
+  .wk-pick { display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 8px 16px; }
+  .wk-pick > .mdi { flex: none; color: var(--state-icon); }
+  .wk-pick span:last-child { min-width: 0; } .wk-pick b { font-weight: 500; } .wk-pick small { display: block; color: var(--text-2); font-size: 13px; }
+  .wk-live { margin: 16px; padding: 16px; border-radius: 12px; background: var(--sec-bg); border-inline-start: 6px solid var(--divider); }
+  .wk-live.ok { border-color: var(--success); } .wk-live.warn { border-color: var(--warning); } .wk-live.bad { border-color: var(--error); }
+  .wk-num { display: flex; align-items: center; gap: 12px; }
+  .wk-num b { font-size: 72px; line-height: 1; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .wk-num small { font-size: 14px; line-height: 1.4; color: var(--text-2); }
+  .wk-say { min-height: 76px; overflow-wrap: anywhere; }
+  .wk-say h3 { margin: 12px 0 4px; font-size: 20px; font-weight: 500; line-height: 1.3; outline: none; } .wk-say p { margin: 0; line-height: 1.5; }
+  .wk-via { margin: 8px 0 0; font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
+  .wk-live .btn { margin-top: 12px; height: auto; min-height: 48px; padding-block: 8px; border-radius: 24px; white-space: normal; }
+  .wk-rooms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 4px 16px 12px; }
+  .wk-room { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 64px; padding: 8px 12px; }
+  .wk-room b { font-weight: 500; line-height: 1.3; }
+  .wk-room.on { border-color: var(--primary-text); box-shadow: 0 0 0 1px var(--primary-text); }
+  .wk-pick:focus-visible, .wk-room:focus-visible { outline: 2px solid var(--primary-text); outline-offset: 2px; }
+  .wk-v { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+  .wk-v .mdi { flex: none; } .wk-v.ok { color: var(--success-text); } .wk-v.warn { color: var(--warning-text); } .wk-v.bad { color: var(--error-text); }
+  .wk-other { display: flex; gap: 8px; padding: 0 16px 16px; } .wk-other .field { flex: 1; min-width: 0; height: 48px; font-size: 16px; } .wk-other .btn { flex: none; height: 48px; border-radius: 24px; }
+  .wk-foot .btn { min-height: 48px; border-radius: 24px; } .wk-foot .btn.filled { flex: 1; justify-content: center; }
+  .wk-err { padding: 0 16px 8px; } .wk-err:empty { display: none; }
+  .wk-with { display: block; padding: 0 16px 12px; font-size: 14px; color: var(--text-2); } .wk-with .field { display: block; width: 100%; min-height: 48px; margin-top: 4px; font-size: 16px; }
+  .wk-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .wk-table th, .wk-table td { padding: 10px 16px; border-top: 1px solid var(--divider); text-align: start; vertical-align: top; overflow-wrap: anywhere; font-weight: 400; }
+  .wk-table thead th { border-top: 0; font-size: 13px; color: var(--text-2); } .wk-table tbody th { font-weight: 500; }
+  .wk-table.both th, .wk-table.both td { padding-inline: 8px; } .wk-table.both :is(th, td):first-child { padding-inline-start: 16px; }
+  .wk-table small { display: block; font-size: 13px; font-weight: 400; color: var(--text-2); }
+  .wk-table .wk-c.better { color: var(--success-text); } .wk-table .wk-c.worse { color: var(--error-text); }
   /* The photo of where a device is: small beside a job, wide on its page, whole in its own dialog. */
   .ph-thumb { display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); margin: 0 16px 12px; padding: 8px; border: 1px solid var(--divider); border-radius: 12px; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: start; cursor: pointer; }
   .ph-thumb img { flex: none; width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: var(--sec-bg); }

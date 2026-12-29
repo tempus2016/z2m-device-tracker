@@ -136,6 +136,7 @@ RESTORE_KEYS = {
     "ota_history": list,
     "signal_marks": list,
     "removal_results": dict,
+    "walk_tests": list,
     "network_change_results": dict,
     "ota_last_check": (str, int, float),
     "ota_rollouts": dict,
@@ -176,6 +177,7 @@ RESTORE_KEEPS = (
     "automation_check",
     "safety_test",
     "removal_tests",
+    "walk_test",
     "network_changes",
 )
 

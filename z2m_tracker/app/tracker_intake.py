@@ -18,6 +18,7 @@ import report_pattern
 import safety_tests
 import sources
 import stand_in
+import walk_test
 from health import (
     MISMATCH_MESSAGES,
 )
@@ -340,6 +341,10 @@ class IntakeMixin:
                 self.power_on_specs[ieee] = power_specs
             else:
                 self.power_on_specs.pop(ieee, None)
+            if not zha and walk_test.fixed(exposes, updates["description"], updates["model"]):
+                self.walk_fixed.add(ieee)
+            else:
+                self.walk_fixed.discard(ieee)
             alarms = safety_tests.signals(exposes) if not zha else {}
             if alarms:
                 self.safety_signals[ieee] = alarms
@@ -529,9 +534,11 @@ class IntakeMixin:
             self._changed(structural=False)
             return
         if event_type == "device_joined":
-            self._add_event(now, base_topic, ieee, name, "joined", "", notify=True)
+            self._add_event(now, base_topic, ieee, name, "joined", "", notify=not self.walk_quiet(record))
         elif event_type == "device_leave":
-            self._add_event(now, base_topic, ieee, name, "left", "Device left the network", notify=True)
+            self._add_event(
+                now, base_topic, ieee, name, "left", "Device left the network", notify=not self.walk_quiet(record)
+            )
         elif event_type == "device_interview":
             status = _text(data.get("status"), 40) or "?"
             detail = ""
@@ -628,7 +635,8 @@ class IntakeMixin:
         record["availability_since"] = now
         outages = record.setdefault("outages", [])
         # Off duty: going offline is meant to happen, so it is no outage and not worth a line in the history.
-        off_duty = "off_duty" in record
+        # The same while it is carried about in a walk test.
+        off_duty = "off_duty" in record or self.walk_quiet(record)
         if state == "offline" and off_duty:
             pass
         elif state == "offline":
@@ -831,9 +839,11 @@ class IntakeMixin:
         lqi = parsed.get("linkquality")
         if _finite(lqi):
             record["lqi"] = lqi
-            self.metrics.add_lqi(ieee, lqi)
-            if not cached:
-                self.metrics.add_lqi_fine(ieee, lqi)
+            # Not while it is carried about: that is the signal of other rooms.
+            if not self.note_walk(record, lqi, live=not cached):
+                self.metrics.add_lqi(ieee, lqi)
+                if not cached:
+                    self.metrics.add_lqi_fine(ieee, lqi)
 
         if sources.protocol_of(base_topic) in ("wifi", "zwave", "bluetooth"):
             rssi = parsed.get("rssi")

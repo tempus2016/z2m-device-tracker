@@ -322,6 +322,7 @@ class SnapshotMixin:
             item["reporting_profile"]["every"] or 0,
         )
         item["can_ping"] = self.can_ping(record) is None
+        item["can_walk"] = self._walk_why_not(record) is None
         if self.zha_tools(record):
             item["zha_tools"] = True
             if ieee in self.zha_guarded:
@@ -470,6 +471,7 @@ class SnapshotMixin:
             "power_on": self.power_on_rows(),
             "safety": self.safety_view(),
             "removal": self.removal_brief(),
+            "walk": self.walk_brief(),
             "migration": self.migration_brief(),
             "network_change": self.net_change_brief(),
             "bridges": self.data.get("bridges") or {},

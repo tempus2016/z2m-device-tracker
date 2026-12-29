@@ -1090,6 +1090,10 @@ def active_mutes(record: dict, now: float) -> list[str]:
     left = None if record.get("critical") else _age(record.get("migrating"), now)
     if left is not None and left < 0:
         out += UNPLUG_QUIET
+    # Carried about (tracker_walk.py): dropping off is part of it, but never for a critical device.
+    left = _age(record.get("walk_until"), now)
+    if left is not None and left < 0 and not record.get("critical"):
+        out += UNPLUG_QUIET
     for kind, until in mutes_of(record).items():
         if until is None:
             out.append(kind)

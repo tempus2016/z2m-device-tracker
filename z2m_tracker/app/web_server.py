@@ -618,6 +618,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "Not a router of a Zigbee network"})
             else:
                 self._json(200, found)
+        elif path == "/api/walk":
+            # The walk test (walk_test.py): the running one, the kept ones and the devices to choose from.
+            self._json(200, tracker.walk_view())
         elif path == "/api/migration":
             # The move between ZHA and Zigbee2MQTT (migration.py).
             self._json(200, tracker.migration_view())

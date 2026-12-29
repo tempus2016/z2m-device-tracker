@@ -77,6 +77,7 @@ from tracker_sources import SourcesMixin
 from tracker_stand_in import StandInMixin
 from tracker_topology import TopologyMixin
 from tracker_upkeep import UpkeepMixin
+from tracker_walk import WalkMixin
 from tracker_zha_network import ZhaNetworkMixin
 
 _LOGGER = logging.getLogger("z2m_tracker")
@@ -117,6 +118,7 @@ PARTS = (
     "tracker_net_change",
     "tracker_motion",
     "tracker_stand_in",
+    "tracker_walk",
     "tracker_goals",
     "tracker_photos",
     "tracker_advice",
@@ -162,6 +164,7 @@ class Tracker(
     NetChangeMixin,
     MotionMixin,
     StandInMixin,
+    WalkMixin,
     GoalsMixin,
     AdviceMixin,
     CellsMixin,
@@ -357,6 +360,9 @@ class Tracker(
         self.safety_signals: dict[str, dict] = {}
         # After a start with an unplug test running: when it may be moved on (tracker_removal.py). None: not set yet.
         self._removal_hold: float | None = 0.0
+        # The devices nobody should carry about (walk_test.fixed), and the running walk's own state. Not saved.
+        self.walk_fixed: set[str] = set()
+        self._load_walk()
         # During a move between ZHA and Zigbee2MQTT: the new network's last device list. Memory only.
         self._migration_list: list[dict] | None = None
         # The device being taken over right now, whose place on the new network counts (tracker_migration.py).

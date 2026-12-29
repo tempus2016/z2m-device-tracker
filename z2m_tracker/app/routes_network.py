@@ -90,6 +90,44 @@ def _post_removal_stop(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if result["ok"] else 409, result
 
 
+@post("/api/walk/start")
+def _post_walk_start(body: dict, ieee: str) -> tuple[int, dict]:
+    """Walk test: carry this device round the home (tracker_walk.py)."""
+    result = tracker.start_walk(ieee)
+    return 200 if result["ok"] else 409, result
+
+
+@post("/api/walk/look")
+def _post_walk_look(body: dict, ieee: str) -> tuple[int, dict]:
+    """The page is open: a mains device may be asked once more. Without these calls nothing is sent."""
+    result = tracker.walk_look(body.get("id"))
+    return 200 if result["ok"] else 409, result
+
+
+@post("/api/walk/room")
+def _post_walk_room(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.walk_room(body.get("id"), body.get("room"))
+    return 200 if result["ok"] else 409, result
+
+
+@post("/api/walk/unheard")
+def _post_walk_unheard(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.walk_unheard(body.get("id"))
+    return 200 if result["ok"] else 409, result
+
+
+@post("/api/walk/stop")
+def _post_walk_stop(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.stop_walk(body.get("id"), body.get("keep") is not False)
+    return 200 if result["ok"] else 409, result
+
+
+@post("/api/walk/delete")
+def _post_walk_delete(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.delete_walk(body.get("id"))
+    return 200 if result["ok"] else 404, result
+
+
 @post("/api/migration/start")
 def _post_migration_start(body: dict, ieee: str) -> tuple[int, dict]:
     """Plan a move between ZHA and Zigbee2MQTT: {"from", "to", "devices": [ieee]}. Nothing is sent to a device."""

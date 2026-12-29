@@ -48,7 +48,7 @@
   if (typeof document !== "undefined") {
     const PAL = { items: [], shown: [], at: 0, opener: null, openerKey: null, secs: [] };
     // Menu entries the palette offers too. The others in the menu are links out or rarely wanted.
-    const MENU_ACTS = new Set(["scan", "pause", "resume-alerts", "theme"]);
+    const MENU_ACTS = new Set(["scan", "pause", "resume-alerts", "theme", "walk-open"]);
     const PAGE_ICONS = { health: "heart-pulse", devices: "zigbee", network: "sitemap", upkeep: "battery-sync", activity: "history", settings: "cog", wall: "tablet" };
     // Leave an open device first, the way a tab does.
     const leaveOpen = () => { if ($("#more").open || (usePage() && state.open)) closeDevice(); };
