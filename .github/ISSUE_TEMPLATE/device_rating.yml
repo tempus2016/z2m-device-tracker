@@ -7,7 +7,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for rating a device. The easiest way is **Share your experience** on the device's
+        Thanks for rating a device or reporting on a firmware update. The easiest way is **Share your experience** on the device's
         **Community** tab in the Shepherd sidebar: it fills in the report below for you.
 
         A bot checks the report, closes this issue and adds it to the community ratings the
