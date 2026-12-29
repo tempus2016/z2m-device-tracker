@@ -51,7 +51,7 @@ Shepherd comes in two parts, and they install from different places in Home Assi
 
 ## Features
 
-- **More than Zigbee** (beta): ZHA, Matter with a Thread view of networks and border routers, Z-Wave with route, signal and dropped commands, Wi-Fi devices from ESPHome, Shelly, WLED and any integration you tick (signal, restarts, IP address), and Bluetooth devices with the receivers that hear them. Each is its own network with its own checks.
+- **More than Zigbee** (beta): ZHA, Matter with a Thread view of networks and border routers, Z-Wave with route, signal and dropped commands, Wi-Fi devices from ESPHome, Shelly, WLED and any integration you tick (signal, restarts, IP address), and Bluetooth devices with the receivers that hear them. Philips Hue and deCONZ devices, and any Home Assistant device or entity you pick. Each is its own network with its own checks.
 - **Floor plans**: your devices on an image of each floor, coloured by signal, health or battery, with weak spots and a day slider that replays the last 30 days.
 - **Review**: a month, three months or the year summed up: time online, devices added and removed, batteries changed, the network score and the most and least reliable devices, to copy or save as an image.
 - **Assist**: ask "which devices have problems?", "which batteries are due?" or "how is the hall door doing?" by voice or text (integration).
@@ -67,15 +67,20 @@ Shepherd comes in two parts, and they install from different places in Home Assi
 - **Incidents**: related problems on a network grouped into one entry with a likely cause, such as a router going offline and the devices behind it following.
 - **Firmware updates**: one list of every device with an update, installed and available versions, update all one device at a time, an optional overnight window that skips low batteries, and a log of past updates.
 - **Replace a device**: swap a dead device, or a working one you want to change (another brand or model), for a new one in three steps. The new device takes over its name, area, bindings, notes and, if you want, battery record, the old one is removed from Zigbee2MQTT, and both histories are linked.
-- **Batteries**: battery type and count (built-in library from Battery Notes), replacement records with an optional brand (and a comparison of how long each brand lasts), estimates and a shopping list that counts the spares you have in stock. With the integration, the shopping list is a Home Assistant to-do list (tick an item to mark those batteries replaced) and a calendar shows each predicted replacement date.
+- **Batteries**: battery type and count (built-in library from Battery Notes), replacement records with an optional brand (and a comparison of how long each brand lasts), estimates and a shopping list that counts the spares you have in stock. With the integration, the shopping list is a Home Assistant to-do list (tick an item to mark those batteries replaced) and a calendar shows each predicted replacement date. A battery day lists everything to change in one go, and numbered rechargeable cells show which ones are worn out.
 - **Maintenance tasks**: recurring jobs per device, such as testing a smoke alarm monthly or cleaning a leak sensor every 6 months, with suggestions by device type. The Health tab lists what is overdue or due in the next 14 days, and an overdue task shows as a check. With the integration, they are a second to-do list (tick to mark done) and calendar.
 - **Before you go away**: a holiday check that lists what may fail while you are out, safety tests for smoke, gas, CO and leak sensors with a log, and what your lights and switches do after a power cut.
 - **Broken automations, and automations at risk**: Home Assistant automations, scripts and scenes that name a device or entity that is gone, or that depend on a device with a real problem.
 - **Help me fix this**: one step at a time for a device that is offline or has a weak signal, checked live, and a repair log that remembers what worked last time.
 - **Freezer and fridge watch**: says when it gets too warm, slowly warms up, or when its sensor goes quiet.
+- **Appliances and motion sensors**: says when a fridge, pump or washing machine doesn't run as usual, and when a motion sensor no longer sees anybody.
+- **Stand-in**: a second sensor that fills in when the first one fails, with one Home Assistant entity for the two.
+- **Big changes, step by step**: a move between ZHA and Zigbee2MQTT that keeps each device's history, a new Zigbee channel or coordinator, and a day without a router to see if you need it.
+- **Walk test**: carry a device round the home and see how well each room is heard.
 - **Device settings**: shows settings a device lost after pairing again or an update and puts them back, and copies settings to others of the same model.
 - **Interference log**: mark when the microwave runs or a new access point goes in, and see what it did to the signal.
 - **Alert settings you can test**: see how many alerts the last 30 days would have given with other values before you save them.
+- **Reliability goals**: such as 99.5 % online for your critical devices, followed month by month.
 - **Community ratings**: what other Shepherd users think of each device model (Recommended, Mixed or Avoid, from at least 5 reports), with their measured uptime, drop-outs, link quality and battery life next to yours. **Share your own from a device's Community tab**: it opens a pre-filled GitHub issue, with your stats only if you choose. The ratings are public under CC0 and also feed a "Rated poorly by others" health check and an optional section on the summary card.
 - **Reliability by model**: your own devices grouped by model, with uptime, dropouts, battery life and failed pairings, worst first.
 - **Mesh score**: one 0 to 100 score per network at the top of Health, from devices online, link quality, backup routes and open problems, with a 30-day trend and a Home Assistant sensor.
@@ -138,12 +143,12 @@ If your Zigbee2MQTT uses a different base topic, or you run more than one instan
 
 ### ZHA and Matter (beta)
 
-The app reads Zigbee2MQTT by default. Four switches in the app's configuration choose what it reads, and any mix can be on: `zigbee2mqtt` (on), `zha`, `matter` and `wifi` (all off). Turn one on and restart the app. ZHA, Matter and Wi-Fi come through Home Assistant and need no MQTT broker; each shows as its own network next to the others. Wi-Fi reads the devices of the integrations you tick, ESPHome and Shelly to start with.
+The app reads Zigbee2MQTT by default. Switches in the app's configuration choose what it reads, and any mix can be on: `zigbee2mqtt` (on), `zha`, `matter`, `wifi`, `zwave`, `bluetooth`, `hue`, `deconz` and `picked` (all off). Turn one on and restart the app. All but Zigbee2MQTT come through Home Assistant and need no MQTT broker; each shows as its own network next to the others. Wi-Fi reads the devices of the integrations you tick, ESPHome and Shelly to start with.
 
-- **ZHA**: device history, last seen, readings and their checks, offline and battery alerts, signal, the mesh map, the radio channel view and coordinator backups. With **Allow changes to ZHA** on (off by default), the app can also start a routing scan, make a backup, install firmware updates, and reconfigure, rename and ping devices.
+- **ZHA**: device history, last seen, readings and their checks, offline and battery alerts, signal, the mesh map, the radio channel view and coordinator backups. With **Allow changes to ZHA** on (off by default), the app can also start a routing scan, make a backup, install firmware updates, pair devices, change groups and bindings, and reconfigure, rename and ping devices.
 - **Matter**, over Thread or Wi-Fi: device history, last seen, offline and battery alerts, the learned rhythm and a page per device. With Home Assistant's Matter Server app 9 or newer it also reads each device's role and the Thread links for the map. Nothing is ever sent to Matter devices.
 
-Parts that need Zigbee2MQTT stay with the Zigbee2MQTT devices: firmware updates, reporting settings, bindings and the broker pages. Pairing works on ZHA networks too, once you allow changes to ZHA. Both are new, so please report anything that looks wrong. The app's Documentation tab has the details.
+Parts that need Zigbee2MQTT stay with the Zigbee2MQTT devices: reporting settings, device settings and the broker pages. Both are new, so please report anything that looks wrong. The app's Documentation tab has the details.
 
 ### Home Assistant Container (Docker)
 
