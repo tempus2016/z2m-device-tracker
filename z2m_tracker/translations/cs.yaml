@@ -23,6 +23,15 @@ configuration:
   bluetooth:
     name: Bluetooth (beta)
     description: Číst zařízení Bluetooth, která má Home Assistant (BTHome, Xiaomi BLE, SwitchBot a další), a přijímače, které je slyší. Jen pro čtení. Po změně aplikaci restartujte.
+  hue:
+    name: Philips Hue (beta)
+    description: Číst zařízení vašeho bridge Hue z integrace Philips Hue v Home Assistant. Zobrazí se jako samostatná síť, bez signálu a tras. Jen pro čtení. Po změně aplikaci restartujte.
+  deconz:
+    name: deCONZ (beta)
+    description: Číst zařízení vaší brány deCONZ z integrace deCONZ v Home Assistant. Zobrazí se jako samostatná síť, bez signálu a tras. Jen pro čtení. Po změně aplikaci restartujte.
+  picked:
+    name: Vybraná zařízení (beta)
+    description: Sledovat zařízení a entity, které si sami vyberete z Home Assistant, pro vše, co nepokrývá žádný jiný zdroj. Vyberte je v Nastavení, Zdroje. Jen pro čtení. Po změně aplikaci restartujte.
   zigbee_stack:
     name: Zigbee stack (staré)
     description: Nahrazeno přepínači Zigbee2MQTT a ZHA. Starší instalace nastavená na ZHA čte dál jen ZHA, dokud některý přepínač nezměníte.
@@ -82,13 +91,16 @@ configuration:
     description: Spustit jedno skenování směrování 30 minut poté, co se zařízení připojí, přesune nebo odebere, nebo router přejde do stavu offline či se vrátí.
   zha_actions:
     name: Povolit změny v ZHA
-    description: Umožní Shepherd požádat ZHA o skenování směrování a zálohu koordinátoru. Když je vypnuto, ZHA jen čte.
+    description: Umožní Shepherd požádat ZHA o skenování směrování a zálohu koordinátoru, otevřít párování, měnit skupiny a vazby ZHA a aktualizovat, překonfigurovat a přejmenovat zařízení ZHA nebo jim odeslat ping, když stisknete tlačítko. Když je vypnuto, ZHA jen čte.
+  zwave_actions:
+    name: Povolit změny v Z-Wave
+    description: Umožní Shepherd odeslat ping uzlu Z-Wave, znovu sestavit trasy jednoho uzlu a nainstalovat jeho aktualizaci firmwaru. Když je vypnuto, Z-Wave jen čte.
   networkmap_timeout_minutes:
     name: Časový limit skenování směrování (minuty)
     description: Jak dlouho čekat, než Zigbee2MQTT dokončí skenování směrování. U velkých sítí hodnotu zvyšte.
   ha_entities:
     name: Senzory trackeru
-    description: Přidat senzory trackeru ke každému zařízení Zigbee2MQTT přes MQTT discovery.
+    description: Přidat senzory trackeru ke každému zařízení Zigbee2MQTT přes MQTT discovery a ke každému zařízení ZHA prostřednictvím integrace.
   weekly_summary:
     name: Týdenní souhrn
     description: Posílat oznámení s týdenním souhrnem.
@@ -212,6 +224,12 @@ configuration:
   saved_views:
     name: Uložené pohledy
     description: Pohledy uložené na kartě Zařízení – název s hledáním, filtrem, protokolem, řazením a volbou Seznam nebo Místnosti. Přidávejte, přejmenovávejte a mažte je na kartě Zařízení, ne zde.
+  share_summary:
+    name: Sdílet souhrn této domácnosti
+    description: Umožní jiné aplikaci Shepherd číst malý souhrn této domácnosti na portu 9098 pomocí tokenu vytvořeného v Nastavení, Další domácnosti. Ve výchozím stavu vypnuto.
+  other_home_alert:
+    name: Upozornit, když jiná domácnost neodpovídá
+    description: Poslat jedno upozornění, když domácnost přidaná v Nastavení, Další domácnosti hodinu neodpověděla. Ve výchozím stavu vypnuto.
   webhook_enabled:
     name: Posílat upozornění na webhook
     description: Posílat každé upozornění jako JSON na adresu webhooku. Snáze se nastavuje v aplikaci v Nastavení → Kam chodí upozornění.

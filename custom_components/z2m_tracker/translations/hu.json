@@ -402,6 +402,17 @@
       },
       "network": {
         "name": "{network} hálózat"
+      },
+      "zha_attention": {
+        "name": "Figyelmet igényel"
+      },
+      "zha_frozen": {
+        "name": "Befagyott érték"
+      }
+    },
+    "button": {
+      "zha_battery_replaced": {
+        "name": "Elem cserélve"
       }
     },
     "calendar": {
@@ -497,6 +508,24 @@
       },
       "battery_stock": {
         "name": "Elemkészlet {type}"
+      },
+      "zha_lqi_24h": {
+        "name": "Jel (24 órás átlag)"
+      },
+      "zha_uptime_30d": {
+        "name": "Üzemidő (30 nap)"
+      },
+      "zha_battery_days": {
+        "name": "Hátralévő elemnapok"
+      },
+      "zha_battery_last_replaced": {
+        "name": "Utolsó elemcsere"
+      },
+      "zha_battery_kind": {
+        "name": "Elemtípus"
+      },
+      "zha_parent": {
+        "name": "Ezen keresztül kapcsolódik"
       }
     },
     "todo": {

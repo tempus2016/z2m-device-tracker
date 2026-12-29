@@ -402,6 +402,17 @@
       },
       "network": {
         "name": "{network} 网络"
+      },
+      "zha_attention": {
+        "name": "需要关注"
+      },
+      "zha_frozen": {
+        "name": "读数冻结"
+      }
+    },
+    "button": {
+      "zha_battery_replaced": {
+        "name": "已更换电池"
       }
     },
     "calendar": {
@@ -497,6 +508,24 @@
       },
       "battery_stock": {
         "name": "电池库存 {type}"
+      },
+      "zha_lqi_24h": {
+        "name": "信号（24 小时平均）"
+      },
+      "zha_uptime_30d": {
+        "name": "在线率（30 天）"
+      },
+      "zha_battery_days": {
+        "name": "电池剩余天数"
+      },
+      "zha_battery_last_replaced": {
+        "name": "上次更换电池"
+      },
+      "zha_battery_kind": {
+        "name": "电池类型"
+      },
+      "zha_parent": {
+        "name": "连接经由"
       }
     },
     "todo": {

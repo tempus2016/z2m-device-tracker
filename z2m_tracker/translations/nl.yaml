@@ -23,6 +23,15 @@ configuration:
   bluetooth:
     name: Bluetooth (bèta)
     description: Leest de Bluetooth-apparaten die Home Assistant heeft (BTHome, Xiaomi BLE, SwitchBot en andere) en de ontvangers die ze horen. Alleen-lezen. Herstart de app na een wijziging.
+  hue:
+    name: Philips Hue (bèta)
+    description: Leest de apparaten van je Hue-bridge uit de Philips Hue-integratie van Home Assistant. Ze verschijnen als eigen netwerk, zonder signaal of routes. Alleen lezen. Herstart de app na het wijzigen.
+  deconz:
+    name: deCONZ (bèta)
+    description: Leest de apparaten van je deCONZ-gateway uit de deCONZ-integratie van Home Assistant. Ze verschijnen als eigen netwerk, zonder signaal of routes. Alleen lezen. Herstart de app na het wijzigen.
+  picked:
+    name: Gekozen apparaten (bèta)
+    description: Bewaakt apparaten en entiteiten die je zelf uit Home Assistant kiest, voor wat geen andere bron dekt. Kies ze bij Instellingen, Bronnen. Alleen lezen. Herstart de app na het wijzigen.
   zigbee_stack:
     name: Zigbee-stack (oud)
     description: Vervangen door de schakelaars Zigbee2MQTT en ZHA. Een oudere installatie die op ZHA staat, blijft alleen ZHA lezen tot je een schakelaar wijzigt.
@@ -82,13 +91,16 @@ configuration:
     description: Start één routeringsscan 30 minuten nadat een apparaat is toegevoegd, verplaatst of verwijderd, of een router offline gaat of terugkomt.
   zha_actions:
     name: Wijzigingen in ZHA toestaan
-    description: Hiermee kan Shepherd ZHA om een routeringsscan en een coördinator-back-up vragen. Staat dit uit, dan leest het ZHA alleen.
+    description: Hiermee kan Shepherd ZHA om een routeringsscan en een coördinator-back-up vragen, koppelen openen, ZHA-groepen en -bindingen wijzigen, en ZHA-apparaten updaten, herconfigureren, hernoemen en pingen als jij op de knop drukt. Staat dit uit, dan leest het ZHA alleen.
+  zwave_actions:
+    name: Wijzigingen in Z-Wave toestaan
+    description: Hiermee kan Shepherd een Z-Wave-node pingen, de routes van één node opnieuw opbouwen en de firmware-update ervan installeren. Staat dit uit, dan leest het Z-Wave alleen.
   networkmap_timeout_minutes:
     name: Tijdslimiet routeringsscan (minuten)
     description: Hoe lang er gewacht wordt tot Zigbee2MQTT een routeringsscan afrondt. Verhoog dit voor grote netwerken.
   ha_entities:
     name: Trackersensoren
-    description: Trackersensoren toevoegen aan elk Zigbee2MQTT-apparaat via MQTT discovery.
+    description: Voegt trackersensoren toe aan elk Zigbee2MQTT-apparaat via MQTT discovery, en aan elk ZHA-apparaat via de integratie.
   weekly_summary:
     name: Wekelijks overzicht
     description: Een wekelijkse overzichtsmelding versturen.
@@ -212,6 +224,12 @@ configuration:
   saved_views:
     name: Opgeslagen weergaven
     description: De weergaven die op het tabblad Apparaten zijn opgeslagen - een naam met de zoekopdracht, het filter, het protocol, de sortering en Lijst of Ruimtes. Toevoegen, hernoemen en verwijderen doe je op het tabblad Apparaten, niet hier.
+  share_summary:
+    name: Overzicht van dit huis delen
+    description: Laat een andere Shepherd een klein overzicht van dit huis lezen op poort 9098, met het token dat je maakt bij Instellingen, Andere huizen. Staat standaard uit.
+  other_home_alert:
+    name: Waarschuwen als een ander huis niet antwoordt
+    description: Stuurt één waarschuwing als een huis dat is toegevoegd bij Instellingen, Andere huizen een uur niet heeft geantwoord. Staat standaard uit.
   webhook_enabled:
     name: Waarschuwingen naar een webhook sturen
     description: Stuurt elke waarschuwing als JSON naar het webhookadres. Makkelijker in te stellen in de app bij Instellingen → Waar waarschuwingen naartoe gaan.

@@ -23,6 +23,15 @@ configuration:
   bluetooth:
     name: Bluetooth (Beta)
     description: Die Bluetooth-Geräte lesen, die Home Assistant kennt (BTHome, Xiaomi BLE, SwitchBot und andere), und die Empfänger, die sie hören. Nur lesend. Starte die App nach einer Änderung neu.
+  hue:
+    name: Philips Hue (Beta)
+    description: Die Geräte deiner Hue Bridge aus der Philips-Hue-Integration von Home Assistant lesen. Sie erscheinen als eigenes Netzwerk, ohne Signal und Routen. Nur lesend. Starte die App nach einer Änderung neu.
+  deconz:
+    name: deCONZ (Beta)
+    description: Die Geräte deines deCONZ-Gateways aus der deCONZ-Integration von Home Assistant lesen. Sie erscheinen als eigenes Netzwerk, ohne Signal und Routen. Nur lesend. Starte die App nach einer Änderung neu.
+  picked:
+    name: Gewählte Geräte (Beta)
+    description: Geräte und Entitäten überwachen, die du selbst aus Home Assistant wählst, für alles, was keine andere Quelle abdeckt. Wähle sie unter „Einstellungen“, „Quellen“. Nur lesend. Starte die App nach einer Änderung neu.
   zigbee_stack:
     name: Zigbee-Stack (alt)
     description: Ersetzt durch die Schalter Zigbee2MQTT und ZHA. Eine ältere Installation, die auf ZHA gestellt ist, liest weiter nur ZHA, bis du einen Schalter änderst.
@@ -82,13 +91,16 @@ configuration:
     description: Startet einen Routing-Scan 30 Minuten, nachdem ein Gerät beitritt, verschoben oder entfernt wird oder ein Router offline geht oder zurückkommt.
   zha_actions:
     name: Änderungen an ZHA erlauben
-    description: Damit kann Shepherd ZHA um einen Routing-Scan und ein Koordinator-Backup bitten. Ist das aus, liest es ZHA nur.
+    description: Damit kann Shepherd ZHA um einen Routing-Scan und ein Koordinator-Backup bitten, das Anlernen öffnen, ZHA-Gruppen und -Bindungen ändern sowie ZHA-Geräte aktualisieren, neu konfigurieren, umbenennen und anpingen, wenn du die Schaltfläche drückst. Ist das aus, liest es ZHA nur.
+  zwave_actions:
+    name: Änderungen an Z-Wave erlauben
+    description: Damit kann Shepherd einen Z-Wave-Knoten anpingen, die Routen eines Knotens neu aufbauen und sein Firmware-Update installieren. Ist das aus, liest es Z-Wave nur.
   networkmap_timeout_minutes:
     name: Zeitlimit für den Routing-Scan (Minuten)
     description: Wie lange darauf gewartet wird, dass Zigbee2MQTT einen Routing-Scan abschließt. Erhöhe den Wert bei großen Netzwerken.
   ha_entities:
     name: Tracker-Sensoren
-    description: Tracker-Sensoren per MQTT Discovery zu jedem Zigbee2MQTT-Gerät hinzufügen.
+    description: Tracker-Sensoren zu jedem Zigbee2MQTT-Gerät per MQTT Discovery und zu jedem ZHA-Gerät über die Integration hinzufügen.
   weekly_summary:
     name: Wochenübersicht
     description: Eine wöchentliche Übersicht als Benachrichtigung senden.
@@ -212,6 +224,12 @@ configuration:
   saved_views:
     name: Gespeicherte Ansichten
     description: Die im Tab „Geräte“ gespeicherten Ansichten - ein Name mit Suche, Filter, Protokoll, Sortierung und Liste oder Räume. Füge sie im Tab „Geräte“ hinzu, benenne sie dort um und lösche sie dort, nicht hier.
+  share_summary:
+    name: Zusammenfassung dieses Hauses teilen
+    description: Ein anderes Shepherd eine kleine Zusammenfassung dieses Hauses auf Port 9098 lesen lassen, mit dem Token, das unter „Einstellungen“, „Andere Häuser“ erstellt wurde. Standardmäßig aus.
+  other_home_alert:
+    name: Warnen, wenn ein anderes Haus nicht antwortet
+    description: Eine Warnung senden, wenn ein unter „Einstellungen“, „Andere Häuser“ hinzugefügtes Haus seit einer Stunde nicht geantwortet hat. Standardmäßig aus.
   webhook_enabled:
     name: Warnungen an einen Webhook senden
     description: Sendet jede Warnung als JSON an die Webhook-Adresse. Lässt sich leichter in den Einstellungen der App unter „Wohin Warnungen gehen“ festlegen.

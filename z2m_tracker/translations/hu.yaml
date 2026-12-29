@@ -23,6 +23,15 @@ configuration:
   bluetooth:
     name: Bluetooth (béta)
     description: A Home Assistant Bluetooth-eszközeinek (BTHome, Xiaomi BLE, SwitchBot és mások) és az őket halló vevőknek a beolvasása. Csak olvasás. Módosítás után indítsd újra az appot.
+  hue:
+    name: Philips Hue (béta)
+    description: A Hue Bridge eszközeinek beolvasása a Home Assistant Philips Hue integrációjából. Külön hálózatként jelennek meg, jel és útvonalak nélkül. Csak olvasás. Módosítás után indítsd újra az appot.
+  deconz:
+    name: deCONZ (béta)
+    description: A deCONZ-átjáró eszközeinek beolvasása a Home Assistant deCONZ integrációjából. Külön hálózatként jelennek meg, jel és útvonalak nélkül. Csak olvasás. Módosítás után indítsd újra az appot.
+  picked:
+    name: Kiválasztott eszközök (béta)
+    description: A Home Assistantból általad kiválasztott eszközök és entitások figyelése, ha más forrás nem fedi le őket. A Beállítások, Források alatt választhatod ki őket. Csak olvasás. Módosítás után indítsd újra az appot.
   zigbee_stack:
     name: Zigbee-stack (régi)
     description: Helyette a Zigbee2MQTT és a ZHA kapcsoló szolgál. Egy ZHA-ra állított régebbi telepítés csak a ZHA-t olvassa, amíg valamelyik kapcsolót meg nem változtatod.
@@ -82,13 +91,16 @@ configuration:
     description: Egy útvonal-felmérés futtatása 30 perccel azután, hogy egy eszköz csatlakozik, áthelyezik vagy eltávolítják, illetve egy router offline lesz vagy visszatér.
   zha_actions:
     name: ZHA módosításának engedélyezése
-    description: Lehetővé teszi, hogy a Shepherd útvonal-felmérést és koordinátor-mentést kérjen a ZHA-tól. Kikapcsolva csak olvassa a ZHA-t.
+    description: Lehetővé teszi, hogy a Shepherd a gomb megnyomásakor útvonal-felmérést és koordinátormentést kérjen a ZHA-tól, megnyissa a párosítást, módosítsa a ZHA csoportjait és kötéseit, valamint frissítse, újrakonfigurálja, átnevezze és pingelje a ZHA-eszközöket. Kikapcsolva csak olvassa a ZHA-t.
+  zwave_actions:
+    name: Z-Wave módosításának engedélyezése
+    description: Lehetővé teszi, hogy a Shepherd megpingeljen egy Z-Wave-csomópontot, újraépítse egy csomópont útvonalait, és telepítse a firmware-frissítését. Kikapcsolva csak olvassa a Z-Wave-et.
   networkmap_timeout_minutes:
     name: Útvonal-felmérés időkorlátja (perc)
     description: Meddig várjon, hogy a Zigbee2MQTT befejezze az útvonal-felmérést. Nagy hálózatoknál növeld.
   ha_entities:
     name: Tracker-szenzorok
-    description: Tracker-szenzorok hozzáadása minden Zigbee2MQTT-eszközhöz MQTT discovery-n keresztül.
+    description: Tracker-szenzorok hozzáadása minden Zigbee2MQTT-eszközhöz MQTT-felfedezéssel, és minden ZHA-eszközhöz az integráción keresztül.
   weekly_summary:
     name: Heti összefoglaló
     description: Heti összefoglaló értesítés küldése.
@@ -212,6 +224,12 @@ configuration:
   saved_views:
     name: Mentett nézetek
     description: Az Eszközök fülön mentett nézetek - egy név a hozzá tartozó kereséssel, szűrővel, protokollal, rendezéssel és a Lista vagy Szobák móddal. Az Eszközök fülön add hozzá, nevezd át és töröld őket, ne itt.
+  share_summary:
+    name: Az otthon összefoglalójának megosztása
+    description: Lehetővé teszi, hogy egy másik Shepherd beolvassa ennek az otthonnak a rövid összefoglalóját a 9098-as porton, a Beállítások, Többi otthon alatt készített tokennel. Alapból kikapcsolva.
+  other_home_alert:
+    name: Riasztás, ha egy másik otthon nem válaszol
+    description: Egy riasztást küld, ha egy, a Beállítások, Többi otthon alatt hozzáadott otthon egy órája nem válaszol. Alapból kikapcsolva.
   webhook_enabled:
     name: Riasztások küldése webhookra
     description: Minden riasztás elküldése JSON formátumban a webhook címére. Egyszerűbb az appban, a Beállítások → Hová menjenek a riasztások alatt megadni.

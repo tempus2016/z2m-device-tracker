@@ -172,7 +172,12 @@
 
   const lookup = (key) => (Object.hasOwn(S.cur, key) ? S.cur[key] : Object.hasOwn(EN, key) ? EN[key] : undefined);
   const pick = (v, vars) => (v && typeof v === "object" ? v[plurals.select(Number(vars?.n ?? 0))] ?? v.other ?? "" : String(v));
-  const fill = (s, vars) => (vars ? s.replace(/\{(\w+)\}/g, (m, k) => (Object.hasOwn(vars, k) ? String(vars[k] ?? "") : m)) : s);
+  // A value can end in a dot of its own ("28 дек. 2026 г."), so a full stop straight after it is left out.
+  const fill = (s, vars) => (vars ? s.replace(/\{(\w+)\}(\.(?!\.))?/g, (m, k, dot = "") => {
+    if (!Object.hasOwn(vars, k)) return m;
+    const v = String(vars[k] ?? "");
+    return v.endsWith(".") ? v : v + dot;
+  }) : s);
   // t(): plain text, escape it before putting it in HTML. fallback is used when no language has the key.
   const t = (key, vars, fallback) => { const v = lookup(key); return v === undefined ? (fallback ?? key) : fill(pick(v, vars), vars); };
   const has = (key) => Object.hasOwn(S.cur, key);

@@ -402,6 +402,17 @@
       },
       "network": {
         "name": "Сеть {network}"
+      },
+      "zha_attention": {
+        "name": "Требует внимания"
+      },
+      "zha_frozen": {
+        "name": "Показание застыло"
+      }
+    },
+    "button": {
+      "zha_battery_replaced": {
+        "name": "Батарея заменена"
       }
     },
     "calendar": {
@@ -497,6 +508,24 @@
       },
       "battery_stock": {
         "name": "Запас батареек {type}"
+      },
+      "zha_lqi_24h": {
+        "name": "Сигнал (среднее за 24 ч)"
+      },
+      "zha_uptime_30d": {
+        "name": "Время в сети (30 дней)"
+      },
+      "zha_battery_days": {
+        "name": "Дней до разряда"
+      },
+      "zha_battery_last_replaced": {
+        "name": "Последняя замена батареи"
+      },
+      "zha_battery_kind": {
+        "name": "Тип батареи"
+      },
+      "zha_parent": {
+        "name": "Подключено через"
       }
     },
     "todo": {

@@ -23,6 +23,15 @@ configuration:
   bluetooth:
     name: Bluetooth (beta)
     description: Odczytuj urządzenia Bluetooth, które ma Home Assistant (BTHome, Xiaomi BLE, SwitchBot i inne), oraz odbiorniki, które je słyszą. Tylko do odczytu. Po zmianie uruchom aplikację ponownie.
+  hue:
+    name: Philips Hue (beta)
+    description: Odczytuj urządzenia swojego mostka Hue z integracji Philips Hue w Home Assistant. Są widoczne jako osobna sieć, bez sygnału i tras. Tylko do odczytu. Po zmianie uruchom aplikację ponownie.
+  deconz:
+    name: deCONZ (beta)
+    description: Odczytuj urządzenia swojej bramki deCONZ z integracji deCONZ w Home Assistant. Są widoczne jako osobna sieć, bez sygnału i tras. Tylko do odczytu. Po zmianie uruchom aplikację ponownie.
+  picked:
+    name: Wybrane urządzenia (beta)
+    description: Obserwuj urządzenia i encje, które samodzielnie wybierzesz z Home Assistant, gdy nie obejmuje ich żadne inne źródło. Wybierz je w Ustawienia, Źródła. Tylko do odczytu. Po zmianie uruchom aplikację ponownie.
   zigbee_stack:
     name: Stos Zigbee (stara opcja)
     description: Zastąpione przełącznikami Zigbee2MQTT i ZHA. Starsza instalacja ustawiona na ZHA odczytuje tylko ZHA, dopóki nie zmienisz któregoś przełącznika.
@@ -82,13 +91,16 @@ configuration:
     description: Uruchamia jeden skan tras 30 minut po tym, jak urządzenie dołączy, zostanie przeniesione lub usunięte albo router przejdzie w tryb offline lub wróci.
   zha_actions:
     name: Zezwalaj na zmiany w ZHA
-    description: Pozwala Shepherd prosić ZHA o skan tras i kopię zapasową koordynatora. Gdy wyłączone, tylko odczytuje ZHA.
+    description: Pozwala Shepherd prosić ZHA o skan tras i kopię zapasową koordynatora, otwierać parowanie, zmieniać grupy i powiązania ZHA oraz aktualizować, ponownie konfigurować, odpytywać urządzenia ZHA i zmieniać ich nazwy, gdy naciśniesz przycisk. Gdy wyłączone, tylko odczytuje ZHA.
+  zwave_actions:
+    name: Zezwalaj na zmiany w Z-Wave
+    description: Pozwala Shepherd odpytać węzeł Z-Wave, odbudować trasy jednego węzła i zainstalować jego aktualizację oprogramowania. Gdy wyłączone, tylko odczytuje Z-Wave.
   networkmap_timeout_minutes:
     name: Limit czasu skanu tras (minuty)
     description: Jak długo czekać, aż Zigbee2MQTT zakończy skan tras. Zwiększ dla dużych sieci.
   ha_entities:
     name: Sensory trackera
-    description: Dodaj sensory trackera do każdego urządzenia Zigbee2MQTT przez MQTT discovery.
+    description: Dodaj sensory trackera do każdego urządzenia Zigbee2MQTT przez MQTT discovery, a do każdego urządzenia ZHA przez integrację.
   weekly_summary:
     name: Podsumowanie tygodniowe
     description: Wysyłaj powiadomienie z podsumowaniem tygodniowym.
@@ -212,6 +224,12 @@ configuration:
   saved_views:
     name: Zapisane widoki
     description: Widoki zapisane na karcie Urządzenia - nazwa z wyszukiwaniem, filtrem, protokołem, sortowaniem oraz układem Lista lub Pokoje. Dodawaj je, zmieniaj ich nazwy i usuwaj na karcie Urządzenia, nie tutaj.
+  share_summary:
+    name: Udostępnij podsumowanie tego domu
+    description: Pozwól innemu Shepherd odczytywać małe podsumowanie tego domu na porcie 9098, z tokenem utworzonym w Ustawienia, Inne domy. Domyślnie wyłączone.
+  other_home_alert:
+    name: Alert, gdy inny dom nie odpowiada
+    description: Wyślij jeden alert, gdy dom dodany w Ustawienia, Inne domy nie odpowiada od godziny. Domyślnie wyłączone.
   webhook_enabled:
     name: Wysyłaj alerty do webhooka
     description: Wysyła każdy alert jako JSON na adres webhooka. Łatwiej ustawić to w aplikacji, w sekcji Ustawienia → Dokąd trafiają alerty.

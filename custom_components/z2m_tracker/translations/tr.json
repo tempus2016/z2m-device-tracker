@@ -402,6 +402,17 @@
       },
       "network": {
         "name": "{network} ağı"
+      },
+      "zha_attention": {
+        "name": "İlgi gerekiyor"
+      },
+      "zha_frozen": {
+        "name": "Okuma takılı kalmış"
+      }
+    },
+    "button": {
+      "zha_battery_replaced": {
+        "name": "Pil değiştirildi"
       }
     },
     "calendar": {
@@ -497,6 +508,24 @@
       },
       "battery_stock": {
         "name": "Pil stoğu {type}"
+      },
+      "zha_lqi_24h": {
+        "name": "Sinyal (24 sa ort.)"
+      },
+      "zha_uptime_30d": {
+        "name": "Çalışma süresi (30 gün)"
+      },
+      "zha_battery_days": {
+        "name": "Kalan pil günü"
+      },
+      "zha_battery_last_replaced": {
+        "name": "Son pil değişimi"
+      },
+      "zha_battery_kind": {
+        "name": "Pil türü"
+      },
+      "zha_parent": {
+        "name": "Bağlantı yolu"
       }
     },
     "todo": {

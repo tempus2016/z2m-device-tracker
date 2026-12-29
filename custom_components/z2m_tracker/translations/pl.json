@@ -402,6 +402,17 @@
       },
       "network": {
         "name": "Sieć {network}"
+      },
+      "zha_attention": {
+        "name": "Wymaga uwagi"
+      },
+      "zha_frozen": {
+        "name": "Zamrożony odczyt"
+      }
+    },
+    "button": {
+      "zha_battery_replaced": {
+        "name": "Bateria wymieniona"
       }
     },
     "calendar": {
@@ -497,6 +508,24 @@
       },
       "battery_stock": {
         "name": "Zapas baterii {type}"
+      },
+      "zha_lqi_24h": {
+        "name": "Sygnał (średnia z 24 godz.)"
+      },
+      "zha_uptime_30d": {
+        "name": "Czas dostępności (30 dni)"
+      },
+      "zha_battery_days": {
+        "name": "Pozostałe dni baterii"
+      },
+      "zha_battery_last_replaced": {
+        "name": "Ostatnia wymiana baterii"
+      },
+      "zha_battery_kind": {
+        "name": "Typ baterii"
+      },
+      "zha_parent": {
+        "name": "Połączone przez"
       }
     },
     "todo": {

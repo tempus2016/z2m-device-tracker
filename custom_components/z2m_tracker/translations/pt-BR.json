@@ -402,6 +402,17 @@
       },
       "network": {
         "name": "Rede {network}"
+      },
+      "zha_attention": {
+        "name": "Precisa de atenção"
+      },
+      "zha_frozen": {
+        "name": "Leitura congelada"
+      }
+    },
+    "button": {
+      "zha_battery_replaced": {
+        "name": "Bateria trocada"
       }
     },
     "calendar": {
@@ -497,6 +508,24 @@
       },
       "battery_stock": {
         "name": "Estoque de baterias {type}"
+      },
+      "zha_lqi_24h": {
+        "name": "Sinal (média 24 h)"
+      },
+      "zha_uptime_30d": {
+        "name": "Tempo online (30 dias)"
+      },
+      "zha_battery_days": {
+        "name": "Dias de bateria restantes"
+      },
+      "zha_battery_last_replaced": {
+        "name": "Última troca de bateria"
+      },
+      "zha_battery_kind": {
+        "name": "Tipo de bateria"
+      },
+      "zha_parent": {
+        "name": "Conectado via"
       }
     },
     "todo": {

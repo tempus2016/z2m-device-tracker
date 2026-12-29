@@ -59,7 +59,12 @@
   const lookup = (key) => (Object.hasOwn(I18N.cur, key) ? I18N.cur[key] : Object.hasOwn(I18N.en, key) ? I18N.en[key] : undefined);
   const hasT = (key) => lookup(key) !== undefined;
   const pick = (v, vars) => (v && typeof v === "object" ? v[plurals.select(Number(vars?.n ?? 0))] ?? v.other ?? "" : String(v));
-  const fill = (s, vars) => (vars ? s.replace(/\{(\w+)\}/g, (m, k) => (Object.hasOwn(vars, k) ? String(vars[k] ?? "") : m)) : s);
+  // A value can end in a dot of its own ("28 дек. 2026 г."), so a full stop straight after it is left out.
+  const fill = (s, vars) => (vars ? s.replace(/\{(\w+)\}(\.(?!\.))?/g, (m, k, dot = "") => {
+    if (!Object.hasOwn(vars, k)) return m;
+    const v = String(vars[k] ?? "");
+    return v.endsWith(".") ? v : v + dot;
+  }) : s);
   const missingKey = (key) => { if (!I18N.missing.has(key)) { I18N.missing.add(key); console.warn(`[z2m-tracker] missing translation: ${key}`); } return key; };
   const t = (key, vars) => { const v = lookup(key); return v === undefined ? missingKey(key) : fill(pick(v, vars), vars); };
   const th = (key, vars) => { const v = lookup(key); return v === undefined ? esc(missingKey(key)) : fill(esc(pick(v, vars)), vars); };
