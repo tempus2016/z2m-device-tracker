@@ -4,7 +4,7 @@
   const renderUpkeep = () => {
     if (state.sub.upkeep === "updates") { state.sub.upkeep = "batteries"; go("updates"); return; }
     const k = state.sub.upkeep;
-    const body = k === "batteries" ? (shoppingCard() + batteryDayCard() + chargingCard() + nextBatteryCard() + brandCard()) || subEmpty("battery", "batteries")
+    const body = k === "batteries" ? (shoppingCard() + batteryDayCard() + chargingCard() + cellsCard() + nextBatteryCard() + brandCard()) || subEmpty("battery", "batteries")
       : k === "maintenance" ? holidayCard() + (maintenanceCard() + safetyCard() + powerOnCard() || subEmpty("calendar-clock", "maintenance")) + automationsCard() + automationRiskCard() + migrationCard()
       : k === "costs" ? costsCard() || subEmpty("cash", "costs")
       : k === "community" ? communityCard() || subEmpty("account-group-outline", "community")
@@ -1325,6 +1325,43 @@
       <div class="table-wrap"><table class="dt stock"><thead><tr><th scope="col">${th("batlist.col_device")}</th><th scope="col">${th("charge.col_state")}</th></tr></thead><tbody>
         ${rows.map((x) => { const d = state.byIeee.get(x.ieee); return `<tr><td class="type"><a href="#${esc(x.ieee)}" data-open="${esc(x.ieee)}">${esc((d && nameOf(d)) || x.name)}</a></td><td>${esc(facts(x))}</td></tr>`; }).join("")}
       </tbody></table></div></div>`;
+  };
+
+  // Numbered rechargeable cells (state.data.battery_cells, battery_cells.py). Nothing of this shows until the first
+  // one is added in Settings. Picking them at a battery change and a cell's own page are in cells.js, loaded on demand.
+  const cellList = () => state.data?.battery_cells || [];
+  const cellName = (c) => t(c.count > 1 ? "cells.set_n" : "cells.cell_n", { name: c.name });
+  const cellNameOf = (id) => { const c = cellList().find((x) => x.id === id); return c ? c.name : null; };
+  const cellFacts = (c) => [c.count > 1 ? `${c.count}× ${c.size}` : c.size, c.brand, c.capacity ? `${c.capacity} mAh` : null].filter(Boolean).join(" · ");
+  const cellPlace = (c) => { const d = state.byIeee.get(c.ieee); return (d && nameOf(d)) || c.device || c.ieee; };
+  // "AA" fits "AA", "Rechargeable AA" and "AA NiMH", never "AAA".
+  const cellFits = (c, type) => { const words = (x) => String(x || "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean); const has = words(type); return words(c.size).every((w) => has.includes(w)); };
+  // Whether a battery change of this device should ask for cells: one is in it, one fits it, or its type isn't known.
+  const cellsAsk = (d) => Boolean(d) && cellList().some((c) => (c.state === "in" && c.ieee === d.ieee) || (c.state !== "retired" && (!d.battery_record?.type || cellFits(c, d.battery_record.type))));
+  const cellWhy = (c) => {
+    const w = c.worn, d = state.byIeee.get(w.ieee), days = (n) => t("unit.days", { n });
+    return [t(`cells.why.${w.basis}`, { days: days(w.days), usual: days(w.usual), device: (d && nameOf(d)) || w.name, model: w.model }),
+      w.alone ? t("cells.why.alone") : null, w.with.length ? t("cells.why.with", { cells: w.with.map(cellNameOf).filter(Boolean).join(", ") }) : null].filter(Boolean).join(" ");
+  };
+  const cellRow = (c, acts = "") => {
+    const where = c.state === "in" ? t(c.gone ? "cells.in_gone" : "cells.in_since", { device: cellPlace(c), date: fmtDate(c.since, false) }) : c.worn ? t(`cells.state.${c.state}`) : null;
+    return `<div class="row hc-row bd-row"><span class="state-ic" style="color:${c.worn ? "var(--warning)" : c.state === "ready" ? "var(--success)" : "var(--text-2)"}">${ic(c.worn ? "battery-alert-variant-outline" : c.state === "charge" ? "battery-sync" : "battery")}</span><div class="text"><div class="t1"><button class="link-btn" type="button" data-act="cell-open" data-id="${esc(c.id)}">${esc(cellName(c))}</button></div>
+      <div class="t2">${esc([cellFacts(c), where, t("cells.charged_n", { n: c.charges })].filter(Boolean).join(" · "))}</div>${c.worn ? `<div class="t2">${esc(cellWhy(c))}</div>` : ""}</div>${acts ? `<span class="acts">${acts}</span>` : ""}</div>`;
+  };
+  const cellsCard = () => {
+    const all = cellList();
+    if (!all.length) return "";
+    const by = (s) => all.filter((c) => c.state === s && !c.worn).sort((a, b) => collator.compare(a.name, b.name));
+    const count = (s) => all.filter((c) => c.state === s).length;
+    const btn = (c, action, label) => `<button class="btn outlined" data-act="cell-state" data-action="${action}" data-id="${esc(c.id)}" aria-label="${esc(`${t(label)}: ${cellName(c)}`)}">${th(label)}</button>`;
+    const group = (title, rows) => (rows.length ? `<div class="sub-h">${th(title)}</div>${rows.join("")}` : "");
+    const charge = by("charge"), retired = by("retired");
+    return `<div class="card"><div class="card-header">${ic("battery-sync")}<div><h2 class="ch">${th("cells.title")}</h2><small>${th("cells.subtitle", { ready: count("ready"), charge: count("charge"), used: count("in") })}</small></div></div>
+      ${group("cells.worn_title", all.filter((c) => c.worn).map((c) => cellRow(c, btn(c, "retire", "cells.retire"))))}
+      ${group("cells.state.charge", charge.map((c) => cellRow(c, btn(c, "charged", "cells.mark_charged"))))}${count("charge") > 1 ? `<div class="row-actions"><button class="btn" data-act="cell-state" data-action="charged">${th("cells.all_charged")}</button></div>` : ""}
+      ${group("cells.state.ready", by("ready").map((c) => cellRow(c)))}${group("cells.state.in", by("in").map((c) => cellRow(c)))}
+      ${retired.length ? `<details class="cells-old"><summary>${th("cells.retired_n", { n: retired.length })}</summary>${retired.map((c) => cellRow(c)).join("")}</details>` : ""}
+      <div class="row-actions"><button class="btn outlined" data-act="cell-add">${ic("plus", "s18")}${th("cells.add")}</button></div></div>`;
   };
 
   // Next battery: the device's own estimate, or its model's typical life (battery_est_source "model").

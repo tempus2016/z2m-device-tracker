@@ -629,6 +629,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "Unknown device"})
             else:
                 self._json(200, choices)
+        elif path == "/api/battery_cells":
+            # Where one numbered cell has been.
+            found = tracker.cell_history(self._query().get("id", ""))
+            self._json(200 if found else 404, found or {"error": "That cell isn't there any more"})
         elif path == "/api/report_pattern":
             ieee = unquote(self._query().get("ieee", "")).lower()
             pattern = tracker.report_pattern(ieee) if IEEE_RE.match(ieee) else None

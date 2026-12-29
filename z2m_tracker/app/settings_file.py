@@ -8,7 +8,7 @@ What the file holds, in groups the import dialog can tick one by one:
 settings   thresholds and check switches: every sidebar setting that isn't an alert route
            (the Devices tab's saved views are one of them)
 limits     each device's own battery, frozen and weak signal limits, and the most end devices a router takes
-battery    each device's battery type, count and fit date; spare stock, brand list and prices
+battery    each device's battery type, count and fit date; spare stock, brand list, prices and numbered rechargeable cells
 details    each device's note, warranty, price, purchase date and other asset fields, critical mark,
               freezer or fridge mark, what is plugged into a metering plug
 picks      the devices and entities picked from Home Assistant (picked.py). Added to the ones here
@@ -37,8 +37,10 @@ import copy
 import json
 import math
 import re
+from datetime import date
 from typing import Any
 
+import battery_cells
 from appliance_power import clean as clean_appliance
 from battery_verdict import clean_brand_prices
 from cold_watch import clean as clean_cold
@@ -230,7 +232,7 @@ def _clean_device(entry: dict) -> tuple[dict, list[str]]:
 
 
 def _clean_battery(raw: Any) -> tuple[dict, list[str]]:
-    """The spare stock, brand list and prices."""
+    """The spare stock, brand list, prices and numbered cells."""
     if not isinstance(raw, dict):
         return {}, ["battery: must be an object"]
     out: dict[str, Any] = {}
@@ -277,6 +279,16 @@ def _clean_battery(raw: Any) -> tuple[dict, list[str]]:
         out["brand_prices"] = clean_brand_prices(raw["brand_prices"])
         if out["brand_prices"] != raw["brand_prices"]:
             errors.append(f"battery brand prices must be from 0 to {MAX_BATTERY_PRICE:g}, by battery type and brand")
+    cells = raw.get("cells")
+    if cells is not None:
+        checked = [battery_cells.check(c, date.max) for c in cells] if isinstance(cells, list) else []
+        problem = next((error for _, error in checked if error), None)
+        if not isinstance(cells, list) or len(cells) > battery_cells.MAX_CELLS:
+            errors.append(f"battery cells must list at most {battery_cells.MAX_CELLS} cells")
+        elif problem:
+            errors.append(f"battery cells: {problem}")
+        else:
+            out["cells"] = list({fields["name"].casefold(): fields for fields, _ in checked}.values())
     return out, errors
 
 
@@ -374,6 +386,7 @@ def plan(payload: Any, validators: dict, known: Any, options: dict) -> dict:
             "limits": sum(1 for d in devices.values() if d.get("limits")),
             "battery_devices": sum(1 for d in devices.values() if "battery" in d),
             "stock": len(battery.get("stock") or {}),
+            "cells": len(battery.get("cells") or []),
             "details": sum(1 for d in devices.values() if "details" in d),
             "picks": len(picks),
             "routes": len(routes),

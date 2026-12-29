@@ -18,9 +18,15 @@ from tracker_base import _display_name as tracker_display_name
 
 
 def record_battery_replaced(
-    ieee: str, date: str, source: str, note: str, brand: str | None = None, early: bool = False
+    ieee: str,
+    date: str,
+    source: str,
+    note: str,
+    brand: str | None = None,
+    early: bool = False,
+    cells: list[str] | None = None,
 ) -> dict | None:
-    entry = tracker.add_battery_replacement(ieee, date, source, note, brand, early)
+    entry = tracker.add_battery_replacement(ieee, date, source, note, brand, early, cells)
     if entry is None:
         return None
     device_id = tracker.ha_device_ids.get(ieee)

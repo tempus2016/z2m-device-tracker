@@ -463,6 +463,7 @@ class SnapshotMixin:
             "running_costs": self.running_costs(now),
             "battery_brands": self.battery_brands(),
             "battery_brand_list": list(self.brand_list()),
+            "battery_cells": self.battery_cells(),
             "maintenance": self.maintenance_list(),
             "storage_groups": self.storage_groups(),
             "warranties": self.warranty_list(),

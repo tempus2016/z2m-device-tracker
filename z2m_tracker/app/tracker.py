@@ -46,6 +46,7 @@ from tracker_base import (
 from tracker_battery import BatteryMixin
 from tracker_bindings import BindingsMixin
 from tracker_bridge import BridgeMixin
+from tracker_cells import CellsMixin
 from tracker_cold import ColdMixin
 from tracker_delta import DELTA_LOG, DeltaMixin
 from tracker_disagree import DisagreeMixin
@@ -111,6 +112,7 @@ PARTS = (
     "tracker_net_change",
     "tracker_motion",
     "tracker_stand_in",
+    "tracker_cells",
     "tracker_migration",
     "tracker_picks",
     "tracker_zha_network",
@@ -150,6 +152,7 @@ class Tracker(
     NetChangeMixin,
     MotionMixin,
     StandInMixin,
+    CellsMixin,
     MigrationMixin,
     PicksMixin,
     ZhaNetworkMixin,
@@ -590,6 +593,7 @@ class Tracker(
 
     def _take_out(self, ieee: str) -> dict | None:
         """Remove a device and everything that points at it. Returns what was removed, or None if unknown."""
+        cells = self._cells_archive(ieee)
         record = self.data["devices"].pop(ieee, None)
         if record is None:
             return None
@@ -619,6 +623,7 @@ class Tracker(
             "series": self.metrics.forget(ieee),
             "floorplan": self._floorplan_drop(ieee),
             "stand_ins": self._stand_in_drop(ieee),
+            "cells": cells,
         }
 
     def forget(self, ieee: str) -> bool:
@@ -664,6 +669,7 @@ class Tracker(
                 self.metrics.restore(ieee, taken["series"])
                 self._floorplan_put_back(ieee, taken.get("floorplan"))
                 self._stand_in_put_back(taken.get("stand_ins"))
+                self._cells_put_back(taken.get("cells"))
                 self._unforget(ieee)
                 restored.append(ieee)
             if restored:
