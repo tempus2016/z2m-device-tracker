@@ -58,6 +58,9 @@ from tracker_base import (
 
 _LOGGER = logging.getLogger("z2m_tracker")
 
+# The problems that mean nothing is heard from a device.
+LONG_OFFLINE_KINDS = frozenset({"offline", "silent", "late"})
+
 
 class HealthMixin:
     """Health checks and what feeds them: suggestions, retained messages, assignments, storage, leftovers and usage in Home Assistant."""
@@ -528,6 +531,36 @@ class HealthMixin:
         if self._health_pending:
             self.evaluate_health()
 
+    def long_offline_days(self, record: dict | None, now: float) -> int | None:
+        """How many days a device has been quiet, once that is long enough to ask what became of it
+        (long_offline_days, 0 = never ask). None before that."""
+        limit = self.options.get("long_offline_days", 14)
+        heard = _iso_ts((record or {}).get("last_seen")) or _iso_ts((record or {}).get("availability_since"))
+        if not limit or not heard:
+            return None
+        days = int((now - heard) // 86400)
+        return days if days >= limit else None
+
+    def remove_long_offline(self, ieee: str) -> dict:
+        """Remove a device that has been gone for long from Zigbee2MQTT. Its history stays here.
+
+        Only one Health asks about: anything heard since is refused, so a stale page can't take a
+        working device off the network."""
+        with self.lock:
+            record = self.data["devices"].get(ieee)
+            if record is None or record["status"] != STATUS_ACTIVE or record.get("type") == "Coordinator":
+                return {"ok": False, "error": "Not a device in Zigbee2MQTT"}
+            if _stack_of(record["instance"]) != "z2m":
+                return {"ok": False, "error": "Only a Zigbee2MQTT device can be removed here"}
+            asked = any(i["ieee"] == ieee and i.get("long_days") for i in self.issues)
+            if not asked or self.long_offline_days(record, time.time()) is None:
+                return {"ok": False, "error": "This device hasn't been offline long enough, or it's back"}
+        try:
+            result = self.remove_from_z2m(ieee)
+        except RuntimeError as err:
+            return {"ok": False, "error": str(err)}
+        return {"ok": result["ok"], "error": result.get("error")}
+
     def evaluate_health(self) -> tuple[list[dict], bool]:
         self._health_pending = False
         now = time.time()
@@ -620,6 +653,11 @@ class HealthMixin:
                     issue["name"] = _display_name(record) or record["ieee"]
                     issue["instance"] = record["instance"]
                     issues.append(issue)
+            for issue in issues:
+                if issue["kind"] in LONG_OFFLINE_KINDS:
+                    days = self.long_offline_days(self.data["devices"].get(issue["ieee"]), now)
+                    if days is not None:
+                        issue["long_days"] = days
             order = {"warning": 0, "info": 1}
             issues.sort(key=lambda i: (order.get(i["severity"], 2), i["name"].lower()))
 

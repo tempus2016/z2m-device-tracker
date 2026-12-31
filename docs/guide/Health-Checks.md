@@ -205,6 +205,14 @@ When a router goes offline, the devices that route through it are listed under i
 
 A seasonal device that is unplugged on purpose belongs in [storage](Devices-and-History.md#stored-devices), so it doesn't sit here all season.
 
+Once nothing has been heard from the device for 14 days, the row asks what became of it:
+
+- **Put away** stores it. It keeps its history and is checked again once it's back.
+- **Replace…** opens the [replacement steps](Replacing-a-Device.md).
+- **Remove…** takes it out of Zigbee2MQTT, after asking. Its history stays in Shepherd until you forget it. Only Zigbee2MQTT devices have this button.
+
+Change the number of days, or set it to 0 so it never asks, in **Settings → Stored devices → Ask after days offline** (`long_offline_days`).
+
 The device's **When it alerts** card shows how long it takes to alert. See [When this device alerts](Devices-and-History.md#when-this-device-alerts).
 
 ### Not heard from

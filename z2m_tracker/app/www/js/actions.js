@@ -763,6 +763,21 @@
       if (!ok) return;
       try { await api("api/forget", { ieee }); closeDevice(true); snack(t("forget.done"), 2600, unforget([ieee])); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
+    // The answers to "What became of it?" on a device that has been offline for long (health.js).
+    async "gone-store"(b) {
+      const ieee = b.dataset.ieee;
+      try {
+        await api("api/stored", { ieee, stored: true });
+        snack(t("storage.stored_one"), 0, async () => { await api("api/stored", { ieee, stored: false }); await load(); }); load();
+      } catch (err) { snack(err.message, ERR_MS); }
+    },
+    async "gone-remove"(b) {
+      const ieee = b.dataset.ieee, d = state.byIeee.get(ieee);
+      const ok = await confirmDialog({ title: t("gone.title", { name: nameOf(d) || ieee }), ok: t("common.remove"), danger: true, html: `<p>${th("gone.text")}</p>` });
+      if (!ok) return;
+      b.disabled = true;
+      try { await api("api/remove_long_offline", { ieee }); snack(t("gone.done"), 4000); load(); } catch (err) { b.disabled = false; snack(err.message, ERR_MS); }
+    },
     async "forget-removed"() {
       const ieees = filtered().filter((d) => d.status === "removed").map((d) => d.ieee);
       if (!ieees.length) return;
