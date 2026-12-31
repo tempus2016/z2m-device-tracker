@@ -28,6 +28,21 @@ API = "http://supervisor/core/api"
 WEBSOCKET = "ws://supervisor/core/websocket"
 # Registry changes that can alter a device's link, name, area or Battery Notes entities.
 REGISTRY_EVENTS = ("device_registry_updated", "area_registry_updated", "entity_registry_updated")
+# What an entity can change without altering any of that. A media player that updates its list of apps
+# does it every minute, and each one would have the whole registry read again.
+IGNORED_ENTITY_CHANGES = frozenset(
+    {
+        "aliases",
+        "capabilities",
+        "categories",
+        "icon",
+        "labels",
+        "options",
+        "original_icon",
+        "suggested_object_id",
+        "supported_features",
+    }
+)
 # A button pressed on a Companion app notification.
 ACTION_EVENT = "mobile_app_notification_action"
 IDENT_RE = re.compile(r"zigbee2mqtt_(0x[0-9a-f]{16})$")
@@ -35,6 +50,17 @@ IDENT_RE = re.compile(r"zigbee2mqtt_(0x[0-9a-f]{16})$")
 DISCOVERY_SERVICE = "z2m_tracker"
 # Markdown the HA frontend would turn into links, images or HTML in a notification.
 _MARKDOWN_RE = re.compile(r"([\\\[\]<>`])")
+
+
+def matters(event: dict) -> bool:
+    """False for a registry event that changed only details of an entity the app never reads."""
+    data = event.get("data")
+    if not isinstance(data, dict) or data.get("action") != "update":
+        return True
+    changes = data.get("changes")
+    if event.get("event_type") != "entity_registry_updated" or not isinstance(changes, dict) or not changes:
+        return True
+    return not IGNORED_ENTITY_CHANGES.issuperset(changes)
 
 
 def markdown_safe(text: str) -> str:
@@ -868,7 +894,7 @@ class HomeAssistant:
                                 on_action(event.get("data") or {})
                             except Exception:  # noqa: BLE001 - a bad press must not drop the watch
                                 _LOGGER.exception("Handling a notification button failed")
-                    else:
+                    elif matters(event):
                         on_change()
             except Exception as err:  # noqa: BLE001 - reconnect below
                 _LOGGER.warning("Home Assistant registry watch lost, retrying in 30 s: %s", err)
