@@ -304,3 +304,35 @@ def test_device_id_places_finds_device_triggers_conditions_and_actions():
     assert device_id_places(config, "nope") == []
     assert device_id_places({"sequence": [{"device_id": "abc"}]}, "abc") == ["action"]
     assert device_id_places(None, "abc") == []
+
+
+def test_only_registry_changes_the_app_reads_count():
+    def update(*changes, event_type="entity_registry_updated", action="update"):
+        return {"event_type": event_type, "data": {"action": action, "changes": dict.fromkeys(changes)}}
+
+    # A media player's new list of apps, and other details of an entity the app never looks at.
+    assert not ha.matters(update("capabilities"))
+    assert not ha.matters(update("capabilities", "supported_features", "labels"))
+    # One field that matters is enough.
+    for field in ("entity_id", "name", "device_id", "area_id", "disabled_by"):
+        assert ha.matters(update("capabilities", field))
+    # Anything else is read again: new and removed entities, other registries, events with no detail.
+    assert ha.matters(update("capabilities", action="create"))
+    assert ha.matters(update("labels", event_type="device_registry_updated"))
+    assert ha.matters(update())
+    assert ha.matters({"event_type": "entity_registry_updated", "data": {}})
+    assert ha.matters({"event_type": "entity_registry_updated"})
+
+
+def test_watch_skips_a_change_that_does_not_matter(home, monkeypatch):
+    stop = threading.Event()
+    data = {"action": "update", "entity_id": "media_player.sim_tv", "changes": {"capabilities": {}}}
+    event = {"event_type": "entity_registry_updated", "data": data}
+    socket = FakeSocket([{"id": 3, "type": "event", "event": event}], stop)
+    monkeypatch.setitem(
+        __import__("sys").modules, "websocket", types.SimpleNamespace(WebSocketTimeoutException=TimeoutError)
+    )
+    home._ws_connect = lambda timeout=15: socket
+    calls = []
+    home.watch(lambda: calls.append(1), stop)
+    assert len(calls) == 1  # only the one on connect
