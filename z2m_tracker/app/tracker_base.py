@@ -590,14 +590,19 @@ def _csv_safe(row: list) -> list:
     ]
 
 
-def trim_events(events: list[dict], limit: int = MAX_EVENTS, per_kind: int = EVENTS_PER_KIND) -> None:
+def trim_events(
+    events: list[dict], limit: int = MAX_EVENTS, per_kind: int = EVENTS_PER_KIND, fair: bool = True
+) -> None:
     """Make room in a full event list (oldest first), in place.
 
     One device that keeps going offline and online would otherwise push every other device's
     history out. So the room comes first from the devices with more than per_kind events of one
     kind: their oldest of that kind go, never leaving fewer than per_kind. About a tenth of the list
-    is freed that way at a time, so this doesn't run on every event. Only when no device has that
-    many do the oldest events of all go, as before.
+    is freed that way at a time, so this doesn't run on every event.
+
+    When no device has that many, fair takes the room from the networks that hold more than an equal
+    share, oldest first: a big or restless network can't push the history of a quiet one out. Only
+    with one network, or without fair, do the oldest events of all go.
     """
     if len(events) <= limit:
         return
@@ -622,6 +627,23 @@ def trim_events(events: list[dict], limit: int = MAX_EVENTS, per_kind: int = EVE
             else:
                 kept.append(event)
         events[:] = kept
+    if fair and len(events) > limit:
+        nets: dict[Any, int] = {}
+        for event in events:
+            nets[event.get("instance")] = nets.get(event.get("instance"), 0) + 1
+        over = {net: n - limit // len(nets) for net, n in nets.items() if n > limit // len(nets)}
+        if len(nets) > 1 and over:
+            need = len(events) - (limit - limit // 10)
+            total = sum(over.values())
+            drop = {net: min(n, -(-need * n // total)) for net, n in over.items()}
+            kept = []
+            for event in events:
+                net = event.get("instance")
+                if drop.get(net, 0) > 0:
+                    drop[net] -= 1
+                else:
+                    kept.append(event)
+            events[:] = kept
     if len(events) > limit:
         del events[: len(events) - limit]
 

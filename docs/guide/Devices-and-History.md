@@ -455,7 +455,7 @@ For each device the tracker keeps:
 - **Settings.** The last value of each of its own settings, at most 40, and the old value of those that [changed by themselves](#settings-that-changed-by-themselves).
 - **Reporting.** The attribute reporting Zigbee2MQTT set up for it. See [Reporting](#reporting).
 
-The **Activity** page shows the same events across all devices, newest first, grouped by day. Open it with **All activity** on the **Health** tab. It keeps the latest 3,000 events. When that is full, room is made first from devices with more than 50 events of one kind, such as a device that keeps going offline and online, so one noisy device doesn't push out the history of the others.
+The **Activity** page shows the same events across all devices, newest first, grouped by day. Open it with **All activity** on the **Health** tab. It keeps the latest 3,000 events. When that is full, room is made first from devices with more than 50 events of one kind, such as a device that keeps going offline and online, so one noisy device doesn't push out the history of the others. After that, room is made from the networks that hold more than an equal share, so a restless Wi-Fi network doesn't push out the history of your Zigbee devices. **Settings → History → Share the history between networks** turns that off, and the oldest events of all go instead.
 
 ## Incidents
 
@@ -466,6 +466,7 @@ The **Activity** page can show **Incidents** instead of **All events**. Your bro
 - Problem events are a device going offline, a device leaving, an interview failing, and Zigbee2MQTT going offline or restarting.
 - A problem event starts an incident, or joins the open one on the same network if it comes within 10 minutes of that incident's last problem. Devices coming back are added to it later too.
 - Only incidents with 3 or more devices, or with Zigbee2MQTT going offline or restarting, are shown. One device going offline on its own isn't an incident.
+- A restart that touched no device and was over at once isn't listed. Turn off **Settings → History → Hide incidents that touched nothing** to see those too.
 - An incident is **Ongoing** while one of its devices is still offline or Zigbee2MQTT is still down.
 
 The likely cause is the first of these that fits:

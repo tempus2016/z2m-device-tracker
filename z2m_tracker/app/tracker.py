@@ -519,10 +519,11 @@ class Tracker(
         `revision`), so the snapshot doesn't regroup thousands of events on every request.
         """
         events = self.data["events"]
-        key = (len(events), id(events[-1]) if events else None, self.revision)
+        hide_empty = self.options.get("hide_empty_incidents", True) is not False
+        key = (len(events), id(events[-1]) if events else None, self.revision, hide_empty)
         if self._incidents_cache and self._incidents_cache[0] == key:
             return self._incidents_cache[1]
-        result = build_incidents(events, self.data["devices"], self.data.get("bridges") or {})
+        result = build_incidents(events, self.data["devices"], self.data.get("bridges") or {}, hide_empty=hide_empty)
         self._incidents_cache = (key, result)
         return result
 

@@ -190,3 +190,25 @@ def test_tracker_network_offline_incident(make_tracker, clock):
     snap = json.loads(t.snapshot_json())
     [inc] = snap["incidents"]
     assert inc["cause"] == "z2m_down" and inc["ongoing"] is True
+
+
+def test_an_incident_that_touched_nothing_can_be_left_out():
+    blip = [ev(0, "network", "zigbee2mqtt restarted", "Network")]
+    assert len(build_incidents(blip, {}, {NET: {"state": "online"}})) == 1
+    assert build_incidents(blip, {}, {NET: {"state": "online"}}, hide_empty=True) == []
+    # One with a real outage, one still down and one that took devices along all stay.
+    outage = [ev(0, "network", "network offline", "Network"), ev(300, "network", "network online", "Network")]
+    assert len(build_incidents(outage, {}, {NET: {"state": "online"}}, hide_empty=True)) == 1
+    down = [ev(0, "network", "network offline", "Network")]
+    assert len(build_incidents(down, {}, {NET: {"state": "offline"}}, hide_empty=True)) == 1
+    took = [*blip, ev(0, "0xs1", "offline")]
+    assert len(build_incidents(took, {"0xs1": dev("0xs1")}, {NET: {"state": "online"}}, hide_empty=True)) == 1
+
+
+def test_the_option_brings_empty_incidents_back(make_tracker):
+    tracker = make_tracker()
+    tracker.data["events"] = [ev(0, "network", "zigbee2mqtt restarted", "Network")]
+    tracker.data["bridges"] = {NET: {"state": "online"}}
+    assert tracker.incidents() == []
+    tracker.options["hide_empty_incidents"] = False
+    assert len(tracker.incidents()) == 1

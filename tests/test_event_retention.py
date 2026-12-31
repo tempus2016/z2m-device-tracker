@@ -49,3 +49,33 @@ def test_tracker_events_go_through_it(tracker):
         tracker._add_event(f"t{n:06d}", "zigbee2mqtt", "quiet" if n < 5 else "flapper", "x", "offline", "")
     assert sum(1 for e in tracker.data["events"] if e["ieee"] == "quiet") == 5
     assert len(tracker.data["events"]) < MAX_EVENTS
+
+
+def shared(quiet: int, busy: int) -> list[dict]:
+    """A quiet network's old events, then a flood from another network, no device noisy on its own."""
+    events = [event(n, f"dev{n}", "joined") for n in range(quiet)]
+    return events + [{**event(quiet + n, f"wifi{n % 400}", "online"), "instance": "wifi"} for n in range(busy)]
+
+
+def test_a_restless_network_gives_way_before_a_quiet_one():
+    events = shared(200, MAX_EVENTS - 199)
+    trim_events(events)
+    assert sum(1 for e in events if e["instance"] == "zigbee2mqtt") == 200
+    assert len(events) == MAX_EVENTS - MAX_EVENTS // 10
+    assert [e["time"] for e in events] == sorted(e["time"] for e in events)
+    # The restless one keeps its newest.
+    assert events[-1]["time"] == f"t{MAX_EVENTS:06d}"
+
+
+def test_without_fair_share_the_oldest_go():
+    events = shared(200, MAX_EVENTS - 199)
+    trim_events(events, fair=False)
+    assert len(events) == MAX_EVENTS
+    assert sum(1 for e in events if e["instance"] == "zigbee2mqtt") == 199
+
+
+def test_the_option_reaches_the_tracker(make_tracker):
+    tracker = make_tracker(options={"history_fair_share": False})
+    tracker.data["events"] = shared(200, MAX_EVENTS - 200)
+    tracker._add_event("t999999", "wifi", "wifi1", "x", "online", "")
+    assert sum(1 for e in tracker.data["events"] if e["instance"] == "zigbee2mqtt") == 199
