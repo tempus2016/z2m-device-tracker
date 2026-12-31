@@ -196,8 +196,12 @@ def build_incidents(
     bridges: dict[str, dict] | None = None,
     gap: float = GAP,
     limit: int = MAX_INCIDENTS,
+    hide_empty: bool = False,
 ) -> list[dict]:
-    """Incidents from the events list, newest first, at most `limit`. See the module docstring for the rules."""
+    """Incidents from the events list, newest first, at most `limit`. See the module docstring for the rules.
+
+    hide_empty leaves out the ones that touched no device and were over the moment they began: a
+    Zigbee2MQTT restart that nothing noticed."""
     devices = devices or {}
     bridges = bridges or {}
     timed = []
@@ -270,6 +274,8 @@ def build_incidents(
             recent.pop(0)
 
     kept = [inc for inc in candidates if inc["network_level"] or len(inc["devices"]) >= MIN_DEVICES]
+    if hide_empty:
+        kept = [inc for inc in kept if inc["devices"] or inc["network_down"] or inc["last"] != inc["start"]]
     return [_finish(inc, devices, bridges) for inc in reversed(kept[-limit:])] if limit > 0 else []
 
 

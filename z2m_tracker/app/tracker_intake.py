@@ -1202,7 +1202,7 @@ class IntakeMixin:
         }
         events = self.data["events"]
         events.append(event)
-        trim_events(events)
+        trim_events(events, fair=self.options.get("history_fair_share", True) is not False)
         self._note_repair_event(ieee, kind, when)
         if notify and self.on_event and not (kind in ("joined", "left") and self.is_moving(ieee)):
             self.on_event(dict(event))

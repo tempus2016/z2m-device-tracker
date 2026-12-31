@@ -625,6 +625,10 @@
       <div class="card ${(S.sources || []).includes("zha") ? "" : "z2m-only"}"><div class="card-header"><h2 class="ch">${th("settings.entities")}</h2></div>
         ${sw("ha_entities", s.ha_entities, t("settings.entities_add"), [S.stack === "zha" ? "" : th("settings.entities_desc", { n: S.entities }), (S.sources || []).includes("zha") ? th("settings.entities_desc_zha") : ""].filter(Boolean).join(" "))}
       </div>
+      <div class="card" data-section="history"><div class="card-header"><h2 class="ch">${th("settings.history")}</h2></div>
+        ${sw("history_fair_share", s.history_fair_share !== false, t("settings.fair_history"), th("settings.fair_history_desc"))}
+        ${sw("hide_empty_incidents", s.hide_empty_incidents !== false, t("settings.hide_empty"), th("settings.hide_empty_desc"))}
+      </div>
       ${storageCard(sw("storage_auto_resume", s.storage_auto_resume !== false, t("storage.auto"), th("storage.auto_desc")))}
       <div class="card" data-section="ignored"><div class="card-header"><h2 class="ch">${th("settings.ignored")}</h2></div>
         ${S.muted.length ? S.muted.map((m) => { const c = S.checks.find((x) => x.key === m.kind); return `<div class="set-row"><div class="text"><div class="t1">${esc(m.name)}</div><div class="t2">${esc(c ? checkLabel(c) : m.kind)} · ${m.until ? th("settings.until", { date: esc(fmtDate(m.until)) }) : th("settings.forever")}</div></div><div class="ctl"><button class="btn" data-act="unmute" data-ieee="${esc(m.ieee)}" data-kind="${esc(m.kind)}"${m.key ? ` data-key="${esc(m.key)}"` : ""}>${th("common.stop_ignoring")}</button></div></div>`; }).join("") + `<div class="card-actions"><button class="btn" data-act="unmute-all">${th("settings.stop_ignoring_all")}</button></div>` : `<div class="set-row"><div class="text"><div class="t2">${th("settings.nothing_ignored")}</div></div></div>`}

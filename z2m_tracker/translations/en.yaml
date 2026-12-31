@@ -164,6 +164,12 @@ configuration:
   storage_auto_resume:
     name: Stored devices come back by themselves
     description: A stored device is checked again as soon as it is back online after being away. Off keeps it stored until you bring it back.
+  history_fair_share:
+    name: Share the history between networks
+    description: When the event history is full, make room from the networks that hold the most, so a restless one can't push the others out.
+  hide_empty_incidents:
+    name: Hide incidents that touched nothing
+    description: Leave out incidents that affected no device and were over at once, such as a quick Zigbee2MQTT restart.
   quiet_start:
     name: Quiet hours start
     description: Start of quiet hours in the app's time zone, as HH:MM.
