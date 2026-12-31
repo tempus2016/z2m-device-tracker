@@ -782,6 +782,17 @@ class BatteryMixin:
         if value is not None and self.is_battery_device(record):
             self.metrics.add_battery_temp(record["ieee"], value)
 
+    def battery_in_cold(self, record: dict) -> float | None:
+        """The device's own mean temperature over the last week when it is cold enough to pull its battery
+        level down (see battery_cold.py), else None: warm, no temperature, or a cell the cold hardly touches."""
+        mean = self.metrics.battery_temp(record["ieee"])
+        if mean is None or mean >= battery_cold.APPLY_BELOW_C:
+            return None
+        info = self.battery_summary(record)
+        if info["rechargeable"] or battery_cold.kind_of(info["type"]) is None:
+            return None
+        return round(mean, 1)
+
     def cold_adjusted(self, record: dict | None, summary: dict, today: date_cls | None = None) -> dict:
         """The summary with its battery estimate shortened for the cold, when the device's own
         temperature has averaged under 10 °C for a week (see battery_cold.py). `battery_cold` then holds

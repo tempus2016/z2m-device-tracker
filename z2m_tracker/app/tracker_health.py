@@ -554,6 +554,10 @@ class HealthMixin:
                     )
                 # The low battery check reads the estimate with the cold allowed for (battery_cold.py).
                 summaries[record["ieee"]] = self.cold_adjusted(record, summaries[record["ieee"]])
+                if "battery_drain" in summaries[record["ieee"]]:
+                    temp = self.battery_in_cold(record)
+                    if temp is not None:
+                        summaries[record["ieee"]] = {**summaries[record["ieee"]], "battery_temp": temp}
                 protocol = sources.protocol_of(record.get("instance"))
                 if protocol in ("wifi", "zwave", "bluetooth"):
                     rssi = self.metrics.rssi_summary(record["ieee"], now)

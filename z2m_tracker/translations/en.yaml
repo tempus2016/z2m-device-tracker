@@ -134,6 +134,12 @@ configuration:
   battery_auto_detect:
     name: Detect battery changes
     description: Record a battery change when a device's battery level jumps up by 25 points or more. Off records changes only when you mark them.
+  battery_cold_cause:
+    name: Name the cold as a cause
+    description: When a battery drops fast and the device's own temperature has averaged under 10 °C, say that the cold may be why.
+  odd_battery_drop:
+    name: Battery falling faster than usual (minimum drop)
+    description: How many percent a battery must lose in a week before Not like itself mentions it. 0 turns the battery part of that check off.
   battery_confirm_detected:
     name: Ask before recording a detected change
     description: A detected battery change waits on the device's page until you confirm or dismiss it.
@@ -194,6 +200,9 @@ configuration:
   stuck_measurement_enabled:
     name: Check for stuck measurements
     description: Flag power, energy, current, voltage or temperature that used to change but has read the same value for days while the device keeps reporting.
+  stuck_battery_voltage:
+    name: "Measurement stuck: battery voltage"
+    description: Also flag the voltage of battery devices when it stays the same for days. Off by default, because a healthy battery holds its voltage for weeks.
   stuck_measurement_days:
     name: Stuck measurement delay (days)
     description: How many days such a reading must hold one value before it counts as stuck.

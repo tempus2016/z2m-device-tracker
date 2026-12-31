@@ -290,6 +290,8 @@
     humidity_stuck: (p) => { p.cause = t(p.value === 100 ? "issue.humidity_stuck.cause_wet" : "issue.humidity_stuck.cause_dry"); p.value = num1(p.value); },
     odd_messages: (p) => { p.factor = p.factor >= 10 ? Math.round(p.factor) : num1(p.factor); p.seconds = span(p.seconds); },
     odd_battery: (p) => { p.factor = p.factor >= 10 ? Math.round(p.factor) : num1(p.factor); p.usual = num1(p.usual); p.dropped = num1(p.dropped); },
+    battery_drain_cold: (p) => { p.temp = num1(p.temp); },
+    battery_drain_cold_via: (p) => { p.temp = num1(p.temp); },
     odd_signal: (p) => { p.seconds = span(p.seconds); },
     payload_changed: (p) => { p.lead = p.firmware ? t("issue.payload_changed.since", { version: p.firmware }) : ""; p.what = listOf([t("issue.payload_changed.gone", { keys: p.gone }), p.new ? t("issue.payload_changed.new", { keys: p.new }) : null].filter(Boolean)); },
     router_offline: (p) => { p.names = listOf([...(p.names || []), ...(p.more ? [t("issue.router_offline.more", { n: p.more })] : [])]); },

@@ -437,3 +437,20 @@ def test_issue_text_with_different_values():
     assert issue["params"]["keys"] == "temperature (21.5), voltage (231.4)"
     assert issue["detail"].startswith("temperature (21.5), voltage (231.4) stuck at 21.5 for 6 days")
     assert health.stuck_measurement_issue(record, {}, now, skip="temperature")["params"]["keys"] == "voltage"
+
+
+def _flat_voltage(**record):
+    entry = {"value": 3025, "since": START - 17 * 86400, "last": START - 60, "reports": 90, "ha_varied": True}
+    return {"ieee": "0xf00dcafe00000009", "stuck_watch": {"voltage": entry}, **record}
+
+
+def test_battery_voltage_is_not_stuck():
+    battery = _flat_voltage(type="EndDevice", power_source="Battery", battery=100)
+    assert health.stuck_measurement_issue(battery, {}, START) is None
+    assert health.stuck_measurement_issue(battery, {"stuck_battery_voltage": True}, START) is not None
+    # A mains device's voltage always moves, so a flat one still counts.
+    plug = _flat_voltage(type="Router", power_source="Mains (single phase)")
+    assert health.stuck_measurement_issue(plug, {}, START) is not None
+    # Anything else a battery device measures is judged as before.
+    battery["stuck_watch"]["temperature"] = dict(battery["stuck_watch"]["voltage"], value=20.5)
+    assert health.stuck_measurement_issue(battery, {}, START)["params"]["readings"] == ["temperature"]
