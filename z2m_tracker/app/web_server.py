@@ -508,6 +508,12 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"error": "ts must be epoch seconds, not in the future"})
             else:
                 self._json(200, tracker.summary_since(ts))
+        elif path == "/api/problems":
+            found = tracker.problem_history()
+            if found is None:
+                self._json(409, {"error": "The problem history is switched off"})
+            else:
+                self._json(200, found)
         elif path == "/api/whatif":
             query = self._query()
             net = unquote_plus(query.get("net", ""))

@@ -481,6 +481,10 @@ The likely cause is the first of these that fits:
 
 The last 50 incidents are kept. Incidents don't send notifications.
 
+## Problem history
+
+**Activity** can also show **Problems**: every warning of the last 31 days with when it opened, when it cleared and how long it lasted, the open ones first. **Keep coming back** at the top lists a warning that opened three times or more on the same device, with the total time, so you can see what to fix for good or which limit to change. Press a row to open the device. At most 400 cleared problems are kept. A problem that was open before the app started keeping this list has no start time. Turn the view off with **Settings → History → Problem history** (`problem_history`).
+
 ## Effect of an upgrade
 
 When Zigbee2MQTT or the coordinator firmware is upgraded, the tracker compares the network's week before with the week after: devices going offline and leaving, link quality, messages and router changes. The result is on **Network → Coordinator** under **More details**. See [Effect of an upgrade](Health-Checks.md#effect-of-an-upgrade).

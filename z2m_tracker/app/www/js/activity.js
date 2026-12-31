@@ -1,8 +1,11 @@
 // Shepherd sidebar script, part 7 of 12 (activity): the Activity view.
 // Plain scripts with no build step: they share one global scope. lazy.js loads this one on demand.
 "use strict";
+  // The Problems view can be switched off in Settings: a browser that remembers it then shows all events.
+  const problemsOn = () => state.data?.options?.problem_history !== false;
+  const logModeNow = () => (state.logMode === "problems" && !problemsOn() ? "all" : state.logMode);
   // Incidents view: the server groups related problem events per network (incidents.py) and names a likely cause.
-  const logModeChips = () => `<div class="chips log-mode" role="group" aria-label="${esc(t("incident.view"))}">${[["all", "incident.mode_all"], ["incidents", "incident.mode_incidents"]].map(([m, l]) => `<button class="chip" data-act="log-mode" data-mode="${m}" aria-pressed="${state.logMode === m}">${ic("check", "s18")}${th(l)}</button>`).join("")}</div>`;
+  const logModeChips = () => `<div class="chips log-mode" role="group" aria-label="${esc(t("incident.view"))}">${[["all", "incident.mode_all"], ["incidents", "incident.mode_incidents"], ...(problemsOn() ? [["problems", "incident.mode_problems"]] : [])].map(([m, l]) => `<button class="chip" data-act="log-mode" data-mode="${m}" aria-pressed="${logModeNow() === m}">${ic("check", "s18")}${th(l)}</button>`).join("")}</div>`;
   // "z2m_down" is the server's code for any network-level outage. Only a Zigbee2MQTT network has a Zigbee2MQTT to blame.
   const incidentCause = (inc) => inc.cause === "z2m_down" && OTHER_NETS.includes(inc.instance) ? th("incident.cause.network_down", { network: esc(netLabel(inc.instance)) })
     : inc.cause === "router_offline" && inc.router ? th("incident.cause.router_offline", { name: esc(inc.router.name || inc.router.ieee) })
@@ -34,8 +37,43 @@
         ${open ? `<div class="inc-events">${members}${more}</div>` : ""}</div>`;
     }).join("")}</div>`;
   };
+  // Problems view: every warning with when it opened, when it cleared and how long it lasted (api/problems,
+  // problem_history.py). Asked for when it's opened, then again at most once a minute.
+  const PH = { data: null, err: null, at: 0, busy: false };
+  const problemsLoad = async () => {
+    if (PH.busy) return;
+    PH.busy = true;
+    try { PH.data = await api("api/problems"); PH.err = null; } catch (err) { PH.err = err.message; }
+    PH.busy = false; PH.at = Date.now();
+    if (state.view === "activity" && logModeNow() === "problems") renderActivity();
+  };
+  const renderProblems = () => {
+    if (Date.now() - PH.at > 60000) queueMicrotask(problemsLoad);
+    const card = (body) => `<div class="card">${logModeChips()}${body}</div>`;
+    if (!PH.data) return card(PH.err ? `<div class="card-content muted">${esc(PH.err)}</div>` : emptyState("refresh", th("common.loading"), ""));
+    const { items, repeats } = PH.data;
+    if (!items.length) return card(emptyState("check", th("problems.empty"), th("problems.empty_text")));
+    const who = (p) => (p.kind === "reliability_goal" ? p.name : String(p.ieee || "").startsWith("network:") && p.instance ? t("net.network", { name: netLabel(p.instance) }) : nameOf(state.byIeee.get(p.ieee)) || p.name || p.ieee);
+    const row = (p, sub, when) => {
+      const d = state.byIeee.get(p.ieee), tag = d ? "button" : "div";
+      return `<${tag} class="log${d ? " open-btn" : ""}" ${d ? `type="button" data-open="${esc(p.ieee)}"` : ""}><span class="state-ic${p.cleared === null ? " warn" : ""}">${ic(KIND_ICON[p.kind] || "alert")}</span>
+        <span class="text"><span class="t1"><b>${esc(who(p))}</b> ${esc(issueLabel(p))}</span><span class="t2">${esc(sub)}</span></span>${when ? `<time datetime="${esc(when)}">${esc(fmtTime(when))}</time>` : ""}</${tag}>`;
+    };
+    const net = (p) => (multiNet() && p.instance ? netLabel(p.instance) : null);
+    const line = (p) => row(p, [p.first ? t("problems.opened", { time: fmtDate(p.first) }) : t("problems.unknown"), p.seconds == null ? null : t(p.cleared ? "problems.lasted" : "problems.so_far", { duration: span(p.seconds) }), net(p)].filter(Boolean).join(" · "), p.cleared);
+    const shown = items.slice(0, state.logLimit || LOG_PAGE);
+    let day = null;
+    const list = shown.map((p) => {
+      const head = p.cleared ? fmtDate(p.cleared, false) : t("problems.open"), first = head !== day;
+      day = head;
+      return `${first ? `<div class="logday">${esc(head)}</div>` : ""}${line(p)}`;
+    }).join("");
+    return card(`${repeats.length ? `<div class="logday">${th("problems.repeats")}</div>${repeats.map((r) => row(r, [t("problems.times", { n: r.n, duration: span(r.seconds) }), net(r)].filter(Boolean).join(" · "))).join("")}` : ""}${list}
+      ${shown.length < items.length ? `<div class="row-actions" style="justify-content:center;padding-top:12px"><button class="btn outlined" data-act="log-more">${th("activity.show_more", { n: Math.min(LOG_PAGE, items.length - shown.length) })}</button></div>` : ""}<p class="tnote">${th("problems.kept")}</p>`);
+  };
   const backToHealth = () => `<div class="crumb"><button class="btn" data-view="health">${ic("arrow-left", "s18")}${th("tabs.health")}</button></div>`;
   const renderActivity = () => {
+    if (logModeNow() === "problems") { $("#view").innerHTML = backToHealth() + renderProblems(); return; }
     if (state.logMode === "incidents") { $("#view").innerHTML = backToHealth() + renderIncidents(); return; }
     // Opened from a score's "What changed" (one network) or from "Since you last looked" (every network):
     // only the events in that window, until cleared.

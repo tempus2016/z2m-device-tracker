@@ -437,7 +437,7 @@
     retFilter: "all", retAll: false,
     // Network > Broker statistics: { data, at, busy } from api/broker.
     broker: null,
-    logMode: store.get("z2mt.logMode") === "incidents" ? "incidents" : "all", openIncidents: new Set(),
+    logMode: ["incidents", "problems"].includes(store.get("z2mt.logMode")) ? store.get("z2mt.logMode") : "all", openIncidents: new Set(),
   };
 
   // ------------------------------------------------------------ Simple and Advanced mode

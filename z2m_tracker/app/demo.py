@@ -62,6 +62,7 @@ GET_PATHS = frozenset(
         "/api/scans",
         "/api/scans/frames",
         "/api/changes",
+        "/api/problems",
         "/api/whatif",
         "/api/replace/proof",
         "/api/binding",

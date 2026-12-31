@@ -175,6 +175,7 @@ See [Batteries](Batteries.md).
 | Option | Default | Settings | What it does |
 | --- | --- | --- | --- |
 | `storage_auto_resume` | `true` | Stored devices → Come back by themselves | A stored device is checked again once it's back online after being away. Off keeps it stored until you bring it back. |
+| `problem_history` | `true` | History → Problem history | Lists past problems in **Activity → Problems**: when each one opened, when it cleared and how long it lasted, for the last 31 days. |
 | `history_fair_share` | `true` | History → Share the history between networks | The app keeps the last 3,000 events. When that is full, room is made from the networks that hold more than an equal share, so a restless one can't push the others out. Off drops the oldest events of all. |
 | `hide_empty_incidents` | `true` | History → Hide incidents that touched nothing | Leaves out incidents that affected no device and were over at once, such as a quick Zigbee2MQTT restart. The restart itself stays in **Activity**. |
 
