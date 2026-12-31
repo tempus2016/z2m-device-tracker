@@ -21,6 +21,7 @@ import stand_in
 import walk_test
 from health import (
     MISMATCH_MESSAGES,
+    offline_timing,
 )
 from history_import import IEEE_RE, _features
 from odd_readings import CHECKED as ODD_KEYS
@@ -664,6 +665,22 @@ class IntakeMixin:
                 self._add_event(now, base_topic, record["ieee"], name, "unstored", "came back online")
         self._changed(structural=True)
 
+    def _heard_online(self, record: dict) -> bool:
+        """Mark a device online that just sent a message while its availability is unknown.
+
+        A device paired again after a removal starts with an unknown state, and Zigbee2MQTT only
+        publishes one again when it changes: until then the device would show no state at all. Only
+        where Zigbee2MQTT tracks its availability, so that it will also say when the device drops off."""
+        if record.get("status") != STATUS_ACTIVE or _stack_of(record["instance"]) != "z2m":
+            return False
+        bridge = (self.data.get("bridges") or {}).get(record["instance"]) or {}
+        timing = offline_timing(record, (bridge.get("info") or {}).get("availability"), self.options, time.time())
+        if not timing or not timing["tracked"]:
+            return False
+        record["availability"] = "online"
+        record["availability_since"] = _now()
+        return True
+
     # --------------------------------------------------------------- commands
 
     def _handle_command(self, base_topic: str, rest: str, retained: bool, text: str = "") -> None:
@@ -826,6 +843,8 @@ class IntakeMixin:
         seen = sent or now
         record["last_seen"] = _max_time(record["last_seen"], seen)
         structural = False
+        if not replay and record["availability"] is None and self._heard_online(record):
+            structural = True
         if not replay:
             self._note_recent(ieee)
             self.metrics.add_message(ieee, real=rhythm, limit=self._report_limits.get(ieee))
