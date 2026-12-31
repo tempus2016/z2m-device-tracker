@@ -20,6 +20,7 @@ from main import (
     _LOGGER,
     DATA_DIR,
     apply_settings,
+    apply_sources,
     discovery,
     home_assistant,
     managed_settings,
@@ -103,6 +104,15 @@ def _post_settings(body: dict, ieee: str) -> tuple[int, dict]:
     if locked:
         return 409, {"ok": False, "error": settings_file.refusal(locked, managed_settings["path"]), "managed": locked}
     result = apply_settings(changes)
+    return 200 if result["ok"] else 400, result
+
+
+@post("/api/sources")
+def _post_sources(body: dict, ieee: str) -> tuple[int, dict]:
+    """Settings > Sources: {switches: {source: bool}, networks: [{topic, app}], restart: bool}.
+
+    Switches and networks are optional: with neither, `restart` starts what was saved before."""
+    result = apply_sources(body.get("switches"), body.get("networks"), body.get("restart") is True)
     return 200 if result["ok"] else 400, result
 
 

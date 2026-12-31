@@ -102,7 +102,6 @@ REFERENCE_OPTIONS = (
     "mqtt_user",
     "mqtt_ssl",
     "mqtt_ssl_verify",
-    "alert_actions",
 )
 
 MAX_NOTE = 2000

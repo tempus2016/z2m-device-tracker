@@ -2723,7 +2723,6 @@
   "compare.worse": "(sämre)",
   "compare.note": "Det sämre värdet i rött, där skillnaden är stor nog att spela roll. Hopp räknar stegen från koordinatorn i senaste routingskanningen. Batterilivslängd kräver två registrerade batteridatum.",
   "settings.networks": "Nätverk",
-  "settings.networks_desc": "{topics}. Lägg till nätverk på appens flik Konfiguration.",
   "settings.details": "Enhetsdetaljer",
   "settings.details_desc": "Sidopanel bredvid listan på breda skärmar, eller en popup-dialog. Telefoner använder alltid dialogen.",
   "settings.full_page": "Helsida",
@@ -4480,7 +4479,6 @@
   "sources.desc": "Varifrån enheter kommer. Varje källa är sitt eget nätverk.",
   "sources.on": "På",
   "sources.off_short": "Av",
-  "sources.off": "Av. Slå på den på appens flik Konfiguration.",
   "sources.networks": {
     "one": "{n} nätverk",
     "other": "{n} nätverk"
@@ -4503,7 +4501,6 @@
   "sources.wifi_other": "Andra integrationer",
   "sources.wifi_other_note": "Ingen MAC-adress eller lokal adress på deras enheter: bilar, konton och molntjänster, men också molnbaserade Wi-Fi-enheter som Tuya-kontakter eller Echo-högtalare. Bocka för en om dess enheter finns i ditt nätverk.",
   "sources.wifi_waiting": "Väntar på den första läsningen av Home Assistants integrationer.",
-  "sources.restart_note": "Slå på eller av en källa på appens flik Konfiguration och starta sedan om appen.",
   "devices.protocol.filter": "Protokoll",
   "devices.protocol.all": "Alla",
   "devices.protocol.zigbee": "Zigbee",
@@ -6509,7 +6506,6 @@
   "migration.fact.pair": "En Zigbee-enhet kan bara vara i ett nätverk. Varje enhet måste återställas och paras igen.",
   "migration.fact.follow": "När en enhet dyker upp på {to} frågar Shepherd innan den för över enhetens historik, anteckningar och inställningar i Shepherd. Enheten finns kvar i listan på {from} tills du tar bort den där.",
   "migration.fact.children": "Nätanslutna enheter skickar vidare meddelanden. När de lämnar {from} kan batterienheter som använde dem tappa anslutningen där innan det är deras tur.",
-  "migration.need_both": "Shepherd måste läsa både ZHA och Zigbee2MQTT. Slå på båda källorna på appens flik Konfiguration i Home Assistant och starta om appen.",
   "migration.direction": "Flytta",
   "migration.pair": "Från {from} till {to}",
   "migration.chosen": "{n} av {total} valda",
@@ -6533,7 +6529,6 @@
   "migration.paused": "Flytten är pausad. Planen är sparad, och larm hålls inte längre tillbaka.",
   "migration.paused_short": "Pausad",
   "migration.to_offline": "{to} är offline, så inget kan ansluta till det nu.",
-  "migration.to_missing": "Shepherd läser inte {to} just nu. Slå på det igen på appens flik Konfiguration.",
   "migration.all_over": "Alla enheter i planen har förts över. Ta bort dem som {from} fortfarande listar och slutför sedan.",
   "migration.pair_zha": "Para i ZHA",
   "migration.pair_z2m": "Para på {to}",
@@ -6908,21 +6903,12 @@
   "hub.link_hint": "Slå på enhetens Zigbee-anslutningssensor i Home Assistant för att se dess länkstatus här. Bryggor med det äldre Hue-API:et har den inte.",
   "page.hub_key": "Tracker-ID (skapat från dess Zigbee-adress)",
   "page.hub_no_trends": "Inget att visa i diagram här: Home Assistant ger ingen signal för den här enheten, och den har inget batteri.",
-  "sources.hub_found": {
-    "one": "Av. Home Assistant har {n} enhet. Slå på det på appens flik Konfiguration.",
-    "other": "Av. Home Assistant har {n} enheter. Slå på det på appens flik Konfiguration."
-  },
-  "setup.found.hub": {
-    "one": "Home Assistant har även {n} {hub}-enhet. Slå på {hub} på appens flik Konfiguration och starta om appen för att bevaka den.",
-    "other": "Home Assistant har även {n} {hub}-enheter. Slå på {hub} på appens flik Konfiguration och starta om appen för att bevaka dem."
-  },
   "net.picked": "Utvalda enheter",
   "devices.protocol.picked": "Utvald",
   "issue.network_offline_picked.title": "Utvalda enheter kan inte läsas",
   "issue.network_offline_picked.detail": "Inte läst på {duration}. Shepherd når inte Home Assistant för att läsa de utvalda enheterna.",
   "issue.offline_no_change.title": "Offline",
   "issue.offline_no_change.detail": "Ingen ändring på {duration}. Du har angett att den ändras minst var {hours}:e timme.",
-  "picks.off": "Av. För enheter och entiteter som ingen annan källa täcker. Slå på det på appens flik Konfiguration.",
   "picks.open": "Välj från Home Assistant",
   "picks.note": "Läses en gång i minuten. Shepherd ändrar inget i Home Assistant.",
   "picks.full": "Du kan inte välja fler än så här ({max}). Ta bort en först.",

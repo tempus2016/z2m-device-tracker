@@ -2659,7 +2659,6 @@
   "compare.worse": "（较差）",
   "compare.note": "差距大到值得注意时，较差的值显示为红色。跳数是上次路由扫描中距协调器的步数。电池寿命需要两个已记录的电池日期。",
   "settings.networks": "网络",
-  "settings.networks_desc": "{topics}。可在应用的“配置”选项卡中添加网络。",
   "settings.details": "设备详情",
   "settings.details_desc": "宽屏时在列表旁的侧边面板中显示，或使用弹出对话框。手机始终使用对话框。",
   "settings.full_page": "整页",
@@ -4403,7 +4402,6 @@
   "sources.desc": "设备的来源。每个来源都是一个独立的网络。",
   "sources.on": "开启",
   "sources.off_short": "关闭",
-  "sources.off": "已关闭。请在应用的“配置”选项卡中开启。",
   "sources.networks": {
     "one": "{n} 个网络",
     "other": "{n} 个网络"
@@ -4426,7 +4424,6 @@
   "sources.wifi_other": "其他集成",
   "sources.wifi_other_note": "其设备没有 MAC 或本地地址：汽车、账号和云服务，也包括 Tuya 插座或 Echo 音箱这类云端 Wi-Fi 设备。如果某个集成的设备在你的网络上，请勾选它。",
   "sources.wifi_waiting": "正在等待首次读取 Home Assistant 的集成。",
-  "sources.restart_note": "在应用的“配置”选项卡上开启或关闭来源，然后重启应用。",
   "devices.protocol.filter": "协议",
   "devices.protocol.all": "全部",
   "devices.protocol.zigbee": "Zigbee",
@@ -6421,7 +6418,6 @@
   "migration.fact.pair": "一个 Zigbee 设备只能在一个网络上。每个设备都必须重置并重新配对。",
   "migration.fact.follow": "当设备出现在 {to} 上时，Shepherd 会先询问你，然后才转移它在 Shepherd 中的历史、备注和设置。在你从 {from} 移除该设备之前，它仍会列在那里。",
   "migration.fact.children": "市电设备会转发消息。随着它们离开 {from}，依赖它们的电池设备可能还没轮到迁移就在那边失去连接。",
-  "migration.need_both": "Shepherd 必须同时读取 ZHA 和 Zigbee2MQTT。请在 Home Assistant 中应用的“配置”选项卡上开启这两个来源，然后重启应用。",
   "migration.direction": "迁移方向",
   "migration.pair": "从 {from} 到 {to}",
   "migration.chosen": "已选择 {n}/{total}",
@@ -6445,7 +6441,6 @@
   "migration.paused": "迁移已暂停。计划会保留，警报不再暂缓。",
   "migration.paused_short": "已暂停",
   "migration.to_offline": "{to} 离线，因此现在没有设备可以加入。",
-  "migration.to_missing": "Shepherd 目前没有读取 {to}。请在应用的“配置”选项卡上重新开启它。",
   "migration.all_over": "计划中每个设备的数据都已转移。请移除 {from} 仍列出的设备，然后完成。",
   "migration.pair_zha": "在 ZHA 中配对",
   "migration.pair_z2m": "在 {to} 上配对",
@@ -6820,21 +6815,12 @@
   "hub.link_hint": "在 Home Assistant 中启用此设备的 Zigbee 连接传感器，即可在这里查看其链路状态。使用旧版 Hue API 的网桥没有该传感器。",
   "page.hub_key": "追踪器 ID（由其 Zigbee 地址生成）",
   "page.hub_no_trends": "这里没有可绘制图表的数据：Home Assistant 不提供此设备的信号，而且它没有电池。",
-  "sources.hub_found": {
-    "one": "已关闭。Home Assistant 中有 {n} 个设备。请在应用的“配置”选项卡中开启。",
-    "other": "已关闭。Home Assistant 中有 {n} 个设备。请在应用的“配置”选项卡中开启。"
-  },
-  "setup.found.hub": {
-    "one": "Home Assistant 中还有 {n} 个 {hub} 设备。要监测它，请在应用的“配置”选项卡中开启 {hub}，然后重启应用。",
-    "other": "Home Assistant 中还有 {n} 个 {hub} 设备。要监测它们，请在应用的“配置”选项卡中开启 {hub}，然后重启应用。"
-  },
   "net.picked": "自选设备",
   "devices.protocol.picked": "自选",
   "issue.network_offline_picked.title": "无法读取自选设备",
   "issue.network_offline_picked.detail": "已有 {duration} 未读取。Shepherd 无法连接 Home Assistant 来读取自选设备。",
   "issue.offline_no_change.title": "离线",
   "issue.offline_no_change.detail": "已有 {duration} 没有变化。你设定它至少每 {hours} 小时变化一次。",
-  "picks.off": "已关闭。用于其他来源都未涵盖的设备和实体。请在应用的“配置”选项卡中开启。",
   "picks.open": "从 Home Assistant 选择",
   "picks.note": "每分钟读取一次。Shepherd 不会更改 Home Assistant 中的任何内容。",
   "picks.full": "已达到可选择的上限（{max}）。请先移除一个。",

@@ -2,7 +2,7 @@
 
 For devices no other source covers: a 433 MHz sensor, a cloud thermostat, a template sensor. You pick them from Home Assistant yourself, and Shepherd keeps their history. This source is in beta.
 
-Turn on `picked` on the app's **Configuration** tab and restart the app. Then open **Settings → Sources**, press **Pick from Home Assistant**, and search by name, entity id, area or maker. The picks show as their own network, named **Picked devices**.
+Turn on **Picked devices** in **Settings → Sources** and press **Save and restart**. Then, in the same place, press **Pick from Home Assistant**, and search by name, entity id, area or maker. The picks show as their own network, named **Picked devices**.
 
 - Pick a **device** to follow all of it. It is offline when all of its own entities are.
 - Pick a single **entity** when only that one matters, or when it has no device.

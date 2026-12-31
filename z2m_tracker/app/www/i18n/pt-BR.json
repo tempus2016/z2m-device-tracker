@@ -2723,7 +2723,6 @@
   "compare.worse": "(pior)",
   "compare.note": "O pior valor fica em vermelho quando a diferença é grande o bastante para importar. Os saltos contam os passos a partir do coordenador na última varredura de rotas. A duração da bateria precisa de duas datas de bateria registradas.",
   "settings.networks": "Redes",
-  "settings.networks_desc": "{topics}. Adicione redes na aba Configuração do app.",
   "settings.details": "Detalhes do dispositivo",
   "settings.details_desc": "Painel lateral ao lado da lista em telas largas, ou uma caixa de diálogo. No celular é sempre a caixa de diálogo.",
   "settings.full_page": "Página inteira",
@@ -4481,7 +4480,6 @@
   "sources.desc": "De onde vêm os dispositivos. Cada fonte é uma rede própria.",
   "sources.on": "Ativada",
   "sources.off_short": "Desativada",
-  "sources.off": "Desativada. Ative-a na aba Configuração do app.",
   "sources.networks": {
     "one": "{n} rede",
     "other": "{n} redes"
@@ -4504,7 +4502,6 @@
   "sources.wifi_other": "Outras integrações",
   "sources.wifi_other_note": "Sem MAC nem endereço local nos dispositivos delas: carros, contas e serviços de nuvem, mas também dispositivos Wi-Fi de nuvem, como tomadas Tuya ou caixas de som Echo. Marque uma se os dispositivos dela estiverem na sua rede.",
   "sources.wifi_waiting": "Aguardando a primeira leitura das integrações do Home Assistant.",
-  "sources.restart_note": "Ative ou desative uma fonte na aba Configuração do app e depois reinicie o app.",
   "devices.protocol.filter": "Protocolo",
   "devices.protocol.all": "Todos",
   "devices.protocol.zigbee": "Zigbee",
@@ -6510,7 +6507,6 @@
   "migration.fact.pair": "Um dispositivo Zigbee só pode estar em uma rede. Cada dispositivo precisa ser redefinido e pareado de novo.",
   "migration.fact.follow": "Quando um dispositivo aparece em {to}, o Shepherd pergunta antes de transferir o histórico, as notas e as configurações dele no Shepherd. O dispositivo continua listado em {from} até você removê-lo lá.",
   "migration.fact.children": "Os dispositivos na rede elétrica repassam mensagens. Conforme eles saem de {from}, os dispositivos a bateria que os usavam podem perder a conexão lá antes de chegar a vez deles.",
-  "migration.need_both": "O Shepherd precisa ler tanto o ZHA quanto o Zigbee2MQTT. Ative as duas fontes na aba Configuração do app no Home Assistant e reinicie o app.",
   "migration.direction": "Mover",
   "migration.pair": "De {from} para {to}",
   "migration.chosen": "{n} de {total} escolhidos",
@@ -6534,7 +6530,6 @@
   "migration.paused": "A mudança está pausada. O plano é mantido e os alertas não são mais retidos.",
   "migration.paused_short": "Pausada",
   "migration.to_offline": "{to} está offline, então nada pode entrar agora.",
-  "migration.to_missing": "O Shepherd não está lendo {to} no momento. Ative de novo na aba Configuração do app.",
   "migration.all_over": "Todos os dispositivos do plano foram transferidos. Remova os que {from} ainda lista e depois conclua.",
   "migration.pair_zha": "Parear no ZHA",
   "migration.pair_z2m": "Parear em {to}",
@@ -6909,21 +6904,12 @@
   "hub.link_hint": "Ative o sensor de conectividade Zigbee deste dispositivo no Home Assistant para ver aqui o estado do link dele. Bridges com a API Hue antiga não têm esse sensor.",
   "page.hub_key": "ID no tracker (feito a partir do endereço Zigbee dele)",
   "page.hub_no_trends": "Nada para mostrar em gráfico aqui: o Home Assistant não fornece sinal para este dispositivo, e ele não tem bateria.",
-  "sources.hub_found": {
-    "one": "Desativada. O Home Assistant tem {n} dispositivo. Ative-a na aba Configuração do app.",
-    "other": "Desativada. O Home Assistant tem {n} dispositivos. Ative-a na aba Configuração do app."
-  },
-  "setup.found.hub": {
-    "one": "O Home Assistant também tem {n} dispositivo {hub}. Para monitorá-lo, ative {hub} na aba Configuração do app e reinicie o app.",
-    "other": "O Home Assistant também tem {n} dispositivos {hub}. Para monitorá-los, ative {hub} na aba Configuração do app e reinicie o app."
-  },
   "net.picked": "Dispositivos escolhidos",
   "devices.protocol.picked": "Escolhido",
   "issue.network_offline_picked.title": "Dispositivos escolhidos sem leitura",
   "issue.network_offline_picked.detail": "Sem leitura há {duration}. O Shepherd não consegue acessar o Home Assistant para ler os dispositivos escolhidos.",
   "issue.offline_no_change.title": "Offline",
   "issue.offline_no_change.detail": "Nenhuma mudança há {duration}. Você disse que ele muda pelo menos a cada {hours} h.",
-  "picks.off": "Desativada. Para dispositivos e entidades que nenhuma outra fonte cobre. Ative-a na aba Configuração do app.",
   "picks.open": "Escolher do Home Assistant",
   "picks.note": "Lido uma vez por minuto. O Shepherd não muda nada no Home Assistant.",
   "picks.full": "Este é o máximo que você pode escolher ({max}). Remova um antes.",

@@ -4,7 +4,7 @@ The app reads Zigbee2MQTT by default. It can also read Home Assistant's ZHA inte
 
 ## Choosing what the app reads
 
-Three switches on the app's **Configuration** tab choose the sources. Any mix can be on. Restart the app after changing one.
+The switches in **Settings → Sources** choose the sources. Any mix can be on. Press **Save and restart** after changing one. The same switches are on the app's **Configuration** tab, as the options below.
 
 | Option | Default | What it reads |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Older installs had a single `zigbee_stack` option. It is replaced by these switc
 
 ## ZHA (beta)
 
-Turn on `zha` and restart the app. Turn off `zigbee2mqtt` as well if you don't run Zigbee2MQTT.
+Turn on **ZHA** in **Settings → Sources** and press **Save and restart**. Turn off **Zigbee2MQTT** as well if you don't run Zigbee2MQTT.
 
 ### What works with ZHA
 
@@ -148,7 +148,7 @@ The first time the app starts with ZHA only, it removes the sensors it made over
 
 ## Matter (beta)
 
-Turn on `matter` and restart the app. The app reads Home Assistant's Matter integration once a minute.
+Turn on **Matter** in **Settings → Sources** and press **Save and restart**. The app reads Home Assistant's Matter integration once a minute.
 
 For each Matter device you get:
 

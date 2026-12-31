@@ -8,7 +8,7 @@ Both are read-only. Shepherd reads Home Assistant's devices and sensors and neve
 
 ![Network → Signal for the Wi-Fi network: each device's integration, signal, IP address and reboots, weakest first](../images/wifi-signal.png)
 
-Turn on `wifi` on the app's **Configuration** tab and restart the app. The devices show as their own network, named **Wi-Fi**.
+Turn on **Wi-Fi and other devices** in **Settings → Sources** and press **Save and restart**. The devices show as their own network, named **Wi-Fi**.
 
 ### Choosing the integrations
 
@@ -86,7 +86,7 @@ See [Health checks](Health-Checks.md) for the full list.
 
 ![Network → Signal for the Bluetooth network: the Receivers card, and each device weakest first with the receiver that hears it best and its signal](../images/bluetooth-receivers.png)
 
-Turn on `bluetooth` and restart the app to track your Bluetooth devices too: BTHome, Xiaomi BLE, SwitchBot, Govee, Inkbird and any other device Home Assistant has a Bluetooth address for. They show as their own network, named Bluetooth. The app reads Home Assistant and never sends anything to your devices.
+Turn on **Bluetooth** in **Settings → Sources** and press **Save and restart** to track your Bluetooth devices too: BTHome, Xiaomi BLE, SwitchBot, Govee, Inkbird and any other device Home Assistant has a Bluetooth address for. They show as their own network, named Bluetooth. The app reads Home Assistant and never sends anything to your devices.
 
 Phones, watches and beacons (Private BLE Device, iBeacon Tracker) are never tracked, and nor is Bluetooth traffic Home Assistant has no device for. An ESPHome or Shelly Bluetooth proxy is a Wi-Fi device: turn on Wi-Fi to track it as one.
 

@@ -19,7 +19,7 @@
   const mgPick = (r) => `<label class="pick"><input type="checkbox" data-mg-pick="${esc(r.ieee)}" ${state.migration.off.has(r.ieee) ? "" : "checked"}><div class="text"><div class="t1">${esc(mgName(r))}</div><div class="t2">${esc([r.area, r.kind === "router" && r.hops !== null ? t("migration.hops", { n: r.hops }) : null].filter(Boolean).join(" · "))}</div></div></label>`;
   const mgChoose = (d) => {
     const s = state.migration, pairs = mgPairs(d);
-    if (!pairs.length) return `<div class="rm-intro"><p>${th("migration.intro")}</p></div><div class="alerts">${mgAlert("information-outline", "info", th("migration.need_both"))}</div>`;
+    if (!pairs.length) return `<div class="rm-intro"><p>${th("migration.intro")}</p></div><div class="alerts">${mgAlert("information-outline", "info", th("migration.need_sources"))}</div>`;
     const [from, to] = pairs[s.pair] || pairs[0], rows = d.choices[from] || [], n = rows.filter((r) => !s.off.has(r.ieee)).length;
     return `<div class="rm-intro"><p>${th("migration.intro")}</p></div>${mgFacts({ from, to })}
       <div class="hc-dates"><label class="hc-date"><span>${th("migration.direction")}</span><select class="field" id="mg-pair">${pairs.map(([a, b], i) => `<option value="${i}" ${i === s.pair ? "selected" : ""}>${th("migration.pair", mgVars({ from: a, to: b }))}</option>`).join("")}</select></label></div>
@@ -73,7 +73,7 @@
     const off = (key) => d.nets.find((n) => n.key === key), dis = s.busy ? "disabled" : "";
     const notes = [
       m.paused ? mgAlert("pause", "info", th("migration.paused")) : "",
-      !off(m.to) || off(m.to).offline ? mgAlert("alert", "warning", th(off(m.to) ? "migration.to_offline" : "migration.to_missing", v)) : "",
+      !off(m.to) || off(m.to).offline ? mgAlert("alert", "warning", th(off(m.to) ? "migration.to_offline" : "migration.to_off", v)) : "",
       left.length && over === left.length ? mgAlert("check-circle", "success", th("migration.all_over", v)) : "",
     ].join("");
     const pair = m.paused ? "" : m.to === "zha" ? `<a class="btn outlined" href="/config/zha/add" target="_top">${ic("open-in-new", "s18")}${th("migration.pair_zha")}</a>` : `<button class="btn outlined" data-act="migration-pair" data-net="${esc(m.to)}">${ic("plus", "s18")}${th("migration.pair_z2m", v)}</button>`;

@@ -2723,7 +2723,6 @@
   "compare.worse": "(rosszabb)",
   "compare.note": "A rosszabb érték piros, ahol a különbség számít. Az ugrások a koordinátortól számított lépések a legutóbbi útvonal-felmérésben. Az elem élettartamához két rögzített elemcsere-dátum kell.",
   "settings.networks": "Hálózatok",
-  "settings.networks_desc": "{topics}. Hálózatokat az app Konfiguráció fülén adhatsz hozzá.",
   "settings.details": "Eszköz részletei",
   "settings.details_desc": "A Teljes oldal saját oldalt ad az eszköznek, a fő részekkel egymás mellett. Az Oldalpanel széles képernyőn a lista mellett jelenik meg (telefonon felugró ablak lesz). A Felugró ablak a lista fölött nyílik meg.",
   "settings.full_page": "Teljes oldal",
@@ -4480,7 +4479,6 @@
   "sources.desc": "Honnan származnak az eszközök. Minden forrás külön hálózat.",
   "sources.on": "Be",
   "sources.off_short": "Ki",
-  "sources.off": "Ki. Az app Konfiguráció fülén kapcsolhatod be.",
   "sources.networks": {
     "one": "{n} hálózat",
     "other": "{n} hálózat"
@@ -4503,7 +4501,6 @@
   "sources.wifi_other": "Egyéb integrációk",
   "sources.wifi_other_note": "Az eszközeiken nincs MAC- vagy helyi cím: autók, fiókok és felhőszolgáltatások, de felhős Wi-Fi-eszközök is, például Tuya dugaljak vagy Echo hangszórók. Jelölj be egyet, ha az eszközei a hálózatodon vannak.",
   "sources.wifi_waiting": "Várakozás a Home Assistant integrációinak első beolvasására.",
-  "sources.restart_note": "Forrást az app Konfiguráció fülén kapcsolhatsz be vagy ki, utána indítsd újra az appot.",
   "devices.protocol.filter": "Protokoll",
   "devices.protocol.all": "Mind",
   "devices.protocol.zigbee": "Zigbee",
@@ -6509,7 +6506,6 @@
   "migration.fact.pair": "Egy Zigbee-eszköz csak egy hálózaton lehet. Minden eszközt alaphelyzetbe kell állítani és újra kell párosítani.",
   "migration.fact.follow": "Amikor egy eszköz megjelenik itt: {to}, a Shepherd megkérdez, mielőtt átviszi az előzményeit, jegyzeteit és Shepherd-beállításait. Az eszköz továbbra is szerepel itt: {from}, amíg ott el nem távolítod.",
   "migration.fact.children": "A hálózati tápú eszközök továbbítják az üzeneteket. Ahogy elhagyják ezt: {from}, az őket használó elemes eszközök ott elveszíthetik a kapcsolatukat, mielőtt sorra kerülnének.",
-  "migration.need_both": "A Shepherdnek a ZHA-t és a Zigbee2MQTT-t is olvasnia kell. Kapcsold be mindkét forrást az app Konfiguráció fülén a Home Assistantban, és indítsd újra az appot.",
   "migration.direction": "Átköltözés",
   "migration.pair": "{from} → {to}",
   "migration.chosen": "{n}/{total} kiválasztva",
@@ -6533,7 +6529,6 @@
   "migration.paused": "Az átköltözés szünetel. A terv megmarad, és a riasztások már nincsenek visszatartva.",
   "migration.paused_short": "Szüneteltetve",
   "migration.to_offline": "A(z) {to} offline, így most semmi sem csatlakozhat hozzá.",
-  "migration.to_missing": "A Shepherd jelenleg nem olvassa ezt: {to}. Kapcsold be újra az app Konfiguráció fülén.",
   "migration.all_over": "A terv minden eszköze át lett víve. Távolítsd el azokat, amelyek még szerepelnek itt: {from}, majd fejezd be.",
   "migration.pair_zha": "Párosítás a ZHA-ban",
   "migration.pair_z2m": "Párosítás itt: {to}",
@@ -6908,21 +6903,12 @@
   "hub.link_hint": "Kapcsold be az eszköz Zigbee-kapcsolat érzékelőjét a Home Assistantban, hogy itt lásd a kapcsolata állapotát. A régebbi Hue API-t használó bridge-eknél ez nincs meg.",
   "page.hub_key": "Tracker-azonosító (a Zigbee-címéből képezve)",
   "page.hub_no_trends": "Itt nincs mit ábrázolni: a Home Assistant nem ad jelet ehhez az eszközhöz, és nincs benne elem.",
-  "sources.hub_found": {
-    "one": "Ki. A Home Assistantban {n} eszköz van. Az app Konfiguráció fülén kapcsolhatod be.",
-    "other": "Ki. A Home Assistantban {n} eszköz van. Az app Konfiguráció fülén kapcsolhatod be."
-  },
-  "setup.found.hub": {
-    "one": "A Home Assistantban {n} {hub}-eszköz is van. Ha figyelni szeretnéd, kapcsold be az app Konfiguráció fülén ezt: {hub}, majd indítsd újra az appot.",
-    "other": "A Home Assistantban {n} {hub}-eszköz is van. Ha figyelni szeretnéd őket, kapcsold be az app Konfiguráció fülén ezt: {hub}, majd indítsd újra az appot."
-  },
   "net.picked": "Kiválasztott eszközök",
   "devices.protocol.picked": "Kiválasztott",
   "issue.network_offline_picked.title": "A kiválasztott eszközök nem olvashatók",
   "issue.network_offline_picked.detail": "{duration} óta nincs beolvasva. A Shepherd nem éri el a Home Assistantot a kiválasztott eszközök beolvasásához.",
   "issue.offline_no_change.title": "Offline",
   "issue.offline_no_change.detail": "{duration} óta nincs változás. Azt adtad meg, hogy legalább {hours} óránként változik.",
-  "picks.off": "Ki. Olyan eszközökhöz és entitásokhoz, amelyeket más forrás nem fed le. Az app Konfiguráció fülén kapcsolhatod be.",
   "picks.open": "Kiválasztás a Home Assistantból",
   "picks.note": "Percenként egyszer beolvasva. A Shepherd semmit sem változtat meg a Home Assistantban.",
   "picks.full": "Ennél többet nem választhatsz ki ({max}). Előbb távolíts el egyet.",

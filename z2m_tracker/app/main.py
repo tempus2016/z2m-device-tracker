@@ -31,6 +31,7 @@ import saved_views
 import settings_defaults
 import settings_file
 import setup_guide
+import source_options
 import sources as source_registry
 import standalone
 import ui_mode
@@ -140,13 +141,7 @@ def load_options() -> dict:
             options.update(json.load(handle) or {})
     except (OSError, ValueError):
         pass
-    panels = {}
-    for entry in options.get("z2m_panels") or []:
-        if "=" in str(entry):
-            topic, slug = str(entry).split("=", 1)
-            panels[topic.strip("/")] = f"/app/{slug.strip()}"
-            panels.setdefault(topic.strip().strip("/"), f"/app/{slug.strip()}")
-    options["_panels"] = panels
+    options["_panels"] = source_options.panels(options)
     try:
         options["notify_service"] = _service(options.get("notify_service"))
     except ValueError:
@@ -323,6 +318,11 @@ managed_settings = load_managed_settings()
 places = outbound.Outbound(options, f"{DATA_DIR}/outbound.json")
 API_TOKEN = load_api_token()
 SOURCES = sources(options)
+# What this start reads, to tell whether saved sources still wait for a restart (Settings > Sources).
+READING = source_options.reading(options)
+# Tells the page that waits for a restart that it is talking to the new start.
+BOOT_ID = secrets.token_hex(8)
+restart_state = {"failed": False}
 # Zigbee2MQTT networks (one per base topic) and the ZHA network can be read side by side.
 # `stack` is "z2m" whenever any Zigbee2MQTT network is read: what needs MQTT runs only then.
 stack = "z2m" if "z2m" in SOURCES else "zha"
@@ -635,10 +635,60 @@ def settings_payload(view: demo.DemoSource | None = None) -> dict:
         "home_assistant": home_assistant.available,
         "stack": stack,
         "sources": sorted(SOURCES),
+        # The demo home has no sources to change.
+        "reading": None if view is not None else sources_payload(),
         # Hubs Home Assistant has devices of, read or not: Settings offers only these.
         "hubs_found": {} if view is not None else home_assistant.hubs,
         "demo": demo_state(),
     }
+
+
+def sources_payload() -> dict:
+    """Settings > Sources: the saved switches and networks, and whether they wait for a restart."""
+    on = sources(options)
+    return {
+        "switches": {name: name in on for name in source_options.OPTION_OF},
+        "networks": source_options.networks(options),
+        "pending": source_options.reading(options) != READING,
+        # Plain Docker has nobody to ask for a restart: the user restarts the container.
+        "can_restart": not STANDALONE,
+        "restart_failed": restart_state["failed"],
+        "boot": BOOT_ID,
+    }
+
+
+def restart_app() -> None:
+    """Ask Supervisor to restart this app. It stops the app while it answers, so only a refusal gets back here."""
+    # Let the page have its answer first.
+    time.sleep(0.5)
+    if not home_assistant.restart_app():
+        restart_state["failed"] = True
+
+
+def apply_sources(switches, networks, restart: bool) -> dict:
+    """Save which sources and networks to read, and restart the app when they need it and `restart` is set."""
+    try:
+        clean = source_options.clean(options, switches, networks)
+    except ValueError as err:
+        return {"ok": False, "error": str(err)}
+    before = {key: options[key] for key in source_options.KEYS if key in options}
+    if clean != before:
+        for key in before.keys() - clean.keys():
+            options.pop(key)
+        options.update(clean)
+        if not save_options():
+            for key in clean.keys() - before.keys():
+                options.pop(key)
+            options.update(before)
+            return {"ok": False, "error": "Couldn't save to the app's configuration. Nothing was changed."}
+        options["_panels"] = source_options.panels(options)
+        _LOGGER.info("Sources saved: %s", ", ".join(sorted(sources(options))))
+    restarting = restart and not STANDALONE and source_options.reading(options) != READING
+    if restarting:
+        restart_state["failed"] = False
+        _LOGGER.info("Restarting to read the changed sources")
+        threading.Thread(target=restart_app, name="restart", daemon=True).start()
+    return {"ok": True, "restarting": restarting, **settings_payload()}
 
 
 def apply_settings(changes: dict) -> dict:

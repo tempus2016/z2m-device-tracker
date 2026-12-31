@@ -2787,7 +2787,6 @@
   "compare.worse": "(moins bon)",
   "compare.note": "La moins bonne valeur est en rouge lorsque l'écart est assez grand pour compter. Les sauts comptent les étapes depuis le coordinateur dans la dernière analyse du routage. La durée de vie de la batterie nécessite deux dates de changement enregistrées.",
   "settings.networks": "Réseaux",
-  "settings.networks_desc": "{topics}. Ajoutez des réseaux dans l'onglet Configuration de l'application.",
   "settings.details": "Détails de l'appareil",
   "settings.details_desc": "Panneau latéral à côté de la liste sur les grands écrans, ou fenêtre contextuelle. Les téléphones utilisent toujours la fenêtre.",
   "settings.full_page": "Pleine page",
@@ -4557,7 +4556,6 @@
   "sources.desc": "D'où viennent les appareils. Chaque source est un réseau à part.",
   "sources.on": "Activée",
   "sources.off_short": "Désactivée",
-  "sources.off": "Désactivée. Activez-la dans l'onglet Configuration de l'application.",
   "sources.networks": {
     "one": "{n} réseau",
     "other": "{n} réseaux"
@@ -4580,7 +4578,6 @@
   "sources.wifi_other": "Autres intégrations",
   "sources.wifi_other_note": "Pas d'adresse MAC ni d'adresse locale sur leurs appareils : voitures, comptes et services cloud, mais aussi appareils Wi-Fi cloud comme les prises Tuya ou les enceintes Echo. Cochez-en une si ses appareils sont sur votre réseau.",
   "sources.wifi_waiting": "En attente de la première lecture des intégrations de Home Assistant.",
-  "sources.restart_note": "Activez ou désactivez une source dans l'onglet Configuration de l'application, puis redémarrez l'application.",
   "devices.protocol.filter": "Protocole",
   "devices.protocol.all": "Tous",
   "devices.protocol.zigbee": "Zigbee",
@@ -6597,7 +6594,6 @@
   "migration.fact.pair": "Un appareil Zigbee ne peut être que sur un seul réseau. Chaque appareil doit être réinitialisé et réappairé.",
   "migration.fact.follow": "Quand un appareil apparaît sur {to}, Shepherd demande avant de reprendre son historique, ses notes et ses paramètres dans Shepherd. L'appareil reste listé sur {from} jusqu'à ce que vous l'y supprimiez.",
   "migration.fact.children": "Les appareils sur secteur relaient les messages. Quand ils quittent {from}, les appareils sur batterie qui passaient par eux peuvent y perdre leur connexion avant que leur tour ne vienne.",
-  "migration.need_both": "Shepherd doit lire à la fois ZHA et Zigbee2MQTT. Activez les deux sources dans l'onglet Configuration de l'application dans Home Assistant et redémarrez l'application.",
   "migration.direction": "Sens",
   "migration.pair": "De {from} vers {to}",
   "migration.chosen": "{n} sur {total} choisis",
@@ -6621,7 +6617,6 @@
   "migration.paused": "Le transfert est en pause. Le plan est conservé, et les alertes ne sont plus retenues.",
   "migration.paused_short": "En pause",
   "migration.to_offline": "{to} est hors ligne, rien ne peut donc le rejoindre pour le moment.",
-  "migration.to_missing": "Shepherd ne lit pas {to} en ce moment. Réactivez-le dans l'onglet Configuration de l'application.",
   "migration.all_over": "Tous les appareils du plan ont été repris. Supprimez ceux que {from} liste encore, puis terminez.",
   "migration.pair_zha": "Appairer dans ZHA",
   "migration.pair_z2m": "Appairer sur {to}",
@@ -6996,21 +6991,12 @@
   "hub.link_hint": "Activez le capteur de connectivité Zigbee de cet appareil dans Home Assistant pour voir ici l'état de sa liaison. Les ponts utilisant l'ancienne API Hue n'en ont pas.",
   "page.hub_key": "ID du tracker (créé à partir de son adresse Zigbee)",
   "page.hub_no_trends": "Rien à tracer ici : Home Assistant ne fournit aucun signal pour cet appareil, et il n'a pas de batterie.",
-  "sources.hub_found": {
-    "one": "Désactivée. Home Assistant a {n} appareil. Activez-la dans l'onglet Configuration de l'application.",
-    "other": "Désactivée. Home Assistant a {n} appareils. Activez-la dans l'onglet Configuration de l'application."
-  },
-  "setup.found.hub": {
-    "one": "Home Assistant a aussi {n} appareil {hub}. Pour le surveiller, activez {hub} dans l'onglet Configuration de l'application et redémarrez l'application.",
-    "other": "Home Assistant a aussi {n} appareils {hub}. Pour les surveiller, activez {hub} dans l'onglet Configuration de l'application et redémarrez l'application."
-  },
   "net.picked": "Appareils choisis",
   "devices.protocol.picked": "Choisi",
   "issue.network_offline_picked.title": "Appareils choisis illisibles",
   "issue.network_offline_picked.detail": "Aucune lecture depuis {duration}. Shepherd ne peut pas joindre Home Assistant pour lire les appareils choisis.",
   "issue.offline_no_change.title": "Hors ligne",
   "issue.offline_no_change.detail": "Aucun changement depuis {duration}. Vous avez indiqué qu'il change au moins toutes les {hours} h.",
-  "picks.off": "Désactivée. Pour les appareils et entités qu'aucune autre source ne couvre. Activez-la dans l'onglet Configuration de l'application.",
   "picks.open": "Choisir dans Home Assistant",
   "picks.note": "Lu une fois par minute. Shepherd ne change rien dans Home Assistant.",
   "picks.full": "C'est le nombre maximal de choix ({max}). Supprimez-en d'abord un.",

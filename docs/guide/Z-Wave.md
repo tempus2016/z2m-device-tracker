@@ -2,7 +2,7 @@
 
 ![Network → Signal for the Z-Wave network: each node with its route, signal, reply time and dropped commands](../images/zwave-nodes.png)
 
-Turn on `zwave` and restart the app to track your Z-Wave devices too. The app reads Home Assistant's Z-Wave JS integration and sends nothing to your devices unless you [allow it](#allow-changes-to-z-wave). Z-Wave nodes show as their own network, named Z-Wave. The controller is not listed as a device.
+Turn on **Z-Wave** in **Settings → Sources** and press **Save and restart** to track your Z-Wave devices too. The app reads Home Assistant's Z-Wave JS integration and sends nothing to your devices unless you [allow it](#allow-changes-to-z-wave). Z-Wave nodes show as their own network, named Z-Wave. The controller is not listed as a device.
 
 A node's state is Z-Wave's own: alive, asleep, awake, dead or unknown. Only **dead** counts as offline. A sleeping battery node is normal and is never raised as offline, however long it sleeps. If it stops reporting altogether, the learned rhythm says so with "Stopped reporting".
 
