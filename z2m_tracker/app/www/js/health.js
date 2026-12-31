@@ -257,6 +257,15 @@
       const list = i.params?.seen_by || [], more = (i.params?.n || 0) - list.length;
       return `<div class="group-list">${list.map(one).join("")}${more > 0 ? `<div class="row"><span class="text"><span class="t2">${th("health.n_more", { n: more })}</span></span></div>` : ""}</div>`;
     };
+    // A device gone for long (long_offline_days): ask what became of it, with a button for each answer.
+    const goneAsk = (i, d) => {
+      if (!i.long_days || !d) return "";
+      const id = `data-ieee="${esc(i.ieee)}"`, z2m = stackOfNet(i.instance) === "z2m";
+      return `<div class="ib-gone"><p>${th("gone.ask", { n: i.long_days })}</p><div class="acts">
+        <button class="btn outlined" data-act="gone-store" ${id}>${ic("archive-outline", "s18")}${th("gone.store")}</button>
+        ${canReplace(d) ? `<button class="btn outlined" data-act="replace" ${id}>${ic("swap-horizontal", "s18")}${th("replace.button")}</button>` : ""}
+        ${z2m ? `<button class="btn outlined" data-act="gone-remove" ${id}>${ic("delete", "s18")}${th("gone.remove")}</button>` : ""}</div></div>`;
+    };
     const item = (g) => {
       const [i, ...rest] = g;
       const d = state.byIeee.get(i.ieee);
@@ -301,7 +310,7 @@
       const cause = off ? offlineCause(d) : null;
       return row({ key: i.key, tone: toneOf(i, d), icon: d ? kindIcon(d) : KIND_ICON[i.kind] || "alert", name: `${esc(issueName(i))}${i.critical ? ` ${critTag()}` : ""}`, open: i.ieee,
         sub: esc([d?.area, multi ? netLabel(i.instance) : null].filter(Boolean).join(" · ")), title: esc(issueTitle(i)), detail: esc(issueDetail(i)),
-        why: cause ? `<span>${esc(cause)}</span>` : "", used: usedBy(d), also: alsoList(i.ieee, rest, off && nearlyFlat(d) ? new Set(["battery_low"]) : undefined),
+        why: cause ? `<span>${esc(cause)}</span>` : "", used: usedBy(d), also: alsoList(i.ieee, rest, off && nearlyFlat(d) ? new Set(["battery_low"]) : undefined), extra: goneAsk(i, d),
         acts: off ? offlineFirst(issueActionList(i), offlineActs(d)) : issueActionList(i), owner: ownerActs(i), own: ownerLine(i), label: issueName(i) });
     };
     const keys = new Set(issues.map((i) => i.key));

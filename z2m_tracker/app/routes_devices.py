@@ -375,6 +375,12 @@ def _post_ping(body: dict, ieee: str) -> tuple[int, dict]:
     return 200 if result["ok"] or result.get("timeout") else 400, result
 
 
+@post("/api/remove_long_offline")
+def _post_remove_long_offline(body: dict, ieee: str) -> tuple[int, dict]:
+    result = tracker.remove_long_offline(ieee)
+    return 200 if result["ok"] else 409, result
+
+
 @post("/api/forget")
 def _post_forget(body: dict, ieee: str) -> tuple[int, dict]:
     ok = tracker.forget(ieee)

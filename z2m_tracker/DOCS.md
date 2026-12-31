@@ -65,6 +65,7 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `late_from_history` | `true` | For a device that reports only when something happens, such as a motion sensor in a quiet room: flag **Stopped reporting** only after a silence longer than its longest normal one. Off uses the default for its type. Needs `learn_rhythm`. |
 | `expected_outages` | `true` | Don't alert when a network goes offline at the time it does most days. See [Expected outages](#expected-outages). |
 | `storage_auto_resume` | `true` | A stored device is checked again by itself once it comes back online after being away. Off keeps it stored until you bring it back. Set it in **Settings → Stored devices**. See [Stored devices](#stored-devices). |
+| `long_offline_days` | `14` | When a device has been offline or silent for this many days, Health asks what became of it and offers to store, replace or remove it (0 to 365, 0 never asks). Set it in **Settings → Stored devices**. |
 | `problem_history` | `true` | List past problems in **Activity → Problems**: when each one opened, when it cleared and how long it lasted, for the last 31 days. Set it in **Settings → History**. |
 | `history_fair_share` | `true` | The history keeps the last 3,000 events. When it is full, make room from the networks that hold more than an equal share, so a restless one can't push the others out. Off drops the oldest events of all. Set it in **Settings → History**. |
 | `hide_empty_incidents` | `true` | Leave out incidents that affected no device and were over at once, such as a quick Zigbee2MQTT restart. The restart itself stays in **Activity**. Set it in **Settings → History**. |
@@ -596,6 +597,8 @@ A stored device keeps its history and its Home Assistant entities, but no check 
 - **One device:** open it and turn on **Stored**. Turn it off to bring the device back.
 - **Several at once:** tick the devices on the Devices tab, then **Store** in the selection bar.
 - **Storage groups:** in **Settings → Stored devices**, make a group such as "Christmas lights". Tick its devices on the Devices tab, then **Add to group**. **Store all** and **Bring back all** act on the whole group; the pencil renames it or takes devices out. Deleting a group leaves its devices as they are.
+
+After `long_offline_days` days offline (14, 0 = never), a device's row on **Health** asks what became of it, with **Put away** (store it), **Replace…** and, for a Zigbee2MQTT device, **Remove…** (takes it out of Zigbee2MQTT after asking and keeps its history).
 
 **Settings → Stored devices** also lists every device in storage now, each with a **Bring back** button.
 
