@@ -19,6 +19,14 @@ Learning (the learn_rhythm option) never makes a type default stricter: a defaul
 the larger of its limit and the learned one, a default that doesn't fit or is Off gives way to the
 learned limit, and a default the user changed by hand always wins.
 
+Two more silences can stand in where the device has no learned limit of its own, again only to make a
+type default that fits more patient:
+  floor  the device reports only when something happens, but has been silent this long before
+         (the late_from_history option)
+  peer   the device is still being learned, and others of its model are silent this long
+         (the learn_from_model option). With two or more steady ones, `peer_sure`, it also gives a limit
+         where the type default gives none.
+
 Devices from before profiles existed have "report_every" and no "report_profile": they are Custom.
 """
 
@@ -109,11 +117,14 @@ def effective(
     learned: int | None = None,
     learn: bool = True,
     excused: bool = False,
+    floor: int | None = None,
+    peer: int | None = None,
+    peer_sure: int | None = None,
 ) -> dict[str, Any]:
     """The device's profile and the silent limit it gives.
 
     {"profile": chosen profile or None, "group", "default": the type default, "every": seconds or None,
-    "source": "device" | "default" | "learned", "gap": usual gap in seconds or None, "learned": the learned
+    "source": "device" | "default" | "learned" | "model", "gap": usual gap in seconds or None, "learned": the learned
     limit passed in, "waiting": True when the type default would apply but the device hasn't shown it
     reports that often, and "excused": True (only then present) when the excused silence is what leaves the device without a limit}
 
@@ -136,6 +147,8 @@ def effective(
     if chosen == "auto":
         if excused and learn:
             return {**out, "every": None, "source": "device", "excused": True}
+        if not use and learn and peer_sure:
+            return {**out, "every": peer_sure, "source": "model"}
         return {**out, "every": use, "source": "learned" if use else "device"}
     if chosen is not None:
         every = PROFILES.get(chosen) or (record.get("report_every") if chosen == "custom" else None)
@@ -149,4 +162,11 @@ def effective(
         if fits:
             return {**out, "every": max(use, limit), "source": "learned" if use >= limit else "default"}
         return {**out, "every": use, "source": "learned"}
+    if learn and not hand_set:
+        if fits and floor and floor > limit:
+            return {**out, "every": floor, "source": "learned"}
+        if fits and peer and peer > limit:
+            return {**out, "every": peer, "source": "model"}
+        if not fits and peer_sure:
+            return {**out, "every": peer_sure, "source": "model"}
     return {**out, "every": limit if fits else None, "source": "default", "waiting": limit is not None and not fits}

@@ -60,6 +60,9 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `battery_confirm_detected` | `false` | Ask before recording a detected battery change: it waits in the **Battery** card on the device's page until you confirm or dismiss it. Set it in **Settings → Batteries**. |
 | `quiet_hours` | `false` | Hold alerts during quiet hours and send one summary when they end. |
 | `learn_rhythm` | `true` | Set each device's Stopped reporting limit from how often it reports. See [Learned rhythm](#learned-rhythm). |
+| `group_silences` | `true` | When five or more devices of one network stop reporting at the same moment, show and send one **Stopped reporting** problem instead of one for each. See [Several devices at once](#several-devices-at-once). |
+| `learn_from_model` | `true` | Until a new device has been learned (7 days and 30 reports), use how long others of the same model are normally silent. Needs `learn_rhythm`. |
+| `late_from_history` | `true` | For a device that reports only when something happens, such as a motion sensor in a quiet room: flag **Stopped reporting** only after a silence longer than its longest normal one. Off uses the default for its type. Needs `learn_rhythm`. |
 | `expected_outages` | `true` | Don't alert when a network goes offline at the time it does most days. See [Expected outages](#expected-outages). |
 | `storage_auto_resume` | `true` | A stored device is checked again by itself once it comes back online after being away. Off keeps it stored until you bring it back. Set it in **Settings → Stored devices**. See [Stored devices](#stored-devices). |
 | `quiet_start` / `quiet_end` | `23:00` / `07:00` | Quiet hours in the app's time zone, as `HH:MM`. The window can cross midnight. |
@@ -401,6 +404,12 @@ Select **Normal for this device** on the alert to accept the current silence: no
 After Zigbee2MQTT comes back online, or the app reconnects to the MQTT broker, the clock restarts: a device is only flagged once a whole limit has passed since then without a message. The app's own restart works the same way.
 
 A profile set by hand on a device, and a type default set by hand, always win over the learned limit. A learned limit is never tighter than a type default that already applies.
+
+A device that reports only when something happens has no steady rhythm. With `late_from_history` on it is flagged after a silence longer than its longest normal one, when that is longer than its type's default. A device still being learned borrows how long others of its model are normally silent (`learn_from_model`).
+
+#### Several devices at once
+
+When five or more devices of one network (and at least a tenth of it) were last heard within 11 minutes of each other, the cause is most likely the coordinator or the network. Health shows one problem, "6 devices went quiet together", with the devices under it, and one alert is sent. Set `group_silences` to `false` for one problem each.
 
 With `learn_rhythm: false` learned limits stop flagging anything. Gaps keep being recorded, so switching it back on needs no new learning period.
 

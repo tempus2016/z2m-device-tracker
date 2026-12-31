@@ -237,6 +237,8 @@ class Tracker(
         self.revision = 0
         # Counts the small changes (a reading, a last-seen time) that leave `revision` alone.
         self.soft_revision = 0
+        # Devices by model, for the ones still being learned (tracker_upkeep._same_model).
+        self._model_index: tuple[tuple, dict[str, list[str]]] | None = None
         self._incidents_cache: tuple[tuple, list[dict]] | None = None
         self.publish: Callable[[str, dict], None] | None = None
         self.on_event: Callable[[dict], None] | None = None

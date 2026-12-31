@@ -219,6 +219,10 @@ When the limit was learned, the problem says how long its longest normal silence
 
 If the limit is one you set and the device just reports less often than you thought, pick another profile or raise its Custom time. The **When it alerts** card shows how often it usually reports. See [Expected reporting](Devices-and-History.md#expected-reporting).
 
+A device that reports only when something happens, such as a motion sensor in a quiet room, is flagged only after a silence longer than its longest normal one (`late_from_history`). While a new device is still being learned, how long others of the same model are normally silent is used instead (`learn_from_model`). Both can be turned off in **Settings → Checks**.
+
+When five or more devices of one network (and at least a tenth of it) were last heard within 11 minutes of each other, Health shows one problem, such as "6 devices went quiet together", with the devices listed under it, and one alert is sent. The cause is then most likely the coordinator or the network. Turn off **Group devices that go quiet together** (`group_silences`) for one problem each.
+
 The check is skipped while that device's network is offline, so a network outage raises one alert, not one per device. After the network comes back, or the app reconnects to the broker or restarts, a device is only flagged once a whole limit has passed without a message.
 
 ### Reading not changing

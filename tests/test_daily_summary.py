@@ -24,7 +24,7 @@ def test_snapshot_lists_warnings_only():
 
 
 def test_snapshot_counts_a_device_behind_an_offline_router_with_the_router():
-    child = issue("offline:0x9", "Shed sensor", "Offline", behind="0x1")
+    child = issue("offline:0x9", "Shed sensor", "Offline", behind="0x1", kind="offline")
     assert list(daily_summary.snapshot([OFFLINE, child])) == ["offline:0x1"]
 
 

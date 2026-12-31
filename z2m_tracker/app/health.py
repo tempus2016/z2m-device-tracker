@@ -1386,6 +1386,17 @@ def device_issues(
                 every=every,
                 longest=int(longest),
             )
+        elif summary.get("report_source") == "model":
+            add(
+                "late",
+                WARNING,
+                "Stopped reporting",
+                f"No messages for {_span(quiet)}. Others of the same model are not normally silent for more than "
+                f"{_span(every)}.",
+                "late_model",
+                seconds=quiet,
+                every=every,
+            )
         else:
             add(
                 "late",
@@ -2057,6 +2068,72 @@ def group_router_outages(issues: list[dict], devices: dict[str, dict], options: 
         issue["devices"] = [i["ieee"] for i in behind]
 
 
+# Devices of one network heard last within SILENCE_WINDOW seconds of each other, this many of them and at
+# least this share of the network: they went quiet together, so the cause is not in the devices.
+SILENCE_WINDOW = 660
+SILENCE_MIN_DEVICES = 5
+SILENCE_MIN_SHARE = 0.1
+
+
+def group_silences(issues: list[dict], devices: dict[str, dict], options: dict) -> None:
+    """Fold the "Stopped reporting" issues of devices that went quiet at the same moment into one.
+
+    A coordinator that hangs, restarts or is being updated silences part of its network while
+    Zigbee2MQTT itself stays online. Devices already marked offline are left out: the offline rules
+    group those. The device that counted as late first leads (a critical one before the others), so the
+    lead stays the same while more devices join. Its issue gets `silent_devices` and the grouped text;
+    the others get `behind` = it, like the devices behind an offline router. Changes the issues in place.
+    """
+    if options.get("group_silences", True) is False:
+        return
+    by_net: dict[str, list[tuple[float, dict]]] = {}
+    for issue in issues:
+        record = devices.get(issue["ieee"]) or {}
+        if issue["kind"] != "late" or record.get("availability") == "offline":
+            continue
+        try:
+            seen = datetime.fromisoformat(record["last_seen"]).timestamp()
+        except (KeyError, TypeError, ValueError):
+            continue
+        by_net.setdefault(str(issue.get("instance") or ""), []).append((seen, issue))
+    for net, quiet in by_net.items():
+        if len(quiet) < SILENCE_MIN_DEVICES:
+            continue
+        quiet.sort(key=lambda item: (item[0], item[1]["ieee"]))
+        cluster: list[tuple[float, dict]] = []
+        start = 0
+        for end in range(len(quiet)):
+            while quiet[end][0] - quiet[start][0] > SILENCE_WINDOW:
+                start += 1
+            if end - start + 1 > len(cluster):
+                cluster = quiet[start : end + 1]
+        size = sum(
+            1
+            for record in devices.values()
+            if str(record.get("instance") or "") == net
+            and record.get("status") == "active"
+            and record.get("type") != "Coordinator"
+            and not is_resting(record)
+        )
+        if len(cluster) < max(SILENCE_MIN_DEVICES, SILENCE_MIN_SHARE * size):
+            continue
+        found = [issue for _seen, issue in sorted(cluster, key=lambda item: item[0] + item[1]["params"]["every"])]
+        lead = next((issue for issue in found if issue.get("critical")), found[0])
+        others = [issue for issue in found if issue is not lead]
+        for issue in others:
+            issue["behind"] = lead["ieee"]
+        names = sorted((str(issue.get("name") or issue["ieee"]) for issue in found), key=str.lower)
+        n = len(names)
+        lead["title"] = f"{n} devices went quiet together"
+        lead["detail"] = (
+            f"{_names(names)} were all last heard at about the same time. The cause is most likely the "
+            "coordinator or the network, not the devices. Check the coordinator first."
+        )
+        lead["msg"] = "late_together"
+        lead["params"] = {**(lead.get("params") or {}), "n": n, "names": names[:3], "more": max(0, n - 3)}
+        lead["silent_devices"] = [issue["ieee"] for issue in others]
+
+
 def group_power_loss(issues: list[dict], devices: dict[str, dict], options: dict, now: float) -> None:
     """Fold the offline issues of mains devices in one area that dropped together into one issue.
 
@@ -2148,8 +2225,8 @@ def _display(record: dict) -> str | None:
 
 
 def nested(issue: dict, keys: set[str]) -> bool:
-    """True when the issue is shown inside its router's grouped offline issue rather than on its own."""
-    return bool(issue.get("behind")) and f"offline:{issue['behind']}" in keys
+    """True when the issue is shown inside another device's grouped issue of the same kind rather than on its own."""
+    return bool(issue.get("behind")) and f"{issue.get('kind')}:{issue['behind']}" in keys
 
 
 _RADIO_NAMES = {
@@ -2183,6 +2260,8 @@ def alert_title(issue: dict) -> str:
     prefix = "Critical" if issue.get("critical") else radio
     if issue.get("power_area"):
         return f"{'Critical: ' if issue.get('critical') else ''}Power loss in {issue['power_area']}?"
+    if issue.get("silent_devices"):
+        return f"{'Critical: ' if issue.get('critical') else ''}{radio}: {issue['title']}"
     if issue.get("devices"):
         return f"{'Critical: ' if issue.get('critical') else ''}Router offline: {issue['name']}"
     return f"{prefix}: {issue['name']} - {issue['label']}"

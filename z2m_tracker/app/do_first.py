@@ -297,7 +297,7 @@ def _rows(issues: list[dict]) -> dict[str, set[str]]:
     keys = {i["key"] for i in issues}
     rows: dict[str, set[str]] = {}
     for issue in issues:
-        if issue.get("kind") == "update" or (issue.get("behind") and f"offline:{issue['behind']}" in keys):
+        if issue.get("kind") == "update" or (issue.get("behind") and f"{issue['kind']}:{issue['behind']}" in keys):
             continue
         ieee = str(issue.get("ieee"))
         row = issue["key"] if ieee.startswith(("network:", "group:")) else ieee

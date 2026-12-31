@@ -149,7 +149,7 @@ class Z2MTrackerCard extends HTMLElement {
     const all = devices.flatMap((d) => (d.issues || []).map((i) => ({ ...i, area: d.area })));
     const keys = new Set(all.map((i) => i.key));
     // Devices behind an offline router are covered by the router's issue.
-    const issues = all.filter((i) => i.severity === "warning" && !(i.behind && keys.has(`offline:${i.behind}`)));
+    const issues = all.filter((i) => i.severity === "warning" && !(i.behind && keys.has(`${i.kind}:${i.behind}`)));
     const due = devices.filter((d) => {
       const est = d.metrics?.battery_estimate_days;
       const low = d.limits?.battery_percent ?? this._data.battery_alert_percent ?? 15;
