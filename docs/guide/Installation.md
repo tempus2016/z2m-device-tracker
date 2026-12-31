@@ -17,7 +17,7 @@ For Zigbee2MQTT the app needs an MQTT broker, the same one Zigbee2MQTT uses. Nor
 
 ### Choosing what it reads
 
-The app reads Zigbee2MQTT by default. To read Home Assistant's ZHA or Matter integration as well, or instead, turn on `zha` or `matter` on the app's **Configuration** tab and restart the app. Turn off `zigbee2mqtt` if you don't run it; ZHA and Matter need no MQTT broker. See [ZHA and Matter](ZHA-and-Matter.md).
+The app reads Zigbee2MQTT by default. To read Home Assistant's ZHA or Matter integration as well, or instead, turn on **ZHA** or **Matter** in Shepherd's **Settings → Sources** and press **Save and restart**. Turn off **Zigbee2MQTT** if you don't run it; ZHA and Matter need no MQTT broker. See [ZHA and Matter](ZHA-and-Matter.md).
 
 ### First start
 
@@ -29,7 +29,7 @@ On first start the app:
 
 ### More than one Zigbee2MQTT, or a different base topic
 
-If your Zigbee2MQTT doesn't use the `zigbee2mqtt` base topic, or you run several instances, open the app's **Configuration** tab and list every base topic under `base_topics`, then restart the app. See [Configuration](Configuration.md#networks).
+If your Zigbee2MQTT doesn't use the `zigbee2mqtt` base topic, or you run several instances, open Shepherd's **Settings → Sources**, press **Add network** for each base topic, then **Save and restart**. See [Configuration](Configuration.md#networks).
 
 ### Supported hardware
 

@@ -14,7 +14,7 @@ catalog = picked.Catalog(home_assistant._ws_call)
 
 def _refusal() -> str | None:
     if picked.PICKED_INSTANCE not in SOURCES:
-        return "Picked devices are switched off. Turn on picked in the app's Configuration tab."
+        return "Picked devices are switched off. Turn them on in Settings, under Sources."
     return None if home_assistant.available else "Shepherd has no access to Home Assistant"
 
 

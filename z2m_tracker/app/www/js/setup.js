@@ -32,7 +32,7 @@
     }).join("");
     const notes = [];
     (d.instances || []).filter((bt) => B[bt]?.state === "offline").forEach((bt) => notes.push(setupNote("warning", "alert", th("setup.found.offline", { name: esc(netLabel(bt)) }))));
-    Object.entries(state.settings?.hubs_found || {}).filter(([hub]) => HUBS[hub] && !(d.instances || []).includes(hub)).forEach(([hub, n]) => notes.push(setupNote("info", "lightbulb", th("setup.found.hub", { hub: esc(HUBS[hub]), n }))));
+    Object.entries(state.settings?.hubs_found || {}).filter(([hub]) => HUBS[hub] && !(d.instances || []).includes(hub)).forEach(([hub, n]) => notes.push(setupNote("info", "lightbulb", th("setup.found.hub_off", { hub: esc(HUBS[hub]), n }))));
     if (!devs.length) notes.push(setupNote("info", "information-outline", `${th("setup.found.no_devices")} <a href="${TROUBLE_GUIDE}" target="_blank" rel="noopener">${th("setup.found.troubleshooting")}</a>`));
     return `<p class="rep-intro">${th("setup.found.intro")}</p>${rows}${notes.length ? `<div class="alerts setup-notes">${notes.join("")}</div>` : ""}${isSimple() ? `<p class="rep-intro">${th("mode.setup_note")}</p>` : ""}`;
   };

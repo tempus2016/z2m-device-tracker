@@ -7,13 +7,13 @@ For problems with ZHA or Matter devices, see [ZHA and Matter](ZHA-and-Matter.md)
 ## No devices appear
 
 - Check the log for `Connected to MQTT, subscribing to zigbee2mqtt/#`. If it says the connection failed, it also says what to check: the Mosquitto broker app and the MQTT integration, or the `mqtt_` options if you [set a broker there](Configuration.md). In Docker, check `MQTT_HOST` and the other `MQTT_` settings.
-- Check the base topic. If Zigbee2MQTT's `mqtt.base_topic` isn't `zigbee2mqtt`, set it in `base_topics` on the app's Configuration tab and restart the app. See [Configuration](Configuration.md).
+- Check the base topic. If Zigbee2MQTT's `mqtt.base_topic` isn't `zigbee2mqtt`, change it in **Settings → Sources** and press **Save and restart**. See [Configuration](Configuration.md).
 - Restart Zigbee2MQTT. It publishes its device list on start, and the tracker builds its list from that.
 - Check the `zigbee2mqtt` option is on. It's on by default, but an install switched to ZHA may have it off.
 
 ## A second Zigbee2MQTT network is missing
 
-Add its base topic to `base_topics` and restart the app. Each instance needs its own base topic.
+Add its base topic with **Add network** in **Settings → Sources**, then press **Save and restart**. Each instance needs its own base topic.
 
 ## Devices show as Not listened to
 

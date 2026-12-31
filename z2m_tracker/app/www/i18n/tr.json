@@ -2723,7 +2723,6 @@
   "compare.worse": "(daha kötü)",
   "compare.note": "Fark önemli olacak kadar büyükse daha kötü değer kırmızıdır. Atlamalar, son yönlendirme taramasında koordinatörden itibaren adımları sayar. Pil ömrü için kayıtlı iki pil tarihi gerekir.",
   "settings.networks": "Ağlar",
-  "settings.networks_desc": "{topics}. Ağları uygulamanın Yapılandırma sekmesinden ekleyin.",
   "settings.details": "Cihaz ayrıntıları",
   "settings.details_desc": "Tam sayfa, cihaza ana bölümleri yan yana gösteren kendi sayfasını verir. Yan panel geniş ekranlarda listenin yanında durur (telefonlarda açılır pencere kullanılır). Açılır pencere listenin üzerinde açılır.",
   "settings.full_page": "Tam sayfa",
@@ -4480,7 +4479,6 @@
   "sources.desc": "Cihazların geldiği yerler. Her kaynak kendi ağıdır.",
   "sources.on": "Açık",
   "sources.off_short": "Kapalı",
-  "sources.off": "Kapalı. Uygulamanın Yapılandırma sekmesinden açın.",
   "sources.networks": {
     "one": "{n} ağ",
     "other": "{n} ağ"
@@ -4503,7 +4501,6 @@
   "sources.wifi_other": "Diğer entegrasyonlar",
   "sources.wifi_other_note": "Cihazlarında MAC veya yerel adres yok: arabalar, hesaplar ve bulut hizmetleri, ama aynı zamanda Tuya prizleri veya Echo hoparlörleri gibi bulut Wi-Fi cihazları. Cihazları ağınızdaysa birini işaretleyin.",
   "sources.wifi_waiting": "Home Assistant entegrasyonlarının ilk okunması bekleniyor.",
-  "sources.restart_note": "Bir kaynağı uygulamanın Yapılandırma sekmesinden açın veya kapatın, ardından uygulamayı yeniden başlatın.",
   "devices.protocol.filter": "Protokol",
   "devices.protocol.all": "Tümü",
   "devices.protocol.zigbee": "Zigbee",
@@ -6509,7 +6506,6 @@
   "migration.fact.pair": "Bir Zigbee cihazı yalnızca tek bir ağda olabilir. Her cihazın sıfırlanıp yeniden eşleştirilmesi gerekir.",
   "migration.fact.follow": "Bir cihaz {to} üzerinde göründüğünde Shepherd, geçmişini, notlarını ve Shepherd'daki ayarlarını aktarmadan önce size sorar. Cihaz {from} listesinde, siz onu oradan kaldırana kadar kalır.",
   "migration.fact.children": "Şebeke cihazları mesajları iletir. Onlar {from} ağından ayrıldıkça, onları kullanan pilli cihazlar sıraları gelmeden oradaki bağlantılarını kaybedebilir.",
-  "migration.need_both": "Shepherd'ın hem ZHA'yı hem Zigbee2MQTT'yi okuması gerekir. Home Assistant'ta uygulamanın Yapılandırma sekmesinden iki kaynağı da açın ve uygulamayı yeniden başlatın.",
   "migration.direction": "Taşı",
   "migration.pair": "{from} → {to}",
   "migration.chosen": "{n} / {total} seçildi",
@@ -6533,7 +6529,6 @@
   "migration.paused": "Taşıma duraklatıldı. Plan saklanıyor ve uyarılar artık bekletilmiyor.",
   "migration.paused_short": "Duraklatıldı",
   "migration.to_offline": "{to} çevrimdışı, bu yüzden şu anda hiçbir şey ona katılamaz.",
-  "migration.to_missing": "Shepherd şu anda {to} kaynağını okumuyor. Uygulamanın Yapılandırma sekmesinden yeniden açın.",
   "migration.all_over": "Plandaki her cihaz aktarıldı. {from} listesinde hâlâ duranları kaldırın, sonra bitirin.",
   "migration.pair_zha": "ZHA'da eşleştir",
   "migration.pair_z2m": "{to} üzerinde eşleştir",
@@ -6908,21 +6903,12 @@
   "hub.link_hint": "Bağlantı durumunu burada görmek için Home Assistant'ta bu cihazın Zigbee bağlantı sensörünü açın. Eski Hue API'sini kullanan köprülerde bu sensör yoktur.",
   "page.hub_key": "İzleyici kimliği (Zigbee adresinden oluşturulur)",
   "page.hub_no_trends": "Burada grafiği çizilecek bir şey yok: Home Assistant bu cihaz için sinyal vermiyor ve cihazın pili yok.",
-  "sources.hub_found": {
-    "one": "Kapalı. Home Assistant'ta {n} cihaz var. Uygulamanın Yapılandırma sekmesinden açın.",
-    "other": "Kapalı. Home Assistant'ta {n} cihaz var. Uygulamanın Yapılandırma sekmesinden açın."
-  },
-  "setup.found.hub": {
-    "one": "Home Assistant'ta ayrıca {n} {hub} cihazı var. İzlemek için uygulamanın Yapılandırma sekmesinden {hub} kaynağını açın ve uygulamayı yeniden başlatın.",
-    "other": "Home Assistant'ta ayrıca {n} {hub} cihazı var. İzlemek için uygulamanın Yapılandırma sekmesinden {hub} kaynağını açın ve uygulamayı yeniden başlatın."
-  },
   "net.picked": "Seçilen cihazlar",
   "devices.protocol.picked": "Seçilen",
   "issue.network_offline_picked.title": "Seçilen cihazlar okunamıyor",
   "issue.network_offline_picked.detail": "{duration} boyunca okunmadı. Shepherd, seçilen cihazları okumak için Home Assistant'a ulaşamıyor.",
   "issue.offline_no_change.title": "Çevrimdışı",
   "issue.offline_no_change.detail": "{duration} süredir değişiklik yok. En az {hours} saatte bir değiştiğini belirttiniz.",
-  "picks.off": "Kapalı. Başka hiçbir kaynağın kapsamadığı cihazlar ve varlıklar için. Uygulamanın Yapılandırma sekmesinden açın.",
   "picks.open": "Home Assistant'tan seç",
   "picks.note": "Dakikada bir okunur. Shepherd, Home Assistant'ta hiçbir şeyi değiştirmez.",
   "picks.full": "En fazla bu kadar seçebilirsiniz ({max}). Önce birini kaldırın.",

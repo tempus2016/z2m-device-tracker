@@ -1,6 +1,6 @@
 # Philips Hue and deCONZ
 
-This source is in beta. Turn on `hue` or `deconz` on the app's **Configuration** tab and restart the app to watch the Zigbee devices behind a Philips Hue bridge or a deCONZ gateway. Each shows as its own network. When Home Assistant has such devices and the switch is off, **Settings → Sources** and the setup guide say so; without them, neither is mentioned.
+This source is in beta. Turn on **Philips Hue** or **deCONZ** in **Settings → Sources** and press **Save and restart** to watch the Zigbee devices behind a Philips Hue bridge or a deCONZ gateway. Each shows as its own network. When Home Assistant has such devices and the switch is off, **Settings → Sources** and the setup guide say so; without them, neither is mentioned.
 
 Shepherd reads Home Assistant's own Philips Hue and deCONZ integrations, once a minute. It never contacts the bridge or gateway and changes nothing on it.
 

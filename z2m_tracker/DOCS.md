@@ -2,7 +2,7 @@
 
 > Shepherd used to be called **Z2M Device Tracker**. Only the name changed: your history, settings, entity IDs and automations carry on as before.
 
-Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings** tab; the options below are the same settings.
+Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings** tab; the options below are the same settings. The sources and Zigbee2MQTT networks are under **Settings → Sources**, where **Save and restart** applies them.
 
 ## Options
 
@@ -104,7 +104,7 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 
 ## Using ZHA instead of Zigbee2MQTT (beta)
 
-Turn on `zha` and restart the app if your Zigbee network runs on Home Assistant's ZHA integration. Turn off `zigbee2mqtt` too if you don't run Zigbee2MQTT: the app then reads ZHA through Home Assistant and doesn't use MQTT, so no broker is needed.
+Turn on **ZHA** in **Settings → Sources** and press **Save and restart** if your Zigbee network runs on Home Assistant's ZHA integration. Turn off **Zigbee2MQTT** too if you don't run Zigbee2MQTT: the app then reads ZHA through Home Assistant and doesn't use MQTT, so no broker is needed.
 
 With the Shepherd integration installed and `ha_entities` on, each ZHA device gets Shepherd's sensors on its own page in Home Assistant, as Zigbee2MQTT devices do. The integration adds them, not MQTT, and needs Home Assistant 2025.8 or newer.
 
@@ -124,7 +124,7 @@ With both sources on, **Upkeep → Maintenance → Move between ZHA and Zigbee2M
 
 ## Matter (beta)
 
-Turn on `matter` and restart the app to track your Matter devices too, over Thread or Wi-Fi. The app reads Home Assistant's Matter integration and never sends anything to your devices. Matter devices show as their own network, named Matter, next to your Zigbee networks.
+Turn on **Matter** in **Settings → Sources** and press **Save and restart** to track your Matter devices too, over Thread or Wi-Fi. The app reads Home Assistant's Matter integration and never sends anything to your devices. Matter devices show as their own network, named Matter, next to your Zigbee networks.
 
 What you get for each Matter device: its history (added, removed, renamed), when it last reported, online and offline with offline alerts, battery level and forecasts, the learned rhythm and Stopped reporting, and its own page. When the Matter server is new enough to describe its network (Home Assistant's Matter Server app 9 or newer), the app also reads each device's role and, for Thread, the links between devices for the map.
 
@@ -136,7 +136,7 @@ Zigbee2MQTT's tools (firmware updates, reporting settings, pairing, bindings, re
 
 ## Wi-Fi and other devices (beta)
 
-Turn on `wifi` and restart the app to track the devices of other Home Assistant integrations, such as ESPHome and Shelly. They show as their own network, named Wi-Fi. The app reads Home Assistant's devices and their sensors and never sends anything to your devices.
+Turn on **Wi-Fi and other devices** in **Settings → Sources** and press **Save and restart** to track the devices of other Home Assistant integrations, such as ESPHome and Shelly. They show as their own network, named Wi-Fi. The app reads Home Assistant's devices and their sensors and never sends anything to your devices.
 
 Choose which integrations are read in Settings → Sources (or with `wifi_integrations` here). ESPHome and Shelly are ticked to start with. A change in Settings counts from the next minute, without a restart. Unticking an integration freezes its devices: their history is kept and they get no checks until you tick it again.
 
@@ -153,7 +153,7 @@ Devices that Bluetooth reads are never listed here, and nor are other sources' d
 
 ## Z-Wave (beta)
 
-Turn on `zwave` and restart the app to track your Z-Wave devices too. The app reads Home Assistant's Z-Wave JS integration and sends nothing to your devices unless you turn on **Allow changes to Z-Wave**. Z-Wave nodes show as their own network, named Z-Wave. The controller is not listed as a device.
+Turn on **Z-Wave** in **Settings → Sources** and press **Save and restart** to track your Z-Wave devices too. The app reads Home Assistant's Z-Wave JS integration and sends nothing to your devices unless you turn on **Allow changes to Z-Wave**. Z-Wave nodes show as their own network, named Z-Wave. The controller is not listed as a device.
 
 A node's state is Z-Wave's own: alive, asleep, awake, dead or unknown. Only **dead** counts as offline. A sleeping battery node is normal and is never raised as offline, however long it sleeps. If it stops reporting altogether, the learned rhythm says so with "Stopped reporting".
 
@@ -172,7 +172,7 @@ Not in this version: a mesh map for Z-Wave, the controller's background noise an
 
 ## Bluetooth (beta)
 
-Turn on `bluetooth` and restart the app to track your Bluetooth devices too: BTHome, Xiaomi BLE, SwitchBot, Govee, Inkbird and any other device Home Assistant has a Bluetooth address for. They show as their own network, named Bluetooth. The app reads Home Assistant and never sends anything to your devices.
+Turn on **Bluetooth** in **Settings → Sources** and press **Save and restart** to track your Bluetooth devices too: BTHome, Xiaomi BLE, SwitchBot, Govee, Inkbird and any other device Home Assistant has a Bluetooth address for. They show as their own network, named Bluetooth. The app reads Home Assistant and never sends anything to your devices.
 
 Phones, watches and beacons (Private BLE Device, iBeacon Tracker) are never tracked, and nor is Bluetooth traffic Home Assistant has no device for. An ESPHome or Shelly Bluetooth proxy is a Wi-Fi device: turn on Wi-Fi to track it as one.
 
@@ -194,7 +194,7 @@ Zigbee2MQTT's tools aren't available for Bluetooth devices.
 
 ## Philips Hue and deCONZ (beta)
 
-Turn on `hue` or `deconz` on the app's **Configuration** tab and restart the app to watch the Zigbee devices behind a Philips Hue bridge or a deCONZ gateway. Each shows as its own network. When Home Assistant has such devices and the switch is off, **Settings → Sources** and the setup guide say so; without them, neither is mentioned.
+Turn on **Philips Hue** or **deCONZ** in **Settings → Sources** and press **Save and restart** to watch the Zigbee devices behind a Philips Hue bridge or a deCONZ gateway. Each shows as its own network. When Home Assistant has such devices and the switch is off, **Settings → Sources** and the setup guide say so; without them, neither is mentioned.
 
 Shepherd reads Home Assistant's own Philips Hue and deCONZ integrations, once a minute. It never contacts the bridge or gateway and changes nothing on it.
 
@@ -225,7 +225,7 @@ Good to know:
 
 For devices no other source covers: a 433 MHz sensor, a cloud thermostat, a template sensor. You pick them from Home Assistant yourself, and Shepherd keeps their history.
 
-Turn on `picked` on the app's **Configuration** tab and restart the app. Then open **Settings → Sources**, press **Pick from Home Assistant**, and search by name, entity id, area or maker. The picks show as their own network, named **Picked devices**.
+Turn on **Picked devices** in **Settings → Sources** and press **Save and restart**. Then, in the same place, press **Pick from Home Assistant**, and search by name, entity id, area or maker. The picks show as their own network, named **Picked devices**.
 
 - Pick a **device** to follow all of it. It is offline when all of its own entities are.
 - Pick a single **entity** when only that one matters, or when it has no device.

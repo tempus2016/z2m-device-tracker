@@ -4,7 +4,9 @@ Most settings live in the app's **Settings**, behind the gear at the top of the 
 
 On a wide screen, Settings lists its sections down the left. On a phone it opens as a list of its sections: tap one to open it, and the arrow at the top (or the phone's Back) returns to the list. Settings that depend on a switch stay hidden until it is on.
 
-Some options can only be set on the app's **Configuration** tab (**Settings → Apps → Shepherd → Configuration**): the [sources](#sources), `base_topics`, `z2m_panels`, `alert_actions`, `alert_on_join`, `networkmap_timeout_minutes`, `expected_outages`, the [MQTT broker](#mqtt-broker) options and `metrics_token`. Restart the app after changing any of them.
+The [sources](#sources) and the Zigbee2MQTT [networks](#networks) are the exception: Shepherd reads them when it starts, so **Settings → Sources** saves them with **Save and restart**.
+
+The [MQTT broker](#mqtt-broker) options and `metrics_token` can only be set on the app's **Configuration** tab (**Settings → Apps → Shepherd → Configuration**). Restart the app after changing them. Every other option is there too, if you prefer it; restart the app after a change there.
 
 With the Docker image, the options live in `/data/options.json` instead. Edit the file and restart the container. See [Installation](Installation.md#home-assistant-container-docker).
 
@@ -34,6 +36,8 @@ Things you fill in yourself have no default to go back to, so they get no mark a
 | `deconz` | `false` | Read the devices of a deCONZ gateway from Home Assistant (beta). See [Philips Hue and deCONZ](Hue-and-deCONZ.md). |
 | `picked` | `false` | Watch devices and entities you pick from Home Assistant yourself (beta). See [Picked devices](Picked-Devices.md). |
 
+Switch them in **Settings → Sources**. A bar lists what you changed: **Save and restart** saves it and restarts Shepherd, which loads the page again when it is back, and **Discard** drops it. At least one source has to stay on. With the Docker image the button is **Save**, and you restart the container yourself. `zwave_dropped_percent` is **Settings → Thresholds → Z-Wave dropped commands**, shown while Z-Wave is read.
+
 Any mix can be on. See [ZHA and Matter](ZHA-and-Matter.md).
 
 `zigbee_stack` is the older single choice, replaced by these switches. An install still set to `zigbee_stack: zha` keeps reading ZHA only until you change one of the switches.
@@ -44,6 +48,8 @@ Any mix can be on. See [ZHA and Matter](ZHA-and-Matter.md).
 | --- | --- | --- |
 | `base_topics` | `zigbee2mqtt` | The MQTT base topic of each Zigbee2MQTT instance to track. Add one line per instance. Spaces are kept, so a base topic that ends in a space works; in the YAML editor, quote it: `- "Z2MQTT "`. |
 | `z2m_panels` | empty | Links to each Zigbee2MQTT app's web interface, one per network, as `base_topic=app_slug`. |
+
+Both are under Zigbee2MQTT in **Settings → Sources**, one line per network. Only a new, changed or removed base topic needs a restart; the link to the Zigbee2MQTT app doesn't.
 
 A network's name in the tracker comes from its base topic. `zigbee2mqtt` shows as **Main**. Others drop the `zigbee2mqtt_` prefix, so `zigbee2mqtt_garage` shows as **Garage**. ZHA and Matter show as **ZHA** and **Matter**.
 
@@ -71,7 +77,7 @@ If you remove a base topic, or turn a source off, its devices are kept but froze
 | `fire_events` | `true` | Automation event | Fires a `z2m_tracker_alert` event for each alert. |
 | `ha_repairs` | `true` | Show problems in HA Repairs | With the integration installed, lists problems in Home Assistant's **Settings → Repairs**. Turning it off here or in the integration's options keeps Repairs empty. |
 | `notify_service` | empty | Mobile notifications | Also sends alerts to a notify action, for example `notify.mobile_app_your_phone`. Only `notify.` actions are accepted; a bare name like `mobile_app_your_phone` gets `notify.` added. |
-| `alert_actions` | `true` | (Configuration tab only) | Adds **Mute 24 h**, **Ping** and **Battery replaced** buttons to alerts sent to the notify action, and opens the device when the alert is tapped. Turn it off if your notify action isn't the Companion app and rejects the extra data. |
+| `alert_actions` | `true` | Buttons on phone alerts | Adds **Mute 24 h**, **Ping** and **Battery replaced** buttons to alerts sent to the notify action, and opens the device when the alert is tapped. Turn it off if your notify action isn't the Companion app and rejects the extra data. |
 | `alert_on_join` | `true` | (Device joined check) | Alerts when a new device joins. Same as setting **Device joined** to **Notify**. |
 | `quiet_hours` | `false` | Quiet hours | Holds alerts during quiet hours and sends one summary when they end. Critical devices still alert straight away. |
 | `quiet_start` / `quiet_end` | `23:00` / `07:00` | From … to | Quiet hours as `HH:MM`, in the app's time zone. The window can cross midnight. |
@@ -107,7 +113,7 @@ These are in **Settings → Weekly summary**. **Send one now** and **Send today'
 | `late_from_history` | `true` | **Wait as long as a device is normally silent**: a device that reports only when something happens is flagged as **Stopped reporting** only after a silence longer than its longest normal one. `false` uses the default for its type. Needs `learn_rhythm`. |
 | `learn_from_model` | `true` | **Learn from the same model**: until a new device has been learned (7 days and 30 reports), how long others of its model are normally silent sets its limit. Needs `learn_rhythm`. |
 | `group_silences` | `true` | **Group devices that go quiet together**: when five or more devices of one network stop reporting at the same moment, one problem is shown and sent instead of one for each. |
-| `expected_outages` | `true` | (Configuration tab only.) Don't alert when a network goes offline at the time it does most days, such as a nightly Zigbee2MQTT restart. `false` alerts every time. |
+| `expected_outages` | `true` | **Checks → Expected outages.** Don't alert when a network goes offline at the time it does most days, such as a nightly Zigbee2MQTT restart. `false` alerts every time. |
 
 In **Settings → Checks** each check has one dropdown: **Off**, **Show in Health** or **Show and notify**. Event checks (joined, left, interview failed) only have **Off** and **Notify**. When the app reads only ZHA, the list shows only the checks that can fire with ZHA.
 
@@ -190,7 +196,7 @@ Stored devices are for things you put away for part of the year, such as Christm
 | `scan_after_change` | `true` | Run one routing scan 30 minutes after the mesh changes. See [Scan after a change](Network-Map.md#scan-after-a-change). |
 | `zha_actions` | `false` | **Allow changes to ZHA**, in **Settings → Sources**. Lets Shepherd ask ZHA for a routing scan and a coordinator backup, open pairing, change ZHA groups and bindings, and update, reconfigure, rename and ping ZHA devices when you press the button. See [ZHA and Matter](ZHA-and-Matter.md#allow-changes-to-zha). |
 | `zwave_actions` | `false` | **Allow changes to Z-Wave**, in **Settings → Sources**. Lets Shepherd ping a Z-Wave node, rebuild the routes of one node and install its firmware update, each when you ask. See [Z-Wave](Z-Wave.md#allow-changes-to-z-wave). |
-| `networkmap_timeout_minutes` | `60` | (Configuration tab only.) How long to wait for Zigbee2MQTT to finish a routing scan, 5–240 minutes. A network with 100 devices can take over 20 minutes. An answer that comes later is still saved. |
+| `networkmap_timeout_minutes` | `60` | **Routing scan → Give up after.** How long to wait for Zigbee2MQTT to finish a routing scan, 5–240 minutes. A network with 100 devices can take over 20 minutes. An answer that comes later is still saved. |
 | `wifi_channels` | empty | Your 2.4 GHz Wi-Fi channels, for example `1, 6`. Up to six channels from 1 to 14. Used to check your Zigbee channels for overlap. Also editable on **Network → Radio**. See [Zigbee channel and Wi-Fi](Network-Map.md#zigbee-channel-and-wi-fi). |
 
 These are in **Settings → Routing scan**. The nightly schedule is for Zigbee2MQTT; ZHA scans its neighbours by itself every few hours. See [Network map](Network-Map.md).

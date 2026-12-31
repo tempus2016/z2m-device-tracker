@@ -174,6 +174,7 @@ SETTINGS = {
     "networkmap_hour": _int(-1, 23),
     "networkmap_timeout_minutes": _int(5, 240),
     "scan_after_change": _bool,
+    "alert_actions": _bool,
     "zha_actions": _bool,
     "zwave_actions": _bool,
     "ha_entities": _bool,

@@ -372,6 +372,32 @@ class HomeAssistant:
             _LOGGER.warning("Saving app options failed: %s", err)
             return False
 
+    def restart_app(self) -> bool:
+        """Ask Supervisor to restart this app (needs hassio_api). False only when it refused: a restart
+        that went through ends this process, or cuts the answer off."""
+        if not self.token:
+            return False
+        request = urllib.request.Request(
+            "http://supervisor/addons/self/restart",
+            data=b"{}",
+            method="POST",
+            headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"},
+        )
+        try:
+            with _OPENER.open(request, timeout=60) as response:
+                response.read()
+        except urllib.error.HTTPError as err:
+            _LOGGER.warning("Restarting the app failed: HTTP %s", err.code)
+            return False
+        except TimeoutError:
+            return True
+        except urllib.error.URLError as err:
+            _LOGGER.warning("Restarting the app failed: %s", err)
+            return isinstance(err.reason, TimeoutError)
+        except OSError:
+            return True
+        return True
+
     def announce(self, host: str, port: int, token: str) -> bool:
         """Tell Supervisor where this app is and its API token; only Home Assistant Core can read it back."""
         if not self.token:

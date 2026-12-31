@@ -2723,7 +2723,6 @@
   "compare.worse": "(slechter)",
   "compare.note": "Slechtere waarde in rood, waar het verschil groot genoeg is om uit te maken. Hops tellen de stappen vanaf de coördinator in de laatste routeringsscan. Voor batterijlevensduur zijn twee vastgelegde batterijdatums nodig.",
   "settings.networks": "Netwerken",
-  "settings.networks_desc": "{topics}. Voeg netwerken toe op het tabblad Configuratie van de app.",
   "settings.details": "Apparaatdetails",
   "settings.details_desc": "Zijpaneel naast de lijst op brede schermen, of een pop-upvenster. Telefoons gebruiken altijd het venster.",
   "settings.full_page": "Volledige pagina",
@@ -4480,7 +4479,6 @@
   "sources.desc": "Waar apparaten vandaan komen. Elke bron is een eigen netwerk.",
   "sources.on": "Aan",
   "sources.off_short": "Uit",
-  "sources.off": "Uit. Zet hem aan op het tabblad Configuratie van de app.",
   "sources.networks": {
     "one": "{n} netwerk",
     "other": "{n} netwerken"
@@ -4503,7 +4501,6 @@
   "sources.wifi_other": "Andere integraties",
   "sources.wifi_other_note": "Geen MAC- of lokaal adres bij hun apparaten: auto's, accounts en clouddiensten, maar ook Wi-Fi-apparaten via de cloud, zoals Tuya-stekkers of Echo-speakers. Vink er een aan als de apparaten ervan op je netwerk zitten.",
   "sources.wifi_waiting": "Wachten op de eerste keer dat de integraties van Home Assistant gelezen worden.",
-  "sources.restart_note": "Zet een bron aan of uit op het tabblad Configuratie van de app en herstart daarna de app.",
   "devices.protocol.filter": "Protocol",
   "devices.protocol.all": "Alle",
   "devices.protocol.zigbee": "Zigbee",
@@ -6509,7 +6506,6 @@
   "migration.fact.pair": "Een Zigbee-apparaat kan maar op één netwerk zitten. Elk apparaat moet gereset en opnieuw gekoppeld worden.",
   "migration.fact.follow": "Verschijnt een apparaat op {to}, dan vraagt Shepherd het je eerst voordat het de geschiedenis, notities en instellingen in Shepherd overneemt. Het apparaat blijft op {from} staan tot je het daar verwijdert.",
   "migration.fact.children": "Apparaten op netstroom geven berichten door. Als ze {from} verlaten, kunnen batterijapparaten die ze gebruikten daar hun verbinding verliezen voordat ze aan de beurt zijn.",
-  "migration.need_both": "Shepherd moet zowel ZHA als Zigbee2MQTT lezen. Zet beide bronnen aan op het tabblad Configuratie van de app in Home Assistant en herstart de app.",
   "migration.direction": "Verhuizen",
   "migration.pair": "Van {from} naar {to}",
   "migration.chosen": "{n} van {total} gekozen",
@@ -6533,7 +6529,6 @@
   "migration.paused": "De verhuizing is gepauzeerd. Het plan blijft bewaard en waarschuwingen worden niet meer tegengehouden.",
   "migration.paused_short": "Gepauzeerd",
   "migration.to_offline": "{to} is offline, dus er kan nu niets aan toegevoegd worden.",
-  "migration.to_missing": "Shepherd leest {to} op dit moment niet. Zet het weer aan op het tabblad Configuratie van de app.",
   "migration.all_over": "Elk apparaat in het plan is overgenomen. Verwijder de apparaten die nog op {from} staan en voltooi dan de verhuizing.",
   "migration.pair_zha": "Koppelen in ZHA",
   "migration.pair_z2m": "Koppelen op {to}",
@@ -6908,21 +6903,12 @@
   "hub.link_hint": "Zet in Home Assistant de Zigbee-connectiviteitssensor van dit apparaat aan om hier de status van de verbinding te zien. Bridges met de oudere Hue-API hebben die niet.",
   "page.hub_key": "Tracker-ID (gemaakt van het Zigbee-adres)",
   "page.hub_no_trends": "Hier valt niets te tekenen: Home Assistant geeft geen signaal voor dit apparaat, en het heeft geen batterij.",
-  "sources.hub_found": {
-    "one": "Uit. Home Assistant heeft {n} apparaat. Zet het aan op het tabblad Configuratie van de app.",
-    "other": "Uit. Home Assistant heeft {n} apparaten. Zet het aan op het tabblad Configuratie van de app."
-  },
-  "setup.found.hub": {
-    "one": "Home Assistant heeft ook {n} {hub}-apparaat. Wil je het bewaken, zet dan {hub} aan op het tabblad Configuratie van de app en herstart de app.",
-    "other": "Home Assistant heeft ook {n} {hub}-apparaten. Wil je ze bewaken, zet dan {hub} aan op het tabblad Configuratie van de app en herstart de app."
-  },
   "net.picked": "Gekozen apparaten",
   "devices.protocol.picked": "Gekozen",
   "issue.network_offline_picked.title": "Gekozen apparaten niet leesbaar",
   "issue.network_offline_picked.detail": "Al {duration} niet gelezen. Shepherd kan Home Assistant niet bereiken om de gekozen apparaten te lezen.",
   "issue.offline_no_change.title": "Offline",
   "issue.offline_no_change.detail": "Al {duration} geen wijziging. Volgens jou wijzigt het minstens elke {hours} u.",
-  "picks.off": "Uit. Voor apparaten en entiteiten die geen andere bron dekt. Zet het aan op het tabblad Configuratie van de app.",
   "picks.open": "Kiezen uit Home Assistant",
   "picks.note": "Wordt één keer per minuut gelezen. Shepherd wijzigt niets in Home Assistant.",
   "picks.full": "Meer kun je er niet kiezen ({max}). Verwijder er eerst een.",

@@ -91,7 +91,7 @@
   const sourcesCard = (S, zhaSwitch = "", zwaveSwitch = "") => {
     const d = state.data;
     if (!d) return "";
-    const on = new Set(S.sources || []), ticked = new Set(S.settings.wifi_integrations || []);
+    const on = new Set(S.sources || []), ticked = new Set(S.settings.wifi_integrations || []), E = srcEdit();
     const devs = d.devices.filter((x) => x.status === "active" && x.type !== "Coordinator");
     const choices = d.wifi?.choices || [];
     const ticks = !on.has("wifi") ? "" : choices.length
@@ -104,11 +104,97 @@
       const nets = d.instances.filter((bt) => stackOfNet(bt) === key).length;
       const n = devs.filter((x) => stackOfNet(x.instance) === key).length;
       const rx = key === "bluetooth" ? d.bluetooth?.receivers || [] : [];
-      const line = !on.has(key) && hubs[key] ? t("sources.hub_found", { n: hubs[key] }) : !on.has(key) ? t(key === "picked" ? "picks.off" : "sources.off") : [key === "z2m" && nets > 1 ? t("sources.networks", { n: nets }) : null, t("sources.devices", { n }), rx.length ? t("sources.bt_receivers", { n: rx.length, names: rx.map((r) => r.name || r.source).join(", ") }) : null].filter(Boolean).join(" · ");
-      return `<div class="set-row"><span class="src-ic">${ic(icon)}</span><div class="text"><div class="t1">${esc(label || t(key === "picked" ? "net.picked" : "sources.wifi"))}</div><div class="t2">${esc(line)}</div></div><span class="pill">${th(on.has(key) ? "sources.on" : "sources.off_short")}</span></div>${key === "wifi" ? ticks : key === "zha" && on.has("zha") ? zhaSwitch : key === "zwave" && on.has("zwave") ? zwaveSwitch : key === "picked" && on.has(key) && d.picks ? picksBlock(d.picks) : ""}`;
+      const now = !on.has(key) ? (hubs[key] ? t("sources.hub_devices", { n: hubs[key] }) : t(key === "picked" ? "picks.off_line" : "sources.off_short")) : [key === "z2m" && nets > 1 ? t("sources.networks", { n: nets }) : null, t("sources.devices", { n }), rx.length ? t("sources.bt_receivers", { n: rx.length, names: rx.map((r) => r.name || r.source).join(", ") }) : null].filter(Boolean).join(" · ");
+      const name = label || t(key === "picked" ? "net.picked" : "sources.wifi");
+      // The demo home has nothing to switch: it says what is read, as before.
+      const ctl = E ? `<div class="ctl"><label class="switch"><input type="checkbox" data-src="${key}" data-now="${esc(now)}" data-run="${on.has(key) ? 1 : ""}" aria-label="${esc(name)}"><span class="track"></span><span class="thumb"></span></label></div>` : `<span class="pill">${th(on.has(key) ? "sources.on" : "sources.off_short")}</span>`;
+      return `<div class="set-row"><span class="src-ic">${ic(icon)}</span><div class="text"><div class="t1">${esc(name)}</div><div class="t2" data-srcline="${key}">${esc(now)}</div></div>${ctl}</div>${key === "z2m" && E ? netsBlock() : key === "wifi" ? ticks : key === "zha" && on.has("zha") ? zhaSwitch : key === "zwave" && on.has("zwave") ? zwaveSwitch : key === "picked" && on.has(key) && d.picks ? picksBlock(d.picks) : ""}`;
     }).join("");
-    return `<div class="card"><div class="card-header"><div><h2 class="ch">${th("sources.title")}</h2><small>${th("sources.desc")}</small></div></div>${rows}<p class="tnote src-foot">${th("sources.restart_note")}</p></div>`;
+    return `<div class="card sources" data-section="sources"><div class="card-header"><div><h2 class="ch">${th("sources.title")}</h2><small>${th("sources.desc")}</small></div></div>${rows}${E ? '<div class="src-bar" id="srcBar" hidden></div>' : ""}</div>`;
   };
+  // What is read is only looked at when the app starts, so switches and networks are a draft
+  // (state.src) until Save and restart. Every other setting on this page is saved as it is changed.
+  const srcEdit = () => {
+    const R = state.settings?.reading;
+    if (!R) return null;
+    if (!state.src) state.src = { on: { ...R.switches }, nets: R.networks.map((n) => ({ ...n })), busy: false, error: "" };
+    return state.src;
+  };
+  const srcNetsChanged = (R, E) => JSON.stringify(R.networks.map((n) => [n.topic, n.app])) !== JSON.stringify(E.nets.map((n) => [n.topic, n.app]));
+  const srcTopicsChanged = (R, E) => JSON.stringify(R.networks.map((n) => n.topic)) !== JSON.stringify(E.nets.map((n) => n.topic));
+  const srcChanged = (R, E) => Object.keys(R.switches).filter((k) => R.switches[k] !== E.on[k]);
+  const srcName = (key) => { const row = SOURCE_ROWS.find(([k]) => k === key); return row?.[1] || t(key === "picked" ? "net.picked" : "sources.wifi"); };
+  const netRow = (n, i, only) => `<div class="src-net"><label><span>${th("sources.base_topic")}</span><input class="field" data-srcnet="${i}" data-f="topic" value="${esc(n.topic)}" maxlength="200" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="zigbee2mqtt"></label>
+        <label><span>${th("sources.z2m_app")}</span><input class="field" data-srcnet="${i}" data-f="app" value="${esc(n.app)}" maxlength="200" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="45df7312_zigbee2mqtt"></label>
+        <button type="button" class="icon-btn" data-act="src-net-remove" data-i="${i}" ${only ? "disabled" : ""} aria-label="${esc(t("sources.net_remove", { name: n.topic || i + 1 }))}" title="${esc(t("sources.net_remove", { name: n.topic || i + 1 }))}">${ic("delete")}</button></div>`;
+  const netsBlock = () => {
+    const E = srcEdit();
+    return `<div class="src-sub src-nets" id="srcNets" role="group" aria-label="${esc(t("settings.networks"))}"><div class="src-nets-h">${th("settings.networks")}</div>${E.nets.map((n, i) => netRow(n, i, E.nets.length === 1)).join("")}
+      <div class="row-actions pick-acts"><button type="button" class="btn" data-act="src-net-add">${ic("plus", "s18")}${th("sources.net_add")}</button></div><p class="tnote">${th("sources.nets_note", { path: '<span class="mono" translate="no">/app/</span>' })}</p></div>`;
+  };
+  // Puts the draft on the page: the switches, what each row says, and the bar with what waits.
+  const srcSync = () => {
+    const R = state.settings?.reading, E = srcEdit(), bar = $("#srcBar");
+    if (!R || !bar) return;
+    document.querySelectorAll("#view [data-src]").forEach((el) => {
+      const on = E.on[el.dataset.src];
+      el.checked = on; el.disabled = E.busy;
+      $(`#view [data-srcline="${el.dataset.src}"]`).textContent = on === !!el.dataset.run ? el.dataset.now : t(on ? "sources.on_next" : "sources.off_next");
+    });
+    const nets = $("#srcNets");
+    if (nets) { nets.hidden = !E.on.z2m; nets.querySelectorAll("input, button").forEach((el) => { el.disabled = E.busy || (el.dataset.act === "src-net-remove" && E.nets.length === 1); }); }
+    const keys = srcChanged(R, E), netsCh = srcNetsChanged(R, E), draft = keys.length > 0 || netsCh;
+    const restart = R.pending || keys.length > 0 || (srcTopicsChanged(R, E) && E.on.z2m);
+    const what = [...keys.map((k) => t(E.on[k] ? "sources.turns_on" : "sources.turns_off", { name: srcName(k) })), netsCh ? t("sources.nets_changed") : null].filter(Boolean);
+    bar.hidden = !draft && !R.pending && !E.busy;
+    if (bar.hidden) { bar.innerHTML = ""; return; }
+    const title = E.busy ? t("sources.restarting") : !restart ? t("sources.save_title") : draft ? t(R.can_restart ? "sources.apply_title" : "sources.apply_docker") : t(R.can_restart ? "sources.saved_waiting" : "sources.saved_docker");
+    const note = E.busy ? t("sources.restarting_text") : [what.length ? `${listOf(what)}.` : "", restart && R.can_restart ? t("sources.apply_text") : ""].filter(Boolean).join(" ");
+    const go = !draft ? (R.can_restart ? "sources.restart_now" : "") : restart && R.can_restart ? "sources.save_restart" : "common.save";
+    const error = E.error || (R.restart_failed && !E.busy ? t("sources.restart_failed") : "");
+    const html = `<div class="alert" style="--a: var(--${error ? "error" : "info"})">${ic(error ? "alert-circle" : "refresh")}<div class="body" role="status"><b>${esc(title)}</b>${note ? `<div class="t2">${esc(note)}</div>` : ""}${error ? `<div class="t2 ob-bad" role="alert">${esc(error)}</div>` : ""}</div>${E.busy ? "" : `<div class="alert-acts">${draft ? `<button type="button" class="btn" data-act="src-discard">${th("sources.discard")}</button>` : ""}${go ? `<button type="button" class="btn filled" data-act="src-save">${th(go)}</button>` : ""}</div>`}</div>`;
+    // Typing in a network calls this for every letter: a bar that says the same is left alone.
+    if (bar.dataset.html !== html) { bar.dataset.html = html; bar.innerHTML = html; }
+  };
+  const srcDraft = (fn) => { const E = srcEdit(); if (!E || E.busy) return; fn(E); E.error = ""; srcSync(); };
+  const srcRedrawNets = (focus) => { const box = $("#srcNets"); if (box) box.outerHTML = netsBlock(); srcSync(); $(focus)?.focus(); };
+  // Asks until another start answers, then loads the page again: every tab depends on what is read.
+  const srcWait = async (boot) => {
+    const E = state.src, until = Date.now() + SRC_WAIT_MS;
+    while (Date.now() < until) {
+      await new Promise((r) => setTimeout(r, 2000));
+      let now = null;
+      try { now = (await api("api/settings")).reading; } catch (e) { continue; /* it is stopped, or still starting */ }
+      if (now && now.boot !== boot) { state.src = null; location.reload(); return; }
+      if (now?.restart_failed) { state.settings.reading = now; break; }
+    }
+    E.busy = false;
+    if (!state.settings.reading.restart_failed) E.error = t("sources.restart_slow");
+    srcSync();
+  };
+  const SRC_WAIT_MS = 180000;
+  $("#view").addEventListener("change", (e) => { const key = e.target.dataset?.src; if (key) srcDraft((E) => { E.on[key] = e.target.checked; }); });
+  $("#view").addEventListener("input", (e) => { const i = e.target.dataset?.srcnet; if (i !== undefined) srcDraft((E) => { E.nets[Number(i)][e.target.dataset.f] = e.target.value; }); });
+  Object.assign(actions, {
+    "src-net-add"() { srcDraft((E) => { E.nets.push({ topic: "", app: "" }); }); srcRedrawNets(`#srcNets [data-srcnet="${srcEdit().nets.length - 1}"]`); },
+    "src-net-remove"(b) { srcDraft((E) => { E.nets.splice(Number(b.dataset.i), 1); }); srcRedrawNets('#srcNets [data-act="src-net-add"]'); },
+    "src-discard"() { state.src = null; srcRedrawNets('#view [data-src="z2m"]'); },
+    async "src-save"() {
+      const R = state.settings.reading, E = srcEdit();
+      const keys = srcChanged(R, E), body = { restart: true };
+      if (keys.length) body.switches = Object.fromEntries(keys.map((k) => [k, E.on[k]]));
+      if (srcNetsChanged(R, E)) body.networks = E.nets;
+      E.busy = true; E.error = ""; srcSync();
+      try {
+        const res = await api("api/sources", body);
+        state.settings = res;
+        if (res.restarting) { state.src = { on: { ...res.reading.switches }, nets: res.reading.networks.map((n) => ({ ...n })), busy: true, error: "" }; srcSync(); await srcWait(R.boot); return; }
+        state.src = null;
+        if (state.view === "settings") renderSettings(false);
+        snack(t("common.saved"));
+      } catch (err) { E.busy = false; E.error = err.message; srcSync(); $('#srcBar [data-act="src-save"]')?.focus({ preventScroll: true }); }
+    },
+  });
   // Integrations whose devices show a MAC or a local address first; the rest (cars, accounts, cloud
   // services, and cloud Wi-Fi like Tuya that records neither) fold away, open while one is ticked.
   // An app that predates the "network" flag sends none: everything stays in the first group.
@@ -559,6 +645,7 @@
         ${sw("ha_repairs", s.ha_repairs !== false, t("settings.ha_repairs"), th("settings.ha_repairs_desc"), off)}
         <div class="set-row wide-ctl ${off ? "disabled" : ""}"><div class="text"><div class="t1">${th("settings.mobile")}</div><div class="t2">${th("settings.mobile_desc", { example: '<span translate="no" class="mono">notify.mobile_app_your_phone</span>' })}</div></div>
           <div class="ctl"><input class="field" id="notifySvc" aria-label="${esc(t("settings.mobile"))}" autocomplete="off" value="${esc(s.notify_service || "")}" placeholder="notify.mobile_app_…" autocapitalize="off" autocorrect="off" spellcheck="false" ${off ? "disabled" : ""}><button class="btn" data-act="save-notify" ${off ? "disabled" : ""}>${th("common.save")}</button></div></div>
+        ${sw("alert_actions", s.alert_actions !== false, t("settings.alert_actions"), th("settings.alert_actions_desc"), off || !s.notify_service)}
         ${sw("quiet_hours", s.quiet_hours, t("settings.quiet"), th("settings.quiet_desc"), off)}
         <div class="set-row ${off || !s.quiet_hours ? "disabled" : ""}"><div class="text"><div class="t1">${th("settings.quiet_from")}</div></div><div class="ctl">
           <input class="field" type="time" id="quietStart" style="width:120px" value="${esc(s.quiet_start || "23:00")}" aria-label="${esc(t("settings.quiet_from"))}" ${off || !s.quiet_hours ? "disabled" : ""}><span class="muted">${th("settings.quiet_to")}</span>
@@ -581,7 +668,7 @@
         ${sw("daily_summary", s.daily_summary === true, t("settings.daily_send"), th("settings.daily_send_desc"))}
         <div class="card-actions"><button class="btn" data-act="send-summary">${th("settings.send_now")}</button><button class="btn" data-act="send-daily">${th("settings.send_daily_now")}</button></div>
       </div>
-      <div class="card" data-section="checks"><div class="card-header"><div><h2 class="ch">${th("settings.checks")}</h2><small>${th("settings.checks_desc")}</small></div></div>${sw("learn_rhythm", s.learn_rhythm !== false, t("rhythm.setting"), th("rhythm.setting_desc"))}
+      <div class="card" data-section="checks"><div class="card-header"><div><h2 class="ch">${th("settings.checks")}</h2><small>${th("settings.checks_desc")}</small></div></div>${sw("learn_rhythm", s.learn_rhythm !== false, t("rhythm.setting"), th("rhythm.setting_desc"))}${sw("expected_outages", s.expected_outages !== false, t("settings.expected_outages"), th("settings.expected_outages_desc"))}
         ${sw("group_silences", s.group_silences !== false, t("settings.group_silences"), th("settings.group_silences_desc"))}
         ${sw("learn_from_model", s.learn_from_model !== false, t("rhythm.model"), th("rhythm.model_desc"))}
         ${sw("late_from_history", s.late_from_history !== false, t("rhythm.history"), th("rhythm.history_desc"))}${profileDefaults()}${checks}</div>
@@ -597,6 +684,7 @@
         ${num("odd_battery_drop", t("settings.odd_battery"), th("settings.odd_battery_desc"), 0, 50, "%")}
         ${num("chatty_per_hour", t("settings.chatty_above"), th("settings.chatty_above_desc"), 60, 36000, th("settings.unit_per_h"))}
         ${num("weak_signal_lqi", t("settings.weak_below"), th("settings.weak_below_desc"), 1, 255, "LQI")}
+        ${(S.sources || []).includes("zwave") ? num("zwave_dropped_percent", t("settings.zwave_dropped"), th("settings.zwave_dropped_desc"), 1, 100, "%") : ""}
         <div class="set-row"><div class="text"><div class="t1">${th("report.title")}</div><div class="t2">${th("bulk.desc", { n: state.data ? state.data.devices.filter((d) => customEvery(d) && d.status !== "removed").length : 0 })}</div></div><div class="ctl"><button class="btn" data-act="bulk-open" ${state.data ? "" : "disabled"}>${th("bulk.open")}</button></div></div>
         <div class="card-actions"><button class="btn" data-act="replay-open">${ic("history", "s18")}${th("replay.open")}</button></div>
       </div>
@@ -611,6 +699,7 @@
         <div class="set-row"><div class="text"><div class="t1">${th("settings.wifi")}</div><div class="t2">${th("settings.wifi_desc")}</div></div><div class="ctl"><input class="field" id="wifiCh" aria-label="${esc(t("settings.wifi"))}" autocomplete="off" style="width:120px" value="${esc(s.wifi_channels || "")}" placeholder="${esc(t("settings.wifi_placeholder"))}"><button class="btn" data-act="save-wifi">${th("common.save")}</button></div></div>
         <div class="set-row z2m-only"><div class="text"><div class="t1">${th("settings.schedule")}</div><div class="t2">${th("settings.last_scans", { scans: esc(scans) })}</div></div><div class="ctl"><select class="field" id="scanHour" aria-label="${esc(t("settings.schedule"))}">${hours}</select></div></div>
         ${sw("scan_after_change", s.scan_after_change !== false && !scanOff, t("settings.scan_after_change"), th(scanOff || "settings.scan_after_change_desc"), Boolean(scanOff))}
+        ${(S.sources || []).includes("z2m") ? num("networkmap_timeout_minutes", t("settings.scan_timeout"), th("settings.scan_timeout_desc"), 5, 240, th("settings.unit_min")) : ""}
         <div class="card-actions"><button class="btn" data-act="scan">${ic("sitemap", "s18")}${th("settings.scan_now")}</button></div>
       </div>
       <div class="card"><div class="card-header"><div><h2 class="ch">${th("settings.naming")}</h2><small>${th("settings.naming_desc")}</small></div></div>
@@ -660,7 +749,7 @@
         <div class="set-row"><div class="text"><div class="t1">${th("settings_file.title")}</div><div class="t2">${th("settings_file.desc")}</div></div><div class="ctl"><a class="btn" href="api/settings_file" download>${th("settings_file.export")}</a><button class="btn" data-act="settings-import">${th("common.import")}</button><input type="file" id="settingsFile" accept=".json,application/json" hidden></div></div>
         ${managedRow(S)}
         <div class="set-row"><div class="text"><div class="t1">${th("settings.export")}</div><div class="t2">${th("settings.export_desc")}</div></div><div class="ctl"><a class="btn" href="api/export.csv" download>${th("menu.export_csv")}</a></div></div>
-        <div class="set-row"><div class="text"><div class="t1">${th("settings.networks")}</div><div class="t2">${th("settings.networks_desc", { topics: S.networks.map((n) => esc(n.topic)).join(", ") })}</div></div><div class="ctl">${S.networks.filter((n) => n.panel).map((n) => `<a class="btn" href="${esc(n.panel)}" target="_top">${esc(netLabel(n.topic))}${ic("open-in-new", "s18")}</a>`).join("")}</div></div>
+        <div class="set-row"><div class="text"><div class="t1">${th("settings.networks")}</div><div class="t2">${th("settings.networks_list", { topics: S.networks.map((n) => esc(n.topic)).join(", ") })}</div></div><div class="ctl">${S.networks.filter((n) => n.panel).map((n) => `<a class="btn" href="${esc(n.panel)}" target="_top">${esc(netLabel(n.topic))}${ic("open-in-new", "s18")}</a>`).join("")}</div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("mode.setting")}</div><div class="t2">${th("mode.setting_desc")}</div></div><div class="ctl"><select class="field" id="modeSel" aria-label="${esc(t("mode.setting"))}"><option value="simple" ${isSimple() ? "selected" : ""}>${th("mode.simple")}</option><option value="advanced" ${isSimple() ? "" : "selected"}>${th("mode.advanced")}</option></select></div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("settings.details")}</div><div class="t2">${th("settings.details_desc")}</div></div><div class="ctl"><select class="field" id="layoutSel" aria-label="${esc(t("settings.details"))}"><option value="page" ${state.layout === "page" ? "selected" : ""}>${th("settings.full_page")}</option><option value="pane" ${state.layout === "pane" ? "selected" : ""}>${th("settings.side_panel")}</option><option value="dialog" ${state.layout === "dialog" ? "selected" : ""}>${th("settings.popup")}</option></select></div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("settings.term_help")}</div><div class="t2">${th("settings.term_help_desc")}</div></div><div class="ctl"><label class="switch"><input type="checkbox" id="termHelp" ${termsOn() ? "checked" : ""} aria-label="${esc(t("settings.term_help"))}"><span class="track"></span><span class="thumb"></span></label></div></div>
@@ -700,6 +789,7 @@
     $("#view").prepend(find);
     $("#view").prepend(back);
     $("#view").append(none);
+    srcSync();
     markManaged(S);
     markDefaults(S);
     applySetSearch();
