@@ -626,6 +626,7 @@
         ${sw("ha_entities", s.ha_entities, t("settings.entities_add"), [S.stack === "zha" ? "" : th("settings.entities_desc", { n: S.entities }), (S.sources || []).includes("zha") ? th("settings.entities_desc_zha") : ""].filter(Boolean).join(" "))}
       </div>
       <div class="card" data-section="history"><div class="card-header"><h2 class="ch">${th("settings.history")}</h2></div>
+        ${sw("problem_history", s.problem_history !== false, t("settings.problem_history"), th("settings.problem_history_desc"))}
         ${sw("history_fair_share", s.history_fair_share !== false, t("settings.fair_history"), th("settings.fair_history_desc"))}
         ${sw("hide_empty_incidents", s.hide_empty_incidents !== false, t("settings.hide_empty"), th("settings.hide_empty_desc"))}
       </div>

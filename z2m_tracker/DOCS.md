@@ -65,6 +65,7 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `late_from_history` | `true` | For a device that reports only when something happens, such as a motion sensor in a quiet room: flag **Stopped reporting** only after a silence longer than its longest normal one. Off uses the default for its type. Needs `learn_rhythm`. |
 | `expected_outages` | `true` | Don't alert when a network goes offline at the time it does most days. See [Expected outages](#expected-outages). |
 | `storage_auto_resume` | `true` | A stored device is checked again by itself once it comes back online after being away. Off keeps it stored until you bring it back. Set it in **Settings → Stored devices**. See [Stored devices](#stored-devices). |
+| `problem_history` | `true` | List past problems in **Activity → Problems**: when each one opened, when it cleared and how long it lasted, for the last 31 days. Set it in **Settings → History**. |
 | `history_fair_share` | `true` | The history keeps the last 3,000 events. When it is full, make room from the networks that hold more than an equal share, so a restless one can't push the others out. Off drops the oldest events of all. Set it in **Settings → History**. |
 | `hide_empty_incidents` | `true` | Leave out incidents that affected no device and were over at once, such as a quick Zigbee2MQTT restart. The restart itself stays in **Activity**. Set it in **Settings → History**. |
 | `quiet_start` / `quiet_end` | `23:00` / `07:00` | Quiet hours in the app's time zone, as `HH:MM`. The window can cross midnight. |
@@ -618,6 +619,10 @@ While a device is off duty, no check runs on it: no issue and no alert, also whe
 - Likely cause, first rule that fits: Zigbee2MQTT went offline or restarted: "Zigbee2MQTT or coordinator down". A router in the incident went down no later than devices that route through it (from the last routing scan) and at least one of them followed: "router X offline". 3 or more mains devices in one Home Assistant area went offline within 60 seconds of each other while a battery device in that area stayed online: "power loss in <area>" (the router rule still wins when the router and the devices behind it cover all of them); the row says whether they came back together, and an open one is also shown at the top of Health. 3 or more devices dropped within a minute of the start through 2 or more different parents: "network-wide drop (interference or coordinator)". Otherwise the cause is unknown.
 
 The last 50 incidents are kept, worked out from the activity log. No notifications are sent for incidents.
+
+## Problem history
+
+**Activity** can also show **Problems**: every warning of the last 31 days with when it opened, when it cleared and how long it lasted, the open ones first. **Keep coming back** at the top lists a warning that opened three times or more on the same device, with the total time, so you can see what to fix for good or which limit to change. Press a row to open the device. At most 400 cleared problems are kept. A problem that was open before the app started keeping this list has no start time. Turn the view off with **Settings → History → Problem history** (`problem_history`).
 
 ## Ping
 

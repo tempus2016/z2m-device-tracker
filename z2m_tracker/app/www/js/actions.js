@@ -127,7 +127,7 @@
     async "cm-all"() { try { state.cmAll = await api("api/community"); render(); document.getElementById("cmSearch")?.focus(); } catch (err) { snack(err.message, ERR_MS); } },
     "model-filter": (b) => { state.query = b.dataset.q || ""; setChip("all"); go("devices"); },
     "log-more"() { state.logLimit = (state.logLimit || LOG_PAGE) + LOG_PAGE; renderActivity(); },
-    "log-mode"(b) { state.logMode = b.dataset.mode === "incidents" ? "incidents" : "all"; store.set("z2mt.logMode", state.logMode); renderActivity(); },
+    "log-mode"(b) { state.logMode = ["incidents", "problems"].includes(b.dataset.mode) ? b.dataset.mode : "all"; state.logLimit = LOG_PAGE; store.set("z2mt.logMode", state.logMode); renderActivity(); },
     "open-incident"(b) { state.logMode = "incidents"; store.set("z2mt.logMode", "incidents"); state.openIncidents.add(b.dataset.inc); go("activity"); },
     "toggle-incident"(b) { const o = state.openIncidents; if (!o.delete(b.dataset.inc)) o.add(b.dataset.inc); renderActivity(); },
     "msg-kind"(b) { const k = b.dataset.kind; if (!MSG.show.delete(k)) MSG.show.add(k); store.set("z2mt.msgKinds", JSON.stringify([...MSG.show])); renderMore(); document.querySelector(`[data-act="msg-kind"][data-kind="${CSS.escape(k)}"]`)?.focus(); },

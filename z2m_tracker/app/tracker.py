@@ -13,6 +13,7 @@ from datetime import datetime, timezone, tzinfo
 from typing import Any
 
 import firmware_notes
+import problem_history
 import report_pattern
 import since as since_last
 from backup_history import BackupHistory
@@ -533,6 +534,13 @@ class Tracker(
             return since_last.summary_since(
                 ts, time.time(), self.data["events"], self.data["devices"], self.data.get("issue_log")
             )
+
+    def problem_history(self) -> dict | None:
+        """Past and present problems with their times (problem_history.py), None when it's switched off."""
+        if self.options.get("problem_history", True) is False:
+            return None
+        with self.lock:
+            return problem_history.build(self.data.get("issue_log"), time.time())
 
     def changes(self, base_topic: str, since: float | None = None, until: float | None = None) -> dict:
         """What changed on one network before its score fell (see changes.py).
