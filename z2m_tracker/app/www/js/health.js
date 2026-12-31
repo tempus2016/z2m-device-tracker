@@ -285,15 +285,17 @@
         if (panel) acts.push(`<a class="btn" href="${esc(panel)}" target="_top">${th("health.open_z2m")}</a>`);
         return row({ key: i.key, tone: toneOf(i), icon, name: esc(issueName(i)), title: esc(issueTitle(i)), detail: esc(issueDetail(i)), why, extra: i.kind === "ghost_router" ? ghostList(i) : extra, acts, owner: ownerActs(i), own: ownerLine(i), label: issueName(i) });
       }
-      const kids = i.devices?.length || i.power_devices?.length ? issues.filter((x) => x.behind === i.ieee && nestedIssue(x, keys)) : [];
+      const kids = i.devices?.length || i.power_devices?.length || i.silent_devices?.length ? issues.filter((x) => x.behind === i.ieee && nestedIssue(x, keys)) : [];
       if (i.power_area || kids.length) {
-        const open = state.openGroups.has(i.ieee), all = i.power_area ? [i, ...kids] : kids;
-        const kid = (x) => { const k = state.byIeee.get(x.ieee); return `<button type="button" class="row click open-btn" data-open="${esc(x.ieee)}"><span class="state-ic off">${ic(k ? kindIcon(k) : "zigbee", "s20")}</span><span class="text"><span class="t1">${esc(x.name)}</span><span class="t2">${esc(cap(t("health.offline_for", { duration: issueVars(x).duration })))}${k?.area ? ` · ${esc(k.area)}` : ""}</span></span></button>`; };
+        const quiet = Boolean(i.silent_devices), noLead = i.power_area || quiet;
+        const open = state.openGroups.has(i.ieee), all = noLead ? [i, ...kids] : kids;
+        const kid = (x) => { const k = state.byIeee.get(x.ieee); return `<button type="button" class="row click open-btn" data-open="${esc(x.ieee)}"><span class="state-ic off">${ic(k ? kindIcon(k) : "zigbee", "s20")}</span><span class="text"><span class="t1">${esc(x.name)}</span><span class="t2">${esc(quiet ? t("health.silent_for", { duration: issueVars(x).duration }) : cap(t("health.offline_for", { duration: issueVars(x).duration })))}${k?.area ? ` · ${esc(k.area)}` : ""}</span></span></button>`; };
         const toggle = `<button class="btn" data-act="toggle-group" data-ieee="${esc(i.ieee)}" aria-expanded="${open}">${open ? th("health.hide_devices") : th("health.show_devices", { n: all.length })}</button>`;
         const head = i.power_area
           ? { icon: "power-plug", name: th("issue.power_loss.title", { area: esc(i.power_area) }), title: esc(issueLabel(i)), detail: esc(issueDetail(i)) }
+          : quiet ? { icon: "sitemap", name: esc(issueTitle(i)), title: esc(issueLabel(i)), detail: esc(issueDetail(i)) }
           : { icon: "router-wireless", name: esc(i.name), open: i.ieee, title: esc(issueTitle(i)), detail: esc(t("health.behind", { n: kids.length, duration: issueVars(i).duration })) };
-        return row({ key: i.key, tone: "bad", ...head, sub: esc([d?.area, multi ? netLabel(i.instance) : null].filter(Boolean).join(" · ")), used: usedBy(d), also: alsoList(i.ieee, rest), extra: (open ? `<div class="group-list">${all.map(kid).join("")}</div>` : ""), acts: [toggle, ...(i.power_area ? [] : issueActionList(i))], owner: ownerActs(i), own: ownerLine(i), label: i.name });
+        return row({ key: i.key, tone: quiet ? toneOf(i) : "bad", ...head, sub: esc([d?.area, multi ? netLabel(i.instance) : null].filter(Boolean).join(" · ")), used: usedBy(d), also: alsoList(i.ieee, rest), extra: (open ? `<div class="group-list">${all.map(kid).join("")}</div>` : ""), acts: [toggle, ...(noLead ? [] : issueActionList(i))], owner: ownerActs(i), own: ownerLine(i), label: quiet ? issueTitle(i) : i.name });
       }
       const off = i.kind === "offline" && d;
       const cause = off ? offlineCause(d) : null;
@@ -320,7 +322,7 @@
     const saved = hgSaved(), kindGroup = state.data.issue_groups || {};
     const byGroup = new Map(HG_GROUPS.map(([k]) => [k, []]));
     for (const g of [...fresh, ...ongoing, ...netWarn, ...info]) (byGroup.get(kindGroup[g[0].kind]) || byGroup.get("other")).push(g);
-    const rowName = (g) => (g[0].power_area ? t("issue.power_loss.title", { area: g[0].power_area }) : issueName(g[0]));
+    const rowName = (g) => (g[0].power_area ? t("issue.power_loss.title", { area: g[0].power_area }) : g[0].silent_devices ? issueTitle(g[0]) : issueName(g[0]));
     // What a person would call a change to a problem row; "offline for 6 minutes" a minute later is not one.
     const rowSig = (g) => { const i = g[0], a = owned[i.key]; return [i.kind, i.severity, toneOf(i, state.byIeee.get(i.ieee)), rowName(g), issueTitle(i), a ? `${a.who} ${!!a.due}` : "", g.length].join("\n"); };
     // One entry per element in the problems card: { id, html, sig } (see rowsPatch).

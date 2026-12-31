@@ -581,7 +581,10 @@
         ${sw("daily_summary", s.daily_summary === true, t("settings.daily_send"), th("settings.daily_send_desc"))}
         <div class="card-actions"><button class="btn" data-act="send-summary">${th("settings.send_now")}</button><button class="btn" data-act="send-daily">${th("settings.send_daily_now")}</button></div>
       </div>
-      <div class="card" data-section="checks"><div class="card-header"><div><h2 class="ch">${th("settings.checks")}</h2><small>${th("settings.checks_desc")}</small></div></div>${sw("learn_rhythm", s.learn_rhythm !== false, t("rhythm.setting"), th("rhythm.setting_desc"))}${profileDefaults()}${checks}</div>
+      <div class="card" data-section="checks"><div class="card-header"><div><h2 class="ch">${th("settings.checks")}</h2><small>${th("settings.checks_desc")}</small></div></div>${sw("learn_rhythm", s.learn_rhythm !== false, t("rhythm.setting"), th("rhythm.setting_desc"))}
+        ${sw("group_silences", s.group_silences !== false, t("settings.group_silences"), th("settings.group_silences_desc"))}
+        ${sw("learn_from_model", s.learn_from_model !== false, t("rhythm.model"), th("rhythm.model_desc"))}
+        ${sw("late_from_history", s.late_from_history !== false, t("rhythm.history"), th("rhythm.history_desc"))}${profileDefaults()}${checks}</div>
       <div class="card" data-section="thresholds"><div class="card-header"><h2 class="ch">${th("settings.thresholds")}</h2></div>
         ${num("offline_alert_minutes", t("settings.offline_for"), th("settings.offline_for_desc"), 0, 10080, th("settings.unit_min"))}
         ${num("critical_offline_minutes", t("settings.critical_offline_for"), th("settings.critical_offline_for_desc"), 0, 1440, th("settings.unit_min"))}

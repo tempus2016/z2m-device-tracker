@@ -275,6 +275,8 @@
     reliability_goal_missed: (p) => { p.goal = num2(p.goal); },
     late: (p) => { p.every = span(p.every); },
     late_learned: (p) => { p.every = span(p.every); p.longest = span(p.longest); },
+    late_model: (p) => { p.every = span(p.every); },
+    late_together: (p) => { p.names = listOf([...(p.names || []), ...(p.more ? [t("issue.router_offline.more", { n: p.more })] : [])]); },
     left_open: (p) => { p.usual = span(p.usual); },
     left_open_part: (p) => { p.usual = span(p.usual); },
     lqi_stuck: (p) => { p.seconds = span(p.seconds); },
@@ -314,8 +316,8 @@
   };
   // Likely causes of a daily signal dip (dip_cause.py), most likely first: translated lines, English as the fallback.
   const dipCauses = (i) => (i.causes || []).map((c) => tx(`dip.cause.${c.msg}`, c.params, c.text)).filter(Boolean);
-  // Offline devices behind an offline router (or folded into a power loss) are shown inside the lead issue, not on their own.
-  const nestedIssue = (i, keys) => Boolean(i.behind) && keys.has(`offline:${i.behind}`);
+  // Devices behind an offline router, folded into a power loss or gone quiet together are shown inside the lead issue, not on their own.
+  const nestedIssue = (i, keys) => Boolean(i.behind) && keys.has(`${i.kind}:${i.behind}`);
   const ownIssues = (issues) => { const keys = new Set(issues.map((i) => i.key)); return issues.filter((i) => !nestedIssue(i, keys)); };
   const healthIssues = (issues) => ownIssues(issues).filter((i) => i.kind !== "update");
   // Health lists one row per device: its worst issue leads and the rest fold under it. Network and group issues stay one row each.

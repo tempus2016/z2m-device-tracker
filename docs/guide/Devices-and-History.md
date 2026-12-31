@@ -304,7 +304,7 @@ Once learned, the card shows:
 - **Sleeps**: its longest normal silence, and when that usually starts if it's always at the same time of day.
 - **Alert**: how long a silence it takes to raise Stopped reporting, and whether that limit was learned ("auto") or set by you.
 
-Only a device that reports on a steady timer gets a learned limit. A device that reports only when something happens, like a button or a remote, has no silence that says anything is wrong, and the card says so.
+Only a device that reports on a steady timer gets a learned limit. A device that reports only when something happens, like a button or a remote, has no silence that says anything is wrong, and the card says so. If its type has a default profile that applies to it, the device may stay silent for as long as it normally does before it is flagged.
 
 **Set my own** lets you pick the profile yourself. **Forget** clears everything learned for the device, and learning starts again.
 

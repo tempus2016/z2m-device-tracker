@@ -15,6 +15,7 @@ from typing import Any
 import holiday
 import sources
 from alert_tuning import note_mute
+from community import model_key, record_model
 from health import (
     REPORT_EVERY_MAX,
     REPORT_EVERY_MIN,
@@ -28,6 +29,7 @@ from reporting_profiles import chosen_profile
 from reporting_profiles import clean_defaults as clean_profile_defaults
 from reporting_profiles import defaults as profile_defaults
 from reporting_profiles import effective as effective_profile
+from rhythm import limit_after
 from tracker_base import (
     ASSET_FIELDS,
     MAX_TASKS,
@@ -43,6 +45,9 @@ from tracker_base import (
 )
 
 _LOGGER = logging.getLogger("z2m_tracker")
+
+# Learned, steady devices of one model that together can set a limit for a new one.
+MODEL_PEERS = 2
 
 
 class UpkeepMixin:
@@ -218,6 +223,13 @@ class UpkeepMixin:
         _rhythm() when already worked out; without it, it is worked out only where it can matter."""
         if info is None and self._uses_rhythm(record):
             info = self._rhythm(record, now)
+        floor, peers = None, (None, None)
+        if info and not info.get("excused") and self._uses_rhythm(record):
+            if info["learned"]:
+                if info.get("steady") is False and self.options.get("late_from_history", True):
+                    floor = limit_after(info["longest"])
+            elif self.options.get("learn_from_model", True):
+                peers = self._model_silence(record, now)
         return effective_profile(
             record,
             kind_of(record),
@@ -226,7 +238,42 @@ class UpkeepMixin:
             learned=info["limit"] if info else None,
             learn=bool(self.options.get("learn_rhythm", True)),
             excused=bool(info and info.get("excused")),
+            floor=floor,
+            peer=peers[0],
+            peer_sure=peers[1],
         )
+
+    def _same_model(self, record: dict, now: float) -> list[dict]:
+        """The other devices in use of this device's model. The index is rebuilt at most once a minute."""
+        stamp = (int(now // 60), len(self.data["devices"]))
+        if self._model_index is None or self._model_index[0] != stamp:
+            index: dict[str, list[str]] = {}
+            for ieee, other in self.data["devices"].items():
+                model = record_model(other)
+                if model and other.get("status") == STATUS_ACTIVE and other.get("type") != "Coordinator":
+                    index.setdefault(model_key(*model), []).append(ieee)
+            self._model_index = (stamp, index)
+        model = record_model(record)
+        found = self._model_index[1].get(model_key(*model), []) if model else []
+        devices = self.data["devices"]
+        return [devices[ieee] for ieee in found if ieee != record["ieee"] and ieee in devices]
+
+    def _model_silence(self, record: dict, now: float | None = None) -> tuple[int | None, int | None]:
+        """How long the learned devices of the same model may be silent: (the longest of all of them, the
+        longest of the steady ones when there are at least MODEL_PEERS of those)."""
+        now = now or time.time()
+        with self.lock:
+            every, steady = [], []
+            for other in self._same_model(record, now):
+                info = self._rhythm(other, now)
+                if not info["learned"]:
+                    continue
+                limit = info["limit"] if info["steady"] else limit_after(info["longest"])
+                if limit:
+                    every.append(limit)
+                    if info["steady"]:
+                        steady.append(limit)
+        return max(every, default=None), max(steady) if len(steady) >= MODEL_PEERS else None
 
     def _listening_since(self, record: dict) -> float:
         """When the app could last start hearing this device: its own start, the last MQTT reconnect or the

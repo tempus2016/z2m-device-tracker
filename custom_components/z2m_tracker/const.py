@@ -96,7 +96,7 @@ def repairs_wanted(issues: list[dict], options: dict, limit: int) -> dict[str, d
     keys = {str(issue.get("key", "")) for issue in issues}
     wanted: dict[str, dict] = {}
     for issue in sorted(issues, key=lambda issue: serious_repair(issue) is None):
-        if issue.get("behind") and f"offline:{issue['behind']}" in keys:
+        if issue.get("behind") and f"{issue.get('kind')}:{issue['behind']}" in keys:
             continue
         if len(wanted) >= limit:
             # A flood of (possibly spoofed) devices must not bury real problems in Settings > Repairs.

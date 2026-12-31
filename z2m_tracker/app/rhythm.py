@@ -192,6 +192,13 @@ def _limit_of(band: int | None) -> int | None:
     return int(min(MAX_LIMIT, max(MIN_LIMIT, _edge(band) * MARGIN)))
 
 
+def limit_after(longest: Any) -> int | None:
+    """The silent limit that leaves room for a silence of `longest` seconds, None without one."""
+    if isinstance(longest, bool) or not isinstance(longest, (int, float)) or longest <= 0:
+        return None
+    return int(min(MAX_LIMIT, max(MIN_LIMIT, longest * MARGIN)))
+
+
 def limit(gaps: dict[str, float], slot: int) -> int | None:
     """Seconds of silence that are normal in this slot, or None when the device isn't steady or no band recurs."""
     entries = _entries(gaps)

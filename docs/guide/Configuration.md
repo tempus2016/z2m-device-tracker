@@ -104,6 +104,9 @@ These are in **Settings → Weekly summary**. **Send one now** and **Send today'
 | `disabled_checks` | empty | Checks to turn off completely. |
 | `notify_checks` | see below | Checks that send an alert. Checks not listed here (and not disabled) still show on **Health**. |
 | `learn_rhythm` | `true` | **Learn each device's rhythm**: works out how often each device reports and how long it normally sleeps, and flags **Stopped reporting** only when a silence is unusual for it. |
+| `late_from_history` | `true` | **Wait as long as a device is normally silent**: a device that reports only when something happens is flagged as **Stopped reporting** only after a silence longer than its longest normal one. `false` uses the default for its type. Needs `learn_rhythm`. |
+| `learn_from_model` | `true` | **Learn from the same model**: until a new device has been learned (7 days and 30 reports), how long others of its model are normally silent sets its limit. Needs `learn_rhythm`. |
+| `group_silences` | `true` | **Group devices that go quiet together**: when five or more devices of one network stop reporting at the same moment, one problem is shown and sent instead of one for each. |
 | `expected_outages` | `true` | (Configuration tab only.) Don't alert when a network goes offline at the time it does most days, such as a nightly Zigbee2MQTT restart. `false` alerts every time. |
 
 In **Settings → Checks** each check has one dropdown: **Off**, **Show in Health** or **Show and notify**. Event checks (joined, left, interview failed) only have **Off** and **Notify**. When the app reads only ZHA, the list shows only the checks that can fire with ZHA.

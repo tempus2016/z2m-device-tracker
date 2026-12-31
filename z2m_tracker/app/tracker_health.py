@@ -22,6 +22,7 @@ from health import (
     device_issues,
     group_power_loss,
     group_router_outages,
+    group_silences,
 )
 from history_import import IEEE_RE
 from mesh_score import record as record_mesh_score
@@ -583,12 +584,16 @@ class HealthMixin:
                 if profile["source"] == "learned" and info:
                     summary["report_source"] = "learned"
                     # The silence the limit that fired was built from: the one for this time of week.
-                    summary["rhythm_longest"] = info["slot_longest"]
+                    # An irregular device has no such limit: its longest normal silence set this one.
+                    summary["rhythm_longest"] = info["slot_longest"] or info["longest"]
+                elif profile["source"] == "model":
+                    summary["report_source"] = "model"
                 for issue in device_issues(record, summary, self.options, now, suggestions.get(record["ieee"], [])):
                     issue["name"] = _display_name(record) or record["ieee"]
                     issue["instance"] = record["instance"]
                     issues.append(issue)
             group_router_outages(issues, live, self.options, now)
+            group_silences(issues, live, self.options)
             group_power_loss(issues, live, self.options, now)
             issues.extend(self._network_issues(now))
             issues.extend(self._retained_issues())
@@ -619,7 +624,10 @@ class HealthMixin:
             issues.sort(key=lambda i: (order.get(i["severity"], 2), i["name"].lower()))
 
             def shape(items: list[dict]) -> list:
-                return [(i["key"], i.get("behind"), i.get("devices"), i.get("power_devices")) for i in items]
+                return [
+                    (i["key"], i.get("behind"), i.get("devices"), i.get("power_devices"), i.get("silent_devices"))
+                    for i in items
+                ]
 
             changed = shape(issues) != shape(self.issues)
             self.issues = issues
