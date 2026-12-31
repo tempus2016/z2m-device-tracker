@@ -11,6 +11,7 @@ IEEE = "0xf00dcafe00000001"
 HOUR = 3600
 DAY = 86400
 NOW = START  # 12:00:00 UTC, on the hour
+MIDNIGHT = NOW + 12 * HOUR  # the day is over: its battery level counts
 
 
 def hourly(counts: list[float], end: float = NOW) -> list[list[float]]:
@@ -88,36 +89,43 @@ def test_battery_fall_flags_a_faster_fall():
     # 1% a month for 30 days, then 4% in 7 days.
     usual = [80 - d / 30 for d in range(30)]
     recent = [usual[-1] - 4 * (d + 1) / 7 for d in range(7)]
-    found = odd.battery_fall(daily(usual + recent), NOW)
+    found = odd.battery_fall(daily(usual + recent), MIDNIGHT)
     assert found["dropped"] == 4.0
-    # Measured from the last reading before the recent week, 8 days back.
-    assert found["days"] == 8
+    # Measured from the last reading before the recent week.
+    assert found["days"] == 7
     assert found["usual_month"] == 1.5  # the floor: under 0.05% a day counts as 0.05
-    assert found["factor"] == 10.1
+    assert found["factor"] == 11.4
 
 
 def test_battery_fall_steady_rate_is_normal():
-    assert odd.battery_fall(daily([90 - 0.5 * d for d in range(40)]), NOW) is None
+    assert odd.battery_fall(daily([90 - 0.5 * d for d in range(40)]), MIDNIGHT) is None
 
 
 def test_battery_fall_needs_seven_days_of_baseline():
     recent = [70, 68, 66, 64, 62, 60, 58]
-    assert odd.battery_fall(daily([80] * 6 + recent), NOW) is None
-    assert odd.battery_fall(daily([80] * 9 + recent), NOW) is not None
+    assert odd.battery_fall(daily([80] * 6 + recent), MIDNIGHT) is None
+    assert odd.battery_fall(daily([80] * 9 + recent), MIDNIGHT) is not None
 
 
 def test_battery_fall_ignores_one_low_reading():
-    assert odd.battery_fall(daily([80] * 20 + [80, 80, 80, 80, 80, 80, 70]), NOW) is None
-    assert odd.battery_fall(daily([80] * 20 + [80, 80, 80, 80, 80, 71, 70]), NOW) is not None
+    assert odd.battery_fall(daily([80] * 20 + [80, 80, 80, 80, 80, 80, 70]), MIDNIGHT) is None
+    assert odd.battery_fall(daily([80] * 20 + [80, 80, 80, 80, 80, 71, 70]), MIDNIGHT) is not None
 
 
 def test_battery_fall_ignores_a_small_fall():
-    assert odd.battery_fall(daily([80] * 20 + [80, 80, 79, 79, 78, 78, 78]), NOW) is None
+    assert odd.battery_fall(daily([80] * 20 + [80, 80, 79, 79, 78, 78, 78]), MIDNIGHT) is None
 
 
 def test_battery_fall_starts_after_a_new_battery():
     # Fell to 20%, new battery 3 days ago: no baseline yet.
-    assert odd.battery_fall(daily([60 - d for d in range(40)] + [100, 97, 94]), NOW) is None
+    assert odd.battery_fall(daily([60 - d for d in range(40)] + [100, 97, 94]), MIDNIGHT) is None
+
+
+def test_battery_fall_leaves_out_today():
+    # The level still moves today: only full days are compared, so it can't open and close all day.
+    rows = daily([80] * 20 + [80, 80, 80, 80, 80, 71, 70])
+    assert odd.battery_fall(rows, NOW) is None
+    assert odd.battery_fall(rows, MIDNIGHT) is not None
 
 
 def test_battery_fall_bad_data():
@@ -206,7 +214,7 @@ def record(**overrides) -> dict:
 
 
 MESSAGES = {"usual": 40.0, "rate": 365.0, "factor": 9.1, "seconds": 9 * HOUR}
-BATTERY = {"usual_month": 1.5, "dropped": 4.0, "days": 8, "factor": 10.0}
+BATTERY = {"usual_month": 1.5, "dropped": 9.0, "days": 8, "factor": 10.0}
 SIGNAL = {"usual": 142, "lqi": 61, "seconds": 3 * DAY}
 
 
@@ -225,10 +233,37 @@ def test_issue_for_messages():
     assert issue["params"] == {"factor": 9.1, "usual": 40, "rate": 365, "seconds": 9 * HOUR}
 
 
+def test_battery_needs_the_smallest_drop():
+    small = {"odd": {"battery": {**BATTERY, "dropped": 7.0}}}
+    assert issues(small) == []
+    assert issues(small, {"odd_battery_drop": 8}) == []
+    assert len(issues(small, {"odd_battery_drop": 7})) == 1
+    # 0 turns the battery part off; the other two measures are still compared.
+    assert issues({"odd": {"battery": {**BATTERY, "dropped": 40.0}}}, {"odd_battery_drop": 0}) == []
+    (issue,) = issues({"odd": {"battery": BATTERY, "signal": SIGNAL}}, {"odd_battery_drop": 0})
+    assert issue["msg"] == "odd_signal"
+
+
+DRAIN = {"days": 14, "dropped": 27.0, "rate": 1.9, "usual_rate": 0.5, "factor": 4.0}
+
+
+def test_battery_drain_names_the_cold():
+    (warm,) = issues({"battery_drain": DRAIN})
+    assert warm["msg"] == "battery_drain"
+    assert "temp" not in warm["params"]
+    (cold,) = issues({"battery_drain": DRAIN, "battery_temp": 2.4})
+    assert cold["msg"] == "battery_drain_cold"
+    assert cold["params"]["temp"] == 2.4
+    assert "It averaged 2.4 °C" in cold["detail"]
+    via = {"battery_drain": DRAIN, "battery_temp": 2.4, "parent": {"name": "Sim Plug Hall", "lqi": 56}}
+    assert issues(via)[0]["msg"] == "battery_drain_cold_via"
+    assert issues(via, {"battery_cold_cause": False})[0]["msg"] == "battery_drain_via"
+
+
 def test_issue_for_battery():
     (issue,) = issues({"odd": {"battery": BATTERY}})
     assert issue["title"] == "Battery falling 10 times faster than usual"
-    assert issue["detail"] == "Usually about 1.5% a month, 4% in the last 8 days."
+    assert issue["detail"] == "Usually about 1.5% a month, 9% in the last 8 days."
     assert issue["msg"] == "odd_battery"
 
 

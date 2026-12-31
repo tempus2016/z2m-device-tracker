@@ -236,6 +236,7 @@ What counts:
 - Power, energy and current on a switchable device only while it's switched on (an hour in total, or switched on twice, during the flat stretch), and only if they showed load while on before. A socket that is off reads 0 W for good reason.
 - Not a load reading at 0 while the device's voltage or another outlet's power still changes. The meter works, and something small like a night light can read 0 W.
 - The device must have reported at least 20 times in the flat stretch, and in the last day.
+- Not the voltage of a battery device: a healthy battery holds the same voltage for weeks. **Settings → Thresholds → Check battery voltage for being stuck** (`stuck_battery_voltage`) includes it.
 
 After an upgrade, the app reads up to 30 days of Home Assistant's long-term statistics for each reading, so a reading that stopped before the upgrade can be caught on day one. ZHA devices always learn from scratch. Without statistics it learns from scratch, so nothing alerts in the first days. `stuck_measurement_days` (default 5) and `stuck_measurement_enabled` are on the [Configuration](Configuration.md#thresholds) page.
 
@@ -316,6 +317,8 @@ A device sending hundreds of messages an hour slows the whole mesh. Raise its re
 ### Battery draining fast
 
 The problem names the router the device connects through and its link quality. A weak link makes the device keep retrying, which drains the battery. Move it to a closer router, or check for a sensor stuck reporting.
+
+A device in a cold place loses battery level without anything being wrong. When the device's own temperature averaged under 10 °C over the last week, the problem says that the cold may be why. The level comes back when it warms up. Turn this off with **Settings → Batteries → Name the cold as a cause** (`battery_cold_cause`).
 
 ### Binding lost
 
@@ -428,7 +431,7 @@ A light or plug that ignores one command in five usually has a weak link, or a r
 Shepherd learns each device's own normal from the history it already keeps and tells you when the device moves sharply away from it and stays there. It looks at three things:
 
 - **Messages.** Every one of the last 6 full hours had at least 4 times the device's usual hourly rate (the median day of the last 14), at least 30 messages an hour, and more than its busiest 6 hours before. Example: "Sending 9 times its usual messages. Usually 40 an hour, 365 an hour for the last 9 h."
-- **Battery.** Over the last 7 days the battery fell at least 3% and at least 4 times faster than over the weeks before (up to 60 days, since the last battery change). One low reading does not count.
+- **Battery.** Over the last 7 full days the battery fell at least 8% and at least 4 times faster than over the weeks before (up to 60 days, since the last battery change). One low reading does not count, and neither does today's level, which still moves up and down. Change the 8% in **Settings → Thresholds** (`odd_battery_drop`); `0` turns this part off.
 - **Signal.** Link quality stepped down by at least 30% (and 20 points) and every hourly reading has stayed below the old level for 24 hours or more. A short dip is not reported.
 
 Nothing shows until the device has 7 days of history from before the change. If the new behaviour goes on for about a week, it becomes the device's normal and the message and signal rows clear on their own.

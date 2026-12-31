@@ -969,8 +969,14 @@ def stuck_measurement_issue(record: dict, options: dict, now: float, skip: str |
     if not options.get("stuck_measurement_enabled", True):
         return None
     days = int(options.get("stuck_measurement_days", STUCK_DEFAULT_DAYS))
+    # A battery holds its voltage for weeks: that is how it should be, not a stuck reading.
+    steady_voltage = not options.get("stuck_battery_voltage", False) and is_battery(record) and not is_mains(record)
     # A reading the frozen check already flags isn't named twice.
-    found = [item for item in stuck_readings(record.get("stuck_watch") or {}, now, days) if item["key"] != skip]
+    found = [
+        item
+        for item in stuck_readings(record.get("stuck_watch") or {}, now, days)
+        if item["key"] != skip and not (steady_voltage and item["key"].startswith("voltage"))
+    ]
     if not found:
         return None
     first = found[0]
@@ -1008,6 +1014,9 @@ def stuck_measurement_issue(record: dict, options: dict, now: float, skip: str |
     }
 
 
+# Percent a battery must lose in a week before it counts as falling faster than usual.
+ODD_BATTERY_DROP = 8
+
 # The checks that already report each odd measure: when one of them fires, odd behaviour says nothing.
 ODD_COVERED_BY = {
     "messages": ("chatty",),
@@ -1020,11 +1029,13 @@ def _times(factor: float) -> str:
     return f"{factor:.0f}" if factor >= 10 or float(factor).is_integer() else f"{factor:.1f}"
 
 
-def odd_behaviour_issue(summary: dict, raised: set[str]) -> dict | None:
+def odd_behaviour_issue(summary: dict, raised: set[str], options: dict | None = None) -> dict | None:
     """The first odd measure (see odd_behaviour.py) no other check already reported, or None.
 
-    One row per device: messages first, then battery, then signal.
+    One row per device: messages first, then battery, then signal. A battery that lost less than the
+    odd_battery_drop option in the week is left out; 0 leaves them all out.
     """
+    least = (options or {}).get("odd_battery_drop", ODD_BATTERY_DROP)
     odd = summary.get("odd")
     if not isinstance(odd, dict):
         return None
@@ -1041,6 +1052,8 @@ def odd_behaviour_issue(summary: dict, raised: set[str]) -> dict | None:
                 "params": {"factor": found["factor"], "usual": usual, "rate": rate, "seconds": found["seconds"]},
             }
         if measure == "battery":
+            if not least or found["dropped"] < least:
+                continue
             return {
                 "title": f"Battery falling {_times(found['factor'])} times faster than usual",
                 "detail": (
@@ -1579,21 +1592,31 @@ def device_issues(
     if drain:
         parent = summary.get("parent")
         via = f" It connects through {parent['name']} (LQI {parent['lqi']})." if parent and parent.get("name") else ""
+        cold = summary.get("battery_temp") if options.get("battery_cold_cause", True) else None
+        if cold is not None:
+            why = (
+                f" It averaged {cold:g} °C over the last week. Batteries read lower in the cold, so that may be all it is: "
+                "the level comes back when it warms up. If it keeps falling, look for a weak link or a sensor stuck reporting."
+            )
+        else:
+            why = " Often a weak link to its router (it keeps retrying), or a sensor stuck reporting."
+        msg = "battery_drain_cold" if cold is not None else "battery_drain"
         add(
             "battery_drain",
             WARNING,
             "Battery draining fast",
-            f"Dropped {drain['dropped']:.0f}% in the last {drain['days']} days, about {drain['factor']:.0f}× its usual rate of {drain['usual_rate']:.2f}% a day.{via} Often a weak link to its router (it keeps retrying), or a sensor stuck reporting.",
-            "battery_drain_via" if via else "battery_drain",
+            f"Dropped {drain['dropped']:.0f}% in the last {drain['days']} days, about {drain['factor']:.0f}× its usual rate of {drain['usual_rate']:.2f}% a day.{via}{why}",
+            f"{msg}_via" if via else msg,
             dropped=round(drain["dropped"]),
             n=drain["days"],
             factor=round(drain["factor"]),
             usual_rate=round(drain["usual_rate"], 2),
             parent=parent.get("name") if via else None,
             lqi=parent.get("lqi") if via else None,
+            **({"temp": cold} if cold is not None else {}),
         )
 
-    odd = odd_behaviour_issue(summary, raised)
+    odd = odd_behaviour_issue(summary, raised, options)
     if odd:
         add("odd_behaviour", WARNING, odd["title"], odd["detail"], odd["msg"], **odd["params"])
 

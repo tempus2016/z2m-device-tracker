@@ -36,6 +36,7 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `alert_repeat_hours` | `24` | After a low battery, weak signal or signal drop alert has cleared, how long before the same alert may be sent again for that device. `0` sends it every time. See [When a device alerts](#when-a-device-alerts). |
 | `frozen_alert_hours` | `24` | How long a sensor reading must stay the same before it counts as frozen. A device can have its own value (**Limits for this device**, in the **Readings and reporting** card of its page). |
 | `stuck_measurement_enabled` | `true` | Run the **Measurement stuck** check. See [Stuck measurements](#stuck-measurements). |
+| `stuck_battery_voltage` | `false` | Let the **Measurement stuck** check judge the voltage of battery devices too. Off by default: a healthy battery holds the same voltage for weeks. See [Stuck measurements](#stuck-measurements). |
 | `stuck_measurement_days` | `5` | How many days (1 to 60) a power, energy, current, voltage or temperature reading that used to change must hold one value before it counts as stuck. |
 | `battery_alert_percent` | `15` | Battery level for a low battery alert. A device can have its own value (**Limits for this device**, in the **Readings and reporting** card of its page). |
 | `networkmap_hour` | `3` | Hour of the nightly routing scan, or `-1` to turn it off. |
@@ -54,6 +55,8 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `ota_window` | empty | Time window for automatic firmware updates, e.g. `02:00-05:00` (local time, may cross midnight). Empty turns automatic updates off. A failed update is retried once, the next night. |
 | `ota_min_battery` | `30` | Battery devices below this level are skipped by automatic and bulk updates. **Update anyway** overrides it for one device. |
 | `battery_auto_detect` | `true` | Record a battery change when a device's battery level jumps up by 25 points or more in a day. Off records changes only when you mark them. Set it in **Settings → Batteries**. See [Detected battery changes](#detected-battery-changes). |
+| `battery_cold_cause` | `true` | When a battery drops fast and the device's own temperature has averaged under 10 °C over the last week, say that the cold may be why. Off names only the link and stuck reporting. Set it in **Settings → Batteries**. |
+| `odd_battery_drop` | `8` | How many percent (1 to 50) a battery must lose in a week before **Not like itself** says it is falling faster than usual. `0` turns that part of the check off; messages and signal are still compared. |
 | `battery_confirm_detected` | `false` | Ask before recording a detected battery change: it waits in the **Battery** card on the device's page until you confirm or dismiss it. Set it in **Settings → Batteries**. |
 | `quiet_hours` | `false` | Hold alerts during quiet hours and send one summary when they end. |
 | `learn_rhythm` | `true` | Set each device's Stopped reporting limit from how often it reports. See [Learned rhythm](#learned-rhythm). |

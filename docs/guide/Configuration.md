@@ -124,7 +124,9 @@ With `learn_rhythm` off, learned limits stop flagging anything. Gaps keep being 
 | `frozen_alert_hours` | `24` | 0–720 | Reading unchanged for | How long a reading can stay identical, while the device keeps reporting, before it counts as frozen. `0` turns the check off. |
 | `stuck_measurement_enabled` | `true` | | Check for stuck measurements | Runs the [Measurement stuck](Health-Checks.md#measurement-stuck) check. |
 | `stuck_measurement_days` | `5` | 1–60 | Measurement stuck for | How many days a power, energy, current, voltage or temperature reading that used to change must hold one value before it's flagged. |
+| `stuck_battery_voltage` | `false` | | Check battery voltage for being stuck | Lets the [Measurement stuck](Health-Checks.md#measurement-stuck) check judge the voltage of battery devices too. A healthy battery holds the same voltage for weeks, so it's off by default. |
 | `battery_alert_percent` | `15` | 0–100 | Low battery at | Battery level at or below which a device is flagged. |
+| `odd_battery_drop` | `8` | 0–50 | Battery falling fast: smallest drop | How many percent a battery must lose in a week before [Not like itself](Health-Checks.md#not-like-itself) mentions it. `0` turns the battery part of that check off. |
 | `chatty_per_hour` | `1200` | 60–36000 | Chatty above | Messages an hour, averaged over 6 hours, above which a device is flagged as chatty. |
 | `weak_signal_lqi` | `30` | 1–255 | Weak signal below | Average link quality over 24 hours below which a Zigbee device is flagged as having a weak signal. |
 | `coordinator_hot_celsius` | `70` | 40–100 | Coordinator hot at | Temperature in °C at which a coordinator counts as hot. The **Coordinator running hot** check fires after 3 hours at or above it. |
@@ -159,6 +161,7 @@ These set what the **Impossible reading** check accepts. They are in **Settings 
 | --- | --- | --- | --- |
 | `battery_auto_detect` | `true` | Batteries → Detect battery changes | Records a battery change when a device's battery level jumps up by 25 points or more in a day. Off records changes only when you mark them with **Battery replaced**. |
 | `battery_confirm_detected` | `false` | Batteries → Ask before recording | A detected change waits in the **Battery** card on the device's page until you **Confirm** or **Dismiss** it. |
+| `battery_cold_cause` | `true` | Batteries → Name the cold as a cause | When a battery drops fast and the device's own temperature averaged under 10 °C over the last week, the problem says that the cold may be why. |
 | `battery_shop_url` | empty | Battery brands → Shop link | Store search address for the cart buttons in **Batteries to buy**, with `{type}` where the battery type goes, for example `https://www.amazon.co.uk/s?k={type}`. Any shop works. Empty hides the buttons. No affiliate tags are added. |
 | `energy_price` | `0` | Battery brands → Electricity price | What one kWh costs you, from 0 to 100 in your own currency, for example `0.29`. Prices the measured use of metering plugs in **Upkeep → Costs**. `0` shows kWh only. |
 

@@ -8,6 +8,7 @@ Each device is compared with its own normal, learned from series the Metrics sto
             or more, and the rate also beats the busiest stretch the device had before.
   battery   daily battery readings ("bat"). Usual is the fall over up to BATTERY_BASE_DAYS before
             the last BATTERY_RECENT_DAYS. Odd when the recent fall is BATTERY_FACTOR times faster.
+            Whole days only: today's level still moves up and down, and would open and close it all day.
   signal    hourly link quality averages ("lqi", 14 days). Odd when it stepped down by LQI_DROP
             of its usual and every reading has stayed down for LQI_HOLD_HOURS or longer.
 
@@ -139,7 +140,8 @@ def message_rate(points: Any, now: float) -> dict | None:
 
 def battery_fall(points: Any, now: float) -> dict | None:
     """A battery falling far faster than its own usual. points: [[day_ts, percent], ...]."""
-    rows = _rows(points, 2)
+    today = now // DAY * DAY
+    rows = [row for row in _rows(points, 2) if row[0] < today]
     start = 0
     for index in range(1, len(rows)):
         if rows[index][1] - rows[index - 1][1] >= BATTERY_CHANGED:

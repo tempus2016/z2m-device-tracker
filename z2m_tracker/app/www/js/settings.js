@@ -589,7 +589,9 @@
         ${num("frozen_alert_hours", t("settings.frozen_for"), th("settings.frozen_for_desc"), 1, 720, th("settings.unit_h"))}
         ${sw("stuck_measurement_enabled", s.stuck_measurement_enabled !== false, t("settings.stuck_check"), th("settings.stuck_check_desc"))}
         ${num("stuck_measurement_days", t("settings.stuck_for"), th("settings.stuck_for_desc"), 1, 60, th("settings.unit_days"))}
+        ${sw("stuck_battery_voltage", s.stuck_battery_voltage === true, t("settings.stuck_battery"), th("settings.stuck_battery_desc"))}
         ${num("battery_alert_percent", t("settings.battery_at"), th("settings.battery_at_desc"), 0, 100, "%")}
+        ${num("odd_battery_drop", t("settings.odd_battery"), th("settings.odd_battery_desc"), 0, 50, "%")}
         ${num("chatty_per_hour", t("settings.chatty_above"), th("settings.chatty_above_desc"), 60, 36000, th("settings.unit_per_h"))}
         ${num("weak_signal_lqi", t("settings.weak_below"), th("settings.weak_below_desc"), 1, 255, "LQI")}
         <div class="set-row"><div class="text"><div class="t1">${th("report.title")}</div><div class="t2">${th("bulk.desc", { n: state.data ? state.data.devices.filter((d) => customEvery(d) && d.status !== "removed").length : 0 })}</div></div><div class="ctl"><button class="btn" data-act="bulk-open" ${state.data ? "" : "disabled"}>${th("bulk.open")}</button></div></div>
@@ -627,6 +629,7 @@
       <div class="card" data-section="batteries"><div class="card-header"><div><h2 class="ch">${th("settings.batteries")}</h2><small>${th("settings.batteries_desc")}</small></div></div>
         ${sw("battery_auto_detect", s.battery_auto_detect !== false, t("settings.battery_detect"), th("settings.battery_detect_desc"))}
         ${sw("battery_confirm_detected", s.battery_confirm_detected === true, t("settings.battery_confirm"), th("settings.battery_confirm_desc"), s.battery_auto_detect === false)}
+        ${sw("battery_cold_cause", s.battery_cold_cause !== false, t("settings.battery_cold_cause"), th("settings.battery_cold_cause_desc"))}
         <div class="set-row"><div class="text"><div class="t1">${th("cells.settings")}</div><div class="t2">${th("cells.settings_desc")}</div></div><div class="ctl"><button class="btn" data-act="cell-add">${th("cells.add")}</button></div></div>
       </div>
       <div class="card" data-section="brands"><div class="card-header"><div><h2 class="ch">${th("brands.settings_title")}</h2><small>${th("brands.settings_desc")}</small></div></div>
