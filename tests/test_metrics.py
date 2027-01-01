@@ -298,6 +298,28 @@ def test_lqi_stuck_clears_when_the_value_changes(m):
     assert "lqi_stuck" not in m.summary(IEEE, now=end + HOUR)
 
 
+def test_lqi_at_the_top_of_the_scale_is_not_stuck(m):
+    end = _feed(m, [250, 240, 252, 248], START)
+    end = _feed(m, [255] * 220, end + HOUR)
+    assert "lqi_stuck" not in m.summary(IEEE, now=end)
+
+
+def test_lqi_is_not_stuck_while_other_readings_change(m):
+    end = _feed(m, [120, 96, 140, 110], START)
+    end = _feed(m, [87] * 120, end + HOUR)
+    m.add_changes(IEEE, [], now=end)  # a message that repeated everything proves nothing
+    assert "lqi_stuck" in m.summary(IEEE, now=end)
+    m.add_changes(IEEE, ["contact"], now=end)
+    assert "lqi_stuck" not in m.summary(IEEE, now=end)
+    # Nothing new for two days after that, with the signal still on the same value: stuck again.
+    later = _feed(m, [87] * 50, end + HOUR)
+    assert "lqi_stuck" in m.summary(IEEE, now=later)
+    for damaged in ("x", [1], [["a", 1, 0, {}]]):
+        m.series[IEEE]["chg"] = damaged
+        m.dirty = True
+        assert "lqi_stuck" in m.summary(IEEE, now=later)
+
+
 def test_lqi_variety_older_than_two_weeks_does_not_count(m):
     # Varied, then sat on 110 for 20 days, then moved to 87: only one other value in the two weeks before.
     end = _feed(m, [120, 96, 140, 110], START)

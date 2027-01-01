@@ -537,6 +537,17 @@ def test_lqi_stuck_is_info_and_names_the_value():
     assert "lqi_stuck" not in health.DEFAULT_NOTIFY
 
 
+def test_lqi_stuck_needs_readings_that_stand_still():
+    summary = {"lqi_stuck": {"value": 87.0, "count": 60, "seconds": 3 * 86400}}
+
+    def kinds(age):
+        readings = {"temperature": {"value": 20.5, "changed_at": iso(age), "reports": 1}}
+        return [i["kind"] for i in health.device_issues(record(readings=readings), summary, {}, START, [])]
+
+    assert "lqi_stuck" not in kinds(3600)
+    assert "lqi_stuck" in kinds(3 * 86400)
+
+
 def test_damaged_lqi_stuck_summary_raises_nothing():
     for bad in ("x", {"value": "a", "seconds": 5}, {"value": 87}):
         issues = health.device_issues(record(), {"lqi_stuck": bad}, {}, START, [])
