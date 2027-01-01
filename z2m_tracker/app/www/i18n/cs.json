@@ -3603,7 +3603,6 @@
   "gaudit.member_gone": "Stále je ve skupině {group}, ale už není zařízením v Zigbee2MQTT.",
   "gaudit.member_no_scenes": "Je ve skupině {group}, ale neumí ukládat scény. Vyvolání {scenes} ho přeskočí. Otevřete skupinu v Zigbee2MQTT a zkontrolujte ji.",
   "gaudit.binding_group_gone": "Svázáno se skupinou {group}, která už neexistuje. Jeho tlačítka přes tuto vazbu nic neovládají. Na kartě Vazby ho svažte s existující skupinou.",
-  "gaudit.group_empty": "Nemá žádné členy, takže její přepnutí nic neudělá. Přidejte členy, nebo ji v Zigbee2MQTT smažte.",
   "gaudit.remove": "Odebrat z ní",
   "gaudit.remove_title": "Odebrat {name} ze skupiny {group}?",
   "gaudit.remove_text": "Shepherd požádá Zigbee2MQTT, aby {name} vyjmulo ze skupiny {group}. Nic dalšího se ve skupině nemění.",

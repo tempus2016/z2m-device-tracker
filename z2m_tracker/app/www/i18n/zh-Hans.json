@@ -3117,7 +3117,6 @@
   "gaudit.member_gone": "仍在群组 {group} 中，但已不再是 Zigbee2MQTT 中的设备。",
   "gaudit.member_no_scenes": "在群组 {group} 中，但它无法存储场景。调用 {scenes} 时会跳过它。请在 Zigbee2MQTT 中打开该群组检查。",
   "gaudit.binding_group_gone": "绑定到了群组 {group}，而该群组已不存在。它的按钮通过该绑定控制不了任何东西。请在它的“绑定”选项卡中将其绑定到一个存在的群组。",
-  "gaudit.group_empty": "没有成员，因此开关它不会有任何效果。请在 Zigbee2MQTT 中添加成员或将其删除。",
   "gaudit.remove": "从中移除",
   "gaudit.remove_title": "将 {name} 从 {group} 中移除？",
   "gaudit.remove_text": "Shepherd 会请求 Zigbee2MQTT 把 {name} 移出群组 {group}。群组中的其他内容不变。",

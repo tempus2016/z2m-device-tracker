@@ -3181,7 +3181,6 @@
   "gaudit.member_gone": "Noch in der Gruppe {group}, aber kein Gerät mehr in Zigbee2MQTT.",
   "gaudit.member_no_scenes": "In der Gruppe {group}, kann aber keine Szenen speichern. Beim Abrufen von {scenes} wird es übersprungen. Öffne die Gruppe in Zigbee2MQTT, um das zu prüfen.",
   "gaudit.binding_group_gone": "An die Gruppe {group} gebunden, die es nicht mehr gibt. Seine Tasten steuern über diese Bindung nichts. Binde es in seinem Tab „Bindungen“ an eine Gruppe, die es gibt.",
-  "gaudit.group_empty": "Hat keine Mitglieder, das Schalten bewirkt also nichts. Füge Mitglieder hinzu oder lösche die Gruppe in Zigbee2MQTT.",
   "gaudit.remove": "Daraus entfernen",
   "gaudit.remove_title": "{name} aus {group} entfernen?",
   "gaudit.remove_text": "Shepherd bittet Zigbee2MQTT, {name} aus der Gruppe {group} zu nehmen. Sonst ändert sich in der Gruppe nichts.",

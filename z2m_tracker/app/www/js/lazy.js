@@ -6,7 +6,7 @@
   // the first time a page asks for them, in this order within a part, and all of them one by one once
   // the first screen is idle. Each file is in one part only; tests/test_sidebar_files.py checks the lists.
   const PARTS = {
-    network: ["coverage", "network", "map", "playback", "marks", "btcoverage"],
+    network: ["coverage", "network", "map", "playback", "marks", "btcoverage", "groups"],
     settings: ["rules", "settings"],
     activity: ["activity"],
     setup: ["setup"],
@@ -32,7 +32,7 @@
   };
   // The part a view needs before it can draw, and the part that adds an action a button can ask for first.
   const VIEW_PART = { network: "network", settings: "settings", activity: "activity" };
-  const ACT_PART = { "setup-open": "setup", palette: "palette", "replay-open": "replay", "holiday-open": "holiday", "batday-open": "batteryday", "helper-open": "helper", "guide-open": "guided", "repair-add": "repairs", "repair-edit": "repairs", "repair-remove": "repairs", "devset-restore": "devsettings", "devset-keep": "devsettings", "devset-check": "devsettings", "devset-copy": "devsettings", "removal-open": "removal", "standin-add": "standin", "standin-remove": "standin", "walk-open": "walk", "photo-edit": "photo", "photo-view": "photo", "photo-remove": "photo", "advice-open": "advice", "fwrep-open": "fwreport", "cell-add": "cells", "cell-open": "cells", "cell-state": "cells", "cells-edit": "cells", "migration-open": "migration", "netchange-open": "removal", "zgroup-new": "zhanet", "zgroup-edit": "zhanet", "zgroup-delete": "zhanet", zbind: "zhanet", "zbind-again": "zhanet", zunbind: "zhanet", "pick-open": "picks", "pick-add": "picks", "pick-limit": "picks", "pick-remove": "picks" };
+  const ACT_PART = { "setup-open": "setup", palette: "palette", "replay-open": "replay", "holiday-open": "holiday", "batday-open": "batteryday", "helper-open": "helper", "guide-open": "guided", "repair-add": "repairs", "repair-edit": "repairs", "repair-remove": "repairs", "devset-restore": "devsettings", "devset-keep": "devsettings", "devset-check": "devsettings", "devset-copy": "devsettings", "removal-open": "removal", "standin-add": "standin", "standin-remove": "standin", "walk-open": "walk", "photo-edit": "photo", "photo-view": "photo", "photo-remove": "photo", "advice-open": "advice", "fwrep-open": "fwreport", "cell-add": "cells", "cell-open": "cells", "cell-state": "cells", "cells-edit": "cells", "migration-open": "migration", "netchange-open": "removal", "grp-leave-all": "network", "zgroup-new": "zhanet", "zgroup-edit": "zhanet", "zgroup-delete": "zhanet", zbind: "zhanet", "zbind-again": "zhanet", zunbind: "zhanet", "pick-open": "picks", "pick-add": "picks", "pick-limit": "picks", "pick-remove": "picks" };
   // The page's policy runs a script only with this response's nonce: a script added here carries the same one.
   const LAZY = { nonce: document.currentScript?.nonce || "", done: new Set(), jobs: {}, failed: new Set(), waiting: new Set(), tried: new Set() };
   const partReady = (part) => PARTS[part].every((f) => LAZY.done.has(f));

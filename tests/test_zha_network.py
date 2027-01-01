@@ -428,7 +428,7 @@ def test_the_groups_card_escapes_and_offers_changes_only_when_allowed():
         'const esc=(s)=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");'
         "const t=(k,v)=>k+(v?JSON.stringify(v):''),th=(k,v)=>esc(t(k,v)),ic=()=>'',kindIcon=()=>'',groupName=(n)=>n;"
         "let allowed=true;const netsShown=()=>['zha'],zhaAllowed=()=>allowed,zhaAllowRow=(k)=>'ALLOW '+k;"
-        "const emptyState=(i,a,b)=>a+b,fmtDate=(s)=>s,span=(s)=>s,groupSteps=()=>'';"
+        "const emptyState=(i,a,b)=>a+b,fmtDate=(s)=>s,span=(s)=>s,groupSteps=()=>'',canBindNet=()=>true;"
         f"const state={{byIeee:new Map(),openGroupHist:new Set(),data:{{group_health:{json.dumps([group, empty])}}}}};"
         f"{part};const out=[groupListCard()];allowed=false;out.push(groupListCard());state.data.group_health=[];"
         "out.push(groupListCard());process.stdout.write(JSON.stringify(out));"

@@ -661,9 +661,25 @@ Passwords, the network key, the PAN ID and tokens are never stored or shown. A c
 
 ![The Groups card: each Zigbee2MQTT group with how many members are online](../images/group-health.png)
 
-**Network → Groups** lists every Zigbee2MQTT and ZHA group with how many of its members are online. ZHA groups always show their members, and can be [made and changed here](ZHA-and-Matter.md#groups-with-zha). A group with offline members shows each member, with the offline ones in red.
+**Network → Groups** lists every Zigbee2MQTT and ZHA group with how many of its members are online. Both can be made and changed here: see [Change Zigbee2MQTT groups](#change-zigbee2mqtt-groups) and [Groups with ZHA](ZHA-and-Matter.md#groups-with-zha). A group with offline members shows each member, with the offline ones in red.
 
 A device that dropped out of a group but is still on the network (for example after it left and was re-paired) is shown for 30 days, until it's back in the group, or until the group is deleted. Leaving a group is only noticed while the app is running.
+
+#### Change Zigbee2MQTT groups
+
+**New group** makes one. Give it a name and tick its members. A group number is optional: leave it empty and Zigbee2MQTT picks a free one. Tap a group to open it:
+
+- **On**, **Off** and **Set…** control the whole group. **Set…** has brightness, white or a colour, and the transition time. Groups of blinds have **Open**, **Stop**, **Close** and a position. You only see what the members can do.
+- **Change members** adds and removes devices. A device with several buttons or sockets is listed once for each, so you can add just one of them. The device itself has to answer, so an offline one fails and Shepherd names it. Wake a battery device first by pressing one of its buttons.
+- **Scenes** lists the group's scenes. The play button starts one, the pencil changes it and the bin deletes it. **New scene** either saves the devices as they are now or lets you choose the values, for the whole group or for one member.
+- **Settings** has the name, a description, the default transition, when the group counts as off, whether the group shows in Home Assistant, and under **Advanced** the MQTT settings. Changing when the group counts as off needs a restart of Zigbee2MQTT.
+- **Delete** asks every member to leave first. If one doesn't answer, Shepherd says so and offers **Delete anyway**. That member may then still listen to the old group until it is reset or paired again.
+
+**Leave all groups**, on a device's page under **Bindings**, takes the device out of every group it is in.
+
+Shepherd asks for a confirmation when a group has a lock, an alarm or a device you marked critical in it.
+
+Devices don't answer a command sent to a group, so Shepherd can't tell you whether each one followed it. From Zigbee2MQTT 2.15 it does show when Zigbee2MQTT couldn't send the command. With an older version it can only say that it asked.
 
 #### Out of step
 
@@ -676,9 +692,9 @@ Shepherd compares what Zigbee2MQTT already publishes. It sends nothing to your d
 | Still in a group, but no longer a device | Zigbee2MQTT lists a group member that is not in its device list any more. | **Remove from it** asks Zigbee2MQTT to take that member out of the group. Shepherd asks you first. If Zigbee2MQTT refuses, its answer is shown. |
 | Cannot store scenes | The group has scenes, but this member has no Scenes cluster, so recalling a scene skips it. | Open the group in Zigbee2MQTT and decide whether the device belongs there. |
 | Bound to a group that no longer exists | A switch or remote has a binding to a group ID that Zigbee2MQTT no longer lists, so that binding controls nothing. | **Bindings** opens the device's bindings, where you can bind it to a group that exists. |
-| Has no members | The group is empty, so switching it does nothing. | Add members or delete the group in Zigbee2MQTT. |
+| Has no members | The group is empty, so switching it does nothing. | Open the group below and add members, or delete it. |
 
-Two things are not compared, because Zigbee2MQTT does not publish them: which member is missing one of a group's scenes, and which groups a device itself still remembers. Shepherd never stores a scene for you: storing a scene saves the device's state at that moment, which may not be what you want.
+Two things are not compared, because Zigbee2MQTT does not publish them: which member is missing one of a group's scenes, and which groups a device itself still remembers. Shepherd never stores a scene by itself: storing a scene saves the device's state at that moment, which may not be what you want.
 
 ### Broken automations
 

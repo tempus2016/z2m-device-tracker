@@ -1014,7 +1014,7 @@
   .pick:has(input:checked) { background: var(--chip-on); }
   .lo-list { display: grid; gap: 2px; margin: 0 -12px 4px; padding: 0; max-height: 50vh; max-height: 50dvh; overflow: auto; overscroll-behavior: contain; }
   .confirm-body .lo-list .pick { display: flex; align-items: flex-start; gap: 12px; font-size: 14px; color: var(--text); margin: 0; }
-  .lo-list .pick input { margin-top: 11px; } .lo-list .state-ic { flex: none; }
+  .lo-list .pick input { margin-top: 11px; } .confirm-body .lo-list .pick:not(:has(.t2)):not(:has(.state-ic)) { align-items: center; } .lo-list .pick:not(:has(.t2)):not(:has(.state-ic)) input { margin-top: 0; } .lo-list .state-ic { flex: none; }
   .lo-list .pick .t1 { white-space: normal; overflow-wrap: anywhere; }
   .lo-list .pick .t2 { white-space: normal; } .lo-list .pick .t2.warn { color: var(--warning-text); }
   .pick .tag { font-size: 12px; color: var(--primary-text); white-space: nowrap; }
@@ -1226,6 +1226,13 @@
   .members { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 14px 72px; border-bottom: 1px solid var(--divider); }
   .members:last-child { border-bottom: 0; }
   .zg-acts { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 0 100%; margin-top: 4px; }
+  /* An open Zigbee2MQTT group: its buttons, members and scenes under the row. */
+  .grp-more { padding: 0 16px 8px 68px; display: grid; gap: 8px; } .grp-more .sub-h { padding: 8px 0 0; } .grp-more p { margin: 0; }
+  .grp-more .members { padding: 0; border: 0; } .grp-more .rep-list { padding: 0; } .grp-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .grp-sc { display: inline-flex; flex: none; } .grp-foot { margin: 8px 0 0 -12px; } .grp-hist { padding: 0 16px 8px 56px; } .app-one > .members { border: 0; }
+  .grp-adv { margin-bottom: 12px; } .grp-adv > summary { cursor: pointer; padding: 12px 0; font-size: 14px; }
+  .confirm-body input[type="color"].field { padding: 4px; }
+  @media (max-width: 520px) { .grp-more { padding-left: 16px; } .grp-hist { padding-left: 4px; } }
   .members a { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 10px; border-radius: 13px; border: 1px solid var(--divider); font-size: 12px; color: var(--text); text-decoration: none; max-width: 100%; overflow-wrap: anywhere; }
   @media (hover: hover) and (pointer: fine) { .members a:hover { background: var(--hover); } }
   .members a::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--success)); }

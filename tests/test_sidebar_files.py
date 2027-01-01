@@ -78,6 +78,7 @@ def test_views_and_actions_name_parts_that_exist():
         "js/playback.js",
         "js/marks.js",
         "js/btcoverage.js",
+        "js/groups.js",
     ]
     assert PARTS["settings"] == ["js/rules.js", "js/settings.js"]
 

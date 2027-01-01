@@ -54,6 +54,7 @@ from tracker_cold import ColdMixin
 from tracker_delta import DELTA_LOG, DeltaMixin
 from tracker_disagree import DisagreeMixin
 from tracker_goals import GoalsMixin
+from tracker_group_edit import GroupEditMixin
 from tracker_groups import GroupsMixin
 from tracker_guided_fix import GuidedFixMixin
 from tracker_health import HealthMixin
@@ -101,6 +102,7 @@ PARTS = (
     "tracker_intake",
     "tracker_sources",
     "tracker_groups",
+    "tracker_group_edit",
     "tracker_automations",
     "tracker_bindings",
     "tracker_network",
@@ -147,6 +149,7 @@ class Tracker(
     IntakeMixin,
     SourcesMixin,
     GroupsMixin,
+    GroupEditMixin,
     AutomationsMixin,
     BindingsMixin,
     NetworkMixin,
@@ -314,6 +317,14 @@ class Tracker(
         # Per base topic and group: member (ieee, endpoint) pairs and scene names, for the groups check (memory only).
         self.group_endpoints: dict[str, dict[str, list[tuple[str, int | None]]]] = {}
         self.group_scenes: dict[str, dict[str, list[str]]] = {}
+        # For making and changing groups (tracker_group_edit.py): scenes with their numbers, settings from
+        # bridge/info and the last state, per group per base topic. Memory only.
+        self.group_scene_ids: dict[str, dict[str, list[dict]]] = {}
+        self.group_options: dict[str, dict[str, dict]] = {}
+        self.group_states: dict[str, dict[str, dict]] = {}
+        self._group_leaving: dict[tuple[str, str, str], float] = {}
+        self._group_busy: dict[str, threading.Lock] = {}
+        self._set_watch: dict[str, dict] = {}
         self._unbinds: dict[str, float] = {}
         self._spof_cache: dict[str, tuple] = {}
         self._placement_cache: dict[str, tuple] = {}

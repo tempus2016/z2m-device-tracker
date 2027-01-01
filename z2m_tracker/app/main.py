@@ -1090,6 +1090,7 @@ def main() -> None:
 import app_feedback  # noqa: E402, F401
 import routes  # noqa: E402, F401
 import routes_devices  # noqa: E402, F401
+import routes_groups  # noqa: E402, F401
 import routes_network  # noqa: E402, F401
 import routes_picks  # noqa: E402, F401
 import routes_settings  # noqa: E402, F401

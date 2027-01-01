@@ -3181,7 +3181,6 @@
   "gaudit.member_gone": "Zit nog in groep {group}, maar is geen apparaat meer in Zigbee2MQTT.",
   "gaudit.member_no_scenes": "Zit in groep {group}, maar kan geen scènes opslaan. Bij het oproepen van {scenes} wordt het overgeslagen. Open de groep in Zigbee2MQTT om het te controleren.",
   "gaudit.binding_group_gone": "Gebonden aan groep {group}, die niet meer bestaat. De knoppen bedienen via die binding niets. Bind het via het tabblad Bindingen aan een groep die wel bestaat.",
-  "gaudit.group_empty": "Heeft geen leden, dus schakelen doet niets. Voeg leden toe of verwijder de groep in Zigbee2MQTT.",
   "gaudit.remove": "Eruit verwijderen",
   "gaudit.remove_title": "{name} uit {group} verwijderen?",
   "gaudit.remove_text": "Shepherd vraagt Zigbee2MQTT om {name} uit de groep {group} te halen. Verder verandert er niets in de groep.",

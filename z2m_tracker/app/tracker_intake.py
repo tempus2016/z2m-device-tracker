@@ -161,6 +161,10 @@ class IntakeMixin:
                     self._handle_availability(base_topic, rest[: -len("/availability")], text)
                     self.refresh_stand_ins()
                     return
+                if rest.endswith(("/response/set", "/response/get")):
+                    # Zigbee2MQTT 2.15 and later answer a command sent to <name>/request/set.
+                    self._answer_waiting(text)
+                    return
                 if rest.endswith("/set") or "/set/" in rest:
                     self._handle_command(base_topic, rest, retained, text)
                     return
@@ -563,12 +567,25 @@ class IntakeMixin:
             return
         self._changed(structural=True)
 
+    def _settle(self, payload: dict) -> bool:
+        """Hand an answer to the request that waits for it. False when none does."""
+        transaction = payload.get("transaction")
+        pending = self._pending.get(transaction) if isinstance(transaction, str) else None
+        if pending is None:
+            return False
+        pending["result"] = payload
+        pending["event"].set()
+        return True
+
+    def _answer_waiting(self, text: str) -> None:
+        parsed = _loads(text)
+        if isinstance(parsed, dict):
+            self._settle(parsed)
+
     def _handle_response(self, base_topic: str, kind: str, payload: dict) -> None:
         transaction = payload.get("transaction")
-        if transaction and transaction in self._pending:
-            pending = self._pending[transaction]
-            pending["result"] = payload
-            pending["event"].set()
+        if self._settle(payload):
+            pass
         elif kind == "networkmap" and str(transaction or "").startswith("z2mt-"):
             _LOGGER.info(
                 "Routing scan on %s answered after the time limit (status %s); saved it",
@@ -696,6 +713,7 @@ class IntakeMixin:
             if self.retained_commands.pop(topic, None) is not None:
                 self.revision += 1
             return
+        rest = rest.replace("/request/set", "/set", 1)
         name = rest[: -len("/set")] if rest.endswith("/set") else rest.rsplit("/set/", 1)[0]
         if retained:
             self._remember_retained_command(topic, base_topic, name, text)
@@ -807,6 +825,8 @@ class IntakeMixin:
     ) -> None:
         record = self._record_for(base_topic, name)
         if record is None:
+            if payload[:1] == "{" and base_topic in self.mqtt_topics:
+                self._handle_group_state(base_topic, name, _loads(payload))
             return
         self.messages.add(record["ieee"], "state", payload)
         parsed = None

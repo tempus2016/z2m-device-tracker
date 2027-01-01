@@ -30,6 +30,7 @@ from tracker_base import (
     record_memory,
     setting_value,
 )
+from tracker_group_edit import group_options
 from upgrade_impact import (
     ISSUE_MAX_DAYS,
     ISSUE_MIN_DAYS,
@@ -220,6 +221,10 @@ class BridgeMixin:
             bridge["info"] = slim
             self._changed(structural=True)
         if isinstance(info.get("config"), dict):
+            options = group_options(info["config"].get("groups"))
+            if options != self.group_options.get(base_topic):
+                self.group_options[base_topic] = options
+                self.revision += 1
             self._track_config(base_topic, info["config"])
         on = bool(info.get("permit_join"))
         # Z2M 2.x: permit_join_end is an epoch in ms. 1.x: permit_join_timeout is seconds left.

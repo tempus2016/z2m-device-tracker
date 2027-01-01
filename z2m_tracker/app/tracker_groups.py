@@ -28,6 +28,7 @@ from tracker_base import (
     _text,
     friendly_z2m_error,
 )
+from tracker_group_edit import LEAVING_SECONDS
 
 _LOGGER = logging.getLogger("z2m_tracker")
 
@@ -44,6 +45,7 @@ class GroupsMixin:
         endpoints: dict[str, dict[str, list[int]]] = {}
         pairs: dict[str, list[tuple[str, int | None]]] = {}
         scenes: dict[str, list[str]] = {}
+        scene_ids: dict[str, list[dict]] = {}
         for group in groups:
             if not isinstance(group, dict) or not isinstance(group.get("id"), (int, str)) or len(names) >= MAX_GROUPS:
                 continue
@@ -73,6 +75,11 @@ class GroupsMixin:
                 for s in listed[:50]
                 if isinstance(s, dict)
             ]
+            scene_ids[gid] = [
+                {"id": s["id"], "name": name}
+                for s, name in zip([s for s in listed[:50] if isinstance(s, dict)], scenes[gid], strict=True)
+                if isinstance(s.get("id"), int) and not isinstance(s["id"], bool)
+            ]
         previous = self.group_members.get(base_topic)
         facts = list(self.data.get("group_left") or [])
         # Forget facts for groups that are gone, and for members that are back in their group.
@@ -87,6 +94,10 @@ class GroupsMixin:
             for gid, current in members.items():
                 for ieee in previous.get(gid) or []:
                     if ieee in current:
+                        continue
+                    asked = self._group_leaving.pop((base_topic, gid, ieee), None)
+                    if asked is not None and time.time() - asked < LEAVING_SECONDS:
+                        # Taken out from here (tracker_group_edit.py): nothing to check.
                         continue
                     kept = [
                         f
@@ -104,14 +115,20 @@ class GroupsMixin:
             or members != previous
             or pairs != self.group_endpoints.get(base_topic)
             or scenes != self.group_scenes.get(base_topic)
+            or scene_ids != self.group_scene_ids.get(base_topic)
         ):
             self.revision += 1
         self.group_endpoints[base_topic] = pairs
         self.group_scenes[base_topic] = scenes
+        self.group_scene_ids[base_topic] = scene_ids
+        states = self.group_states.get(base_topic) or {}
+        for gid in set(states) - set(names):
+            del states[gid]
         self.groups[base_topic] = names
         self.group_members[base_topic] = members
         self._remember_groups(base_topic, members, endpoints)
         self._record_group_history(base_topic, names, members)
+        self._watch_set_scenes(base_topic)
 
     def _forget_ignored_groups(self, base_topic: str, gone: set[str]) -> None:
         """Drop the ignore of each deleted group, so a new group that gets the same ID isn't hidden."""
@@ -201,14 +218,7 @@ class GroupsMixin:
             names = self.groups.get(bt) or {}
             for gid, ieees in (self.group_members.get(bt) or {}).items():
                 left = left_by.get((bt, gid), [])
-                # An empty ZHA group shows too: it is filled or deleted from there.
-                if (
-                    bt != "zha"
-                    and not ieees
-                    and not left
-                    and not ((self.data.get("group_history") or {}).get(bt) or {}).get(gid)
-                ):
-                    continue
+                # An empty group shows too: it is filled or deleted from there.
                 members = []
                 for ieee in ieees:
                     record = devices.get(ieee) or {}
@@ -246,6 +256,7 @@ class GroupsMixin:
                         "left": left,
                         "since": state.get("since"),
                         "history": list(reversed(history)),
+                        **self.group_extras(bt, gid),
                     }
                 )
         out.sort(key=lambda g: (-g["offline"], not g["left"], g["name"].lower()))
