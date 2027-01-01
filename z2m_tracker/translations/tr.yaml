@@ -134,6 +134,12 @@ configuration:
   battery_auto_detect:
     name: Pil değişimlerini algıla
     description: Bir cihazın pil seviyesi 25 puan veya daha fazla yükseldiğinde pil değişimi kaydeder. Kapalıyken değişimler yalnızca siz işaretlediğinizde kaydedilir.
+  battery_cold_cause:
+    name: Soğuğu neden olarak belirt
+    description: Bir pil hızla düştüğünde ve cihazın kendi sıcaklığı ortalama 10 °C'nin altında kaldığında, nedenin soğuk olabileceğini belirtir.
+  odd_battery_drop:
+    name: Pil her zamankinden hızlı düşüyor (en küçük düşüş)
+    description: “Her zamanki gibi değil” kontrolünün bunu belirtmesi için bir pilin bir haftada yüzde kaç düşmesi gerektiği. 0 bu kontrolün pil bölümünü kapatır.
   battery_confirm_detected:
     name: Algılanan değişimi kaydetmeden önce sor
     description: Algılanan bir pil değişimi, siz onaylayana veya yok sayana kadar cihazın sayfasında bekler.
@@ -143,12 +149,33 @@ configuration:
   learn_rhythm:
     name: Her cihazın ritmini öğren
     description: Her cihazın Raporlamayı durdurdu sınırını, haftanın zamanına göre ne sıklıkla raporladığına bakarak ayarlar. Kapalıyken öğrenilen sınırlar hiçbir şeyi işaretlemez; boşluklar kaydedilmeye devam eder.
+  group_silences:
+    name: Birlikte sessizleşen cihazları grupla
+    description: Bir ağda beş veya daha fazla cihaz aynı anda raporlamayı bıraktığında, her biri için ayrı ayrı yerine tek bir sorun gösterir ve gönderir.
+  learn_from_model:
+    name: Aynı modelden öğren
+    description: Yeni bir cihazın ritmi öğrenilene kadar, aynı modeldeki diğer cihazların normal sessizlik süresini kullanır.
+  late_from_history:
+    name: "Raporlamayı bıraktı: normaldeki en uzun sessizliği kullan"
+    description: Yalnızca bir şey olduğunda raporlayan bir cihaz, işaretlenmeden önce normalde kaldığı kadar sessiz kalabilir. Kapalıyken türünün varsayılanı kullanılır.
   expected_outages:
     name: Beklenen kesintiler
     description: Bir ağ, çoğu gün çevrimdışı olduğu saatte çevrimdışı olursa (örneğin gece yeniden başlatması) uyarı vermez.
   storage_auto_resume:
     name: Depolanan cihazlar kendiliğinden geri gelir
     description: Depolanan bir cihaz, bir süre uzak kaldıktan sonra yeniden çevrimiçi olur olmaz tekrar kontrol edilir. Kapalıyken siz geri getirene kadar depoda kalır.
+  long_offline_days:
+    name: Çevrimdışı geçen günlerden sonra cihazı sor
+    description: Bir cihaz bu kadar gün çevrimdışı kaldığında Sağlık onu depoya kaldırmayı, değiştirmeyi veya kaldırmayı önerir. 0 hiçbir zaman sormaz.
+  problem_history:
+    name: Sorun geçmişi
+    description: "Geçmiş sorunları Etkinlik'te listeler: her birinin ne zaman başladığı, ne zaman çözüldüğü ve ne kadar sürdüğü."
+  history_fair_share:
+    name: Geçmişi ağlar arasında paylaştır
+    description: Olay geçmişi dolduğunda en çok yer kaplayan ağlardan yer açar, böylece hareketli bir ağ diğerlerini dışarı itemez.
+  hide_empty_incidents:
+    name: Hiçbir şeyi etkilemeyen olayları gizle
+    description: Hiçbir cihazı etkilemeyen ve hemen biten olayları göstermez, örneğin Zigbee2MQTT'nin hızlıca yeniden başlaması.
   quiet_start:
     name: Sessiz saatler başlangıcı
     description: Uygulamanın saat diliminde sessiz saatlerin başlangıcı, SS:DD biçiminde.
@@ -194,6 +221,9 @@ configuration:
   stuck_measurement_enabled:
     name: Takılı kalmış ölçümleri kontrol et
     description: Eskiden değişen ama cihaz raporlamaya devam ederken günlerdir aynı değeri okuyan güç, enerji, akım, gerilim veya sıcaklığı işaretler.
+  stuck_battery_voltage:
+    name: "Ölçüm takılı kalmış: pil voltajı"
+    description: Pilli cihazların voltajı günlerce aynı kaldığında onu da işaretler. Varsayılan olarak kapalıdır, çünkü sağlıklı bir pil voltajını haftalarca korur.
   stuck_measurement_days:
     name: Takılı kalmış ölçüm gecikmesi (gün)
     description: Böyle bir okumanın takılı kalmış sayılması için kaç gün boyunca tek bir değerde kalması gerektiği.

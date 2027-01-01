@@ -134,6 +134,12 @@ configuration:
   battery_auto_detect:
     name: Detekovat výměny baterií
     description: Zaznamenat výměnu baterie, když úroveň baterie zařízení vyskočí o 25 bodů nebo více. Při vypnutí se výměny zaznamenají, jen když je označíte.
+  battery_cold_cause:
+    name: Uvádět chlad jako příčinu
+    description: Když baterie rychle klesá a průměrná teplota naměřená samotným zařízením byla pod 10 °C, uvést, že příčinou může být chlad.
+  odd_battery_drop:
+    name: Baterie klesá rychleji než obvykle (minimální pokles)
+    description: Kolik procent musí baterie za týden ztratit, než to kontrola Chová se neobvykle zmíní. 0 vypne část této kontroly týkající se baterie.
   battery_confirm_detected:
     name: Zeptat se před záznamem detekované výměny
     description: Detekovaná výměna baterie čeká na stránce zařízení, dokud ji nepotvrdíte nebo nezamítnete.
@@ -143,12 +149,33 @@ configuration:
   learn_rhythm:
     name: Učit se rytmus každého zařízení
     description: Nastavit limit kontroly Přestalo hlásit u každého zařízení podle toho, jak často hlásí, podle doby v týdnu. Při vypnutí naučené limity nic neoznačují; intervaly mezi hlášeními se zaznamenávají dál.
+  group_silences:
+    name: Seskupit zařízení, která se odmlčí současně
+    description: Když pět nebo více zařízení jedné sítě přestane hlásit ve stejnou chvíli, zobrazit a poslat jeden problém místo samostatného pro každé.
+  learn_from_model:
+    name: Učit se od stejného modelu
+    description: Dokud se Shepherd nové zařízení nenaučí, řídit se tím, jak dlouho běžně mlčí jiná zařízení stejného modelu.
+  late_from_history:
+    name: "Přestalo hlásit: použít nejdelší běžné mlčení"
+    description: Zařízení, které hlásí, jen když se něco stane, může mlčet tak dlouho jako obvykle, než se označí. Při vypnutí platí výchozí nastavení pro jeho typ.
   expected_outages:
     name: Očekávané výpadky
     description: Neupozorňovat, když síť přejde do stavu offline v době, kdy to dělá většinu dní, například při nočním restartu.
   storage_auto_resume:
     name: Uskladněná zařízení se vracejí sama
     description: Uskladněné zařízení se začne znovu kontrolovat, jakmile je po odmlce zpět online. Při vypnutí zůstane uskladněné, dokud ho nevrátíte.
+  long_offline_days:
+    name: Zeptat se na zařízení po počtu dní offline
+    description: Když je zařízení offline takto dlouho, Stav nabídne jeho uskladnění, nahrazení nebo odebrání. Při 0 se neptá nikdy.
+  problem_history:
+    name: Historie problémů
+    description: "Zobrazovat minulé problémy na kartě Aktivita: kdy se každý objevil, kdy se vyřešil a jak dlouho trval."
+  history_fair_share:
+    name: Rozdělit historii mezi sítě
+    description: Když je historie událostí plná, uvolní se místo u sítí, které ho zabírají nejvíc, aby jedna neklidná síť nevytlačila ostatní.
+  hide_empty_incidents:
+    name: Skrýt incidenty bez následků
+    description: Vynechat incidenty, které nezasáhly žádné zařízení a hned skončily, například rychlý restart Zigbee2MQTT.
   quiet_start:
     name: Začátek klidových hodin
     description: Začátek klidových hodin v časovém pásmu aplikace, ve tvaru HH:MM.
@@ -194,6 +221,9 @@ configuration:
   stuck_measurement_enabled:
     name: Kontrolovat zamrzlá měření
     description: Označit výkon, energii, proud, napětí nebo teplotu, které se dříve měnily, ale už několik dní ukazují stejnou hodnotu, přestože zařízení dál hlásí.
+  stuck_battery_voltage:
+    name: "Zamrzlé měření: napětí baterie"
+    description: Označit i napětí bateriových zařízení, když se několik dní nemění. Ve výchozím stavu vypnuto, protože zdravá baterie drží napětí celé týdny.
   stuck_measurement_days:
     name: Prodleva zamrzlého měření (dny)
     description: Kolik dní musí taková hodnota zůstat stejná, než se považuje za zamrzlou.

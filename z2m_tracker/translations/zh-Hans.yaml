@@ -134,6 +134,12 @@ configuration:
   battery_auto_detect:
     name: 检测电池更换
     description: 设备电量上跳 25 个百分点或更多时，记录一次电池更换。关闭后只在你标记时才记录。
+  battery_cold_cause:
+    name: 将低温列为原因
+    description: 当电量快速下降，且设备自身温度平均低于 10 °C 时，说明可能是低温所致。
+  odd_battery_drop:
+    name: 电量下降比平时快（最小降幅）
+    description: 电量在一周内至少下降百分之多少，“表现异常”才会提及。0 表示关闭该检查的电池部分。
   battery_confirm_detected:
     name: 记录检测到的更换前先询问
     description: 检测到的电池更换会留在设备页面上，等你确认或忽略。
@@ -143,12 +149,33 @@ configuration:
   learn_rhythm:
     name: 学习每个设备的节奏
     description: 根据每个设备在一周各时段的上报频率，设定它的“停止上报”限值。关闭后学习到的限值不再标记任何内容；间隔仍会继续记录。
+  group_silences:
+    name: 合并同时没有动静的设备
+    description: 同一网络中有五个或更多设备同时停止上报时，只显示并发送一个问题，而不是每个设备一个。
+  learn_from_model:
+    name: 参考同型号设备学习
+    description: 在新设备学习完成之前，使用同型号其他设备平时的沉默时长。
+  late_from_history:
+    name: 停止上报：使用正常情况下最长的沉默时间
+    description: 只在有事发生时上报的设备，可以沉默到平时的时长，之后才会被标记。关闭后使用其类型的默认值。
   expected_outages:
     name: 预期内的中断
     description: 网络在大多数日子都会离线的时间离线时不发出警报，例如夜间重启。
   storage_auto_resume:
     name: 已收纳的设备自动回归
     description: 已收纳的设备在离开一段时间后一旦重新上线，就会再次接受检查。关闭后它会一直保持收纳状态，直到你将其取回。
+  long_offline_days:
+    name: 设备离线多少天后询问
+    description: 设备离线达到这么久后，“健康”会提供收纳、替换或移除的选项。0 表示从不询问。
+  problem_history:
+    name: 问题历史
+    description: 在“活动”中列出过去的问题：每个问题何时出现、何时解决、持续了多久。
+  history_fair_share:
+    name: 在网络之间均分历史
+    description: 事件历史已满时，从占用最多的网络中腾出空间，以免某个频繁变动的网络挤掉其他网络的记录。
+  hide_empty_incidents:
+    name: 隐藏没有影响的事故
+    description: 略去没有影响任何设备且立即结束的事故，例如 Zigbee2MQTT 的一次快速重启。
   quiet_start:
     name: 静默时段开始
     description: 静默时段的开始时间，采用应用的时区，格式为 HH:MM。
@@ -194,6 +221,9 @@ configuration:
   stuck_measurement_enabled:
     name: 检查不变的测量值
     description: 标记以前会变化、但在设备仍在上报的情况下连续数天读数相同的功率、电能、电流、电压或温度。
+  stuck_battery_voltage:
+    name: 测量值不变：电池电压
+    description: 电池设备的电压连续数天不变时也进行标记。默认关闭，因为正常的电池电压可以连续数周不变。
   stuck_measurement_days:
     name: 测量值不变延迟（天）
     description: 这类读数必须保持同一个值多少天才视为不变。

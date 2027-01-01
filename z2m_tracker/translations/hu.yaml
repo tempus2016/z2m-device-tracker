@@ -134,6 +134,12 @@ configuration:
   battery_auto_detect:
     name: Elemcserék felismerése
     description: Elemcserét rögzít, ha egy eszköz töltöttsége 25 vagy több ponttal megugrik. Kikapcsolva csak akkor rögzít cserét, ha te jelölöd.
+  battery_cold_cause:
+    name: A hideg megnevezése okként
+    description: Ha egy elem gyorsan merül, és az eszköz saját hőmérséklete átlagosan 10 °C alatt volt, jelzi, hogy a hideg lehet az oka.
+  odd_battery_drop:
+    name: A szokásosnál gyorsabban merülő elem (legkisebb esés)
+    description: Hány százalékot kell egy elemnek egy hét alatt esnie, mielőtt a „Szokatlanul viselkedik” ellenőrzés megemlíti. 0 esetén az ellenőrzés elemre vonatkozó része ki van kapcsolva.
   battery_confirm_detected:
     name: Kérdezzen a felismert csere rögzítése előtt
     description: A felismert elemcsere az eszköz oldalán vár, amíg meg nem erősíted vagy el nem veted.
@@ -143,12 +149,33 @@ configuration:
   learn_rhythm:
     name: Minden eszköz ritmusának tanulása
     description: Az egyes eszközök Abbahagyta a jelentést határértékét a jelentési gyakoriságukból állítja be, a hét időszakai szerint. Kikapcsolva a tanult határértékek nem jeleznek; a szünetek rögzítése folytatódik.
+  group_silences:
+    name: Az egyszerre elhallgató eszközök összevonása
+    description: Ha egy hálózat öt vagy több eszköze egyszerre hagyja abba a jelentést, eszközönkénti problémák helyett egyetlen problémát jelenít meg és küld el.
+  learn_from_model:
+    name: Tanulás az azonos modellű eszközökből
+    description: Amíg egy új eszközt meg nem tanul, az azonos modellű eszközök szokásos csendjét használja.
+  late_from_history:
+    name: "Abbahagyta a jelentést: a leghosszabb szokásos csend használata"
+    description: Egy eszköz, amely csak akkor jelent, ha történik valami, a szokásos ideig hallgathat, mielőtt megjelölésre kerül. Kikapcsolva a típusa alapértékét használja.
   expected_outages:
     name: Várt kiesések
     description: Ne riasszon, ha egy hálózat abban az időpontban megy offline, amikor a legtöbb napon szokott, pl. éjszakai újraindításkor.
   storage_auto_resume:
     name: Az elrakott eszközök maguktól térjenek vissza
     description: Az elrakott eszközt újra ellenőrizzük, amint a távollét után ismét online lesz. Kikapcsolva elrakva marad, amíg vissza nem hozod.
+  long_offline_days:
+    name: Kérdezzen az eszközről ennyi offline nap után
+    description: Ha egy eszköz ennyi ideje offline, az Állapot felajánlja az elrakását, cseréjét vagy eltávolítását. 0 esetén soha nem kérdez.
+  problem_history:
+    name: Problémák előzményei
+    description: "Felsorolja a korábbi problémákat az Események között: mikor jelentek meg, mikor szűntek meg, és meddig tartottak."
+  history_fair_share:
+    name: Az előzmények elosztása a hálózatok között
+    description: Ha az eseményelőzmények megtelnek, a legtöbbet tároló hálózatokból szabadít fel helyet, hogy egy nyugtalan hálózat ne szoríthassa ki a többit.
+  hide_empty_incidents:
+    name: Hatás nélküli incidensek elrejtése
+    description: Kihagyja azokat az incidenseket, amelyek egy eszközt sem érintettek, és azonnal véget értek, például a Zigbee2MQTT gyors újraindulását.
   quiet_start:
     name: Csendes órák kezdete
     description: A csendes órák kezdete az app időzónájában, ÓÓ:PP formában.
@@ -194,6 +221,9 @@ configuration:
   stuck_measurement_enabled:
     name: Beragadt mérések ellenőrzése
     description: Megjelöli azt a teljesítményt, energiát, áramerősséget, feszültséget vagy hőmérsékletet, amely korábban változott, de napok óta ugyanazt az értéket mutatja, miközben az eszköz továbbra is jelent.
+  stuck_battery_voltage:
+    name: "Beragadt mérés: elemfeszültség"
+    description: Az elemes eszközök feszültségét is megjelöli, ha napokig változatlan. Alapból kikapcsolva, mert egy jó elem hetekig tartja a feszültségét.
   stuck_measurement_days:
     name: Beragadt mérés késleltetése (nap)
     description: Hány napig kell egy ilyen mérésnek egyetlen értéken állnia, mielőtt beragadtnak számít.

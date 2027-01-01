@@ -1,5 +1,29 @@
 # Changelog
 
+## 4.5.0
+
+Fewer false warnings, a history of every problem, and sources you can switch in Shepherd itself. Update the app and the integration together.
+
+### Added
+- **Problem history** (**Activity → Problems**). Every warning of the last 31 days with when it opened, when it cleared and how long it lasted, and at the top the ones that keep coming back. ([#507](https://github.com/tempus2016/z2m-device-tracker/pull/507))
+- **Choose sources and networks in Settings.** **Settings → Sources** switches each source and adds or removes Zigbee2MQTT networks, with **Save and restart**. Buttons on phone alerts, expected outages, the Z-Wave dropped commands limit and the scan time limit have controls in Settings too. ([#509](https://github.com/tempus2016/z2m-device-tracker/pull/509))
+- **What became of it?** When a device has been offline for 14 days, Health offers to put it away, replace it or remove it. Set the number of days in **Settings → Stored devices**. ([#508](https://github.com/tempus2016/z2m-device-tracker/pull/508))
+- **Devices that go quiet together** are one problem and one alert: five or more of one network within 11 minutes. ([#503](https://github.com/tempus2016/z2m-device-tracker/pull/503))
+- **Dismiss** on **Worse since the upgrade**. It stays away for that upgrade and comes back only if a later one is also worse. ([#512](https://github.com/tempus2016/z2m-device-tracker/pull/512))
+
+### Changed
+- **What is plugged in** has one row per outlet, with its name, how it is doing and its power. The settings open under it. ([#514](https://github.com/tempus2016/z2m-device-tracker/pull/514))
+- **Stopped reporting** waits as long as a device is normally silent, when it reports only if something happens. Until a new device is learned, others of its model set the limit. ([#503](https://github.com/tempus2016/z2m-device-tracker/pull/503))
+- **Battery draining fast** says so when the cold may be the cause. ([#502](https://github.com/tempus2016/z2m-device-tracker/pull/502))
+- **History** shares its room between networks, so a restless one can't push the others out, and leaves out incidents that touched nothing. Both are switches in **Settings → History**. ([#505](https://github.com/tempus2016/z2m-device-tracker/pull/505))
+
+### Fixed
+- **Link quality stuck** no longer flags a device that reads 255, the top of the scale, or one whose other readings still change. ([#513](https://github.com/tempus2016/z2m-device-tracker/pull/513))
+- **Not like itself** no longer flags a small battery drop, or opens and clears all day. The smallest drop is in Settings. ([#502](https://github.com/tempus2016/z2m-device-tracker/pull/502))
+- **Measurement stuck** skips the voltage of battery devices, which is normally flat. ([#502](https://github.com/tempus2016/z2m-device-tracker/pull/502))
+- **A device paired again** shows as online from its next message. ([#504](https://github.com/tempus2016/z2m-device-tracker/pull/504))
+- **Less work for Home Assistant.** Shepherd no longer reads the whole registry again when something it doesn't use changes. ([#506](https://github.com/tempus2016/z2m-device-tracker/pull/506))
+
 ## 4.4.0
 
 The largest update so far. Shepherd can now look after ZHA and Z-Wave devices as well as watch them, reads Philips Hue, deCONZ and anything else you pick in Home Assistant, and helps with the big jobs: a move between ZHA and Zigbee2MQTT, a new channel or coordinator, and a battery day. Update the app and the integration together.
