@@ -627,12 +627,12 @@
       <div class="set-row"><div class="text"><div class="t1">${th("cold.limit")}</div><div class="t2">${th(`cold.limit_desc_${c.kind}`)}${c.own_limit ? ` ${th("cold.limit_own")}` : ""}</div></div><div class="ctl"><input class="field num" type="number" id="coldLimit" data-ieee="${esc(d.ieee)}" min="${min}" max="${max}" step="0.5" value="${esc(c.limit)}" aria-label="${esc(t("cold.limit"))}"><span class="unit">°C</span></div></div>
       ${alertsRow(d, "cold_storage", "cold.alerts.on", "cold.alerts.enabled")}`;
   };
-  // What is plugged into a metering plug (appliance_power.py): one block per outlet.
+  // What is plugged into a metering plug (appliance_power.py): one row per outlet, its settings folded under it.
   const appOutlet = (o) => (["_left", "_right", "_center"].includes(o) ? t(`appliance.outlet${o}`) : o ? t("appliance.outlet_n", { n: o.replace(/^_l?/, "") }) : "");
-  const appRow = (d, a) => {
-    const name = appOutlet(a.outlet), label = name ? `${t("appliance.title")}: ${name}` : t("appliance.title");
-    return `<div class="set-row app-row"><div class="text"><div class="t1">${esc(label)}</div><div class="t2">${th(a.kind ? "appliance.change_hint" : "appliance.desc")}</div></div><div class="ctl"><select class="field" id="appKind${esc(a.outlet)}" data-app="kind" data-outlet="${esc(a.outlet)}" data-ieee="${esc(d.ieee)}" aria-label="${esc(label)}">${["", ...APPLIANCES].map((k) => `<option value="${k}"${k === (a.kind || "") ? " selected" : ""}>${th(`appliance.kind_${k || "none"}`)}</option>`).join("")}</select></div></div>`;
-  };
+  const appKind = (d, a, label) => `<select class="field" id="appKind${esc(a.outlet)}" data-app="kind" data-outlet="${esc(a.outlet)}" data-ieee="${esc(d.ieee)}" aria-label="${esc(label)}">${["", ...APPLIANCES].map((k) => `<option value="${k}"${k === (a.kind || "") ? " selected" : ""}>${th(`appliance.kind_${k || "none"}`)}</option>`).join("")}</select>`;
+  const appLabel = (a) => [t("appliance.title"), appOutlet(a.outlet)].filter(Boolean).join(": ");
+  // Nothing set on the whole plug yet: the plain question, in the About card.
+  const appRow = (d, a) => `<div class="set-row app-row"><div class="text"><div class="t1">${esc(appLabel(a))}</div><div class="t2">${th("appliance.desc")}</div></div><div class="ctl">${appKind(d, a, appLabel(a))}</div></div>`;
   const appRows = (d) => (d.status === "removed" ? [] : d.appliance || []).filter((a) => !a.kind).map((a) => appRow(d, a)).join("");
   // Its normal in words: only what is known by now.
   const appNormal = (a) => {
@@ -641,25 +641,29 @@
     if (a.way === "steady") return w("appliance.normal_mean", a.mean_w);
     return listOf([w("appliance.normal_running", a.running_w), w("appliance.normal_idle", a.idle_w)].filter(Boolean)) || null;
   };
-  const appOne = (d, a, many) => {
+  const appKey = (ieee, outlet) => `${ieee}${outlet}`;
+  const appOne = (d, a) => {
     const unit = a.way === "runs" ? (v) => `${num2(v)} kWh` : (v) => `${num1(v)} W`;
     const vars = { duration: a.seconds ? span(a.seconds) : "", value: a.value ? unit(a.value) : "", normal: a.normal ? unit(a.normal) : "", have: a.have, need: a.need };
-    const learning = a.have < a.need ? t(a.way === "runs" ? "appliance.learning_runs" : "appliance.learning_days", vars) : null;
+    const learning = a.kind && a.have < a.need ? t(a.way === "runs" ? "appliance.learning_runs" : "appliance.learning_days", vars) : null;
     const runs = a.share === undefined ? null : a.cycle ? t("appliance.share_cycle", { n: a.share, duration: span(a.cycle) }) : t("appliance.share", { n: a.share });
-    return `${many ? `<div class="sub-h">${esc(appOutlet(a.outlet) || t("appliance.title"))}</div>` : ""}
-      ${kv([[th("appliance.now"), t(`appliance.state.${a.state}`, vars)],
-        [th("appliance.draws"), a.now_w === undefined ? null : `${num1(a.now_w)} W`],
-        [th("appliance.normal"), appNormal(a)],
-        [th("appliance.runs"), runs],
-        [th("appliance.learned"), learning]])}
-      ${appRow(d, a)}
-      <div class="set-row app-row"><div class="text"><div class="t1">${th("appliance.name")}</div><div class="t2">${th("appliance.name_hint")}</div></div><div class="ctl"><input class="field" type="text" id="appLabel${esc(a.outlet)}" data-app="label" data-outlet="${esc(a.outlet)}" data-ieee="${esc(d.ieee)}" maxlength="40" value="${esc(a.label)}" placeholder="${esc(t(`appliance.kind_${a.kind}`))}" aria-label="${esc(t("appliance.name"))}"></div></div>
-      ${a.have ? `<div class="set-row"><div class="text"><div class="t1">${th("appliance.relearn")}</div><div class="t2">${th("appliance.relearn_hint")}</div></div><div class="ctl"><button class="btn outlined" data-act="app-relearn" data-outlet="${esc(a.outlet)}" data-ieee="${esc(d.ieee)}">${th("appliance.relearn_do")}</button></div></div>` : ""}`;
+    const bare = learning && a.state === "learning";
+    const says = !a.kind ? "" : bare ? `${t("appliance.learned")} · ${learning}` : t(`appliance.state.${a.state}`, vars);
+    const tone = !a.kind ? "off" : ["nonstop", "stopped", "high"].includes(a.state) ? "warn" : "";
+    const facts = [[th("appliance.normal"), appNormal(a)], [th("appliance.runs"), runs], [th("appliance.learned"), bare ? null : learning]].filter(([, v]) => v);
+    const key = appKey(d.ieee, a.outlet), open = state.openApps.has(key), place = appOutlet(a.outlet), id = `data-outlet="${esc(a.outlet)}" data-ieee="${esc(d.ieee)}"`;
+    return `<div class="app-one"><button type="button" class="app-head" data-act="app-open" data-key="${esc(key)}" aria-expanded="${open}" aria-controls="appMore${esc(a.outlet)}"><span class="state-ic ${tone}">${ic("power-plug")}</span>
+        <span class="app-t"><span class="app-n">${a.label ? esc(a.label) : th(`appliance.kind_${a.kind || "none"}`)}</span>${says ? `<span class="app-s ${tone}">${esc(says)}</span>` : ""}${place ? `<span class="app-o">${esc(place)}</span>` : ""}${learning ? `<span class="app-bar"><i style="width:${Math.max(2, Math.min(100, Math.round((a.have / a.need) * 100)))}%"></i></span>` : ""}</span>
+        ${a.now_w === undefined ? "" : `<b class="app-w">${num1(a.now_w)} W</b>`}${ic("chevron-down")}</button>
+      <div class="app-more" id="appMore${esc(a.outlet)}"${open ? "" : " hidden"}>${facts.length ? kv(facts) : ""}
+        <label class="app-f"><span>${th("appliance.title")}</span>${appKind(d, a, appLabel(a))}<small>${th(a.kind ? "appliance.change_hint" : "appliance.desc")}</small></label>
+        ${a.kind ? `<label class="app-f"><span>${th("appliance.name")}</span><input class="field" type="text" id="appLabel${esc(a.outlet)}" data-app="label" ${id} maxlength="40" value="${esc(a.label)}" placeholder="${esc(t(`appliance.kind_${a.kind}`))}"><small>${th("appliance.name_hint")}</small></label>` : ""}
+        ${a.have ? `<div class="app-again"><button class="btn outlined" data-act="app-relearn" ${id}>${th("appliance.relearn")}</button><small>${th("appliance.relearn_hint")}</small></div>` : ""}</div></div>`;
   };
   const appBody = (d) => {
     const all = d.status === "removed" ? [] : d.appliance || [];
     if (!all.some((a) => a.kind)) return "";
-    return `${all.map((a) => (a.kind ? appOne(d, a, all.length > 1) : appRow(d, a))).join("")}
+    return `${all.map((a) => appOne(d, a)).join("")}
       ${alertsRow(d, "appliance_power", "appliance.alerts_on", "appliance.alerts_enabled")}`;
   };
   // A sensor with a stand-in (stand_in.py): which of the two its Home Assistant entity shows, and why.
@@ -1784,6 +1788,8 @@
       try {
         await api("api/appliance", { ieee, outlet, kind: picked ? el.value : was.kind, label: picked ? "" : el.value });
         state.editing = false;
+        // Just picked: its row stays open, so the name can follow.
+        if (picked && el.value) state.openApps.add(appKey(ieee, outlet));
         snack(t(!picked ? "common.saved" : el.value ? "appliance.on" : "appliance.off"));
         await load(); renderMore(true); $(`#${el.id}`)?.focus({ preventScroll: true });
       } catch (err) { el.value = (picked ? was.kind : was.label) || ""; snack(err.message, ERR_MS); }

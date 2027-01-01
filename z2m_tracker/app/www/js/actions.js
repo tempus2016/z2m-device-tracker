@@ -613,6 +613,12 @@
         state.settings = null; snack(t(done)); await load(); renderMore(true);
       } catch (err) { snack(t("settings.save_failed", { error: err.message }), ERR_MS); }
     },
+    // Opened in place, not redrawn: text being typed in another row stays.
+    "app-open"(b) {
+      const o = state.openApps, { key } = b.dataset, open = !o.delete(key);
+      if (open) o.add(key);
+      b.setAttribute("aria-expanded", open); b.nextElementSibling.hidden = !open;
+    },
     async "app-relearn"(b) {
       const { ieee, outlet } = b.dataset, a = (state.byIeee.get(ieee)?.appliance || []).find((x) => x.outlet === outlet);
       if (!a || !(await confirmDialog({ title: t("appliance.relearn_title"), ok: t("appliance.relearn_do"), danger: true, filled: true, html: `<p>${th("appliance.relearn_text")}</p>` }))) return;

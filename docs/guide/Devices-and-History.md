@@ -240,15 +240,15 @@ Good to know:
 
 In the **About** card of a Zigbee2MQTT plug that measures power, **What is plugged in** tells Shepherd what the outlet feeds: a fridge, freezer, washing machine, dishwasher, tumble dryer, pump, heater, something that is always on, or something else. You can add your own name for it. A double socket has one choice per outlet.
 
-Shepherd then learns the normal power of that appliance and shows it in its own **What is plugged in** card:
+Shepherd then learns the normal power of that appliance and shows it in its own **What is plugged in** card. Each outlet has one row with its name, how it is doing and the power it draws now. Open the row for its normal and to change what it is or its name.
 
-- **Now**: as usual, uses more than usual, running without a break, no real power drawn, or why it isn't checked;
+- **How it is doing**: as usual, uses more than usual, running without a break, no real power drawn, or why it isn't checked;
 - **Normal**: the usual power while it runs and in between. For a washing machine, dishwasher or dryer the energy and time of one run;
 - **Running**: for a fridge, freezer or pump, how much of the time it runs and how often it starts;
-- **Learning**: how far it is. It takes 7 days, or 8 runs of a washing machine, dishwasher or dryer. Nothing is flagged before that;
+- **Learning**: how far it is, with a bar. It takes 7 days, or 8 runs of a washing machine, dishwasher or dryer. Nothing is flagged before that;
 - **Alerts**: whether you get a message. The check only shows on Health until you turn alerts on; **Send alerts** does that for every appliance you set.
 
-Picking another appliance starts the learning over. So does **Start over**, for a new fridge in place of the old one. Changing only the name keeps what was learned.
+Picking another appliance starts the learning over. So does **Learn again**, for a new fridge in place of the old one. Changing only the name keeps what was learned.
 
 When you [replace](Replacing-a-Device.md) the plug, the new one takes over the appliance and its normal.
 
