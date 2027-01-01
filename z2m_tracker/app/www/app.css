@@ -1225,7 +1225,6 @@
   .adv .text { padding-top: 6px; line-height: 1.5; flex: 1; min-width: 0; }
   .members { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 14px 72px; border-bottom: 1px solid var(--divider); }
   .members:last-child { border-bottom: 0; }
-  .zg-acts { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 0 100%; margin-top: 4px; }
   /* An open Zigbee2MQTT group: its buttons, members and scenes under the row. */
   .grp-more { padding: 0 16px 8px 68px; display: grid; gap: 8px; } .grp-more .sub-h { padding: 8px 0 0; } .grp-more p { margin: 0; }
   .grp-more .members { padding: 0; border: 0; } .grp-more .rep-list { padding: 0; } .grp-acts { display: flex; flex-wrap: wrap; gap: 8px; }

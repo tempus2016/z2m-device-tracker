@@ -661,7 +661,7 @@ Passwords, the network key, the PAN ID and tokens are never stored or shown. A c
 
 ![The Groups card: each Zigbee2MQTT group with how many members are online](../images/group-health.png)
 
-**Network → Groups** lists every Zigbee2MQTT and ZHA group with how many of its members are online. Both can be made and changed here: see [Change Zigbee2MQTT groups](#change-zigbee2mqtt-groups) and [Groups with ZHA](ZHA-and-Matter.md#groups-with-zha). A group with offline members shows each member, with the offline ones in red.
+**Network → Groups** lists every Zigbee2MQTT and ZHA group with how many of its members are online. Both can be made and changed here: see [Change Zigbee2MQTT groups](#change-zigbee2mqtt-groups) and [Groups with ZHA](ZHA-and-Matter.md#groups-with-zha). Every group starts closed. Its row still says when members are offline or have left. Tap it to see the members, with the offline ones in red.
 
 A device that dropped out of a group but is still on the network (for example after it left and was re-paired) is shown for 30 days, until it's back in the group, or until the group is deleted. Leaving a group is only noticed while the app is running.
 

@@ -512,7 +512,7 @@ These checks show in Health but don't notify until you set them to **Show and no
 | Naming | A device still named by its IEEE address (`0x…`), or, when `naming_pattern` is set, a name that doesn't follow it. Low priority. See [Device names](#device-names). |
 | Runs firmware you noted | A device runs a firmware version you wrote a firmware note about. Low priority. See [Firmware notes](#firmware-notes). |
 
-**Network → Groups** lists every Zigbee2MQTT and ZHA group with how many of its members are online. Groups with offline members show each member, with the offline ones in red. A device that dropped out of a group but is still on the network (for example after it left and was re-paired) is flagged for 30 days, until it's back in the group, or until the group is deleted. Leaving a group is only noticed while the app is running.
+**Network → Groups** lists every Zigbee2MQTT and ZHA group with how many of its members are online. Every group starts closed, and its row still says when members are offline or have left. Tap it to see the members, with the offline ones in red. A device that dropped out of a group but is still on the network (for example after it left and was re-paired) is flagged for 30 days, until it's back in the group, or until the group is deleted. Leaving a group is only noticed while the app is running.
 
 Zigbee2MQTT groups are made and changed here too. **New group** makes one. Tap a group to switch it, set its brightness, colour or position, change its members, make and start scenes, rename it, change its settings or delete it. **Leave all groups** on a device's page takes it out of every group. See [Change Zigbee2MQTT groups](https://tempus2016.github.io/z2m-device-tracker/health-checks.html#change-zigbee2mqtt-groups).
 
