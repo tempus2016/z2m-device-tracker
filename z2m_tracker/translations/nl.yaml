@@ -134,6 +134,12 @@ configuration:
   battery_auto_detect:
     name: Batterijwissels detecteren
     description: Legt een batterijwissel vast wanneer het batterijniveau van een apparaat 25 punten of meer omhoog springt. Uit legt wissels alleen vast als je ze zelf markeert.
+  battery_cold_cause:
+    name: Kou als oorzaak noemen
+    description: Als een batterij snel daalt en de eigen temperatuur van het apparaat gemiddeld onder 10 °C lag, melden dat de kou de oorzaak kan zijn.
+  odd_battery_drop:
+    name: Batterij daalt sneller dan normaal (kleinste daling)
+    description: Hoeveel procent een batterij in een week moet verliezen voordat Gedraagt zich anders het meldt. 0 zet het batterijdeel van die controle uit.
   battery_confirm_detected:
     name: Vragen voor het vastleggen van een gedetecteerde wissel
     description: Een gedetecteerde batterijwissel wacht op de pagina van het apparaat tot je hem bevestigt of negeert.
@@ -143,12 +149,33 @@ configuration:
   learn_rhythm:
     name: Het ritme van elk apparaat leren
     description: Stelt voor elk apparaat de grens voor Rapporteert niet meer in op basis van hoe vaak het rapporteert, per moment van de week. Uit zorgt dat geleerde grenzen niets meer melden; tussentijden worden nog wel vastgelegd.
+  group_silences:
+    name: Apparaten die tegelijk stil worden groeperen
+    description: Als vijf of meer apparaten van één netwerk op hetzelfde moment stoppen met rapporteren, één probleem tonen en versturen in plaats van één per apparaat.
+  learn_from_model:
+    name: Leren van hetzelfde model
+    description: Zolang een nieuw apparaat nog niet geleerd is, uitgaan van hoe lang andere van hetzelfde model normaal stil zijn.
+  late_from_history:
+    name: "Rapporteert niet meer: de langste normale stilte gebruiken"
+    description: Een apparaat dat alleen rapporteert als er iets gebeurt, mag zo lang stil zijn als het normaal is voordat het gemeld wordt. Uit gebruikt de standaard voor het type.
   expected_outages:
     name: Verwachte storingen
     description: Niet waarschuwen wanneer een netwerk offline gaat op het tijdstip waarop het dat de meeste dagen doet, zoals bij een nachtelijke herstart.
   storage_auto_resume:
     name: Opgeborgen apparaten komen vanzelf terug
     description: Een opgeborgen apparaat wordt weer gecontroleerd zodra het na afwezigheid weer online is. Uit houdt het opgeborgen tot je het terughaalt.
+  long_offline_days:
+    name: Naar een apparaat vragen na dagen offline
+    description: Als een apparaat zo lang offline is, biedt Gezondheid aan het op te bergen, te vervangen of te verwijderen. Bij 0 wordt het nooit gevraagd.
+  problem_history:
+    name: Probleemgeschiedenis
+    description: "Eerdere problemen tonen bij Activiteit: wanneer elk ontstond, wanneer het was opgelost en hoe lang het duurde."
+  history_fair_share:
+    name: Geschiedenis verdelen over netwerken
+    description: Als de gebeurtenisgeschiedenis vol is, wordt ruimte gemaakt bij de netwerken die het meeste innemen, zodat een onrustig netwerk de andere niet verdringt.
+  hide_empty_incidents:
+    name: Incidenten zonder gevolgen verbergen
+    description: Incidenten weglaten die geen apparaat raakten en meteen voorbij waren, zoals een snelle herstart van Zigbee2MQTT.
   quiet_start:
     name: Begin stille uren
     description: Begin van de stille uren in de tijdzone van de app, als HH:MM.
@@ -194,6 +221,9 @@ configuration:
   stuck_measurement_enabled:
     name: Controleren op bevroren metingen
     description: Meldt vermogen, energie, stroom, spanning of temperatuur die vroeger veranderde maar al dagen dezelfde waarde geeft terwijl het apparaat blijft rapporteren.
+  stuck_battery_voltage:
+    name: "Meting bevroren: batterijspanning"
+    description: Ook de spanning van batterijapparaten melden als die dagenlang gelijk blijft. Standaard uit, omdat een gezonde batterij haar spanning wekenlang houdt.
   stuck_measurement_days:
     name: Vertraging bevroren meting (dagen)
     description: Hoeveel dagen zo'n meting op één waarde moet blijven voordat die als bevroren geldt.

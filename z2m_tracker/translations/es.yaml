@@ -134,6 +134,12 @@ configuration:
   battery_auto_detect:
     name: Detectar cambios de batería
     description: Registra un cambio de batería cuando el nivel de batería de un dispositivo sube de golpe 25 puntos o más. Desactivado, solo registra los cambios que marques tú.
+  battery_cold_cause:
+    name: Indicar el frío como causa
+    description: Cuando una batería baja rápido y la temperatura media del propio dispositivo es inferior a 10 °C, indica que el frío puede ser el motivo.
+  odd_battery_drop:
+    name: Batería que baja más rápido de lo habitual (bajada mínima)
+    description: Qué porcentaje debe perder una batería en una semana para que Comportamiento inusual lo mencione. 0 desactiva la parte de la batería de esa comprobación.
   battery_confirm_detected:
     name: Preguntar antes de registrar un cambio detectado
     description: Un cambio de batería detectado espera en la página del dispositivo hasta que lo confirmes o lo descartes.
@@ -143,12 +149,33 @@ configuration:
   learn_rhythm:
     name: Aprender el ritmo de cada dispositivo
     description: Fija el límite de Dejó de informar de cada dispositivo según la frecuencia con la que informa, por momento de la semana. Desactivado, los límites aprendidos no señalan nada; los intervalos se siguen registrando.
+  group_silences:
+    name: Agrupar dispositivos que quedan en silencio a la vez
+    description: Cuando cinco o más dispositivos de una red dejan de informar en el mismo momento, muestra y envía un solo problema en lugar de uno por dispositivo.
+  learn_from_model:
+    name: Aprender del mismo modelo
+    description: Hasta que se aprenda el ritmo de un dispositivo nuevo, usa el tiempo que otros de su modelo suelen estar en silencio.
+  late_from_history:
+    name: "Dejó de informar: usar el silencio normal más largo"
+    description: Un dispositivo que solo informa cuando ocurre algo puede estar en silencio tanto como sea normal en él antes de señalarse. Desactivado, se usa el valor predeterminado de su tipo.
   expected_outages:
     name: Caídas previstas
     description: No alerta cuando una red se queda sin conexión a la hora a la que lo hace casi todos los días, como un reinicio nocturno.
   storage_auto_resume:
     name: Los dispositivos almacenados vuelven solos
     description: Un dispositivo almacenado se vuelve a comprobar en cuanto está en línea de nuevo tras haber estado ausente. Desactivado, sigue almacenado hasta que lo recuperes.
+  long_offline_days:
+    name: Preguntar por un dispositivo tras (días sin conexión)
+    description: Cuando un dispositivo lleva tantos días sin conexión, Estado ofrece almacenarlo, sustituirlo o eliminarlo. 0 no pregunta nunca.
+  problem_history:
+    name: Historial de problemas
+    description: "Muestra los problemas pasados en Actividad: cuándo apareció cada uno, cuándo se resolvió y cuánto duró."
+  history_fair_share:
+    name: Repartir el historial entre las redes
+    description: Cuando el historial de eventos está lleno, libera espacio de las redes que más ocupan, para que una red inquieta no desplace a las demás.
+  hide_empty_incidents:
+    name: Ocultar incidentes sin efecto
+    description: Omite los incidentes que no afectaron a ningún dispositivo y terminaron enseguida, como un reinicio rápido de Zigbee2MQTT.
   quiet_start:
     name: Inicio de las horas de silencio
     description: Inicio de las horas de silencio en la zona horaria de la aplicación, como HH:MM.
@@ -194,6 +221,9 @@ configuration:
   stuck_measurement_enabled:
     name: Comprobar mediciones atascadas
     description: Señala la potencia, energía, corriente, tensión o temperatura que antes cambiaba pero lleva días marcando el mismo valor mientras el dispositivo sigue informando.
+  stuck_battery_voltage:
+    name: "Medición atascada: tensión de la batería"
+    description: Señala también la tensión de los dispositivos a pilas cuando no cambia durante días. Desactivado por defecto, porque una batería en buen estado mantiene su tensión durante semanas.
   stuck_measurement_days:
     name: Retardo de medición atascada (días)
     description: Cuántos días debe mantener una lectura así un mismo valor para considerarse atascada.

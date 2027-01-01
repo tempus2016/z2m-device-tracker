@@ -134,6 +134,12 @@ configuration:
   battery_auto_detect:
     name: Wykrywaj wymiany baterii
     description: Zapisuje wymianę baterii, gdy poziom baterii urządzenia skoczy w górę o 25 punktów lub więcej. Po wyłączeniu wymiany są zapisywane tylko wtedy, gdy je oznaczysz.
+  battery_cold_cause:
+    name: Podawaj zimno jako przyczynę
+    description: Gdy bateria szybko spada, a średnia temperatura z samego urządzenia była niższa niż 10 °C, informuj, że przyczyną może być zimno.
+  odd_battery_drop:
+    name: Bateria spada szybciej niż zwykle (minimalny spadek)
+    description: Ile procent bateria musi stracić w ciągu tygodnia, zanim kontrola Nietypowe zachowanie o tym wspomni. 0 wyłącza część tej kontroli dotyczącą baterii.
   battery_confirm_detected:
     name: Pytaj przed zapisaniem wykrytej wymiany
     description: Wykryta wymiana baterii czeka na stronie urządzenia, aż ją potwierdzisz lub odrzucisz.
@@ -143,12 +149,33 @@ configuration:
   learn_rhythm:
     name: Ucz się rytmu każdego urządzenia
     description: Ustawia limit kontroli Przestało raportować dla każdego urządzenia na podstawie tego, jak często raportuje, według pory tygodnia. Po wyłączeniu wyuczone limity niczego nie oznaczają; odstępy są nadal zapisywane.
+  group_silences:
+    name: Grupuj urządzenia, które milkną jednocześnie
+    description: Gdy pięć lub więcej urządzeń jednej sieci przestanie raportować w tym samym momencie, pokaż i wyślij jeden problem zamiast osobnego dla każdego.
+  learn_from_model:
+    name: Ucz się od urządzeń tego samego modelu
+    description: Dopóki rytm nowego urządzenia nie zostanie wyuczony, kieruj się tym, jak długo zwykle milczą inne urządzenia tego modelu.
+  late_from_history:
+    name: "Przestało raportować: użyj najdłuższej zwykłej ciszy"
+    description: Urządzenie, które raportuje tylko wtedy, gdy coś się dzieje, może milczeć tak długo jak zwykle, zanim zostanie oznaczone. Po wyłączeniu obowiązuje ustawienie domyślne dla jego typu.
   expected_outages:
     name: Spodziewane przerwy
     description: Nie alarmuj, gdy sieć przechodzi w tryb offline o porze, o której robi to w większość dni, na przykład przy nocnym restarcie.
   storage_auto_resume:
     name: Schowane urządzenia wracają same
     description: Schowane urządzenie jest znów kontrolowane, gdy tylko po nieobecności wróci online. Po wyłączeniu pozostaje schowane, dopóki go nie wyjmiesz.
+  long_offline_days:
+    name: Pytaj o urządzenie po tylu dniach offline
+    description: Gdy urządzenie jest offline tak długo, Kondycja proponuje, aby je schować, wymienić lub usunąć. 0 oznacza, że nigdy nie pyta.
+  problem_history:
+    name: Historia problemów
+    description: "Pokazuj minione problemy na karcie Aktywność: kiedy każdy się pojawił, kiedy został rozwiązany i jak długo trwał."
+  history_fair_share:
+    name: Dziel historię między sieci
+    description: Gdy historia zdarzeń jest pełna, zwalniaj miejsce kosztem sieci, które zajmują go najwięcej, aby niespokojna sieć nie wypchnęła pozostałych.
+  hide_empty_incidents:
+    name: Ukrywaj incydenty bez skutków
+    description: Pomijaj incydenty, które nie dotknęły żadnego urządzenia i od razu się skończyły, na przykład szybki restart Zigbee2MQTT.
   quiet_start:
     name: Początek godzin ciszy
     description: Początek godzin ciszy w strefie czasowej aplikacji, w formacie HH:MM.
@@ -194,6 +221,9 @@ configuration:
   stuck_measurement_enabled:
     name: Sprawdzaj zamrożone pomiary
     description: Oznacza moc, energię, prąd, napięcie lub temperaturę, które wcześniej się zmieniały, ale od kilku dni mają tę samą wartość, choć urządzenie nadal raportuje.
+  stuck_battery_voltage:
+    name: "Zamrożony pomiar: napięcie baterii"
+    description: Oznaczaj także napięcie urządzeń bateryjnych, gdy od kilku dni się nie zmienia. Domyślnie wyłączone, bo sprawna bateria trzyma napięcie tygodniami.
   stuck_measurement_days:
     name: Opóźnienie zamrożonego pomiaru (dni)
     description: Przez ile dni taki odczyt musi trzymać jedną wartość, aby uznać go za zamrożony.

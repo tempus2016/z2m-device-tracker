@@ -134,6 +134,12 @@ configuration:
   battery_auto_detect:
     name: Upptäck batteribyten
     description: Registrera ett batteribyte när en enhets batterinivå hoppar upp med 25 procentenheter eller mer. Av registrerar byten bara när du markerar dem.
+  battery_cold_cause:
+    name: Ange kyla som orsak
+    description: När ett batteri sjunker snabbt och enhetens egen temperatur i snitt legat under 10 °C, ange att kylan kan vara orsaken.
+  odd_battery_drop:
+    name: Batteriet sjunker snabbare än vanligt (minsta fall)
+    description: Hur många procent ett batteri måste tappa på en vecka innan Inte sig lik tar upp det. 0 stänger av batteridelen av den kontrollen.
   battery_confirm_detected:
     name: Fråga innan ett upptäckt byte registreras
     description: Ett upptäckt batteribyte väntar på enhetens sida tills du bekräftar eller avfärdar det.
@@ -143,12 +149,33 @@ configuration:
   learn_rhythm:
     name: Lär in varje enhets rytm
     description: Sätt varje enhets gräns för Slutat rapportera utifrån hur ofta den rapporterar, per tid i veckan. Av hindrar inlärda gränser från att flagga något; mellanrum fortsätter registreras.
+  group_silences:
+    name: Gruppera enheter som tystnar samtidigt
+    description: När fem eller fler enheter i ett nätverk slutar rapportera i samma stund, visa och skicka ett problem i stället för ett per enhet.
+  learn_from_model:
+    name: Lär av samma modell
+    description: Tills en ny enhet har lärts in, utgå från hur länge andra av samma modell normalt är tysta.
+  late_from_history:
+    name: "Slutat rapportera: använd den längsta normala tystnaden"
+    description: En enhet som bara rapporterar när något händer får vara tyst så länge som den normalt är innan den flaggas. Av använder standarden för dess typ.
   expected_outages:
     name: Väntade avbrott
     description: Larma inte när ett nätverk går offline vid den tid det gör det de flesta dagar, till exempel en nattlig omstart.
   storage_auto_resume:
     name: Förvarade enheter kommer tillbaka av sig själva
     description: En förvarad enhet kontrolleras igen så snart den är online igen efter att ha varit borta. Av håller den förvarad tills du tar tillbaka den.
+  long_offline_days:
+    name: Fråga om en enhet efter dagar offline
+    description: När en enhet har varit offline så här länge erbjuder Hälsa att förvara, ersätta eller ta bort den. 0 frågar aldrig.
+  problem_history:
+    name: Problemhistorik
+    description: "Lista tidigare problem i Aktivitet: när vart och ett uppstod, när det löstes och hur länge det varade."
+  history_fair_share:
+    name: Dela historiken mellan nätverk
+    description: När händelsehistoriken är full frigörs plats från de nätverk som tar mest, så att ett oroligt nätverk inte tränger ut de andra.
+  hide_empty_incidents:
+    name: Dölj incidenter som inte påverkade något
+    description: Utelämna incidenter som inte påverkade någon enhet och var över direkt, till exempel en snabb omstart av Zigbee2MQTT.
   quiet_start:
     name: Tysta timmar börjar
     description: Början på tysta timmar i appens tidszon, som HH:MM.
@@ -194,6 +221,9 @@ configuration:
   stuck_measurement_enabled:
     name: Kontrollera mätvärden som fastnat
     description: Flagga effekt, energi, ström, spänning eller temperatur som tidigare ändrades men har visat samma värde i flera dagar medan enheten fortsätter rapportera.
+  stuck_battery_voltage:
+    name: "Mätvärdet har fastnat: batterispänning"
+    description: Flagga även spänningen hos batterienheter när den är oförändrad i flera dagar. Av som standard, eftersom ett friskt batteri håller sin spänning i veckor.
   stuck_measurement_days:
     name: Fördröjning för fast mätvärde (dagar)
     description: Hur många dagar ett sådant värde måste stå still innan det räknas som fast.

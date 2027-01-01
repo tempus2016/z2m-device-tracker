@@ -134,6 +134,12 @@ configuration:
   battery_auto_detect:
     name: Détecter les changements de batterie
     description: Enregistrer un changement de batterie lorsque le niveau de batterie d'un appareil bondit de 25 points ou plus. Désactivé, les changements ne sont enregistrés que lorsque vous les indiquez.
+  battery_cold_cause:
+    name: Citer le froid comme cause
+    description: Quand une batterie baisse vite et que la température moyenne mesurée par l'appareil est inférieure à 10 °C, indiquer que le froid peut en être la cause.
+  odd_battery_drop:
+    name: Batterie qui baisse plus vite que d'habitude (baisse minimale)
+    description: Pourcentage qu'une batterie doit perdre en une semaine avant que Comportement inhabituel le signale. 0 désactive la partie batterie de cette vérification.
   battery_confirm_detected:
     name: Demander avant d'enregistrer un changement détecté
     description: Un changement de batterie détecté attend sur la page de l'appareil que vous le confirmiez ou l'ignoriez.
@@ -143,12 +149,33 @@ configuration:
   learn_rhythm:
     name: Apprendre le rythme de chaque appareil
     description: Fixer la limite « N'envoie plus de rapports » de chaque appareil d'après sa fréquence de rapport, selon le moment de la semaine. Désactivé, les limites apprises ne signalent plus rien ; les intervalles continuent d'être enregistrés.
+  group_silences:
+    name: Regrouper les appareils devenus silencieux ensemble
+    description: Quand au moins cinq appareils d'un même réseau cessent d'envoyer des rapports au même moment, afficher et envoyer un seul problème au lieu d'un par appareil.
+  learn_from_model:
+    name: Apprendre du même modèle
+    description: Tant que le rythme d'un nouvel appareil n'est pas appris, utiliser la durée de silence normale des autres appareils du même modèle.
+  late_from_history:
+    name: "N'envoie plus de rapports : utiliser le plus long silence normal"
+    description: "Un appareil qui n'envoie un rapport que lorsqu'il se passe quelque chose peut rester silencieux aussi longtemps que d'habitude avant d'être signalé. Désactivé : la valeur par défaut de son type s'applique."
   expected_outages:
     name: Coupures attendues
     description: Ne pas alerter lorsqu'un réseau passe hors ligne à l'heure où il le fait presque tous les jours, par exemple lors d'un redémarrage nocturne.
   storage_auto_resume:
     name: Les appareils rangés reviennent d'eux-mêmes
     description: Un appareil rangé est de nouveau vérifié dès qu'il revient en ligne après son absence. Désactivé, il reste rangé jusqu'à ce que vous le ressortiez.
+  long_offline_days:
+    name: Demander ce qu'est devenu un appareil après (jours hors ligne)
+    description: Quand un appareil est hors ligne depuis ce nombre de jours, Santé propose de le ranger, de le remplacer ou de le supprimer. 0 ne demande jamais.
+  problem_history:
+    name: Historique des problèmes
+    description: "Lister les problèmes passés dans Activité : quand chacun est apparu, quand il a été résolu et combien de temps il a duré."
+  history_fair_share:
+    name: Partager l'historique entre les réseaux
+    description: Quand l'historique des événements est plein, libérer de la place sur les réseaux qui en occupent le plus, pour qu'un réseau agité n'évince pas les autres.
+  hide_empty_incidents:
+    name: Masquer les incidents sans effet
+    description: Écarter les incidents qui n'ont touché aucun appareil et se sont terminés aussitôt, comme un redémarrage rapide de Zigbee2MQTT.
   quiet_start:
     name: Début des heures calmes
     description: Début des heures calmes dans le fuseau horaire de l'application, au format HH:MM.
@@ -194,6 +221,9 @@ configuration:
   stuck_measurement_enabled:
     name: Rechercher les mesures figées
     description: Signaler une puissance, une énergie, un courant, une tension ou une température qui changeait auparavant mais indique la même valeur depuis des jours alors que l'appareil continue d'envoyer des rapports.
+  stuck_battery_voltage:
+    name: "Mesure figée : tension de la batterie"
+    description: Signaler aussi la tension des appareils sur batterie quand elle reste identique pendant des jours. Désactivé par défaut, car une batterie en bon état garde sa tension pendant des semaines.
   stuck_measurement_days:
     name: Délai de mesure figée (jours)
     description: Nombre de jours pendant lesquels une telle mesure doit garder la même valeur avant d'être considérée comme figée.

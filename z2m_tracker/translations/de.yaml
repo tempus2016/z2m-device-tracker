@@ -134,6 +134,12 @@ configuration:
   battery_auto_detect:
     name: Batteriewechsel erkennen
     description: Erfasst einen Batteriewechsel, wenn der Batteriestand eines Geräts um 25 Punkte oder mehr nach oben springt. Ist das aus, werden Wechsel nur erfasst, wenn du sie markierst.
+  battery_cold_cause:
+    name: Kälte als Ursache nennen
+    description: Wenn eine Batterie schnell fällt und die eigene Temperatur des Geräts im Schnitt unter 10 °C lag, auf die Kälte als mögliche Ursache hinweisen.
+  odd_battery_drop:
+    name: Batterie fällt schneller als sonst (kleinster Abfall)
+    description: Wie viel Prozent eine Batterie in einer Woche verlieren muss, bevor „Verhält sich ungewohnt“ sie erwähnt. 0 schaltet den Batterieteil dieser Prüfung aus.
   battery_confirm_detected:
     name: Vor dem Erfassen eines erkannten Wechsels fragen
     description: Ein erkannter Batteriewechsel wartet auf der Seite des Geräts, bis du ihn bestätigst oder verwirfst.
@@ -143,12 +149,33 @@ configuration:
   learn_rhythm:
     name: Rhythmus jedes Geräts lernen
     description: Legt den Grenzwert „Meldet nicht mehr“ jedes Geräts danach fest, wie oft es meldet, je nach Zeit der Woche. Ist das aus, melden gelernte Grenzwerte nichts mehr; Abstände werden weiter erfasst.
+  group_silences:
+    name: Gleichzeitig verstummte Geräte zusammenfassen
+    description: Wenn fünf oder mehr Geräte eines Netzwerks im selben Moment nicht mehr melden, ein gemeinsames Problem anzeigen und senden statt eines pro Gerät.
+  learn_from_model:
+    name: Vom selben Modell lernen
+    description: Solange Shepherd ein neues Gerät noch kennenlernt, danach gehen, wie lange andere Geräte desselben Modells normalerweise still sind.
+  late_from_history:
+    name: "Meldet nicht mehr: längste normale Funkstille verwenden"
+    description: Ein Gerät, das nur meldet, wenn etwas passiert, darf so lange still sein wie normalerweise, bevor es gemeldet wird. Ist das aus, gilt der Standard für seinen Typ.
   expected_outages:
     name: Erwartete Ausfälle
     description: Nicht warnen, wenn ein Netzwerk zu der Zeit offline geht, zu der es das an den meisten Tagen tut, etwa bei einem nächtlichen Neustart.
   storage_auto_resume:
     name: Eingelagerte Geräte kommen von selbst zurück
     description: Ein eingelagertes Gerät wird wieder geprüft, sobald es nach seiner Abwesenheit wieder online ist. Ist das aus, bleibt es eingelagert, bis du es zurückholst.
+  long_offline_days:
+    name: Nach einem Gerät fragen nach Tagen offline
+    description: Wenn ein Gerät so lange offline ist, bietet „Zustand“ an, es einzulagern, zu ersetzen oder zu entfernen. Bei 0 wird nie gefragt.
+  problem_history:
+    name: Problemverlauf
+    description: "Vergangene Probleme unter „Aktivität“ auflisten: wann jedes auftrat, wann es behoben war und wie lange es dauerte."
+  history_fair_share:
+    name: Verlauf zwischen Netzwerken aufteilen
+    description: Ist der Ereignisverlauf voll, wird bei den Netzwerken Platz geschaffen, die am meisten belegen, damit ein unruhiges die anderen nicht verdrängt.
+  hide_empty_incidents:
+    name: Vorfälle ohne Auswirkung ausblenden
+    description: Vorfälle weglassen, die kein Gerät betrafen und sofort vorbei waren, etwa einen schnellen Neustart von Zigbee2MQTT.
   quiet_start:
     name: Beginn der Ruhezeiten
     description: Beginn der Ruhezeiten in der Zeitzone der App, als HH:MM.
@@ -194,6 +221,9 @@ configuration:
   stuck_measurement_enabled:
     name: Auf hängende Messungen prüfen
     description: Meldet Leistung, Energie, Strom, Spannung oder Temperatur, die sich früher geändert hat, aber seit Tagen denselben Wert zeigt, während das Gerät weiter meldet.
+  stuck_battery_voltage:
+    name: "Messung hängt: Batteriespannung"
+    description: Auch die Spannung von Batteriegeräten melden, wenn sie tagelang gleich bleibt. Standardmäßig aus, weil eine gesunde Batterie ihre Spannung wochenlang hält.
   stuck_measurement_days:
     name: Verzögerung hängende Messung (Tage)
     description: Wie viele Tage ein solcher Messwert auf einem Wert stehen muss, bevor er als hängend gilt.

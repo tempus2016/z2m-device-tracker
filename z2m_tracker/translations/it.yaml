@@ -134,6 +134,12 @@ configuration:
   battery_auto_detect:
     name: Rileva i cambi batteria
     description: Registra un cambio batteria quando il livello della batteria di un dispositivo sale di colpo di 25 punti o più. Se disattivato, i cambi vengono registrati solo quando li segni tu.
+  battery_cold_cause:
+    name: Indica il freddo come causa
+    description: Quando una batteria cala in fretta e la temperatura media del dispositivo è stata sotto i 10 °C, indica che la causa potrebbe essere il freddo.
+  odd_battery_drop:
+    name: Batteria in calo più rapido del solito (calo minimo)
+    description: Di quanti punti percentuali deve calare una batteria in una settimana prima che Comportamento insolito lo segnali. 0 disattiva la parte di quel controllo relativa alla batteria.
   battery_confirm_detected:
     name: Chiedi prima di registrare un cambio rilevato
     description: Un cambio batteria rilevato resta in attesa nella pagina del dispositivo finché non lo confermi o lo ignori.
@@ -143,12 +149,33 @@ configuration:
   learn_rhythm:
     name: Impara il ritmo di ogni dispositivo
     description: Imposta per ogni dispositivo il limite di Ha smesso di inviare report in base alla frequenza dei suoi report, per momento della settimana. Se disattivato, i limiti appresi non segnalano nulla; gli intervalli continuano a essere registrati.
+  group_silences:
+    name: Raggruppa i dispositivi che ammutoliscono insieme
+    description: Quando cinque o più dispositivi di una rete smettono di inviare report nello stesso momento, mostra e invia un solo problema invece di uno per ciascuno.
+  learn_from_model:
+    name: Impara dallo stesso modello
+    description: Finché il ritmo di un nuovo dispositivo non è stato appreso, usa la durata normale del silenzio degli altri dello stesso modello.
+  late_from_history:
+    name: "Ha smesso di inviare report: usa il silenzio normale più lungo"
+    description: Un dispositivo che invia report solo quando succede qualcosa può restare in silenzio quanto fa di norma prima di essere segnalato. Se disattivato, si usa il valore predefinito per il suo tipo.
   expected_outages:
     name: Interruzioni previste
     description: Non avvisa quando una rete va offline all'ora in cui lo fa quasi ogni giorno, come per un riavvio notturno.
   storage_auto_resume:
     name: I dispositivi riposti tornano da soli
     description: Un dispositivo riposto viene di nuovo controllato appena torna online dopo l'assenza. Se disattivato resta riposto finché non lo rimetti in uso.
+  long_offline_days:
+    name: Chiedi di un dispositivo dopo giorni offline
+    description: Quando un dispositivo è offline da questo numero di giorni, Salute propone di riporlo, sostituirlo o rimuoverlo. 0 non chiede mai.
+  problem_history:
+    name: Cronologia dei problemi
+    description: "Elenca i problemi passati in Attività: quando si sono aperti, quando si sono risolti e quanto sono durati."
+  history_fair_share:
+    name: Ripartisci la cronologia tra le reti
+    description: Quando la cronologia degli eventi è piena, libera spazio dalle reti che ne occupano di più, così una rete irrequieta non può scacciare le altre.
+  hide_empty_incidents:
+    name: Nascondi gli incidenti senza conseguenze
+    description: Esclude gli incidenti che non hanno interessato alcun dispositivo e sono finiti subito, come un rapido riavvio di Zigbee2MQTT.
   quiet_start:
     name: Inizio delle ore di silenzio
     description: Inizio delle ore di silenzio nel fuso orario dell'app, nel formato HH:MM.
@@ -194,6 +221,9 @@ configuration:
   stuck_measurement_enabled:
     name: Controlla le misure bloccate
     description: Segnala potenza, energia, corrente, tensione o temperatura che prima cambiavano ma indicano lo stesso valore da giorni mentre il dispositivo continua a inviare report.
+  stuck_battery_voltage:
+    name: "Misura bloccata: tensione della batteria"
+    description: Segnala anche la tensione dei dispositivi a batteria quando resta uguale per giorni. Disattivato per impostazione predefinita, perché una batteria sana mantiene la sua tensione per settimane.
   stuck_measurement_days:
     name: Ritardo misura bloccata (giorni)
     description: Per quanti giorni una lettura di questo tipo deve restare su un solo valore prima di essere considerata bloccata.

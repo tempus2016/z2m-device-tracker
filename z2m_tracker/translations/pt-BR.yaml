@@ -134,6 +134,12 @@ configuration:
   battery_auto_detect:
     name: Detectar trocas de bateria
     description: Registra uma troca de bateria quando o nível de bateria de um dispositivo sobe 25 pontos ou mais de uma vez. Desativado, registra trocas só quando você as marca.
+  battery_cold_cause:
+    name: Apontar o frio como causa
+    description: Quando uma bateria cai rápido e a temperatura média do próprio dispositivo ficou abaixo de 10 °C, dizer que o frio pode ser o motivo.
+  odd_battery_drop:
+    name: Bateria caindo mais rápido que o habitual (queda mínima)
+    description: Quantos por cento uma bateria precisa perder em uma semana antes que Comportamento estranho mencione isso. 0 desativa a parte da bateria dessa verificação.
   battery_confirm_detected:
     name: Perguntar antes de registrar uma troca detectada
     description: Uma troca de bateria detectada espera na página do dispositivo até você confirmar ou dispensar.
@@ -143,12 +149,33 @@ configuration:
   learn_rhythm:
     name: Aprender o ritmo de cada dispositivo
     description: Define o limite de Parou de enviar relatórios de cada dispositivo a partir da frequência com que ele relata, por horário da semana. Desativado, os limites aprendidos não sinalizam nada; os intervalos continuam sendo registrados.
+  group_silences:
+    name: Agrupar dispositivos que ficam em silêncio juntos
+    description: Quando cinco ou mais dispositivos de uma rede param de enviar relatórios no mesmo momento, mostrar e enviar um só problema em vez de um para cada.
+  learn_from_model:
+    name: Aprender com o mesmo modelo
+    description: Até que o ritmo de um dispositivo novo seja aprendido, usar quanto tempo outros do mesmo modelo normalmente ficam em silêncio.
+  late_from_history:
+    name: "Parou de enviar relatórios: usar o silêncio normal mais longo"
+    description: Um dispositivo que só relata quando algo acontece pode ficar em silêncio pelo tempo que normalmente fica antes de ser sinalizado. Desativado, usa o padrão do tipo dele.
   expected_outages:
     name: Quedas esperadas
     description: Não alertar quando uma rede fica offline no horário em que isso acontece na maioria dos dias, como um reinício noturno.
   storage_auto_resume:
     name: Dispositivos guardados voltam sozinhos
     description: Um dispositivo guardado volta a ser verificado assim que fica online de novo depois de um tempo fora. Desativado, ele continua guardado até você trazê-lo de volta.
+  long_offline_days:
+    name: Perguntar sobre um dispositivo após dias offline
+    description: Quando um dispositivo está offline há esse número de dias, Saúde oferece guardar, substituir ou remover. 0 nunca pergunta.
+  problem_history:
+    name: Histórico de problemas
+    description: "Listar os problemas passados em Atividade: quando cada um surgiu, quando se resolveu e quanto durou."
+  history_fair_share:
+    name: Dividir o histórico entre as redes
+    description: Quando o histórico de eventos está cheio, liberar espaço das redes que mais ocupam, para que uma rede agitada não expulse as outras.
+  hide_empty_incidents:
+    name: Ocultar incidentes que não afetaram nada
+    description: Deixar de fora incidentes que não afetaram nenhum dispositivo e acabaram na hora, como um reinício rápido do Zigbee2MQTT.
   quiet_start:
     name: Início do horário de silêncio
     description: Início do horário de silêncio no fuso horário do app, no formato HH:MM.
@@ -194,6 +221,9 @@ configuration:
   stuck_measurement_enabled:
     name: Verificar medições travadas
     description: Sinaliza potência, energia, corrente, tensão ou temperatura que costumava mudar, mas marca o mesmo valor há dias enquanto o dispositivo continua enviando relatórios.
+  stuck_battery_voltage:
+    name: "Medição travada: tensão da bateria"
+    description: Sinalizar também a tensão de dispositivos a bateria quando ela fica igual por dias. Desativado por padrão, porque uma bateria saudável mantém a tensão por semanas.
   stuck_measurement_days:
     name: Atraso de medição travada (dias)
     description: Quantos dias uma leitura dessas precisa manter um único valor antes de contar como travada.
