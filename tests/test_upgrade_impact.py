@@ -182,7 +182,7 @@ def test_worse_upgrade_shows_table_and_issue(tracker, clock):
 
     run_hours(tracker, clock, 24, lqi=118, msgs=10, flaps_per_day=4)
     [issue] = [i for i in tracker.evaluate_health()[0] if i["kind"] == "upgrade_worse"]
-    assert issue["key"] == "upgrade_worse:zigbee2mqtt" and issue["severity"] == "info"
+    assert issue["key"] == f"upgrade_worse:zigbee2mqtt:{latest['at']}" and issue["severity"] == "info"
     assert issue["detail"].startswith("Since Zigbee2MQTT 2.6.0 (8 Jun): devices going offline per day 0 → ")
     assert "average link quality 132 → 118" in issue["detail"]
     assert {m["key"] for m in issue["params"]["metrics"]} == {"offline_per_day", "lqi"}
@@ -201,6 +201,40 @@ def test_upgrade_worse_is_show_only_and_can_be_disabled(make_tracker, clock):
     run_hours(tracker, clock, 72, lqi=100)
     assert tracker.upgrade_impact(clock.now)["zigbee2mqtt"]["latest"]["verdict"] == "worse"
     assert [i for i in tracker.evaluate_health()[0] if i["kind"] == "upgrade_worse"] == []
+
+
+def test_dismissed_warning_returns_only_for_the_next_worse_upgrade(tracker, clock, make_tracker):
+    def warnings(t):
+        t.issues = t.evaluate_health()[0]
+        return [i for i in t.issues if i["kind"] == "upgrade_worse"]
+
+    setup_network(tracker)
+    run_hours(tracker, clock, 7 * 24, lqi=150)
+    upgrade(tracker)
+    run_hours(tracker, clock, 72, lqi=130)
+    [first] = warnings(tracker)
+    assert tracker.dismiss_advice(first["key"])
+    assert warnings(tracker) == []
+    # Still gone as the week after goes on, and after a restart; the numbers stay.
+    run_hours(tracker, clock, 6 * 24, lqi=120)
+    assert warnings(tracker) == []
+    tracker.save(force=True)
+    loaded = make_tracker()
+    loaded.load()
+    assert loaded.data["dismissed_advice"] == [first["key"]]
+    assert tracker.upgrade_impact(clock.now)["zigbee2mqtt"]["latest"]["verdict"] == "worse"
+    # Undo brings it back.
+    assert tracker.restore_advice(first["key"]) and len(warnings(tracker)) == 1
+    assert tracker.dismiss_advice(first["key"])
+
+    # The next upgrade is fine: nothing. The one after is worse: a new warning.
+    upgrade(tracker, version="2.7.0")
+    run_hours(tracker, clock, 8 * 24, lqi=120)
+    assert warnings(tracker) == []
+    upgrade(tracker, version="2.8.0")
+    run_hours(tracker, clock, 72, lqi=100)
+    [later] = warnings(tracker)
+    assert later["key"] != first["key"] and "2.8.0" in later["detail"]
 
 
 def test_after_week_is_stored_and_next_upgrade_lists_earlier(tracker, clock):

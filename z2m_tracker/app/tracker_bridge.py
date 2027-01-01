@@ -387,6 +387,10 @@ class BridgeMixin:
         at = upgrade_ts(latest["at"])
         if at is None or now - at > ISSUE_MAX_DAYS * 86400:
             return None
+        # The upgrade's time is part of the key, so dismissing this one leaves the next upgrade's warning alone.
+        key = f"upgrade_worse:{bt}:{latest['at']}"
+        if key in (self.data.get("dismissed_advice") or []):
+            return None
         names = {
             "offline_per_day": "devices going offline per day",
             "lqi": "average link quality",
@@ -403,7 +407,7 @@ class BridgeMixin:
         day = f"{moment.day} {moment.strftime('%b')}"
         listing = ", ".join(f"{names[m['key']]} {m['before']:g} → {m['after']:g}" for m in worse)
         return {
-            "key": f"upgrade_worse:{bt}",
+            "key": key,
             "kind": "upgrade_worse",
             "label": "Worse since the upgrade",
             "severity": "info",
