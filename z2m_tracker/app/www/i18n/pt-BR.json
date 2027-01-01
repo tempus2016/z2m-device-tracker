@@ -3536,7 +3536,7 @@
   "event.kind.coordinator_firmware_updated": "firmware do coordenador atualizado",
   "issue.label.upgrade_worse": "Pior desde a atualização",
   "issue.upgrade_worse.title": "Pior desde a atualização",
-  "issue.upgrade_worse.detail": "Desde {what} ({date}): {list}. Saúde → Coordenadores tem a comparação completa.",
+  "issue.upgrade_worse.detail": "Desde {what} ({date}): {list}. Rede → Coordenador tem a comparação completa.",
   "check.upgrade_worse.label": "Pior desde a atualização",
   "check.upgrade_worse.description": "Após uma atualização do Zigbee2MQTT ou do firmware do coordenador, pelo menos 2 dias da semana seguinte parecem claramente piores que a semana anterior: mais dispositivos ficando offline ou saindo, qualidade do link menor, menos mensagens ou mais trocas de roteador pai.",
   "upgrade.title": "Após a última atualização",

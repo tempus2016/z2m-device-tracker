@@ -3535,7 +3535,7 @@
   "event.kind.coordinator_firmware_updated": "koordinátor firmware frissítve",
   "issue.label.upgrade_worse": "Rosszabb a frissítés óta",
   "issue.upgrade_worse.title": "Rosszabb a frissítés óta",
-  "issue.upgrade_worse.detail": "{what} óta ({date}): {list}. A teljes összehasonlítás az Állapot → Koordinátorok alatt található.",
+  "issue.upgrade_worse.detail": "{what} óta ({date}): {list}. A teljes összehasonlítás a Hálózat → Koordinátor alatt található.",
   "check.upgrade_worse.label": "Rosszabb egy frissítés óta",
   "check.upgrade_worse.description": "Egy Zigbee2MQTT- vagy koordinátorfirmware-frissítés után az azt követő hét legalább 2 napja egyértelműen rosszabb az előző hétnél: több eszköz megy offline vagy lép ki, gyengébb a kapcsolatminőség, kevesebb az üzenet, vagy többször vált szülőroutert.",
   "upgrade.title": "A legutóbbi frissítés után",

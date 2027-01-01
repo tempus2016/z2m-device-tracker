@@ -3535,7 +3535,7 @@
   "event.kind.coordinator_firmware_updated": "Koordinator-Firmware aktualisiert",
   "issue.label.upgrade_worse": "Schlechter seit dem Upgrade",
   "issue.upgrade_worse.title": "Schlechter seit dem Upgrade",
-  "issue.upgrade_worse.detail": "Seit {what} ({date}): {list}. Zustand → Koordinatoren zeigt den ganzen Vergleich.",
+  "issue.upgrade_worse.detail": "Seit {what} ({date}): {list}. Netzwerk → Koordinator zeigt den ganzen Vergleich.",
   "check.upgrade_worse.label": "Schlechter seit dem Upgrade",
   "check.upgrade_worse.description": "Nach einem Update von Zigbee2MQTT oder der Koordinator-Firmware sehen mindestens 2 Tage der Woche danach deutlich schlechter aus als die Woche davor: mehr Geräte, die offline gehen oder austreten, niedrigere Verbindungsqualität, weniger Nachrichten oder mehr Wechsel des übergeordneten Routers.",
   "upgrade.title": "Nach dem letzten Upgrade",

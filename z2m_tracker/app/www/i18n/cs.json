@@ -4012,7 +4012,7 @@
   "event.kind.coordinator_firmware_updated": "firmware koordinátoru aktualizován",
   "issue.label.upgrade_worse": "Horší od aktualizace",
   "issue.upgrade_worse.title": "Horší od aktualizace",
-  "issue.upgrade_worse.detail": "Od aktualizace ({what}, {date}): {list}. Úplné porovnání je ve Stav → Koordinátory.",
+  "issue.upgrade_worse.detail": "Od aktualizace ({what}, {date}): {list}. Úplné porovnání je v Síť → Koordinátor.",
   "check.upgrade_worse.label": "Horší od aktualizace",
   "check.upgrade_worse.description": "Po aktualizaci Zigbee2MQTT nebo firmwaru koordinátoru vypadají aspoň 2 dny následujícího týdne zřetelně hůř než týden předtím: víc zařízení přechází do stavu offline nebo odchází, nižší kvalita spojení, méně zpráv nebo víc změn nadřazeného routeru.",
   "upgrade.title": "Po poslední aktualizaci",

@@ -4012,7 +4012,7 @@
   "event.kind.coordinator_firmware_updated": "zaktualizowano oprogramowanie koordynatora",
   "issue.label.upgrade_worse": "Gorzej od aktualizacji",
   "issue.upgrade_worse.title": "Gorzej od aktualizacji",
-  "issue.upgrade_worse.detail": "Od zmiany {what} ({date}): {list}. Pełne porównanie jest w sekcji Kondycja → Koordynatory.",
+  "issue.upgrade_worse.detail": "Od zmiany {what} ({date}): {list}. Pełne porównanie jest w sekcji Sieć → Koordynator.",
   "check.upgrade_worse.label": "Gorzej od aktualizacji",
   "check.upgrade_worse.description": "Po aktualizacji Zigbee2MQTT lub oprogramowania koordynatora co najmniej 2 dni z następnego tygodnia wyglądają wyraźnie gorzej niż tydzień wcześniej: więcej urządzeń przechodzi w tryb offline lub opuszcza sieć, niższa jakość łącza, mniej wiadomości lub więcej zmian routera nadrzędnego.",
   "upgrade.title": "Po ostatniej aktualizacji",

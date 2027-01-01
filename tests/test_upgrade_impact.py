@@ -185,6 +185,7 @@ def test_worse_upgrade_shows_table_and_issue(tracker, clock):
     assert issue["key"] == f"upgrade_worse:zigbee2mqtt:{latest['at']}" and issue["severity"] == "info"
     assert issue["detail"].startswith("Since Zigbee2MQTT 2.6.0 (8 Jun): devices going offline per day 0 → ")
     assert "average link quality 132 → 118" in issue["detail"]
+    assert "Network → Coordinator has the full comparison" in issue["detail"]
     assert {m["key"] for m in issue["params"]["metrics"]} == {"offline_per_day", "lqi"}
 
     snapshot = json.loads(tracker.snapshot_json())
