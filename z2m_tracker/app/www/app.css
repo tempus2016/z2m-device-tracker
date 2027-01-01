@@ -506,6 +506,20 @@
   .set-row.disabled { opacity: 0.45; }
   .app-row .field { width: 180px; max-width: 42vw; text-overflow: ellipsis; }
   .app-row select.field { width: auto; max-width: 100%; }
+  /* What is plugged in: one row per outlet, its settings folded under it. */
+  .app-one { border-top: 1px solid var(--divider); } .app-one + .set-row { border-top: 1px solid var(--divider); }
+  .app-head { appearance: none; border: 0; background: none; font: inherit; color: inherit; text-align: start; width: 100%; min-height: 72px; padding: 12px 12px 12px 16px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+  @media (hover: hover) and (pointer: fine) { .app-head:hover { background: var(--hover); } }
+  .app-head:focus-visible { outline: 2px solid var(--primary-text); outline-offset: -2px; }
+  .app-head .state-ic { flex: none; } .app-head > .mdi { color: var(--text-2); } .app-head[aria-expanded="true"] > .mdi { transform: rotate(180deg); }
+  .app-t { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; } .app-n { font-size: 16px; }
+  .app-s { color: var(--text-2); } .app-s.warn { color: var(--warning-text); } .app-o { font-size: 12px; color: var(--text-2); }
+  .app-w { font-size: 16px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .app-bar { height: 4px; border-radius: 2px; margin-top: 8px; background: var(--sec-bg); overflow: hidden; } .app-bar i { display: block; height: 100%; background: var(--primary); }
+  .app-more { padding: 0 16px 16px 68px; display: grid; gap: 12px; } .app-more[hidden] { display: none; }
+  .app-more .kv { padding: 0; } .app-more .kv > div { padding: 4px 0; }
+  .app-f { display: grid; gap: 4px; } .app-f > span, .app-more small { font-size: 12px; color: var(--text-2); } .app-f .field { width: 100%; }
+  .app-again { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
   /* Settings file read at start: the note under a locked setting, and the list of ignored entries. */
   .set-row .managed-note { font-size: 12px; margin-top: 2px; }
   .set-row .managed-why { margin: 4px 0 0; padding-left: 18px; font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
@@ -1503,7 +1517,7 @@
   /* Press feedback: lands with the finger, not on release */
   .btn, .icon-btn, .chip { transition: transform 100ms ease-out, background-color 100ms ease-out; }
   .btn:not(:disabled):active, .icon-btn:not(:disabled):active, .chip:active { transform: scale(0.97); }
-  .icon-btn:active, .tab:active, .chip:not([aria-pressed="true"]):active, .menu button:active, .menu a:active, .row.click:active, .log:active, .kv > div:active, .rep-list > div:active, .pick:active, .adv:active, .map-legend .lg:active, .fp-dev:active, .dt th.sortable:active, .dt tbody tr[data-open]:active, .qty-step button:not(:disabled):active, .members a:active, .mode-seg button:active, .hs:active, .net:active, .score-chip:active, button.ib-fold:active, button.ledger-row:active, .fine-list button:active, .pl-item:active, .room-h:active, .room-l.open-btn:active, .room-dev:active, .wk-pick:active, .wk-room:active { background: var(--hover); }
+  .icon-btn:active, .tab:active, .chip:not([aria-pressed="true"]):active, .menu button:active, .menu a:active, .row.click:active, .app-head:active, .log:active, .kv > div:active, .rep-list > div:active, .pick:active, .adv:active, .map-legend .lg:active, .fp-dev:active, .dt th.sortable:active, .dt tbody tr[data-open]:active, .qty-step button:not(:disabled):active, .members a:active, .mode-seg button:active, .hs:active, .net:active, .score-chip:active, button.ib-fold:active, button.ledger-row:active, .fine-list button:active, .pl-item:active, .room-h:active, .room-l.open-btn:active, .room-dev:active, .wk-pick:active, .wk-room:active { background: var(--hover); }
   .btn:not(.filled):not(:disabled):active { background: color-mix(in srgb, var(--primary) 14%, transparent); }
   .btn.danger:not(.filled):not(:disabled):active { background: color-mix(in srgb, var(--error) 14%, transparent); }
   .btn.filled:active { filter: brightness(0.94); }
@@ -1801,7 +1815,7 @@
   }
   @media (pointer: coarse) { input, select, textarea, .field { font-size: 16px; } }
   /* Secondary text inside anything that turns grey under the mouse (every rule with background: var(--hover)) stays at 4.5:1. */
-  :is(.mode-seg button:not([aria-pressed="true"]), .icon-btn, .tab, .menu button, .menu a, .chip, .dt th.sortable, .dt tbody tr, .qty-step button, .row.click, .log, .hs, .kv > div, .rep-list > div, .carry .ln, .pick, .map-legend .lg, .net, .adv, .members a, .fp-dev, .score-chip, button.ib-fold, button.ledger-row, #view.set-grid > .set-nav .chip, .fine-list button, .pl-item, .room-h, .room-l.open-btn, .room-dev):hover { --text-2: var(--hover-text-2); }
+  :is(.mode-seg button:not([aria-pressed="true"]), .icon-btn, .tab, .menu button, .menu a, .chip, .dt th.sortable, .dt tbody tr, .qty-step button, .row.click, .app-head, .log, .hs, .kv > div, .rep-list > div, .carry .ln, .pick, .map-legend .lg, .net, .adv, .members a, .fp-dev, .score-chip, button.ib-fold, button.ledger-row, #view.set-grid > .set-nav .chip, .fine-list button, .pl-item, .room-h, .room-l.open-btn, .room-dev):hover { --text-2: var(--hover-text-2); }
   .pick:has(input:checked) { --text-2: var(--pill-text); }
   /* Small text controls keep their look and place but get a pointer area at least 24px tall and wide (WCAG 2.5.8): help words,
      text buttons, and a device link that stands alone in a cell or a heading. A link inside a sentence is left as it is. */

@@ -430,7 +430,7 @@
     layout: ["dialog", "pane"].includes(store.get("z2mt.layout")) ? store.get("z2mt.layout") : "page",
     // Network picked on the Network tab when more than one Zigbee2MQTT is tracked: "all" or a base topic.
     net: store.get("z2mt.net") || null,
-    group: store.get("z2mt.group") === "1", areas: null, pairNet: null, pairForm: {}, openGroups: new Set(), ibAll: new Set(), setQuery: "", setSec: null, tempPick: null, openCoords: new Set(), openGroupHist: new Set(), usedOpen: new Set(), openScores: new Set(), logWindow: null,
+    group: store.get("z2mt.group") === "1", areas: null, pairNet: null, pairForm: {}, openGroups: new Set(), ibAll: new Set(), setQuery: "", setSec: null, tempPick: null, openCoords: new Set(), openGroupHist: new Set(), usedOpen: new Set(), openScores: new Set(), openApps: new Set(), logWindow: null,
     // Maintenance task being edited on the device panel: { ieee, id } or null.
     mtEdit: null,
     // Network > Broker: which stale retained messages show ("all" or a reason), and whether past the first page.

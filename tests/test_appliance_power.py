@@ -425,16 +425,23 @@ def test_the_card_draws_and_says_whether_alerts_are_sent():
     washer = {"outlet": "_right", **Sim("washing_machine").washes(4).look()}
     double = {"ieee": PLUG, "status": "active", "muted": {}, "appliance": [marked, washer]}
     cases = [double, {**double, "muted": {"appliance_power": None}}, {**double, "appliance": [{"outlet": ""}]}]
+    cases.append({**double, "appliance": [marked, {"outlet": "_right"}]})
     script = (
         "const esc=(s)=>String(s).replace(/</g,'&lt;'),t=(k)=>k,th=t,ic=()=>'',span=String,num1=String,num2=String,"
         "degBoth=String,relTime=String,listOf=(x)=>x.join();const kv=(rows)=>rows.map((r)=>esc(r)).join();"
-        "const state={data:{options:{notify_checks:[]}}};"
+        "const state={openApps:new Set(['" + PLUG + "_right']),data:{options:{notify_checks:[]}}};"
         f"{lines}{part}process.stdout.write(JSON.stringify({json.dumps(cases)}.map(appBody)));"
     )
     out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout  # noqa: S603, S607
-    first, muted, unset = json.loads(out)
+    first, muted, unset, half = json.loads(out)
     assert "cold.alerts.show" in first and 'data-kind="appliance_power"' in first and "<b>Cellar" not in first
     assert 'id="appKind_left"' in first and 'id="appKind_right"' in first and "appliance.learning_runs" in first
+    # One row per outlet, folded until opened; a name comes before the outlet, and a bar shows the learning.
+    assert first.count('class="app-head"') == 2 and first.index("&lt;b>Cellar") < first.index("appliance.outlet_left")
+    assert 'id="appMore_left" hidden' in first and 'id="appMore_right">' in first
+    assert first.count('class="app-bar"') == 1
+    # An outlet with nothing set is a row of its own next to one that has.
+    assert "appliance.kind_none" in half and half.count('class="app-head"') == 2 and 'id="appLabel_right"' not in half
     assert "cold.alerts.muted" in muted and "check-notify" not in muted
     assert unset == ""
 
