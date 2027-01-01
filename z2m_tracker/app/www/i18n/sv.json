@@ -3181,7 +3181,6 @@
   "gaudit.member_gone": "Finns kvar i gruppen {group}, men är inte längre en enhet i Zigbee2MQTT.",
   "gaudit.member_no_scenes": "Med i gruppen {group}, men den kan inte lagra scenarier. När {scenes} aktiveras hoppas den över. Öppna gruppen i Zigbee2MQTT för att kontrollera.",
   "gaudit.binding_group_gone": "Bunden till gruppen {group}, som inte längre finns. Dess knappar styr ingenting via den bindningen. Bind den till en grupp som finns från dess flik Bindningar.",
-  "gaudit.group_empty": "Har inga medlemmar, så att slå om den gör ingenting. Lägg till medlemmar eller ta bort den i Zigbee2MQTT.",
   "gaudit.remove": "Ta bort ur den",
   "gaudit.remove_title": "Ta bort {name} ur {group}?",
   "gaudit.remove_text": "Shepherd ber Zigbee2MQTT att ta {name} ur gruppen {group}. Inget annat i gruppen ändras.",

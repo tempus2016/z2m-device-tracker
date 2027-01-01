@@ -27,6 +27,7 @@ REFUSED_GETS = {
     "/api/photo",
     "/api/battery_cells",
     "/api/zha/groupable",
+    "/api/groupable",
     "/api/replace/check",
     "/api/since",
     "/api/storage",

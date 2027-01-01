@@ -95,6 +95,7 @@
     "log-window-clear"() { state.logWindow = null; state.logLimit = LOG_PAGE; renderActivity(); },
     "pick-net": (b) => { state.net = b.dataset.net; store.set("z2mt.net", state.net); render(); },
     "wifi-int": (b) => { state.wifiInt = b.dataset.int; render(); },
+    "grp-open": (b) => { const o = state.openGrps; if (!o.delete(b.dataset.key)) o.add(b.dataset.key); render(); },
     "group-history": (b) => { const o = state.openGroupHist; if (!o.delete(b.dataset.key)) o.add(b.dataset.key); render(); },
     "dev-all"() { state.devAll = true; renderDevices(); },
     "models-all"() { state.modelsAll = true; render(); },

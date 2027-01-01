@@ -158,6 +158,7 @@ class TopologyMixin:
         Info-level logging sends a line for every message, so this stays cheap and only marks the
         history changed when something was counted (see router_failures.py for what counts).
         """
+        self._watch_set_error(base_topic, entry)
         today = self._today()
         store = self.data.setdefault("router_failures", {}).setdefault(base_topic, {})
         if saw_log(store, today):

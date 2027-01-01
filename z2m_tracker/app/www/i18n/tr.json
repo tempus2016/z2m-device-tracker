@@ -3181,7 +3181,6 @@
   "gaudit.member_gone": "Hâlâ {group} grubunda ama artık Zigbee2MQTT'de bir cihaz değil.",
   "gaudit.member_no_scenes": "{group} grubunda ama sahne saklayamıyor. {scenes} çağrıldığında atlanır. Kontrol etmek için grubu Zigbee2MQTT'de açın.",
   "gaudit.binding_group_gone": "Artık var olmayan {group} grubuna bağlı. Düğmeleri bu bağlama üzerinden hiçbir şeyi kontrol etmez. Bağlamalar sekmesinden var olan bir gruba bağlayın.",
-  "gaudit.group_empty": "Üyesi yok, bu yüzden açıp kapatmak hiçbir şey yapmaz. Zigbee2MQTT'de üye ekleyin veya grubu silin.",
   "gaudit.remove": "Gruptan kaldır",
   "gaudit.remove_title": "{name}, {group} grubundan kaldırılsın mı?",
   "gaudit.remove_text": "Shepherd, Zigbee2MQTT'den {name} cihazını {group} grubundan çıkarmasını ister. Gruptaki başka hiçbir şey değişmez.",

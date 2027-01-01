@@ -553,6 +553,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "Unknown device"})
             else:
                 self._json(200, result)
+        elif path == "/api/groupable":
+            query = self._query()
+            result = tracker.groupable(unquote(query.get("instance", "")), unquote(query.get("group", "")))
+            self._json(200 if result["ok"] else 400, result)
         elif path == "/api/zha/groupable":
             result = main.zha_network.groupable(unquote(self._query().get("group", "")))
             self._json(200 if result["ok"] else 400 if result.get("refused") else 502, result)

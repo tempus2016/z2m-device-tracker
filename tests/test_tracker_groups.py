@@ -61,10 +61,10 @@ def test_groups_payload_keeps_names_and_members(tracker, clock):
     assert "group_members" not in json.dumps(tracker.data)
 
     health = _health(tracker, clock)
-    assert [(g["name"], g["total"], g["offline"]) for g in health] == [("Kitchen lights", 2, 0)]
-    assert [m["name"] for m in health[0]["members"]] == ["Spot 1", "Spot 2"]
+    assert [(g["name"], g["total"], g["offline"]) for g in health] == [("Empty", 0, 0), ("Kitchen lights", 2, 0)]
+    assert [m["name"] for m in health[1]["members"]] == ["Spot 1", "Spot 2"]
     snapshot = json.loads(tracker.snapshot_json())
-    assert snapshot["group_health"][0]["id"] == "3"
+    assert snapshot["group_health"][1]["id"] == "3"
 
 
 def test_offline_member_counts_and_sorting(tracker, clock):

@@ -14,7 +14,7 @@ Only a device that **sends** commands can control another one. Remotes, dimmers 
 - Some remotes only work when bound to a group, such as older IKEA TRÅDFRI remotes (E1524/E1810, E1743, E1766, E1812). For those Shepherd offers groups only.
 - A motion sensor that can bind, such as the IKEA Vallhorn, turns the light on and then off again after its own timeout.
 
-For more than one light, make a group in Zigbee2MQTT and bind the switch to the group. One group command beats several separate bindings, and the lights switch together.
+For more than one light, make a [group](Health-Checks.md#change-zigbee2mqtt-groups) and bind the switch to the group. One group command beats several separate bindings, and the lights switch together.
 
 **Smart bulbs behind a wall switch:** if the switch's relay cuts the power, the bulbs drop off the mesh. Put the switch in decoupled mode in its Zigbee2MQTT settings (Aqara, Sonoff and Moes switches have it), so the relay stays on and the button only sends commands to the bound bulbs.
 

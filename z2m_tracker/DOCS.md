@@ -514,6 +514,8 @@ These checks show in Health but don't notify until you set them to **Show and no
 
 **Network → Groups** lists every Zigbee2MQTT and ZHA group with how many of its members are online. Groups with offline members show each member, with the offline ones in red. A device that dropped out of a group but is still on the network (for example after it left and was re-paired) is flagged for 30 days, until it's back in the group, or until the group is deleted. Leaving a group is only noticed while the app is running.
 
+Zigbee2MQTT groups are made and changed here too. **New group** makes one. Tap a group to switch it, set its brightness, colour or position, change its members, make and start scenes, rename it, change its settings or delete it. **Leave all groups** on a device's page takes it out of every group. See [Change Zigbee2MQTT groups](https://tempus2016.github.io/z2m-device-tracker/health-checks.html#change-zigbee2mqtt-groups).
+
 Each group also has a **History**: members added and removed (marked when the removed device was replaced), renames, and when the group was created. It starts when the app first sees the group; a group that already existed then has no "created" line. Zigbee2MQTT keeps its group list on the broker, so changes made while the app was stopped are picked up, dated when the app started again. The last 50 changes per group are kept in `history.json`, and the history of a deleted group is dropped 90 days after it was deleted.
 
 ## Payload changes

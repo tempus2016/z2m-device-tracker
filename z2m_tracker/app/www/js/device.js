@@ -347,7 +347,12 @@
       : `<div class="rep-list">${boundRows(d)}${removedTargetRows(d)}${lost.map((b) => `<div><span style="color:var(--error-text)">${esc(b.cluster)} → ${bindLabel(d, b.target || "")}</span><span class="lost-act"><span class="muted">${th("bindings.lost", { when: esc(relTime(b.lost_at, true)) })}</span>${d.status === "active" ? `<button class="btn" data-act="restore-bindings" data-ieee="${esc(d.ieee)}" data-key="${esc(b.key)}">${ic("refresh", "s18")}${th("common.restore")}</button>` : ""}</span></div>`).join("")}</div>`;
     const restoreAll = lost.length > 1 && d.status === "active" ? `<div class="lost-all">${restoreBindingsBtn(d.ieee, lost)}</div>` : "";
     const clearAll = orphaned.length > 1 && d.status === "active" && !d.frozen ? `<div class="lost-all">${clearRemovedBtn(d.ieee, orphaned)}</div>` : "";
-    return `${list}${restoreAll}${clearAll}${canControlHtml(d)}`;
+    return `${list}${restoreAll}${clearAll}${canControlHtml(d)}${inGroupsHtml(d)}`;
+  };
+  // The Zigbee2MQTT groups a device is in, and the way out of all of them (groups.js).
+  const inGroupsHtml = (d) => {
+    const mine = d.status === "active" && !d.frozen ? (state.data.group_health || []).filter((g) => g.edit && g.instance === d.instance && g.members.some((m) => m.ieee === d.ieee)) : [];
+    return mine.length ? `<div class="sub-h">${th("sub.groups")}</div><div class="card-content">${esc(listOf(mine.map((g) => g.name)))}</div><div class="row-actions"><button class="btn" data-act="grp-leave-all" data-ieee="${esc(d.ieee)}">${th("gedit.leave_all")}</button></div>` : "";
   };
   // The bind dialog: the confirm dialog holding button/endpoint pickers and control chips.
   let bindCtx = null;

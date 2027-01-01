@@ -3181,7 +3181,6 @@
   "gaudit.member_gone": "Még a(z) {group} csoport tagja, de már nem eszköz a Zigbee2MQTT-ben.",
   "gaudit.member_no_scenes": "A(z) {group} csoport tagja, de nem tud jeleneteket tárolni. A(z) {scenes} előhívása kihagyja. Ellenőrzéshez nyisd meg a csoportot a Zigbee2MQTT-ben.",
   "gaudit.binding_group_gone": "A(z) {group} csoporthoz van kötve, amely már nem létezik. A gombjai ezen a kötésen keresztül semmit sem vezérelnek. A Kötések fülén kösd egy létező csoporthoz.",
-  "gaudit.group_empty": "Nincsenek tagjai, ezért a kapcsolása nem csinál semmit. Adj hozzá tagokat, vagy töröld a Zigbee2MQTT-ben.",
   "gaudit.remove": "Eltávolítás belőle",
   "gaudit.remove_title": "Eltávolítod a(z) {name} eszközt a(z) {group} csoportból?",
   "gaudit.remove_text": "A Shepherd megkéri a Zigbee2MQTT-t, hogy vegye ki a(z) {name} eszközt a(z) {group} csoportból. A csoportban semmi más nem változik.",
