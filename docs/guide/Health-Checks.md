@@ -98,7 +98,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `battery_soon` | Battery running down | Info | Its battery is expected to reach 10 % within 45 days. See [Batteries](Batteries.md). |
 | `weak_signal` | Weak signal | Warning | Its average link quality over the last 24 hours is below `weak_signal_lqi` (default 30), unless it answered every command in that time quickly (see below). |
 | `signal_drop` | Signal dropping | Info | Its link quality today is below 60 % of the previous week's average, and below 80. |
-| `lqi_stuck` | Link quality stuck | Info | Its link quality has read the same value on 50 reports in a row across two days or more, when it showed at least three different values in the two weeks before. |
+| `lqi_stuck` | Link quality stuck | Info | Its link quality has read the same value on 50 reports in a row across two days or more, when it showed at least three different values in the two weeks before, and none of its other readings changed either. Never at 255, the top of the scale. |
 | `unidentified` | Never identified | Warning | It joined but its interview never completed, so the model is unknown. |
 | `update` | Firmware update available | Info | Zigbee2MQTT reports a firmware update is available. Listed under **Upkeep → Updates**, not on Health. |
 | `replacement` | Possible replacement | Info | It has the same name as a removed device it isn't linked to (see [Replacements](Devices-and-History.md#replacements)), or it is the same model as a device that went offline or was removed while it joined (see [Suggested replacements](Replacing-a-Device.md#suggested-replacements)). |
@@ -285,6 +285,11 @@ Link quality is only an estimate. A device that answered at least 10 commands in
 ### Link quality stuck
 
 The device has probably stopped measuring its link quality and keeps sending the last value. Until the value changes, Weak signal and Signal dropping can't be trusted for it. Power-cycling or re-pairing the device usually brings it back. Devices that always report one fixed value aren't flagged.
+
+A steady value alone is no problem, so these aren't flagged either:
+
+- A device that reads 255, the top of the scale. Close to the coordinator or a router that is normal.
+- A device that still sends news: a door that opened, a new temperature or any other reading that changed in the last two days.
 
 ### Never identified
 

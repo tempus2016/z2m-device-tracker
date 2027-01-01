@@ -49,6 +49,8 @@ STUCK_SECONDS = 48 * 3600
 STUCK_VARIED = 3
 STUCK_VARIED_DAYS = 14
 STUCK_PREVIOUS_KEEP = 6
+# The top of the scale: a device next to its coordinator or router reads this all the time.
+LQI_MAX = 255
 MSG_KEEP_HOURS = 24 * 14
 # What changed in each hour's messages, for the device page's Reports tab (see report_pattern.py).
 CHG_KEEP_HOURS = 24 * 8
@@ -505,15 +507,27 @@ class Metrics:
 
         Stuck means the same value on STUCK_REPORTS reports in a row over at least STUCK_SECONDS, on a
         device whose reading showed STUCK_VARIED different values in the STUCK_VARIED_DAYS before the
-        run began. The last part leaves out devices that always report one fixed value."""
+        run began. The last part leaves out devices that always report one fixed value. Neither the top
+        of the scale nor a device whose readings still change is stuck: a steady link looks the same."""
         run = cls._lqi_run(device)
         if run is None or run["count"] < STUCK_REPORTS or now - run["since"] < STUCK_SECONDS:
             return None
         earliest = run["since"] - STUCK_VARIED_DAYS * 86400
         varied = {p[0] for p in run["previous"] if p[1] >= earliest}
-        if len(varied) < STUCK_VARIED:
+        if len(varied) < STUCK_VARIED or run["value"] >= LQI_MAX or cls._readings_moved(device, now):
             return None
         return {"value": run["value"], "count": run["count"], "seconds": int(now - run["since"])}
+
+    @staticmethod
+    def _readings_moved(device: dict, now: float) -> bool:
+        """Whether a message changed a reading in the last STUCK_SECONDS (see add_changes). Counted in whole
+        hours, so the answer only turns on the hour, when a kept summary ends anyway (_steady_until)."""
+        first = int(now // 3600 * 3600) - STUCK_SECONDS
+        rows = device.get("chg")
+        return any(
+            report_pattern.change_row(row) and row[0] >= first and row[1] > row[2]
+            for row in (rows if isinstance(rows, list) else [])
+        )
 
     @staticmethod
     def _add_daily_lqi(daily: list, now: float, value: float) -> None:

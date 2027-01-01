@@ -17,7 +17,7 @@ from appliance_power import PROBLEMS as APPLIANCE_PROBLEMS
 from appliance_power import SERIOUS as APPLIANCE_SERIOUS
 from cold_watch import SILENT_HOURS, degrees, step
 from incidents import POWER_MIN_DEVICES, POWER_WINDOW, is_battery, is_mains
-from metrics import CMD_MIN, CMD_SLOW_FLOOR_MS
+from metrics import CMD_MIN, CMD_SLOW_FLOOR_MS, STUCK_SECONDS
 from odd_readings import issue as odd_reading_issue
 from payload_keys import SHOW_DAYS as PAYLOAD_SHOW_DAYS
 from reporting import audit as reporting_audit
@@ -1489,7 +1489,12 @@ def device_issues(
     elif sources.protocol_of(record.get("instance")) == "bluetooth":
         bt_source.issues(record, summary, add, WARNING, INFO)
     stuck = summary.get("lqi_stuck")
-    if isinstance(stuck, dict) and _finite(stuck.get("value")) and _finite(stuck.get("seconds")):
+    # Metrics knows when a Zigbee2MQTT message last changed a reading; for ZHA the record does.
+    moved = any(
+        (age := _age(reading.get("changed_at"), now)) is not None and age < STUCK_SECONDS
+        for reading in (record.get("readings") or {}).values()
+    )
+    if isinstance(stuck, dict) and _finite(stuck.get("value")) and _finite(stuck.get("seconds")) and not moved:
         add(
             "lqi_stuck",
             INFO,
