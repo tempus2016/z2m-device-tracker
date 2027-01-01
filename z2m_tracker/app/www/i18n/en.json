@@ -3532,7 +3532,7 @@
   "event.kind.coordinator_firmware_updated": "coordinator firmware updated",
   "issue.label.upgrade_worse": "Worse since the upgrade",
   "issue.upgrade_worse.title": "Worse since the upgrade",
-  "issue.upgrade_worse.detail": "Since {what} ({date}): {list}. Health → Coordinators has the full comparison.",
+  "issue.upgrade_worse.detail": "Since {what} ({date}): {list}. Network → Coordinator has the full comparison.",
   "check.upgrade_worse.label": "Worse since the upgrade",
   "check.upgrade_worse.description": "After a Zigbee2MQTT or coordinator firmware update, at least 2 days of the week after look clearly worse than the week before: more devices going offline or leaving, lower link quality, fewer messages or more parent router changes.",
   "upgrade.title": "After the last upgrade",

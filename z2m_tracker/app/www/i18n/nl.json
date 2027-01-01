@@ -3535,7 +3535,7 @@
   "event.kind.coordinator_firmware_updated": "firmware van coördinator bijgewerkt",
   "issue.label.upgrade_worse": "Slechter sinds de upgrade",
   "issue.upgrade_worse.title": "Slechter sinds de upgrade",
-  "issue.upgrade_worse.detail": "Sinds {what} ({date}): {list}. Gezondheid → Coördinatoren toont de volledige vergelijking.",
+  "issue.upgrade_worse.detail": "Sinds {what} ({date}): {list}. Netwerk → Coördinator toont de volledige vergelijking.",
   "check.upgrade_worse.label": "Slechter sinds de upgrade",
   "check.upgrade_worse.description": "Na een update van Zigbee2MQTT of van de coördinatorfirmware zien minstens 2 dagen van de week erna er duidelijk slechter uit dan de week ervoor: meer apparaten die offline gaan of het netwerk verlaten, lagere linkkwaliteit, minder berichten of meer wissels van bovenliggende router.",
   "upgrade.title": "Na de laatste upgrade",

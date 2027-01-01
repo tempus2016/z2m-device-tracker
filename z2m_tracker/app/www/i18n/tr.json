@@ -3535,7 +3535,7 @@
   "event.kind.coordinator_firmware_updated": "koordinatör ürün yazılımı güncellendi",
   "issue.label.upgrade_worse": "Yükseltmeden beri daha kötü",
   "issue.upgrade_worse.title": "Yükseltmeden beri daha kötü",
-  "issue.upgrade_worse.detail": "{what} ({date}) sonrası: {list}. Tam karşılaştırma Sağlık → Koordinatörler bölümünde.",
+  "issue.upgrade_worse.detail": "{what} ({date}) sonrası: {list}. Tam karşılaştırma Ağ → Koordinatör bölümünde.",
   "check.upgrade_worse.label": "Yükseltmeden beri daha kötü",
   "check.upgrade_worse.description": "Bir Zigbee2MQTT veya koordinatör ürün yazılımı güncellemesinden sonraki haftanın en az 2 günü, önceki haftadan açıkça daha kötü görünüyor: daha fazla cihaz çevrimdışı oluyor veya ayrılıyor, bağlantı kalitesi düşük, mesajlar az veya üst yönlendirici değişiklikleri fazla.",
   "upgrade.title": "Son yükseltmeden sonra",

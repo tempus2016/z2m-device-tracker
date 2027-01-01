@@ -3535,7 +3535,7 @@
   "event.kind.coordinator_firmware_updated": "koordinatorns firmware uppdaterad",
   "issue.label.upgrade_worse": "Sämre sedan uppgraderingen",
   "issue.upgrade_worse.title": "Sämre sedan uppgraderingen",
-  "issue.upgrade_worse.detail": "Sedan {what} ({date}): {list}. Hälsa → Koordinatorer har hela jämförelsen.",
+  "issue.upgrade_worse.detail": "Sedan {what} ({date}): {list}. Nätverk → Koordinator har hela jämförelsen.",
   "check.upgrade_worse.label": "Sämre sedan uppgraderingen",
   "check.upgrade_worse.description": "Efter en uppdatering av Zigbee2MQTT eller koordinatorns firmware ser minst 2 dagar i veckan efter klart sämre ut än veckan före: fler enheter som går offline eller lämnar, lägre länkkvalitet, färre meddelanden eller fler byten av överordnad router.",
   "upgrade.title": "Efter den senaste uppgraderingen",

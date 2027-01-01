@@ -413,7 +413,7 @@ class BridgeMixin:
             "severity": "info",
             "ieee": f"network:{bt}",
             "title": "Worse since the upgrade",
-            "detail": f"Since {what} ({day}): {listing}. Health → Coordinators has the full comparison.",
+            "detail": f"Since {what} ({day}): {listing}. Network → Coordinator has the full comparison.",
             "msg": "upgrade_worse",
             "params": {"changes": latest["changes"], "at": latest["at"], "metrics": worse},
             "name": f"{label} network",
