@@ -429,12 +429,16 @@ def test_the_groups_card_escapes_and_offers_changes_only_when_allowed():
         "const t=(k,v)=>k+(v?JSON.stringify(v):''),th=(k,v)=>esc(t(k,v)),ic=()=>'',kindIcon=()=>'',groupName=(n)=>n;"
         "let allowed=true;const netsShown=()=>['zha'],zhaAllowed=()=>allowed,zhaAllowRow=(k)=>'ALLOW '+k;"
         "const emptyState=(i,a,b)=>a+b,fmtDate=(s)=>s,span=(s)=>s,groupSteps=()=>'',canBindNet=()=>true;"
-        f"const state={{byIeee:new Map(),openGroupHist:new Set(),data:{{group_health:{json.dumps([group, empty])}}}}};"
-        f"{part};const out=[groupListCard()];allowed=false;out.push(groupListCard());state.data.group_health=[];"
+        f"const state={{byIeee:new Map(),openGroupHist:new Set(),openGrps:new Set(),data:{{group_health:{json.dumps([group, empty])}}}}};"
+        f"{part};const out=[groupListCard()];state.openGrps.add('zha:2').add('zha:3');"
+        "out.push(groupListCard());allowed=false;out.push(groupListCard());state.data.group_health=[];"
         "out.push(groupListCard());process.stdout.write(JSON.stringify(out));"
     )
     run = subprocess.run(["node", "-e", harness], capture_output=True, text=True, check=True)  # noqa: S603, S607
-    on, off, none = json.loads(run.stdout)
+    closed, on, off, none = json.loads(run.stdout)
+    # Closed until tapped: no member and no button shows, only the row.
+    assert closed.count('aria-expanded="false"') == 2 and "Lamp" not in closed and "zgroup-edit" not in closed
+    assert on.count('aria-expanded="true"') == 2 and "zhanet.no_members" in on
     assert "<b>Hall" not in on and "<i>Lamp" not in on and "&lt;i>Lamp" in on
     assert on.count('data-act="zgroup-edit"') == 2 and on.count('data-act="zgroup-new"') == 1
     assert "zgroup-" not in off and "ALLOW zhanet.groups_off" in off and "&lt;i>Lamp" in off

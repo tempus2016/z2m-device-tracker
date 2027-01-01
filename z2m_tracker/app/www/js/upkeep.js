@@ -302,33 +302,27 @@
       const online = g.total - g.offline;
       const bad = g.offline > 0, left = g.left.length > 0;
       const facts = [g.total ? t("groups.online", { online, n: g.total }) : t("zhanet.no_members")];
-      const mine = g.instance === "zha" && (can || g.total > 0);
       if (left) facts.push(g.left.length === 1 ? t("groups.left_one", { date: fmtDate(g.left[0].at, false) }) : t("groups.left_many", { n: g.left.length }));
       const tone = bad ? "var(--warning)" : left ? "var(--state-icon)" : "var(--success)";
       const pill = bad ? `<span class="badge warn">${th("groups.offline_n", { n: g.offline })}</span>` : left ? `<span class="badge info">${th("groups.check")}</span>` : "";
       const key = `${g.instance}:${g.id}`, open = state.openGroupHist.has(key), hist = g.history || [];
       if (!hist.length && g.since) facts.push(t("ghist.no_changes", { date: fmtDate(g.since, false) }));
       const histBtn = hist.length ? `<button class="btn" data-act="group-history" data-key="${esc(key)}" aria-expanded="${open}">${th(open ? "ghist.hide" : "ghist.show", { n: hist.length })}</button>` : "";
-      const head = `<div class="row${bad || left || open || mine ? " has-members" : " compact"}"><span class="state-ic" style="color:${tone}">${ic(iconOf(g), bad || left ? "" : "s18")}</span>
-        <div class="text"><div class="t1">${esc(groupName(g.name, g.instance))}</div><div class="t2">${esc(facts.join(" · "))}</div></div>${pill}${histBtn}</div>${open ? groupSteps(g) : ""}`;
-      if (!bad && !left && !mine && !g.edit) return head;
       const chips = g.members.map((m) => m.offline
         ? chip(m.ieee, "var(--error)", m.offline_seconds !== null && m.offline_seconds !== undefined ? t("groups.chip_offline", { name: m.name, duration: span(m.offline_seconds) }) : t("groups.chip_offline_now", { name: m.name }))
         : chip(m.ieee, null, m.name));
       const gone = g.left.map((m) => chip(m.ieee, "var(--disabled)", t("groups.chip_left", { name: m.name, date: fmtDate(m.at, false) })));
-      if (g.edit) {
-        // A Zigbee2MQTT group opens: switching it, its members, scenes and settings (groups.js).
-        const on = state.openGrps.has(key), st = g.state?.state, lit = { ON: "gedit.is_on", OFF: "gedit.is_off", OPEN: "gedit.is_open", CLOSE: "gedit.is_closed" }[st];
-        const line = [lit ? t(lit) : "", ...facts, g.scenes.length ? t("gedit.n_scenes", { n: g.scenes.length }) : ""].filter(Boolean).join(" · ");
-        const top = `<button type="button" class="app-head" data-act="grp-open" data-key="${esc(key)}" aria-expanded="${on}"><span class="state-ic" style="color:${tone}">${ic(iconOf(g))}</span>
+      const all = [...chips, ...gone].join("");
+      // Every group starts closed and shows its members once opened. Zigbee2MQTT groups that can be changed get switching, scenes and settings too (groups.js).
+      const on = state.openGrps.has(key), st = g.edit ? g.state?.state : null, lit = { ON: "gedit.is_on", OFF: "gedit.is_off", OPEN: "gedit.is_open", CLOSE: "gedit.is_closed" }[st];
+      const line = [lit ? t(lit) : "", ...facts, g.edit && g.scenes.length ? t("gedit.n_scenes", { n: g.scenes.length }) : ""].filter(Boolean).join(" · ");
+      const top = `<button type="button" class="app-head" data-act="grp-open" data-key="${esc(key)}" aria-expanded="${on}"><span class="state-ic" style="color:${tone}">${ic(iconOf(g))}</span>
           <span class="app-t"><span class="app-n">${esc(groupName(g.name, g.instance))}</span><span class="app-s">${esc(line)}</span>${g.options?.description ? `<span class="app-o">${esc(g.options.description)}</span>` : ""}</span>${pill}${ic("chevron-down")}</button>`;
-        const warn = [...(bad ? chips : []), ...gone].join("");
-        return `<div class="app-one">${top}${on ? `${groupPanel(g, [...chips, ...gone].join(""))}${histBtn ? `<div class="grp-hist">${histBtn}</div>` : ""}${open ? groupSteps(g) : ""}` : warn ? `<div class="members">${warn}</div>` : ""}</div>`;
-      }
+      if (!on) return `<div class="app-one">${top}</div>`;
       const act = (a, text, cls) => `<button class="btn${cls}" data-act="${a}" data-group="${esc(g.id)}" data-name="${esc(g.name)}" aria-label="${esc(`${t(text)}: ${g.name}`)}">${th(text)}</button>`;
-      const acts = mine && can ? `<span class="zg-acts">${act("zgroup-edit", "zhanet.edit", " outlined")}${act("zgroup-delete", "zhanet.delete", "")}</span>` : "";
-      const all = [...chips, ...gone].join("") + acts;
-      return all ? `${head}<div class="members">${all}</div>` : head;
+      const acts = g.instance === "zha" && can ? `<div class="grp-acts">${act("zgroup-edit", "zhanet.edit", " outlined")}${act("zgroup-delete", "zhanet.delete", "")}</div>` : "";
+      const panel = g.edit ? groupPanel(g, all) : `<div class="grp-more"><div class="sub-h">${th("zhanet.members")}</div>${all ? `<div class="members">${all}</div>` : `<p class="muted">${th("zhanet.no_members")}</p>`}${acts}</div>`;
+      return `<div class="app-one">${top}${panel}${histBtn ? `<div class="grp-hist">${histBtn}</div>` : ""}${open ? groupSteps(g) : ""}</div>`;
     };
     const problems = groups.filter((g) => g.offline || g.left.length).length;
     return `<div class="card"><div class="card-header">${ic("lightbulb")}<div><h2 class="ch">${th("groups.title")}</h2><small>${problems ? th(`groups.subtitle_problems${zk}`, { n: groups.length, bad: problems }) : th(`groups.subtitle${zk}`, { n: groups.length })}</small></div></div>

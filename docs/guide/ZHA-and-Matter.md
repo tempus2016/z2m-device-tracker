@@ -95,7 +95,7 @@ Shepherd doesn't keep the install code. **Activity** only says that one was adde
 
 ### Groups with ZHA
 
-**Network → Groups** lists ZHA's groups with their members. The app reads them every 5 minutes, also with **Allow changes to ZHA** off, so a change made in ZHA itself shows within that time.
+**Network → Groups** lists ZHA's groups. Tap one to see and change its members. The app reads them every 5 minutes, also with **Allow changes to ZHA** off, so a change made in ZHA itself shows within that time.
 
 When you add or remove a member, the device itself has to answer. Shepherd reads the group back afterwards and names every device that didn't. An offline device can't be added.
 
