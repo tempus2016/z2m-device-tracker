@@ -91,6 +91,18 @@ def test_up_to_date_and_far_behind():
     assert zr.preview(releases(), "2.14.0-dev", [], "zStack3x0")["adapter"][0]["url"].endswith("/3")
 
 
+def test_a_newly_supported_device_can_quote_the_model():
+    body = "# New supported devices\n- `SW-TRV-1` SimWorks Radiator valve\n# Fixed device detections\n- Detect `SW-TRV-1` as X"
+    found = zr.preview(
+        zr.parse_releases([{"tag_name": "2.15.0", "body": body}]),
+        "2.14.0",
+        [device("a", "SW-TRV-1", codes=("TRV001",)), device("b", "SW-TRV-10", codes=("TRV010",))],
+        None,
+    )
+    assert [(m["model"], [x["kind"] for x in m["lines"]]) for m in found["models"]] == [("SW-TRV-1", ["support"])]
+    assert found["other"] == 1, "a detection is about the code"
+
+
 @pytest.mark.parametrize(
     ("text", "vendor", "model", "want"),
     [

@@ -559,8 +559,11 @@ class Handler(BaseHTTPRequestHandler):
             result = tracker.groupable(unquote(query.get("instance", "")), unquote(query.get("group", "")))
             self._json(200 if result["ok"] else 400, result)
         elif path == "/api/z2m/news":
-            net = unquote(self._query().get("instance", ""))
-            result = tracker.upgrade_preview(net, z2m_news.get() if net in tracker.mqtt_topics else [])
+            # {instance}: what a newer version changes. With last=1, what the last update changed.
+            query = self._query()
+            net = unquote(query.get("instance", ""))
+            notes = z2m_news.get() if net in tracker.mqtt_topics else []
+            result = tracker.upgrade_preview(net, notes, query.get("last") == "1")
             self._json(200 if result["ok"] else 400 if result.get("refused") else 502, result)
         elif path == "/api/setup_log":
             self._json(200, tracker.setup_page(unquote(self._query().get("net", ""))))

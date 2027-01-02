@@ -153,3 +153,43 @@ def test_what_the_dashboard_card_gets(home):
     editors = (ROOT / "www" / "z2m-tracker-cards-editor.js").read_text(encoding="utf-8")
     assert '["z2m-tracker-update-card", Z2MTrackerUpdateCard' in cards
     assert '"z2m-tracker-update-card": UpdateEditor' in editors
+
+
+def test_settings_list_a_hidden_update_and_the_last_one(home):
+    assert home.z2m_update_settings() == {"waiting": [], "last": []}
+    check(home, [row()])
+    waiting = {"version": "2.14.0", "latest": "2.15.0", "networks": [NET]}
+    assert home.z2m_update_settings()["waiting"] == [{**waiting, "hidden": False}]
+    home.hide_z2m_update("2.15.0")
+    assert home.z2m_update_settings()["waiting"] == [{**waiting, "hidden": True}], "still there to look at"
+    send(home, "bridge/info", {"version": "2.15.0", "coordinator": {"type": "EmberZNet"}})
+    found = home.z2m_update_settings()
+    assert found["waiting"] == []
+    assert [(u["network"], u["from"], u["to"]) for u in found["last"]] == [(NET, "2.14.0", "2.15.0")]
+
+
+def test_what_the_last_update_changed(home):
+    assert home.upgrade_preview(NET, RELEASES, last=True)["refused"], "no update seen yet"
+    send(home, "bridge/info", {"version": "2.15.0", "coordinator": {"type": "EmberZNet"}})
+    found = home.upgrade_preview(NET, RELEASES, last=True)
+    assert [r["version"] for r in found["newer"]] == ["2.15.0"], "not 2.16, which isn't installed"
+    assert [x["text"] for x in found["models"][0]["lines"]] == ["SimWorks SW-PLUG-01: expose `x`"]
+    assert (found["updated"]["from"], found["updated"]["to"]) == ("2.14.0", "2.15.0")
+    assert home.upgrade_preview(NET, RELEASES)["updated"] is None
+    assert home.upgrade_preview(NET, RELEASES[:1], last=True)["error"], "its notes are not in the list"
+
+
+def test_going_back_to_an_older_version_is_not_the_last_update(home):
+    for version in ("2.15.0", "2.14.0"):
+        home.data.setdefault("upgrades", {}).setdefault(NET, []).append(
+            {
+                "at": "2027-01-01T10:00:00+00:00",
+                "changes": [
+                    {"what": "firmware", "from": "1", "to": "2"},
+                    {"what": "zigbee2mqtt", "from": "2.14.0" if version == "2.15.0" else "2.15.0", "to": version},
+                ],
+                "before": None,
+                "after": None,
+            }
+        )
+    assert home.last_z2m_update(NET)["to"] == "2.15.0"

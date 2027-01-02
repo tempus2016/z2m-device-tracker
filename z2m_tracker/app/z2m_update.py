@@ -5,7 +5,8 @@ the release notes read (z2m_releases.py), and only up to the version that can be
 running somewhere else has no such entity, so for that one the notes are read once a day.
 
 A network's entry goes as soon as Zigbee2MQTT says it runs the new version. "Hide until the next version" keeps
-data["z2m_update_hidden"] = {"version": the version that was hidden}.
+data["z2m_update_hidden"] = {"version": the version that was hidden}. Settings lists the update that waits, hidden
+or not, and the last one that was installed, which comes from data["upgrades"] (upgrade_impact.py).
 """
 
 from __future__ import annotations
@@ -114,8 +115,8 @@ class UpdateCardMixin:
             self._z2m_updates, self._z2m_updates_mark = found, mark
             self._changed(structural=True)
 
-    def z2m_updates(self) -> list[dict]:
-        """The entries to show now: not hidden, and not for a network that has been updated since."""
+    def z2m_updates(self, with_hidden: bool = False) -> list[dict]:
+        """The entries to show now: not for a network that has been updated since, and not hidden."""
         if not self.options.get("z2m_update_card", True):
             return []
         hidden = version_of((self.data.get("z2m_update_hidden") or {}).get("version"))
@@ -127,9 +128,25 @@ class UpdateCardMixin:
         out = []
         for entry in self._z2m_updates:
             nets = [t for t in entry["networks"] if waiting(t, entry["version"])]
-            if nets and (hidden is None or version_of(entry["latest"]) > hidden):
+            if nets and (with_hidden or hidden is None or version_of(entry["latest"]) > hidden):
                 out.append({**entry, "networks": nets})
         return out
+
+    def z2m_update_settings(self) -> dict:
+        """For Settings: {"waiting": [{"version", "latest", "networks", "hidden"}], "last": [{"network", "at", "from",
+        "to"}]}."""
+        with self.lock:
+            shown = [(u["version"], u["latest"]) for u in self.z2m_updates()]
+            return {
+                "waiting": [
+                    {
+                        **{k: u[k] for k in ("version", "latest", "networks")},
+                        "hidden": (u["version"], u["latest"]) not in shown,
+                    }
+                    for u in self.z2m_updates(with_hidden=True)
+                ],
+                "last": [{"network": t, **step} for t in self.mqtt_topics if (step := self.last_z2m_update(t))],
+            }
 
     def hide_z2m_update(self, version: Any, restore: bool = False) -> bool:
         """Hide the card until a version newer than this one is out, or show it again."""

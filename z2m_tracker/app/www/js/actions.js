@@ -195,6 +195,9 @@
       const undo = async () => { await api("api/z2m/update/hide", { version, restore: true }); load(); };
       try { await api("api/z2m/update/hide", { version }); snack(t("zupd.hidden"), 0, undo); load(); } catch (err) { snack(err.message, ERR_MS); }
     },
+    async "zupd-show"(b) {
+      try { await api("api/z2m/update/hide", { version: b.dataset.version, restore: true }); snack(t("zupd.shown")); await renderSettings(); load(); } catch (err) { snack(err.message, ERR_MS); }
+    },
     async "advice-dismiss"(b) { const { key } = b.dataset; try { await api("api/advice/dismiss", { key }); snack(t("advice.dismissed"), 0, restoreAdvice(key)); load(); } catch (err) { snack(err.message, ERR_MS); } },
     async copy(b) { try { await navigator.clipboard.writeText(b.dataset.ieee); snack(t("snack.ieee_copied")); } catch (e) { snack(b.dataset.ieee); } },
     async reconfigure(b) {

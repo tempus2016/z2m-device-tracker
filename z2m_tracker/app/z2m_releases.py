@@ -148,15 +148,17 @@ def preview(releases: list[dict], version: Any, devices: list[dict], coordinator
                     notes.append(line)
                 continue
             about = False
-            # "Detect `code` as ..." and a newly supported device are news for a device with that code only.
+            # "Detect `code` as ..." is news for a device with that code only. So is a newly supported device, whose
+            # line can quote the model instead of the code.
             by_code = item["kind"] in ("detect", "support")
             quoted = set(re.findall(r"`([^`]+)`", item["text"]))
             for entry in models.values():
-                if (
-                    bool(entry["codes"] & quoted)
-                    if by_code
-                    else names_model(item["text"], entry["vendor"], entry["model"])
-                ):
+                if by_code:
+                    known = entry["codes"] | ({entry["model"]} if item["kind"] == "support" else set())
+                    hit = bool(known & quoted)
+                else:
+                    hit = names_model(item["text"], entry["vendor"], entry["model"])
+                if hit:
                     entry["lines"].append(line)
                     about = True
             if not about and mine:
@@ -249,17 +251,34 @@ class UpgradePreviewMixin:
         extras = self._extras.get(base_topic) or {}
         return [*extras.get("converters", []), *extras.get("extensions", [])]
 
-    def upgrade_preview(self, base_topic: str, releases: list[dict]) -> dict:
+    def last_z2m_update(self, base_topic: str) -> dict | None:
+        """The newest step to a newer Zigbee2MQTT of this network: {"at", "from", "to"}."""
+        for upgrade in reversed((self.data.get("upgrades") or {}).get(base_topic) or []):
+            for change in upgrade["changes"]:
+                old, new = version_of(change["from"]), version_of(change["to"])
+                if change["what"] == "zigbee2mqtt" and old and new and new > old:
+                    return {"at": upgrade["at"], "from": change["from"], "to": change["to"]}
+        return None
+
+    def upgrade_preview(self, base_topic: str, releases: list[dict], last: bool = False) -> dict:
+        """What the versions newer than the running one change here, or with `last` what the last update changed."""
         with self.lock:
             if base_topic not in self.mqtt_topics:
                 return {"ok": False, "refused": True, "error": "Unknown network"}
             info = ((self.data.get("bridges") or {}).get(base_topic) or {}).get("info") or {}
             if version_of(info.get("version")) is None:
                 return {"ok": False, "refused": True, "error": "Zigbee2MQTT hasn't said which version it is yet"}
+            step = self.last_z2m_update(base_topic) if last else None
+            if last and step is None:
+                return {"ok": False, "refused": True, "error": "No Zigbee2MQTT update has been seen yet"}
             if not releases:
                 return {"ok": False, "error": NO_NEWS}
             devices = self._preview_devices(base_topic)
             own = self._own_code(base_topic)
-            version = info["version"]
+            version = step["from"] if step else info["version"]
+        if step:
+            releases = [r for r in releases if r["number"] <= version_of(step["to"])]
         found = preview(releases, version, devices, info.get("coordinator_type"))
-        return {"ok": True, "version": version, "own_code": own, **found}
+        if step and not found["newer"]:
+            return {"ok": False, "error": "GitHub has no release notes for that version"}
+        return {"ok": True, "version": version, "own_code": own, "updated": step, **found}
