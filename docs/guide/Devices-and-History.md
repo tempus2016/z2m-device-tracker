@@ -383,6 +383,19 @@ Recommended values change only the part that's wrong and keep the rest. **Use re
 
 The [Reporting settings](Health-Checks.md#reporting-settings) check lists every device with a flag. Its **Review settings** button opens this section. Reporting settings are a Zigbee2MQTT feature.
 
+### Reading it from the device
+
+The list shows what Zigbee2MQTT once asked for. A device can have lost that, for example after a reset or a flat battery. **Read from the device** asks it for the settings it has now and corrects the list. If anything differs, Shepherd shows both and offers **Reconfigure**. Keep a battery device awake by pressing a button on it. If the device gives no answer at all, nothing changes.
+
+## Zigbee2MQTT options
+
+**Zigbee2MQTT options**, in the **More** menu in Advanced mode, changes how Zigbee2MQTT treats one device's messages. Zigbee2MQTT keeps these, not the device:
+
+- **For this model**: what Zigbee2MQTT offers for it, such as a calibration or the number of decimals.
+- **For every device**: when it counts as offline, combining quick messages, a shortest time between messages, keeping the last message on the broker, and a few more under **Advanced**.
+
+An empty field or **Default** uses Zigbee2MQTT's own default. Only what you changed is sent. Combining messages, the shortest time and **Ignore this device** need a restart of Zigbee2MQTT, which Shepherd then offers.
+
 ## Device settings
 
 The **Device settings** card lists the settings a Zigbee2MQTT device keeps itself, such as its motion sensitivity, its LED or what it does after a power cut, with the value Shepherd last heard. In Simple mode the card is there only when something changed by itself.

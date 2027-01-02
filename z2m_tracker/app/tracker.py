@@ -52,6 +52,7 @@ from tracker_bt_coverage import BtCoverageMixin
 from tracker_cells import CellsMixin
 from tracker_cold import ColdMixin
 from tracker_delta import DELTA_LOG, DeltaMixin
+from tracker_device_options import DeviceOptionsMixin
 from tracker_disagree import DisagreeMixin
 from tracker_goals import GoalsMixin
 from tracker_group_edit import GroupEditMixin
@@ -131,6 +132,7 @@ PARTS = (
     "tracker_picks",
     "tracker_zha_network",
     "tracker_z2m_admin",
+    "tracker_device_options",
 )
 
 
@@ -153,6 +155,7 @@ class Tracker(
     GroupsMixin,
     GroupEditMixin,
     Z2mAdminMixin,
+    DeviceOptionsMixin,
     AutomationsMixin,
     BindingsMixin,
     NetworkMixin,
@@ -365,6 +368,8 @@ class Tracker(
         # names of its Zigbee2MQTT options. Not saved: bridge/devices is retained.
         self.setting_specs: dict[str, dict[str, dict]] = {}
         self.option_names: dict[str, set[str]] = {}
+        # IEEE -> what each of those options can be (tracker_device_options.py).
+        self.option_specs: dict[str, list[dict]] = {}
         # IEEE -> "lock" or "cover" for a device that moves something (device_settings.kind). Not saved either.
         self.setting_kinds: dict[str, str] = {}
         # IEEE -> setting -> (value, time) of the last set command for it, and who was heard since the start.
