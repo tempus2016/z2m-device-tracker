@@ -519,8 +519,13 @@ class Tracker(
         return True
 
     def firmware_note_block(self, record: dict | None) -> str | None:
-        """Why an update shouldn't be in "Update all" or the overnight run: you noted its version."""
+        """Why an update shouldn't be in "Update all" or the overnight run: you noted its version, or went
+        back from it (ota.py)."""
         with self.lock:
+            update = (record or {}).get("update") or {}
+            left = (record or {}).get("ota_left")
+            if left is not None and update.get("state") == "available" and update.get("latest_version") == left:
+                return f"You went back from {left}"
             notes = firmware_notes.clean_notes(self.data.get("firmware_notes"))
             return firmware_notes.ota_block(notes, record, self.data["devices"])
 

@@ -871,6 +871,8 @@ Retained discovery topics: Zigbee2MQTT clears a device's discovery messages when
 - **Try one first** shows when two or more devices of one model have the same update waiting. It updates one, watches it for 48 hours against the week before, and then offers **Update the rest**. Until you press that or **Stop**, the others are left out of **Update all** and the `ota_window` run. The rest is never updated without your click.
 - Each update is recorded under **Recent updates** (last 200) and in the device's logbook in Home Assistant.
 
+For Zigbee2MQTT devices there are three more buttons. **When it wakes** leaves an update for a battery device to fetch when it next asks for one. **Stop** ends an update that is running. **Go back a version**, on the device's page in Advanced mode, installs an older version if Zigbee2MQTT has one; **Update all** and the overnight run then leave out the version you went back from.
+
 ### Firmware notes
 
 **Firmware notes** under **Upkeep → Updates** are your own notes against a device model and firmware version, e.g. "Drops off the mesh every few days. Stay on 2.1.3." Add, edit and delete them there; the app keeps them in its data (up to 200).

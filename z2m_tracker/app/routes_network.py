@@ -264,6 +264,22 @@ def _post_ota(body: dict, ieee: str) -> tuple[int, dict]:
         result["ok"] = bool(result["queued"])
         if not result["ok"]:
             result["error"] = (result["skipped"] or [{}])[0].get("reason") or "Already queued"
+    elif body.get("action") == "stop":
+        result = ota_manager.stop(ieee)
+    elif body.get("action") == "schedule":
+        result = ota_manager.schedule(ieee, body.get("force") is True)
+    elif body.get("action") == "unschedule":
+        result = ota_manager.unschedule(ieee)
+    elif body.get("action") == "older":
+        result = ota_manager.find_older(ieee)
+    elif body.get("action") == "stay":
+        ota_manager.forget_older(ieee)
+        result = {"ok": True}
+    elif body.get("action") == "go_back":
+        result = ota_manager.enqueue([ieee], force=body.get("force") is True, older=True)
+        result["ok"] = bool(result["queued"])
+        if not result["ok"]:
+            result["error"] = (result["skipped"] or [{}])[0].get("reason") or "Already queued"
     elif body.get("action") == "check" and tracker.instance_of(ieee) == ZHA_INSTANCE:
         result = zha_devices.check()
     else:

@@ -235,7 +235,8 @@
       ${d.stand_ins?.length ? `<div class="sub-h">${th("standin.title")}</div>${standInCard(d)}` : standInRow(d)}
       ${storeRow(d)}
       ${pingResult(d)}${rebuildResult(d)}
-      ${u.state === "updating" ? `<div class="alerts"><div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("more.updating")}${u.progress !== undefined && u.progress !== null ? ` · ${Math.round(u.progress)} %` : ""}</b>${u.remaining ? ` · ${th("more.time_left", { duration: esc(span(u.remaining)) })}` : ""}. ${th(zwWaits(d) ? "zwave.fw_waits" : "more.keep_powered")}<div class="bar"><i style="width:${Math.max(2, Math.min(100, u.progress || 0))}%"></i></div></div></div></div>` : ""}
+      ${u.state === "updating" ? `<div class="alerts"><div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("more.updating")}${u.progress !== undefined && u.progress !== null ? ` · ${Math.round(u.progress)} %` : ""}</b>${u.remaining ? ` · ${th("more.time_left", { duration: esc(span(u.remaining)) })}` : ""}. ${th(zwWaits(d) ? "zwave.fw_waits" : "more.keep_powered")}<div class="bar"><i style="width:${Math.max(2, Math.min(100, u.progress || 0))}%"></i></div></div>${otaRunning(d)}</div></div>` : ""}
+      ${otaWaiting(d) && `<div class="alerts">${otaWaiting(d)}</div>`}
       ${u.state === "available" && d.status !== "removed" ? `<div class="alerts"><div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("issue.update.title")}</b> · ${esc(u.installed_version)} → ${esc(u.latest_version)}${fwSaid(fwOffered(d))}</div>${otaButton(d)}</div></div>` : ""}
       ${(() => { const fn = notesFor(d); return fn.runs.length || fn.offered.length ? `<div class="alerts">${fn.runs.map((n) => `<div class="alert" style="--a:var(--warning)">${ic("note-text-outline")}<div class="body">${th("fwnote.device_runs", { version: esc(n.version), text: esc(n.text) })}</div><button class="btn" data-view="updates">${th("fwnote.notes")}</button></div>`).join("")}${fn.offered.map((n) => `<div class="alert" style="--a:var(--warning)">${ic("note-text-outline")}<div class="body">${th("fwnote.device_offered", { version: esc(n.version), text: esc(n.text) })}</div><button class="btn" data-view="updates">${th("fwnote.notes")}</button></div>`).join("")}</div>` : ""; })()}
       ${kv([[th("devices.col.model"), deviceLine(d) || t("common.unknown")], [th("more.description"), d.description], [th("devices.col.area"), d.area], [th("more.network"), netLabel(d.instance)], [term("lqi", th("more.signal_24h"), ...termLqi(d, lqi)), lqi === null ? null : Math.round(lqi)],
@@ -244,7 +245,7 @@
         [th("more.radio_maker"), d.oui_vendor], [term(d.instance === "matter" || dbmNet(d) ? "" : termOfType(d.type), th("more.type")), d.instance === "matter" ? t(d.type === "Router" ? "page.matter_router" : "page.matter_device") : dbmNet(d) ? null : typeLabel(d.type)], [th("more.power_source"), d.power_source], [term("firmware", th("more.firmware")), [d.software_build_id, d.date_code].filter(Boolean).join(" · ")],
         [term("ota", th("more.ota")), u.installed_version !== undefined && u.installed_version !== -1 ? (u.state === "available" ? t("more.ota_available", { installed: u.installed_version, latest: u.latest_version }) : t("more.ota_latest", { installed: u.installed_version })) : null],
         [term("interview", th("more.interview")), d.interview_state && d.instance !== "matter" && !dbmNet(d) ? tx(`more.interview.${d.interview_state.toLowerCase()}`, null, cap(d.interview_state.toLowerCase().replace(/_/g, " "))) : null], [th("more.ha_name"), d.ha_name]])}
-      ${d.status !== "removed" && !isZwave(d) && u.installed_version !== undefined && u.installed_version !== -1 && u.state !== "updating" && !zhaListed(d) ? `<div class="row-actions"><button class="btn" data-act="ota-check">${ic("refresh", "s18")}${th("more.ota_check")}</button></div>` : ""}
+      ${d.status !== "removed" && !isZwave(d) && u.installed_version !== undefined && u.installed_version !== -1 && u.state !== "updating" && !zhaListed(d) ? fwActions(d) : ""}
       ${showSettings(d) && settingsBody(d) ? `<div class="sub-h">${th("devset.title")}</div>${settingsBody(d)}` : ""}
       ${expertOn(d) ? `<div class="sub-h">${term("route", th("more.routing"))}</div>
       ${r ? kv([[d.type === "EndDevice" ? term("parent", th("map.connects_through")) : term("children", th("more.children")), d.type === "EndDevice" ? (r.parent ? nameOf(state.byIeee.get(r.parent.ieee)) || r.parent.ieee : t("more.not_in_scan")) : r.children], [term("hops", th("more.depth")), r.depth], [th("more.scanned"), fmtDate(r.scanned_at)]]) +
@@ -1385,7 +1386,7 @@
     const u = d.update || {}, o = state.data.options || {};
     const fw = (() => { const fn = notesFor(d); return fn.runs.map((n) => `<div class="alert" style="--a:var(--warning)">${ic("note-text-outline")}<div class="body">${th("fwnote.device_runs", { version: esc(n.version), text: esc(n.text) })}</div></div>`).join(""); })();
     const ota = u.state === "available" && d.status !== "removed" ? `<div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("issue.update.title")}</b> · ${esc(u.installed_version)} → ${esc(u.latest_version)}${fwSaid(fwOffered(d))}</div>${otaButton(d)}</div>`
-      : u.state === "updating" ? `<div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("more.updating")}${u.progress != null ? ` · ${Math.round(u.progress)} %` : ""}</b>${zwWaits(d) ? ` · ${th("zwave.fw_waits")}` : ""}</div></div>` : "";
+      : u.state === "updating" ? `<div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("more.updating")}${u.progress != null ? ` · ${Math.round(u.progress)} %` : ""}</b>${zwWaits(d) ? ` · ${th("zwave.fw_waits")}` : ""}</div>${otaRunning(d)}</div>` : otaWaiting(d);
     return `${fw || ota ? `<div class="alerts">${ota}${fw}</div>` : ""}
       ${kv([[th("devices.col.model"), deviceLine(d) || t("common.unknown")], [th("more.description"), d.description], [term(d.instance === "matter" || dbmNet(d) ? "" : termOfType(d.type), th("more.type")), d.instance === "matter" ? t(d.type === "Router" ? "page.matter_router" : "page.matter_device") : dbmNet(d) ? null : typeLabel(d.type)], [th("more.power_source"), d.power_source],
         [term("firmware", th("more.firmware")), [d.software_build_id, d.date_code].filter(Boolean).join(" · ")], [th("more.first_seen"), fmtDate(d.first_seen) || t("common.unknown")], [d.instance === "matter" ? th("page.matter_key") : d.instance === "wifi" ? th("page.wifi_key") : d.instance === "zwave" ? th("page.zwave_key") : isPicked(d) ? th("picks.key") : isHub(d) ? th("page.hub_key") : term("ieee", th("more.ieee")), d.ieee, true], [th("hub.address"), d.hub?.address, true],
@@ -1393,6 +1394,7 @@
         [term("interview", th("more.interview")), d.interview_state && d.instance !== "matter" && !dbmNet(d) ? tx(`more.interview.${d.interview_state.toLowerCase()}`, null, cap(d.interview_state.toLowerCase().replace(/_/g, " "))) : null]])}
       ${d.status !== "removed" ? `<div class="set-row"><div class="text"><div class="t1">${th("more.critical")}</div><div class="t2">${th("more.critical_desc", { minutes: esc(o.critical_offline_minutes ?? 5), normal: esc(o.offline_alert_minutes ?? 60) })}</div></div>
         <label class="switch"><input type="checkbox" id="critSw" data-ieee="${esc(d.ieee)}" ${d.critical ? "checked" : ""} aria-label="${esc(t("more.critical"))}"><span class="track"></span><span class="thumb"></span></label></div>` : ""}
+      ${d.status !== "removed" && otaDirect(d) && typeof u.installed_version === "number" && u.installed_version > 0 && u.state !== "updating" && expertOn(d) ? fwActions(d) : ""}
       ${d.cold && !d.cold.kind && !d.cold.suggest ? coldRow(d) : ""}
       ${appBody(d) ? "" : appRows(d)}
       ${standInRow(d)}
@@ -1611,7 +1613,12 @@
   const pairNets = () => (state.data?.instances || []).filter((net) => net === "zha" || !(state.data.ha_instances || ["zha", "matter"]).includes(net));
   // A ZHA device Shepherd only reads: its updates are listed, not installed.
   const zhaListed = (d) => d?.instance === "zha" && !d.zha_tools;
-  const otaButton = (d) => (zhaListed(d) ? `<button class="btn" data-act="zha-allow">${th("zha.allow_open")}</button>` : `<button class="btn" data-act="ota-update">${th("common.update")}</button>`);
+  // Check for an update, and go back a version: on the Info tab and in the About card.
+  const fwActions = (d) => `<div class="row-actions"><button class="btn" data-act="ota-check">${ic("refresh", "s18")}${th("more.ota_check")}</button>${otaDirect(d) && expertOn(d) && ["idle", "available"].includes(d.update?.state) ? `<button class="btn" data-act="ota-older" data-ieee="${esc(d.ieee)}">${ic("history", "s18")}${th("ota.older")}</button>` : ""}</div>`;
+  // An update that waits for the device, or runs: what can be done about it.
+  const otaRunning = (d) => (!otaDirect(d) ? "" : d.update?.state === "updating" ? otaBtn(d, "ota-stop", "ota.stop") : "");
+  const otaWaiting = (d) => (d.update?.state === "scheduled" ? `<div class="alert" style="--a:var(--info)">${ic("chip")}<div class="body"><b>${th("ota.waits")}</b><br>${th("ota.waits_hint")}</div>${otaDirect(d) ? otaBtn(d, "ota-unschedule", "common.cancel") : ""}</div>` : "");
+  const otaButton = (d) => (zhaListed(d) ? `<button class="btn" data-act="zha-allow">${th("zha.allow_open")}</button>` : `<button class="btn" data-act="ota-update">${th("common.update")}</button>${otaLater(d)}`);
   // The warning before anything is sent to a ZHA device that is a lock, an alarm or marked critical, or "".
   const zhaGuard = (d) => {
     const kind = d?.zha_tools && (d.guarded || (d.critical ? "critical" : ""));

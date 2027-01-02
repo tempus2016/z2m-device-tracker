@@ -62,6 +62,8 @@ SKIP_KINDS = frozenset(
         "routing scanned",
         "update available",
         "firmware update started",
+        "firmware update stopped",
+        "firmware update waits for the device",
         "maintenance done",
         "stand-in took over",
         "back from stand-in",

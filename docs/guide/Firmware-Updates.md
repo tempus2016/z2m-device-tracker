@@ -28,6 +28,7 @@ The status is one of these:
 | **Waits: another device goes first** | You are [trying this update on one device first](#try-one-first). **Update now** installs it on this one anyway. |
 | **Queued** | Waiting for the update in front of it to finish. **Cancel** takes it out of the queue. |
 | **Updating** | Installing, with the progress and time left when Zigbee2MQTT reports them. |
+| **Waits for the device** | The update starts when the device next asks for one. **Cancel** stops the waiting. See [Battery devices](#battery-devices-that-sleep). |
 | **Skipped** | It wasn't started, with the reason, for example **Battery below 30%** or **Device is offline**. See [Low batteries](#low-batteries). |
 | **Failed** | The update failed, and overnight updates are off. **Retry** tries again. |
 | **Failed: tries again tonight** | The update failed. The overnight run tries it once more. |
@@ -51,7 +52,7 @@ Shepherd reads the updates of ZHA devices from their firmware entities in Home A
 
 Zigbee2MQTT checks for updates on its own when a device asks. **Check now** asks every device that supports updates, one at a time. Offline devices are skipped. Sleeping battery devices often don't answer, so a few of them may still show no update until they next wake.
 
-To check one device, choose **Check for firmware update** on its **Info** tab. That tab is there when you open devices in the side panel or pop-up (**Settings → Device details**); the full-width device page has no single-device check.
+To check one device, choose **Check for firmware update** in the **About** card on its page (in Advanced mode), or on the **Info** tab when you open devices in the side panel or pop-up.
 
 ## Installing updates
 
@@ -64,6 +65,24 @@ All of them go through one queue. The tracker installs one device at a time, and
 An update usually takes 10 to 60 minutes. The device may not respond while it updates. Keep it powered and in range of its router. Battery devices need to stay awake, so press a button on one if its update doesn't start.
 
 A slow update, such as a battery device on a weak link, can take longer. After an hour the tracker keeps waiting as long as Zigbee2MQTT still reports progress, up to 8 hours in all. Only then is it recorded as failed.
+
+### Battery devices that sleep
+
+A sleeping device often misses **Update now**. **When it wakes** hands the update to Zigbee2MQTT, which installs it the next time the device asks for one. That can take a day or longer, and it can start at any time. The row shows **Waits for the device** until then. If it fails, Zigbee2MQTT tries again the next time the device asks.
+
+### Stop an update
+
+**Stop** on a running update ends it. The device keeps its old firmware. A stopped update doesn't count as failed, so the overnight run may start it again the next night.
+
+### Go back a version
+
+**Go back a version**, in Advanced mode next to **Check for firmware update**, asks Zigbee2MQTT for an older version than the one installed. If there is one, Shepherd shows both versions and asks before it installs it.
+
+- Zigbee2MQTT usually keeps only the version before the newest, so there may be none.
+- Some devices refuse older firmware.
+- Afterwards **Update all** and the overnight run leave out the version you went back from. **Update anyway** still installs it, and a newer version is offered as usual.
+
+These three work for Zigbee2MQTT devices only. An older Zigbee2MQTT may not know them, and then answers with an error.
 
 ## Try one first
 

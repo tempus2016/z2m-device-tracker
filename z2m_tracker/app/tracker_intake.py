@@ -1007,15 +1007,23 @@ class IntakeMixin:
         if slim["state"] == "updating":
             slim["progress"] = update.get("progress") if _finite(update.get("progress")) else None
             slim["remaining"] = update.get("remaining") if _finite(update.get("remaining")) else None
+        have, latest = slim["installed_version"], slim["latest_version"]
+        if _finite(have) and _finite(latest) and have > 0 and latest > 0:
+            if slim["state"] == "available" and latest < have:
+                # The answer to "is there an older version?" (ota.py). That is no update.
+                slim.update(state="idle", older=latest)
+            elif slim["state"] == "idle" and latest > have:
+                # A cancelled wait, or a restart in the middle of an update: the newer version is still there.
+                slim["state"] = "available"
         previous = record.get("update") or {}
-        if previous.get("state") == "updating" and slim["state"] == "idle":
+        if previous.get("state") == "updating" and slim["state"] == "idle" and "older" not in slim:
             self._add_event(now, *where, "firmware updated", f"Now on {slim['installed_version']}")
             record["firmware_changed"] = now
             self._watch_settings(record, "firmware")
         if slim == previous:
             return False
-        # Back to "available" after an update that failed is no new offer.
-        failed = previous.get("state") == "updating" and previous.get("latest_version") == slim["latest_version"]
+        # Back to "available" after an update that failed, or after a cancelled wait, is no new offer.
+        failed = previous.get("state") in ("updating", "scheduled") and previous.get("latest_version") == latest
         if slim["state"] == "available" and previous.get("state") != "available" and not failed:
             detail = f"{slim['installed_version']} → {slim['latest_version']}"
             self._add_event(now, *where, "update available", detail)
