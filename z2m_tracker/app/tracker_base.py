@@ -451,6 +451,33 @@ def _clean_tasks(tasks: Any) -> list[dict]:
     return out[:MAX_TASKS]
 
 
+# Bindings, groups and options each kept of a device that left, and offered when it returns (tracker_putback.py).
+MAX_SETUP = 100
+
+
+def clean_setup(raw: Any) -> dict | None:
+    """A kept setup from history.json or a backup, or None."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("at"), str):
+        return None
+    options, groups, bindings = raw.get("options"), raw.get("groups"), raw.get("bindings")
+    return {
+        "at": raw["at"],
+        "back": raw["back"] if isinstance(raw.get("back"), str) else None,
+        "name": raw["name"] if isinstance(raw.get("name"), str) else None,
+        "options": {k: v for k, v in (options if isinstance(options, dict) else {}).items() if setting_value(v)},
+        "groups": [
+            {"id": str(g["id"]), "eps": [e for e in g["eps"] if isinstance(e, int)]}
+            for g in (groups if isinstance(groups, list) else [])[:MAX_SETUP]
+            if isinstance(g, dict) and "id" in g and isinstance(g.get("eps"), list)
+        ],
+        "bindings": [
+            {k: str(b[k]) for k in ("key", "ep", "cluster", "target")}
+            for b in (bindings if isinstance(bindings, list) else [])[:MAX_SETUP]
+            if isinstance(b, dict) and all(k in b for k in ("key", "ep", "cluster", "target"))
+        ],
+    }
+
+
 def _clean_record(record: dict) -> dict:
     """Fix the types in a stored or restored device record, so bad data can't break health or the UI."""
     for key in TEXT_FIELDS:
@@ -488,6 +515,10 @@ def _clean_record(record: dict) -> dict:
                 else:
                     del entry["brand"]
         record["battery_info"]["replacements"] = replacements
+    if "setup" in record:
+        setup = clean_setup(record.pop("setup"))
+        if setup:
+            record["setup"] = setup
     for key in ("sources", "outages", "predecessors", "lost_bindings", "removed_target_bindings", "features"):
         if not isinstance(record.get(key), list):
             record[key] = []
@@ -809,6 +840,7 @@ Z2M_ONLY_FIELDS = (
     "payload_keys",
     "payload_change",
     "reporting_sent",
+    "setup",
     "settings_drift",
     "settings_moves",
     "settings_watch",

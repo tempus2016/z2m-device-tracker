@@ -70,3 +70,13 @@ def _post_z2m_debug(body: dict, ieee: str) -> tuple[int, dict]:
 @post("/api/z2m/routers")
 def _post_z2m_routers(body: dict, ieee: str) -> tuple[int, dict]:
     return _answer(tracker.check_routers(str(body.get("instance") or "")))
+
+
+@post("/api/put_back")
+def _post_put_back(body: dict, ieee: str) -> tuple[int, dict]:
+    return _answer(tracker.put_back(ieee, body.get("ids"), body.get("again") is True))
+
+
+@post("/api/put_back/dismiss")
+def _post_put_back_dismiss(body: dict, ieee: str) -> tuple[int, dict]:
+    return _answer(tracker.put_back_dismiss(ieee))

@@ -7410,5 +7410,31 @@
   "groom.done": {
     "one": "{n} group ready: {names}",
     "other": "{n} groups ready: {names}"
-  }
+  },
+  "event.kind.set_up_again": "set up again",
+  "putback.again": "Set up again",
+  "putback.offer": {
+    "one": "{name} was paired again and misses something it had before, such as a group or a binding.",
+    "other": "{name} was paired again and misses {n} things it had before, such as its groups or bindings."
+  },
+  "putback.open": "Put back…",
+  "putback.no": "No, thanks",
+  "putback.title": "What {name} had before",
+  "putback.text": "This is what it had when it left and doesn't have now. Untick what it no longer needs.",
+  "putback.again_title": "Set {name} up again?",
+  "putback.again_text": "For a device that lost its memory without leaving the network. Everything Zigbee2MQTT and Shepherd know of it is sent to it once more.",
+  "putback.battery": "It runs on batteries and sleeps: press a button on it now, and again while this runs.",
+  "putback.name": "Name",
+  "putback.group": "Groups",
+  "putback.binding": "Bindings",
+  "putback.option": "Zigbee2MQTT options",
+  "putback.setting": "Settings of the device",
+  "putback.blocked_taken": "Another device or group has this name now",
+  "putback.blocked_gone": "What it was bound to is gone",
+  "putback.go": "Put back",
+  "putback.working": "Setting up {name}. This can take a minute…",
+  "putback.done": "{name} is set up again",
+  "putback.partly": "{n} of {total} put back",
+  "putback.nothing": "{name} has everything it had before",
+  "putback.nothing_again": "There is nothing to send to {name}"
 }

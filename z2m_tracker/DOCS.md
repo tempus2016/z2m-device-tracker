@@ -872,6 +872,8 @@ Retained discovery topics: Zigbee2MQTT clears a device's discovery messages when
 
 For Zigbee2MQTT devices, the **More** menu on a device's page has **Remove from Zigbee2MQTT**. You choose whether Zigbee2MQTT keeps its settings and whether it may join again. If the device doesn't answer, Shepherd asks before it removes it anyway. Its history stays. **Interview again** asks a device once more what it is and what it can do.
 
+When a Zigbee2MQTT device that left is paired again, Shepherd offers to put back what it had: its name, groups, bindings, options and settings. See [Putting everything back](https://tempus2016.github.io/z2m-device-tracker/pairing-and-moving-devices.html#putting-everything-back-after-pairing-again).
+
 **Restart Zigbee2MQTT** is offered when a changed setting needs it, and under **More details** in **Network → Coordinator**. Nothing of this happens without your click.
 
 ## Zigbee2MQTT's log and adapter

@@ -55,7 +55,35 @@
     catch (err) { snack(err.message, ERR_MS); }
     for (const s of [5, 20, 60]) setTimeout(load, s * 1000);
   };
+  // ------------------------------------------------------------ what a device had before it was paired again (tracker_putback.py)
+  const PUT_KINDS = ["name", "group", "binding", "option", "setting"];
+  const putText = (i) => i.kind === "group" ? i.name : i.kind === "binding" ? i.label : i.kind === "name" ? i.name : `${i.key}: ${typeof i.value === "object" ? JSON.stringify(i.value) : i.value}`;
+  const putBack = async (b) => {
+    const ieee = b.dataset.ieee, again = b.dataset.again === "1", name = nameOf(state.byIeee.get(ieee)) || ieee;
+    let plan;
+    try { plan = await api(`api/put_back?ieee=${encodeURIComponent(ieee)}${again ? "&again=1" : ""}`); } catch (err) { snack(err.message, ERR_MS); return; }
+    if (!plan.items.length) { snack(t(again ? "putback.nothing_again" : "putback.nothing", { name }), 5000); return; }
+    const row = (i) => `<label class="pick"><input type="checkbox" name="pb" value="${esc(i.id)}" ${i.blocked ? "disabled" : "checked"}><span class="text"><span class="t1">${esc(putText(i))}</span>${i.blocked ? `<br><span class="t2">${th(`putback.blocked_${i.blocked}`)}</span>` : ""}</span></label>`;
+    const ok = await confirmDialog({ title: t(again ? "putback.again_title" : "putback.title", { name }), ok: t("putback.go"), filled: true,
+      html: `<p>${th(again ? "putback.again_text" : "putback.text")}</p>${plan.battery ? zaAlert("battery", "info", th("putback.battery")) : ""}
+        ${PUT_KINDS.map((k) => { const list = plan.items.filter((i) => i.kind === k); return list.length ? `<div class="sub-h">${th(`putback.${k}`)}</div><div class="lo-list">${list.map(row).join("")}</div>` : ""; }).join("")}` });
+    if (!ok) return;
+    const ids = [...document.querySelectorAll('#cText input[name="pb"]:checked')].map((x) => x.value);
+    if (!ids.length) return;
+    b.disabled = true;
+    snack(t("putback.working", { name }), 600000);
+    try {
+      const { results } = await api("api/put_back", { ieee, ids, again });
+      $("#snack").classList.remove("show");
+      const bad = results.filter((r) => !r.ok), by = new Map(plan.items.map((i) => [i.id, i]));
+      if (bad.length) await confirmDialog({ title: t("putback.partly", { n: results.length - bad.length, total: results.length }), ok: t("common.close"), filled: true, html: `<div class="rep-list">${bad.map((r) => `<div><span>${esc(putText(by.get(r.id)))}<br><small class="muted">${esc(r.error || "")}</small></span></div>`).join("")}</div>` });
+      else snack(t("putback.done", { name }), 4000);
+    } catch (err) { snack(err.message, 8000); }
+    b.disabled = false; load();
+  };
   Object.assign(actions, {
+    "put-back": putBack,
+    async "put-back-no"(b) { try { await api("api/put_back/dismiss", { ieee: b.dataset.ieee }); } catch (err) { snack(err.message, ERR_MS); } load(); },
     "za-remove": (b) => zaRemove(b.dataset.ieee),
     "za-unblock": zaUnblock,
     "za-interview": zaInterview,

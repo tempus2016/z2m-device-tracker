@@ -72,6 +72,7 @@ from tracker_persistence import PersistenceMixin
 from tracker_photos import PhotosMixin
 from tracker_picks import PicksMixin
 from tracker_power_on import PowerOnMixin
+from tracker_putback import PutBackMixin
 from tracker_removal import RemovalMixin
 from tracker_repairs import RepairsMixin
 from tracker_replace import ReplaceMixin
@@ -138,6 +139,7 @@ PARTS = (
     "tracker_z2m_admin",
     "tracker_z2m_self",
     "tracker_commands",
+    "tracker_putback",
     "tracker_device_options",
 )
 
@@ -164,6 +166,7 @@ class Tracker(
     Z2mAdminMixin,
     Z2mSelfMixin,
     CommandsMixin,
+    PutBackMixin,
     DeviceOptionsMixin,
     AutomationsMixin,
     BindingsMixin,

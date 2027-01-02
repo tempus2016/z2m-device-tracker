@@ -557,6 +557,10 @@ class Handler(BaseHTTPRequestHandler):
             query = self._query()
             result = tracker.groupable(unquote(query.get("instance", "")), unquote(query.get("group", "")))
             self._json(200 if result["ok"] else 400, result)
+        elif path == "/api/put_back":
+            query = self._query()
+            result = tracker.put_back_plan(unquote(query.get("ieee", "")).lower(), query.get("again") == "1")
+            self._json(200 if result["ok"] else 400, result)
         elif path == "/api/group/rooms":
             result = tracker.group_rooms(unquote(self._query().get("instance", "")))
             self._json(200 if result["ok"] else 400, result)
