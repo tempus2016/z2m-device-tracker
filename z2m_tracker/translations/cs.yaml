@@ -73,7 +73,7 @@ configuration:
     description: Jak dlouho musí být zařízení offline, než přijde upozornění.
   critical_offline_minutes:
     name: Prodleva offline kritického zařízení (minuty)
-    description: Totéž pro zařízení označená jako Kritické zařízení na kartě Info.
+    description: Totéž pro zařízení označená jako Kritické zařízení na jejich stránce.
   alert_repeat_hours:
     name: Zadržet opakovaná upozornění (hodiny)
     description: Jak dlouho po vyřešení upozornění na slabou baterii, slabý signál nebo pokles signálu smí být stejné odesláno znovu. Při 0 se posílá pokaždé.

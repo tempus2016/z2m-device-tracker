@@ -27,7 +27,9 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
+import bluetooth as bt_source
 import sources
+import zwave as zwave_source
 from health import WIFI_WEAK_DBM
 from router_placement import WEAK_LQI
 
@@ -54,7 +56,12 @@ FOLDER = "floorplans"
 
 # Signal steps, the ones the sidebar's signal bars use: below "weak" is weak, below "fair" is fair.
 FAIR_LQI = 100
-WIFI_FAIR_DBM = -67
+# (weak, fair) in dBm for the radios that report it, each on its own scale: ZWAVE_DBM and BT_DBM in core.js.
+DBM_LIMITS = {
+    "wifi": (WIFI_WEAK_DBM, -67),
+    "zwave": (zwave_source.WEAK_DBM, -75),
+    "bluetooth": (bt_source.WEAK_DBM, -75),
+}
 MAX_WEAK_SPOTS = 5
 # The day slider under the plan: this many days before today, plus today so far.
 TIMELINE_DAYS = 30
@@ -144,33 +151,37 @@ def clean(value: Any) -> dict:
 def weak_spots(positions: dict, rows: dict[str, dict], limit: int = MAX_WEAK_SPOTS) -> list[dict]:
     """The areas with placed devices on one floor that have a low average signal or offline devices.
 
-    rows: ieee -> {"area": HA area name or None, "protocol": "wifi" or another, "signal": link
-    quality (dBm for Wi-Fi) or None, "offline": bool}. Devices without an area are left out, and an
-    offline device's last signal doesn't count towards the average. Worst first.
+    rows: ieee -> {"area": HA area name or None, "protocol": a key of DBM_LIMITS or another, "signal":
+    link quality (dBm for DBM_LIMITS) or None, "offline": bool}. Devices without an area are left out,
+    and an offline device's last signal doesn't count towards the average. Each radio is averaged and
+    judged by itself; "avg_dbm" is the average of the one in the most trouble. Worst first.
     """
     areas: dict[str, dict] = {}
     for ieee in positions:
         row = rows.get(ieee)
         if not row or not row.get("area"):
             continue
-        entry = areas.setdefault(row["area"], {"area": row["area"], "devices": 0, "offline": 0, "lqi": [], "dbm": []})
+        entry = areas.setdefault(row["area"], {"area": row["area"], "devices": 0, "offline": 0, "lqi": [], "dbm": {}})
         entry["devices"] += 1
         if row.get("offline"):
             entry["offline"] += 1
             continue
         signal = row.get("signal")
         if isinstance(signal, (int, float)) and not isinstance(signal, bool) and math.isfinite(signal):
-            entry["dbm" if row.get("protocol") == "wifi" else "lqi"].append(signal)
+            protocol = row.get("protocol")
+            (entry["dbm"].setdefault(protocol, []) if protocol in DBM_LIMITS else entry["lqi"]).append(signal)
     out = []
     for entry in areas.values():
         lqi = round(sum(entry["lqi"]) / len(entry["lqi"])) if entry["lqi"] else None
-        dbm = round(sum(entry["dbm"]) / len(entry["dbm"])) if entry["dbm"] else None
-        if (lqi is not None and lqi < WEAK_LQI) or (dbm is not None and dbm < WIFI_WEAK_DBM):
-            level = "weak"
-        elif (lqi is not None and lqi < FAIR_LQI) or (dbm is not None and dbm < WIFI_FAIR_DBM):
-            level = "fair"
-        else:
-            level = "ok"
+        # (steps below strong: 0 to 2, average).
+        radios = []
+        for protocol, values in entry["dbm"].items():
+            avg = round(sum(values) / len(values))
+            radios.append((sum(avg < limit for limit in DBM_LIMITS[protocol]), avg))
+        steps, dbm = max(radios, key=lambda r: (r[0], -r[1])) if radios else (0, None)
+        if lqi is not None:
+            steps = max(steps, (lqi < WEAK_LQI) + (lqi < FAIR_LQI))
+        level = ("ok", "fair", "weak")[steps]
         if level == "ok" and not entry["offline"]:
             continue
         out.append(
@@ -475,7 +486,7 @@ class FloorplanMixin:
                 protocol = sources.protocol_of(record.get("instance"))
                 if record.get("status") != "active":
                     signal = None
-                elif protocol == "wifi":
+                elif protocol in DBM_LIMITS:
                     signal = self.metrics.rssi_summary(ieee, now).get("avg_24h")
                     signal = record.get("rssi") if signal is None else signal
                 else:
@@ -503,7 +514,7 @@ class FloorplanMixin:
 
         {"days": [day start, ...], "devices": {ieee: {"s": signal, "b": battery %, "h": health}},
         "joined": {ieee: unix time}}. Each list runs along "days"; None where nothing is known.
-        Signal is the daily average link quality, or dBm for Wi-Fi and Z-Wave. Health is
+        Signal is the daily average link quality, or dBm for the radios in DBM_LIMITS. Health is
         online/offline only (see daily_health): the other checks keep no day-by-day history.
         A day before a device joined is None in every list."""
         days = timeline_days(now)
@@ -514,16 +525,14 @@ class FloorplanMixin:
             devices = self.data["devices"]
             placed = {i: devices[i] for i in floor["positions"] if i in devices}
             records = {
-                i: (sources.protocol_of(r.get("instance")), r.get("instance"), list(r.get("outages") or []))
-                for i, r in placed.items()
+                i: (sources.protocol_of(r.get("instance")), list(r.get("outages") or [])) for i, r in placed.items()
             }
             joined = joined_after({i: r.get("first_seen") for i, r in devices.items()}, days[0])
         out: dict[str, dict] = {}
-        for ieee, (protocol, instance, outages) in records.items():
+        for ieee, (protocol, outages) in records.items():
             series = self.metrics.daily_rows(ieee)
-            dbm = protocol == "wifi" or instance == "zwave"
             row = {
-                "s": daily_signal(series.get("rssi_d" if dbm else "lqid"), days),
+                "s": daily_signal(series.get("rssi_d" if protocol in DBM_LIMITS else "lqid"), days),
                 "b": daily_battery(series.get("bat"), days),
                 "h": daily_health(outages, days, now),
             }

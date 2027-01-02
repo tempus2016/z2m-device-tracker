@@ -73,7 +73,7 @@ configuration:
     description: 设备离线多久后发出警报。
   critical_offline_minutes:
     name: 关键设备离线延迟（分钟）
-    description: 同上，用于在“信息”选项卡上标记为“关键设备”的设备。
+    description: 同上，用于在其页面上标记为“关键设备”的设备。
   alert_repeat_hours:
     name: 重复警报的间隔（小时）
     description: 电量低、信号弱或信号下降警报解除后，多久之后才可以再次发送同一警报。0 表示每次都发送。

@@ -271,7 +271,7 @@ show_info: true
 
 Picker name: **Shepherd network**. Devices, routers, offline devices and weak spots (single-point-of-failure routers), then for each Zigbee network its channel and whether it overlaps your Wi-Fi, the coordinator backup's age and the last routing scan. Networks read through Home Assistant, such as Matter, Wi-Fi, Z-Wave and Bluetooth, show how many devices are online instead. Wi-Fi adds how many have a weak signal or restarted this week, and Bluetooth how many have a weak signal and how many receivers are online.
 
-![The network card: 32 devices, 13 routers, 1 offline and 3 weak spots, a channel that overlaps Wi-Fi, the coordinator backup, the last scan and three single points of failure](../images/card-network.png)
+![The network card: 32 devices, 13 routers, 1 offline and 3 weak spots, a channel close to Wi-Fi, the coordinator backup, the last scan and three single points of failure](../images/card-network.png)
 
 ```yaml
 type: custom:z2m-tracker-network-card

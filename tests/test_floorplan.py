@@ -381,6 +381,37 @@ def test_weak_spots_average_each_area_and_count_offline():
     assert floorplan.weak_spots({"e": [0.1, 0.1]}, rows) == []
 
 
+def test_weak_spots_judge_each_radio_by_its_own_limits():
+    def spot(*signals):
+        rows = {
+            str(n): {"area": "Garage", "protocol": protocol, "signal": signal, "offline": False}
+            for n, (protocol, signal) in enumerate(signals)
+        }
+        found = floorplan.weak_spots(dict.fromkeys(rows, [0.5, 0.5]), rows)
+        return (found[0]["level"], found[0]["avg_dbm"]) if found else None
+
+    # -80 dBm is weak for Wi-Fi, fair for Z-Wave and Bluetooth.
+    assert spot(("wifi", -80)) == ("weak", -80)
+    assert spot(("zwave", -80)) == ("fair", -80)
+    assert spot(("bluetooth", -80)) == ("fair", -80)
+    assert spot(("zwave", -86)) == ("weak", -86)
+    assert spot(("bluetooth", -86)) == ("fair", -86)
+    assert spot(("bluetooth", -91)) == ("weak", -91)
+    assert spot(("bluetooth", -70)) is None
+    # The radio in trouble gives the figure: a strong Wi-Fi device doesn't hide it.
+    assert spot(("wifi", -40), ("bluetooth", -94)) == ("weak", -94)
+
+
+def test_a_bluetooth_device_makes_a_weak_spot(tracker):
+    devices(tracker)
+    fid = floor_with_image(tracker)
+    tracker.data["devices"][SENSOR].update({"instance": "bluetooth", "area": "Garage", "lqi": None, "rssi": -95})
+    tracker.floorplan_place(fid, SENSOR, 0.2, 0.2)
+    assert tracker.floorplan_payload(0)["floors"][0]["weak_spots"] == [
+        {"area": "Garage", "devices": 1, "offline": 0, "avg_lqi": None, "avg_dbm": -95, "level": "weak"}
+    ]
+
+
 def test_the_page_gets_weak_spots_for_placed_devices_only(tracker):
     devices(tracker)
     fid = floor_with_image(tracker)

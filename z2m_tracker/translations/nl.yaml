@@ -73,7 +73,7 @@ configuration:
     description: Hoe lang een apparaat offline moet zijn voordat er een waarschuwing komt.
   critical_offline_minutes:
     name: Vertraging kritiek apparaat offline (minuten)
-    description: Hetzelfde voor apparaten die op hun tabblad Info als Kritiek apparaat zijn gemarkeerd.
+    description: Hetzelfde voor apparaten die op hun pagina als Kritiek apparaat zijn gemarkeerd.
   alert_repeat_hours:
     name: Herhaalde waarschuwingen vasthouden (uren)
     description: Hoe lang het duurt, nadat een waarschuwing voor bijna lege batterij, zwak signaal of afnemend signaal is opgelost, voordat dezelfde opnieuw verstuurd mag worden. Bij 0 wordt hij elke keer verstuurd.

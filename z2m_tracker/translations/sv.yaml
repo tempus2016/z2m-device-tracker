@@ -73,7 +73,7 @@ configuration:
     description: Hur länge en enhet måste vara offline innan ett larm skickas.
   critical_offline_minutes:
     name: Fördröjning för kritisk enhet offline (minuter)
-    description: Samma sak för enheter markerade som Kritisk enhet på sin flik Info.
+    description: Samma sak för enheter markerade som Kritisk enhet på sin sida.
   alert_repeat_hours:
     name: Håll tillbaka upprepade larm (timmar)
     description: När ett larm om låg batterinivå, svag signal eller sjunkande signal har upphört, hur länge det dröjer innan samma larm får skickas igen. 0 skickar det varje gång.

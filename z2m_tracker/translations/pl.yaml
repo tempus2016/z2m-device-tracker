@@ -73,7 +73,7 @@ configuration:
     description: Jak długo urządzenie musi być offline przed alertem.
   critical_offline_minutes:
     name: Opóźnienie offline urządzenia krytycznego (minuty)
-    description: To samo dla urządzeń oznaczonych jako Urządzenie krytyczne na karcie Informacje.
+    description: To samo dla urządzeń oznaczonych jako Urządzenie krytyczne na ich stronie.
   alert_repeat_hours:
     name: Wstrzymuj powtórne alerty (godziny)
     description: Po jakim czasie od ustąpienia alertu o słabej baterii, słabym sygnale lub spadku sygnału ten sam alert może zostać wysłany ponownie. 0 wysyła go za każdym razem.

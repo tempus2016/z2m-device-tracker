@@ -73,7 +73,7 @@ configuration:
     description: Wie lange ein Gerät offline sein muss, bevor gewarnt wird.
   critical_offline_minutes:
     name: Verzögerung kritisches Gerät offline (Minuten)
-    description: Dasselbe für Geräte, die in ihrem Tab „Info“ als „Kritisches Gerät“ markiert sind.
+    description: Dasselbe für Geräte, die auf ihrer Seite als „Kritisches Gerät“ markiert sind.
   alert_repeat_hours:
     name: Wiederholte Warnungen zurückhalten (Stunden)
     description: Wie lange nach dem Erledigen einer Warnung zu schwacher Batterie, schwachem Signal oder Signalabfall gewartet wird, bevor dieselbe erneut gesendet werden darf. Bei 0 wird sie jedes Mal gesendet.

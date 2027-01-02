@@ -120,7 +120,7 @@ Update the integration. Before 2.6.0 the cards stopped updating after the integr
 
 Battery devices sleep and miss requests. Press a button on the device just before you try, and keep it close to a router. The error from Zigbee2MQTT is shown in the message and in the device's logbook.
 
-For ZHA devices, reconfigure and firmware updates are on the device's page in Shepherd, with [Allow changes to ZHA](ZHA-and-Matter.md#allow-changes-to-zha) on. The `z2m_tracker.reconfigure` and `z2m_tracker.ota_update` actions refuse ZHA and Matter devices.
+For ZHA devices, reconfigure and firmware updates are on the device's page in Shepherd, with [Allow changes to ZHA](ZHA-and-Matter.md#allow-changes-to-zha) on. The `z2m_tracker.reconfigure` and `z2m_tracker.ota_update` actions work on a ZHA device too when that setting is on and you name the device, unless it is a lock, an alarm or marked critical. They refuse Matter devices.
 
 ## A firmware update was skipped
 

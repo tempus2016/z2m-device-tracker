@@ -73,7 +73,7 @@ configuration:
     description: Quanto tempo um dispositivo precisa ficar offline antes de um alerta.
   critical_offline_minutes:
     name: Atraso de offline para dispositivo crítico (minutos)
-    description: O mesmo para dispositivos marcados como Dispositivo crítico na aba Info deles.
+    description: O mesmo para dispositivos marcados como Dispositivo crítico na página deles.
   alert_repeat_hours:
     name: Segurar alertas repetidos (horas)
     description: Depois que um alerta de bateria baixa, sinal fraco ou queda de sinal é resolvido, quanto tempo até que o mesmo possa ser enviado de novo. 0 envia todas as vezes.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 from datetime import datetime, timezone
+from pathlib import Path
 
 import floorplan
 from conftest import PLUG, SENSOR, send, z2m_device
@@ -122,6 +123,23 @@ def test_the_floor_gets_daily_values_for_its_devices(tracker, clock):
 
     assert tracker.floorplan_timeline("nosuchfloor", NOW) is None
     assert tracker.floorplan_timeline(None, NOW) is None
+
+
+def test_bluetooth_days_are_in_dbm(tracker):
+    send(tracker, "bridge/devices", [z2m_device(SENSOR, "Sim Sensor Kitchen")])
+    floor, _ = tracker.floorplan_save_floor({"name": "Ground"})
+    assert tracker.floorplan_set_image(floor["id"], base64.b64encode(PNG).decode()) is None
+    tracker.floorplan_place(floor["id"], SENSOR, 0.2, 0.2)
+    tracker.data["devices"][SENSOR].update({"instance": "bluetooth", "first_seen": iso(TODAY - 90 * DAY)})
+    tracker.metrics.add_rssi(SENSOR, -82, TODAY - DAY + 600)
+    assert tracker.floorplan_timeline(floor["id"], NOW)["devices"][SENSOR]["s"][29] == -82
+
+
+def test_the_page_reads_dbm_for_every_radio_that_has_it():
+    """Signal, Coverage and the day slider each decide through planDbm: none names the radios itself."""
+    page = (Path(floorplan.__file__).parent / "www" / "js" / "network.js").read_text()
+    assert "const planDbm = (d) => isWifi(d) || isZwave(d) || isBt(d);" in page
+    assert 'isWifi(d) || d.instance === "zwave"' not in page
 
 
 def test_the_route_is_served():

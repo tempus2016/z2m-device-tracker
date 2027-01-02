@@ -73,7 +73,7 @@ configuration:
     description: Durée pendant laquelle un appareil doit être hors ligne avant une alerte.
   critical_offline_minutes:
     name: Délai hors ligne des appareils critiques (minutes)
-    description: Idem pour les appareils marqués Appareil critique dans leur onglet Infos.
+    description: Idem pour les appareils marqués Appareil critique sur leur page.
   alert_repeat_hours:
     name: Retenir les alertes répétées (heures)
     description: Après la disparition d'une alerte de batterie faible, de signal faible ou de signal en baisse, délai avant que la même puisse être renvoyée. 0 l'envoie à chaque fois.

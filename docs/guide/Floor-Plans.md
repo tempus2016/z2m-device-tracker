@@ -16,7 +16,7 @@ Devices from every source can be placed: Zigbee2MQTT, ZHA, Matter, Wi-Fi, Z-Wave
 
 The shape of a dot is its role: a star for the coordinator, a diamond for a router, a circle for an end device. **Colour by** picks what the colour means:
 
-- **Signal**: link quality for Zigbee devices (weak below 50, fair below 100) and signal strength for Wi-Fi devices (weak below -75 dBm, fair below -67 dBm) and Z-Wave devices (weak below -85 dBm, fair below -75 dBm). Bluetooth, Philips Hue, deCONZ and picked devices get no signal colour here: their dots are dark grey.
+- **Signal**: link quality for Zigbee devices (weak below 50, fair below 100) and signal strength for Wi-Fi devices (weak below -75 dBm, fair below -67 dBm) and Z-Wave devices (weak below -85 dBm, fair below -75 dBm). Bluetooth, Philips Hue, deCONZ and picked devices get no signal colour here: their dots are dark grey. **Next release:** Bluetooth devices are coloured too (weak below -90 dBm, fair below -75 dBm), in **Signal**, **Coverage** and the day slider.
 - **Health**: green with no open problem, amber with a warning, red with a serious one.
 - **Battery**: red at or below the device's low-battery level, amber up to 20 points above it.
 
@@ -40,7 +40,7 @@ The shading is an estimate. Shepherd takes the current signal of each placed dev
 
 The line under the plan names the devices nearest the strongest and the weakest area. The day slider works here too: a past day is shaded from that day's readings.
 
-**Weak spots** lists the Home Assistant areas with placed devices on this floor whose average signal is weak or fair, or that have offline devices, worst first. An offline device's last reading doesn't count towards the average. When [Where to add a router](Network-Map.md#where-to-add-a-router) has advice for one of those areas, it is shown under it.
+**Weak spots** lists the Home Assistant areas with placed devices on this floor whose average signal is weak or fair, or that have offline devices, worst first. An offline device's last reading doesn't count towards the average. **Next release:** Z-Wave and Bluetooth devices count here too, each judged by its own limits. When [Where to add a router](Network-Map.md#where-to-add-a-router) has advice for one of those areas, it is shown under it.
 
 ## Going back in time
 
