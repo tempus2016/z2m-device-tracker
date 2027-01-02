@@ -517,6 +517,7 @@ class NetworkMixin:
                         "instance": bt,
                     }
                 )
+            out.extend(self.adapter_issues(bt, label, now, disabled))
             if matter and bridge.get("state") != "offline":
                 out.extend(thread_issues(self.thread_view, disabled, label))
             if _stack_of(bt) == "bluetooth":

@@ -14,7 +14,8 @@ Without a fall in those days the window is the last 24 hours.
 Likely causes (the rule)
 ------------------------
 A row is a likely cause when it is one of:
-- a change to the network itself: Zigbee2MQTT updated, coordinator firmware updated, Zigbee2MQTT or
+- a change to the network itself: Zigbee2MQTT updated, coordinator firmware updated, its adapter
+  restarted or got new firmware, Zigbee2MQTT or
   network settings changed, Zigbee2MQTT restarted, the network went offline;
 - a firmware update on a router or the coordinator;
 - a router going offline, leaving or being removed.
@@ -47,6 +48,8 @@ NETWORK_LIKELY = frozenset(
     {
         "zigbee2mqtt updated",
         "coordinator firmware updated",
+        "adapter firmware updated",
+        "adapter restarted",
         "settings changed",
         "zigbee2mqtt restarted",
         "network offline",

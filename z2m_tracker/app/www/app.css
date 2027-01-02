@@ -1162,6 +1162,8 @@
   .coord-detail .kv { padding-left: 0; }
   .coord-detail .coord-extra { padding-left: 8px; padding-right: 0; }
   .coord-extra { padding: 0 16px 16px 72px; }
+  .adapter-h { padding-bottom: 0; }
+  .adapter-h .sub-h { font-weight: 500; }
   .coord-extra .kv.flush { padding-left: 0; padding-right: 0; }
   .coord-extra .sub-h { padding: 4px 0 0; font-size: 12px; font-weight: 400; }
   .coord-extra .alert { margin-top: 12px; }

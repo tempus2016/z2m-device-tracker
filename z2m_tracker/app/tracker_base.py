@@ -13,6 +13,7 @@ from datetime import date, datetime, timedelta, timezone
 from datetime import date as date_cls
 from typing import Any
 
+import adapter_info
 import sources
 from appliance_power import clean as clean_appliance
 from battery_cells import clean_entry as clean_cell_entry
@@ -201,6 +202,9 @@ ADVICE_KINDS = frozenset(
         "router_missing",
         "group_missed",
         "custom_code",
+        "adapter_restarts",
+        "adapter_dropping",
+        "adapter_wifi",
     }
 )
 CHANNEL_CHANGE_TEXT = "Changing channel means re-pairing or a router-wide re-join, so only do it if devices drop out."
@@ -293,6 +297,9 @@ def _clean_bridges(raw: Any) -> dict[str, dict]:
             clean[key] = [i for i in (items if isinstance(items, list) else []) if isinstance(i, dict)][-100:]
         for key in ("info", "health"):
             clean[key] = bridge[key] if isinstance(bridge.get(key), dict) else {}
+        clean["adapter"] = adapter_info.clean(bridge.get("adapter"))
+        if not clean["adapter"]:
+            del clean["adapter"]
         out[network] = clean
     return out
 

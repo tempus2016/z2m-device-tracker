@@ -611,6 +611,7 @@ def settings_payload(view: demo.DemoSource | None = None) -> dict:
             + tracker.hidden_groups()
             + tracker.hidden_automations()
             + tracker.hidden_goals()
+            + tracker.hidden_adapters()
         )
         networkmap = dict(tracker.data.get("networkmap") or {})
     return {

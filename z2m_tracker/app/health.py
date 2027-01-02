@@ -244,6 +244,27 @@ CHECKS = [
         False,
     ),
     (
+        "adapter_restarts",
+        "Adapter keeps restarting",
+        "The network adapter restarted 3 times or more in 24 hours, not counting firmware updates. Needs "
+        "an SMLIGHT adapter in Home Assistant, with its uptime sensors enabled.",
+        False,
+    ),
+    (
+        "adapter_dropping",
+        "Adapter connection keeps dropping",
+        "The connection to the network adapter was lost 5 times or more in 24 hours while the adapter "
+        "kept running. Needs an SMLIGHT adapter in Home Assistant, with its uptime sensors enabled.",
+        False,
+    ),
+    (
+        "adapter_wifi",
+        "Adapter moved to Wi-Fi",
+        "A network adapter that was connected by Ethernet for at least a day now uses Wi-Fi. Needs an "
+        "SMLIGHT adapter in Home Assistant.",
+        False,
+    ),
+    (
         "z2m_memory",
         "Zigbee2MQTT memory climbing",
         "Zigbee2MQTT's own memory use grew more than 50% over the last 7 days. Needs Zigbee2MQTT 2.5 or newer.",
@@ -532,6 +553,9 @@ KIND_LABELS = {
     "missed_commands": "Misses commands",
     "coordinator_backup": "Coordinator backup",
     "coordinator_hot": "Coordinator running hot",
+    "adapter_restarts": "Adapter keeps restarting",
+    "adapter_dropping": "Adapter connection keeps dropping",
+    "adapter_wifi": "Adapter moved to Wi-Fi",
     "z2m_memory": "Zigbee2MQTT memory climbing",
     "thread_split": "Thread network split",
     "thread_mesh_pieces": "Thread mesh in pieces",

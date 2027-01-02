@@ -11,8 +11,10 @@ from typing import Any
 
 # Checks on Matter's Thread networks (thread.py): only the Matter source can fire them.
 THREAD_CHECKS = frozenset({"thread_split", "thread_mesh_pieces", "thread_single_border_router"})
-# Checks on a Zigbee network's radio channel: only Zigbee2MQTT and ZHA networks have one.
-ZIGBEE_CHANNEL_CHECKS = frozenset({"channel_overlap", "coordinator_hot"})
+# Checks on a Zigbee network's radio channel and its adapter: only Zigbee2MQTT and ZHA networks have them.
+ZIGBEE_CHANNEL_CHECKS = frozenset(
+    {"channel_overlap", "coordinator_hot", "adapter_restarts", "adapter_dropping", "adapter_wifi"}
+)
 
 # Checks on Bluetooth receivers and the receivers that hear a device: only the Bluetooth source fires them.
 BLUETOOTH_CHECKS = frozenset({"receiver_offline", "receiver_full", "single_receiver"})
@@ -64,8 +66,11 @@ HA_UNUSED_CHECKS = frozenset(
     | THREAD_CHECKS
     | BLUETOOTH_CHECKS
 )
-# ZHA's firmware comes from its update entities (zha_firmware.py).
-ZHA_UNUSED_CHECKS = HA_UNUSED_CHECKS - READING_CHECKS - {"group_member_offline", "update", "firmware_note"}
+# ZHA's firmware comes from its update entities (zha_firmware.py). Lost adapter connections can't be told
+# from restarts of Home Assistant there.
+ZHA_UNUSED_CHECKS = (
+    (HA_UNUSED_CHECKS | {"adapter_dropping"}) - READING_CHECKS - {"group_member_offline", "update", "firmware_note"}
+)
 
 # Wi-Fi devices are read from Home Assistant's entities: no Zigbee links, routing, bindings,
 # reporting setup, commands or Zigbee2MQTT. They do report firmware updates.
