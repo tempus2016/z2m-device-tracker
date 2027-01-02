@@ -331,6 +331,7 @@ ACTIVITY_KINDS = (
     "zigbee2mqtt restarted",
     "restart asked for",
     "interviewed again",
+    "set up again",
     "interview again failed",
     "zigbee2mqtt updated",
     "routing scanned",

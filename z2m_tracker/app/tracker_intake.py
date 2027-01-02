@@ -269,6 +269,7 @@ class IntakeMixin:
                         self._add_event(now, base_topic, ieee, name, "joined", "", notify=True)
                 record["status"] = STATUS_ACTIVE
                 record["removed_at"] = None
+                self._setup_back(record)
                 changed = True
 
             previous = _set_current_name(record, name, now)
@@ -398,6 +399,7 @@ class IntakeMixin:
             ):
                 record["status"] = STATUS_REMOVED
                 record["removed_at"] = now
+                self._keep_setup(record)
                 self._mesh_changed(base_topic, "removed", record)
                 self._add_event(
                     now,

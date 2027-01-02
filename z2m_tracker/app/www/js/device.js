@@ -198,6 +198,7 @@
       viaZ2m && d.model && d.supported !== false && { href: `https://www.zigbee2mqtt.io/devices/${encodeURIComponent(String(d.model).replace(/\//g, "_"))}.html" target="_blank" rel="noopener`, i: "information-outline", l: th("more.docs") },
       direct && !gone && d.type !== "Coordinator" && expertOn(d) && { k: "options", a: `data-act="za-options" data-ieee="${id}"`, i: "tune", l: th("zopt.button") },
       direct && !gone && d.type !== "Coordinator" && (statusOf(d) === "ghost" || expertOn(d)) && { k: "interview", a: `data-act="za-interview" data-ieee="${id}"`, i: "refresh", l: th("zadmin.interview") },
+      direct && !gone && d.type !== "Coordinator" && expertOn(d) && { k: "putback", a: `data-act="put-back" data-again="1" data-ieee="${id}"`, i: "link-variant", l: th("putback.again") },
       !gone && !d.photo && { k: "photo", a: `data-act="photo-edit" data-ieee="${id}"`, i: "map-marker-outline", l: th("photo.add") },
       { k: "helper", a: `data-act="helper-open" data-ieee="${id}"`, i: "note-text-outline", l: th("helper.title") },
       d.ha_device_id && { href: `/config/devices/device/${esc(d.ha_device_id)}" target="_top`, i: "home-assistant", l: th("more.device_page") },
@@ -215,6 +216,8 @@
   };
 
   // Removed with "block": Zigbee2MQTT sends it away again until it is allowed back (zadmin.js).
+  // It was paired again and misses what it had before (tracker_putback.py); the list opens with zadmin.js.
+  const putBackNote = (d) => (d.put_back ? `<div class="alert" style="--a:var(--info)">${ic("link-variant")}<div class="body">${th("putback.offer", { name: esc(nameOf(d) || d.ieee), n: d.put_back.n })}</div><div class="alert-acts"><button class="btn" data-act="put-back" data-ieee="${esc(d.ieee)}">${th("putback.open")}</button><button class="btn" data-act="put-back-no" data-ieee="${esc(d.ieee)}">${th("putback.no")}</button></div></div>` : "");
   const blockedNote = (d) => ((state.data.blocked || {})[d.instance] || []).includes(d.ieee)
     ? `<br>${th("zadmin.blocked")} <button class="btn" data-act="za-unblock" data-ieee="${esc(d.ieee)}">${th("zadmin.unblock")}</button>` : "";
   const tabInfo = (d) => {
@@ -227,7 +230,7 @@
     // What the device's problem breaks in HA, once, under its first alert.
     const alerts = (d.issues || []).map((i, n) => `<div class="alert" style="--a:${i.severity !== "warning" ? "var(--info)" : severe(i, d) ? "var(--error)" : "var(--warning)"}">${ic(KIND_ICON[i.kind] || "alert")}<div class="body"><b>${esc(issueTitle(i))}.</b> ${esc(issueDetail(i))}${n === 0 ? lastRepair(d) + usedBy(d) : ""}</div><div class="alert-acts">${issueActions(i)}</div></div>`).join("")
       + dutyNote(d) + removalNote(d) + pickedNote(d) + migrationNote(d)
-      + walkNote(d)
+      + putBackNote(d) + walkNote(d)
       + (st === "removed" ? `<div class="alert" style="--a:var(--text-2)">${ic("information-outline")}<div class="body"><b>${th("more.removed")}</b> ${d.removed_at ? th("more.removed_on", { date: esc(fmtDate(d.removed_at)) }) : th("more.removed_no_date")}.${d.successor ? ` ${th("more.replaced_by", { device: devLink(d.successor) })}.` : ""}${blockedNote(d)}</div>${forgetAct()}</div>` : "");
     return `
       <div class="more-hero">${stateIc(d)}<div class="big">${esc(bigState)}</div><div class="sub">${isHub(d) ? `${th("hub.last_changed")}: ${esc(seenAgo(d))}` : th("more.last_seen", { when: esc(relTime(d.last_seen, true)) })}</div></div>
@@ -1568,7 +1571,7 @@
             <div class="meta"><span>${esc([d.area, t("net.network", { name: netLabel(d.instance) }), deviceLine(d)].filter(Boolean).join(" · "))}</span></div><div class="meta"${d.instance === "matter" || dbmNet(d) ? " hidden" : ""}><span translate="no" class="mono">${esc(d.ieee)}</span><button class="icon-btn sm" data-act="copy" data-ieee="${esc(d.ieee)}" aria-label="${esc(t("more.copy_ieee"))}" title="${esc(t("more.copy", { ieee: d.ieee }))}">${ic("content-copy", "s18")}</button></div></div></div>
         <dl class="facts">${facts.map(([k, v, cls = ""]) => `<div class="${cls}"><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
         ${removed || dutyNote(d) || removalNote(d) || pickedNote(d) || migrationNote(d) ? `<div class="alerts">${removed}${dutyNote(d)}${removalNote(d)}${pickedNote(d)}${migrationNote(d)}</div>` : ""}
-        ${walkNote(d) ? `<div class="alerts">${walkNote(d)}</div>` : ""}
+        ${putBackNote(d) || walkNote(d) ? `<div class="alerts">${putBackNote(d)}${walkNote(d)}</div>` : ""}
         ${todoBlock(d)}
         ${stripHtml(d)}
         ${tabStrip(tabs)}

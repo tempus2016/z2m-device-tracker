@@ -76,6 +76,20 @@ Reconfigure is also available as a button entity on each Zigbee2MQTT device in H
 
 The button is on the **Never identified** problem under **Health**, and in Advanced mode in the **More** menu of every Zigbee2MQTT device.
 
+## Putting everything back after pairing again
+
+A device that leaves the network forgets its groups and bindings, and Zigbee2MQTT takes it out of its groups. Removing it there also drops its name and options. Shepherd keeps what the device had at the moment it left: its name, groups, bindings and Zigbee2MQTT options. When the same device is paired again, its page and the pairing window say what it misses. **Put back…** shows the list, with settings of the device that changed during pairing. Untick what it no longer needs, then press **Put back**.
+
+- Nothing is sent before you press it, and **No, thanks** removes the offer. It ends by itself after 30 days.
+- Anything you set again yourself is left as it is.
+- A group that no longer exists is left out. A name that another device took, or a binding to a device that is gone, is shown but can't be ticked.
+- Bindings to the coordinator, which carry the device's own reports, are made by Zigbee2MQTT itself.
+- A battery device has to be awake: press one of its buttons, and again while it runs. After two failures in a row the rest isn't tried. What failed stays on the offer.
+
+Pairing a *different* device in its place is [replacing a device](Replacing-a-Device.md).
+
+**Set up again**, in the **More** menu on a device's page in Advanced mode, sends everything once more to a device that lost its memory without leaving the network: its groups, its bindings and the settings Shepherd remembers.
+
 ## Removing a device
 
 **Remove from Zigbee2MQTT**, in the **More** menu on a device's page, takes the device off the network and its entities out of Home Assistant. Its history stays in Shepherd until you choose **Forget**. Three choices go with it:

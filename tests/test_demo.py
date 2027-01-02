@@ -29,6 +29,7 @@ REFUSED_GETS = {
     "/api/zha/groupable",
     "/api/groupable",
     "/api/group/rooms",
+    "/api/put_back",
     "/api/replace/check",
     "/api/since",
     "/api/storage",

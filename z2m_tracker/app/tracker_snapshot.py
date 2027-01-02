@@ -272,6 +272,10 @@ class SnapshotMixin:
         if isinstance(item.get("device_settings"), dict) and record.get("status") == STATUS_ACTIVE:
             specs = self.setting_specs.get(ieee) or {}
             item["device_settings"] = {k: v for k, v in item["device_settings"].items() if k in specs}
+        item.pop("setup", None)
+        offer = self.put_back_offer(record)
+        if offer:
+            item["put_back"] = offer
         drift = self.settings_drift(record)
         if drift:
             item["settings_drift"] = drift

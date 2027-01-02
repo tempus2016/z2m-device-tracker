@@ -71,6 +71,7 @@ SKIP_KINDS = frozenset(
         "battery change suggested",
         "device list held",
         "interviewed again",
+        "set up again",
         "interview again failed",
         "restart asked for",
     }

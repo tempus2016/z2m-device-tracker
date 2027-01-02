@@ -476,6 +476,7 @@
               "zigbee2mqtt_restarted": "Zigbee2MQTT restarted",
               "restart_asked_for": "Restart asked for",
               "interviewed_again": "Interviewed again",
+              "set_up_again": "Set up again",
               "interview_again_failed": "Second interview failed",
               "zigbee2mqtt_updated": "Zigbee2MQTT updated",
               "routing_scanned": "Routing scanned",
