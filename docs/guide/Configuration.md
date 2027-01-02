@@ -2,7 +2,11 @@
 
 Most settings live in the app's **Settings**, behind the gear at the top of the sidebar. The firmware update options are under **Upkeep → Updates**. Changes there take effect straight away and are saved back to the app's configuration, so the two always match.
 
+![Settings on a wide screen: the sections down the left, the search box and the Changed chip at the top, and the Sources section open](../images/settings.png)
+
 On a wide screen, Settings lists its sections down the left. On a phone it opens as a list of its sections: tap one to open it, and the arrow at the top (or the phone's Back) returns to the list. Settings that depend on a switch stay hidden until it is on.
+
+![Settings on a phone: a list of sections, each with a line on what is in it](../images/settings-phone.png)
 
 The [sources](#sources) and the Zigbee2MQTT [networks](#networks) are the exception: Shepherd reads them when it starts, so **Settings → Sources** saves them with **Save and restart**.
 
@@ -21,6 +25,8 @@ Each setting has a reset arrow at the end of its row. It is grey while the setti
 Things you fill in yourself have no default to go back to, so they get no mark and no reset: the notify services, Wi-Fi channels, the energy price, the ntfy topic, the Telegram chat ID, the webhook address and the secrets, and the lists you build (ignored problems, storage groups, battery brands and prices). The same goes for the [settings that stay in your browser](#settings-that-stay-in-your-browser).
 
 ## Sources
+
+![Settings → Sources: Zigbee2MQTT on with its base topic and Add network, and switches for ZHA, Matter, Bluetooth, Wi-Fi, Z-Wave and picked devices](../images/settings-sources.png)
 
 | Option | Default | What it does |
 | --- | --- | --- |
@@ -70,6 +76,8 @@ If you remove a base topic, or turn a source off, its devices are kept but froze
 
 ## Notifications
 
+![Settings → Notifications: Send alerts, Home Assistant notifications, Automation event, Show problems in HA Repairs, Mobile notifications, Quiet hours and Escalate unanswered alerts](../images/settings-alerts.png)
+
 | Option | Default | Settings | What it does |
 | --- | --- | --- | --- |
 | `alerts_enabled` | `true` | Send alerts | Master switch. Off sends nothing, including the summaries, but keeps your other choices. With the integration, Settings → Repairs stays empty while it's off. |
@@ -86,7 +94,7 @@ If you remove a base topic, or turn a source off, its devices are kept but froze
 | `escalate_service` | empty | Send to | The second notify action, for example `notify.mobile_app_partner_phone`. Escalation needs one. |
 | `escalate_critical_only` | `true` | Only for critical devices | Only escalate alerts for devices marked **Critical device**. |
 
-All of these are in **Settings → Notifications**, apart from the two marked otherwise. See [Alerts and notifications](Alerts-and-Notifications.md) for what each alert contains, quiet hours and escalation.
+All of these are in **Settings → Notifications**, apart from `alert_on_join`, which is the **Device joined** row in **Settings → Checks**. **Buttons on phone alerts** shows once a notify action is set. See [Alerts and notifications](Alerts-and-Notifications.md) for what each alert contains, quiet hours and escalation.
 
 To pause alerts for a while, for example during Zigbee2MQTT work, use **⋮ → Pause alerts**. It isn't an option; see [Alerts and notifications](Alerts-and-Notifications.md).
 
@@ -103,7 +111,7 @@ These are in **Settings → Weekly summary**. **Send one now** and **Send today'
 
 ## Checks
 
-![Settings → Checks: Off, Show in Health, or Show and notify for each check](../images/checks.png)
+![Settings → Checks: the learning switches, the default reporting profile, then a dropdown with Off, Show in Health or Show and notify for each check](../images/checks.png)
 
 | Option | Default | What it does |
 | --- | --- | --- |
@@ -117,7 +125,7 @@ These are in **Settings → Weekly summary**. **Send one now** and **Send today'
 
 In **Settings → Checks** each check has one dropdown: **Off**, **Show in Health** or **Show and notify**. Event checks (joined, left, interview failed) only have **Off** and **Notify**. When the app reads only ZHA, the list shows only the checks that can fire with ZHA.
 
-The default `notify_checks` are `battery_low`, `frozen`, `interview_failed`, `joined`, `late`, `left`, `network_offline`, `offline`, `pairing_open`, `silent`, `unidentified` and `weak_signal`. Every other check shows on Health only, and sends alerts once you set it to **Show and notify**. The check keys are listed on [Health checks](Health-Checks.md).
+The default `notify_checks` are `battery_low`, `frozen`, `interview_failed`, `joined`, `late`, `left`, `network_offline`, `offline`, `pairing_open`, `silent`, `stuck_measurement`, `unidentified` and `weak_signal`. Every other check shows on Health only, and sends alerts once you set it to **Show and notify**. The check keys are listed on [Health checks](Health-Checks.md).
 
 The same section holds the **Default reporting profile by device type**, for devices without a profile of their own.
 
@@ -125,12 +133,14 @@ With `learn_rhythm` off, learned limits stop flagging anything. Gaps keep being 
 
 ## Thresholds
 
+![Settings → Thresholds: a number for each limit, a reset arrow at the end of each row, Set for many devices and Test these settings](../images/settings-thresholds.png)
+
 | Option | Default | Range | Settings | What it does |
 | --- | --- | --- | --- | --- |
 | `offline_alert_minutes` | `60` | 0–10080 | Offline alert delay | Extra wait after Zigbee2MQTT (or ZHA) marks a device offline, before it's flagged. Zigbee2MQTT only marks it offline after its own timeout (10 min for mains devices, 25 h for battery devices by default), so with `60` a mains device alerts about 70 min after its last message. |
 | `critical_offline_minutes` | `5` | 0–1440 | Critical device offline for | The same, for devices marked **Critical device**. |
 | `alert_repeat_hours` | `24` | 0–168 | Hold repeated alerts for | After a low battery, weak signal, signal drop or stuck measurement alert has cleared, how long before the same alert may be sent again for that device. `0` sends it every time. Offline alerts are never held back. |
-| `frozen_alert_hours` | `24` | 0–720 | Reading unchanged for | How long a reading can stay identical, while the device keeps reporting, before it counts as frozen. `0` turns the check off. |
+| `frozen_alert_hours` | `24` | 0–720 | Reading unchanged for | How long a reading can stay identical, while the device keeps reporting, before it counts as frozen. `0` turns the check off, and can only be set on the app's **Configuration** tab; in Settings, set **Reading not changing** to **Off** under **Checks** instead. |
 | `stuck_measurement_enabled` | `true` | | Check for stuck measurements | Runs the [Measurement stuck](Health-Checks.md#measurement-stuck) check. |
 | `stuck_measurement_days` | `5` | 1–60 | Measurement stuck for | How many days a power, energy, current, voltage or temperature reading that used to change must hold one value before it's flagged. |
 | `stuck_battery_voltage` | `false` | | Check battery voltage for being stuck | Lets the [Measurement stuck](Health-Checks.md#measurement-stuck) check judge the voltage of battery devices too. A healthy battery holds the same voltage for weeks, so it's off by default. |
@@ -138,7 +148,6 @@ With `learn_rhythm` off, learned limits stop flagging anything. Gaps keep being 
 | `odd_battery_drop` | `8` | 0–50 | Battery falling fast: smallest drop | How many percent a battery must lose in a week before [Not like itself](Health-Checks.md#not-like-itself) mentions it. `0` turns the battery part of that check off. |
 | `chatty_per_hour` | `1200` | 60–36000 | Chatty above | Messages an hour, averaged over 6 hours, above which a device is flagged as chatty. |
 | `weak_signal_lqi` | `30` | 1–255 | Weak signal below | Average link quality over 24 hours below which a Zigbee device is flagged as having a weak signal. |
-| `coordinator_hot_celsius` | `70` | 40–100 | Coordinator hot at | Temperature in °C at which a coordinator counts as hot. The **Coordinator running hot** check fires after 3 hours at or above it. |
 
 A device can have its own low battery level, frozen reading time and weak signal limit, under **Limits for this device** on its page. See [Devices and history](Devices-and-History.md).
 
@@ -157,12 +166,13 @@ Some devices start unticked:
 
 ## Limits
 
-These set what the **Impossible reading** check accepts. They are in **Settings → Limits**.
+These set what the **Impossible reading** and **Coordinator running hot** checks accept. They are in **Settings → Limits**.
 
 | Option | Default | Range | What it does |
 | --- | --- | --- | --- |
 | `impossible_temp_min` / `impossible_temp_max` | `-30` / `60` | -100–100 | **Believable temperature**, in °C. |
 | `humidity_stuck_hours` | `6` | 1–168 | **Humidity stuck at 0 or 100% for**: how long humidity must stay at exactly 0 or 100% before it's flagged. |
+| `coordinator_hot_celsius` | `70` | 40–100 | **Coordinator hot at**: temperature in °C at which a coordinator counts as hot. The check fires after 3 hours at or above it. |
 
 ## Batteries
 
@@ -199,7 +209,7 @@ Stored devices are for things you put away for part of the year, such as Christm
 | `networkmap_timeout_minutes` | `60` | **Routing scan → Give up after.** How long to wait for Zigbee2MQTT to finish a routing scan, 5–240 minutes. A network with 100 devices can take over 20 minutes. An answer that comes later is still saved. |
 | `wifi_channels` | empty | Your 2.4 GHz Wi-Fi channels, for example `1, 6`. Up to six channels from 1 to 14. Used to check your Zigbee channels for overlap. Also editable on **Network → Radio**. See [Zigbee channel and Wi-Fi](Network-Map.md#zigbee-channel-and-wi-fi). |
 
-These are in **Settings → Routing scan**. The nightly schedule is for Zigbee2MQTT; ZHA scans its neighbours by itself every few hours. See [Network map](Network-Map.md).
+Apart from the two marked **Settings → Sources**, these are in **Settings → Routing scan**. The nightly schedule is for Zigbee2MQTT; ZHA scans its neighbours by itself every few hours. See [Network map](Network-Map.md).
 
 ## Firmware updates
 
@@ -221,7 +231,7 @@ A start and end time that are the same aren't a valid window. See [Firmware upda
 
 ## MQTT broker
 
-By default the app uses the broker Home Assistant offers to apps, the Mosquitto broker app. To use another broker, set `mqtt_host` and restart the app. These options are at the bottom of the app's **Configuration** tab. With the Docker image, use the `MQTT_*` variables instead; see [Installation](Installation.md#home-assistant-container-docker).
+By default the app uses the broker Home Assistant offers to apps, the Mosquitto broker app. To use another broker, set `mqtt_host` and restart the app. These options are on the app's **Configuration** tab only. With the Docker image, use the `MQTT_*` variables instead; see [Installation](Installation.md#home-assistant-container-docker).
 
 | Option | Default | What it does |
 | --- | --- | --- |
@@ -298,9 +308,16 @@ See [Home Assistant entities](Home-Assistant-Entities.md).
 | Option | Default | Settings | What it does |
 | --- | --- | --- | --- |
 | `community_ratings_fetch` | `true` | Community ratings → Fetch new ratings | Downloads the newest ratings from GitHub once a day. Off uses the copy that comes with the app, updated with each release. |
-| `z2m_update_card` | `true` | Zigbee2MQTT updates → Show what an update changes | Shows a card on Health while a newer Zigbee2MQTT is waiting. See [What an update changes](Health-Checks.md#what-an-update-changes). |
 
 See [Community ratings](Community-Ratings.md).
+
+## Zigbee2MQTT updates
+
+**Next release:** this section describes something that comes in version 4.6.0.
+
+| Option | Default | Settings | What it does |
+| --- | --- | --- | --- |
+| `z2m_update_card` | `true` | Zigbee2MQTT updates → Show what an update changes | Shows a card on Health while a newer Zigbee2MQTT is waiting. See [What an update changes](Health-Checks.md#what-an-update-changes). |
 
 ## Settings from a file
 
@@ -344,7 +361,11 @@ The file has the same format as [Settings only](Backup-and-Data.md#settings-only
 
 Shepherd has two modes. **Simple** shows the main pages and describes problems in plain words, with what to do about each one. **Advanced** shows every page. Nothing is removed in either mode: Simple only shows less.
 
-Switch with **Simple | Advanced** in the toolbar, with **Switch to Simple mode** in the **More options** menu (on a phone the toolbar has no room for the switch), or under **Settings > Appearance & data > Mode**. The app keeps the choice, so it is the same in every browser. A new install starts in Simple. An install that was already in use stays in Advanced.
+Switch with **Simple | Advanced** in the toolbar, with **Switch to Simple mode** in the **More options** menu (on a phone the toolbar has no room for the switch), or under **Settings → Appearance & data → Mode**. The app keeps the choice, so it is the same in every browser. A new install starts in Simple. An install that was already in use stays in Advanced.
+
+![The More options menu: Export CSV, Run routing scan, Import history, Pause alerts, Switch to Simple mode, Setup guide, Wall view, Walk test, theme and links](../images/menu.png)
+
+The Simple and Advanced switch is at the top of this picture. The Zigbee2MQTT card behind the menu is part of the next release.
 
 In Simple mode:
 
@@ -369,7 +390,7 @@ The Map also remembers, per browser, whether you last used the Graph or the Room
 
 ## Language
 
-![Settings → Appearance & data → Language, set to Automatic](../images/settings-language.png)
+![Settings → Appearance & data: Language set to Automatic at the top, then Theme, Demo mode, Import history, Backup, Settings only, Export, Mode, Device details and Version](../images/settings-appearance.png)
 
 The sidebar uses the language in your Home Assistant profile. To use a different one, pick it in **Settings → Appearance & data → Language**. **Automatic** goes back to following your profile. The choice is saved in your browser, so each browser can have its own.
 

@@ -1,8 +1,10 @@
 # Batteries
 
-Battery devices get a **Battery** card under **Overview** on their device page, and the tracker keeps a daily battery reading for each one for 400 days. If you chose the side panel or pop-up in **Settings → Device details**, it's the device's **Battery** tab instead.
+Battery devices get a **Battery** card under **Overview** on their device page, and the tracker keeps a daily battery reading for each one for 400 days. If you chose the side panel or pop-up in **Settings → Appearance & data → Device details**, it's the device's **Battery** tab instead.
 
-**Upkeep → Batteries** has the batteries to buy, your spares, a list for changing them all in one go and how long each brand lasts.
+**Upkeep → Batteries** has the batteries to buy, your spares, when each device needs its next battery, a list for changing them all in one go and how long each brand lasts.
+
+![The Battery card of a motion sensor: due for replacement, the level over time, battery type, and the Battery level unreliable and Rechargeable switches](../images/device-battery.png)
 
 ## Battery type
 
@@ -10,7 +12,7 @@ Each battery device can have a battery type and count, for example `CR2032` or `
 
 1. **What you entered** under **Battery details** in the device's Battery card (or when pairing it).
 2. **[Battery Notes](https://github.com/andrew-codechimp/HA-Battery-Notes)**, if you use that integration and it has a type for the device.
-3. **The built-in library**, a copy of the Battery Notes device library, matched on the device's manufacturer and model. Shown as "suggested by the Battery Notes library". It was last updated in 2.4.1 (2,388 devices).
+3. **The built-in library**, a copy of the Battery Notes device library, matched on the device's manufacturer and model. Shown as "suggested by the Battery Notes library". The copy is renewed with Shepherd's releases: 4.5.0 knows 2,429 devices.
 
 The Battery card says which one it used. The type also appears as the **Battery type** entity (see [Home Assistant entities](Home-Assistant-Entities.md)) and in the [CSV export](Backup-and-Data.md).
 
@@ -39,7 +41,7 @@ Some devices report battery levels that jump around, and every jump would count 
 
 ## Battery brands
 
-![Battery life by brand](../images/battery-brands.png)
+![Battery life by brand: for each battery type, the average life of each brand, how many were used up and the price](../images/battery-brands.png)
 
 A battery change can record the brand of the new batteries, so you can see which ones last.
 
@@ -80,6 +82,8 @@ A new battery, or a device with too little history, has no estimate of its own y
 - **Batteries due**, the **Next battery due** sensor, the `get_batteries_due` action and the shopping list use it too. **Battery running down** and the **Battery days left** entity only use the device's own estimate.
 - The device's own estimate takes over as soon as it has one (the rule above, usually within a month). A battery level marked unreliable gets neither. A device whose level is already under 50 % gets no estimate from its model either, since the model's life assumes a fresh battery.
 
+![Next battery per device: each battery device with its level, the month it is due and where the estimate comes from](../images/battery-next.png)
+
 ### Cold weather
 
 Batteries give less in the cold, coin cells most of all, so a device in a shed, a garage or outdoors runs low sooner in winter than a straight line through its readings says. Shepherd allows for that when it can.
@@ -114,7 +118,7 @@ Nothing needs setting up and nothing extra is stored: the mark is worked out fro
 
 ## Shopping list
 
-![Batteries to buy](../images/batteries.png)
+![Batteries to buy: each type with the devices that need it, the spares in stock, how many are needed and what to buy](../images/batteries.png)
 
 **Batteries to buy** on **Upkeep → Batteries** groups devices whose batteries will need changing soon by battery type, with the total number of cells needed for each. A device counts when:
 
@@ -124,13 +128,19 @@ Nothing needs setting up and nothing extra is stored: the mark is worked out fro
 
 When you record a replacement (in the app, from Home Assistant, or in Battery Notes), the device leaves the list until it next reports a battery level. If that reading is still low, it comes back. Replacements the tracker detected from a jump in the level don't count, because the new reading is already there.
 
-The [weekly summary](Alerts-and-Notifications.md#weekly-summary) and the summary card include the same list. With the integration, it's also a Home Assistant to-do list: tick an item when you've changed those batteries. A calendar shows each device's predicted replacement date. See [Integration and card](Integration-and-Card.md).
+The [weekly summary](Alerts-and-Notifications.md#weekly-summary) and the summary card include the same list. With the integration, it's also a Home Assistant to-do list: tick an item when you've changed those batteries. A calendar shows each device's predicted replacement date. Two of its dashboard cards show batteries: one lists the levels, the other the batteries that are due. See [Integration and card](Integration-and-Card.md).
+
+![The Batteries dashboard card: each device with its battery type, days left and level, lowest first](../images/card-battery.png)
+
+![The Batteries due dashboard card: three devices with their level and days left](../images/card-due.png)
 
 Devices without a battery type are grouped as **Unknown type**, so add types to make the list useful.
 
 Rechargeable devices are kept out of this list: you charge them, you don't buy batteries for them. See [Rechargeable devices](#rechargeable-devices).
 
 ## Battery day
+
+![A battery day: what to take with you, the brand you are fitting, and the devices to change by room](../images/battery-day.png)
 
 **Upkeep → Batteries → Plan a battery day** makes one list for changing every battery that needs it in a single walk round the house.
 
@@ -198,8 +208,6 @@ Cells are alike when the size and the number in the set are the same and their c
 
 ## Battery stock
 
-![Batteries to buy: each type with the devices that need it, spares in stock and how many to buy](../images/battery-stock.png)
-
 The **Batteries to buy** card also keeps count of the spare batteries you have. Each battery type has a row with **In stock**, **Needed** and what to buy: **Buy 3**, or **Enough** when your spares cover it. The card's subtitle sums it up, for example "Buy 2× CR2032, 4× AAA for the next 60 days", or "Your spares cover the next 60 days".
 
 - Use the − and + buttons in **In stock** to change the count by one. The number changes as you tap; quick taps are saved together a moment after the last one.
@@ -216,7 +224,7 @@ Spare devices have their own list on **Upkeep → Models**. See [Spares](Replaci
 
 ## Battery costs
 
-**Upkeep → Costs** counts what your batteries cost over the last 12 months and estimates the next 12, from the price per battery type you set in **Settings → Battery brands → Battery prices**. Battery changes logged within 3 days of each other, such as one detected and then ticked, count as one change, both for battery life and for the last-12-months count. Types without a price are counted but not costed.
+**Upkeep → Costs** ([Advanced mode](Configuration.md#simple-and-advanced-mode)) counts what your batteries cost over the last 12 months and estimates the next 12, from the price per battery type you set in **Settings → Battery brands → Battery prices**. Battery changes logged within 3 days of each other, such as one detected and then ticked, count as one change, both for battery life and for the last-12-months count. Types without a price are counted but not costed.
 
 ### Electricity that devices measure themselves
 

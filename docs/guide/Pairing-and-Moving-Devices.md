@@ -1,10 +1,10 @@
 # Pairing and moving devices
 
-Moving, reconfiguring, renaming and firmware updates go through Zigbee2MQTT, so they're only there for Zigbee2MQTT devices. Pairing also works on a ZHA network, with **Allow changes to ZHA** on: see [Pairing with ZHA](ZHA-and-Matter.md#pairing-with-zha) for what differs. Matter devices don't get these buttons.
+This page describes Zigbee2MQTT devices. With **Allow changes to ZHA** on, pairing, reconfiguring, renaming and firmware updates also work for ZHA devices: see [Allow changes to ZHA](ZHA-and-Matter.md#allow-changes-to-zha) for what differs. Moving a device to another router is for Zigbee2MQTT only. [Z-Wave nodes](Z-Wave.md#allow-changes-to-z-wave) can get firmware updates. Matter devices don't get these buttons.
 
 ## Pairing a new device
 
-![Pair a new device: a device going through its interview, then offered a name and an area](../images/pairing.png)
+![Pair a new device: pairing is open on the network, with the time left, Stop pairing and the list of devices that joined](../images/pairing.png)
 
 **Pair device** at the top of the **Devices** tab opens **Pair a new device**. Pick the network and how long to keep pairing open (2, 3 or 4 minutes), then **Start pairing**. Each device that joins is listed with its progress: **Joined**, **Interviewing**, then **Identified** or **Interview failed**. Keep a battery device awake and close by while it's interviewing.
 
@@ -44,7 +44,7 @@ Not every coordinator supports Touchlink, and not every device answers it (mostl
 
 ## Device actions
 
-A device's actions are on its page. The one that fixes its current problem is in the **What to do** block at the top. The rest are at the bottom of the **About** card under **Overview**. The main ones are buttons, such as **Rename or set area**, and **Replace…** for a device that's offline or silent. The others, such as **Reconfigure**, **Change router** and **Replace…** for a working device, are in the **More** menu next to them.
+A device's actions are on its page. The one that fixes its current problem is in the coloured block at the top. The rest are at the bottom of the **About** card under **Overview**. The main ones are buttons, such as **Rename or set area**, and **Replace…** for a device that's offline or silent. The others, such as **Reconfigure**, **Change router** and **Replace…** for a working device, are in the **More** menu next to them.
 
 If you chose the side panel or pop-up in **Settings → Device details**, the same actions are at the top of the device's **Info** tab.
 
@@ -72,11 +72,15 @@ Reconfigure is also available as a button entity on each Zigbee2MQTT device in H
 
 ## Interviewing again
 
+**Next release:** this section describes something that comes in version 4.6.0.
+
 **Interview again** asks a Zigbee2MQTT device once more what it is and what it can do. Use it on a device that was never identified, or after a firmware update that added something. The name, settings and history stay. It can take two minutes, and a battery device has to stay awake for it: press a button on it every few seconds.
 
 The button is on the **Never identified** problem under **Health**, and in Advanced mode in the **More** menu of every Zigbee2MQTT device.
 
 ## Putting everything back after pairing again
+
+**Next release:** this section describes something that comes in version 4.6.0.
 
 A device that leaves the network forgets its groups and bindings, and Zigbee2MQTT takes it out of its groups. Removing it there also drops its name and options. Shepherd keeps what the device had at the moment it left: its name, groups, bindings and Zigbee2MQTT options. When the same device is paired again, its page and the pairing window say what it misses. **Put back…** shows the list, with settings of the device that changed during pairing. Untick what it no longer needs, then press **Put back**.
 
@@ -91,6 +95,8 @@ Pairing a *different* device in its place is [replacing a device](Replacing-a-De
 **Set up again**, in the **More** menu on a device's page in Advanced mode, sends everything once more to a device that lost its memory without leaving the network: its groups, its bindings and the settings Shepherd remembers.
 
 ## Removing a device
+
+**Next release:** this section describes something that comes in version 4.6.0.
 
 **Remove from Zigbee2MQTT**, in the **More** menu on a device's page, takes the device off the network and its entities out of Home Assistant. Its history stays in Shepherd until you choose **Forget**. Three choices go with it:
 

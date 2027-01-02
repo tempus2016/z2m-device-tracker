@@ -6,7 +6,11 @@ History, health checks and alerts for every device on your Zigbee2MQTT networks,
 
 Ever had a device show up as `0x30eb5affff5cf5ca` and had no idea what it used to be? The tracker records every name, model, area and change, and keeps the record after the device is gone. It also watches each device's signal, battery and readings, learns how often each one normally reports, and tells you when something needs attention.
 
-> **New since 3.1:** [Bluetooth devices](Wi-Fi-and-Bluetooth.md#bluetooth-beta) and their receivers (beta), a day slider that replays the [floor plan](Floor-Plans.md#going-back-in-time) over 30 days, a check for a [Zigbee channel that overlaps your Wi-Fi](Network-Map.md#zigbee-channel-and-wi-fi), and a [settings-only export](Backup-and-Data.md#settings-only).
+![Health: four problems that need attention, grouped by cause, with this week and recent events beside them](../images/health-issues.png)
+
+**Want to see more first?** Every main screen is on the [Screenshots](Screenshots.md) page. Once Shepherd is installed, **Demo mode** in **Settings → Appearance & data** shows an invented home, so you can try the screens before your own history builds up.
+
+> This guide describes version 4.5.0. Parts that start with **Next release** come in version 4.6.0.
 
 It comes in two parts, both in the [same repository](https://github.com/tempus2016/z2m-device-tracker):
 
@@ -19,6 +23,7 @@ It comes in two parts, both in the [same repository](https://github.com/tempus20
 
 | I want to… | Read |
 | --- | --- |
+| See what it looks like | [Screenshots](Screenshots.md) |
 | Install it | [Installation](Installation.md) |
 | Run it with Home Assistant Container (Docker) | [Installation](Installation.md#home-assistant-container-docker) |
 | Change a setting | [Configuration](Configuration.md) |
@@ -74,12 +79,18 @@ It comes in two parts, both in the [same repository](https://github.com/tempus20
 
 | Tab | What's on it |
 | --- | --- |
-| **Health** | One inbox of everything that needs attention, grouped into **New**, **Ongoing** and **Network**, with **This week** and **Recent** beside it. **Activity**, the day-by-day log, opens from here. |
-| **Devices** | Every device, current and removed, with search and filters. A device opens as its own page with **Overview**, **Timeline**, **Reports**, **Messages**, **Community** and **Notes** tabs. |
-| **Network** | A network picker when you have more than one, then **Map**, **Floor plan**, **Coordinator**, **Broker**, **Radio** and **Groups**, and **Thread** for Matter. Wi-Fi, Z-Wave and Bluetooth networks have **Signal** and **Floor plan**. |
+| **Health** | Everything that needs attention, with **Do these first** when one fix clears several problems, and the rest grouped by cause: **Offline**, **Signal and range**, **Batteries**, **Readings**, **Updates** and **Settings worth a look**. **This week** and **Recent** sit beside it. **Activity**, with the day-by-day log, **Incidents** and **Problems**, opens from here. |
+| **Devices** | Every device, current and removed, as a list or by room, with search, filters and saved views. A device opens as its own page with **Overview**, **Timeline**, **Reports**, **Messages**, **Community** and **Notes** tabs. |
+| **Network** | A network picker when you have more than one, then **Map**, **Floor plan**, **Coordinator**, **Broker**, **Radio**, **Groups** and **Bindings**, and **Thread** for Matter. Wi-Fi, Z-Wave and Bluetooth networks have **Signal** and **Floor plan**. |
 | **Upkeep** | **Batteries**, **Updates** (firmware updates), **Maintenance**, **Models**, **Costs**, **Community** and **Review**. |
 
-**Settings** is behind the gear at the top. The **⋮** menu next to it has **Export CSV**, **Run routing scan**, **Import history**, **Pause alerts** and the theme.
+**Settings** is behind the gear at the top, and the magnifying glass beside it jumps to any device, page or setting. The **⋮** menu has **Export CSV**, **Run routing scan**, **Import history**, **Pause alerts**, **Setup guide**, **Wall view**, **Walk test** and the theme.
+
+### Simple and Advanced
+
+New installs start in **Simple** mode. It hides the expert pages (such as **Coordinator**, **Broker**, **Radio**, **Groups**, **Bindings**, **Models**, **Costs** and **Community**) and describes problems in plain words. Switch to **Advanced** at the top of the page, or from the **⋮** menu on a phone. If a page in this guide isn't on your screen, this is usually why.
+
+![Health in Simple mode: the same problems in plain words](../images/health-simple.png)
 
 On a phone, the four tabs move to a bar at the bottom of the screen, and the map zooms with two fingers.
 
@@ -88,6 +99,14 @@ On a phone, the four tabs move to a bar at the bottom of the screen, and the map
 ## Recent releases
 
 - **4.5.0:** a history of every problem, sources and networks in **Settings**, a question about devices that stay offline, and fewer false warnings.
+- **4.4.0:** changes to ZHA and Z-Wave devices when you allow them, Philips Hue, deCONZ and picked devices, a move between ZHA and Zigbee2MQTT, a new channel or coordinator step by step, and battery day.
+- **4.3.0:** **Help me fix this**, the repair log, freezer and fridge watch, device settings that are put back, automations at risk and the interference log.
+- **4.2.0:** the holiday check, safety tests, broken automations, after a power cut, **Try one first** for firmware and **Test these settings** for alerts.
+- **4.1.0:** the **Reports** tab on a device's page.
+- **4.0.0:** **Do these first**, problems grouped by cause, Simple and Advanced mode, the Rooms list and the wall view.
+- **3.5.0:** search that jumps to anything, saved views, the setup guide, demo mode and **Not like itself**. 3.5.2 added Turkish.
+- **3.4.0:** Zigbee bindings, **Identify** and ping for Matter devices.
+- **3.3.0:** rechargeable devices with their own **Needs charging** list.
 - **3.2.0:** Bluetooth devices and their receivers (beta), a battery due date from the model, the **Zigbee channel overlaps Wi-Fi** check, what changed before a bad day, the floor plan over 30 days, and settings-only export and import.
 - **3.1.0:** Wi-Fi detail for WLED and any integration with a signal sensor, band and link speed from your router, **Reconnecting a lot**, and a weak signal limit for the network and for one device.
 - **3.0.0:** the new name, Shepherd; Wi-Fi, Z-Wave and Thread (beta); floor plans; the review of a month or a year; Assist sentences; and many new checks.

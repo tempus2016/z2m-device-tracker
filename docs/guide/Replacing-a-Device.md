@@ -31,7 +31,7 @@ If you keep a spare of the old device's model, the wizard says so above the list
 
 ## Step 2: What carries over
 
-![The second step of the wizard: name, area, bindings, notes and asset details, battery record and removing the old device, each with a tick box](../images/replace-wizard.png)
+![The second step of the wizard: the old and the new device, then name, area, bindings, groups, device settings, notes, battery record and removing or renaming the old device, each with a tick box](../images/replace-wizard.png)
 
 Tick what the new device takes over. Anything the old device doesn't have is greyed out.
 
@@ -76,7 +76,9 @@ If you keep **Name** ticked but untick both while the old one is still in Zigbee
 
 ## Step 3: Apply
 
-The last step lists what will happen. If the new device runs on battery, press its button just before you choose **Apply**, or the bindings and settings may not reach it.
+The last step lists what will happen. The button is **Apply**, or **Apply and remove** when the old device is removed too. If the new device runs on battery, press its button just before you choose it, or the bindings and settings may not reach it.
+
+![The last step of the wizard: everything the new light takes over, the old device to be removed, and the Apply and remove button](../images/replace-apply.png)
 
 Applying can take up to a minute. The wizard then shows a result for each item: **Replaced** when everything worked, or **Partly done** with the reason for each item that didn't. The rest is applied either way. **Open new device** takes you to it.
 
@@ -93,7 +95,9 @@ If the new device sends nothing at all after replacing, the Health tab shows **N
 
 ## Spares
 
-**Upkeep → Models** has a **Spares** card for the devices you keep on the shelf, counted by model.
+**Upkeep → Models** ([Advanced mode](Configuration.md#simple-and-advanced-mode)) has a **Spares** card for the devices you keep on the shelf, counted by model.
+
+![The Spares card: a bulb model used by seven devices with none on the shelf, and the fields to add a spare](../images/spares.png)
 
 - **Add a spare**: pick one of the models you own from the list, or type another, set how many you have and choose **Add a spare**.
 - Use the − and + buttons under **On the shelf** to change the count by one, or tap the number to type it. A model can have 0 to 99, and the list holds up to 100 models.

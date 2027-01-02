@@ -39,6 +39,8 @@ If `history.json` can't be read when the app starts, after a disk fault or a fil
 
 **Settings → What Shepherd stores** shows how much room the data folder takes, by kind, and how fast each kind grows.
 
+![Settings → What Shepherd stores: the size and growth of each kind of data, with a Trim button on four of them](../images/settings-storage.png)
+
 | Row | Files | What Trim deletes |
 | --- | --- | --- |
 | Device history | `history.json` and its `.bak` | Old events from the activity log. Devices, settings and battery records stay. |
@@ -98,7 +100,7 @@ A restore leaves the photos you have now on their devices. A device that isn't i
 - **Export** downloads a small JSON file named `shepherd-settings-<date>.json`.
 - **Import** reads such a file, shows what is in it, and lets you pick what to bring in.
 
-The file holds six groups:
+The file holds seven groups:
 
 - **Thresholds and check switches**: every setting on the Settings page that isn't about where alerts go.
 - **Per-device limits**: each device's own low battery, frozen reading and weak signal limits, and the most end devices a router takes.
@@ -118,9 +120,17 @@ App options (MQTT login, sources, base topics) are listed in the file for refere
 
 The same file can also be loaded every time Shepherd starts, for installs you want to repeat. See [Settings from a file](Configuration.md#settings-from-a-file). A setting that such a file decides is left as it is by an import.
 
+## Setup snapshots
+
+**Next release:** this section describes something that comes in version 4.6.0.
+
+A snapshot keeps what your Zigbee2MQTT setup looks like on a day: names, groups, bindings, options and the devices' own settings. Save one under **Network → Coordinator → Setup snapshots** and compare it later. It is not a backup of Shepherd's history, and it isn't in the file **Download** makes. See [Setup snapshots](Health-Checks.md#setup-snapshots).
+
+![The Setup snapshots card: one snapshot of 34 devices with Compare, a delete button and Save a snapshot](../images/snapshot.png)
+
 ## Demo mode
 
-**Settings → Demo mode** makes the sidebar show an invented home instead of your own devices: 24 made-up Zigbee2MQTT devices in seven rooms, with a month of history, a device that is offline, a low battery, a weak link, two battery changes and routing scans for the map. Use it to try every screen, or to take screenshots without showing your own home.
+**Settings → Appearance & data → Demo mode** makes the sidebar show an invented home instead of your own devices: 24 made-up Zigbee2MQTT devices in seven rooms, with a month of history, a device that is offline, a low battery, a weak link, two battery changes and routing scans for the map. Use it to try every screen, or to take screenshots without showing your own home.
 
 - A banner on every tab says you are looking at demo data, and the status at the top says **Demo**. **Turn off** in the banner, or the switch in Settings, brings your own devices back.
 - Your own data is not touched. The invented home is kept apart in a temporary folder that is deleted when you turn the demo off. Shepherd keeps tracking your real devices underneath, and their alerts are sent as normal.
@@ -133,7 +143,7 @@ The same file can also be loaded every time Shepherd starts, for installs you wa
 
 **Export CSV**, in the **⋮** menu or in **Settings → Appearance & data → Export**, downloads every device (except the coordinator) as a spreadsheet, one row per device:
 
-IEEE address, name, former names, status, network, vendor, model, model ID, manufacturer, radio maker, description, type, power source, firmware, first seen, last seen, removed date, 24-hour signal, battery level, battery type and count, battery installed and last replaced dates, battery brand, number of replacements, 30-day uptime, area, Home Assistant name, purchase date, shop, price, warranty end, location, serial number and note.
+IEEE address, name, former names, status, network, vendor, model, model ID, manufacturer, radio maker, description, type, power source, firmware, first seen, last seen, removed date, 24-hour signal, battery level, battery type and count, battery installed and last replaced dates, number of replacements, battery brand, 30-day uptime, commands in the last 24 hours with their typical answer time and how many were missed, area, Home Assistant name, purchase date, shop, price, warranty end, location, serial number, critical mark and note.
 
 ## Importing older history
 
@@ -148,7 +158,7 @@ The tracker starts recording when the app is installed, but Zigbee2MQTT and Home
 | Home Assistant device registry | Names you gave devices in Home Assistant, areas, and deleted devices |
 | Home Assistant entity registry | Former names from deleted entities |
 
-It looks in `<config>/<base topic>/` for each network, which is where the Zigbee2MQTT app keeps its files. With the Docker image, it needs Home Assistant's config folder mounted at `/homeassistant`. Importing reads Zigbee2MQTT's files, so it isn't available when the app reads only ZHA or Matter.
+It looks in `<config>/<base topic>/` for each network, which is where the Zigbee2MQTT app keeps its files. With the Docker image, it needs Home Assistant's config folder mounted at `/homeassistant`. Importing reads Zigbee2MQTT's files, so it isn't available when the app doesn't read Zigbee2MQTT.
 
 Importing only adds: it fills in fields that are empty and adds names and events that aren't there yet. Devices found only in the files are added as **removed**. Devices you have forgotten are skipped. It's safe to run again.
 
@@ -156,7 +166,7 @@ The integration's `z2m_tracker.import_history` action does the same thing. See [
 
 ## Forgetting a device
 
-**Forget** on a device deletes it, its events and its readings for good. It is on the device's **Notes** tab, and on the **Removed from Zigbee2MQTT** notice of a removed device.
+**Forget** on a device deletes it, its events and its readings. **Undo** in the message that follows brings it back; after that it is gone for good. **Forget** is on the device's **Notes** tab, and on the **Removed from Zigbee2MQTT** notice of a removed device.
 
 To clear out many removed devices at once, pick the **Removed or not listened to** chip on **Devices** and use the **Forget all N removed devices** bar. It follows the search, so you can narrow it first, and asks before it deletes anything. It only covers devices removed from their network, not devices on a network the app doesn't listen to.
 

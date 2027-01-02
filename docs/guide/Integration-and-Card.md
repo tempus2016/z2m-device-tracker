@@ -1,6 +1,6 @@
 # Integration and card
 
-The integration is optional. It reads from the app every 15 seconds and adds summary sensors, battery and maintenance to-do lists and calendars, actions for automations, four dashboard cards and Repairs issues. The app keeps working, and keeps sending alerts, without it. See [Installation](Installation.md) to install it.
+The integration is optional. It follows the app's changes within a second or two and adds summary sensors, battery and maintenance to-do lists and calendars, actions for automations, nine dashboard cards and Repairs issues. The app keeps working, and keeps sending alerts, without it. See [Installation](Installation.md) to install it.
 
 ## Connecting to the app
 
@@ -44,12 +44,12 @@ The cards pick up option changes without a page reload.
 
 ## Sensors
 
-All of them belong to a **Shepherd** service device. They count Zigbee2MQTT, ZHA and Matter devices. The coordinator isn't counted, and neither are devices marked **Not listened to**.
+All of them belong to a **Shepherd** service device. They count the devices of every [source](Configuration.md#sources) Shepherd reads. The coordinator isn't counted, and neither are devices marked **Not listened to**.
 
 | Sensor | State | Attributes |
 | --- | --- | --- |
 | **Active devices** | Devices on a network | |
-| **Offline devices** | Active devices Zigbee2MQTT reports unavailable | `devices`: their names |
+| **Offline devices** | Active devices that are offline | `devices`: their names |
 | **Removed devices** | Devices no longer on any network | |
 | **Issues** | Number of [warnings](Health-Checks.md) | `warnings`: up to 25, each with `device`, `issue` and `detail`; `info_count`: number of info items |
 | **Last event** | The latest event, for example `joined: Hall motion` | The full event: `time`, `kind`, `ieee`, `name`, `instance`, `detail` |
@@ -136,9 +136,9 @@ actions:
 - The item's due date is the soonest any of its devices is expected to need one.
 - The description lists the devices, each with its battery level and roughly how many days it has left.
 
-**Tick an item when you've changed those batteries.** That records a replacement, dated today, for every device in the item, the same as recording it on each device's Battery tab. The devices leave the list until they next report a battery level.
+**Tick an item when you've changed those batteries.** That records a replacement, dated today, for every device in the item, the same as recording it in the **Battery** card on each device's page. The devices leave the list until they next report a battery level.
 
-Replacements from the last 30 days show as completed items. To undo one, remove it from the device's Battery tab in the app; unticking it on the list doesn't work.
+Replacements from the last 30 days show as completed items. To undo one, remove it from the **Battery** card on the device's page in the app; unticking it on the list doesn't work.
 
 ## Battery calendar
 
@@ -182,9 +182,13 @@ The integration adds actions for automations and scripts, such as `z2m_tracker.b
 
 The integration loads the cards for you; there's no dashboard resource to add. Add them from the card picker or in YAML. Each one has a visual editor. Tapping a device opens it in the Shepherd sidebar.
 
-All nine take an optional `panel` option, the page they link to. With the App store, leave it out: the cards find the sidebar page themselves. With the app in Docker, set it to the path of your **Webpage** dashboard, for example `panel: /z2m-tracker`. Only a path inside Home Assistant works, not a full web address.
+![A dashboard with seven Shepherd cards: batteries, health, network, device, mesh score, incidents and batteries due](../images/cards.png)
 
-The cards update on their own when anything changes, and after you change the integration's options.
+All of them take an optional `panel` option, the page they link to. With the App store, leave it out: the cards find the sidebar page themselves. With the app in Docker, set it to the path of your **Webpage** dashboard, for example `panel: /z2m-tracker`. Only a path inside Home Assistant works, not a full web address.
+
+The cards update on their own when anything changes, and after you change the integration's options. They use your dashboard's theme, light or dark:
+
+![The same seven cards with a dark theme](../images/cards-dark.png)
 
 The battery, health, network and batteries due cards can be limited to one room or one floor, for a dashboard per room. Pick a **Floor** or an **Area** in the card's editor, or set `floor` or `area` in YAML to the floor's or area's ID (an area also works by its name). With an area set, the floor is ignored. On the network card the filter changes the counts at the top; the channel, backup and scan lines stay those of the whole network.
 
@@ -201,6 +205,8 @@ Cards added before 1.2.0 saved an English title in their settings. To get the tr
 ### Summary card
 
 Picker name: **Shepherd summary**.
+
+![The summary card: 32 active, 1 offline, 4 need attention and 3 batteries due, then the devices that need attention, the batteries to buy and Open Shepherd](../images/card-main.png)
 
 ```yaml
 type: custom:z2m-tracker-card
@@ -227,6 +233,8 @@ The card shows:
 
 Picker name: **Shepherd batteries**. Battery devices, lowest first, each with its battery type, the days left and its area. Bars turn red at the app's low-battery threshold (`battery_alert_percent`), and amber below twice that (or 30%, whichever is higher).
 
+![The battery card: six devices, lowest first, each with a bar, its battery type, days left and room, then "and 13 more"](../images/card-battery.png)
+
 ```yaml
 type: custom:z2m-tracker-battery-card
 title: Batteries
@@ -244,6 +252,8 @@ show_all: false
 
 Picker name: **Shepherd health**. How many devices need attention, are worth a look or are fine, then the top issues.
 
+![The health card: 4 need attention, 9 worth a look and 19 fine, then five issues with a line on each](../images/card-health.png)
+
 ```yaml
 type: custom:z2m-tracker-health-card
 title: Zigbee health
@@ -259,7 +269,9 @@ show_info: true
 
 ### Network card
 
-Picker name: **Shepherd network**. Devices, routers, offline devices and weak spots (single-point-of-failure routers), then for each Zigbee network its channel and whether it overlaps your Wi-Fi, the coordinator backup's age and the last routing scan. Matter and Wi-Fi networks show how many devices are online instead, and Wi-Fi adds how many have a weak signal or restarted this week.
+Picker name: **Shepherd network**. Devices, routers, offline devices and weak spots (single-point-of-failure routers), then for each Zigbee network its channel and whether it overlaps your Wi-Fi, the coordinator backup's age and the last routing scan. Networks read through Home Assistant, such as Matter, Wi-Fi, Z-Wave and Bluetooth, show how many devices are online instead. Wi-Fi adds how many have a weak signal or restarted this week, and Bluetooth how many have a weak signal and how many receivers are online.
+
+![The network card: 32 devices, 13 routers, 1 offline and 3 weak spots, a channel that overlaps Wi-Fi, the coordinator backup, the last scan and three single points of failure](../images/card-network.png)
 
 ```yaml
 type: custom:z2m-tracker-network-card
@@ -275,6 +287,8 @@ show_weak_spots: true
 ### Device card
 
 Picker name: **Shepherd device**. One device, for a room dashboard: whether it is online, its battery with the days it has left, signal and when it was last heard from, its open issues, a chart of the battery (or of the signal, for a mains device) and its latest events. **Battery replaced** records a battery change after a second tap to confirm; it shows for administrators on battery devices. **Open in Shepherd** opens the device in the sidebar.
+
+![The device card for a hall motion sensor: online, battery at 9%, signal 129, last seen just now, a Low battery issue, a battery chart and two buttons](../images/card-device.png)
 
 ```yaml
 type: custom:z2m-tracker-device-card
@@ -295,6 +309,8 @@ Signal and last seen refresh once a minute; everything else on the card follows 
 
 Picker name: **Shepherd mesh score**. One network's [mesh score](Health-Checks.md) out of 100 as one big number, green from 80, amber from 60 and red below. Under it: the change since a week ago, and the one thing that pulls the score down most, such as devices offline, low link quality, devices that depend on a single router or open warnings. With more than one network it shows the one with the lowest score unless you pick one. Tapping the number opens Shepherd.
 
+![The mesh score card: 77 out of 100, down 7 this week, with 4 open warnings as the main reason](../images/card-score.png)
+
 ```yaml
 type: custom:z2m-tracker-score-card
 network: zigbee2mqtt
@@ -311,6 +327,8 @@ Until Shepherd has a score the card says so.
 
 Picker name: **Shepherd incidents**. The latest incidents, newest first. An incident is several devices dropping together, or a network going down. Each row says what happened (with the router or the room when Shepherd found a likely cause), how many devices were affected, how long ago it started, and either **Ongoing** or how long it took to be over. The heading counts the ones still going on. Tapping a row opens Shepherd, where the **Activity** page's [Incidents](Devices-and-History.md#incidents) view has the full story.
 
+![The incidents card with one incident: a router went offline, 3 devices, 9 days ago, over after 13 hours](../images/card-incidents.png)
+
 ```yaml
 type: custom:z2m-tracker-incidents-card
 max_items: 5
@@ -321,23 +339,11 @@ max_items: 5
 | `title` | `Incidents` | The card's heading. |
 | `max_items` | `5` | How many incidents to list. The card gets the newest 20 at most. |
 
-### Zigbee2MQTT update card
-
-Picker name: **Shepherd Zigbee2MQTT update**. What a waiting Zigbee2MQTT update changes for your devices, the same as [the card on Health](Health-Checks.md#what-an-update-changes). While no update is waiting the card takes no space on the dashboard; you only see it while editing. Tapping a device opens it.
-
-```yaml
-type: custom:z2m-tracker-update-card
-max_items: 8
-```
-
-| Option | Default | What it does |
-| --- | --- | --- |
-| `title` | `Zigbee2MQTT update` | The card's heading. |
-| `max_items` | `8` | How many rows to list. |
-
 ### Batteries due card
 
 Picker name: **Shepherd batteries due**. The devices that need a battery soonest, as small pills: the name, the level and the days it has left. Red means low now, amber means due soon. It follows the same rule as the battery to-do list: the level is at or under the low-battery limit, the device reports its battery low, or the estimate runs out within `days`. Tapping a pill opens the device. The [battery card](#battery-card) is the full list of every battery device by level; this one is the short "what do I change next".
+
+![The batteries due card: three pills with a device name, battery level and days left, one red and two amber](../images/card-due.png)
 
 ```yaml
 type: custom:z2m-tracker-due-card
@@ -352,11 +358,13 @@ days: 60
 | `days` | `60` | List batteries estimated to run out within this many days. |
 | `floor`, `area` | none | Only the devices on this floor or in this area. |
 
-The three cards above need an integration that sends them their data: after updating, restart Home Assistant once. Until then they show their empty text.
+The mesh score, incidents and batteries due cards need an integration that sends them their data: after updating, restart Home Assistant once. Until then they show their empty text.
 
 ### Floor plan card
 
 Picker name: **Shepherd floor plan**. A floor you drew in the app under **Network → Floor plan** ([Floor plans](Floor-Plans.md)), with a dot where each device sits. The dot shows the device's health by shape as well as colour: a green filled dot is fine, an amber ring has an open problem and a red dot with a cross is offline. The legend under the plan counts each kind, for example "9 fine, 1 needs a look, 1 offline".
+
+![The floor plan card: six rooms of a ground floor with a dot for each device, and a legend with 20 fine, 12 need a look and 1 offline](../images/card-floorplan.png)
 
 Point at a dot, or move to it with **Tab**, to see the device's name and what is wrong. Click it, or press **Enter**, to open the device in Shepherd. On a touch screen the first tap shows the name and a second tap opens the device.
 
@@ -378,9 +386,27 @@ Placing devices, replacing the image and adding floors stay in the app; the card
 
 This card needs an integration that sends it the plans: after updating, restart Home Assistant once. Until then it says there is no floor plan yet.
 
+### Zigbee2MQTT update card
+
+**Next release:** this section describes something that comes in version 4.6.0.
+
+Picker name: **Shepherd Zigbee2MQTT update**. What a waiting Zigbee2MQTT update changes for your devices, the same as [the card on Health](Health-Checks.md#what-an-update-changes). While no update is waiting the card takes no space on the dashboard; you only see it while editing. Tapping a device opens it.
+
+![The Zigbee2MQTT update card: 2.15.0 is available, with one line for each change to a device model and one for the adapter](../images/card-update.png)
+
+```yaml
+type: custom:z2m-tracker-update-card
+max_items: 8
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `title` | `Zigbee2MQTT update` | The card's heading. |
+| `max_items` | `8` | How many rows to list. |
+
 ## Wall view for a tablet
 
-The wall view is one read-only page made for a tablet on the wall. It shows one large line, **All good** or **3 things need you**, how many devices are fine, a clock, and a few large tiles: the worst open problems (up to three), one tile for each network (Zigbee, ZHA, Matter, Wi-Fi, Bluetooth, Z-Wave) with its device count and how many are offline, and the next battery expected to run out. It has no buttons to press and does not scroll on a tablet. It keeps itself up to date like the rest of Shepherd, and if it loses the connection it says so, with the time its data is from.
+The wall view is one read-only page made for a tablet on the wall. It shows one large line, **All good** or **3 things need you**, how many devices are fine, a clock, and a few large tiles: the worst open problems (up to three), one tile for each network (Zigbee, ZHA, Matter, Wi-Fi, Bluetooth, Z-Wave, Philips Hue, deCONZ, picked devices) with its device count and how many are offline, and the next battery expected to run out. It has no buttons to press and does not scroll on a tablet. It keeps itself up to date like the rest of Shepherd, and if it loses the connection it says so, with the time its data is from.
 
 To open it:
 
@@ -408,8 +434,8 @@ A device's problem has a **Fix** button. It offers the fixes that suit the probl
 | --- | --- |
 | **Binding lost** | **Restore the binding**, or **The binding was removed on purpose** |
 | **Low battery**, **Battery running down**, **Battery draining fast** | **Battery replaced today** |
-| **Reading not changing** | **Reconfigure the device** |
-| **Firmware update** | **Install the firmware update** |
+| **Reading not changing**, **Measurement stuck** | **Reconfigure the device** (not for ZHA devices) |
+| **Firmware update available** | **Install the firmware update** (not for ZHA devices) |
 | Every device problem | **Mute this check for 24 hours**, or **Mute this check until I unmute it** |
 
 Muting only affects that check on that device. **Restore the binding** lists the bindings it will re-create; wake a battery device first.
@@ -422,7 +448,7 @@ Network-wide problems, such as **Network offline** or **Coordinator backup probl
 
 ### When the app and the integration are on different versions
 
-The app updates from the app store and the integration from HACS, so one can get ahead of the other. When they are a feature release apart (2.8 and 2.7, say), a repair tells you which one to update. A bug-fix release apart (2.7.0 and 2.7.1) raises nothing. The repair clears by itself once both match.
+The app updates from the App store and the integration from the Marketplace (or HACS), so one can get ahead of the other. When they are a feature release apart (2.8 and 2.7, say), a repair tells you which one to update. A bug-fix release apart (2.7.0 and 2.7.1) raises nothing. The repair clears by itself once both match.
 
 ## System information
 

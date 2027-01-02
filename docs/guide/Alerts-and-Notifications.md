@@ -8,7 +8,11 @@ When a check finds a new problem, or a device joins or leaves, the app sends an 
 | Automation event | **Automation event** | Fires `z2m_tracker_alert`. On by default. |
 | Notify action | **Mobile notifications** | Any notify action, for example `notify.mobile_app_your_phone`. |
 
+![Settings → Notifications: Send alerts, the channels, Mobile notifications, Quiet hours and Escalate unanswered alerts](../images/settings-alerts.png)
+
 The app can also post alerts to a webhook, ntfy or Telegram by itself: see [Alerts without Home Assistant](#alerts-without-home-assistant).
+
+With the integration, warnings are also listed under Settings → Repairs in Home Assistant. **Show problems in HA Repairs** turns that off. See [Repairs](Integration-and-Card.md#repairs).
 
 Each channel is sent on its own, so one that fails doesn't stop the others. **Send test notification** sends one alert through every channel that's on, so you can check they work.
 
@@ -49,6 +53,8 @@ Choose the values and press **Test on history**. You get:
 - the differences by name, such as a device you would no longer have been told about;
 - what the test can't show.
 
+![Test alert settings: the number of alerts now and with the new values, a chart by day and a table by check](../images/replay.png)
+
 Nothing is saved until you press **Apply**. **Cancel** leaves everything as it was. A setting that comes from your settings file can't be changed here either.
 
 The test runs the real alert rules on what Shepherd has stored, with quiet hours, router outages and power cuts included. Not everything is stored for 30 days, so the result says how many days it covers, and names the checks that cover fewer:
@@ -77,7 +83,7 @@ When your own habits show that an alert is more noise than help, **Settings → 
 
 Nothing changes until you press the button, and the message that follows has **Undo**. **Test these settings** opens the [test window](#test-settings-before-you-save-them) with the change filled in. **Not now** hides a suggestion for 90 days. A check that no longer notifies still shows on the Health tab.
 
-- Shepherd keeps a list of the problems you ignore from this version on, so suggestions based on that take a while to appear.
+- Shepherd keeps a list of the problems you ignore since version 4.2.0, so suggestions based on that take a while to appear.
 - It can't see whether you read a notification, or whether you fixed a problem yourself. It only counts what you ignored and how fast problems cleared.
 - Smoke, gas, CO and leak detectors and [critical devices](#critical-devices) are protected. Shepherd never suggests ignoring anything on them. If you have one, it only suggests stopping checks that say nothing about whether a device works, such as firmware updates. A detector that isn't marked critical also rules out a longer offline delay.
 - Problems with a network or the coordinator are never in the suggestions.
@@ -96,6 +102,8 @@ Nothing changes until you press the button, and the message that follows has **U
 - A network that goes offline at its usual time doesn't alert. See [Expected outages](#expected-outages).
 
 ## Hold repeated alerts
+
+![Settings → Thresholds: offline delays, Hold repeated alerts for, and the limits for readings, batteries and signal](../images/settings-thresholds.png)
 
 A reading that hovers at its limit (15 %, 16 %, 15 %) would alert each time it crosses. So once a **Low battery**, weak signal or signal drop alert has cleared, the same alert for that device isn't sent again for 24 hours. The problem still shows on Health the whole time.
 
@@ -146,9 +154,11 @@ Some setups take the network down on a schedule: a nightly Zigbee2MQTT restart, 
 - If it runs on more than 30 minutes past the end of that window, it becomes a normal **Network offline** alert. An outage at another time of day alerts as usual.
 - Nothing is set by hand. It stops applying within a week of the schedule stopping.
 
-It's on by default. Set `expected_outages` to `false` to be alerted every time. See [Configuration](Configuration.md).
+It's on by default. Turn off **Settings → Checks → Expected outages** (`expected_outages`) to be alerted every time. See [Configuration](Configuration.md).
 
 ## Pause alerts
+
+![The Pause alerts window: 30 min, 1 hour, 4 hours, until tomorrow 08:00 or until you resume](../images/pause-alerts.png)
 
 Use **⋮ → Pause alerts** before planned work, such as a Zigbee2MQTT upgrade, re-pairing or a power cut. Pick **30 min**, **1 hour**, **4 hours**, until 08:00 (the app's time zone), or **Until I resume**. While alerts are paused:
 
@@ -193,11 +203,9 @@ Each alert's buttons carry a one-use code. A button works once, for 7 days, and 
 
 Alerts also carry a `tag`, so a repeat of the same alert replaces the old one on the phone.
 
-The buttons are on by default. If your notify action isn't the Companion app and rejects the extra data, turn off `alert_actions` on the app's **Configuration** tab. See [Configuration](Configuration.md).
+The buttons are on by default. If your notify action isn't the Companion app and rejects the extra data, turn off **Settings → Notifications → Buttons on phone alerts** (`alert_actions`). See [Configuration](Configuration.md).
 
 ## Quiet hours
-
-![Settings → Notifications with quiet hours on, and the pause banner](../images/alert-settings.png)
 
 Turn on **Quiet hours** in **Settings → Notifications** and set **From** and **to**. Between those times, new problem alerts and Device joined, Device left and Interview failed alerts are held instead of being sent. The times are in the app's time zone and can cross midnight. Alerts for [critical devices](#critical-devices) still go out straight away.
 
@@ -324,6 +332,8 @@ actions:
 ```
 
 ## Weekly summary
+
+![Settings → Weekly summary: the weekly summary with its day and hour, and the daily summary](../images/settings-summary.png)
 
 Once a week the app sends a short summary:
 

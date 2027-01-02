@@ -13,8 +13,8 @@ There are two things in here, and they install separately:
   web server). `app/tracker.py` keeps the history, as one class spread over the
   `tracker_*.py` mixins. `app/health.py` decides what needs attention, and `app/www/` is the
   sidebar page: `index.html`, `app.css`, and plain scripts in
-  `js/` that the page loads in order, with no build step. Its Python packages are
-  pinned in `z2m_tracker/Dockerfile`, and its base image in `z2m_tracker/build.yaml`.
+  `js/`, with no build step: the page loads the main ones in order and the rest when they are
+  first needed (`js/lazy.js`). Its Python packages are pinned in `z2m_tracker/requirements.txt`, and its base image in `z2m_tracker/build.yaml`.
 - **The integration** in `custom_components/z2m_tracker/`, which reads the app and turns it
   into sensors, plus the dashboard cards in `www/`. Plain JavaScript, no
   build step.
@@ -36,7 +36,7 @@ against the integration.
 The app's logic has a `pytest` suite in `tests/`: the health checks, the tracker's handling
 of Zigbee2MQTT messages, saving and loading history (including files from older versions),
 the history import, the battery library and the metrics. It needs Python 3.15 and the
-packages pinned in `z2m_tracker/Dockerfile`:
+packages pinned in `z2m_tracker/requirements.txt`:
 
 ```bash
 pip install pytest paho-mqtt==2.2.0 PyYAML==6.0.5 websocket-client==1.9.2
@@ -84,17 +84,20 @@ one.
 ## Trying a change
 
 - **The app** needs a Home Assistant with the Supervisor (Home Assistant OS or Supervised).
-  Copy `z2m_tracker/` into the `/addons` share as a local app, then install and rebuild it from
-  the app store. It needs Zigbee2MQTT and an MQTT broker to have anything to show.
+  Copy `z2m_tracker/` into the local apps folder (`/local_apps`, or `/addons` on an older Home Assistant), then install and rebuild it from
+  the app store. It needs a source to have anything to show, such as Zigbee2MQTT with an MQTT broker, ZHA or
+  Matter. Without one, turn on Demo mode in Settings, Appearance & data.
 - **The integration** can go into any Home Assistant's `custom_components/`, but it has
   nothing to read without the app.
 
 ## Things to keep in step
 
-- A new app option goes in both `options:` and `schema:` in `z2m_tracker/config.yaml`, and
-  in the table in `z2m_tracker/DOCS.md`.
-- The app and the integration share a version number. `z2m_tracker/config.yaml` and
-  `custom_components/z2m_tracker/manifest.json` change together.
+- A new app option goes in both `options:` and `schema:` in `z2m_tracker/config.yaml`, in
+  `DEFAULT_OPTIONS` in `z2m_tracker/app/app_options.py`, in `z2m_tracker/translations/`, and in
+  the table in `z2m_tracker/DOCS.md`.
+- The app and the integration share a version number. It is in `z2m_tracker/config.yaml`,
+  `z2m_tracker/app/main.py`, `custom_components/z2m_tracker/manifest.json`, `const.py` next to it
+  and `www/z2m-tracker-card.js`. They change together, and `tests/test_versions.py` checks them.
 - Changes go in both changelogs: `CHANGELOG.md` and `z2m_tracker/CHANGELOG.md`, the copy
   Home Assistant shows in the app store.
 - Stored history has to keep loading. A change to what is saved in `/data` must still read
@@ -129,7 +132,7 @@ The code must match `^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$`. In the sidebar file:
    (`zero`, `one`, `two`, `few`, `many`, `other`). `other` is required.
 3. Leave out any key you don't want to translate. Missing keys fall back to English.
 
-The app lists every file in `www/i18n/` automatically. Settings, Language picks it, and
+The app lists every file in `www/i18n/` automatically. Settings, Appearance & data, Language picks it, and
 Automatic follows the Home Assistant user's profile language. The dashboard cards ask the
 integration for the `card.*`, `issue.*`, `unit.*`, `reading.*` and `net.*` keys in the user's
 language, which reads them from the app, so the cards and the sidebar share one file. Dates,
@@ -144,7 +147,7 @@ check does not.
 Text nobody had translated yet is filled by machine, so the app does not fall back to English
 half way down a page. Those keys are listed per language in a record, and the
 [Translations](https://tempus2016.github.io/z2m-device-tracker/translations.html) page shows them
-striped as "to review". The app's Settings, Language shows a short note while the language
+striped as "to review". The app's Settings, Appearance & data, Language shows a short note while the language
 in use has any.
 
 | Set | Record of machine-filled keys |
