@@ -254,6 +254,9 @@ configuration:
   z2m_update_card:
     name: Visa vad en uppdatering ändrar
     description: När en nyare Zigbee2MQTT väntar, visa ett kort med vad den ändrar för dina enheter. Versionsinformationen kommer från GitHub.
+  z2m_update_notify:
+    name: Meddela om Zigbee2MQTT-uppdateringar
+    description: Skicka en avisering för varje ny version som ändrar någon av dina enheter eller din adapter.
   saved_views:
     name: Sparade vyer
     description: Vyerna som sparats på fliken Enheter - ett namn med sin sökning, sitt filter, protokoll, sin sortering och Lista eller Rum. Lägg till, byt namn på och ta bort dem på fliken Enheter, inte här.

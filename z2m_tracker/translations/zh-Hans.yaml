@@ -254,6 +254,9 @@ configuration:
   z2m_update_card:
     name: 显示更新会改变什么
     description: 有更新的 Zigbee2MQTT 可用时，显示一张卡片，列出它对你的设备有哪些更改。发行说明来自 GitHub。
+  z2m_update_notify:
+    name: 通知 Zigbee2MQTT 更新
+    description: 每当有新版本会影响你的某个设备或适配器时，发送一条通知。
   saved_views:
     name: 已保存的视图
     description: 在“设备”选项卡上保存的视图：一个名称及其搜索、筛选、协议、排序方式以及“列表”或“房间”。请在“设备”选项卡上添加、重命名和删除它们，不要在这里操作。

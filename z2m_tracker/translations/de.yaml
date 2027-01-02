@@ -254,6 +254,9 @@ configuration:
   z2m_update_card:
     name: Zeigen, was ein Update ändert
     description: Solange ein neueres Zigbee2MQTT bereitsteht, eine Karte mit den Änderungen für deine Geräte zeigen. Die Versionshinweise kommen von GitHub.
+  z2m_update_notify:
+    name: Über Zigbee2MQTT-Updates benachrichtigen
+    description: Eine Benachrichtigung für jede neue Version senden, die eines deiner Geräte oder deinen Adapter ändert.
   saved_views:
     name: Gespeicherte Ansichten
     description: Die im Tab „Geräte“ gespeicherten Ansichten - ein Name mit Suche, Filter, Protokoll, Sortierung und Liste oder Räume. Füge sie im Tab „Geräte“ hinzu, benenne sie dort um und lösche sie dort, nicht hier.

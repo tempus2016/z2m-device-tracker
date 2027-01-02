@@ -125,6 +125,7 @@ options:
   metrics_token: ""
   community_ratings_fetch: true
   z2m_update_card: true
+  z2m_update_notify: true
   saved_views: []
   share_summary: false
   other_home_alert: false
@@ -229,6 +230,7 @@ schema:
   metrics_token: password?
   community_ratings_fetch: bool?
   z2m_update_card: bool?
+  z2m_update_notify: bool?
   saved_views:
     - name: str
       query: str?

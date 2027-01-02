@@ -318,6 +318,7 @@ See [Community ratings](Community-Ratings.md).
 | Option | Default | Settings | What it does |
 | --- | --- | --- | --- |
 | `z2m_update_card` | `true` | Zigbee2MQTT updates → Show what an update changes | Shows a card on Health while a newer Zigbee2MQTT is waiting. See [What an update changes](Health-Checks.md#what-an-update-changes). |
+| `z2m_update_notify` | `true` | Zigbee2MQTT updates → Notify me about it | Sends a notification, once for each version, when the update changes one of your devices or your adapter. |
 
 ## Settings from a file
 

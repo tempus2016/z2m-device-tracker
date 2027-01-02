@@ -7,6 +7,10 @@ running somewhere else has no such entity, so for that one the notes are read on
 A network's entry goes as soon as Zigbee2MQTT says it runs the new version. "Hide until the next version" keeps
 data["z2m_update_hidden"] = {"version": the version that was hidden}. Settings lists the update that waits, hidden
 or not, and the last one that was installed, which comes from data["upgrades"] (upgrade_impact.py).
+
+An update that changes one of the home's devices or its adapter is also notified, once for each version.
+data["z2m_update_told"] = {"told": {base topic: version}, "shown": {alert key: {"version", "networks"}}}, the second
+being the notifications that can still be open in Home Assistant.
 """
 
 from __future__ import annotations
@@ -27,6 +31,7 @@ TEMPLATE = (
     "{% endif %}{% endfor %}{{ ns.out | tojson }}"
 )
 Version = tuple[int, int, int]
+NAMES_IN_NOTICE = 5
 
 
 def parse(answer: Any) -> list[dict] | None:
@@ -59,6 +64,22 @@ def app_update(apps: list[dict], version: Version, slug: str) -> tuple[bool, Ver
     mine = [a for a in apps if slug and a["slug"] == slug] or [a for a in apps if a["installed"] == version]
     newer = [a["latest"] for a in mine if a["latest"] and a["latest"] > version]
     return bool(mine), max(newer, default=None)
+
+
+def notice(entry: dict, network: str = "") -> tuple[str, str]:
+    """(title, message) of the notification for one entry of the card."""
+    names = sorted({d["name"] for m in entry["models"] for d in m["devices"]}, key=str.lower)
+    count = len({d["ieee"] for m in entry["models"] for d in m["devices"]})
+    what = [f"{count} of your devices" if count > 1 else "one of your devices"] if count else []
+    if entry["adapter"]:
+        what.append("your adapter")
+    title = f"Zigbee2MQTT {entry['latest']} changes {' and '.join(what)}"
+    lines = [f"You run {entry['version']}{f' on {network}' if network else ''}."]
+    if names:
+        more = len(names) - NAMES_IN_NOTICE
+        lines.append(f"Devices: {', '.join(names[:NAMES_IN_NOTICE])}{f' and {more} more' if more > 0 else ''}.")
+    lines.append("Look at the changes in Shepherd before you update.")
+    return title, " ".join(lines)
 
 
 class UpdateCardMixin:
@@ -131,6 +152,53 @@ class UpdateCardMixin:
             if nets and (with_hidden or hidden is None or version_of(entry["latest"]) > hidden):
                 out.append({**entry, "networks": nets})
         return out
+
+    def z2m_update_notices(self) -> list[tuple[str, str, str]]:
+        """What to notify now: [(key, title, message)]. Each network is told once about each version, and only
+        when that version changes one of its devices or its adapter."""
+        if not self.options.get("z2m_update_notify", True):
+            return []
+        out = []
+        with self.lock:
+            store = self.data.get("z2m_update_told") or {}
+            told, shown = dict(store.get("told") or {}), dict(store.get("shown") or {})
+            for entry in self.z2m_updates():
+                nets, latest = entry["networks"], version_of(entry["latest"])
+                if not (entry["models"] or entry["adapter"]):
+                    continue
+                if all((version_of(told.get(t)) or (0, 0, 0)) >= latest for t in nets):
+                    continue
+                key = f"z2m_update:{nets[0]}"
+                out.append((key, *notice(entry, ", ".join(nets) if len(self.mqtt_topics) > 1 else "")))
+                told.update(dict.fromkeys(nets, entry["latest"]))
+                shown[key] = {"version": entry["latest"], "networks": nets}
+            if out:
+                self.data["z2m_update_told"] = {"told": told, "shown": shown}
+                self.dirty = True
+        return out
+
+    def z2m_notices_over(self) -> list[str]:
+        """The keys of notifications that can go: their networks run the version, or its card was hidden."""
+        with self.lock:
+            store = self.data.get("z2m_update_told") or {}
+            shown = store.get("shown") or {}
+            hidden = version_of((self.data.get("z2m_update_hidden") or {}).get("version")) or (0, 0, 0)
+            bridges = self.data.get("bridges") or {}
+
+            def done(topic: str, version: Version) -> bool:
+                running = version_of(((bridges.get(topic) or {}).get("info") or {}).get("version"))
+                return topic not in self.mqtt_topics or (running is not None and running >= version)
+
+            over = [
+                key
+                for key, note in shown.items()
+                if hidden >= (number := version_of(note["version"])) or all(done(t, number) for t in note["networks"])
+            ]
+            if over:
+                left = {k: v for k, v in shown.items() if k not in over}
+                self.data["z2m_update_told"] = {**store, "shown": left}
+                self.dirty = True
+        return over
 
     def z2m_update_settings(self) -> dict:
         """For Settings: {"waiting": [{"version", "latest", "networks", "hidden"}], "last": [{"network", "at", "from",

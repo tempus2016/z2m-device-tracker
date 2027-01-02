@@ -7555,6 +7555,8 @@
   "zupd.settings": "Zigbee2MQTT updates",
   "zupd.switch": "Show what an update changes",
   "zupd.switch_desc": "While a newer Zigbee2MQTT is waiting, Health shows what it changes for your devices. The release notes come from GitHub, and nothing about your home is sent.",
+  "zupd.notify": "Notify me about it",
+  "zupd.notify_desc": "Sends one notification for each new version that changes one of your devices or your adapter. It goes where your alerts go.",
   "zupd.show": "Show again",
   "zupd.shown": "The update is back on Health",
   "zupd.is_hidden": "Hidden on Health.",

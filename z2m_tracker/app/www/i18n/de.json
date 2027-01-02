@@ -7555,6 +7555,8 @@
   "zupd.settings": "Zigbee2MQTT-Updates",
   "zupd.switch": "Zeigen, was ein Update ändert",
   "zupd.switch_desc": "Solange ein neueres Zigbee2MQTT bereitsteht, zeigt Zustand, was es für deine Geräte ändert. Die Versionshinweise kommen von GitHub, und über dein Zuhause wird nichts gesendet.",
+  "zupd.notify": "Mich darüber benachrichtigen",
+  "zupd.notify_desc": "Sendet eine Benachrichtigung für jede neue Version, die eines deiner Geräte oder deinen Adapter ändert. Sie geht dorthin, wohin auch deine Warnungen gehen.",
   "zupd.show": "Wieder anzeigen",
   "zupd.shown": "Das Update ist wieder unter Zustand zu sehen",
   "zupd.is_hidden": "Unter Zustand ausgeblendet.",

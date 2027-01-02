@@ -273,7 +273,7 @@ Every alert fires this event (unless **Automation event** is off), with this dat
 
 | Field | Example | What it is |
 | --- | --- | --- |
-| `kind` | `battery_low` | The check key, or `joined`, `left`, `interview failed`, `test`, or `digest` for the [quiet hours](#quiet-hours) summary. |
+| `kind` | `battery_low` | The check key, or `joined`, `left`, `interview failed`, `test`, `digest` for the [quiet hours](#quiet-hours) summary, or (**Next release**) `z2m_update` for a [Zigbee2MQTT update](Health-Checks.md#what-an-update-changes) that changes something of yours. |
 | `ieee` | `0x00158d0001a2b3c4` | The device's IEEE address. For a network problem, `network:<base topic>`. |
 | `name` | `Hall motion` | The device's name. |
 | `title` | `Zigbee: Hall motion - Low battery` | The notification title. |

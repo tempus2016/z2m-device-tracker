@@ -254,6 +254,9 @@ configuration:
   z2m_update_card:
     name: Pokazuj, co zmienia aktualizacja
     description: Gdy czeka nowsze Zigbee2MQTT, pokazuj kartę z tym, co zmieni ono w twoich urządzeniach. Informacje o wydaniach pochodzą z GitHuba.
+  z2m_update_notify:
+    name: Powiadamiaj o aktualizacjach Zigbee2MQTT
+    description: Wysyłaj jedno powiadomienie o każdej nowej wersji, która zmienia któreś z twoich urządzeń lub twój adapter.
   saved_views:
     name: Zapisane widoki
     description: Widoki zapisane na karcie Urządzenia - nazwa z wyszukiwaniem, filtrem, protokołem, sortowaniem oraz układem Lista lub Pokoje. Dodawaj je, zmieniaj ich nazwy i usuwaj na karcie Urządzenia, nie tutaj.

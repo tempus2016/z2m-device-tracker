@@ -744,6 +744,13 @@ The notes are fetched from GitHub when you press the button, at most once an hou
 - **Hide until the next version** puts it away until a newer one is out. **Settings → Zigbee2MQTT updates → Show again** brings it back sooner.
 - If Zigbee2MQTT runs somewhere else, such as in Docker, Home Assistant has no update to offer. Shepherd then looks on GitHub once a day.
 
+**A notification too.** When the waiting update changes one of your devices or your adapter, Shepherd also sends a notification, in case you miss the card. It names up to five of the devices and opens Shepherd.
+
+- It goes to the same places as your [alerts](Alerts-and-Notifications.md), once for each version. An update that changes nothing of yours sends none.
+- During [quiet hours](Alerts-and-Notifications.md#quiet-hours) or a [pause](Alerts-and-Notifications.md#pause-alerts) it waits until they end.
+- In Home Assistant's notification list it goes by itself once Zigbee2MQTT runs the new version, or when you hide the card.
+- **Settings → Zigbee2MQTT updates → Notify me about it** turns it off.
+
 **Looking back.** **Settings → Zigbee2MQTT updates** keeps the last update of each network, with its date. **Show the changes** lists what it changed for your devices, also long after the card is gone. The same section turns the card off. The same list is there as a [dashboard card](Integration-and-Card.md#zigbee2mqtt-update-card).
 
 #### Changes made in Shepherd
