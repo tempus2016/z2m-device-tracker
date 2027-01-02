@@ -49,6 +49,20 @@
     return `<div class="coord-extra coord-temp-pick"><div class="sub-h">${th("coord.temp_sensor")}</div><div class="muted" style="font-size:13px"><span translate="no">${now}</span></div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:8px">${ctl}</div></div>`;
   };
+  // The converters and extensions someone added to Zigbee2MQTT, and how many devices one of them supports.
+  const coordExtras = (bt) => {
+    const x = (state.data.z2m_extras || {})[bt] || {}, n = (x.devices || []).filter((i) => state.byIeee.get(i)?.status === "active").length;
+    if (!x.converters?.length && !x.extensions?.length && !n) return "";
+    const row = (key, list) => (list?.length ? `<div><span>${th(key)}</span><b translate="no">${list.map(esc).join("<br>")}</b></div>` : "");
+    return `<div class="coord-extra"><div class="sub-h">${th("zextra.title")}</div><div class="kv flush">${row("zextra.converters", x.converters)}${row("zextra.extensions", x.extensions)}${n ? `<div><span>${th("zextra.devices")}</span><b>${x.devices.filter((i) => state.byIeee.get(i)?.status === "active").slice(0, 10).map(devLink).join(", ")}${n > 10 ? ` +${n - 10}` : ""}</b></div>` : ""}</div></div>`;
+  };
+  // Which routers the adapter still has in its memory. Only Texas Instruments adapters keep such a list.
+  const coordRouters = (bt, b) => {
+    if (stackOfNet(bt) !== "z2m" || !/^zstack/i.test(b.info?.coordinator_type || "") || b.state === "offline") return "";
+    const c = b.router_check, gone = (c?.missing || []).filter((m) => state.byIeee.get(m.ieee)?.status === "active");
+    const text = !c ? th("zrouters.never") : gone.length ? th("zrouters.missing", { names: gone.map((m) => devLink(m.ieee)).join(", ") }) : th("zrouters.all_known");
+    return `<div class="coord-extra"><div class="sub-h">${th("zrouters.title")}</div><div>${text}</div>${c ? `<div class="muted small">${th("zrouters.checked", { when: esc(relTime(c.at, true)) })}</div>` : ""}<div class="row-actions" style="padding-left:0"><button class="btn" data-act="zl-routers" data-net="${esc(bt)}">${ic("refresh", "s18")}${th("zrouters.check")}</button></div></div>`;
+  };
   const coordinatorsCard = () => {
     const B = state.data.bridges || {};
     const week = Date.now() - 7 * 86400000;
@@ -86,7 +100,7 @@
         ${coordTemp(b)}
         ${coordCopies(bt)}${zhaBackupRow(bt)}${netChangeRow(bt, "swap")}
         ${more.length || (b.health && bt !== "zha") || pickTemp ? `<div class="coord-more"><button class="btn" data-act="toggle-coord" data-bt="${esc(bt)}" aria-expanded="${open}">${ic(open ? "chevron-up" : "chevron-down", "s18")}${th(open ? "coord.fewer_details" : "coord.more_details")}</button></div>` : ""}
-        ${open ? `<div class="coord-detail">${kv(more)}${pickTemp}${bt === "zha" ? "" : coordHealth(bt, b)}${coordChanges(b)}${coordUpgrade(bt)}${online && stackOfNet(bt) === "z2m" && !info.restart_required ? `<div class="row-actions">${restartBtn(bt)}</div>` : ""}</div>` : ""}
+        ${open ? `<div class="coord-detail">${kv(more)}${pickTemp}${bt === "zha" ? "" : coordHealth(bt, b)}${coordChanges(b)}${coordUpgrade(bt)}${coordExtras(bt)}${coordRouters(bt, b)}${online && stackOfNet(bt) === "z2m" && !info.restart_required ? `<div class="row-actions">${restartBtn(bt)}</div>` : ""}</div>` : ""}
       </div>`;
     }).join("");
     return `<div class="card"><div class="card-header">${ic("router-wireless")}<div><h2 class="ch">${th("coord.title")}</h2><small>${th("coord.subtitle")}</small></div></div>${nets}</div>`;

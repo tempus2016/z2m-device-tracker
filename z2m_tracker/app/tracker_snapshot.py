@@ -496,6 +496,8 @@ class SnapshotMixin:
             "report_defaults": profile_defaults(self.data.get("report_profile_defaults")),
             "groups": self.groups,
             "blocked": self._blocked,
+            "z2m_extras": self._extras,
+            "debug_log": self.data.get("debug_log") or {},
             "group_health": self.group_health(now),
             "group_audit": self.group_audit(),
             "scan_times": {bt: [x["at"] for x in self.scans.get(bt) or []] for bt in self.base_topics},

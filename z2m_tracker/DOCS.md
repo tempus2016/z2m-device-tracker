@@ -873,6 +873,12 @@ For Zigbee2MQTT devices, the **More** menu on a device's page has **Remove from 
 
 **Restart Zigbee2MQTT** is offered when a changed setting needs it, and under **More details** in **Network → Coordinator**. Nothing of this happens without your click.
 
+## Zigbee2MQTT's log and adapter
+
+**Network → Coordinator** lists Zigbee2MQTT's warnings and errors since the app started, with a link to the device each is about. **Debug logging** turns on the most detailed log level for 10, 30 or 60 minutes and puts the old level back by itself. The debug lines are in Zigbee2MQTT's own log.
+
+Under **More details** are the converters and extensions you added. With a Texas Instruments adapter there is also a check of which routers the adapter has in its memory. It runs once a week and on request, and only reads.
+
 ## Firmware updates
 
 **Upkeep → Updates** lists every device with a firmware update from Zigbee2MQTT, with the installed and available versions, power and progress. Versions are the numbers Zigbee2MQTT reports; the build name is shown when the device has one.

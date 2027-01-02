@@ -698,7 +698,7 @@
     if (pickedNet() === "all") { $("#view").innerHTML = `${netPick()}${allNetsCard()}`; return; }
     if (k === "signal") { $("#view").innerHTML = `${netPick()}${subNav("network")}${listNet() === "zwave" ? zwaveNodesCard() : listNet() === "bluetooth" ? btReceiversCard() + btCoverageCard() + btDevicesCard() : quietNet(listNet()) ? hubDevicesCard(listNet()) : wifiSignalCard()}`; return; }
     if (k === "map") { renderMap(); return; }
-    const body = k === "coordinator" ? coordinatorsCard()
+    const body = k === "coordinator" ? coordinatorsCard() + zlogCard()
       : k === "broker" ? brokerCard() + retainedCard() + (leftoverCard() || leftoverNone())
       : k === "radio" ? (radioCard() || subEmpty("signal", "radio")) + slogCard()
       : k === "thread" ? threadCard()

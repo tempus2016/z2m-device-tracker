@@ -127,6 +127,7 @@ class IntakeMixin:
                         parsed = _loads(text)
                         if isinstance(parsed, list):
                             self._handle_devices(base_topic, parsed)
+                            self._note_external(base_topic, parsed)
                             self.refresh_stand_ins()
                     elif rest == "bridge/event":
                         parsed = _loads(text)
@@ -157,6 +158,10 @@ class IntakeMixin:
                         parsed = _loads(text)
                         if isinstance(parsed, dict):
                             self._handle_log(base_topic, parsed)
+                    elif rest in ("bridge/converters", "bridge/extensions"):
+                        parsed = _loads(text)
+                        if isinstance(parsed, list):
+                            self._handle_extras(base_topic, rest[len("bridge/") :], parsed)
                     return
                 if rest.endswith("/availability"):
                     self._handle_availability(base_topic, rest[: -len("/availability")], text)

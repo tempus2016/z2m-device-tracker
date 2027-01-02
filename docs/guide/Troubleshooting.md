@@ -175,6 +175,14 @@ The sidebar app is built to meet WCAG 2.2 level AA.
 
 Found something you can't reach, read or see? Report it as a bug with **Settings → Help & feedback**, and say which screen reader, browser or setting you use.
 
+## Zigbee2MQTT's log
+
+**Network → Coordinator** lists the warnings and errors Zigbee2MQTT wrote since Shepherd started, newest first. A line that comes again is counted, not repeated. Lines about a device link to it, and the device's **Messages** tab shows its own lines. The list is in memory only: it is gone after a restart and is in no backup.
+
+Shepherd sees what Zigbee2MQTT publishes on `<base topic>/bridge/logging`. With Zigbee2MQTT's `advanced.log_level` at `error`, there are no warnings.
+
+**Debug logging** has Zigbee2MQTT write down everything it does for 10, 30 or 60 minutes. That helps to find a fault, and developers often ask for it. When the time is over, Shepherd puts the log level back to what it was, also when Shepherd was restarted in between. If Zigbee2MQTT is down at that moment, it does so once Zigbee2MQTT is back. The debug lines are in Zigbee2MQTT's own log (its log file, or the **Log** tab of its app), not in Shepherd's list.
+
 ## Report for a helper
 
 Asking for help on a forum or on GitHub usually starts with the same questions: which device, which firmware, how good is the signal, what does it connect through? **Report for a helper** answers them in one text you can paste.

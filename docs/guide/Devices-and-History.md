@@ -134,7 +134,7 @@ The other tabs:
 | --- | --- |
 | **Timeline** | The logbook first: joins, leaves, renames, interviews, reconfigures, firmware updates, battery changes, maintenance done, reporting changes, changes to its options in Zigbee2MQTT, and bindings added, removed, restored or unbound. Repeats are folded into one line, so eleven scans through the same router are one entry. Then every name the device has had, and its [replacements](#replacements). For an end device, the logbook also shows the router it connected through in each recent routing scan, and the one with the best link. |
 | **Reports** | A heatmap of messages per hour over the last 7 days, and what changed in each hour. See [Reports tab](#reports-tab). |
-| **Messages** | The last 50 messages to and from the device. Zigbee2MQTT devices only. |
+| **Messages** | The last 50 messages to and from the device. Below them, what [Zigbee2MQTT's log](Troubleshooting.md#zigbee2mqtts-log) says about it. Zigbee2MQTT devices only. |
 | **Community** | What other users think of this model. See [Community ratings](Community-Ratings.md). |
 | **Notes** | Free-text notes, asset details, the [repair log](#repair-log) and [maintenance tasks](#maintenance-tasks). **Forget device** is at the bottom. |
 

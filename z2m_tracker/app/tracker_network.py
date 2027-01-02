@@ -444,6 +444,14 @@ class NetworkMixin:
                         "instance": bt,
                     }
                 )
+            if "router_missing" not in disabled:
+                issue = self.router_missing_issue(bt, label)
+                if issue:
+                    out.append(issue)
+            if "custom_code" not in disabled:
+                issue = self.custom_code_issue(bt, label, now)
+                if issue:
+                    out.append(issue)
             if "pairing_open" not in disabled:
                 issue = self.pairing_open_issue(bt, now)
                 if issue:

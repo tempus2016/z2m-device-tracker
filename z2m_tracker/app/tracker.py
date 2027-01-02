@@ -82,6 +82,7 @@ from tracker_topology import TopologyMixin
 from tracker_upkeep import UpkeepMixin
 from tracker_walk import WalkMixin
 from tracker_z2m_admin import Z2mAdminMixin
+from tracker_z2m_self import Z2mSelfMixin
 from tracker_zha_network import ZhaNetworkMixin
 
 _LOGGER = logging.getLogger("z2m_tracker")
@@ -132,6 +133,7 @@ PARTS = (
     "tracker_picks",
     "tracker_zha_network",
     "tracker_z2m_admin",
+    "tracker_z2m_self",
     "tracker_device_options",
 )
 
@@ -155,6 +157,7 @@ class Tracker(
     GroupsMixin,
     GroupEditMixin,
     Z2mAdminMixin,
+    Z2mSelfMixin,
     DeviceOptionsMixin,
     AutomationsMixin,
     BindingsMixin,
@@ -333,6 +336,11 @@ class Tracker(
         # Devices removed from here a moment ago, and the ones Zigbee2MQTT keeps from joining, per network.
         self._removing: dict[str, float] = {}
         self._blocked: dict[str, list[str]] = {}
+        # tracker_z2m_self.py, per network: log lines, added code, and when to try again.
+        self._z2m_log: dict[str, deque] = {}
+        self._extras: dict[str, dict[str, list[str]]] = {}
+        self._debug_retry: dict[str, float] = {}
+        self._router_retry: dict[str, float] = {}
         self._set_watch: dict[str, dict] = {}
         self._unbinds: dict[str, float] = {}
         self._spof_cache: dict[str, tuple] = {}
