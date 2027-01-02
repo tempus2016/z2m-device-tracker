@@ -7530,5 +7530,36 @@
   "zsetup.save_text": "Guarda los nombres, grupos, vinculaciones, opciones y los ajustes propios de los dispositivos tal como están ahora. No incluye secretos, como las contraseñas.",
   "zsetup.save_name": "Nombre (opcional)",
   "zsetup.saved": "Instantánea guardada",
-  "zsetup.full": "El límite es {n}. Elimina una primero."
+  "zsetup.full": "El límite es {n}. Elimina una primero.",
+  "zupd.title": "Zigbee2MQTT {version} está disponible",
+  "zupd.running": "Usas la versión {version}.",
+  "zupd.devices": {
+    "one": "Cambia {n} de tus dispositivos.",
+    "other": "Cambia {n} de tus dispositivos."
+  },
+  "zupd.devices_adapter": {
+    "one": "Cambia {n} de tus dispositivos y tu adaptador.",
+    "other": "Cambia {n} de tus dispositivos y tu adaptador."
+  },
+  "zupd.adapter_only": "Cambia tu adaptador.",
+  "zupd.nothing": "Las notas de la versión no nombran ninguno de tus dispositivos.",
+  "zupd.new": "Nuevo",
+  "zupd.fix": "Corrección",
+  "zupd.source": "Fuente",
+  "zupd.own_code": "Tu propio código",
+  "zupd.fold": "Mostrar u ocultar los cambios",
+  "zupd.hide": "Ocultar hasta la próxima versión",
+  "zupd.hidden": "Oculto hasta la próxima versión",
+  "zupd.all_notes": "Notas de la versión completas",
+  "zupd.settings": "Actualizaciones de Zigbee2MQTT",
+  "zupd.switch": "Mostrar qué cambia una actualización",
+  "zupd.switch_desc": "Mientras haya un Zigbee2MQTT más nuevo pendiente, Estado muestra qué cambia para tus dispositivos. Las notas de la versión vienen de GitHub y no se envía nada sobre tu casa.",
+  "card.z2m_update.title": "Actualización de Zigbee2MQTT",
+  "card.z2m_update.waiting": "La versión {version} está disponible. Usas la {old}.",
+  "card.z2m_update.adapter": "Tu adaptador",
+  "card.z2m_update.notes": "Lee esto primero",
+  "card.z2m_update.nothing": "Las notas de la versión no nombran ninguno de tus dispositivos.",
+  "card.z2m_update.none": "No hay ninguna actualización pendiente. Esta tarjeta se oculta hasta que haya una.",
+  "card.z2m_update.new": "Nuevo",
+  "card.z2m_update.fix": "Corrección"
 }

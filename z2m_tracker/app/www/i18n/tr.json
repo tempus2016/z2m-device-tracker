@@ -7529,5 +7529,36 @@
   "zsetup.save_text": "Adları, grupları, bağlamaları, seçenekleri ve cihazların kendi ayarlarını şu anki halleriyle saklar. Parolalar gibi gizli bilgiler içinde yer almaz.",
   "zsetup.save_name": "Ad (isteğe bağlı)",
   "zsetup.saved": "Anlık görüntü kaydedildi",
-  "zsetup.full": "En fazla {n} tane saklanabilir. Önce birini silin."
+  "zsetup.full": "En fazla {n} tane saklanabilir. Önce birini silin.",
+  "zupd.title": "Zigbee2MQTT {version} kullanıma hazır",
+  "zupd.running": "{version} sürümünü kullanıyorsunuz.",
+  "zupd.devices": {
+    "one": "Cihazlarınızdan {n} tanesini değiştirir.",
+    "other": "Cihazlarınızdan {n} tanesini değiştirir."
+  },
+  "zupd.devices_adapter": {
+    "one": "Cihazlarınızdan {n} tanesini ve adaptörünüzü değiştirir.",
+    "other": "Cihazlarınızdan {n} tanesini ve adaptörünüzü değiştirir."
+  },
+  "zupd.adapter_only": "Adaptörünüzü değiştirir.",
+  "zupd.nothing": "Sürüm notlarında cihazlarınızdan hiçbirinin adı geçmiyor.",
+  "zupd.new": "Yeni",
+  "zupd.fix": "Düzeltme",
+  "zupd.source": "Kaynak",
+  "zupd.own_code": "Kendi kodunuz",
+  "zupd.fold": "Değişiklikleri göster veya gizle",
+  "zupd.hide": "Sonraki sürüme kadar gizle",
+  "zupd.hidden": "Sonraki sürüme kadar gizlendi",
+  "zupd.all_notes": "Sürüm notlarının tamamı",
+  "zupd.settings": "Zigbee2MQTT güncellemeleri",
+  "zupd.switch": "Güncellemenin neleri değiştirdiğini göster",
+  "zupd.switch_desc": "Daha yeni bir Zigbee2MQTT beklerken Sağlık sekmesi bunun cihazlarınız için neleri değiştirdiğini gösterir. Sürüm notları GitHub'dan gelir ve eviniz hakkında hiçbir şey gönderilmez.",
+  "card.z2m_update.title": "Zigbee2MQTT güncellemesi",
+  "card.z2m_update.waiting": "{version} kullanıma hazır. {old} sürümünü kullanıyorsunuz.",
+  "card.z2m_update.adapter": "Adaptörünüz",
+  "card.z2m_update.notes": "Önce bunu okuyun",
+  "card.z2m_update.nothing": "Sürüm notlarında cihazlarınızdan hiçbirinin adı geçmiyor.",
+  "card.z2m_update.none": "Bekleyen güncelleme yok. Bu kart yeni bir güncelleme çıkana kadar gizlenir.",
+  "card.z2m_update.new": "Yeni",
+  "card.z2m_update.fix": "Düzeltme"
 }

@@ -7529,5 +7529,36 @@
   "zsetup.save_text": "Hält Namen, Gruppen, Bindungen, Optionen und die Einstellungen der Geräte selbst so fest, wie sie jetzt sind. Geheimes wie Passwörter ist nicht enthalten.",
   "zsetup.save_name": "Name (optional)",
   "zsetup.saved": "Momentaufnahme gespeichert",
-  "zsetup.full": "Mehr als {n} sind nicht möglich. Lösche zuerst eine."
+  "zsetup.full": "Mehr als {n} sind nicht möglich. Lösche zuerst eine.",
+  "zupd.title": "Zigbee2MQTT {version} ist verfügbar",
+  "zupd.running": "Bei dir läuft {version}.",
+  "zupd.devices": {
+    "one": "Es ändert {n} deiner Geräte.",
+    "other": "Es ändert {n} deiner Geräte."
+  },
+  "zupd.devices_adapter": {
+    "one": "Es ändert {n} deiner Geräte und deinen Adapter.",
+    "other": "Es ändert {n} deiner Geräte und deinen Adapter."
+  },
+  "zupd.adapter_only": "Es ändert deinen Adapter.",
+  "zupd.nothing": "Die Versionshinweise nennen keines deiner Geräte.",
+  "zupd.new": "Neu",
+  "zupd.fix": "Korrektur",
+  "zupd.source": "Quelle",
+  "zupd.own_code": "Dein eigener Code",
+  "zupd.fold": "Änderungen ein- oder ausblenden",
+  "zupd.hide": "Bis zur nächsten Version ausblenden",
+  "zupd.hidden": "Bis zur nächsten Version ausgeblendet",
+  "zupd.all_notes": "Vollständige Versionshinweise",
+  "zupd.settings": "Zigbee2MQTT-Updates",
+  "zupd.switch": "Zeigen, was ein Update ändert",
+  "zupd.switch_desc": "Solange ein neueres Zigbee2MQTT bereitsteht, zeigt Zustand, was es für deine Geräte ändert. Die Versionshinweise kommen von GitHub, und über dein Zuhause wird nichts gesendet.",
+  "card.z2m_update.title": "Zigbee2MQTT-Update",
+  "card.z2m_update.waiting": "{version} ist verfügbar. Bei dir läuft {old}.",
+  "card.z2m_update.adapter": "Dein Adapter",
+  "card.z2m_update.notes": "Lies das zuerst",
+  "card.z2m_update.nothing": "Die Versionshinweise nennen keines deiner Geräte.",
+  "card.z2m_update.none": "Es steht kein Update bereit. Diese Karte blendet sich aus, bis es eines gibt.",
+  "card.z2m_update.new": "Neu",
+  "card.z2m_update.fix": "Korrektur"
 }

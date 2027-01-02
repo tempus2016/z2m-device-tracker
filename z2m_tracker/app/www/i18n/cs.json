@@ -8464,5 +8464,40 @@
   "zsetup.save_text": "Uchová názvy, skupiny, vazby, možnosti a vlastní nastavení zařízení tak, jak jsou teď. Tajné údaje, například hesla, v něm nejsou.",
   "zsetup.save_name": "Název (volitelné)",
   "zsetup.saved": "Snímek uložen",
-  "zsetup.full": "Limit je {n}. Nejdřív nějaký smažte."
+  "zsetup.full": "Limit je {n}. Nejdřív nějaký smažte.",
+  "zupd.title": "Je k dispozici Zigbee2MQTT {version}",
+  "zupd.running": "Používáte {version}.",
+  "zupd.devices": {
+    "one": "Mění {n} vaše zařízení.",
+    "few": "Mění {n} vaše zařízení.",
+    "many": "Mění {n} vašeho zařízení.",
+    "other": "Mění {n} vašich zařízení."
+  },
+  "zupd.devices_adapter": {
+    "one": "Mění {n} vaše zařízení a váš adaptér.",
+    "few": "Mění {n} vaše zařízení a váš adaptér.",
+    "many": "Mění {n} vašeho zařízení a váš adaptér.",
+    "other": "Mění {n} vašich zařízení a váš adaptér."
+  },
+  "zupd.adapter_only": "Mění váš adaptér.",
+  "zupd.nothing": "Poznámky k vydání nezmiňují žádné z vašich zařízení.",
+  "zupd.new": "Nové",
+  "zupd.fix": "Oprava",
+  "zupd.source": "Zdroj",
+  "zupd.own_code": "Váš vlastní kód",
+  "zupd.fold": "Zobrazit nebo skrýt změny",
+  "zupd.hide": "Skrýt do příští verze",
+  "zupd.hidden": "Skryto do příští verze",
+  "zupd.all_notes": "Úplné poznámky k vydání",
+  "zupd.settings": "Aktualizace Zigbee2MQTT",
+  "zupd.switch": "Zobrazit, co aktualizace změní",
+  "zupd.switch_desc": "Když čeká novější Zigbee2MQTT, záložka Stav ukáže, co změní u vašich zařízení. Poznámky k vydání pocházejí z GitHubu a o vaší domácnosti se nic neodesílá.",
+  "card.z2m_update.title": "Aktualizace Zigbee2MQTT",
+  "card.z2m_update.waiting": "Je k dispozici {version}. Používáte {old}.",
+  "card.z2m_update.adapter": "Váš adaptér",
+  "card.z2m_update.notes": "Nejdřív si přečtěte toto",
+  "card.z2m_update.nothing": "Poznámky k vydání nezmiňují žádné z vašich zařízení.",
+  "card.z2m_update.none": "Žádná aktualizace nečeká. Tato karta se skryje, dokud nějaká nebude.",
+  "card.z2m_update.new": "Nové",
+  "card.z2m_update.fix": "Oprava"
 }

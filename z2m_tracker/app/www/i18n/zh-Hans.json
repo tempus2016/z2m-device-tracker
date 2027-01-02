@@ -7428,5 +7428,34 @@
   "zsetup.save_text": "保存当前的名称、群组、绑定、选项以及设备自身的设置。不包含密码等机密信息。",
   "zsetup.save_name": "名称（可选）",
   "zsetup.saved": "快照已保存",
-  "zsetup.full": "最多 {n} 个。请先删除一个。"
+  "zsetup.full": "最多 {n} 个。请先删除一个。",
+  "zupd.title": "Zigbee2MQTT {version} 可用",
+  "zupd.running": "你正在运行 {version}。",
+  "zupd.devices": {
+    "other": "它会影响你的 {n} 个设备。"
+  },
+  "zupd.devices_adapter": {
+    "other": "它会影响你的 {n} 个设备和你的适配器。"
+  },
+  "zupd.adapter_only": "它会影响你的适配器。",
+  "zupd.nothing": "发行说明没有提到你的任何设备。",
+  "zupd.new": "新增",
+  "zupd.fix": "修复",
+  "zupd.source": "来源",
+  "zupd.own_code": "你自己的代码",
+  "zupd.fold": "显示或隐藏更改",
+  "zupd.hide": "隐藏到下一个版本",
+  "zupd.hidden": "已隐藏到下一个版本",
+  "zupd.all_notes": "完整发行说明",
+  "zupd.settings": "Zigbee2MQTT 更新",
+  "zupd.switch": "显示更新会改变什么",
+  "zupd.switch_desc": "有更新的 Zigbee2MQTT 可用时，“健康”页面会显示它对你的设备有哪些更改。发行说明来自 GitHub，不会发送任何关于你家的信息。",
+  "card.z2m_update.title": "Zigbee2MQTT 更新",
+  "card.z2m_update.waiting": "{version} 可用。你正在运行 {old}。",
+  "card.z2m_update.adapter": "你的适配器",
+  "card.z2m_update.notes": "请先阅读",
+  "card.z2m_update.nothing": "发行说明没有提到你的任何设备。",
+  "card.z2m_update.none": "没有待安装的更新。有更新之前，此卡片会自动隐藏。",
+  "card.z2m_update.new": "新增",
+  "card.z2m_update.fix": "修复"
 }

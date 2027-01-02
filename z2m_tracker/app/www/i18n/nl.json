@@ -7529,5 +7529,36 @@
   "zsetup.save_text": "Bewaart namen, groepen, bindingen, opties en de eigen instellingen van de apparaten zoals ze nu zijn. Geheimen, zoals wachtwoorden, zitten er niet in.",
   "zsetup.save_name": "Naam (optioneel)",
   "zsetup.saved": "Momentopname opgeslagen",
-  "zsetup.full": "{n} is het maximum. Verwijder er eerst een."
+  "zsetup.full": "{n} is het maximum. Verwijder er eerst een.",
+  "zupd.title": "Zigbee2MQTT {version} is beschikbaar",
+  "zupd.running": "Je gebruikt {version}.",
+  "zupd.devices": {
+    "one": "Dit verandert {n} van je apparaten.",
+    "other": "Dit verandert {n} van je apparaten."
+  },
+  "zupd.devices_adapter": {
+    "one": "Dit verandert {n} van je apparaten en je adapter.",
+    "other": "Dit verandert {n} van je apparaten en je adapter."
+  },
+  "zupd.adapter_only": "Dit verandert je adapter.",
+  "zupd.nothing": "De releasenotes noemen geen van je apparaten.",
+  "zupd.new": "Nieuw",
+  "zupd.fix": "Oplossing",
+  "zupd.source": "Bron",
+  "zupd.own_code": "Je eigen code",
+  "zupd.fold": "Wijzigingen tonen of verbergen",
+  "zupd.hide": "Verbergen tot de volgende versie",
+  "zupd.hidden": "Verborgen tot de volgende versie",
+  "zupd.all_notes": "Volledige releasenotes",
+  "zupd.settings": "Zigbee2MQTT-updates",
+  "zupd.switch": "Tonen wat een update verandert",
+  "zupd.switch_desc": "Zolang er een nieuwere Zigbee2MQTT klaarstaat, toont Gezondheid wat die voor je apparaten verandert. De releasenotes komen van GitHub en er wordt niets over je huis verstuurd.",
+  "card.z2m_update.title": "Zigbee2MQTT-update",
+  "card.z2m_update.waiting": "{version} is beschikbaar. Je gebruikt {old}.",
+  "card.z2m_update.adapter": "Je adapter",
+  "card.z2m_update.notes": "Lees dit eerst",
+  "card.z2m_update.nothing": "De releasenotes noemen geen van je apparaten.",
+  "card.z2m_update.none": "Er staat geen update klaar. Deze kaart verbergt zichzelf tot er een is.",
+  "card.z2m_update.new": "Nieuw",
+  "card.z2m_update.fix": "Oplossing"
 }

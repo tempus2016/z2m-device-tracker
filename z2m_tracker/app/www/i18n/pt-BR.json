@@ -7530,5 +7530,36 @@
   "zsetup.save_text": "Guarda os nomes, grupos, vínculos, opções e as configurações dos próprios dispositivos como estão agora. Dados secretos, como senhas, não são incluídos.",
   "zsetup.save_name": "Nome (opcional)",
   "zsetup.saved": "Snapshot salvo",
-  "zsetup.full": "O limite é {n}. Exclua um antes."
+  "zsetup.full": "O limite é {n}. Exclua um antes.",
+  "zupd.title": "O Zigbee2MQTT {version} está disponível",
+  "zupd.running": "Você usa a versão {version}.",
+  "zupd.devices": {
+    "one": "Ela muda {n} dos seus dispositivos.",
+    "other": "Ela muda {n} dos seus dispositivos."
+  },
+  "zupd.devices_adapter": {
+    "one": "Ela muda {n} dos seus dispositivos e o seu adaptador.",
+    "other": "Ela muda {n} dos seus dispositivos e o seu adaptador."
+  },
+  "zupd.adapter_only": "Ela muda o seu adaptador.",
+  "zupd.nothing": "As notas de versão não citam nenhum dos seus dispositivos.",
+  "zupd.new": "Novo",
+  "zupd.fix": "Correção",
+  "zupd.source": "Fonte",
+  "zupd.own_code": "Seu próprio código",
+  "zupd.fold": "Mostrar ou ocultar as mudanças",
+  "zupd.hide": "Ocultar até a próxima versão",
+  "zupd.hidden": "Oculto até a próxima versão",
+  "zupd.all_notes": "Notas de versão completas",
+  "zupd.settings": "Atualizações do Zigbee2MQTT",
+  "zupd.switch": "Mostrar o que uma atualização muda",
+  "zupd.switch_desc": "Enquanto houver um Zigbee2MQTT mais novo à espera, Saúde mostra o que ele muda para os seus dispositivos. As notas de versão vêm do GitHub, e nada sobre a sua casa é enviado.",
+  "card.z2m_update.title": "Atualização do Zigbee2MQTT",
+  "card.z2m_update.waiting": "A versão {version} está disponível. Você usa a {old}.",
+  "card.z2m_update.adapter": "Seu adaptador",
+  "card.z2m_update.notes": "Leia isto primeiro",
+  "card.z2m_update.nothing": "As notas de versão não citam nenhum dos seus dispositivos.",
+  "card.z2m_update.none": "Nenhuma atualização à espera. Este cartão fica oculto até haver uma.",
+  "card.z2m_update.new": "Novo",
+  "card.z2m_update.fix": "Correção"
 }

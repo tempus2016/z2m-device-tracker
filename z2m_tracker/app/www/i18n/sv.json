@@ -7529,5 +7529,36 @@
   "zsetup.save_text": "Sparar namn, grupper, bindningar, alternativ och enheternas egna inställningar som de är nu. Hemligheter som lösenord ingår inte.",
   "zsetup.save_name": "Namn (valfritt)",
   "zsetup.saved": "Ögonblicksbild sparad",
-  "zsetup.full": "Gränsen är {n}. Radera en först."
+  "zsetup.full": "Gränsen är {n}. Radera en först.",
+  "zupd.title": "Zigbee2MQTT {version} är tillgänglig",
+  "zupd.running": "Du kör {version}.",
+  "zupd.devices": {
+    "one": "Den ändrar {n} av dina enheter.",
+    "other": "Den ändrar {n} av dina enheter."
+  },
+  "zupd.devices_adapter": {
+    "one": "Den ändrar {n} av dina enheter och din adapter.",
+    "other": "Den ändrar {n} av dina enheter och din adapter."
+  },
+  "zupd.adapter_only": "Den ändrar din adapter.",
+  "zupd.nothing": "Versionsinformationen nämner ingen av dina enheter.",
+  "zupd.new": "Nytt",
+  "zupd.fix": "Rättning",
+  "zupd.source": "Källa",
+  "zupd.own_code": "Din egen kod",
+  "zupd.fold": "Visa eller dölj ändringarna",
+  "zupd.hide": "Dölj till nästa version",
+  "zupd.hidden": "Dold till nästa version",
+  "zupd.all_notes": "Fullständig versionsinformation",
+  "zupd.settings": "Zigbee2MQTT-uppdateringar",
+  "zupd.switch": "Visa vad en uppdatering ändrar",
+  "zupd.switch_desc": "När en nyare Zigbee2MQTT väntar visar Hälsa vad den ändrar för dina enheter. Versionsinformationen kommer från GitHub och inget om ditt hem skickas.",
+  "card.z2m_update.title": "Zigbee2MQTT-uppdatering",
+  "card.z2m_update.waiting": "{version} är tillgänglig. Du kör {old}.",
+  "card.z2m_update.adapter": "Din adapter",
+  "card.z2m_update.notes": "Läs det här först",
+  "card.z2m_update.nothing": "Versionsinformationen nämner ingen av dina enheter.",
+  "card.z2m_update.none": "Ingen uppdatering väntar. Det här kortet döljer sig tills det finns en.",
+  "card.z2m_update.new": "Nytt",
+  "card.z2m_update.fix": "Rättning"
 }

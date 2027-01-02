@@ -7617,5 +7617,36 @@
   "zsetup.save_text": "Conserve les noms, groupes, liaisons, options et paramètres propres aux appareils tels qu'ils sont maintenant. Les secrets, comme les mots de passe, n'y figurent pas.",
   "zsetup.save_name": "Nom (facultatif)",
   "zsetup.saved": "Instantané enregistré",
-  "zsetup.full": "La limite est de {n}. Supprimez-en un d'abord."
+  "zsetup.full": "La limite est de {n}. Supprimez-en un d'abord.",
+  "zupd.title": "Zigbee2MQTT {version} est disponible",
+  "zupd.running": "Vous utilisez la version {version}.",
+  "zupd.devices": {
+    "one": "Elle modifie {n} de vos appareils.",
+    "other": "Elle modifie {n} de vos appareils."
+  },
+  "zupd.devices_adapter": {
+    "one": "Elle modifie {n} de vos appareils et votre adaptateur.",
+    "other": "Elle modifie {n} de vos appareils et votre adaptateur."
+  },
+  "zupd.adapter_only": "Elle modifie votre adaptateur.",
+  "zupd.nothing": "Les notes de version ne citent aucun de vos appareils.",
+  "zupd.new": "Nouveau",
+  "zupd.fix": "Correction",
+  "zupd.source": "Source",
+  "zupd.own_code": "Votre propre code",
+  "zupd.fold": "Afficher ou masquer les modifications",
+  "zupd.hide": "Masquer jusqu'à la prochaine version",
+  "zupd.hidden": "Masqué jusqu'à la prochaine version",
+  "zupd.all_notes": "Notes de version complètes",
+  "zupd.settings": "Mises à jour de Zigbee2MQTT",
+  "zupd.switch": "Afficher ce que change une mise à jour",
+  "zupd.switch_desc": "Quand une version plus récente de Zigbee2MQTT est disponible, Santé montre ce qu'elle change pour vos appareils. Les notes de version viennent de GitHub, et rien sur votre maison n'est envoyé.",
+  "card.z2m_update.title": "Mise à jour de Zigbee2MQTT",
+  "card.z2m_update.waiting": "La version {version} est disponible. Vous utilisez la {old}.",
+  "card.z2m_update.adapter": "Votre adaptateur",
+  "card.z2m_update.notes": "À lire d'abord",
+  "card.z2m_update.nothing": "Les notes de version ne citent aucun de vos appareils.",
+  "card.z2m_update.none": "Aucune mise à jour en attente. Cette carte reste masquée jusqu'à la prochaine.",
+  "card.z2m_update.new": "Nouveau",
+  "card.z2m_update.fix": "Correction"
 }

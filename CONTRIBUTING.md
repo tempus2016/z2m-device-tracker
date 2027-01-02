@@ -136,7 +136,8 @@ language, which reads them from the app, so the cards and the sidebar share one 
 times and "2 days ago" come from the browser's `Intl` support, so they need no strings.
 
 `tests/test_translations.py` checks every file against English: no unknown keys, the same
-placeholders, and valid plural forms. A missing key is fine.
+placeholders, and valid plural forms. This test lets a missing key pass, but CI's translation
+check does not.
 
 ### Reviewing a machine translation
 
@@ -174,7 +175,8 @@ Maintainers fill gaps with the same script (standard library only):
 missing strings as `{key: english}`, and `import <lang> <file> [--set ...]` merges the
 translated file, refuses strings with changed placeholders, a wrong plural shape, added HTML or
 no text, and adds the rest to the record. `status --check` fails while any language misses a
-string; CI runs it on `release/` branches, so a release has every string in every language.
+string. CI runs it on every pull request, so new text arrives in every language together with
+the feature that needs it.
 
 Home Assistant notifications, the weekly summary and alert events stay in English. So do names
 and data that come from Zigbee2MQTT, such as models, binding clusters and history sources, and
@@ -193,8 +195,11 @@ Don't write English straight into the sidebar (`index.html`, `js/`) or the cards
 - In the cards, `T("card.key", vars)` returns plain text; wrap it in `esc()`. A new card key also
   goes in the built-in English list in `custom_components/z2m_tracker/www/z2m-tracker-i18n.js`.
 
-New keys only need adding to `en.json`. The other languages show English for them until
-someone translates them.
+Translate new keys in the same pull request, into every language: `export` the missing strings,
+translate them to match the wording already in each file, and `import` them (see above). Run
+`python scripts/i18n_fill.py status --check` before you push. It only finds missing strings, so
+when you change the meaning of an English string, update its translations by hand as well. If
+you can't translate, say so in the pull request and a maintainer fills the languages in.
 
 Text built in Python and shown in the sidebar (health checks, radio advice) also sends
 `msg` and `params`. The sidebar looks up `issue.<msg>.title`, `issue.<msg>.detail` or

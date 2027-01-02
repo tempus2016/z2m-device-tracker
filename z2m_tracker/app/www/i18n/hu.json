@@ -7529,5 +7529,36 @@
   "zsetup.save_text": "Megőrzi a neveket, csoportokat, kötéseket, opciókat és az eszközök saját beállításait a mostani állapotukban. A titkos adatok, például a jelszavak, nincsenek benne.",
   "zsetup.save_name": "Név (nem kötelező)",
   "zsetup.saved": "Pillanatkép mentve",
-  "zsetup.full": "Legfeljebb {n} lehet. Előbb törölj egyet."
+  "zsetup.full": "Legfeljebb {n} lehet. Előbb törölj egyet.",
+  "zupd.title": "Elérhető a Zigbee2MQTT {version}",
+  "zupd.running": "Nálad a {version} fut.",
+  "zupd.devices": {
+    "one": "{n} eszközödet érinti.",
+    "other": "{n} eszközödet érinti."
+  },
+  "zupd.devices_adapter": {
+    "one": "{n} eszközödet és az adapteredet érinti.",
+    "other": "{n} eszközödet és az adapteredet érinti."
+  },
+  "zupd.adapter_only": "Az adapteredet érinti.",
+  "zupd.nothing": "A kiadási megjegyzések egyik eszközödet sem említik.",
+  "zupd.new": "Új",
+  "zupd.fix": "Javítás",
+  "zupd.source": "Forrás",
+  "zupd.own_code": "Saját kódod",
+  "zupd.fold": "Változások megjelenítése vagy elrejtése",
+  "zupd.hide": "Elrejtés a következő verzióig",
+  "zupd.hidden": "Elrejtve a következő verzióig",
+  "zupd.all_notes": "Teljes kiadási megjegyzések",
+  "zupd.settings": "Zigbee2MQTT-frissítések",
+  "zupd.switch": "Mutassa, mit változtat egy frissítés",
+  "zupd.switch_desc": "Amíg egy újabb Zigbee2MQTT telepítésre vár, a(z) Állapot lapon látszik, mit változtat az eszközeidnél. A kiadási megjegyzések a GitHubról jönnek, és az otthonodról semmit sem küldünk el.",
+  "card.z2m_update.title": "Zigbee2MQTT-frissítés",
+  "card.z2m_update.waiting": "Elérhető a {version}. Nálad a {old} fut.",
+  "card.z2m_update.adapter": "Az adaptered",
+  "card.z2m_update.notes": "Ezt olvasd el először",
+  "card.z2m_update.nothing": "A kiadási megjegyzések egyik eszközödet sem említik.",
+  "card.z2m_update.none": "Nincs telepítésre váró frissítés. Ez a kártya elrejtőzik, amíg nem lesz.",
+  "card.z2m_update.new": "Új",
+  "card.z2m_update.fix": "Javítás"
 }

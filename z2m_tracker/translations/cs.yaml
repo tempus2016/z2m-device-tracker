@@ -251,6 +251,9 @@ configuration:
   community_ratings_fetch:
     name: Stahovat hodnocení komunity
     description: Jednou denně stáhnout z GitHubu nejnovější hodnocení zařízení od komunity. Při vypnutí se použije kopie dodaná s aplikací.
+  z2m_update_card:
+    name: Zobrazit, co aktualizace změní
+    description: Když čeká novější Zigbee2MQTT, zobrazí se karta s tím, co změní u vašich zařízení. Poznámky k vydání pocházejí z GitHubu.
   saved_views:
     name: Uložené pohledy
     description: Pohledy uložené na kartě Zařízení – název s hledáním, filtrem, protokolem, řazením a volbou Seznam nebo Místnosti. Přidávejte, přejmenovávejte a mažte je na kartě Zařízení, ne zde.
