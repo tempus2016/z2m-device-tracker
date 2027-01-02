@@ -254,6 +254,9 @@ configuration:
   z2m_update_card:
     name: Güncellemenin neleri değiştirdiğini göster
     description: Daha yeni bir Zigbee2MQTT beklerken, cihazlarınız için neleri değiştirdiğini gösteren bir kart gösterir. Sürüm notları GitHub'dan gelir.
+  z2m_update_notify:
+    name: Zigbee2MQTT güncellemelerini bildir
+    description: Cihazlarınızdan birini veya adaptörünüzü değiştiren her yeni sürüm için bir bildirim gönder.
   saved_views:
     name: Kayıtlı görünümler
     description: Cihazlar sekmesinde kaydedilen görünümler - arama, filtre, protokol ve sıralama düzeniyle birlikte bir ad. Bunları burada değil, Cihazlar sekmesinde ekleyin, yeniden adlandırın ve silin.

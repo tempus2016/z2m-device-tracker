@@ -7643,6 +7643,8 @@
   "zupd.settings": "Mises à jour de Zigbee2MQTT",
   "zupd.switch": "Afficher ce que change une mise à jour",
   "zupd.switch_desc": "Quand une version plus récente de Zigbee2MQTT est disponible, Santé montre ce qu'elle change pour vos appareils. Les notes de version viennent de GitHub, et rien sur votre maison n'est envoyé.",
+  "zupd.notify": "M'en avertir",
+  "zupd.notify_desc": "Envoie une notification pour chaque nouvelle version qui change un de vos appareils ou votre adaptateur. Elle arrive au même endroit que vos alertes.",
   "zupd.show": "Afficher à nouveau",
   "zupd.shown": "La mise à jour est de retour dans Santé",
   "zupd.is_hidden": "Masquée dans Santé.",

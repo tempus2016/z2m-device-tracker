@@ -95,6 +95,7 @@ DEFAULT_OPTIONS = {
     "energy_price": 0,
     "community_ratings_fetch": True,
     "z2m_update_card": True,
+    "z2m_update_notify": True,
     "saved_views": [],
     "share_summary": False,
     "other_home_alert": False,
@@ -222,6 +223,7 @@ SETTINGS = {
     "energy_price": energy_use.clean_price,
     "community_ratings_fetch": _bool,
     "z2m_update_card": _bool,
+    "z2m_update_notify": _bool,
     # Read on every Wi-Fi poll: a change counts from the next one, no restart.
     "wifi_integrations": wifi.clean_domains,
     "zwave_dropped_percent": _int(1, 100),

@@ -8494,6 +8494,8 @@
   "zupd.settings": "Aktualizace Zigbee2MQTT",
   "zupd.switch": "Zobrazit, co aktualizace změní",
   "zupd.switch_desc": "Když čeká novější Zigbee2MQTT, záložka Stav ukáže, co změní u vašich zařízení. Poznámky k vydání pocházejí z GitHubu a o vaší domácnosti se nic neodesílá.",
+  "zupd.notify": "Upozornit mě na ni",
+  "zupd.notify_desc": "Pošle jedno oznámení pro každou novou verzi, která mění některé z vašich zařízení nebo váš adaptér. Jde tam, kam vaše upozornění.",
   "zupd.show": "Znovu zobrazit",
   "zupd.shown": "Aktualizace je zpět na záložce Stav",
   "zupd.is_hidden": "Na záložce Stav je skrytá.",

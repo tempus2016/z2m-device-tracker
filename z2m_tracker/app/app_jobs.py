@@ -170,6 +170,9 @@ def check_z2m_update() -> None:
                 return
             apps = []
         tracker.set_z2m_updates(apps, NEWS.keep(*tracker.z2m_notes_wanted(apps)))
+        from app_alerts import alerts  # app_alerts loads this module first
+
+        alerts.z2m_update()
     except Exception:  # noqa: BLE001 - optional, tried again in a minute
         _LOGGER.exception("Checking for a Zigbee2MQTT update failed")
     finally:

@@ -122,7 +122,8 @@ class Alerts:
                 steps.append(lambda: home_assistant.fire_event("z2m_tracker_alert", data))
             if options.get("persistent_notifications"):
                 note_id = f"z2m_tracker_{key.replace(':', '_')}"
-                steps.append(lambda: home_assistant.persistent_notification(title, message, note_id))
+                link = app_panel() if kind == "z2m_update" else None
+                steps.append(lambda: home_assistant.persistent_notification(title, message, note_id, link))
             if options.get("notify_service"):
                 steps.append(lambda: home_assistant.notify(options["notify_service"], title, message, push))
             for step in steps:
@@ -272,6 +273,16 @@ class Alerts:
             title, message = plan["digest"]
             self._send("digest", "digest", "", "Shepherd", title, message, None)
         self.escalate(issues, plan["send"])
+
+    def z2m_update(self) -> None:
+        """Say once that a waiting Zigbee2MQTT update changes this home (z2m_update.py). During a pause or quiet
+        hours nothing is marked as told, so it goes out afterwards if the update still waits."""
+        for key in tracker.z2m_notices_over():
+            self._dismiss(key)
+        if not options.get("alerts_enabled", True) or tracker.alerts_paused() or tracker.in_quiet_hours():
+            return
+        for key, title, message in tracker.z2m_update_notices():
+            self._send(key, "z2m_update", "", "Zigbee2MQTT", title, message, key.split(":", 1)[1])
 
     def escalate(self, issues: list[dict], sent: list[dict]) -> None:
         """Record the alerts just sent, and send unanswered ones again to the second service (escalation.py)."""

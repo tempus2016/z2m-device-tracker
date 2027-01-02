@@ -193,3 +193,66 @@ def test_going_back_to_an_older_version_is_not_the_last_update(home):
             }
         )
     assert home.last_z2m_update(NET)["to"] == "2.15.0"
+
+
+def told(tracker) -> list[tuple[str, str]]:
+    return [(title, message) for _, title, message in tracker.z2m_update_notices()]
+
+
+def test_an_update_about_this_home_is_notified_once(home):
+    check(home, [row()])
+    [(title, message)] = told(home)
+    assert title == "Zigbee2MQTT 2.15.0 changes one of your devices and your adapter"
+    assert message == "You run 2.14.0. Devices: Sim Plug. Look at the changes in Shepherd before you update."
+    assert told(home) == [] and home.dirty
+    check(home, [row(latest="2.16.0-1")])
+    assert told(home)[0][0].startswith("Zigbee2MQTT 2.16.0 "), "the next version is news again"
+
+
+def test_an_update_about_other_devices_is_not_notified(home):
+    releases = zr.parse_releases([{"tag_name": "2.15.0", "body": "# Notes\n- To all\n# Fixes\n- Other Z-9: z"}])
+    home.set_z2m_updates(zu.parse([CORE, row()]), releases)
+    assert len(home.z2m_updates()) == 1 and told(home) == []
+
+
+@pytest.mark.parametrize("option", ["z2m_update_notify", "z2m_update_card"])
+def test_no_notification_when_switched_off(home, option):
+    check(home, [row()])
+    home.options[option] = False
+    assert told(home) == []
+    home.options[option] = True
+    assert len(told(home)) == 1
+
+
+def test_a_long_list_of_devices_is_cut_short():
+    devices = [{"ieee": str(n), "name": f"Plug {n}"} for n in range(7)]
+    entry = {"version": "2.14.0", "latest": "2.15.0", "models": [{"devices": devices}], "adapter": []}
+    title, message = zu.notice(entry, SHED)
+    assert title == "Zigbee2MQTT 2.15.0 changes 7 of your devices"
+    assert f"You run 2.14.0 on {SHED}. Devices: Plug 0, Plug 1, Plug 2, Plug 3, Plug 4 and 2 more." in message
+
+
+def test_the_notification_goes_after_the_update_or_when_hidden(home):
+    check(home, [row()])
+    assert len(told(home)) == 1 and home.z2m_notices_over() == []
+    send(home, "bridge/info", {"version": "2.15.0", "coordinator": {"type": "EmberZNet"}})
+    assert home.z2m_notices_over() == [f"z2m_update:{NET}"]
+    assert home.z2m_notices_over() == [], "cleared once"
+    check(home, [row("2.15.0-1", "2.16.0-1")])
+    assert len(told(home)) == 1
+    home.hide_z2m_update("2.16.0")
+    assert home.z2m_notices_over() == [f"z2m_update:{NET}"]
+    home.hide_z2m_update("2.16.0", restore=True)
+    assert told(home) == [], "shown again, but not news"
+
+
+def test_two_networks_are_told_together_and_stay_until_both_are_updated(home):
+    home.base_topics = [NET, SHED]
+    send(home, "bridge/info", {"version": "2.14.0", "coordinator": {"type": "EmberZNet"}}, base=SHED)
+    check(home, [row()])
+    [(_, message)] = told(home)
+    assert f"on {NET}, {SHED}." in message
+    send(home, "bridge/info", {"version": "2.15.0", "coordinator": {"type": "EmberZNet"}})
+    assert home.z2m_notices_over() == [] and told(home) == []
+    send(home, "bridge/info", {"version": "2.15.0", "coordinator": {"type": "EmberZNet"}}, base=SHED)
+    assert home.z2m_notices_over() == [f"z2m_update:{NET}"]

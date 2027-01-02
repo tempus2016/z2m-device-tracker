@@ -7555,6 +7555,8 @@
   "zupd.settings": "Zigbee2MQTT-frissítések",
   "zupd.switch": "Mutassa, mit változtat egy frissítés",
   "zupd.switch_desc": "Amíg egy újabb Zigbee2MQTT telepítésre vár, a(z) Állapot lapon látszik, mit változtat az eszközeidnél. A kiadási megjegyzések a GitHubról jönnek, és az otthonodról semmit sem küldünk el.",
+  "zupd.notify": "Értesíts róla",
+  "zupd.notify_desc": "Egy értesítést küld minden új verzióról, amely változtat valamelyik eszközödön vagy az adaptereden. Oda érkezik, ahová a riasztások.",
   "zupd.show": "Megjelenítés újra",
   "zupd.shown": "A frissítés újra látszik itt: Állapot",
   "zupd.is_hidden": "Elrejtve itt: Állapot.",

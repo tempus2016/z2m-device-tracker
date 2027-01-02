@@ -5171,6 +5171,8 @@
 "zupd.new",
 "zupd.no_last",
 "zupd.nothing",
+"zupd.notify",
+"zupd.notify_desc",
 "zupd.own_code",
 "zupd.running",
 "zupd.settings",

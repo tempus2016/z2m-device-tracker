@@ -7555,6 +7555,8 @@
   "zupd.settings": "Zigbee2MQTT güncellemeleri",
   "zupd.switch": "Güncellemenin neleri değiştirdiğini göster",
   "zupd.switch_desc": "Daha yeni bir Zigbee2MQTT beklerken Sağlık sekmesi bunun cihazlarınız için neleri değiştirdiğini gösterir. Sürüm notları GitHub'dan gelir ve eviniz hakkında hiçbir şey gönderilmez.",
+  "zupd.notify": "Bana bildir",
+  "zupd.notify_desc": "Cihazlarınızdan birini veya adaptörünüzü değiştiren her yeni sürüm için bir bildirim gönderir. Uyarılarınızın gittiği yere gider.",
   "zupd.show": "Yeniden göster",
   "zupd.shown": "Güncelleme yeniden Sağlık sekmesinde",
   "zupd.is_hidden": "Sağlık sekmesinde gizli.",

@@ -72,6 +72,8 @@
 "configuration.wifi_integrations.name",
 "configuration.z2m_update_card.description",
 "configuration.z2m_update_card.name",
+"configuration.z2m_update_notify.description",
+"configuration.z2m_update_notify.name",
 "configuration.zha_actions.description",
 "configuration.zha_actions.name",
 "configuration.zwave.description",

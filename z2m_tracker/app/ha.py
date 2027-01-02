@@ -740,11 +740,13 @@ class HomeAssistant:
     def fire_event(self, event_type: str, data: dict) -> None:
         self._request("POST", f"/events/{event_type}", data)
 
-    def persistent_notification(self, title: str, message: str, notification_id: str) -> None:
+    def persistent_notification(self, title: str, message: str, notification_id: str, link: str | None = None) -> None:
+        """`link`: a page of Home Assistant to offer under the message."""
+        text = markdown_safe(message) + (f"\n\n[Open Shepherd]({link})" if link else "")
         self._request(
             "POST",
             "/services/persistent_notification/create",
-            {"title": markdown_safe(title), "message": markdown_safe(message), "notification_id": notification_id},
+            {"title": markdown_safe(title), "message": text, "notification_id": notification_id},
         )
 
     def dismiss_notification(self, notification_id: str) -> None:

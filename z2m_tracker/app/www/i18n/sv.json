@@ -7555,6 +7555,8 @@
   "zupd.settings": "Zigbee2MQTT-uppdateringar",
   "zupd.switch": "Visa vad en uppdatering ändrar",
   "zupd.switch_desc": "När en nyare Zigbee2MQTT väntar visar Hälsa vad den ändrar för dina enheter. Versionsinformationen kommer från GitHub och inget om ditt hem skickas.",
+  "zupd.notify": "Meddela mig om den",
+  "zupd.notify_desc": "Skickar en avisering för varje ny version som ändrar någon av dina enheter eller din adapter. Den går dit dina larm går.",
   "zupd.show": "Visa igen",
   "zupd.shown": "Uppdateringen syns på Hälsa igen",
   "zupd.is_hidden": "Dold på Hälsa.",

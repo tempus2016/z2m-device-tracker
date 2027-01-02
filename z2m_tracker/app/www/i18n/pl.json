@@ -8494,6 +8494,8 @@
   "zupd.settings": "Aktualizacje Zigbee2MQTT",
   "zupd.switch": "Pokazuj, co zmienia aktualizacja",
   "zupd.switch_desc": "Gdy czeka nowsze Zigbee2MQTT, Kondycja pokazuje, co zmieni ono w twoich urządzeniach. Informacje o wydaniach pochodzą z GitHuba, a o twoim domu nic nie jest wysyłane.",
+  "zupd.notify": "Powiadom mnie o niej",
+  "zupd.notify_desc": "Wysyła jedno powiadomienie o każdej nowej wersji, która zmienia któreś z twoich urządzeń lub twój adapter. Trafia tam, gdzie twoje alerty.",
   "zupd.show": "Pokaż ponownie",
   "zupd.shown": "Aktualizacja znów jest widoczna na karcie Kondycja",
   "zupd.is_hidden": "Ukryta na karcie Kondycja.",

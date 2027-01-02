@@ -7452,6 +7452,8 @@
   "zupd.settings": "Zigbee2MQTT 更新",
   "zupd.switch": "显示更新会改变什么",
   "zupd.switch_desc": "有更新的 Zigbee2MQTT 可用时，“健康”页面会显示它对你的设备有哪些更改。发行说明来自 GitHub，不会发送任何关于你家的信息。",
+  "zupd.notify": "通知我",
+  "zupd.notify_desc": "每当有新版本会影响你的某个设备或适配器时，发送一条通知。通知会发到你的警报所用的位置。",
   "zupd.show": "重新显示",
   "zupd.shown": "更新已重新显示在“健康”页面",
   "zupd.is_hidden": "已在“健康”页面隐藏。",

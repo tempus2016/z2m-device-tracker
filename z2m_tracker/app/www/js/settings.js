@@ -753,6 +753,7 @@
       </div>
       ${S.networks.some((n) => stackOfNet(n.topic) === "z2m") ? `<div class="card"><div class="card-header"><h2 class="ch">${th("zupd.settings")}</h2></div>
         ${sw("z2m_update_card", s.z2m_update_card !== false, t("zupd.switch"), th("zupd.switch_desc"))}
+        ${sw("z2m_update_notify", s.z2m_update_notify !== false, t("zupd.notify"), th("zupd.notify_desc"), s.z2m_update_card === false)}
         ${z2mUpdateRows(S)}
       </div>` : ""}
       <div class="card"><div class="card-header"><h2 class="ch">${th("settings.appearance")}</h2></div>
