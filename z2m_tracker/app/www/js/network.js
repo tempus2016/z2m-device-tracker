@@ -162,12 +162,14 @@
   const planRole = (d) => (d.type === "Coordinator" ? "coord" : d.type === "Router" ? "router" : "end");
   const planName = (d) => (d.type === "Coordinator" ? t("map.coordinator") : nameOf(d) || d.ieee);
   const planFloorOf = (ieee) => planFloors().find((f) => f.positions[ieee]);
+  // Wi-Fi, Z-Wave and Bluetooth report signal in dBm, each on its own scale (see dbmBars).
+  const planDbm = (d) => isWifi(d) || isZwave(d) || isBt(d);
+  const planCut = (d) => dbmCut(d) || [-55, -67, -75];
   // Colour, level and the words that say the same thing: a dot is never told apart by colour alone.
   const planSig = (d, v, none = "plan.no_signal") => {
     if (d.type === "Coordinator") return { c: "var(--text)", level: "none", text: "" };
-    // Wi-Fi and Z-Wave report signal in dBm, each on its own scale (see dbmBars).
-    if (isWifi(d) || d.instance === "zwave") {
-      const cut = dbmCut(d) || [-55, -67, -75];
+    if (planDbm(d)) {
+      const cut = planCut(d);
       if (v === null || v === undefined) return { c: "var(--text-2)", level: "none", text: t(none) };
       const level = v >= cut[1] ? "strong" : v >= cut[2] ? "fair" : "weak";
       return { c: `var(--${{ strong: "success", fair: "warning", weak: "error" }[level]})`, level, text: t("wifi.signal_title", { label: t(`signal.${level}`), dbm: Math.round(v) }), short: `${Math.round(v)} dBm` };
@@ -212,7 +214,7 @@
       const bad = severe(w, d) || w.kind === "battery_low";
       return { c: bad ? "var(--error)" : "var(--warning)", level: bad ? "weak" : "fair", text: issueLabel(w), short: issueLabel(w) };
     }
-    return planSig(d, isWifi(d) || d.instance === "zwave" ? rssiOf(d) : lqiOf(d));
+    return planSig(d, planDbm(d) ? rssiOf(d) : lqiOf(d));
   };
   // Z-Wave, Wi-Fi and Matter devices all arrive as "EndDevice", which reads as
   // "Battery device". Say what is known about them instead.
@@ -274,7 +276,7 @@
       if (!out.has(d.area)) out.set(d.area, { lqi: [], dbm: [], weak: 0, bat: [], low: 0, off: 0, drop: 0 });
       const a = out.get(d.area), row = tl.devices?.[d.ieee] || {}, sig = row.s?.[i], bat = row.b?.[i], h = row.h?.[i];
       if (typeof sig === "number") {
-        if (isWifi(d) || d.instance === "zwave") { a.dbm.push(sig); if (sig < (dbmCut(d) || [-55, -67, -75])[2]) a.weak++; } else { a.lqi.push(sig); if (sig < 50) a.weak++; }
+        if (planDbm(d)) { a.dbm.push(sig); if (sig < planCut(d)[2]) a.weak++; } else { a.lqi.push(sig); if (sig < 50) a.weak++; }
       }
       if (typeof bat === "number") { a.bat.push(bat); if (bat <= batLow(d)) a.low++; }
       if (h === 2) a.off++; else if (h === 1) a.drop++;
@@ -330,7 +332,7 @@
   // A device's signal now, or on the slider's day, as 0..1 (null: no reading, offline or not joined yet).
   const planCovValue = (d) => {
     if (d.type === "Coordinator") return null;
-    const cut = isWifi(d) || d.instance === "zwave" ? dbmCut(d) || [-55, -67, -75] : null, tl = planTl();
+    const cut = planDbm(d) ? planCut(d) : null, tl = planTl();
     if (PLAN.day !== null && tl) {
       const joined = tl.joined?.[d.ieee];
       if (joined && joined >= tl.days[PLAN.day] + 86400) return null;

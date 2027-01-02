@@ -265,7 +265,7 @@ async def _ota_update(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse
             )
         targets = [ieee]
     else:
-        # ZHA devices are only updated from Shepherd's own page, one the user picked.
+        # Without a device, ZHA is left alone: its devices are only updated when one is named.
         targets = [
             ieee
             for ieee, record in tracker.data["devices"].items()

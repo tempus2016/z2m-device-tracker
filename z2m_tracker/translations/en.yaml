@@ -73,7 +73,7 @@ configuration:
     description: How long a device must be offline before an alert.
   critical_offline_minutes:
     name: Critical device offline delay (minutes)
-    description: The same for devices marked Critical device on their Info tab.
+    description: The same for devices marked Critical device on their page.
   alert_repeat_hours:
     name: Hold repeated alerts (hours)
     description: After a low battery, weak signal or signal drop alert has cleared, how long before the same one may be sent again. 0 sends it every time.

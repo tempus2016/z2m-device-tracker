@@ -113,11 +113,12 @@ def from_this_app(slug: Any) -> bool:
 
 
 def _wifi_overlap(mhz: int | None, wifi: list[int]) -> str | None:
-    """Same thresholds as the app's radio check: within 12 MHz overlaps, within 16 MHz is close."""
+    """Same limits as the app's channels.py: a Wi-Fi channel reaches 11 MHz either side of its centre,
+    and 1 MHz further out a Zigbee channel still touches it."""
     if not mhz or not wifi:
         return None
     gap = min(abs(mhz - (2484 if w == 14 else 2407 + 5 * w)) for w in wifi)
-    return "overlap" if gap <= 12 else "near" if gap <= 16 else "clear"
+    return "overlap" if gap <= 11 else "near" if gap <= 12 else "clear"
 
 
 def _network_summary(payload: dict[str, Any]) -> list[dict[str, Any]]:

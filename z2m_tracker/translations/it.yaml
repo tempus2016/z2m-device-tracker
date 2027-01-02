@@ -73,7 +73,7 @@ configuration:
     description: Per quanto tempo un dispositivo deve essere offline prima di un avviso.
   critical_offline_minutes:
     name: Ritardo offline dispositivo critico (minuti)
-    description: Lo stesso per i dispositivi contrassegnati come Dispositivo critico nella scheda Info.
+    description: Lo stesso per i dispositivi contrassegnati come Dispositivo critico nella loro pagina.
   alert_repeat_hours:
     name: Trattieni gli avvisi ripetuti (ore)
     description: Dopo che un avviso di batteria scarica, segnale debole o segnale in calo si è risolto, quanto tempo deve passare prima che lo stesso avviso possa essere inviato di nuovo. Con 0 viene inviato ogni volta.

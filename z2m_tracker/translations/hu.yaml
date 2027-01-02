@@ -73,7 +73,7 @@ configuration:
     description: Mennyi ideig kell egy eszköznek offline lennie a riasztás előtt.
   critical_offline_minutes:
     name: Kritikus eszköz offline késleltetése (perc)
-    description: Ugyanez az Adatok fülükön Kritikus eszköznek jelölt eszközökre.
+    description: Ugyanez a saját oldalukon Kritikus eszköznek jelölt eszközökre.
   alert_repeat_hours:
     name: Ismétlődő riasztások visszatartása (óra)
     description: Miután egy alacsony töltöttségre, gyenge jelre vagy jelcsökkenésre vonatkozó riasztás megszűnt, mennyi idő múlva küldhető el újra ugyanaz. 0 esetén minden alkalommal elküldjük.

@@ -73,7 +73,7 @@ configuration:
     description: Uyarı gönderilmeden önce bir cihazın ne kadar süre çevrimdışı kalması gerektiği.
   critical_offline_minutes:
     name: Kritik cihaz çevrimdışı gecikmesi (dakika)
-    description: Bilgi sekmesinde Kritik cihaz olarak işaretlenen cihazlar için aynı ayar.
+    description: Kendi sayfasında Kritik cihaz olarak işaretlenen cihazlar için aynı ayar.
   alert_repeat_hours:
     name: Tekrarlanan uyarıları beklet (saat)
     description: Düşük pil, zayıf sinyal veya sinyal düşüşü uyarısı temizlendikten sonra aynı uyarının yeniden gönderilebilmesi için geçmesi gereken süre. 0 her seferinde gönderir.
