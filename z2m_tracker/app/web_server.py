@@ -566,9 +566,17 @@ class Handler(BaseHTTPRequestHandler):
             net = unquote(self._query().get("instance", ""))
             result = tracker.upgrade_preview(net, z2m_news.get() if net in tracker.mqtt_topics else [])
             self._json(200 if result["ok"] else 400 if result.get("refused") else 502, result)
+        elif path == "/api/setup_log":
+            self._json(200, tracker.setup_page(unquote(self._query().get("net", ""))))
+        elif path == "/api/setups/compare":
+            query = self._query()
+            result = tracker.compare_setups(query.get("id", ""), query.get("to", ""))
+            self._json(200 if result["ok"] else 400 if result.get("refused") else 502, result)
         elif path == "/api/put_back":
             query = self._query()
-            result = tracker.put_back_plan(unquote(query.get("ieee", "")).lower(), query.get("again") == "1")
+            result = tracker.put_back_plan(
+                unquote(query.get("ieee", "")).lower(), query.get("again") == "1", query.get("snap", "")
+            )
             self._json(200 if result["ok"] else 400, result)
         elif path == "/api/group/rooms":
             result = tracker.group_rooms(unquote(self._query().get("instance", "")))

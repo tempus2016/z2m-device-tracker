@@ -74,9 +74,25 @@ def _post_z2m_routers(body: dict, ieee: str) -> tuple[int, dict]:
 
 @post("/api/put_back")
 def _post_put_back(body: dict, ieee: str) -> tuple[int, dict]:
-    return _answer(tracker.put_back(ieee, body.get("ids"), body.get("again") is True))
+    return _answer(tracker.put_back(ieee, body.get("ids"), body.get("again") is True, str(body.get("snap") or "")))
 
 
 @post("/api/put_back/dismiss")
 def _post_put_back_dismiss(body: dict, ieee: str) -> tuple[int, dict]:
     return _answer(tracker.put_back_dismiss(ieee))
+
+
+@post("/api/setup_log/undo")
+def _post_setup_undo(body: dict, ieee: str) -> tuple[int, dict]:
+    """{id, confirm}: put back what one change of the list changed."""
+    return _answer(tracker.undo_change(str(body.get("id") or ""), body.get("confirm") is True))
+
+
+@post("/api/setups")
+def _post_setups(body: dict, ieee: str) -> tuple[int, dict]:
+    return _answer(tracker.take_setup(body.get("name")))
+
+
+@post("/api/setups/delete")
+def _post_setups_delete(body: dict, ieee: str) -> tuple[int, dict]:
+    return _answer(tracker.delete_setup(str(body.get("id") or "")))

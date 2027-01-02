@@ -294,6 +294,7 @@ class SettingsMixin:
         try:
             results: list[dict] = []
             tickets: dict[str, dict] = {}
+            before: dict[str, dict] = {}
             for ieee, values in jobs:
                 with self.lock:
                     record, reason = self._settings_target(ieee)
@@ -302,6 +303,7 @@ class SettingsMixin:
                         continue
                     kept = record.get("device_settings") or {}
                     todo = {k: v for k, v in values.items() if kept.get(k) != v}
+                    before[ieee] = self._power_on_values(record)
                     row = _result(ieee, same=[k for k in values if k not in todo], waiting=list(todo))
                     row["sleepy"] = self.is_battery_device(record)
                     results.append(row)
@@ -314,6 +316,9 @@ class SettingsMixin:
                         tickets[ieee] = ticket
                     sleep(SEND_GAP)
             self._settings_wait(results, dict(jobs), tickets)
+            for row in results:
+                sent = {k: dict(jobs)[row["ieee"]][k] for k in row["done"] + row["waiting"]}
+                self._note_settings_sent(row["ieee"], before.get(row["ieee"]) or {}, sent)
             return {"ok": True, "results": results}
         finally:
             for ticket in tickets.values():

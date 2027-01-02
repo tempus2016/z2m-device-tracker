@@ -78,6 +78,8 @@ from tracker_repairs import RepairsMixin
 from tracker_replace import ReplaceMixin
 from tracker_safety import SafetyMixin
 from tracker_settings import SettingsMixin
+from tracker_setup_log import SetupLogMixin
+from tracker_setups import SetupsMixin
 from tracker_snapshot import SnapshotMixin
 from tracker_sources import SourcesMixin
 from tracker_stand_in import StandInMixin
@@ -123,6 +125,8 @@ PARTS = (
     "tracker_guided_fix",
     "tracker_repairs",
     "tracker_settings",
+    "tracker_setup_log",
+    "tracker_setups",
     "tracker_marks",
     "tracker_removal",
     "tracker_bt_coverage",
@@ -183,6 +187,8 @@ class Tracker(
     GuidedFixMixin,
     RepairsMixin,
     SettingsMixin,
+    SetupLogMixin,
+    SetupsMixin,
     MarksMixin,
     RemovalMixin,
     BtCoverageMixin,
@@ -345,6 +351,9 @@ class Tracker(
         self.group_states: dict[str, dict[str, dict]] = {}
         self._group_leaving: dict[tuple[str, str, str], float] = {}
         self._group_busy: dict[str, threading.Lock] = {}
+        # The setup snapshots (tracker_setups.py): one reader or writer of their file at a time.
+        self._setups_lock = threading.Lock()
+        self._setups_looked = 0.0
         # tracker_group_check.py: the last time the devices were asked per network, and for watched groups the
         # command that waits for its check, when one last ran, and the devices asked for their state now.
         self.group_checks: dict[str, dict] = {}

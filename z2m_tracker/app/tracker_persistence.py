@@ -48,6 +48,7 @@ from tracker_base import (
     _write_atomic,
 )
 from tracker_group_check import clean_watch as clean_group_watch
+from tracker_setup_log import clean_log as clean_setup_log
 from upgrade_impact import (
     clean_upgrades,
 )
@@ -147,6 +148,8 @@ class PersistenceMixin:
                     self.data["group_history"] = clean_group_history(self.data["group_history"])
                 if "group_watch" in self.data:
                     self.data["group_watch"] = clean_group_watch(self.data["group_watch"])
+                if "setup_log" in self.data:
+                    self.data["setup_log"] = clean_setup_log(self.data["setup_log"])
                 if "group_state" in self.data:
                     self.data["group_state"] = clean_group_state(self.data["group_state"])
                 self._load_safety_test()
@@ -284,6 +287,8 @@ class PersistenceMixin:
             restored["group_history"] = clean_group_history(restored["group_history"])
         if "group_watch" in restored:
             restored["group_watch"] = clean_group_watch(restored["group_watch"])
+        if "setup_log" in restored:
+            restored["setup_log"] = clean_setup_log(restored["setup_log"])
         if "group_state" in restored:
             restored["group_state"] = clean_group_state(restored["group_state"])
         if "firmware_notes" in restored:

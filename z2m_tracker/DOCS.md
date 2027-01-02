@@ -878,6 +878,8 @@ When a Zigbee2MQTT device that left is paired again, Shepherd offers to put back
 
 **What an update changes**, in the same place, reads Zigbee2MQTT's release notes newer than your version and lists the parts about your devices, your adapter or everyone. It fetches them from GitHub only when you press it, and sends nothing about your home.
 
+**Changes made in Shepherd** and **Setup snapshots**, on the same page, list what you changed from Shepherd with **Undo**, and keep copies of the whole setup to compare with later. One snapshot a week is saved by itself when something changed. They are stored in `/data/setups.json`, without passwords or keys.
+
 ## Zigbee2MQTT's log and adapter
 
 **Network → Coordinator** lists Zigbee2MQTT's warnings and errors since the app started, with a link to the device each is about. **Debug logging** turns on the most detailed log level for 10, 30 or 60 minutes and puts the old level back by itself. The debug lines are in Zigbee2MQTT's own log.

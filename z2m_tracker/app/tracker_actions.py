@@ -256,6 +256,7 @@ class ActionsMixin:
             raise RuntimeError("This device's network isn't one the app listens to")
         transaction = f"z2mt-{uuid.uuid4().hex[:10]}"
         waiter = {"event": threading.Event(), "result": None}
+        changes = self._before_change(base_topic, path, payload)
         with self.lock:
             self._pending[transaction] = waiter
         try:
@@ -264,6 +265,8 @@ class ActionsMixin:
                 timeout = keep_waiting() if keep_waiting else None
                 if not timeout:
                     break
+            if changes and (waiter["result"] or {}).get("status") == "ok":
+                self._note_changes(base_topic, changes, waiter["result"])
             return waiter["result"]
         finally:
             with self.lock:

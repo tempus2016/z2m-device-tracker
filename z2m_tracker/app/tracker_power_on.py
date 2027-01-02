@@ -121,6 +121,9 @@ class PowerOnMixin:
                 waiting.append((result, value, ticket))
                 sleep(SEND_GAP)
             self._power_on_wait(waiting)
+            for result, value, _ in waiting:
+                if result["result"] in ("done", "sent"):
+                    self._note_settings_sent(result["ieee"], {result["key"]: result["before"]}, {result["key"]: value})
             return {"ok": True, "results": results}
         finally:
             for ticket in tickets:

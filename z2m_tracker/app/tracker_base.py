@@ -157,6 +157,7 @@ RESTORE_KEYS = {
     "group_history": dict,
     "group_state": dict,
     "group_watch": dict,
+    "setup_log": list,
     "floorplan": dict,
     "model_specs": dict,
     "assignments": dict,
