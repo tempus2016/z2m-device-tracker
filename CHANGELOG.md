@@ -1,5 +1,25 @@
 # Changelog
 
+## 4.6.0-beta.1
+
+A test version of 4.6.0. Everything new is for Zigbee2MQTT: Shepherd can now do most of what you open Zigbee2MQTT for. Update the app and the integration together, and make a backup first.
+
+### Added
+- **Zigbee2MQTT groups** (**Network → Groups**). Make, rename, switch and delete groups, and change their members, settings and scenes. Make a group from a room, and check that every member follows. ([#517](https://github.com/tempus2016/z2m-device-tracker/pull/517)) ([#525](https://github.com/tempus2016/z2m-device-tracker/pull/525))
+- **Remove, block and interview a device**, and restart Zigbee2MQTT, from Shepherd. ([#521](https://github.com/tempus2016/z2m-device-tracker/pull/521))
+- **Firmware** can wait until the device wakes up, be stopped, and go back a version. ([#520](https://github.com/tempus2016/z2m-device-tracker/pull/520))
+- **Device options, reporting settings and bindings** of Zigbee2MQTT devices can be read and changed. ([#522](https://github.com/tempus2016/z2m-device-tracker/pull/522))
+- **Zigbee2MQTT's log**, and debug logging that turns itself off. ([#523](https://github.com/tempus2016/z2m-device-tracker/pull/523))
+- **Put everything back** after a device is paired again. ([#526](https://github.com/tempus2016/z2m-device-tracker/pull/526))
+- **Changes made in Shepherd** are listed with what was there before, and can be undone. Snapshots of the whole setup can be compared. ([#528](https://github.com/tempus2016/z2m-device-tracker/pull/528))
+- **What a Zigbee2MQTT update changes for your home**, on Health and as a dashboard card, and afterwards in Settings. ([#527](https://github.com/tempus2016/z2m-device-tracker/pull/527)) ([#531](https://github.com/tempus2016/z2m-device-tracker/pull/531)) ([#533](https://github.com/tempus2016/z2m-device-tracker/pull/533))
+
+### Changed
+- With Zigbee2MQTT 2.15, Shepherd says which device settings failed and why. ([#524](https://github.com/tempus2016/z2m-device-tracker/pull/524))
+
+### Fixed
+- **Worse since the upgrade** points to **Network → Coordinator**. ([#516](https://github.com/tempus2016/z2m-device-tracker/pull/516))
+
 ## 4.5.0
 
 Fewer false warnings, a history of every problem, and sources you can switch in Shepherd itself. Update the app and the integration together.
