@@ -297,6 +297,18 @@ CHECKS = [
         False,
     ),
     (
+        "router_missing",
+        "Router the adapter forgot",
+        "Once a week the app asks an adapter with a Texas Instruments chip which routers it has in its memory, and lists the ones it has lost. One per network.",
+        False,
+    ),
+    (
+        "custom_code",
+        "Added code after an update",
+        "Zigbee2MQTT was updated in the last 14 days and still loads converters or extensions you added.",
+        False,
+    ),
+    (
         "group_member_offline",
         "Group members offline",
         "A Zigbee2MQTT group has members that have been offline for longer than the offline threshold.",
@@ -533,6 +545,8 @@ KIND_LABELS = {
     "warranty_ending": "Warranty ending",
     "replacement_silent": "Not heard from since replacing",
     "upgrade_worse": "Worse since the upgrade",
+    "router_missing": "Router the adapter forgot",
+    "custom_code": "Added code after an update",
     "reporting_config": "Reporting settings",
     "naming": "Naming",
     "firmware_note": "Runs firmware you noted",

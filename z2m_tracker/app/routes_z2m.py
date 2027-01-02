@@ -51,3 +51,22 @@ def _post_device_binds_clear(body: dict, ieee: str) -> tuple[int, dict]:
 @post("/api/device/reporting/read")
 def _post_device_reporting_read(body: dict, ieee: str) -> tuple[int, dict]:
     return _answer(tracker.read_reporting(ieee))
+
+
+@post("/api/z2m/log/clear")
+def _post_z2m_log_clear(body: dict, ieee: str) -> tuple[int, dict]:
+    return _answer(tracker.clear_z2m_log(str(body.get("instance") or "")))
+
+
+@post("/api/z2m/debug")
+def _post_z2m_debug(body: dict, ieee: str) -> tuple[int, dict]:
+    """{instance, minutes} turns debug logging on for that long, {instance, minutes: 0} off."""
+    network = str(body.get("instance") or "")
+    if body.get("minutes") == 0:
+        return _answer(tracker.end_debug(network))
+    return _answer(tracker.start_debug(network, body.get("minutes")))
+
+
+@post("/api/z2m/routers")
+def _post_z2m_routers(body: dict, ieee: str) -> tuple[int, dict]:
+    return _answer(tracker.check_routers(str(body.get("instance") or "")))

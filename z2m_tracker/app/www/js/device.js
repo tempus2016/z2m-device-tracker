@@ -1130,13 +1130,29 @@
       }
     } catch (err) { if (MSG.ieee === ieee) { MSG.error = err.message; if (!MSG.list) drawMessages(); } }
     MSG.pending = false;
+    if (MSG.ieee === ieee && !MSG.paused && MSG.zlog && Date.now() - MSG.zat > 15000) zlDeviceLoad(ieee);
+  };
+  // A line of Zigbee2MQTT's log (api/z2m_log): here the ones about one device, all of them on Network > Coordinator.
+  const zlText = (l) => `${new Date(l.at * 1000).toISOString()} ${l.level} ${l.text}${l.n > 1 ? ` (x${l.n})` : ""}`;
+  const zlRow = (l, link = false) => `<div><span class="state-ic" style="color:var(--${l.level === "error" ? "error" : "warning"})">${ic(l.level === "error" ? "alert-circle" : "alert", "s18")}</span><div class="text">
+      <div translate="no" class="mono">${esc(l.text)}</div><div class="t2">${esc(t(l.level === "error" ? "zlog.error" : "zlog.warning"))} · ${esc(fmtDate(l.at))}${l.n > 1 ? ` · ${th("zlog.times", { n: l.n })}` : ""}${link && l.ieee ? ` · ${devLink(l.ieee)}` : ""}</div></div></div>`;
+  const zlDevice = () => (MSG.zlog?.length ? `<div class="sub-h">${th("zlog.device")}</div><div class="zlog">${MSG.zlog.slice(0, 20).map((l) => zlRow(l)).join("")}</div>` : "");
+  const zlDeviceLoad = async (ieee) => {
+    MSG.zat = Date.now();
+    try {
+      const { lines } = await api(`api/z2m_log?ieee=${encodeURIComponent(ieee)}`);
+      if (MSG.ieee !== ieee) return;
+      MSG.zlog = lines;
+      const box = document.getElementById("zlDevice");
+      if (box) box.innerHTML = zlDevice();
+    } catch (err) { /* the messages above say so when the app is gone */ }
   };
   const tabMessages = (d) => {
-    if (MSG.ieee !== d.ieee) { MSG.ieee = d.ieee; MSG.list = null; MSG.error = null; MSG.paused = false; loadMessages(d.ieee); }
+    if (MSG.ieee !== d.ieee) { MSG.ieee = d.ieee; MSG.list = null; MSG.error = null; MSG.paused = false; MSG.zlog = null; loadMessages(d.ieee); if (otaDirect(d)) zlDeviceLoad(d.ieee); }
     return `<div class="msg-bar"><div class="chips" role="group" aria-label="${esc(t("msgs.filter"))}">${MSG_KINDS.map(([k, l]) => `<button class="chip" data-act="msg-kind" data-kind="${k}" aria-pressed="${MSG.show.has(k)}">${ic("check", "s18")}${th(l)}</button>`).join("")}</div>
         <div class="msg-acts"><button class="btn" data-act="msg-pause" aria-pressed="${MSG.paused}">${ic(MSG.paused ? "play" : "pause", "s18")}${th(MSG.paused ? "msgs.resume" : "msgs.pause")}</button><button class="btn" data-act="msg-copy">${ic("content-copy", "s18")}${th("msgs.copy")}</button></div></div>
       <div class="msgs" id="msgList">${msgRows()}</div>
-      <p class="tnote">${th("msgs.note", { n: 50 })}</p>`;
+      <p class="tnote">${th("msgs.note", { n: 50 })}</p><div id="zlDevice">${zlDevice()}</div>`;
   };
 
   // ------------------------------------------------------------ hourly heatmap (Reports tab)

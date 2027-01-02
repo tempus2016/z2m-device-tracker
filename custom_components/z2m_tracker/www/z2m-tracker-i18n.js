@@ -226,6 +226,8 @@
     warranty_ending: (p) => { p.date = day(p.date); },
     warranty_ending_today: (p) => { p.date = day(p.date); },
     signal_dip: (p) => { p.period = has(`issue.signal_dip.${p.period}`) ? t(`issue.signal_dip.${p.period}`) : p.period; },
+    router_missing: (p) => { p.names = list(p.names || []); },
+    custom_code: (p) => { p.date = day(String(p.at || "").slice(0, 10)); p.names = list(p.names || []); },
     naming_ieee: suggested,
     naming_pattern: suggested,
   };

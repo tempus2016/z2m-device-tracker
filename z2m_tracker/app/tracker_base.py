@@ -194,6 +194,8 @@ ADVICE_KINDS = frozenset(
         "group_member_offline",
         "reliability_goal",
         "upgrade_worse",
+        "router_missing",
+        "custom_code",
     }
 )
 CHANNEL_CHANGE_TEXT = "Changing channel means re-pairing or a router-wide re-join, so only do it if devices drop out."

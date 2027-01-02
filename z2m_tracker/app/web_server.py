@@ -575,6 +575,15 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "Unknown device"})
             else:
                 self._json(200, {"ieee": ieee, "messages": messages, "now": time.time()})
+        elif path == "/api/z2m_log":
+            # ?ieee= for one device, ?net= for a whole network.
+            query = self._query()
+            ieee = unquote(query.get("ieee", "")).lower()
+            lines = tracker.z2m_log(unquote_plus(query.get("net", "")), ieee or None)
+            if lines is None:
+                self._json(404, {"error": "Unknown device or network"})
+            else:
+                self._json(200, {"lines": lines, "now": time.time()})
         elif path == "/api/helper_report":
             # Text to share, about one device (?ieee=) or a whole network (?net=). It is only shown, never sent.
             query = self._query()

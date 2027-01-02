@@ -51,7 +51,7 @@ _GROUP_KINDS = {
     ),
     "signal": (
         "weak_signal signal_drop lqi_stuck signal_dip single_receiver receiver_full zwave_dropped "
-        "router_hopping router_filling slow_router slow_commands missed_commands single_point ghost_router "
+        "router_hopping router_filling slow_router slow_commands missed_commands single_point ghost_router router_missing "
         "reconnects thread_split thread_mesh_pieces thread_single_border_router"
     ),
     "batteries": "battery_low battery_soon battery_drain",
@@ -59,7 +59,7 @@ _GROUP_KINDS = {
         "frozen stuck_measurement impossible_reading sensor_disagree odd_behaviour payload_changed chatty reboots "
         "left_open motion_blind cold_storage appliance_power stand_in"
     ),
-    "updates": "update firmware_note upgrade_worse",
+    "updates": "update firmware_note upgrade_worse custom_code",
     "settings": (
         "channel_overlap coordinator_backup coordinator_hot z2m_memory reporting_config settings_drift last_seen_off "
         "pairing_open maintenance_due warranty_ending community_avoid"

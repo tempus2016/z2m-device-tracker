@@ -6,7 +6,7 @@
   // the first time a page asks for them, in this order within a part, and all of them one by one once
   // the first screen is idle. Each file is in one part only; tests/test_sidebar_files.py checks the lists.
   const PARTS = {
-    network: ["coverage", "network", "map", "playback", "marks", "btcoverage", "groups"],
+    network: ["coverage", "network", "map", "playback", "marks", "btcoverage", "groups", "zlog"],
     settings: ["rules", "settings"],
     activity: ["activity"],
     setup: ["setup"],

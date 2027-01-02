@@ -39,6 +39,8 @@ HA_UNUSED_CHECKS = frozenset(
         "missed_commands",
         "z2m_memory",
         "upgrade_worse",
+        "router_missing",
+        "custom_code",
         "group_member_offline",
         "replacement_silent",
         "reporting_config",

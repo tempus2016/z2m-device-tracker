@@ -127,6 +127,8 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `channel_overlap` | Zigbee channel overlaps Wi-Fi | Info | A Zigbee network's channel sits inside one of the 2.4 GHz Wi-Fi channels you entered (`wifi_channels`). One per network. Zigbee2MQTT and ZHA only. |
 | `sensor_disagree` | Sensors that disagree | Info | It reads a steady 1.0 °C or more above another device in the same Home Assistant area (5 % for humidity), over at least 7 of the last 14 days. One row per pair. See [Sensors that disagree](#sensors-that-disagree). |
 | `upgrade_worse` | Worse since the upgrade | Info | After a Zigbee2MQTT or coordinator firmware upgrade, the week after looks clearly worse than the week before, once at least 2 days of it have passed. Shown for 30 days, or until you dismiss it. One per network. See [Effect of an upgrade](#effect-of-an-upgrade). |
+| `router_missing` | Router the adapter forgot | Info | An adapter with a Texas Instruments chip no longer has a router in its memory. Asked once a week. One per network. See [Router the adapter forgot](#router-the-adapter-forgot). |
+| `custom_code` | Added code after an update | Info | Zigbee2MQTT was updated in the last 14 days and still loads converters or extensions you added. One per network. See [Added code after an update](#added-code-after-an-update). |
 | `group_member_offline` | Group members offline | Info | A Zigbee2MQTT or ZHA group has members that have been offline for longer than `offline_alert_minutes`. One per group, listing the offline members. Members whose Offline check is ignored don't count. |
 | `reliability_goal` | Reliability goal at risk | Info | A [reliability goal](Monthly-Review.md#reliability-goals) you set has at most a fifth of its offline time left this month and is behind, or it was missed. One per goal, until the month ends. |
 | `left_open` | Open longer than usual | Info | A door or window has been open for at least 3 times as long as is usual for it at that time of day, and at least 30 minutes. Zigbee2MQTT contact sensors only. See [Open longer than usual](#open-longer-than-usual). |
@@ -393,6 +395,18 @@ Heat shortens a coordinator's life and can make the radio unstable. Give it some
 Zigbee2MQTT's memory keeps growing, which usually ends in a crash. Restarting Zigbee2MQTT frees it. If it keeps climbing, check its log for an extension or converter that leaks. **Network → Coordinator → More details** shows its memory over the last 14 days.
 
 The check uses the `bridge/health` messages Zigbee2MQTT 2.5 and newer sends, every 10 minutes by default (its `health.interval` setting).
+
+### Router the adapter forgot
+
+Adapters with a Texas Instruments chip (CC2652, CC1352 and the like) keep a list of the routers that joined them. A router can be missing from it, for example after the adapter was swapped or its backup restored. It may work for months, or messages through it may get lost. Pair it again without removing it first: its name, settings and history stay.
+
+Shepherd asks for the list once a week, and **Network → Coordinator → More details → Check now** asks at once. It only reads. Other adapters keep no such list, so the check isn't there for them. **Dismiss** hides the problem until a different router goes missing.
+
+### Added code after an update
+
+You added converters or extensions to Zigbee2MQTT, and Zigbee2MQTT was updated. Code written for the old version can stop working with the new one, and a device that needed a converter may be supported by now. See whether the devices it is for still work, then look in Zigbee2MQTT whether you can remove it. **Network → Coordinator → More details** lists the files and the devices that use one. Shepherd reads the names only, never the code.
+
+The problem goes away after 14 days, or when you dismiss it, and comes back with the next update.
 
 ### Thread network split
 
