@@ -1,6 +1,7 @@
 **Start**
 
 - [Home](Home.md)
+- [Screenshots](Screenshots.md)
 - [Installation](Installation.md)
 - [Configuration](Configuration.md)
 - [ZHA and Matter](ZHA-and-Matter.md)

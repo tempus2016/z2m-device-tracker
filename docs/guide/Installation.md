@@ -17,7 +17,7 @@ For Zigbee2MQTT the app needs an MQTT broker, the same one Zigbee2MQTT uses. Nor
 
 ### Choosing what it reads
 
-The app reads Zigbee2MQTT by default. To read Home Assistant's ZHA or Matter integration as well, or instead, turn on **ZHA** or **Matter** in Shepherd's **Settings → Sources** and press **Save and restart**. Turn off **Zigbee2MQTT** if you don't run it; ZHA and Matter need no MQTT broker. See [ZHA and Matter](ZHA-and-Matter.md).
+The app reads Zigbee2MQTT by default. It can also read Home Assistant's ZHA, Matter, Z-Wave, Bluetooth, Philips Hue and deCONZ devices, Wi-Fi devices such as ESPHome and Shelly, and devices you pick yourself. To read one of these as well, or instead, turn it on in Shepherd's **Settings → Sources** and press **Save and restart**. Turn off **Zigbee2MQTT** if you don't run it; the other sources need no MQTT broker. See [Configuration](Configuration.md#sources).
 
 ### First start
 
@@ -39,6 +39,8 @@ If your Zigbee2MQTT doesn't use the `zigbee2mqtt` base topic, or you run several
 
 The first time you open Shepherd on a new install, a short setup guide opens. It has three steps, and you can skip any of them:
 
+![The setup guide at its first step, What I found: one network, Main, with 32 devices, and Skip and Next buttons](../images/setup-guide.png)
+
 1. **What I found**: the networks Shepherd is watching and how many devices each has. If a network is offline or no devices have arrived yet, it says so and links to [Troubleshooting](Troubleshooting.md).
 2. **What matters most**: tick the devices you must hear about within minutes. Smoke, carbon monoxide, gas and water-leak sensors are ticked for you; door and window sensors are listed next, and **Show all** lists the rest. Ticked devices are marked as critical (see [Alerts and Notifications](Alerts-and-Notifications.md)).
 3. **Where alerts go**: enter a Home Assistant notify service such as `notify.mobile_app_your_phone` and press **Send a test**. ntfy, Telegram and webhooks are set in Settings.
@@ -53,7 +55,7 @@ The container needs a few settings the App store would fill in for you:
 
 | Variable | What it is |
 | --- | --- |
-| `MQTT_HOST`, `MQTT_PORT`, `MQTT_USER`, `MQTT_PASS` | The broker Zigbee2MQTT uses. `MQTT_SSL=true` for TLS, and `MQTT_SSL_VERIFY=false` only for a self-signed certificate. Not needed if you only read ZHA or Matter. |
+| `MQTT_HOST`, `MQTT_PORT`, `MQTT_USER`, `MQTT_PASS` | The broker Zigbee2MQTT uses. `MQTT_SSL=true` for TLS, and `MQTT_SSL_VERIFY=false` only for a self-signed certificate. Not needed if you don't read Zigbee2MQTT. |
 | `HA_URL` | Home Assistant's address, for example `http://192.168.1.10:8123`. |
 | `HA_TOKEN` | A long-lived access token: your Home Assistant profile → **Security** → **Long-lived access tokens**. |
 | `UI_PASSWORD` | Password for the web UI, 8 characters or more. The UI stays locked until it's set. |
@@ -78,7 +80,7 @@ The [README](https://github.com/tempus2016/z2m-device-tracker#home-assistant-con
 
 ## The integration (optional)
 
-The integration adds five summary sensors, battery and maintenance to-do lists and calendars, actions for automations, four dashboard cards, and Repairs issues you can fix from Home Assistant. See [Integration and card](Integration-and-Card.md) for what each one does.
+The integration adds summary sensors, an Activity event, battery and maintenance to-do lists and calendars, actions for automations, answers for Assist, nine dashboard cards, and Repairs issues you can fix from Home Assistant. See [Integration and card](Integration-and-Card.md) for what each one does.
 
 [![Open in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=tempus2016&repository=z2m-device-tracker&category=integration)
 
@@ -99,12 +101,12 @@ You don't need the integration for alerts or for the per-device entities: the ap
 ## Updating
 
 - **App:** Home Assistant shows an update on the app's page when a new version is out. The history is kept across updates. With Docker, pull the new image and recreate the container: `docker compose pull && docker compose up -d`.
-- **Integration:** update from the Marketplace (or HACS), restart Home Assistant, then hard-refresh the browser (Ctrl/Cmd + Shift + R) so the new card loads.
+- **Integration:** update from the Marketplace (or HACS), restart Home Assistant, then hard-refresh the browser (Ctrl/Cmd + Shift + R) so the new cards load.
 
 Keep the app and integration on the same version. The app only answers the integration when it sends the app's API token, which Home Assistant receives from the app automatically. An integration older than 1.4.0 has no token and shows the app as unreachable, so update both.
 
 ## Removing it
 
 1. Delete the integration under **Settings → Devices & services**, then remove it in the Marketplace (or HACS).
-2. In the app's **Settings**, under **Home Assistant entities**, turn off **Add entities to Zigbee devices** and wait a minute. This removes the tracker's entities from your Zigbee devices.
+2. In the app's **Settings**, under **Home Assistant entities**, turn off **Add entities to Zigbee devices** and wait a minute. This removes the tracker's entities from your Zigbee2MQTT devices.
 3. Uninstall the app. Uninstalling deletes the stored history, so [download a backup](Backup-and-Data.md#backup-and-restore) first if you might want it back.

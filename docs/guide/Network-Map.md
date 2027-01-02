@@ -2,7 +2,9 @@
 
 **Network → Map** draws each network from its latest routing scan: which router every battery device connects through, which routers can hear each other, and how strong each link is.
 
-The **Network** tab also has **Coordinator**, **Broker**, **Radio** and **Groups**. See [Health checks](Health-Checks.md) for those, and [Radio channels](#radio-channels) and the [Interference log](#interference-log) below.
+The **Network** tab also has [**Floor plan**](Floor-Plans.md), **Coordinator**, **Broker**, [**Radio**](#radio-channels), **Groups** and [**Bindings**](Bindings.md), and **Thread** when the [Matter network](Thread.md) is picked. See [Network tab sections](Health-Checks.md#network-tab-sections) for the coordinator, the broker and the groups.
+
+Simple mode, which a new install starts in, shows only **Map** and **Floor plan** (and **Thread**). Choose **Advanced** at the top of the page, or **Switch to Advanced mode** in the **⋮** menu, to see the rest. Z-Wave, Wi-Fi, Bluetooth, Hue, deCONZ and picked devices have no map: their network has **Signal** and **Floor plan** instead.
 
 ## One map per network
 
@@ -18,7 +20,7 @@ A routing scan is what the map is drawn from. Where it comes from depends on the
 
 **Matter.** With a recent Matter server (Home Assistant's Matter Server app 9 or newer), the app reads each device's role and, for Thread, the links between devices. Devices whose role is router, leader, routing end device or bridge are drawn as routers; the others as end devices. Border routers are drawn too, in the coordinator's colour, with a line to each Thread device that talks to them, so a network where every device connects straight to its border router still has a map. They show on the live map only, not in older scans or on the floor plan, because Shepherd doesn't track a border router as a device. Matter devices on Wi-Fi have no mesh links, so they don't show lines. Thread reports link quality from 0 to 3; the map shows it on the same 0-255 scale as Zigbee, so 3 shows as 255. With an older Matter server there's no Thread map. The routing scan doesn't apply to Matter: the Matter map comes from the Matter server by itself.
 
-![The Matter map with a border router in the middle and a line to each Thread device, coloured by link quality, and the border router's details open](../images/matter-map-border-routers.png)
+![The Matter map: two border routers in the middle, each with lines to the Thread devices that talk to it, coloured by link quality](../images/matter-map-border-routers.png)
 
 ZHA and Matter are read every minute, but a new scan is only stored when the links have changed and settled (two reads in a row show the same links), or once a day so link quality stays current. A ZHA scan started from the app is always stored.
 
@@ -59,6 +61,8 @@ Above each map:
 
 The colour key is under the controls. On a phone, **How the map works** opens a short help text.
 
+![The network map on a phone: the controls and legend above the graph, with the zoom buttons on the map itself](../images/map-phone.png)
+
 ### Names
 
 **Names** under **Options** sets which device names are drawn, on both layouts:
@@ -71,7 +75,7 @@ A device you select still shows its name, and so do the devices it links to (on 
 
 ## Graph
 
-![The network map as a graph: the coordinator, routers and battery devices, with lines coloured by link quality](../images/map.png)
+![The network map as a graph: the coordinator, routers and battery devices, with lines coloured by link quality and advice below](../images/map.png)
 
 - **Dots**: the coordinator, routers, battery devices, and devices that need attention, each in its own colour (see the legend).
 - **Solid lines**: which router each battery device uses.
@@ -86,7 +90,7 @@ The map spreads big networks out to fit the space, and zooms to fit the whole ne
 
 ![The graph with the Needs attention legend group selected: those devices stand out and the rest of the mesh is faded](../images/map-filter.png)
 
-The legend groups are buttons: **Coordinator**, **Router**, **Battery device** and **Needs attention**. Each shows how many devices it has. Click one to show only that group. The devices they connect to stay on the map, faded, so you can still see where each one fits. The rest are hidden.
+The legend groups are buttons: **Coordinator**, **Router**, **Battery device** and **Needs attention**. Each shows how many devices it has. Click one to show only that group. The devices they connect to stay on the map, faded, so you can still see where each one fits. The rest nearly disappear.
 
 Click more groups to add them, or click a selected group again to drop it. **Show all** goes back to the whole map. Your browser remembers the groups you chose.
 
@@ -96,12 +100,12 @@ The filter only applies to the graph.
 
 ## Rooms
 
-![The Rooms layout: devices grouped by floor and area, with lines to their routers and a weak area flagged](../images/map-rooms.png)
+![The Rooms layout: devices grouped by area, the weak link in the garage drawn, and the three best places to add a router marked](../images/map-rooms.png)
 
 Devices are grouped by Home Assistant floor, top floor first, then by area. Areas without a floor are under **Other areas**, and devices without an area are under **Devices without an area**. If you don't use floors in Home Assistant, all the areas are listed together.
 
 - **Solid lines** run from each battery device to the router it uses in the scan.
-- **Dashed lines** run from each router to its strongest link towards the coordinator. The legend calls this **Likely route**: the scan doesn't give a router's route, so the tracker works it out.
+- **Dashed lines** run from each router to its strongest link towards the coordinator. With **Links** on **All**, the legend calls this **Likely route**: the scan doesn't give a router's route, so the tracker works it out.
 - **Line colour** is link quality, as on the graph. Each dot is also coloured by its own link quality, and routers have bigger dots.
 - An area where every link is weak (LQI below 50) is flagged, with the router they all go through when there's only one.
 
@@ -163,7 +167,7 @@ A router with many failures and several devices behind it is worth a look: move 
 
 ## What if a router goes
 
-![What if it goes: the router taken away, the devices that would move and their likely new routers](../images/router-what-if.png)
+![What if it goes: the router taken away in grey, two routers with no other path, and the battery devices that will look for a new parent](../images/router-what-if.png)
 
 Select a router on the map, or open the router itself, and choose **What if it goes?**. The tracker works out from the latest routing scan what would happen if that router lost power:
 
@@ -178,6 +182,8 @@ The mesh picks its own routes, so this is the likely outcome, not a promise. Sle
 ## Can I do without this router
 
 **What if it goes?** works from one scan. To know for sure, unplug the router for a day and let Shepherd watch the rest. Open the router (or select it on the map) and choose **Can I do without it?**. It works with Zigbee2MQTT and ZHA, for one router per network at a time.
+
+![Can I do without this router: the steps of the test, what to expect from the last scan and how the network is now, with Start test](../images/do-without.png)
 
 1. **Start test.** Shepherd shows what the last scan expects and notes how every other device is doing.
 2. **Unplug the router yourself.** Shepherd notices when it goes offline. That can take 10 to 15 minutes, so you can also choose **I've unplugged it**. If availability isn't tracked for the router, you have to. A test that isn't started this way within 24 hours is dropped.
@@ -261,6 +267,8 @@ Use it to check a change worked. For example: add a smart plug, wait for the nex
 
 **Play back**, above the map, plays the map through every scan Shepherd still has, oldest to newest. It works for each network with a map and needs at least 2 scans.
 
+![Play back on the graph: a colour key for new, old and lost routes, and a dashed red ring round a device that was not found in this scan](../images/playback.png)
+
 - **Play** runs through the scans, and starts again from the oldest when you are at the latest. Pick the pace under **Speed**. It pauses when you move to another tab or hide the page.
 - The arrows go one scan back or forward. The slider jumps to any scan. All of them work from the keyboard.
 - The dots stay where they are while the lines change, so you can follow one device. You can still drag a dot, zoom, or select a device to see which router it used in the scan on screen.
@@ -286,9 +294,9 @@ Good to know:
 
 ## Radio channels
 
-![Network → Radio: the Zigbee channel on the 2.4 GHz band, the Wi-Fi channels box and link quality by hour](../images/radio.png)
+![Network → Radio: the Zigbee channel on the 2.4 GHz band, the Wi-Fi channels box, link quality by hour with an evening dip, and Plan a channel change](../images/radio.png)
 
-**Network → Radio** shows each network's Zigbee channel against the 2.4 GHz Wi-Fi channels you've entered under **Your 2.4 GHz Wi-Fi channels**, on the same card or in **Settings → Routing scan**. Your router's Wi-Fi settings show which channel it uses. Below the drawing it lists each network's channel, the Wi-Fi channels in use and the Zigbee channels that are clear of them.
+**Network → Radio** shows each network's Zigbee channel against the 2.4 GHz Wi-Fi channels you've entered under **Your 2.4 GHz Wi-Fi channels**, on the same card or in **Settings → Routing scan**. It is there in Advanced mode. Your router's Wi-Fi settings show which channel it uses. Below the drawing it lists each network's channel, the Wi-Fi channels in use and the Zigbee channels that are clear of them.
 
 It warns when:
 
@@ -366,6 +374,10 @@ Shepherd can follow your devices through both, on Zigbee2MQTT and ZHA. It change
 - A new channel: **Network → Radio → Plan a channel change**.
 - A new adapter: **Network → Coordinator → Swap the coordinator**.
 
+Both pages are part of Advanced mode.
+
+![Change the Zigbee channel: the clear channels, the state of the coordinator backup, devices to keep an eye on and devices that follow when they wake up](../images/channel-change.png)
+
 **Before.** The window shows what to check first:
 
 - the coordinator backup, judged like the [Coordinator backup](Health-Checks.md#coordinator-backup) check;
@@ -382,6 +394,8 @@ Shepherd can follow your devices through both, on Zigbee2MQTT and ZHA. It change
 | Anything else | No |
 
 This table follows [Zigbee2MQTT's documentation](https://www.zigbee2mqtt.io/guide/faq/#what-does-and-does-not-require-re-pairing-of-all-devices). ZHA can move a network between Silicon Labs, Texas Instruments and ConBee or RaspBee adapters.
+
+![Swap the coordinator: a list to pick the new adapter from, the backup check and the devices to keep an eye on](../images/swap-coordinator.png)
 
 **The change.** Choose **I'm ready to change it**. Shepherd notes how every device is and shows the steps. It notices a new channel, or a coordinator with another type, address or port, by itself. If your new adapter looks the same as the old one, choose **The new one is running**. If nothing changes within 24 hours, it is dropped.
 

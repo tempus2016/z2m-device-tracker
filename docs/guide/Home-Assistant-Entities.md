@@ -8,7 +8,7 @@ Turn them on or off with **Settings → Home Assistant entities → Add entities
 
 The entities attach to the device Zigbee2MQTT created in Home Assistant, so only Zigbee2MQTT devices get them this way. These don't:
 
-- **ZHA and Matter devices.** They have no Zigbee2MQTT device in Home Assistant to attach to. ZHA devices get theirs [from the integration](#zha-devices); Matter devices have none. The first time the app starts without Zigbee2MQTT, it removes the entities it made while it read Zigbee2MQTT, so they don't stay behind as unavailable. See [ZHA and Matter](ZHA-and-Matter.md).
+- **Devices from other sources**, such as ZHA, Matter, Wi-Fi and Z-Wave. They have no Zigbee2MQTT device in Home Assistant to attach to. ZHA devices get theirs [from the integration](#zha-devices); the others have none. The first time the app starts without Zigbee2MQTT, it removes the entities it made while it read Zigbee2MQTT, so they don't stay behind as unavailable. See [ZHA and Matter](ZHA-and-Matter.md).
 - **Devices marked Not listened to**, from a network the app no longer reads (a base topic you removed from `base_topics`, or the other Zigbee stack after a switch). Their entities are removed. If the app listens to that network again, they come back.
 - **The coordinator and removed devices.**
 

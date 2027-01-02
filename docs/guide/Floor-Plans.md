@@ -1,6 +1,6 @@
 # Floor plans
 
-![A floor plan coloured by signal, with the day slider under it and the weak spots listed](../images/floor-plan.png)
+![A floor plan coloured by signal: every device where it sits, the day slider under the plan and the Weak spots card beside it](../images/floor-plan.png)
 
 **Network → Floor plan** shows your devices on an image of your home: a drawing, a photo of a plan or a screenshot. The map's [Rooms layout](Network-Map.md#rooms) groups devices by Home Assistant area; this view shows where each one really sits, so a weak corner is easy to see.
 
@@ -12,19 +12,25 @@ Setting it up is a one-off job:
 
 With the keyboard: **Enter** on a device in the list puts it in the middle of the image, the arrow keys move it (hold **Shift** for bigger steps) and **Delete** takes it off the plan.
 
-Devices from every source can be placed: Zigbee2MQTT, ZHA, Matter, Wi-Fi, Z-Wave and Bluetooth. A device sits on one floor. Positions are stored relative to the image, so they hold on any screen size.
+Devices from every source can be placed: Zigbee2MQTT, ZHA, Matter, Wi-Fi, Z-Wave, Bluetooth, Philips Hue, deCONZ and picked devices. A device sits on one floor. Positions are stored relative to the image, so they hold on any screen size.
 
 The shape of a dot is its role: a star for the coordinator, a diamond for a router, a circle for an end device. **Colour by** picks what the colour means:
 
-- **Signal**: link quality for Zigbee devices (weak below 50, fair below 100) and signal strength for Wi-Fi devices (weak below -75 dBm, fair below -67 dBm) and Z-Wave devices (weak below -85 dBm).
+- **Signal**: link quality for Zigbee devices (weak below 50, fair below 100) and signal strength for Wi-Fi devices (weak below -75 dBm, fair below -67 dBm) and Z-Wave devices (weak below -85 dBm, fair below -75 dBm). Bluetooth, Philips Hue, deCONZ and picked devices get no signal colour here: their dots are dark grey.
 - **Health**: green with no open problem, amber with a warning, red with a serious one.
 - **Battery**: red at or below the device's low-battery level, amber up to 20 points above it.
+
+![The same plan coloured by health: most devices green, two amber with a warning, one red with a low battery and one grey because it is offline](../images/floor-plan-health.png)
+
+![The same plan coloured by battery: one device red at 9 %, one amber at 18 %, and mains devices dark grey](../images/floor-plan-battery.png)
 
 An offline device is grey in every mode. Colour is never the only sign: a dot that isn't fine shows its value next to its name, and every dot's tooltip gives the name, role, area and value. Tap a dot to open the device.
 
 ### Coverage
 
 **Coverage** shades the whole image instead of only the dots: green where the signal is strong, amber where it is fair and red where a device would struggle. The dots keep their Signal colours on top.
+
+![Coverage: the plan shaded green where the signal is strong and orange to red around the garage](../images/floor-plan-coverage.png)
 
 The shading is an estimate. Shepherd takes the current signal of each placed device and blends between them, giving nearer devices more weight. Link quality, Wi-Fi and Z-Wave readings are put on one scale first, with the same limits as **Signal**. Keep these limits in mind:
 
@@ -54,13 +60,15 @@ Moving devices is off while a past day is shown.
 
 In **Move devices** mode you can also rename the floor, replace its image (the positions stay) or delete it. Deleting a floor deletes its image and the positions on it; the devices and their history stay.
 
-A device you replace with **Replace device** hands its spot to the new one. A device you forget leaves the plan.
+A device you replace with **Replace…** hands its spot to the new one. A device you forget leaves the plan.
 
 The images are kept in the app's data folder and go into the [backup file](Backup-and-Data.md) with the floors and positions, up to about 15 MB of images in total. A floor whose image didn't fit keeps its name and positions and asks for the image again after a restore.
 
 ## On a dashboard
 
 With the [integration](Integration-and-Card.md) installed, a floor can go on a Home Assistant dashboard as the **Shepherd floor plan** card. It shows the floor's image with a dot for each placed device: a green filled dot is fine, an amber ring has an open problem and a red dot with a cross is offline. Tapping a dot shows the device's name and what is wrong; a second tap opens it in Shepherd.
+
+![The Shepherd floor plan card on a dashboard: green dots, amber rings and one red dot with a cross, with a count of each below](../images/card-floorplan.png)
 
 ```yaml
 type: custom:z2m-tracker-floorplan-card

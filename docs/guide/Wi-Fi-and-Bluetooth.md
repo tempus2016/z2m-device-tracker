@@ -6,7 +6,7 @@ Both are read-only. Shepherd reads Home Assistant's devices and sensors and neve
 
 ## Wi-Fi (beta)
 
-![Network → Signal for the Wi-Fi network: each device's integration, signal, IP address and reboots, weakest first](../images/wifi-signal.png)
+![Network → Signal for the Wi-Fi network: each device's integration, signal, IP address, reboots and when it was last seen, weakest first](../images/wifi-signal.png)
 
 Turn on **Wi-Fi and other devices** in **Settings → Sources** and press **Save and restart**. The devices show as their own network, named **Wi-Fi**.
 
@@ -84,7 +84,7 @@ See [Health checks](Health-Checks.md) for the full list.
 
 ## Bluetooth (beta)
 
-![Network → Signal for the Bluetooth network: the Receivers card, and each device weakest first with the receiver that hears it best and its signal](../images/bluetooth-receivers.png)
+![Network → Signal for the Bluetooth network: the Receivers card with three receivers online, and the Coverage per room card with its advice and rooms](../images/bluetooth-receivers.png)
 
 Turn on **Bluetooth** in **Settings → Sources** and press **Save and restart** to track your Bluetooth devices too: BTHome, Xiaomi BLE, SwitchBot, Govee, Inkbird and any other device Home Assistant has a Bluetooth address for. They show as their own network, named Bluetooth. The app reads Home Assistant and never sends anything to your devices.
 
@@ -103,6 +103,8 @@ Signal, receivers and connection slots come from Home Assistant's Bluetooth webs
 Zigbee2MQTT's tools aren't available for Bluetooth devices.
 
 A device's page has a **Heard by** card instead of **Link quality**. When the receiver that usually hears it is offline, the card says the other receivers hear it now.
+
+![A Bluetooth sensor's page: status, battery and signal at the top, and the Heard by card with two proxies and their signal](../images/bt-device.png)
 
 The **Network** tab for the Bluetooth network has **Signal** (the receivers, the coverage per room, then every device weakest first with the receiver that hears it best) and **Floor plan**.
 

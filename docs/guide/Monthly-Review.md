@@ -1,14 +1,14 @@
 # Monthly review
 
-![Upkeep → Review for last month: time online, devices tracked, batteries changed, the network score and the most and least reliable devices](../images/review.png)
+![Upkeep → Review for last month: the reliability goals at the top, then time online, devices tracked, batteries changed, the network score and the most and least reliable devices](../images/review.png)
 
-**Upkeep → Review** sums up what Shepherd has on record for **Last month**, **Last 3 months** or **This year**. An earlier year with at least 7 days of history has a button of its own (**2025**):
+**Upkeep → Review** sums up what Shepherd has on record for **Last month**, **Last 3 months** or **This year**. An earlier year with at least 7 days of history has a button of its own (such as **2026**):
 
 - **Time online, all devices**: the share of the period your devices were online, with the number of drop-outs.
 - **Devices tracked**, with how many were added, removed or replaced, and for this year how many there are now.
 - **Batteries changed**, by battery type, with the cost when every type changed has a price in **Settings → Battery brands → Battery prices**.
 - **Messages received** and **Problems solved**, over all devices. Shepherd keeps these as monthly totals for 3 years. The counting starts with the version that added it (with up to 14 days of messages and 31 days of problems from before), and the tile says "Counted since" that date when the period began earlier.
-- **Network score by month**: the average of the daily network score. Daily scores are kept for 90 days, so a longer period starts later and says so.
+- **Network score by month**: the average of the daily network score. A single month shows the daily scores instead, as **Network score**. Daily scores are kept for 90 days, so a longer period starts later and says so.
 - **Most and least reliable**: devices by time online. A device is ranked only if it was tracked for 80 % of the period (never less than 7 days), so a new device with one bad day doesn't top the list.
 - **What happened**: the longest outage of one device, the best and worst month by time online, the most and least reliable models, power cuts and the longest one, firmware updates, Zigbee2MQTT and coordinator updates and whether any made the network less reliable, the longest-lasting battery and the device that gets through batteries fastest. A year also has the day the first device was seen. A row with nothing on record is left out.
 
@@ -21,6 +21,8 @@ If Shepherd's history starts inside the period, the review counts from the first
 **Hide device names** is on until you turn it off. The picture then has models and counts only: no device names, areas, addresses, network names or battery cost. A device whose model isn't known, or whose model is its own name, is "Device 1". The copied text and the PDF have "Device 1", "Device 2" and so on. Turn it off for a copy with the names in it.
 
 ## Reliability goals
+
+![The Reliability goals card: a 99.5 % goal for all devices that is behind, with the offline time left and the device that used most of it](../images/goals.png)
 
 **Upkeep → Review → Reliability goals** follows a goal such as "99.5 % online" for a group of devices, month by month. Press **Add a goal**, pick the devices and type the percentage (90 to 99.99). The dialog says what it means in time: 99.5 % leaves each device 3 h 36 min of offline time in a 30-day month.
 

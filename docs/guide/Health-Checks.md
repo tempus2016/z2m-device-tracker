@@ -4,7 +4,7 @@ The app runs its checks every minute. Everything it finds is listed on the **Hea
 
 ## The Health tab
 
-![The Health tab: the problem count, a score ring per network, Ongoing problems with their fix, This week and Recent](../images/health-issues.png)
+![The Health tab: the problem count, the mesh score, problems grouped under Offline and Signal and range with their fix, This week, Recent and Elsewhere](../images/health-issues.png)
 
 The card at the top says how many problems need attention, how many are new since you last looked, and how many other devices are fine. The count matches the Health tab's badge. It also shows each network's score as a small ring with the change since last week. Press a ring for the four parts of the score and its 30-day trend.
 
@@ -25,7 +25,7 @@ An action is listed when it clears two problems or more, or when it holds a prob
 
 ### Grouped by cause
 
-The list is grouped by cause: **Offline**, **Signal and range**, **Batteries**, **Readings**, **Updates**, **Settings worth a look**, **Tidy-up** and **Other**. Each heading shows a count and the first few names. Press a heading to open or close its group. A group with a problem in it starts open, a group with only things worth a look starts closed, and your browser remembers what you opened or closed. In a group, new problems come first.
+The list is grouped by cause: **Offline**, **Signal and range**, **Batteries**, **Readings**, **Updates**, **Settings worth a look**, **Tidy-up** and **Other**. Each heading shows a count and the first few names. Press a heading to open or close its group. A group with a problem in it starts open, a group with only things worth a look starts closed, and your browser remembers what you opened or closed. In a group, problems come first, with the ones that turned up since you last looked at the top, and things only worth a look follow.
 
 ### Since you last looked
 
@@ -46,7 +46,9 @@ The "last looked" time is kept in each browser, so your phone and your laptop ea
 
 ### What changed before a bad day
 
-When a score went down, its ring also lists **What changed**: everything Shepherd recorded on that network in the 24 hours before the drop. Shepherd picks the most recent day in the last 7 days when the score fell and something was recorded, and the header gives the exact window. Without a fall it shows the last 24 hours.
+![An opened mesh score: devices online, average link quality, backup routes, open problems, the 30-day trend, and the likely cause of a drop](../images/mesh-score.png)
+
+When a score went down, its ring also lists what changed: everything Shepherd recorded on that network in the 24 hours before the drop. Shepherd picks the most recent day in the last 7 days when the score fell and something was recorded, and the header gives the exact window. Without a fall it shows the last 24 hours.
 
 The list has two parts:
 
@@ -55,13 +57,9 @@ The list has two parts:
 
 **Copy as text** copies the list, for a forum post or an issue. **Open Activity for this window** opens Activity with only that network's events in that window. **Show all** there clears the filter.
 
-Below it, warnings are grouped:
+### What a row shows
 
-- **New**: problems that turned up since you last looked at Health. Your browser remembers what you've seen.
-- **Ongoing**: problems you've seen before that are still there.
-- **Network**: problems with a whole network, such as Zigbee2MQTT offline or pairing left open.
-
-Info problems are in a separate list, **Worth a look**.
+![The menu of an offline light on Health, with Replace, Snooze 7 days, Ignore and Give to](../images/issue-menu.png)
 
 Each device has one row, led by its main problem, with one main action. The ⋮ menu holds the other actions, including **Snooze 7 days** and **Ignore** (see [Ignoring a problem](#ignoring-a-problem)). A device's other problems fold under "+1 more" (or "+2 more" and so on); open it to see them, each with its own actions. A router that is offline with devices behind it is one row, with **Show N** to list those devices. A power loss in a room is one row too. See [Alerts and notifications](Alerts-and-Notifications.md).
 
@@ -73,9 +71,36 @@ Beside the inbox, or below it on a phone:
 
 - **This week** sums up outages, joins, devices that left, renames and batteries due.
 - **Recent** shows the latest events, with a flapping network folded into one line. **All activity** opens the full Activity page.
+- **Other homes** is there when you added another Shepherd in Settings. It shows that home's problems.
 - **Elsewhere** has one line for each section on another tab that has something to show, such as **Coordinator**, **Broker**, **Radio**, **Groups**, **Batteries**, **Maintenance**, **Models** and **Community**, so a glance says whether anything there needs a look. Below them are how alerts are sent, when each network was last scanned, **Alert settings**, **Rename to pattern** when devices fail the [Naming](#naming) check, and **Run routing scan**.
 
 Firmware updates aren't listed on Health. They're under **Upkeep → Updates**. See [Firmware updates](Firmware-Updates.md).
+
+### Activity, incidents and problems
+
+**All activity** on the **Recent** card opens the Activity page. It lists every event by day:
+
+![The Activity page with All events chosen: firmware updates, a binding, a settings change and a routing scan, by day](../images/activity.png)
+
+**Incidents** groups devices that dropped together, with the likely cause. See [Incidents](Devices-and-History.md#incidents).
+
+![The Incidents view: one incident with a router as its likely cause, how long it lasted and how many devices it touched](../images/incidents.png)
+
+**Problems** lists past and open problems with when each one opened and how long it lasted. See [Problem history](Devices-and-History.md#problem-history).
+
+![The Problems view: open problems with the day each one opened and how long it has lasted](../images/problems.png)
+
+### On a phone or a wall tablet
+
+On a phone the tabs are at the bottom and each problem's button sits under its text.
+
+![The Health tab on a phone, with the problem count, the mesh score and the first problems](../images/health-phone.png)
+
+The wall view shows the same problems in large type for a tablet on the wall. See [Wall view for a tablet](Integration-and-Card.md#wall-view-for-a-tablet).
+
+![The wall view: 4 things need you, with a large tile for each problem, the Zigbee network and the next battery](../images/wall-view.png)
+
+### Severity
 
 Each problem has a severity:
 
@@ -103,7 +128,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `update` | Firmware update available | Info | Zigbee2MQTT reports a firmware update is available. Listed under **Upkeep → Updates**, not on Health. |
 | `replacement` | Possible replacement | Info | It has the same name as a removed device it isn't linked to (see [Replacements](Devices-and-History.md#replacements)), or it is the same model as a device that went offline or was removed while it joined (see [Suggested replacements](Replacing-a-Device.md#suggested-replacements)). |
 | `network_offline` | Network offline | Warning | The network or its coordinator has stopped responding for 2 minutes. An outage at the usual time of a daily one shows as **Expected outage** instead. See [Expected outage](#expected-outage). |
-| `restart_required` | Restart needed | Info | Zigbee2MQTT says it needs a restart to apply a settings change. **Restart Zigbee2MQTT** does it from here. |
+| `restart_required` | Restart needed | Info | Zigbee2MQTT says it needs a restart to apply a settings change. **Next release:** **Restart Zigbee2MQTT** does it from here. |
 | `pairing_open` | Pairing left open | Warning | Pairing (permit join) has been open for 10 minutes, or something other than Shepherd opened it. One per network. |
 | `flapping` | Keeps dropping out | Warning | It went offline 4 or more times, or left the network twice, in the last 24 hours, even if each drop was too short for the Offline check. |
 | `chatty` | Chatty device | Warning or Info | Warning when it averages more than `chatty_per_hour` messages an hour (default 1200) over 6 hours. Info when it sends 5 times its usual rate, and at least 360 an hour. |
@@ -127,9 +152,9 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `channel_overlap` | Zigbee channel overlaps Wi-Fi | Info | A Zigbee network's channel sits inside one of the 2.4 GHz Wi-Fi channels you entered (`wifi_channels`). One per network. Zigbee2MQTT and ZHA only. |
 | `sensor_disagree` | Sensors that disagree | Info | It reads a steady 1.0 °C or more above another device in the same Home Assistant area (5 % for humidity), over at least 7 of the last 14 days. One row per pair. See [Sensors that disagree](#sensors-that-disagree). |
 | `upgrade_worse` | Worse since the upgrade | Info | After a Zigbee2MQTT or coordinator firmware upgrade, the week after looks clearly worse than the week before, once at least 2 days of it have passed. Shown for 30 days, or until you dismiss it. One per network. See [Effect of an upgrade](#effect-of-an-upgrade). |
-| `router_missing` | Router the adapter forgot | Info | An adapter with a Texas Instruments chip no longer has a router in its memory. Asked once a week. One per network. See [Router the adapter forgot](#router-the-adapter-forgot). |
-| `custom_code` | Added code after an update | Info | Zigbee2MQTT was updated in the last 14 days and still loads converters or extensions you added. One per network. See [Added code after an update](#added-code-after-an-update). |
-| `group_missed` | Doesn't follow its group | Info | A device missed at least 3 of the last 10 commands to a Zigbee2MQTT group. Only for groups with **Check that everyone follows** on. One per group. See [Doesn't follow its group](#doesnt-follow-its-group). |
+| `router_missing` | Router the adapter forgot | Info | **Next release:** An adapter with a Texas Instruments chip no longer has a router in its memory. Asked once a week. One per network. See [Router the adapter forgot](#router-the-adapter-forgot). |
+| `custom_code` | Added code after an update | Info | **Next release:** Zigbee2MQTT was updated in the last 14 days and still loads converters or extensions you added. One per network. See [Added code after an update](#added-code-after-an-update). |
+| `group_missed` | Doesn't follow its group | Info | **Next release:** A device missed at least 3 of the last 10 commands to a Zigbee2MQTT group. Only for groups with **Check that everyone follows** on. One per group. See [Doesn't follow its group](#doesnt-follow-its-group). |
 | `group_member_offline` | Group members offline | Info | A Zigbee2MQTT or ZHA group has members that have been offline for longer than `offline_alert_minutes`. One per group, listing the offline members. Members whose Offline check is ignored don't count. |
 | `reliability_goal` | Reliability goal at risk | Info | A [reliability goal](Monthly-Review.md#reliability-goals) you set has at most a fifth of its offline time left this month and is behind, or it was missed. One per goal, until the month ends. |
 | `left_open` | Open longer than usual | Info | A door or window has been open for at least 3 times as long as is usual for it at that time of day, and at least 30 minutes. Zigbee2MQTT contact sensors only. See [Open longer than usual](#open-longer-than-usual). |
@@ -168,19 +193,21 @@ Three more are events rather than ongoing problems. They never show on the Healt
 
 ### Choosing which checks alert
 
-On **Settings → Checks**, set each check to **Off**, **Show in Health** or **Show and notify**. Only Offline, Not heard from, Stopped reporting, Reading not changing, Low battery, Weak signal, Never identified, Network offline, Pairing left open and the three events notify by default. The others show on the Health tab but don't send alerts until you set them to **Show and notify**. See [Configuration](Configuration.md).
+On **Settings → Checks**, set each check to **Off**, **Show in Health** or **Show and notify**. Only Offline, Not heard from, Stopped reporting, Reading not changing, Measurement stuck, Low battery, Weak signal, Never identified, Network offline, Pairing left open and the three events notify by default. The others show on the Health tab but don't send alerts until you set them to **Show and notify**. See [Configuration](Configuration.md).
 
-![A problem with its Used by list: the automations, scripts and scenes that use the device](../images/used-by.png)
+![Settings → Checks: switches for learned rhythm and grouping, then Off, Show in Health or Show and notify for each check](../images/checks.png)
 
 A device with a problem also shows **Used by**: the Home Assistant automations, scripts and scenes that use it, each linked to its editor. That tells you what stops working while the problem lasts. See [Alerts and notifications](Alerts-and-Notifications.md).
 
 ### With ZHA or Matter
 
-Many checks need what only Zigbee2MQTT provides: bindings, commands, its own settings and health, and the broker. When Zigbee2MQTT is not one of your sources, **Settings → Checks** lists only the checks that can fire: Offline, Stopped reporting, Low battery, Battery running down, Weak signal, Signal dropping, Link quality stuck, Possible replacement, Network offline, Keeps dropping out, Battery draining fast, Single point of failure, Ghost router, Changes router often, Daily signal dip, Zigbee channel overlaps Wi-Fi, Coordinator backup (ZHA only), Maintenance overdue, Warranty ending, Naming, Broken automations, Rated poorly by others, Device joined and Device left. With ZHA also Firmware update available, Runs firmware you noted, Reading not changing, Measurement stuck, Impossible reading and Sensors that disagree, from [its Home Assistant sensors](ZHA-and-Matter.md#readings-with-zha). See [ZHA and Matter](ZHA-and-Matter.md).
+Many checks need what only Zigbee2MQTT provides: bindings, commands, its own settings and health, and the broker. When Zigbee2MQTT is not one of your sources, **Settings → Checks** lists only the checks that can fire: Offline, Stopped reporting, Low battery, Battery running down, Weak signal, Signal dropping, Link quality stuck, Possible replacement, Network offline, Keeps dropping out, Battery draining fast, Single point of failure, Router filling up, Changes router often, Daily signal dip, Not like itself, Reliability goal at risk, Maintenance overdue, Warranty ending, Naming, Broken automations, Rated poorly by others, Device joined and Device left. With Matter also Thread network split, Thread mesh in pieces and One border router. With ZHA also Ghost router, Zigbee channel overlaps Wi-Fi, Coordinator backup, Coordinator running hot, Group members offline, Firmware update available, Runs firmware you noted, Reading not changing, Measurement stuck, Impossible reading, Sensors that disagree and Freezer or fridge too warm, the last five from [its Home Assistant sensors](ZHA-and-Matter.md#readings-with-zha). See [ZHA and Matter](ZHA-and-Matter.md).
 
 ## What to do about each
 
 ### Help me fix this
+
+![Help me fix this for an offline light, step 1 of 4: press Ping and wait for an answer](../images/help-me-fix.png)
 
 A device that is offline, not heard from, stopped reporting, or has a weak or dropping signal has a **Help me fix this** button, on its Health row and on its own page. It opens a window with one thing to try at a time.
 
@@ -198,9 +225,17 @@ Nothing is sent to a device unless you press the button on a step (**Ping**, **I
 
 When all steps are done and it still doesn't work, the window lists what is left: pairing the device again, replacing it, or a [report for a helper](Troubleshooting.md#report-for-a-helper). Your place in the steps isn't saved: closing the window ends it.
 
+### Keep a note of what you tried
+
+The **Repair log** on a device's **Notes** tab keeps what you tried and whether it helped. See [Repair log](Devices-and-History.md#repair-log).
+
+![A device's repair log with one entry, Moved it, marked Worked](../images/repair-log.png)
+
 ### Offline
 
-Check the device has power. For a battery device, check the battery. If it's a router, devices that route through it may go offline too. If it comes back and drops again, look at its signal on the [network map](Network-Map.md). If it has died, [replace it](Replacing-a-Device.md).
+Check the device has power. For a battery device, check the battery. If it's a router, devices that route through it may go offline too. If it comes back and drops again, look at its signal on the [network map](Network-Map.md). If it has died, [replace it](Replacing-a-Device.md). **Upkeep → Models** keeps count of the spare devices you have, and names models with a device offline and none on the shelf. See [Spares](Replacing-a-Device.md#spares).
+
+![The Spares card: a bulb model with none on the shelf, 1 offline now and 7 devices that use it](../images/spares.png)
 
 If the tracker has no record of when a device went offline, it counts from when it first sees the device offline, so the alert still comes. A recorded time is kept across app restarts.
 
@@ -242,7 +277,7 @@ The device is still talking but one reading has stopped changing. That usually m
 
 ### Measurement stuck
 
-A reading that used to move, such as a plug's power, has held one value (usually 0) for days while the device still switches and reports. The device has most likely lost its reporting setup, or its meter has failed. Choose **Reconfigure** on the problem: it sets the reporting up again, and the problem clears as soon as the reading moves. For a ZHA device, use **Reconfigure** on its page in Home Assistant. If it stays stuck after a Reconfigure, check the device on its Zigbee2MQTT page (Reporting tab), or re-pair it.
+A reading that used to move, such as a plug's power, has held one value (usually 0) for days while the device still switches and reports. The device has most likely lost its reporting setup, or its meter has failed. Choose **Reconfigure** on the problem: it sets the reporting up again, and the problem clears as soon as the reading moves. For a ZHA device the button needs [Allow changes to ZHA](ZHA-and-Matter.md#allow-changes-to-zha); without it, use **Reconfigure** on its page in Home Assistant. If it stays stuck after a Reconfigure, check the device on its Zigbee2MQTT page (Reporting tab), or re-pair it.
 
 What counts:
 
@@ -269,7 +304,7 @@ The row appears on the device that reads higher, for example "Reads 1.4 °C abov
 - a gap that barely moves: a standard deviation under 0.4 °C (2 % for humidity),
 - at least 7 days of history, with 72 or more hours in which both devices reported, the latest within 2 days.
 
-Shepherd keeps one average an hour per device for 14 days for this, so the first rows can appear a week after you install the version that has the check. A thermostat's `local_temperature` counts as its temperature. Devices without an area are not compared.
+Shepherd keeps one average an hour per device for 14 days for this, so the first rows can appear a week after you install it. A thermostat's `local_temperature` counts as its temperature. Devices without an area are not compared.
 
 Two buttons:
 
@@ -296,7 +331,9 @@ A steady value alone is no problem, so these aren't flagged either:
 
 ### Never identified
 
-The interview didn't finish. Choose **Interview again** first; wake a battery device by pressing a button on it. If that fails, remove the device and pair it again, close to the coordinator or a router.
+The interview didn't finish. Remove the device and pair it again, close to the coordinator or a router. **Pair again** on the problem opens the pairing helper.
+
+**Next release:** Choose **Interview again** first; wake a battery device by pressing a button on it. Pair it again only if that fails.
 
 ### Firmware update
 
@@ -308,8 +345,6 @@ Choose **Link** if the new device really does replace the removed one. Otherwise
 
 ### Network offline
 
-![Network → Coordinator: Zigbee2MQTT and coordinator versions, outages, and the coordinator backup copies](../images/coordinators.png)
-
 Every device on that network is unreachable. Check the Zigbee2MQTT app is running and the coordinator has power and, for a network coordinator, a network connection. The alert clears itself when the network comes back.
 
 ### Expected outage
@@ -318,13 +353,13 @@ Some setups take the network down on a schedule: a nightly Zigbee2MQTT restart, 
 
 An expected outage still shows on Health, as **Expected outage** with its usual time and length, but sends no alert. If it runs on more than 30 minutes past the end of that window, it becomes a normal **Network offline** alert. An outage at any other time of day alerts as usual.
 
-Nothing is set by hand, and it stops applying within a week of the schedule stopping. Set `expected_outages` to `false` to be alerted every time.
+Nothing is set by hand, and it stops applying within a week of the schedule stopping. Turn off **Settings → Checks → Expected outages** (`expected_outages`) to be alerted every time.
 
 ### Pairing left open
 
 While pairing is open, any nearby Zigbee device can join your network. If you're not pairing anything, choose **Close now** on the problem. The detail says who opened it (the Zigbee2MQTT frontend, or Home Assistant or an automation), whether it's open only through one device, and when it closes by itself.
 
-The check sends an alert by default. Existing installs get this alert switched on once when they update to 1.2.0; turn it off on **Settings → Checks** if you don't want it.
+The check sends an alert by default. Turn it off on **Settings → Checks** if you don't want it.
 
 ### Keeps dropping out
 
@@ -399,11 +434,15 @@ The check uses the `bridge/health` messages Zigbee2MQTT 2.5 and newer sends, eve
 
 ### Router the adapter forgot
 
+**Next release:** this section describes something that comes in version 4.6.0.
+
 Adapters with a Texas Instruments chip (CC2652, CC1352 and the like) keep a list of the routers that joined them. A router can be missing from it, for example after the adapter was swapped or its backup restored. It may work for months, or messages through it may get lost. Pair it again without removing it first: its name, settings and history stay.
 
 Shepherd asks for the list once a week, and **Network → Coordinator → More details → Check now** asks at once. It only reads. Other adapters keep no such list, so the check isn't there for them. **Dismiss** hides the problem until a different router goes missing.
 
 ### Added code after an update
+
+**Next release:** this section describes something that comes in version 4.6.0.
 
 You added converters or extensions to Zigbee2MQTT, and Zigbee2MQTT was updated. Code written for the old version can stop working with the new one, and a device that needed a converter may be supported by now. See whether the devices it is for still work, then look in Zigbee2MQTT whether you can remove it. **Network → Coordinator → More details** lists the files and the devices that use one. Shepherd reads the names only, never the code.
 
@@ -423,6 +462,8 @@ A Thread network with Matter devices has a single border router, so there is one
 
 ### Doesn't follow its group
 
+**Next release:** this section describes something that comes in version 4.6.0.
+
 A device missed at least 3 of the last 10 commands to a group that has [Check that everyone follows](#check-that-everyone-follows) on. First use **Ask the devices** on **Network → Groups**: it may have forgotten the group, and **Add again** settles that. If it knows the group, it doesn't hear the command. A group command is sent once and nobody confirms it, so a weak link shows here first: look at its signal and at the routers near it. **Dismiss** hides the problem until another member starts to miss commands.
 
 ### Group members offline
@@ -432,6 +473,8 @@ A light or plug in a group is offline, so the group won't switch it. Check the m
 A member whose Offline check you ignored is left out of the count and the names, so a light that is switched off at the wall every day doesn't keep the problem open. If no other member is offline, there is no problem. **Network → Groups** still shows that member as offline. To hide the problem for one whole group, use **Snooze 7 days** or **Ignore** in the row's ⋮ menu (see [Ignoring a problem](#ignoring-a-problem)).
 
 ### Daily signal dip
+
+![Network → Radio: the Zigbee channel between two Wi-Fi channels, link quality by hour with a dip in the evening, and the daily signal dip note](../images/radio.png)
 
 Something switches on at the same time most days and drowns out the Zigbee signal: busy Wi-Fi on an overlapping channel, a microwave, or a USB 3 device near the coordinator. The detail says when it happens. **Network → Radio** shows the hourly chart once a network has a week of link quality from at least 3 devices. See [Radio channels](Network-Map.md#radio-channels).
 
@@ -446,9 +489,17 @@ Something switches on at the same time most days and drowns out the Zigbee signa
 
 **See the N devices** lists the devices that dip, each with its area and router. Press one to open it. A router is known only after a routing scan, and an area only when the device has one in Home Assistant.
 
+**Mark something** in the interference log on the same page notes when a microwave ran or an access point was added, so you can compare it with the signal. See [Interference log](Network-Map.md#interference-log).
+
+![Mark something: what happened, whether it lasts a while or stays, and its start and end](../images/interference-add.png)
+
 ### Zigbee channel overlaps Wi-Fi
 
 Your Zigbee network shares its part of the 2.4 GHz band with one of your Wi-Fi channels. That is common and often fine. If devices drop out, busy Wi-Fi may be why. The detail lists the Zigbee channels that are clear of all your Wi-Fi channels. Moving your Wi-Fi is usually easier than moving Zigbee. **How to change** explains both. **Snooze** hides the problem for 7 days. See [Zigbee channel and Wi-Fi](Network-Map.md#zigbee-channel-and-wi-fi).
+
+If you do move Zigbee, **Network → Radio → Plan a channel change** shows which devices may not follow, then who came back. See [Changing the channel or the coordinator](Network-Map.md#changing-the-channel-or-the-coordinator).
+
+![Change the Zigbee channel: channels clear of your Wi-Fi, the state of the coordinator backup and the devices to keep an eye on](../images/channel-change.png)
 
 ### Slow to respond
 
@@ -474,7 +525,7 @@ Nothing shows until the device has 7 days of history from before the change. If 
 
 The check never repeats another one. When [Chatty device](#chatty-device), [Battery draining fast](#battery-draining-fast), or [Weak signal or Signal dropping](#weak-signal-and-signal-dropping) already reports the same device, this check stays quiet for that measure. A device shows one row: messages first, then battery, then signal.
 
-What to do: open the device and look at the **Trends** tab (or **Battery**) for when the change began, then check what happened then: a firmware update, a changed reporting setting, an automation sending commands in a loop, or something moved or unplugged near it. It shows on Health only; switch its notification on in **Settings → Checks** if you want an alert.
+What to do: open the device and look at **Trends** (or **Battery**) for when the change began, then check what happened then: a firmware update, a changed reporting setting, an automation sending commands in a loop, or something moved or unplugged near it. It shows on Health only; switch its notification on in **Settings → Checks** if you want an alert.
 
 ### Sends different data
 
@@ -538,6 +589,8 @@ It only sees the power a plug reports. Don't rely on it to keep food or a cellar
 
 ### Maintenance overdue
 
+![Upkeep → Maintenance: one overdue alarm test and three jobs due soon, each with Mark done](../images/maintenance.png)
+
 A job you set on the device, such as testing a smoke alarm, is due. Do it, then choose **Mark done** under **Upkeep → Maintenance** or on the device's **Notes** tab. See [Maintenance tasks](Devices-and-History.md#maintenance-tasks).
 
 ### Warranty ending
@@ -594,6 +647,28 @@ A receiver has used every connection slot it has for an hour. Devices that need 
 
 The device depends on one receiver that is already busy. If that receiver stops, the device goes quiet. Add a proxy that can hear it, or move the device closer to another receiver.
 
+## Checks you start yourself
+
+These are on **Upkeep → Maintenance**.
+
+### Before a holiday
+
+**Holiday check** lists what could fail while you are away. See [Holiday check](Devices-and-History.md#holiday-check).
+
+![The Holiday check result: safety sensors to test, devices to fix before you leave and what is worth a look](../images/holiday-check.png)
+
+### Smoke, gas and leak sensors
+
+**Safety tests** checks that a sensor's signal gets through to Shepherd. It can't tell whether the sensor detects smoke, gas or water. See [Safety tests](Devices-and-History.md#safety-tests).
+
+![The Safety tests card: two smoke alarms and two leak sensors, one test overdue](../images/safety-tests.png)
+
+### What comes on after a power cut
+
+**After a power cut** shows which lights and switches come on when the power is back. See [After a power cut](Devices-and-History.md#after-a-power-cut).
+
+![The After a power cut card: 7 of 12 lights and switches come on, the others go back to what they were](../images/power-cut.png)
+
 ## Ignoring a problem
 
 The ⋮ menu on a problem has two ways to stop flagging it for that device:
@@ -627,9 +702,11 @@ Problems folded under **+N more** on a row can't be given out from there yet; th
 
 ## Network tab sections
 
-Network-wide details that used to sit on Health are on the **Network** tab. Health's **Elsewhere** card links to each one.
+Network-wide details are on the **Network** tab, and the automations lists are on **Upkeep → Maintenance**. Health's **Elsewhere** card links to the sections that have something to show.
 
 ### Coordinators
+
+![Network → Coordinator with the details open: versions, outages, backup copies, connection, memory and Zigbee2MQTT settings changes](../images/coordinators.png)
 
 **Network → Coordinator** shows five facts for each network: the Zigbee2MQTT version, the coordinator type and firmware, outages and restarts in the last 7 days, **Leaves this week**, and the coordinator backup's age and device count. A coordinator with a temperature sensor in Home Assistant also shows its **Temperature** there; see [Coordinator running hot](#coordinator-running-hot).
 
@@ -646,13 +723,21 @@ Memory, MQTT traffic and the memory chart come from the `bridge/health` messages
 
 More details also shows the [effect of the latest upgrade](#effect-of-an-upgrade) and the [Zigbee2MQTT settings changes](#zigbee2mqtt-settings-changes). The same page keeps the last 10 copies of each network's coordinator backup, with what changed between them and a **Download** button.
 
+**Swap the coordinator** helps when you get a new adapter: it says whether your devices can stay paired, then follows who came back. See [Changing the channel or the coordinator](Network-Map.md#changing-the-channel-or-the-coordinator).
+
+![Swap the coordinator: choose the new adapter, the state of the backup and the devices to keep an eye on](../images/swap-coordinator.png)
+
 #### What an update changes
+
+**Next release:** this section describes something that comes in version 4.6.0.
 
 **More details → What an update changes** reads Zigbee2MQTT's release notes for every version newer than yours and shows only what is about your home: notes to everyone, lines that name one of your models, and lines about your kind of adapter. If you load converters or extensions of your own, it says so, because an update can break those. Each line links to where it comes from, in English.
 
 The notes are fetched from GitHub when you press the button, at most once an hour. The request says nothing about your home: the comparison is done by Shepherd. A newly supported device counts when its line names a model you already own. A line is only found when it names the model the way Zigbee2MQTT does, so a change that is described in general words is counted under the other changes. The full release notes are linked below the list.
 
 **The card on Health.** While a newer Zigbee2MQTT is waiting, Health shows the same list without being asked: the devices it changes, marked **New** or **Fix**, then your adapter, with notes to everyone first.
+
+![The card on Health for a waiting Zigbee2MQTT update: your own code, two device models with what is new or fixed, and the adapter](../images/z2m-update.png)
 
 - It appears when Home Assistant offers the Zigbee2MQTT update, so you can install it right away. Skip the update in Home Assistant and the card goes too.
 - It goes by itself as soon as Zigbee2MQTT runs the new version. With two networks, it stays for the one that isn't updated yet.
@@ -670,6 +755,8 @@ The notes are fetched from GitHub when you press the button, at most once an hou
 
 #### Changes made in Shepherd
 
+**Next release:** this section describes something that comes in version 4.6.0.
+
 **Network → Coordinator → Changes made in Shepherd** lists what you changed from Shepherd on a Zigbee2MQTT network: names, options, settings, bindings and groups, with what it was before. Only changes Zigbee2MQTT accepted are listed, the newest 200.
 
 **Undo** puts back what it was before. Anything that was changed again since is left alone, and when nothing of a change is left the button is gone. An undo is a change too, so it has its own **Undo**. Some things don't come back:
@@ -682,6 +769,8 @@ The notes are fetched from GitHub when you press the button, at most once an hou
 Changes made on Zigbee2MQTT's own page aren't listed. A snapshot finds those.
 
 #### Setup snapshots
+
+**Next release:** this section describes something that comes in version 4.6.0.
 
 **Setup snapshots**, below it, keeps what your whole Zigbee2MQTT setup looks like: device names, options, bindings, the devices' own settings, groups with members and scenes, and Zigbee2MQTT's settings. Save one before a big change. Shepherd also saves one a week when something changed, and keeps the last 4 of those next to 10 of your own.
 
@@ -713,21 +802,23 @@ A clearly worse week raises [Worse since the upgrade](#worse-since-the-upgrade).
 
 ### Zigbee2MQTT settings changes
 
-![Zigbee2MQTT settings changes on the Coordinators card](../images/settings-history.png)
-
-Changes to Zigbee2MQTT's own settings are listed under **Zigbee2MQTT settings changes**, with the old and new value, and written to the Activity page as "settings changed". Changes to one device's options in Zigbee2MQTT go in that device's logbook instead.
+Changes to Zigbee2MQTT's own settings are listed on **Network → Coordinator → More details** under **Zigbee2MQTT settings changes**, with the old and new value, and written to the Activity page as "settings changed". Changes to one device's options in Zigbee2MQTT go in that device's logbook instead.
 
 Passwords, the network key, the PAN ID and tokens are never stored or shown. A change to one of them shows as **Changed (value hidden)**. The last 200 changes are kept.
 
 ### Groups
 
-![The Groups card: each Zigbee2MQTT group with how many members are online](../images/group-health.png)
+**Network → Groups** lists every Zigbee2MQTT and ZHA group with how many of its members are online. ZHA groups always show their members, and can be [made and changed here](ZHA-and-Matter.md#groups-with-zha). A group with offline members shows each member, with the offline ones in red.
 
-**Network → Groups** lists every Zigbee2MQTT and ZHA group with how many of its members are online. Both can be made and changed here: see [Change Zigbee2MQTT groups](#change-zigbee2mqtt-groups) and [Groups with ZHA](ZHA-and-Matter.md#groups-with-zha). Every group starts closed. Its row still says when members are offline or have left. Tap it to see the members, with the offline ones in red.
+**Next release:** Zigbee2MQTT groups can be made and changed here too: see [Change Zigbee2MQTT groups](#change-zigbee2mqtt-groups). Every group then starts closed. Its row still says when members are offline or have left. Tap it to see the members.
 
 A device that dropped out of a group but is still on the network (for example after it left and was re-paired) is shown for 30 days, until it's back in the group, or until the group is deleted. Leaving a group is only noticed while the app is running.
 
 #### Change Zigbee2MQTT groups
+
+**Next release:** this section describes something that comes in version 4.6.0.
+
+![Network → Groups with one group open: On, Off and Set, its members, a scene, Check that everyone follows, Settings and Delete](../images/groups.png)
 
 **New group** makes one. Give it a name and tick its members. A group number is optional: leave it empty and Zigbee2MQTT picks a free one. Tap a group to open it:
 
@@ -737,6 +828,8 @@ A device that dropped out of a group but is still on the network (for example af
 - **Settings** has the name, a description, the default transition, when the group counts as off, whether the group shows in Home Assistant, and under **Advanced** the MQTT settings. Changing when the group counts as off needs a restart of Zigbee2MQTT.
 - **Delete** asks every member to leave first. If one doesn't answer, Shepherd says so and offers **Delete anyway**. That member may then still listen to the old group until it is reset or paired again.
 
+![The New group window: a name, an optional number and the devices to tick](../images/group-new.png)
+
 **Leave all groups**, on a device's page under **Bindings**, takes the device out of every group it is in.
 
 Shepherd asks for a confirmation when a group has a lock, an alarm or a device you marked critical in it.
@@ -745,17 +838,25 @@ Devices don't answer a command sent to a group. From Zigbee2MQTT 2.15 Shepherd s
 
 #### Check that everyone follows
 
+**Next release:** this section describes something that comes in version 4.6.0.
+
 Zigbee2MQTT normally assumes that every member did what the group was told, and shows that as their state. Open a group and press **Turn on** under **Check that everyone follows** to have Shepherd look for itself. A few seconds after the group is switched on or off, by anyone, it asks each member whether it is on, and asks once more before it says that one didn't follow. The open group shows the last result and how often each member missed the last 10 checks. A member that missed 3 of them is listed on **Health** as [Doesn't follow its group](#doesnt-follow-its-group).
 
 It is off for every group until you turn it on, because each check is a message to every member. A group is checked at most once a minute. Only switching on and off is checked, not a toggle, a colour or a scene. Devices on batteries, devices that are offline and a light that was switched by itself in the meantime are left out.
 
 #### Groups from your rooms
 
+**Next release:** this section describes something that comes in version 4.6.0.
+
 **From rooms** lists the Home Assistant areas with two or more Zigbee2MQTT lights. For each you can make a group of all its lights, add the lights that an existing group of that room doesn't have yet, or leave it. Nothing is made until you press **Make groups**. Rooms that already have a group with exactly these lights are only named.
 
 #### Ask the devices
 
+**Next release:** this section describes something that comes in version 4.6.0.
+
 Each device keeps its own list of the groups it is in, and that list decides what it listens to. It can differ from Zigbee2MQTT's list, for example after a reset or a failed change. **Ask the devices** asks every mains-powered device on the network which groups it remembers, and which scenes for them, and shows what differs:
+
+![What the devices remember: one light has forgotten its group, with Add again](../images/group-ask.png)
 
 | Row | What it means | What you can do |
 |---|---|---|
@@ -777,9 +878,11 @@ Shepherd compares what Zigbee2MQTT already publishes. It sends nothing to your d
 | Still in a group, but no longer a device | Zigbee2MQTT lists a group member that is not in its device list any more. | **Remove from it** asks Zigbee2MQTT to take that member out of the group. Shepherd asks you first. If Zigbee2MQTT refuses, its answer is shown. |
 | Cannot store scenes | The group has scenes, but this member has no Scenes cluster, so recalling a scene skips it. | Open the group in Zigbee2MQTT and decide whether the device belongs there. |
 | Bound to a group that no longer exists | A switch or remote has a binding to a group ID that Zigbee2MQTT no longer lists, so that binding controls nothing. | **Bindings** opens the device's bindings, where you can bind it to a group that exists. |
-| Has no members | The group is empty, so switching it does nothing. | Open the group below and add members, or delete it. |
+| Has no members | The group is empty, so switching it does nothing. | Add members or delete the group in Zigbee2MQTT. **Next release:** do it in the group below. |
 
-Which member is missing one of a group's scenes, and which groups a device itself still remembers, isn't published by Zigbee2MQTT: use [Ask the devices](#ask-the-devices) for that. Shepherd never stores a scene by itself: storing a scene saves the device's state at that moment, which may not be what you want.
+Which member is missing one of a group's scenes, and which groups a device itself still remembers, isn't published by Zigbee2MQTT, so they aren't compared here. Shepherd never stores a scene by itself: storing a scene saves the device's state at that moment, which may not be what you want.
+
+**Next release:** [Ask the devices](#ask-the-devices) finds both.
 
 ### Broken automations
 
@@ -826,7 +929,7 @@ Automations are read together with the broken automations check, at the same tim
 
 ### Leftover in Home Assistant
 
-![Removing leftover Zigbee2MQTT devices from Home Assistant](../images/leftover-entities.png)
+![Network → Broker: the MQTT broker, Stale retained messages and Leftover in Home Assistant, with nothing left behind](../images/broker.png)
 
 A device removed from Zigbee2MQTT can stay in Home Assistant with all its entities unavailable, for example when Zigbee2MQTT was stopped or its Home Assistant integration was off at the time. **Network → Broker** lists these under **Leftover in Home Assistant**, and the **Broker** line in Health's **Elsewhere** card counts them.
 
