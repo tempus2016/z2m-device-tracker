@@ -730,8 +730,11 @@ class IntakeMixin:
             name = name.rsplit("/", 1)[0]
             record = self._record_for(base_topic, name)
         if record is None:
+            self._note_group_command(base_topic, name, rest, text)
             return
         self._note_setting_command(record, rest, text)
+        if self._follow:
+            self._follow_skip({record["ieee"]})
         if record.get("status") == STATUS_ACTIVE and record.get("availability") != "offline":
             now = time.time()
             self.expire_commands(now)
@@ -845,6 +848,8 @@ class IntakeMixin:
             reported = {key: parsed[key] for key in _REPORTED_TOLERANCE if _finite(parsed.get(key))}
             if reported:
                 self._last_reported.setdefault(record["ieee"], {}).update(reported)
+        if self._follow_reads and isinstance(parsed, dict) and not retained:
+            self._note_follow_state(record["ieee"], parsed)
         if not isinstance(parsed, dict):
             if not retained:
                 self._note_recent(record["ieee"])

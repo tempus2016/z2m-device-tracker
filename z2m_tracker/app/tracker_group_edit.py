@@ -178,6 +178,7 @@ class GroupEditMixin:
             "options": (self.group_options.get(base_topic) or {}).get(gid),
             "controls": self.group_controls(base_topic, gid),
             "state": (self.group_states.get(base_topic) or {}).get(gid) or {},
+            "follow": self.group_watch_view(base_topic, gid),
         }
 
     def groupable(self, base_topic: str, gid: str = "") -> dict:

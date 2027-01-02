@@ -500,6 +500,7 @@ class SnapshotMixin:
             "debug_log": self.data.get("debug_log") or {},
             "group_health": self.group_health(now),
             "group_audit": self.group_audit(),
+            "group_memory": self.group_memory(),
             "scan_times": {bt: [x["at"] for x in self.scans.get(bt) or []] for bt in self.base_topics},
             "pairing": {
                 bt: {**s, "joined": list(s["joined"]), "progress": dict(s.get("progress") or {})}

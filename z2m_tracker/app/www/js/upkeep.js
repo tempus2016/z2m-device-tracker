@@ -297,14 +297,14 @@
     return `<div class="card"><div class="card-header">${ic("alert-circle")}<div><h2 class="ch">${th("gaudit.title")}</h2><small>${n ? th("gaudit.count", { n, total }) : th("gaudit.count_other", { n: found.length })}</small></div></div>
       ${found.map(row).join("")}</div>`;
   };
-  const groupsCard = () => groupAuditCard() + groupListCard();
+  const groupsCard = () => groupAuditCard() + groupMemoryCard() + groupListCard();
   const groupListCard = () => {
     const shown = new Set(netsShown());
     const groups = (state.data.group_health || []).filter((g) => shown.has(g.instance));
     // ZHA's groups are made and changed from here (zhanet.js), with "Allow changes to ZHA" on.
     const zha = shown.has("zha"), zk = zha ? "_zha" : "", can = zha && zhaAllowed();
     const z2m = [...shown].find((bt) => canBindNet({ instance: bt }) && bt !== "zha");
-    const z2mBar = z2m ? `<div class="card-actions"><button class="btn outlined" data-act="grp-new" data-instance="${esc(z2m)}">${ic("plus", "s18")}${th("zhanet.new")}</button></div>` : "";
+    const z2mBar = z2m ? `<div class="card-actions"><button class="btn outlined" data-act="grp-new" data-instance="${esc(z2m)}">${ic("plus", "s18")}${th("zhanet.new")}</button>${groupTools(z2m)}</div>` : "";
     const bar = !zha ? z2mBar : can ? `<div class="card-actions"><button class="btn outlined" data-act="zgroup-new">${ic("plus", "s18")}${th("zhanet.new")}</button></div>` : zhaAllowRow("zhanet.groups_off");
     if (!groups.length) return bar ? `<div class="card">${emptyState("lightbulb", th("sub.empty_groups"), `<p>${th(`sub.empty_groups_text${zk}`)}</p>`)}${bar}</div>` : "";
     const iconOf = (g) => {

@@ -127,6 +127,7 @@ class GroupsMixin:
         self.groups[base_topic] = names
         self.group_members[base_topic] = members
         self._remember_groups(base_topic, members, endpoints)
+        self._forget_watched_groups(base_topic, set(names))
         self._record_group_history(base_topic, names, members)
         self._watch_set_scenes(base_topic)
 

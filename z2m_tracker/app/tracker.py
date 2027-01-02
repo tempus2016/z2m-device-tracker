@@ -56,6 +56,7 @@ from tracker_delta import DELTA_LOG, DeltaMixin
 from tracker_device_options import DeviceOptionsMixin
 from tracker_disagree import DisagreeMixin
 from tracker_goals import GoalsMixin
+from tracker_group_check import GroupCheckMixin
 from tracker_group_edit import GroupEditMixin
 from tracker_groups import GroupsMixin
 from tracker_guided_fix import GuidedFixMixin
@@ -107,6 +108,7 @@ PARTS = (
     "tracker_sources",
     "tracker_groups",
     "tracker_group_edit",
+    "tracker_group_check",
     "tracker_automations",
     "tracker_bindings",
     "tracker_network",
@@ -158,6 +160,7 @@ class Tracker(
     SourcesMixin,
     GroupsMixin,
     GroupEditMixin,
+    GroupCheckMixin,
     Z2mAdminMixin,
     Z2mSelfMixin,
     CommandsMixin,
@@ -336,6 +339,12 @@ class Tracker(
         self.group_states: dict[str, dict[str, dict]] = {}
         self._group_leaving: dict[tuple[str, str, str], float] = {}
         self._group_busy: dict[str, threading.Lock] = {}
+        # tracker_group_check.py: the last time the devices were asked per network, and for watched groups the
+        # command that waits for its check, when one last ran, and the devices asked for their state now.
+        self.group_checks: dict[str, dict] = {}
+        self._follow: dict[tuple[str, str], dict] = {}
+        self._follow_last: dict[tuple[str, str], float] = {}
+        self._follow_reads: dict[str, dict] = {}
         # Devices removed from here a moment ago, and the ones Zigbee2MQTT keeps from joining, per network.
         self._removing: dict[str, float] = {}
         self._blocked: dict[str, list[str]] = {}

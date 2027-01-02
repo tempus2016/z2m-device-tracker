@@ -39,7 +39,83 @@
       <div class="sub-h">${th("zhanet.members")}</div>${chips ? `<div class="members">${chips}</div>` : `<p class="muted">${th("zhanet.no_members")}</p>`}
       <div class="grp-acts">${grpBtn(g, "grp-members", "zhanet.edit")}</div>
       ${scenes}
+      ${groupFollow(g)}
       <div class="grp-acts grp-foot">${grpBtn(g, "grp-settings", "gedit.settings", "cog", "")}${grpBtn(g, "grp-delete", "zhanet.delete", "delete", "")}</div></div>`;
+  };
+
+  // ------------------------------------------------------------ do the members follow?
+  const groupFollow = (g) => {
+    if (!g.controls.includes("state") || !g.total) return "";
+    const f = g.follow, last = f?.last;
+    const miss = f ? g.members.filter((m) => f.misses[m.ieee]).map((m) => t("gfollow.missed_n", { name: m.name, n: f.misses[m.ieee], checks: f.checks })) : [];
+    const said = !f ? t("gfollow.off_text") : !last ? t("gfollow.waiting")
+      : [last.missed.length ? t("gfollow.missed", { names: listOf(last.missed) }) : last.asked > last.silent.length ? t("gfollow.all") : "", last.silent.length ? t("gfollow.silent", { names: listOf(last.silent) }) : ""].filter(Boolean).join(" ");
+    return `<div class="sub-h">${th("gfollow.title")}</div><p${last?.missed.length ? "" : ' class="muted"'}>${esc(said)}${last ? ` <span class="muted">${esc(fmtDate(last.at))}</span>` : ""}</p>
+      ${miss.length ? `<p class="muted small">${esc(miss.join(" · "))}</p>` : ""}<div class="grp-acts">${grpBtn(g, "grp-watch", f ? "gfollow.turn_off" : "gfollow.turn_on", "", " outlined", ` data-v="${f ? "" : "1"}"`)}</div>`;
+  };
+
+  // ------------------------------------------------------------ what the devices themselves remember
+  // state.data.group_memory: per network the last time its devices were asked (tracker_group_check.py), {} before that.
+  const groupTools = (bt) => {
+    const m = state.data.group_memory?.[bt];
+    return `<button class="btn" data-act="grp-rooms" data-instance="${esc(bt)}">${ic("home-outline", "s18")}${th("groom.open")}</button>${m ? `<button class="btn${m.running ? " busy" : ""}" data-act="grp-ask" data-instance="${esc(bt)}" ${m.running ? "disabled" : ""}>${ic("refresh", "s18")}${m.running ? th("gmem.asking", { done: m.done, total: m.total }) : th("gmem.ask")}</button>` : ""}`;
+  };
+  const groupMemoryCard = () => {
+    const nets = netsShown(), found = [], notes = [];
+    let at = "", asked = 0;
+    for (const bt of nets) {
+      const m = state.data.group_memory?.[bt];
+      if (!m?.at) continue;
+      at = m.at > at ? m.at : at; asked += m.total;
+      found.push(...m.found.map((f) => ({ ...f, instance: bt })));
+      if (m.failed) notes.push(t("gmem.failed"));
+      for (const k of ["silent", "offline", "asleep"]) if (m[k].length) notes.push(t(`gmem.${k}`, { names: listOf(m[k]), n: m[k].length }));
+    }
+    if (!at) return "";
+    const row = (f) => {
+      const group = f.group_name || t("gmem.group_no", { n: f.group });
+      const btn = (action, text) => `<button class="btn" data-act="grp-mem" data-instance="${esc(f.instance)}" data-ieee="${esc(f.ieee)}" data-ep="${f.endpoint}" data-group="${esc(f.group)}" data-kind="${f.kind}" data-scene="${f.scene ?? ""}" data-v="${action}" aria-label="${esc(`${t(text)}: ${f.name}, ${group}`)}">${th(text)}</button>`;
+      const acts = f.kind === "forgot" ? btn("add", "gmem.add_again") : f.kind === "scene" ? btn("store", "gmem.store") : (f.group_name ? btn("add", "gmem.add") : "") + btn("remove", "gmem.take_out");
+      return `<div class="row"><span class="state-ic" style="color:var(--warning)">${ic(f.kind === "scene" ? "lightbulb-on-outline" : "lightbulb")}</span>
+        <div class="text"><div class="t1">${devLink(f.ieee)}${f.label ? ` · ${th("bindings.endpoint", { ep: esc(f.label) })}` : ""}</div><div class="t2">${th(`gmem.${f.kind}${f.kind === "extra" && !f.group_name ? "_unknown" : ""}`, { group: esc(group), scene: esc(f.scene_name || "") })}</div></div><span class="grp-acts mem">${acts}</span></div>`;
+    };
+    return `<div class="card"><div class="card-header">${ic(found.length ? "alert-circle" : "check-circle")}<div><h2 class="ch">${th("gmem.title")}</h2><small>${found.length ? th("gmem.count", { n: found.length }) : th("gmem.none", { n: asked })} · ${esc(fmtDate(at))}</small></div></div>
+      ${found.map(row).join("")}${notes.length ? `<p class="muted small pad">${esc(notes.join(" "))}</p>` : ""}</div>`;
+  };
+  const groupMemoryFix = async (b) => {
+    const { instance, ieee, group, kind, v: action } = b.dataset, name = nameOf(state.byIeee.get(ieee)) || ieee;
+    const body = { instance, ieee, group, kind, endpoint: Number(b.dataset.ep), action, ...(b.dataset.scene ? { scene: Number(b.dataset.scene) } : {}) };
+    const ask = action === "remove" ? ["gmem.take_out_title", "gmem.take_out_text", "gmem.take_out"] : action === "store" ? ["gmem.store_title", "gmem.store_text", "gmem.store"] : null;
+    if (ask && !(await confirmDialog({ title: t(ask[0], { name }), ok: t(ask[2]), filled: true, danger: action === "remove", html: `<p>${th(ask[1])}</p>` }))) return;
+    await grpBusy(b, async () => { const r = await grpAsk("api/group/ask/fix", body); if (r) snack(t("gmem.fixed", { name }), 4000); });
+  };
+
+  // ------------------------------------------------------------ groups from rooms
+  const groupRooms = async (instance) => {
+    let rooms;
+    try { rooms = (await api(`api/group/rooms?instance=${encodeURIComponent(instance)}`)).rooms; } catch (err) { snack(err.message, ERR_MS); return; }
+    const open = rooms.filter((r) => !r.group), done = rooms.filter((r) => r.group);
+    if (!open.length) { await confirmDialog({ title: t("groom.title"), ok: t("common.close"), filled: true, html: `<p>${done.length ? th("groom.all_done", { names: esc(listOf(done.map((r) => r.area))) }) : th("groom.none")}</p>` }); return; }
+    const names = (list) => listOf(list.map((x) => (x.many ? `${x.name} (${x.label || x.endpoint})` : x.name)));
+    const row = (r, i) => `<fieldset class="groom"><legend>${esc(r.area)}</legend><p class="muted small">${esc(names(r.members))}</p><div class="form">
+      <label class="wide">${th("groom.do")}<select class="field" id="grDo${i}"><option value="">${th("groom.leave")}</option><option value="new"${r.part ? "" : " selected"}>${th("groom.make", { n: r.members.length })}</option>${r.part ? `<option value="part">${esc(t("groom.add", { names: names(r.part.missing), group: r.part.name }))}</option>` : ""}</select></label>
+      <label class="wide" id="grNameL${i}"${r.part ? " hidden" : ""}>${th("groom.group_name")}<input class="field" id="grName${i}" maxlength="120" autocomplete="off" value="${esc(t("groom.name", { area: r.area }))}"></label></div></fieldset>`;
+    const answer = confirmDialog({ title: t("groom.title"), ok: t("groom.go"), filled: true, html: `<p>${th("groom.text")}</p>${open.map(row).join("")}${done.length ? `<p class="muted small">${th("groom.have", { names: esc(listOf(done.map((r) => r.area))) })}</p>` : ""}` });
+    if (!(await answer)) return;
+    const plan = open.map((r, i) => ({ r, do: $(`#grDo${i}`).value, name: $(`#grName${i}`).value.trim() })).filter((p) => p.do);
+    const bare = (list) => list.map(({ ieee, endpoint }) => ({ ieee, endpoint })), good = [], bad = [];
+    for (const p of plan) {
+      const title = p.do === "new" ? p.name || p.r.area : p.r.part.name;
+      snack(t("groom.working", { name: title }), 300000);
+      try {
+        const res = await (p.do === "new" ? grpAsk("api/group", { instance, name: title, id: "", members: bare(p.r.members) }) : grpAsk("api/group/members", { instance, group: p.r.part.id, add: bare(p.r.part.missing), remove: [] }));
+        if (res) (res.failed.length ? bad : good).push(res.failed.length ? t("groom.partly", { name: title, names: listOf(res.failed) }) : title);
+      } catch (err) { bad.push(`${title}: ${err.message}`); }
+    }
+    $("#snack").classList.remove("show");
+    if (bad.length) await confirmDialog({ title: t("groom.not_all"), ok: t("common.close"), filled: true, html: bad.map((x) => `<p>${esc(x)}</p>`).join("") });
+    else if (good.length) snack(t("groom.done", { n: good.length, names: listOf(good) }), 5000);
+    load();
   };
 
   // ------------------------------------------------------------ members
@@ -156,6 +232,7 @@
     return out;
   };
   $("#confirmDlg").addEventListener("change", (e) => {
+    if (/^grDo\d+$/.test(e.target.id)) $(`#grNameL${e.target.id.slice(4)}`).hidden = e.target.value !== "new";
     if (e.target.id === "gvCol") { $("#gvTempL").hidden = e.target.value !== "temp"; $("#gvHexL").hidden = e.target.value !== "hex"; }
     if (e.target.name === "gsc") $("#gscValues").hidden = e.target.value !== "add";
     if (e.target.name === "gsc" && $("#gscWhoL")) $("#gscWhoL").hidden = e.target.value === "rename";
@@ -210,6 +287,10 @@
   };
   Object.assign(actions, {
     "grp-new": (b) => grpDialog(b.dataset.instance, null),
+    "grp-rooms": (b) => groupRooms(b.dataset.instance),
+    "grp-ask": (b) => grpBusy(b, async () => { await api("api/group/ask", { instance: b.dataset.instance }); }),
+    "grp-mem": groupMemoryFix,
+    "grp-watch": grpAct((b, g) => grpBusy(b, async () => { await api("api/group/watch", { instance: g.instance, group: g.id, on: b.dataset.v === "1" }); })),
     "grp-members": grpAct((b, g) => grpDialog(g.instance, g)),
     "grp-delete": grpAct((b, g) => grpDelete(g)),
     "grp-settings": grpAct((b, g) => grpSettings(g)),
