@@ -876,6 +876,8 @@ When a Zigbee2MQTT device that left is paired again, Shepherd offers to put back
 
 **Restart Zigbee2MQTT** is offered when a changed setting needs it, and under **More details** in **Network → Coordinator**. Nothing of this happens without your click.
 
+**What an update changes**, in the same place, reads Zigbee2MQTT's release notes newer than your version and lists the parts about your devices, your adapter or everyone. It fetches them from GitHub only when you press it, and sends nothing about your home.
+
 ## Zigbee2MQTT's log and adapter
 
 **Network → Coordinator** lists Zigbee2MQTT's warnings and errors since the app started, with a link to the device each is about. **Debug logging** turns on the most detailed log level for 10, 30 or 60 minutes and puts the old level back by itself. The debug lines are in Zigbee2MQTT's own log.

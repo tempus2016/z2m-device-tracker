@@ -1238,6 +1238,7 @@
   .grp-more { padding: 0 16px 8px 68px; display: grid; gap: 8px; } .grp-more .sub-h { padding: 8px 0 0; } .grp-more p { margin: 0; }
   .grp-more .members { padding: 0; border: 0; } .grp-more .rep-list { padding: 0; } .grp-acts { display: flex; flex-wrap: wrap; gap: 8px; }
   .grp-acts.mem { flex-direction: column; flex: none; align-items: flex-end; } p.pad { margin: 0; padding: 12px 16px; }
+  .znews { margin: 4px 0 8px; padding-left: 20px; display: grid; gap: 6px; } .znews li { overflow-wrap: anywhere; } .znews-m { margin: 8px 0; } .znews-m > small { display: block; }
   .groom { border: 1px solid var(--divider); border-radius: 12px; margin: 12px 0 0; padding: 4px 12px 12px; min-width: 0; } .groom legend { font-weight: 500; padding: 0 4px; } .groom p { margin: 0 0 8px; }
   .grp-sc { display: inline-flex; flex: none; } .grp-foot { margin: 8px 0 0 -12px; } .grp-hist { padding: 0 16px 8px 56px; } .app-one > .members { border: 0; }
   .grp-adv { margin-bottom: 12px; } .grp-adv > summary { cursor: pointer; padding: 12px 0; font-size: 14px; }

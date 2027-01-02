@@ -87,6 +87,7 @@ from tracker_walk import WalkMixin
 from tracker_z2m_admin import Z2mAdminMixin
 from tracker_z2m_self import Z2mSelfMixin
 from tracker_zha_network import ZhaNetworkMixin
+from z2m_releases import UpgradePreviewMixin
 
 _LOGGER = logging.getLogger("z2m_tracker")
 
@@ -140,6 +141,7 @@ PARTS = (
     "tracker_z2m_self",
     "tracker_commands",
     "tracker_putback",
+    "z2m_releases",
     "tracker_device_options",
 )
 
@@ -167,6 +169,7 @@ class Tracker(
     Z2mSelfMixin,
     CommandsMixin,
     PutBackMixin,
+    UpgradePreviewMixin,
     DeviceOptionsMixin,
     AutomationsMixin,
     BindingsMixin,

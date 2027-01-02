@@ -2,7 +2,7 @@
 // Plain scripts with no build step: they share one global scope and index.html loads them in order.
 "use strict";
   // ------------------------------------------------------------ confirm dialog
-  const confirmDialog = ({ title, html, ok, danger = false, filled = false }) => new Promise((resolve) => {
+  const confirmDialog = ({ title, html, ok, danger = false, filled = false, info = false }) => new Promise((resolve) => {
     const dlg = $("#confirmDlg");
     if (dlg.open) { resolve(false); return; }
     $("#cTitle").textContent = title; $("#cText").innerHTML = html; $("#cOk").textContent = ok;
@@ -21,8 +21,12 @@
       resolve(dlg.returnValue === "ok");
     };
     dlg.addEventListener("close", done);
+    // Something to read has nothing to cancel.
+    dlg.querySelector('button[value="cancel"]').hidden = info;
     dlg.showModal();
-    (danger ? dlg.querySelector('button[value="cancel"]') : $("#cOk")).focus();
+    // Focus goes to a button at the end, but a long text starts at its beginning.
+    (danger ? dlg.querySelector('button[value="cancel"]') : $("#cOk")).focus({ preventScroll: true });
+    dlg.scrollTop = $("#cText").scrollTop = 0;
   });
   $("#confirmDlg").addEventListener("click", (e) => { if (e.target.id === "confirmDlg") e.target.close("cancel"); });
 

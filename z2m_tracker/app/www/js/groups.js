@@ -95,7 +95,7 @@
     let rooms;
     try { rooms = (await api(`api/group/rooms?instance=${encodeURIComponent(instance)}`)).rooms; } catch (err) { snack(err.message, ERR_MS); return; }
     const open = rooms.filter((r) => !r.group), done = rooms.filter((r) => r.group);
-    if (!open.length) { await confirmDialog({ title: t("groom.title"), ok: t("common.close"), filled: true, html: `<p>${done.length ? th("groom.all_done", { names: esc(listOf(done.map((r) => r.area))) }) : th("groom.none")}</p>` }); return; }
+    if (!open.length) { await confirmDialog({ title: t("groom.title"), ok: t("common.close"), filled: true, info: true, html: `<p>${done.length ? th("groom.all_done", { names: esc(listOf(done.map((r) => r.area))) }) : th("groom.none")}</p>` }); return; }
     const names = (list) => listOf(list.map((x) => (x.many ? `${x.name} (${x.label || x.endpoint})` : x.name)));
     const row = (r, i) => `<fieldset class="groom"><legend>${esc(r.area)}</legend><p class="muted small">${esc(names(r.members))}</p><div class="form">
       <label class="wide">${th("groom.do")}<select class="field" id="grDo${i}"><option value="">${th("groom.leave")}</option><option value="new"${r.part ? "" : " selected"}>${th("groom.make", { n: r.members.length })}</option>${r.part ? `<option value="part">${esc(t("groom.add", { names: names(r.part.missing), group: r.part.name }))}</option>` : ""}</select></label>
@@ -113,7 +113,7 @@
       } catch (err) { bad.push(`${title}: ${err.message}`); }
     }
     $("#snack").classList.remove("show");
-    if (bad.length) await confirmDialog({ title: t("groom.not_all"), ok: t("common.close"), filled: true, html: bad.map((x) => `<p>${esc(x)}</p>`).join("") });
+    if (bad.length) await confirmDialog({ title: t("groom.not_all"), ok: t("common.close"), filled: true, info: true, html: bad.map((x) => `<p>${esc(x)}</p>`).join("") });
     else if (good.length) snack(t("groom.done", { n: good.length, names: listOf(good) }), 5000);
     load();
   };

@@ -30,6 +30,7 @@ REFUSED_GETS = {
     "/api/groupable",
     "/api/group/rooms",
     "/api/put_back",
+    "/api/z2m/news",
     "/api/replace/check",
     "/api/since",
     "/api/storage",
