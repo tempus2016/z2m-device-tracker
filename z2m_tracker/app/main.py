@@ -1095,6 +1095,7 @@ import routes_network  # noqa: E402, F401
 import routes_picks  # noqa: E402, F401
 import routes_settings  # noqa: E402, F401
 import routes_upkeep  # noqa: E402, F401
+import routes_z2m  # noqa: E402, F401
 import routes_zha_network  # noqa: E402, F401
 import web_summary  # noqa: E402, F401
 from app_alerts import alerts, on_notification_action  # noqa: E402

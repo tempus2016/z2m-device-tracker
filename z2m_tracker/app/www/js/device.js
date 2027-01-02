@@ -180,7 +180,7 @@
     // Actions that go through Zigbee2MQTT: not for ZHA, nor for a device of a network not listened to.
     const viaZ2m = !isZha() && !d.frozen && !viaHa(d);
     // ZHA devices have some of them through Home Assistant, with "Allow changes to ZHA" on.
-    const tools = viaZ2m || d.zha_tools;
+    const tools = viaZ2m || d.zha_tools, direct = otaDirect(d);
     const all = [
       // The problem has the same button: this one is for a device whose offline alert isn't due yet.
       canGuide(d) && d.availability === "offline" && !(d.issues || []).some((i) => GUIDE_KINDS.has(i.kind)) && { k: "guide", a: `data-act="guide-open" data-ieee="${id}"`, i: "help-circle-outline", l: th("guide.button") },
@@ -196,10 +196,12 @@
       canUnplug(d) && { k: "removal", a: `data-act="removal-open" data-ieee="${id}"`, i: "power-plug-outline", l: th("removal.button") },
       d.can_walk && !state.data.demo && { k: "walk", a: `data-act="walk-open" data-ieee="${id}"`, i: "signal", l: th("walk.title") },
       viaZ2m && d.model && d.supported !== false && { href: `https://www.zigbee2mqtt.io/devices/${encodeURIComponent(String(d.model).replace(/\//g, "_"))}.html" target="_blank" rel="noopener`, i: "information-outline", l: th("more.docs") },
+      direct && !gone && d.type !== "Coordinator" && (statusOf(d) === "ghost" || expertOn(d)) && { k: "interview", a: `data-act="za-interview" data-ieee="${id}"`, i: "refresh", l: th("zadmin.interview") },
       !gone && !d.photo && { k: "photo", a: `data-act="photo-edit" data-ieee="${id}"`, i: "map-marker-outline", l: th("photo.add") },
       { k: "helper", a: `data-act="helper-open" data-ieee="${id}"`, i: "note-text-outline", l: th("helper.title") },
       d.ha_device_id && { href: `/config/devices/device/${esc(d.ha_device_id)}" target="_top`, i: "home-assistant", l: th("more.device_page") },
       z2m && !gone && { href: `${esc(z2m)}" target="_top`, i: "zigbee", l: "Zigbee2MQTT" },
+      direct && !gone && d.type !== "Coordinator" && { k: "za-remove", a: `data-act="za-remove" data-ieee="${id}"`, i: "delete", l: th("zadmin.remove") },
     ].filter(Boolean);
     const lead = ["guide", canReplace(d) && "replace", "battery", "rename"].map((k) => k && all.find((x) => x.k === k)).filter(Boolean);
     const shown = lead.slice(0, 2), rest = all.filter((x) => !shown.includes(x));
@@ -211,6 +213,9 @@
         <span class="menu" role="menu" hidden>${rest.map((x) => el(x, "", 'role="menuitem" tabindex="-1"')).join("")}</span></span>` : ""}</div>`;
   };
 
+  // Removed with "block": Zigbee2MQTT sends it away again until it is allowed back (zadmin.js).
+  const blockedNote = (d) => ((state.data.blocked || {})[d.instance] || []).includes(d.ieee)
+    ? `<br>${th("zadmin.blocked")} <button class="btn" data-act="za-unblock" data-ieee="${esc(d.ieee)}">${th("zadmin.unblock")}</button>` : "";
   const tabInfo = (d) => {
     const st = statusOf(d);
     const u = d.update || {};
@@ -222,7 +227,7 @@
     const alerts = (d.issues || []).map((i, n) => `<div class="alert" style="--a:${i.severity !== "warning" ? "var(--info)" : severe(i, d) ? "var(--error)" : "var(--warning)"}">${ic(KIND_ICON[i.kind] || "alert")}<div class="body"><b>${esc(issueTitle(i))}.</b> ${esc(issueDetail(i))}${n === 0 ? lastRepair(d) + usedBy(d) : ""}</div><div class="alert-acts">${issueActions(i)}</div></div>`).join("")
       + dutyNote(d) + removalNote(d) + pickedNote(d) + migrationNote(d)
       + walkNote(d)
-      + (st === "removed" ? `<div class="alert" style="--a:var(--text-2)">${ic("information-outline")}<div class="body"><b>${th("more.removed")}</b> ${d.removed_at ? th("more.removed_on", { date: esc(fmtDate(d.removed_at)) }) : th("more.removed_no_date")}.${d.successor ? ` ${th("more.replaced_by", { device: devLink(d.successor) })}.` : ""}</div>${forgetAct()}</div>` : "");
+      + (st === "removed" ? `<div class="alert" style="--a:var(--text-2)">${ic("information-outline")}<div class="body"><b>${th("more.removed")}</b> ${d.removed_at ? th("more.removed_on", { date: esc(fmtDate(d.removed_at)) }) : th("more.removed_no_date")}.${d.successor ? ` ${th("more.replaced_by", { device: devLink(d.successor) })}.` : ""}${blockedNote(d)}</div>${forgetAct()}</div>` : "");
     return `
       <div class="more-hero">${stateIc(d)}<div class="big">${esc(bigState)}</div><div class="sub">${isHub(d) ? `${th("hub.last_changed")}: ${esc(seenAgo(d))}` : th("more.last_seen", { when: esc(relTime(d.last_seen, true)) })}</div></div>
       ${alerts ? `<div class="alerts">${alerts}</div>` : ""}
@@ -1535,7 +1540,7 @@
           ${pageCard("trends", th("more.tab.trends"), tabTrends(d))}
         </div>${expertNote(d)}`
       : `<div class="card page-sec">${fns[state.moreTab](d)}</div>`;
-    const removed = st === "removed" ? `<div class="alert" style="--a:var(--text-2)">${ic("information-outline")}<div class="body"><b>${th("more.removed")}</b> ${d.removed_at ? th("more.removed_on", { date: esc(fmtDate(d.removed_at)) }) : th("more.removed_no_date")}.</div>${forgetAct()}</div>` : "";
+    const removed = st === "removed" ? `<div class="alert" style="--a:var(--text-2)">${ic("information-outline")}<div class="body"><b>${th("more.removed")}</b> ${d.removed_at ? th("more.removed_on", { date: esc(fmtDate(d.removed_at)) }) : th("more.removed_no_date")}.${blockedNote(d)}</div>${forgetAct()}</div>` : "";
     return `
       <div class="crumb"><button class="btn" data-act="close">${ic("arrow-left", "s18")}${th("tabs.devices")}</button></div>
       <div class="card dev-card">

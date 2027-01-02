@@ -70,6 +70,9 @@ SKIP_KINDS = frozenset(
         "no stand-in left",
         "battery change suggested",
         "device list held",
+        "interviewed again",
+        "interview again failed",
+        "restart asked for",
     }
 )
 

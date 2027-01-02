@@ -144,7 +144,7 @@
         html: `<p>${th("advice.last_seen_text", { network: esc(netLabel(net)), setting: '<span translate="no" class="mono">advanced.last_seen: ISO_8601</span>' })}</p><p>${th("advice.last_seen_effect")}</p>` });
       if (!ok) return;
       b.disabled = true; b.classList.add("busy");
-      try { const r = await api("api/z2m/last_seen", { instance: net }); snack(t(r.restart_required ? "advice.done_restart" : "advice.done"), 5000); setTimeout(load, 2500); }
+      try { const r = await api("api/z2m/last_seen", { instance: net }); snack(t(r.restart_required ? "advice.done_restart" : "advice.done"), 5000); setTimeout(load, 2500); if (r.restart_required) askRestart(net); }
       catch (err) { snack(t("advice.failed", { error: err.message }), 6000); b.disabled = false; b.classList.remove("busy"); }
     },
     async "disagree-calibrate"(b) {
@@ -879,6 +879,8 @@
     if (state.view === "updates") renderUpdates();
   };
   // Zigbee2MQTT's own extras: stop, wait for the device, go back a version (ota.py). ZHA and Z-Wave have none of them.
+  // After a change Zigbee2MQTT uses only once restarted: offer that at once (zadmin.js asks first).
+  const askRestart = async (net) => { if (await needPart("zadmin")) actions["za-restart"]({ dataset: { net } }); };
   const otaDirect = (d) => !d.frozen && !viaHa(d);
   const otaBtn = (d, act, text) => `<button class="btn" data-act="${act}" data-ieee="${esc(d.ieee)}">${th(text)}</button>`;
   // A sleeping device rarely answers "Update now": its update can wait until it asks.

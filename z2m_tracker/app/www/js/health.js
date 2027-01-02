@@ -274,6 +274,7 @@
         const icon = { network_offline: "lan-disconnect", coordinator_backup: "download", pairing_open: "link-variant", last_seen_off: "information-outline" }[i.kind] || KIND_ICON[i.kind] || "refresh";
         const acts = i.kind === "pairing_open" ? [`<button class="btn danger" data-act="pair-stop" data-net="${esc(i.instance)}">${th("health.close_now")}</button>`]
           : i.kind === "last_seen_off" ? [`<button class="btn" data-act="last-seen-on" data-net="${esc(i.instance)}">${th("advice.turn_on")}</button>`, `<button class="btn" data-act="advice-dismiss" data-key="${esc(i.key)}">${th("advice.dismiss")}</button>`]
+          : i.kind === "restart_required" ? [restartBtn(i.instance)]
           : i.kind === "upgrade_worse" ? [`<button class="btn" data-act="advice-dismiss" data-key="${esc(i.key)}">${th("advice.dismiss")}</button>`]
           : i.kind === "broken_automation" ? [`<button class="btn" data-view="upkeep/maintenance">${th("autos.review")}</button>`]
           : i.kind === "stale_retained" ? [`<button class="btn" data-view="network/broker">${th("ret.review")}</button>`]

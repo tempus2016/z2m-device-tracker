@@ -128,6 +128,7 @@
         const r = await api("api/group/settings", { instance: g.instance, group: g.id, name: f.name, options });
         snack(r.restart ? t("gedit.saved_restart") : t("common.saved"), r.restart ? 12000 : 3000);
         load();
+        if (r.restart) askRestart(g.instance);
         return;
       } catch (err) { problem = err.message; snack(t("gedit.failed"), 4000); }
     }
