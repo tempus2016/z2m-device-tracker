@@ -12,7 +12,7 @@ Community ratings show what other Shepherd users think of each device model, in 
 4. Leave **Attach my stats for this model** on to add the numbers the tracker measured for that model: uptime over 30 days, drop-outs a month, median link quality and battery life between changes. They make the ratings much more useful.
 5. Press **Continue on GitHub**. A pre-filled GitHub issue opens in a new tab. Press **Create** there.
 
-<p align="center"><img src="https://github.com/tempus2016/z2m-device-tracker/releases/download/v2.0.0/rate-a-device.png" alt="The Share your experience form" width="420"></p>
+![Upkeep → Community: Should I buy it? with Look up a model, then Rate your devices with a Rate button next to each model](../images/community.png)
 
 You need a GitHub account. On a phone, the GitHub Android app can open the rating form empty. Press **Copy report** in the share panel first, then paste the report into the form if it's empty. A report pasted as plain text, without the form's headings, is still read.
 
@@ -51,7 +51,6 @@ The counts are shown as they are. One person's report is one person's report.
 
 This is about ratings. A firmware report holds less, see above.
 
-
 The dialog shows exactly what will be posted before you leave the app, and nothing is posted until you press **Create** on GitHub.
 
 | Included | Never included |
@@ -76,6 +75,10 @@ Once a model has at least 5 reports, its device's **Community** tab shows:
 - the verdict: **Recommended**, **Mixed** or **Avoid**, with how many people chose each;
 - the measured numbers other people shared, with your own next to them;
 - the most common tags, the firmware people rate best, and a few recent comments.
+
+Under 5 reports it says **Too few reports** instead of a verdict:
+
+![The Community tab on a device's page: Too few reports, 1 report, with the counts for Recommend, It's OK and Avoid](../images/device-community.png)
 
 **Upkeep → Community** lists **Your rated models**, then **Browse all N rated models** adds every other rated model with a search box, which is useful before you buy.
 

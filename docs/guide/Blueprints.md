@@ -1,6 +1,6 @@
 # Blueprints
 
-Five ready-made automations. Each one imports with a click and is filled in with a form, so there is no YAML to write. They need the [integration](Integration-and-Card.md), in a version newer than 2.7.1: they use its Activity event entity and its actions that answer.
+Five ready-made automations. Each one imports with a click and is filled in with a form, so there is no YAML to write. All but the last need the [integration](Integration-and-Card.md), version 3.0.0 or newer: they use its Activity event entity and its actions that answer.
 
 To add one, press its **Import** link, then **Preview** and **Import blueprint**. Home Assistant then offers **Create automation**. You can make more than one automation from the same blueprint.
 
@@ -43,7 +43,7 @@ The app's own alerts can also tell you about offline devices (see [Alerts and no
 
 ## Batteries to a shopping list
 
-Runs once a day. For each battery type you will need within the look-ahead, less the spares you recorded in the app, it adds one item such as `CR2032 × 2`. If the item is already on the list it is left alone, or renamed when the count changed, so the list never gets the same battery twice. A device with no battery type set is left out: set its type on the device's Battery tab.
+Runs once a day. For each battery type you will need within the look-ahead, less the spares you recorded in the app, it adds one item such as `CR2032 × 2`. If the item is already on the list it is left alone, or renamed when the count changed, so the list never gets the same battery twice. A device with no battery type set is left out: set its type in the **Battery** card on the device's page.
 
 This is for a list you already shop from. The integration's own [battery to-do list](Integration-and-Card.md#battery-to-do-list) shows the same batteries with their devices and dates, and ticking an item there records the replacement.
 
@@ -62,7 +62,7 @@ Shepherd can't tell you that it has stopped: a stopped app sends nothing. This b
 - **Running** (`binary_sensor.z2m_device_tracker_app_running`), which the app makes over MQTT. See [Is Shepherd running](Home-Assistant-Entities.md#is-shepherd-running).
 - **Connected** (`binary_sensor.z2m_device_tracker_connected`), from the [integration](Integration-and-Card.md).
 
-One of the two is enough. Take out the one you don't have: the app makes no Running sensor when it reads ZHA only or when **Home Assistant entities** is off, and Connected needs the integration. This blueprint works without the integration.
+One of the two is enough. Take out the one you don't have: the app makes no Running sensor when it doesn't read Zigbee2MQTT or when **Home Assistant entities** is off, and Connected needs the integration. This blueprint works without the integration.
 
 | Field | Default | What it does |
 | --- | --- | --- |

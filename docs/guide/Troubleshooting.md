@@ -73,7 +73,7 @@ That comes from the health messages Zigbee2MQTT 2.5 and newer sends, every 10 mi
 
 - Check **Settings → Home Assistant entities** is on. It shows how many entities are published.
 - The MQTT integration must have discovery on (the default), with the `homeassistant` prefix.
-- Only Zigbee2MQTT devices get them. ZHA and Matter devices, and devices marked **Not listened to**, don't.
+- Only Zigbee2MQTT devices get them from the app. ZHA devices get theirs [from the integration](Home-Assistant-Entities.md#zha-devices). Devices from other sources, and devices marked **Not listened to**, get none.
 - Some entities are disabled by default. See [Home Assistant entities](Home-Assistant-Entities.md).
 
 ## The integration can't connect to the app
@@ -177,6 +177,8 @@ Found something you can't reach, read or see? Report it as a bug with **Settings
 
 ## Zigbee2MQTT's log
 
+**Next release:** this section describes something that is finished but not out yet.
+
 **Network → Coordinator** lists the warnings and errors Zigbee2MQTT wrote since Shepherd started, newest first. A line that comes again is counted, not repeated. Lines about a device link to it, and the device's **Messages** tab shows its own lines. The list is in memory only: it is gone after a restart and is in no backup.
 
 Shepherd sees what Zigbee2MQTT publishes on `<base topic>/bridge/logging`. With Zigbee2MQTT's `advanced.log_level` at `error`, there are no warnings.
@@ -191,6 +193,8 @@ Asking for help on a forum or on GitHub usually starts with the same questions: 
 - **About a whole network:** **Settings → Help & feedback → Make a report**. With several networks, pick one at the top.
 
 The window shows the whole text before anything happens with it. **Copy** and **Download** use exactly that text, and Shepherd doesn't send it anywhere.
+
+![Report for a helper about one device: its model, role, firmware, power, open problems, availability and signal as text, with Download and Copy](../images/helper-report.png)
 
 A device report has its model, firmware, power, open problems, time online, signal, message rate and its route to the coordinator. A network report has the versions, adapter and channel, how many devices there are, open problems, signal, recent outages, the devices offline now and the routers.
 

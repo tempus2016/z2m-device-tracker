@@ -1,6 +1,6 @@
 # Z-Wave
 
-![Network → Signal for the Z-Wave network: each node with its route, signal, reply time and dropped commands](../images/zwave-nodes.png)
+![Network → Signal for the Z-Wave network: each node with its route, signal, dropped commands, reply time, battery and status](../images/zwave-nodes.png)
 
 Turn on **Z-Wave** in **Settings → Sources** and press **Save and restart** to track your Z-Wave devices too. The app reads Home Assistant's Z-Wave JS integration and sends nothing to your devices unless you [allow it](#allow-changes-to-z-wave). Z-Wave nodes show as their own network, named Z-Wave. The controller is not listed as a device.
 

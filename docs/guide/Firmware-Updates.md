@@ -4,7 +4,9 @@
 
 ZHA devices are listed too, and [Z-Wave nodes](#z-wave-nodes) with **Allow changes to Z-Wave** on. Installing on ZHA devices needs a setting: see [ZHA devices](#zha-devices). Matter devices don't show here.
 
-![Upkeep → Updates: two devices with updates and their status, firmware notes and recent updates](../images/updates.png)
+![Upkeep → Updates: seven devices with an update, their versions, power and status, and the Try one first card](../images/updates.png)
+
+**Next release:** the **When it wakes** buttons in this picture. See [Battery devices that sleep](#battery-devices-that-sleep).
 
 ## The list
 
@@ -28,7 +30,7 @@ The status is one of these:
 | **Waits: another device goes first** | You are [trying this update on one device first](#try-one-first). **Update now** installs it on this one anyway. |
 | **Queued** | Waiting for the update in front of it to finish. **Cancel** takes it out of the queue. |
 | **Updating** | Installing, with the progress and time left when Zigbee2MQTT reports them. |
-| **Waits for the device** | The update starts when the device next asks for one. **Cancel** stops the waiting. See [Battery devices](#battery-devices-that-sleep). |
+| **Waits for the device** | **Next release:** The update starts when the device next asks for one. **Cancel** stops the waiting. See [Battery devices](#battery-devices-that-sleep). |
 | **Skipped** | It wasn't started, with the reason, for example **Battery below 30%** or **Device is offline**. See [Low batteries](#low-batteries). |
 | **Failed** | The update failed, and overnight updates are off. **Retry** tries again. |
 | **Failed: tries again tonight** | The update failed. The overnight run tries it once more. |
@@ -52,7 +54,9 @@ Shepherd reads the updates of ZHA devices from their firmware entities in Home A
 
 Zigbee2MQTT checks for updates on its own when a device asks. **Check now** asks every device that supports updates, one at a time. Offline devices are skipped. Sleeping battery devices often don't answer, so a few of them may still show no update until they next wake.
 
-To check one device, choose **Check for firmware update** in the **About** card on its page (in Advanced mode), or on the **Info** tab when you open devices in the side panel or pop-up.
+To check one device, choose **Check for firmware update** on its **Info** tab. That tab is there when you open devices in the side panel or pop-up (**Settings → Appearance & data → Device details**).
+
+**Next release:** **Check for firmware update** is also in the **About** card on the full-width device page, in Advanced mode.
 
 ## Installing updates
 
@@ -68,13 +72,19 @@ A slow update, such as a battery device on a weak link, can take longer. After a
 
 ### Battery devices that sleep
 
+**Next release:** this section describes something that is finished but not out yet.
+
 A sleeping device often misses **Update now**. **When it wakes** hands the update to Zigbee2MQTT, which installs it the next time the device asks for one. That can take a day or longer, and it can start at any time. The row shows **Waits for the device** until then. If it fails, Zigbee2MQTT tries again the next time the device asks.
 
 ### Stop an update
 
+**Next release:** this section describes something that is finished but not out yet.
+
 **Stop** on a running update ends it. The device keeps its old firmware. A stopped update doesn't count as failed, so the overnight run may start it again the next night.
 
 ### Go back a version
+
+**Next release:** this section describes something that is finished but not out yet.
 
 **Go back a version**, in Advanced mode next to **Check for firmware update**, asks Zigbee2MQTT for an older version than the one installed. If there is one, Shepherd shows both versions and asks before it installs it.
 
@@ -82,11 +92,13 @@ A sleeping device often misses **Update now**. **When it wakes** hands the updat
 - Some devices refuse older firmware.
 - Afterwards **Update all** and the overnight run leave out the version you went back from. **Update anyway** still installs it, and a newer version is offered as usual.
 
-These three work for Zigbee2MQTT devices only. An older Zigbee2MQTT may not know them, and then answers with an error.
+**When it wakes**, **Stop** and **Go back a version** work for Zigbee2MQTT devices only. An older Zigbee2MQTT may not know them, and then answers with an error.
 
 ## Try one first
 
 When two or more devices of the same model have the same update waiting, the **Try one first** card offers to update one of them and watch it before you update the others.
+
+![The question before a try-out: which device to update first, with the suggested one picked, and how many others wait](../images/try-one-first.png)
 
 1. Press **Try one first**. The tracker suggests a device: one that is online, runs on mains or has a good battery, has a strong signal, isn't marked critical and has no other devices behind it. You can pick another.
 2. The device is updated through the normal queue. The others wait.
@@ -159,6 +171,8 @@ With [Allow changes to Z-Wave](Z-Wave.md#allow-changes-to-z-wave) on, Z-Wave nod
 
 **Firmware notes** in the Updates section are your own notes against a device model and firmware version, for example "Drops off the mesh every few days. Stay on 2.1.3." Use **Add note**, **Edit** and **Delete** there. The app keeps up to 200.
 
+![Add a firmware note: the model, the firmware version and the note itself](../images/firmware-note.png)
+
 - A device of that model running the noted version shows the note on its page, and gets a **Runs firmware you noted** row on Health under **Worth a look**.
 - An update on offer to the noted version is marked "You noted problems with …" and left out of **Update all** and the overnight run. **Update anyway** on that row installs it. It isn't counted in the **Upkeep** and **Updates** badges (unless it is updating or queued), and the note shows on the row even if an earlier update to that version failed.
 - A note covers every device of that model, on every network.
@@ -171,4 +185,4 @@ Each result is also written to Home Assistant's logbook for the device, so it sh
 
 ## From automations
 
-With the integration, the `z2m_tracker.ota_update` [action](Assist-and-Actions.md#actions) installs one device's update, or every available update when you leave the device out. It goes through the same queue. Like the **Update** button on a device, it doesn't skip low batteries. It updates Zigbee2MQTT devices, and Z-Wave nodes Shepherd may update; locks, alarms, critical devices and sleeping nodes on Z-Wave are refused, because nobody is there to confirm. It leaves ZHA devices alone.
+With the integration, the `z2m_tracker.ota_update` [action](Assist-and-Actions.md#actions) installs one device's update, or every available update when you leave the device out. It goes through the same queue. Like the **Update** button on a device, it doesn't skip low batteries. It updates Zigbee2MQTT devices and Z-Wave nodes Shepherd may update; locks, alarms, critical devices and sleeping nodes on Z-Wave are refused, because nobody is there to confirm. Without a device it leaves ZHA devices alone. Name one ZHA device and it is updated too, if [Allow changes to ZHA](ZHA-and-Matter.md#allow-changes-to-zha) is on and it is not a lock, an alarm or marked critical.

@@ -6,6 +6,8 @@ The app reads Zigbee2MQTT by default. It can also read Home Assistant's ZHA inte
 
 The switches in **Settings → Sources** choose the sources. Any mix can be on. Press **Save and restart** after changing one. The same switches are on the app's **Configuration** tab, as the options below.
 
+![Settings → Sources: Zigbee2MQTT on with its base topic, and switches for ZHA, Matter, Bluetooth, Wi-Fi, Z-Wave and picked devices](../images/settings-sources.png)
+
 | Option | Default | What it reads |
 | --- | --- | --- |
 | `zigbee2mqtt` | `true` | Your Zigbee2MQTT networks, one per entry in `base_topics`, over MQTT. |
@@ -19,6 +21,8 @@ The switches in **Settings → Sources** choose the sources. Any mix can be on. 
 | `picked` | `false` | Watch devices and entities you pick from Home Assistant yourself (beta). See [Picked devices](Picked-Devices.md). |
 
 Each source shows as its own network: ZHA as **ZHA**, Matter as **Matter**, next to your Zigbee2MQTT networks. The tools that need Zigbee2MQTT stay available for the Zigbee2MQTT devices.
+
+![The Devices tab with several sources on: each device has a badge such as Zigbee, Bluetooth or Matter](../images/all-networks.png)
 
 ZHA and Matter are read through Home Assistant, not MQTT. If you turn off `zigbee2mqtt` and only read ZHA or Matter, no MQTT broker is needed.
 
@@ -95,7 +99,9 @@ Shepherd doesn't keep the install code. **Activity** only says that one was adde
 
 ### Groups with ZHA
 
-**Network → Groups** lists ZHA's groups. Tap one to see and change its members. The app reads them every 5 minutes, also with **Allow changes to ZHA** off, so a change made in ZHA itself shows within that time.
+**Network → Groups**, in Advanced mode, lists ZHA's groups with their members. The app reads them every 5 minutes, also with **Allow changes to ZHA** off, so a change made in ZHA itself shows within that time.
+
+**Next release:** each group starts closed. Tap it to see and change its members.
 
 When you add or remove a member, the device itself has to answer. Shepherd reads the group back afterwards and names every device that didn't. An offline device can't be added.
 
@@ -112,6 +118,8 @@ The [Coordinator backup](Health-Checks.md#coordinator-backup) check warns when Z
 ### Moving between ZHA and Zigbee2MQTT
 
 **Upkeep → Maintenance → Move between ZHA and Zigbee2MQTT** makes a checklist for moving devices, in either direction, and carries their history over. It pairs nothing and removes nothing: you do both, and Shepherd follows.
+
+![Move between ZHA and Zigbee2MQTT: what to know first, the direction, and the devices to move with routers first](../images/migration.png)
 
 Before you start:
 
@@ -164,7 +172,7 @@ With a recent Matter server (Home Assistant's Matter Server app 9 or newer), the
 
 ### Thread networks and border routers
 
-With the Matter network picked, **Network → Thread** shows your Thread networks and border routers, and two checks watch them. See [Thread](Thread.md).
+With the Matter network picked, **Network → Thread** shows your Thread networks and border routers, and three checks watch them. See [Thread](Thread.md).
 
 Matter devices have no IEEE address, so the app gives each one a tracker ID made from its Matter ID. It starts `0xff4d` and shows on the device's page.
 
@@ -193,8 +201,8 @@ The integration finds ZHA and Matter devices in Home Assistant's device list, so
 | `z2m_tracker.battery_replaced` | Yes |
 | `z2m_tracker.mute_device` | Yes |
 | `z2m_tracker.add_note` | Yes |
-| `z2m_tracker.reconfigure` | No: Zigbee2MQTT devices only |
-| `z2m_tracker.ota_update` | No: Zigbee2MQTT devices only |
+| `z2m_tracker.reconfigure` | ZHA only, with [Allow changes to ZHA](#allow-changes-to-zha) on |
+| `z2m_tracker.ota_update` | ZHA only, with that setting on and the device named |
 
-Given a ZHA or Matter device, the last two say they only work with Zigbee2MQTT devices. See [Assist and actions](Assist-and-Actions.md#actions).
+The last two refuse a ZHA lock, alarm or device marked critical, because nobody is there to confirm. Without a device, `z2m_tracker.ota_update` leaves ZHA devices out. See [Assist and actions](Assist-and-Actions.md#actions).
 

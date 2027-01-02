@@ -4,11 +4,11 @@ The **Devices** tab lists every device the tracker knows about, including ones t
 
 ## The device list
 
-![The device list with search, filter chips and area grouping](../images/devices.png)
+![The device list with the search box, filter chips, List and Rooms, and a row per device with its area, status, battery, signal and last seen](../images/devices.png)
 
 Search matches a device's name, former names, Home Assistant name, area, network, IEEE address, note and asset details. It also matches the vendor and model as the list shows them (Tuya for `_TZ` manufacturers), the Zigbee model ID, the device type (router or end device) and the kind of device (bulb, plug, door and so on). Type several words to find devices that match all of them.
 
-The filter chips narrow the list. **All**, **Needs attention**, **Offline** and **Battery** are always shown. The others are under **More filters**, along with a protocol filter when the app tracks more than one kind of network (Zigbee, Matter, Wi-Fi). A filter picked there appears as a chip at the front of the row, and the **More filters** button shows the protocol you picked. Each count follows the search, so you can see where the matches are:
+The filter chips narrow the list. **All**, **Needs attention**, **Offline** and **Battery** are always shown. The others are under **More filters**, along with a protocol filter when the app tracks more than one kind of network (such as Zigbee, Matter, Wi-Fi or Z-Wave). A filter picked there appears as a chip at the front of the row, and the **More filters** button shows the protocol you picked. Each count follows the search, so you can see where the matches are:
 
 | Filter | Shows |
 | --- | --- |
@@ -31,7 +31,15 @@ If a search finds nothing under the chip you're on but finds devices under **All
 
 On a phone, the battery and signal columns are hidden and shown in each row's second line instead. The sidebar's four tabs (**Health**, **Devices**, **Network** and **Upkeep**) move to a bar at the bottom of the screen.
 
+![The device list on a phone: battery, signal and last seen in each row's second line, and the four tabs at the bottom](../images/devices-phone.png)
+
+The list follows the theme, light or dark:
+
+![The same device list in the dark theme](../images/devices-dark.png)
+
 ### Rooms
+
+![The Rooms view: a card per area with its problems, how many devices are fine and how many updates are waiting](../images/devices-rooms.png)
 
 **List** and **Rooms**, above the list, switch between the table and one card for each Home Assistant area. Shepherd remembers the choice in the browser. The switch is only there when at least one device has an area, so it is missing without Home Assistant.
 
@@ -55,6 +63,8 @@ If a view uses a filter or protocol your Shepherd doesn't have (a file from anot
 
 ### Ticking devices
 
+![Two devices ticked in the list, and the bar with Snooze 7 days, Set area, Store and More](../images/devices-select.png)
+
 Each row starts with a checkbox. On a phone the checkboxes are hidden to leave room for the names: tap the **Select devices** button beside the filters to show them, then tap a row to tick it. The close button on the bar, or **Select devices** again, unticks everything and hides them. Tick devices to get a bar of actions for them:
 
 - **Snooze 7 days** hides every problem the ticked devices show now.
@@ -63,6 +73,10 @@ Each row starts with a checkbox. On a phone the checkboxes are hidden to leave r
 - **More** holds **Ignore problems** (hide every open problem for 1, 7 or 30 days, or for good), **Compare** (exactly two devices), **Print labels**, **Add to group** and the actions below.
 
 Snooze, Set area, Store and Ignore problems each confirm with a message that has an **Undo** button.
+
+**Compare** puts two devices side by side: model and firmware, link quality, parent router, battery life, uptime and messages an hour. The worse value is red where the gap is big enough to matter.
+
+![Compare devices: two sensors side by side, with link quality, parent router, uptime and messages an hour](../images/compare.png)
 
 #### More actions for ticked devices
 
@@ -81,13 +95,15 @@ Shepherd changes the devices one after another, and shows how far it is when the
 
 ## Jump to anything
 
+![The search opened over the Health tab, with "kitchen" typed and the matching devices listed](../images/search.png)
+
 Press **Ctrl+K** (**Cmd+K** on a Mac) on any screen, or **/** when you are not typing in a field, to open a search over the whole of Shepherd. The magnifying glass beside the Settings button at the top opens the same search on a phone or tablet.
 
 It finds three kinds of thing:
 
 - **Devices**, by name, area, vendor, model or address. Opening one goes to its page.
-- **Pages**: every tab and the sections inside Network and Upkeep, plus the sections of Settings. The Settings sections are listed once you have opened Settings in that browser.
-- **Actions** from the menu: Run routing scan, Pause alerts, Export CSV, the theme, and Pair a new device.
+- **Pages**: every tab and the sections inside Network and Upkeep, plus the sections of Settings. In [Simple mode](Configuration.md#simple-and-advanced-mode) the pages it hides are left out. The Settings sections are listed once you have opened Settings in that browser.
+- **Actions** from the menu: Run routing scan, Pause alerts, Walk test, Export CSV, the theme, Pair a new device, **Should I buy it?** and the switch between Simple and Advanced mode.
 
 Every word you type has to match, in any order, and upper or lower case makes no difference. Names that start with what you typed come first. The best eight matches are shown.
 
@@ -113,9 +129,11 @@ A number turns red or amber only when Shepherd already lists that problem for th
 
 **Devices** at the top left, Esc, or any of the main tabs takes you back to where you were in the list. The address in the browser links straight to the device, so you can bookmark it. On a phone the sections stack.
 
+![A device's page on a phone: the facts, the low battery problem and the three tiles under each other](../images/device-phone.png)
+
 The page's tabs are **Overview**, **Timeline**, **Reports**, **Messages**, **Community** and **Notes**.
 
-A tab only shows when it has something for this device: **Reports** needs at least one message in the last 7 days, **Messages** is left out for devices that don't come from Zigbee2MQTT, **Battery** (side panel and pop-up) for mains devices, and **Community** for a device with no known model. **Overview**, **Timeline** and **Notes** are always there. When the tabs don't fit on one row, the last ones move into a **More** menu at the end of the row; the open tab always stays in the row. Shepherd remembers the tab you opened last in this browser and opens the next device on it, or on **Overview** when that device doesn't have the tab. A button elsewhere in the app that leads to one tab, such as **Notes**, still opens that tab.
+A tab only shows when it has something for this device: **Reports** needs at least one message in the last 7 days, **Messages** is left out for devices that don't come from Zigbee2MQTT, **Battery** (side panel and pop-up) for mains devices, and **Community** for a device with no known model. **Overview**, **Timeline** and **Notes** are always there. In [Simple mode](Configuration.md#simple-and-advanced-mode), where a new install starts, a device's page also leaves out **Messages**, commands, reporting, bindings, the route and the traffic. **Show them** at the bottom of the page brings them back for that device. When the tabs don't fit on one row, the last ones move into a **More** menu at the end of the row; the open tab always stays in the row. Shepherd remembers the tab you opened last in this browser and opens the next device on it, or on **Overview** when that device doesn't have the tab. A button elsewhere in the app that leads to one tab, such as **Notes**, still opens that tab.
 
 **Overview** shows the device's sections as cards side by side:
 
@@ -134,15 +152,27 @@ The other tabs:
 | --- | --- |
 | **Timeline** | The logbook first: joins, leaves, renames, interviews, reconfigures, firmware updates, battery changes, maintenance done, reporting changes, changes to its options in Zigbee2MQTT, and bindings added, removed, restored or unbound. Repeats are folded into one line, so eleven scans through the same router are one entry. Then every name the device has had, and its [replacements](#replacements). For an end device, the logbook also shows the router it connected through in each recent routing scan, and the one with the best link. |
 | **Reports** | A heatmap of messages per hour over the last 7 days, and what changed in each hour. See [Reports tab](#reports-tab). |
-| **Messages** | The last 50 messages to and from the device. Below them, what [Zigbee2MQTT's log](Troubleshooting.md#zigbee2mqtts-log) says about it. Zigbee2MQTT devices only. |
+| **Messages** | The last 50 messages to and from the device, live. Filter them by **State**, **Availability** and **Commands**, or **Pause** and **Copy** them. Nothing is kept after a restart. Zigbee2MQTT devices only. |
 | **Community** | What other users think of this model. See [Community ratings](Community-Ratings.md). |
 | **Notes** | Free-text notes, asset details, the [repair log](#repair-log) and [maintenance tasks](#maintenance-tasks). **Forget device** is at the bottom. |
 
-![The Timeline tab: battery changes, storage and other logbook entries](../images/device-history.png)
+**Next release:** below the messages, the **Messages** tab shows what [Zigbee2MQTT's log](Troubleshooting.md#zigbee2mqtts-log) says about the device.
+
+![The Timeline tab: the logbook with a rename, the names the device has had and the router it connects through](../images/device-timeline.png)
+
+![The Messages tab: the latest messages of a plug with their time, and the State, Availability and Commands filters](../images/device-messages.png)
+
+![The Community tab: how other users rate this model and what their trackers measured](../images/device-community.png)
+
+Other cards show only when they apply: **Where it is** ([photo](#photo-of-where-it-is)), **Bindings** ([Bindings](Bindings.md)), [Repair log](#repair-log), [Device settings](#device-settings), [Freezer or fridge](#freezer-or-fridge), [What is plugged in](#what-is-plugged-in) and [Stand-in](#stand-in).
+
+![The Link quality card: now, the 24-hour average, the previous week, a chart, the route and the availability](../images/device-signal.png)
 
 A link elsewhere in the app that points at a device's health, trends, info or battery opens **Overview** at that card.
 
 ### Reports tab
+
+![The Reports tab: a square for each hour of the last 7 days, coloured by how busy the device was](../images/device-reports.png)
 
 Shows when a device was busy or quiet, and what it was sending. The last 7 days are laid out by hour, today last. On a wide page each day is a row; in the side panel, the pop-up and on a phone each day is a column.
 
@@ -162,7 +192,7 @@ Good to know:
 
 ### Side panel and pop-up
 
-If you'd rather keep the list in view, choose **Side panel** or **Pop-up dialog** under **Settings → Device details** instead of **Full page**. The side panel sits next to the list on wide screens; phones get the pop-up. Both show the same sections as tabs: **Info**, **Health**, **Trends**, **History**, **Battery**, **Reports**, **Messages**, **Community** and **Notes**.
+If you'd rather keep the list in view, choose **Side panel** or **Pop-up dialog** under **Settings → Appearance & data → Device details** instead of **Full page**. The side panel sits next to the list on wide screens; phones get the pop-up. Both show the same sections as tabs: **Info**, **Health**, **Trends**, **History**, **Battery**, **Reports**, **Messages**, **Community** and **Notes**.
 
 ### Actions
 
@@ -171,6 +201,7 @@ From a device you can:
 - **Reconfigure** it. Asks Zigbee2MQTT to re-send the device's reporting setup. This is the first fix for a [reading that is not changing](Health-Checks.md#reading-not-changing).
 - **Rename or set area.** Renames the device in Zigbee2MQTT (and its Home Assistant entities with it), and sets its area in Home Assistant. Names can't contain `+` or `#` or end with `/`.
 - **Update** its firmware over the air when an update is available. See [Firmware updates](Firmware-Updates.md).
+- **Identify** it, when it can blink or beep. See [Identify](#identify).
 - **Ping** it (mains devices only). See [Ping](#ping).
 - **Change router**: move it to another router. See [Pairing and moving devices](Pairing-and-Moving-Devices.md).
 - **What if it goes?** (routers only): see what would happen to the mesh if it lost power. See [What if a router goes](Network-Map.md#what-if-a-router-goes).
@@ -180,16 +211,33 @@ From a device you can:
 - **Help me fix this** (offline, silent or weak devices): one thing to try at a time, checked live. See [Help me fix this](Health-Checks.md#help-me-fix-this).
 - **Report for a helper**: a summary of the device to post when you ask for help, with the names left out. See [Report for a helper](Troubleshooting.md#report-for-a-helper).
 - **Forget** it. See [Forgetting a device](#forgetting-a-device).
+- **Next release:** **Zigbee2MQTT options** (Advanced mode): how Zigbee2MQTT treats this device's messages. See [Zigbee2MQTT options](#zigbee2mqtt-options).
+- **Next release:** **Interview again** and **Set up again** (Advanced mode). See [Interviewing again](Pairing-and-Moving-Devices.md#interviewing-again) and [Putting everything back](Pairing-and-Moving-Devices.md#putting-everything-back-after-pairing-again).
+- **Next release:** **Remove from Zigbee2MQTT**. See [Removed devices](#removed-devices).
+
+The first actions that fit are buttons at the bottom of the **About** card. The rest are in its **More** menu.
+
+**Next release:** the menu with the new actions in it:
+
+![The More menu of a router in Advanced mode, from Reconfigure, Ping and Replace to Zigbee2MQTT options, Interview again and Remove from Zigbee2MQTT](../images/device-more-menu.png)
+
+**Walk test**, **Can I do without it?** and **Report for a helper** each open a window of their own:
+
+![Walk test: pick the device you will carry round the house](../images/walk-test.png)
+
+![Can I do without this router: the three steps, what to expect and how the network is now](../images/do-without.png)
+
+![Report for a helper: a summary of one device without names, areas or addresses, with Download and Copy](../images/helper-report.png)
 
 Change router, replace and the Messages tab need Zigbee2MQTT. Reconfigure, rename, firmware updates and ping work for ZHA devices too, once you [allow changes to ZHA](ZHA-and-Matter.md#allow-changes-to-zha). See [ZHA and Matter](ZHA-and-Matter.md).
 
 ### Restoring lost bindings
 
-A device's bindings are under **About → Traffic and bindings**: its current bindings and any it has lost. Each lost binding has a **Restore** button, and **Restore all** appears when there are several. The same button is on the [Binding lost](Health-Checks.md#binding-lost) problem.
+A device's **Bindings** card lists its current bindings and any it has lost. A device without that card has them under **About → Traffic and bindings**. In Simple mode, press **Show them** at the bottom of the page first. Each lost binding has a **Restore** button, and **Restore all** appears when there are several. The same button is on the [Binding lost](Health-Checks.md#binding-lost) problem.
 
 Restoring asks Zigbee2MQTT to re-create the binding. It works for bindings to another device, to a group, or to the coordinator (which it does with a reconfigure). It asks you first, and can take up to a minute per binding. A battery device may be asleep, so press a button on it just before you confirm. The result shows at the bottom of the screen.
 
-The same section shows the device's traffic: messages an hour over the last 6 hours, its usual rate, messages in the last 24 hours, and Zigbee2MQTT's own message, leave and address-change counters.
+**About → Traffic and bindings** also shows the device's traffic: messages an hour over the last 6 hours, its usual rate, messages in the last 24 hours, and Zigbee2MQTT's own message, leave and address-change counters.
 
 ## Critical devices
 
@@ -295,7 +343,7 @@ Zigbee2MQTT decides when a device is offline: by default after 10 minutes for ma
 
 ### Learned rhythm
 
-The app learns how often each device reports and how long it normally sleeps, by time of week. A device counts as learned after 7 days and 30 reports. Until then the card says **Learning this device** with how far it has got, and the profile below applies.
+The app learns how often each device reports and how long it normally sleeps, by time of week. A device counts as learned after 7 days and 30 reports. Until then the card says **Learning this device** with how far it has got. What applies meanwhile is how long your other devices of the same model are normally silent (**Learn from the same model**, `learn_from_model`), or else the profile below.
 
 Once learned, the card shows:
 
@@ -357,8 +405,6 @@ Matter devices have a **Ping** button too, once Home Assistant has linked the de
 
 ## Commands
 
-![The Readings and reporting card of a plug: commands and typical reply over 7 days, its reporting and its own limits](../images/commands.png)
-
 Every command sent to a device is timed: any `<name>/set` message, from Home Assistant, an automation, a script or anything else. The time runs until the device sends a state message showing what was asked (on, off, a brightness and so on). Commands within 2 seconds of each other count as one. No reply within 10 seconds, or none before the next command, counts as missed.
 
 The **Commands** section of the **Readings and reporting** card shows, for the last 7 days, how many commands were sent, the typical (median) reply time and how many were missed, with a chart of the typical reply per day. Commands sent while Zigbee2MQTT marks the device offline aren't counted.
@@ -366,8 +412,6 @@ The **Commands** section of the **Readings and reporting** card shows, for the l
 The [Slow to respond](Health-Checks.md#slow-to-respond) and [Misses commands](Health-Checks.md#misses-commands) checks use these times.
 
 ## Reporting
-
-![The Readings and reporting card, with a setting that drains the battery, Use recommended, and Limits for this device](../images/reporting.png)
 
 Zigbee2MQTT tells each device when to report its values: no more often than a minimum interval, at least once per maximum interval, and whenever the value changes by a set amount. The **Reporting** section of the **Readings and reporting** card lists these in plain words, for example "Temperature: at least every 10 s, at most every 1 h, on a 0.1 °C change".
 
@@ -385,9 +429,15 @@ The [Reporting settings](Health-Checks.md#reporting-settings) check lists every 
 
 ### Reading it from the device
 
+**Next release:** this section describes something that is finished but not out yet.
+
 The list shows what Zigbee2MQTT once asked for. A device can have lost that, for example after a reset or a flat battery. **Read from the device** asks it for the settings it has now and corrects the list. If anything differs, Shepherd shows both and offers **Reconfigure**. Keep a battery device awake by pressing a button on it. If the device gives no answer at all, nothing changes.
 
+![The Readings and reporting card: how often the battery and occupancy are reported, Read from the device, and Limits for this device](../images/reporting.png)
+
 ## Zigbee2MQTT options
+
+**Next release:** this section describes something that is finished but not out yet.
 
 **Zigbee2MQTT options**, in the **More** menu in Advanced mode, changes how Zigbee2MQTT treats one device's messages. Zigbee2MQTT keeps these, not the device:
 
@@ -395,6 +445,8 @@ The list shows what Zigbee2MQTT once asked for. A device can have lost that, for
 - **For every device**: when it counts as offline, combining quick messages, a shortest time between messages, keeping the last message on the broker, and a few more under **Advanced**.
 
 An empty field or **Default** uses Zigbee2MQTT's own default. Only what you changed is sent. Combining messages, the shortest time and **Ignore this device** need a restart of Zigbee2MQTT, which Shepherd then offers.
+
+![The Zigbee2MQTT options window of a plug: when it counts as offline, combining quick messages, the shortest time between messages and more](../images/z2m-options.png)
 
 ## Device settings
 
@@ -412,7 +464,9 @@ Pairing a device again, new firmware or a fault can put its settings back to the
 
 A change you make in Home Assistant, in an automation or in Shepherd is a command, so it is never listed. Zigbee2MQTT's own page sends no command that Shepherd can see. A single change made there is taken as the new normal, but one made soon after pairing, or several that arrive together, are listed: choose **Keep all**. Values that keep changing in normal use (a countdown), the first day of a new device, and changes made while Shepherd wasn't running are not listed.
 
-Many devices report a setting only when asked. **Check now** asks for the settings that can be read; press a button on a battery device just before, so it is awake. With Zigbee2MQTT 2.15 or newer, Shepherd waits for the answer and says when the device gave none, or which settings it left out.
+Many devices report a setting only when asked. **Check now** asks for the settings that can be read; press a button on a battery device just before, so it is awake.
+
+**Next release:** with Zigbee2MQTT 2.15 or newer, Shepherd waits for the answer and says when the device gave none, or which settings it left out.
 
 Shepherd never sends settings to a lock, and never those that decide how a cover moves. They are listed, but change them in Zigbee2MQTT.
 
@@ -422,7 +476,7 @@ Shepherd never sends settings to a lock, and never those that decide how a cover
 
 The result says for each device which settings it confirmed within a few seconds. A battery device sleeps most of the time, so its settings are often sent but not confirmed: press its button and use **Check now** on its page.
 
-With Zigbee2MQTT 2.15 or newer, the result also says which settings failed and why, such as a device that is out of range or a value it doesn't take. **Put back**, **After a power cut** and the **Replace…** wizard do the same. An older Zigbee2MQTT doesn't say, so there a setting that failed shows as not confirmed.
+**Next release:** with Zigbee2MQTT 2.15 or newer, the result also says which settings failed and why, such as a device that is out of range or a value it doesn't take. **Put back**, **After a power cut** and the **Replace…** wizard do the same. An older Zigbee2MQTT doesn't say, so there a setting that failed shows as not confirmed.
 
 Devices marked critical, locks and offline devices can't be ticked. Calibration and offsets belong to one device and aren't offered, nor are settings that make a device do something.
 
@@ -434,8 +488,6 @@ The **Trends** card shows how a device's signal and battery have changed. Pick *
 
 - **Link quality (LQI)**: the hourly average for 24 h and 7 d, or the daily average for 30 d and 90 d, over a shaded band from each day's lowest to highest reading. A line marks the weak level (below 50).
 - **Battery** (battery devices only): the daily readings, a mark for each battery replacement, and a dashed projection to when it reaches 10 %. The 24 h range shows the last 7 days of battery, because devices report it about once a day.
-
-![A Trends chart showing the date and value under the pointer](../images/chart-hover.png)
 
 Point at a chart, or touch it on a phone, to see the date and value at that spot. This works on every chart in the sidebar.
 
@@ -472,9 +524,11 @@ For each device the tracker keeps:
 
 The **Activity** page shows the same events across all devices, newest first, grouped by day. Open it with **All activity** on the **Health** tab. It keeps the latest 3,000 events. When that is full, room is made first from devices with more than 50 events of one kind, such as a device that keeps going offline and online, so one noisy device doesn't push out the history of the others. After that, room is made from the networks that hold more than an equal share, so a restless Wi-Fi network doesn't push out the history of your Zigbee devices. **Settings → History → Share the history between networks** turns that off, and the oldest events of all go instead.
 
+![The Activity page with all events: firmware updates offered, a binding added, settings changed and a routing scan](../images/activity.png)
+
 ## Incidents
 
-![The Activity tab's Incidents view: related problems grouped with a likely cause](../images/incidents.png)
+![The Incidents view of the Activity page: one incident with its likely cause, a router that went offline, and the devices affected](../images/incidents.png)
 
 The **Activity** page can show **Incidents** instead of **All events**. Your browser remembers the choice. An incident groups related problems on one network into one row, for example "Likely cause: router Garage plug offline · 23:10–23:40 · 14 devices affected, all back". Open a row to see its events and jump to the devices.
 
@@ -491,12 +545,15 @@ The likely cause is the first of these that fits:
 | **Zigbee2MQTT or coordinator down** | Zigbee2MQTT went offline or restarted. |
 | **The … network went down** | The same on a network that isn't Zigbee2MQTT (ZHA, Matter, Wi-Fi, Z-Wave, Bluetooth): the whole network went offline. |
 | **Router … offline** | A router in the incident went down no later than devices that route through it (from the last routing scan), and at least one of them followed. |
+| **Power loss in …** | 3 or more mains devices in one Home Assistant area went offline within 11 minutes of each other, while a battery device there stayed online. Skipped when a router that went offline explains all of them. |
 | **Network-wide drop (interference or coordinator)** | 3 or more devices dropped within a minute of the start, through 2 or more different routers. |
 | **Cause unknown** | None of the above. |
 
 The last 50 incidents are kept. Incidents don't send notifications.
 
 ## Problem history
+
+![The Problems view of the Activity page: the open problems with when each one opened and for how long](../images/problems.png)
 
 **Activity** can also show **Problems**: every warning of the last 31 days with when it opened, when it cleared and how long it lasted, the open ones first. **Keep coming back** at the top lists a warning that opened three times or more on the same device, with the total time, so you can see what to fix for good or which limit to change. Press a row to open the device. At most 400 cleared problems are kept. A problem that was open before the app started keeping this list has no start time. Turn the view off with **Settings → History → Problem history** (`problem_history`).
 
@@ -510,7 +567,7 @@ The same section lists changes to Zigbee2MQTT's own settings. See [Zigbee2MQTT s
 
 ![Reliability by model: each model with its devices, uptime, dropouts and battery life](../images/models.png)
 
-**Upkeep → Models** groups your own devices by vendor and model, over the last 30 days. Each model shows:
+**Upkeep → Models** (Advanced mode) groups your own devices by vendor and model, over the last 30 days. Each model shows:
 
 - how many devices you have;
 - uptime;
@@ -520,11 +577,25 @@ The same section lists changes to Zigbee2MQTT's own settings. See [Zigbee2MQTT s
 
 The worst models come first. **Sort models** also sorts by most devices or shortest battery life. Tap a model to list its devices. A model with just one device can't show a pattern, so it's never flagged. Time a device spent in [storage](#stored-devices) doesn't count.
 
+### Device age
+
+**Upkeep → Models → By device age** lists your devices oldest first, with their firmware and when it last changed. The age counts from the purchase date on the device's **Notes** tab, or else from when Shepherd first saw it. **Not updated in 2+ years** marks a device whose firmware hasn't changed for two years or more. Shepherd notices firmware changes only while it runs, so older ones are missing.
+
+![By device age: each device with its purchase date, age, firmware and last firmware change](../images/device-ages.png)
+
+## What your devices cost
+
+**Upkeep → Costs** (Advanced mode) adds up what you paid for your devices, from the price on each **Notes** tab, what their batteries cost over the last 12 months and are expected to cost in the next 12, and what devices with a meter use in electricity. See [Battery costs](Batteries.md#battery-costs).
+
+![Running costs: devices bought, batteries over the last and next 12 months, cost a year for each model and the electricity of metered plugs](../images/costs.png)
+
 ## Review of a month, three months or the year
 
 **Upkeep → Review** sums up a month, three months or the year: time online, devices added and removed, batteries changed, messages, problems solved, the network score and the most and least reliable devices. See [Monthly review](Monthly-Review.md).
 
 ## Notes and asset details
+
+![The Notes tab of a plug: Where it is with Add a photo, and Maintenance](../images/device-notes.png)
 
 The **Notes** tab has a free-text note (up to 2000 characters) and asset fields: purchase date, shop, price, warranty end date, location and serial number. The note is saved when you leave the field, or with **Save note**, and a background refresh never clears what you're typing. Notes are a good place for "what is this, where is it, why was it removed?". They are included in the [CSV export](Backup-and-Data.md).
 
@@ -554,7 +625,7 @@ Renaming a device doesn't change its photo. When you [replace](Replacing-a-Devic
 
 ## Maintenance tasks
 
-![The Maintenance card on the Health tab: overdue and due-soon tasks with Mark done](../images/maintenance.png)
+![The Maintenance card under Upkeep: an overdue task and three that are due soon, each with Mark done](../images/maintenance.png)
 
 Maintenance tasks are recurring jobs for a device, such as "Test smoke alarm" every month or "Check door sensor magnet alignment" every year. Add them on the device's **Notes** tab: a title, how often (1 day to 10 years), when it was last done and an optional note. Smoke, leak, door, motion and radiator devices offer a few suggestions; any text works. A device can have up to 20 tasks.
 
@@ -569,6 +640,8 @@ With the integration, the tasks are also a to-do list and a calendar. See [Integ
 Tasks are part of the device's history, so they are in backups.
 
 ## Repair log
+
+![The Repair log card: a sensor that was moved, marked Worked, with its date and note](../images/repair-log.png)
 
 The repair log of a device lists what was tried when it had a problem, and whether that helped. It is on the device's **Notes** tab, and on its **Overview** while the device has a warning or has entries.
 
@@ -605,6 +678,8 @@ When the same problem returns, the device's page says what helped before, such a
 
 **Upkeep → Maintenance** has a **Safety tests** card when Zigbee2MQTT has smoke, gas, CO or water leak sensors. It lists each one with its last test, the result and when the next test is due.
 
+![The Safety tests card: smoke alarms and leak sensors with their last test and when the next one is due](../images/safety-tests.png)
+
 A test checks that the sensor's signal gets through to Shepherd over your Zigbee network. **It doesn't check that the sensor detects smoke, gas or water.** Follow the maker's instructions for that.
 
 1. Tick the sensors and choose **Start test**. Pick how long Shepherd should listen: 5 to 60 minutes.
@@ -635,6 +710,8 @@ The last 24 tests of each sensor are kept with its history and are in backups.
 
 It uses the same battery estimates, health checks and routing scan as the other pages. Rechargeable devices are included, with a note to charge them. The end of the report says what was checked and what wasn't, such as a check you switched off, a network without a routing scan, or a problem you ignored. An empty report means nothing was found today; a device can still fail without a warning.
 
+![A holiday check: safety sensors first, then what to fix before you leave and what is worth a look](../images/holiday-check.png)
+
 The return can be up to a year away. Past 90 days the report says that battery estimates are rough.
 
 Shepherd doesn't save your dates. They are used for that one report and are not in the app's log, its history, backups, notifications or MQTT.
@@ -650,13 +727,13 @@ Shepherd doesn't save your dates. They are used for that one report and are not 
 
 A device with several outlets has one line for each.
 
+![The After a power cut card: seven lights that come on when the power is back, and five devices that go back to what they were](../images/power-cut.png)
+
 To change what devices do, tick them and choose **Stay off**, **Go back to what it was** or **Come on**. A message first says how many change. Shepherd then sends each device its setting (`power_on_behavior`, or the name its model uses) and waits a few seconds for it to answer. Nothing switches on or off. **Undo** puts back the values they had. A ticked device that doesn't offer the choice is left as it is, and offline devices can't be ticked.
 
 The card covers Zigbee2MQTT devices. It isn't there when none of them has the setting, and battery devices are left out.
 
 ## Replacements
-
-![A re-paired sensor offered as a possible replacement for the removed device with the same name](../images/device-link.png)
 
 The easiest way to swap a device for a new one is the [replacement wizard](Replacing-a-Device.md). It moves the name, area, bindings and notes for you, and links the two histories.
 
@@ -670,9 +747,11 @@ You can unlink them again from the new device.
 
 ## Removed devices
 
-![Activity, opened from Health: a day-by-day log of joins, renames, network outages and devices coming back](../images/activity.png)
-
 A device that leaves stays in the tracker with status **Removed**, along with its names, notes and history. That's how a device that rejoins later as `0x…` can still be recognised: its IEEE address doesn't change, so it picks up its old record. A removed device's page says **Removed from Zigbee2MQTT** with the date, and has a **Forget** button right there.
+
+**Next release:** **Remove from Zigbee2MQTT**, in the **More** menu of a device's page, takes a device off the network from Shepherd. See [Removing a device](Pairing-and-Moving-Devices.md#removing-a-device).
+
+![The question before a device is removed, with Keep its settings, Don't let it join again and Clear what Zigbee2MQTT learned about it](../images/remove-device.png)
 
 ### Devices not listened to
 

@@ -79,7 +79,7 @@ The integration adds these actions for automations and scripts. Pick the device 
 | `z2m_tracker.add_note` | Adds a line to the end of a device's note. | `device_id`; `text` |
 | `z2m_tracker.pause_alerts` | [Pauses alerts](Alerts-and-Notifications.md), the same as **⋮ → Pause alerts** in the app. Health still lists problems; those still there when the pause ends are sent once. | `minutes` (1–43200; leave empty to pause until you resume) |
 | `z2m_tracker.resume_alerts` | Ends a pause now. Problems found during the pause that are still there are sent. | none |
-| `z2m_tracker.import_history` | Scans Zigbee2MQTT's files and Home Assistant's registries again for older devices and names. The same as **Settings → Import history** in the app. See [Backup and data](Backup-and-Data.md). Returns `devices_found`, `new_devices` and `new_events`. | none |
+| `z2m_tracker.import_history` | Scans Zigbee2MQTT's files and Home Assistant's registries again for older devices and names. The same as **⋮ → Import history** in the app. See [Backup and data](Backup-and-Data.md). Returns `devices_found`, `new_devices` and `new_events`. | none |
 | `z2m_tracker.store_device` | Marks a device, or every device in a [storage group](Devices-and-History.md), as stored: no health checks, and time offline doesn't count against it. | `device_id` or `group` (the group's name) |
 | `z2m_tracker.resume_device` | Starts monitoring a stored device or storage group again. | `device_id` or `group` |
 | `z2m_tracker.set_critical` | Marks a device as critical, or clears the mark. | `device_id`; `critical` (default on) |
@@ -92,11 +92,11 @@ The integration adds these actions for automations and scripts. Pick the device 
 
 Wrong input, such as a device the tracker doesn't know, stops the action with a message that says what was wrong. The actions are ready as soon as the integration starts, even while the app is slow to answer.
 
-From 1.4.0 these actions, and ticking items on the battery to-do list, are for administrators. Automations and scripts can still call them. A user who isn't an administrator gets **Unauthorized**, and the cards show them the devices without notes or asset details.
+These actions, and ticking items on the battery to-do list, are for administrators. Automations and scripts can still call them. A user who isn't an administrator gets **Unauthorized**, and the cards show them the devices without notes or asset details.
 
 ### Example: a morning message listing what is offline
 
-The three `get_` actions return data, so call them with `response_variable`. They also let an Assist conversation agent that can run scripts answer "which Zigbee devices are offline?".
+The four `get_` actions return data, so call them with `response_variable`. They also let an Assist conversation agent that can run scripts answer "which Zigbee devices are offline?".
 
 ```yaml
 triggers:

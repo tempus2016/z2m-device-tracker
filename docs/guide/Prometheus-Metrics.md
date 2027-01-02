@@ -31,7 +31,7 @@ Every request must send the token, or it gets `401`. The endpoint serves only `/
 
 ## What it serves
 
-Each active device has these gauges, with `ieee`, `name` and `network` labels. `network` is the base topic for a Zigbee2MQTT network, `zha` for ZHA and `matter` for Matter.
+Each active device has these gauges, with `ieee`, `name` and `network` labels. `network` is the base topic for a Zigbee2MQTT network, and `zha`, `matter`, `wifi`, `zwave`, `bluetooth`, `hue`, `deconz` or `picked` for the other sources.
 
 | Metric | What it is |
 | --- | --- |
