@@ -308,6 +308,7 @@
           : i.kind === "restart_required" ? [restartBtn(i.instance)]
           : i.kind === "upgrade_worse" || i.kind === "router_missing" || i.kind === "custom_code" || i.kind === "group_missed" ? [...(i.kind === "group_missed" ? [`<button class="btn" data-view="network/groups">${th("sub.groups")}</button>`] : []), `<button class="btn" data-act="advice-dismiss" data-key="${esc(i.key)}">${th("advice.dismiss")}</button>`]
           : i.kind === "broken_automation" ? [`<button class="btn" data-view="upkeep/maintenance">${th("autos.review")}</button>`]
+          : i.kind.startsWith("adapter_") ? [`<button class="btn" data-view="network/coordinator">${th("sub.coordinator")}</button>`, `<button class="btn" data-act="ghost-snooze" data-key="${esc(i.key)}">${th("health.snooze")}</button>`, `<button class="btn" data-act="ghost-ignore" data-key="${esc(i.key)}" data-name="${esc(issueName(i))}">${th("common.ignore")}</button>`]
           : i.kind === "stale_retained" ? [`<button class="btn" data-view="network/broker">${th("ret.review")}</button>`]
           : i.kind === "coordinator_backup" ? [`<button class="btn" data-view="network/coordinator">${th("health.backup_how")}</button>`]
           : i.kind === "thread_split" || i.kind === "thread_mesh_pieces" || i.kind === "thread_single_border_router" ? [`<button class="btn" data-view="network/thread" data-net="matter">${th("sub.thread")}</button>`]

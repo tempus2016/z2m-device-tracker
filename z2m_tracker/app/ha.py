@@ -14,6 +14,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
+import adapter_info
 import bluetooth
 import coordinator_temp
 import ha_parts
@@ -329,6 +330,8 @@ class HomeAssistant:
         self.entities: dict[str, dict[str, str]] = {}
         # SMLIGHT coordinators with a temperature sensor (coordinator_temp.smlight_candidates).
         self.coordinator_candidates: list[dict] = []
+        # Every SMLIGHT adapter, with the entities that say how it is doing (adapter_info.candidates).
+        self.adapter_candidates: list[dict] = []
         # Hub integrations with devices in the registry (hub_devices.found): name -> how many.
         self.hubs: dict[str, int] = {}
 
@@ -837,6 +840,7 @@ class HomeAssistant:
         self.address_areas = bluetooth.areas_by_address(devices, area_names)
         self.names = names
         self.coordinator_candidates = coordinator_temp.smlight_candidates(devices, entities)
+        self.adapter_candidates = adapter_info.candidates(devices, entities)
 
         # Zigbee2MQTT's discovery gives each entity the unique id "<ieee>_<object id>_<base topic>".
         z2m_entities: dict[str, dict[str, str]] = {}

@@ -25,6 +25,7 @@ from incidents import build_incidents
 from live_messages import MessageLog
 from metrics import Metrics
 from tracker_actions import ActionsMixin
+from tracker_adapter import AdapterMixin
 from tracker_advice import AdviceMixin
 from tracker_alerts import AlertsMixin
 from tracker_appliance import ApplianceMixin
@@ -120,6 +121,7 @@ PARTS = (
     "tracker_health",
     "tracker_upkeep",
     "tracker_bridge",
+    "tracker_adapter",
     "tracker_power_on",
     "tracker_safety",
     "tracker_helper_report",
@@ -205,6 +207,7 @@ class Tracker(
     MigrationMixin,
     PicksMixin,
     ZhaNetworkMixin,
+    AdapterMixin,
 ):
     """Keeps a persistent history of every device seen on Zigbee2MQTT."""
 
@@ -291,6 +294,8 @@ class Tracker(
         self.zha_guarded: dict[str, str] = {}
         # SMLIGHT devices with a temperature sensor, from HA's registries (coordinator_temp.smlight_candidates).
         self.coordinator_candidates: list[dict] = []
+        # Every SMLIGHT adapter (adapter_info.candidates). None until the registries have been read.
+        self.adapter_candidates: list[dict] | None = None
         self.ha_battery: dict[str, dict] = {}
         self.ha_leftovers: list[dict] = []
         # Set by main.py when there is a Home Assistant whose automations can be read (automation_refs.py).

@@ -47,7 +47,7 @@ GROUP_ORDER = ("offline", "signal", "batteries", "readings", "updates", "setting
 _GROUP_KINDS = {
     "offline": (
         "offline silent late unidentified network_offline receiver_offline replacement_silent "
-        "group_member_offline group_missed flapping availability_mismatch reliability_goal"
+        "group_member_offline group_missed adapter_restarts adapter_dropping adapter_wifi flapping availability_mismatch reliability_goal"
     ),
     "signal": (
         "weak_signal signal_drop lqi_stuck signal_dip single_receiver receiver_full zwave_dropped "

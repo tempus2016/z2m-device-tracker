@@ -1355,6 +1355,7 @@
   "event.detail.moved_from": "来自 {from}",
   "event.detail.now_on": "现为 {version}",
   "event.detail.was_up": "已运行 {n} 小时",
+  "event.detail.was_up_min": "已运行 {n} 分钟",
   "event.detail.scan": "{nodes} 个节点，{links} 条链路",
   "event.detail.bindings_dismissed": {
     "other": "已忽略 {n} 个丢失的绑定"
@@ -7467,5 +7468,55 @@
   "card.z2m_update.nothing": "发行说明没有提到你的任何设备。",
   "card.z2m_update.none": "没有待安装的更新。有更新之前，此卡片会自动隐藏。",
   "card.z2m_update.new": "新增",
-  "card.z2m_update.fix": "修复"
+  "card.z2m_update.fix": "修复",
+  "event.kind.adapter_restarted": "适配器已重启",
+  "event.kind.adapter_firmware_updated": "适配器固件已更新",
+  "adapter.title": "适配器",
+  "adapter.model": "型号",
+  "adapter.firmware": "适配器固件",
+  "adapter.dev": "开发版",
+  "adapter.available": "{version} 可用",
+  "adapter.link": "连接方式",
+  "adapter.link_eth": "以太网",
+  "adapter.link_wifi": "Wi-Fi",
+  "adapter.link_usb": "USB",
+  "adapter.link_was": "{date} 之前为以太网",
+  "adapter.uptime_off": "Shepherd 无法判断此网络掉线的原因：适配器的运行时间传感器在 Home Assistant 中已关闭。请在 Home Assistant 中打开适配器的设备页面，启用 Core uptime 和 Zigbee uptime。",
+  "drop.title": "此网络掉线的原因，最近 30 天",
+  "drop.cause": "原因：{cause}",
+  "drop.firmware": "适配器固件已更新",
+  "drop.restart": "适配器已重启",
+  "drop.restart_ran": "此前已运行 {duration}",
+  "drop.z2m": "Zigbee2MQTT 已更新",
+  "drop.radio": "协调器固件已更新",
+  "drop.connection": "连接中断，适配器仍在运行",
+  "drop.connection_why": "网络链路或 Zigbee2MQTT 的问题，不是适配器",
+  "drop.held": "与适配器无关",
+  "drop.held_why": "它的连接从未中断。请检查 MQTT 代理",
+  "drop.unknown": "原因未知",
+  "drop.unknown_why": "没有可供判断的适配器读数",
+  "drop.down_for": "掉线 {duration}",
+  "drop.still_down": "仍处于掉线状态",
+  "drop.older": {
+    "other": "另有 {n} 次更早的掉线未显示"
+  },
+  "issue.label.adapter_restarts": "适配器频繁重启",
+  "issue.adapter_restarts.title": "适配器频繁重启",
+  "check.adapter_restarts.label": "适配器频繁重启",
+  "check.adapter_restarts.description": "网络适配器在 24 小时内重启了 3 次或更多，不含固件更新。需要 Home Assistant 中有 SMLIGHT 适配器，并启用其运行时间传感器。",
+  "issue.label.adapter_dropping": "适配器连接频繁中断",
+  "issue.adapter_dropping.title": "适配器连接频繁中断",
+  "check.adapter_dropping.label": "适配器连接频繁中断",
+  "check.adapter_dropping.description": "网络适配器在 24 小时内断开连接 5 次或更多，而适配器一直在运行。需要 Home Assistant 中有 SMLIGHT 适配器，并启用其运行时间传感器。",
+  "issue.label.adapter_wifi": "适配器已切换到 Wi-Fi",
+  "issue.adapter_wifi.title": "适配器已切换到 Wi-Fi",
+  "check.adapter_wifi.label": "适配器已切换到 Wi-Fi",
+  "check.adapter_wifi.description": "至少一天通过以太网连接的网络适配器现在使用 Wi-Fi。需要 Home Assistant 中有 SMLIGHT 适配器。",
+  "issue.adapter_restarts.detail": {
+    "other": "过去 24 小时内重启了 {n} 次，且不是因为固件更新。请先检查电源和线缆。"
+  },
+  "issue.adapter_dropping.detail": {
+    "other": "过去 24 小时内连接中断了 {n} 次，而适配器一直在运行。请检查网线、交换机端口和 Zigbee2MQTT 日志。"
+  },
+  "issue.adapter_wifi.detail": "{since} 之前通过以太网连接。请检查网线和交换机端口。"
 }

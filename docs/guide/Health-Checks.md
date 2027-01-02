@@ -144,6 +144,9 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `missed_commands` | Misses commands | Warning | At least 20 % of the commands sent to it over the last 24 hours got no reply within 10 s, out of at least 10. Commands sent while Zigbee2MQTT marks it offline don't count. |
 | `coordinator_backup` | Coordinator backup | Warning | Zigbee2MQTT's `coordinator_backup.json` is missing, has no network key, doesn't match the running channel or PAN ID, or is more than 3 days old while Zigbee2MQTT has been running for over a day. Only checked when the Zigbee2MQTT data folder is inside the Home Assistant config folder. With ZHA: it has no backup, or none from the last 3 days. |
 | `coordinator_hot` | Coordinator running hot | Warning | The coordinator's temperature has stayed at or above `coordinator_hot_celsius` (default 70 °C) for 3 hours. One per network. Needs a coordinator with a temperature sensor in Home Assistant. Zigbee2MQTT and ZHA only. See [Coordinator running hot](#coordinator-running-hot). |
+| `adapter_restarts` | Adapter keeps restarting | Warning | **Next release:** A network adapter restarted 3 times or more in the last 24 hours, not counting its firmware updates. One per network. SMLIGHT adapters on Zigbee2MQTT or ZHA. See [Adapter health](#adapter-health). |
+| `adapter_dropping` | Adapter connection keeps dropping | Warning | **Next release:** The connection to a network adapter was lost 5 times or more in the last 24 hours while the adapter kept running. One per network. SMLIGHT adapters on Zigbee2MQTT. See [Adapter health](#adapter-health). |
+| `adapter_wifi` | Adapter moved to Wi-Fi | Warning | **Next release:** A network adapter that used Ethernet for at least a day now uses Wi-Fi. One per network. SMLIGHT adapters on Zigbee2MQTT or ZHA. See [Adapter health](#adapter-health). |
 | `z2m_memory` | Zigbee2MQTT memory climbing | Info | Zigbee2MQTT's own memory use grew more than 50 % over the last 7 days, with at least 5 days of readings. One per network. Needs Zigbee2MQTT 2.5 or newer. |
 | `thread_split` | Thread network split | Warning | Matter devices are on more than one Thread network, so they can't route for each other. One per Matter network. Needs a Matter server that reports its network topology. |
 | `thread_mesh_pieces` | Thread mesh in pieces | Warning or Info | The Thread links on one network fall into groups with no link between them. Warning when a group has no border router, so its devices can't reach Home Assistant; Info when every group has one. From the Matter server's last reports, which can be out of date. One per Thread network. |
@@ -425,6 +428,29 @@ Some coordinators report their own temperature to Home Assistant. Network coordi
 Shepherd reads the sensor every 5 minutes and keeps the lowest and highest reading of each hour for 7 days. When every reading has been at or above the limit for 3 hours, the card says for how long ("Above 70 °C for 3 hours") and the **Coordinator running hot** check fires. The hour in which the temperature first crossed the limit doesn't count, so it can take up to 4 hours. A sensor in °F is shown in °F and compared in °C.
 
 Heat shortens a coordinator's life and can make the radio unstable. Give it some air: move it away from other warm equipment, out of a closed cabinet, or off the top of a router. Set the limit in **Settings → Limits → Coordinator hot at** (40 to 100 °C). Like most checks it shows in the app only; set it to **Show and notify** on **Settings → Checks** if you want an alert.
+
+### Adapter health
+
+**Next release:** this section describes something that comes in version 4.6.0.
+
+A network adapter such as the SMLIGHT SLZB-06 is a small computer of its own: it can restart, lose its network cable or get new firmware, and each of those takes the Zigbee network down for a moment. With the adapter in Home Assistant (the SMLIGHT integration), **Network → Coordinator** shows an **Adapter** block with its model, firmware and waiting update, how long it has been running, and whether it is connected by Ethernet or Wi-Fi. Shepherd finds the adapter the same way as for its [temperature](#coordinator-running-hot), and never contacts it itself.
+
+**Why this network dropped**, under **More details**, gives the cause of each drop of the last 30 days:
+
+| Cause | What it means |
+| --- | --- |
+| Adapter firmware updated | The adapter restarted for new firmware of its own. |
+| Adapter restarted | The adapter restarted for another reason. Once in a while is harmless. If it keeps happening, check its power supply and cable first. |
+| Zigbee2MQTT updated, Coordinator firmware updated | A new version was running when the network came back. |
+| Connection lost, adapter kept running | The adapter was fine, but Zigbee2MQTT's connection to it was made again. Look at the network cable, the switch and Zigbee2MQTT's log. Restarting Zigbee2MQTT yourself looks the same. |
+| Adapter not involved | The connection to the adapter never broke. Zigbee2MQTT probably lost the MQTT broker. |
+| Cause not known | There was no reading from the adapter that could tell. Drops from before this version stay like this. |
+
+Restarts and firmware updates are also in **Activity**, and the network's **online** line there names the cause.
+
+- **Enable the uptime sensors.** Home Assistant adds **Core uptime** and **Zigbee uptime** switched off. Open the adapter's device page in Home Assistant and enable both. Until then the card says that Shepherd can't tell why the network drops.
+- **The cause comes later than the drop.** Home Assistant reads the adapter every 5 minutes and Shepherd reads Home Assistant every 5 minutes, so it takes some minutes, 15 at most. A firmware update started on the adapter's own page can take a day to be seen: until then the drop says **Adapter restarted**.
+- **The warnings** show in the app only. Set them to **Show and notify** on **Settings → Checks** if you want an alert. With ZHA, lost connections are not counted, because every restart of Home Assistant would look like one.
 
 ### Zigbee2MQTT memory climbing
 
@@ -708,7 +734,7 @@ Network-wide details are on the **Network** tab, and the automations lists are o
 
 ![Network → Coordinator with the details open: versions, outages, backup copies, connection, memory and Zigbee2MQTT settings changes](../images/coordinators.png)
 
-**Network → Coordinator** shows five facts for each network: the Zigbee2MQTT version, the coordinator type and firmware, outages and restarts in the last 7 days, **Leaves this week**, and the coordinator backup's age and device count. A coordinator with a temperature sensor in Home Assistant also shows its **Temperature** there; see [Coordinator running hot](#coordinator-running-hot).
+**Network → Coordinator** shows five facts for each network: the Zigbee2MQTT version, the coordinator type and firmware, outages and restarts in the last 7 days, **Leaves this week**, and the coordinator backup's age and device count. A coordinator with a temperature sensor in Home Assistant also shows its **Temperature** there; see [Coordinator running hot](#coordinator-running-hot). **Next release:** an SMLIGHT network adapter has a block of its own, with its firmware, running time and connection, and why the network dropped; see [Adapter health](#adapter-health).
 
 **More details** opens the rest:
 

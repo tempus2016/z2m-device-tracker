@@ -126,6 +126,7 @@ def refresh_home_assistant() -> None:
             tracker.ha_battery = dict(home_assistant.battery)
             tracker.bt_areas = dict(home_assistant.address_areas)
             tracker.coordinator_candidates = list(home_assistant.coordinator_candidates)
+            tracker.adapter_candidates = list(home_assistant.adapter_candidates)
             for ieee, found in home_assistant.entities.items():
                 tracker.ha_entities.setdefault(ieee, {}).update(found)
             for ieee, record in tracker.data["devices"].items():
@@ -241,13 +242,18 @@ def read_states(entity_ids: list[str]) -> dict:
 
 
 def poll_coordinator_temps() -> None:
-    """Read each network's coordinator temperature sensors from Home Assistant (coordinator_temp.py)."""
+    """Read each network's coordinator temperature sensors (coordinator_temp.py) and its adapter's other
+    entities (adapter_info.py) from Home Assistant."""
     if not coordinator_temp_lock.acquire(blocking=False):
         return
     try:
         wanted = tracker.coordinator_temp_wanted()
         ids = sorted({e for want in wanted.values() for e in (want["main"], want.get("radio")) if e})
-        tracker.record_coordinator_temps(wanted, read_states(ids))
+        adapters = tracker.adapters_wanted()
+        more = {e for found in (adapters or {}).values() for e in found["entities"].values()}
+        states = read_states(sorted({*ids, *more}))
+        tracker.record_coordinator_temps(wanted, states)
+        tracker.record_adapters(adapters, states)
     finally:
         coordinator_temp_lock.release()
 

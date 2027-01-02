@@ -90,7 +90,9 @@
       const [icon, color] = EVENT_ICON(e.kind);
       const tag = d ? "button" : "div";
       // A network's own event already names the network on its first line.
-      const sub = [e.detail ? eventDetail(e) : null, e.ieee === "network" ? null : t("net.network", { name: netLabel(e.instance) }), d?.area].filter(Boolean).join(" · ");
+      // Why the network dropped is known some minutes after it is back, so it comes from the outage itself.
+      const drop = e.kind === "network online" ? (state.data.bridges?.[e.instance]?.outages || []).find((o) => o.end === e.time && o.cause) : null;
+      const sub = [e.detail ? eventDetail(e) : null, drop ? t("drop.cause", { cause: t(`drop.${drop.cause}`) }) : null, e.ieee === "network" ? null : t("net.network", { name: netLabel(e.instance) }), d?.area].filter(Boolean).join(" · ");
       return `<${tag} class="log${d ? " open-btn" : ""}" ${d ? `type="button" data-open="${esc(e.ieee)}"` : ""}><span class="state-ic" style="color:${color}">${ic(icon)}</span>
         <span class="text"><span class="t1"><b>${esc(who)}</b> ${esc(eventKind(netKind(e)))}</span>${sub ? `<span class="t2">${esc(sub)}</span>` : ""}</span>
         <time datetime="${esc(e.time)}">${esc(fmtTime(e.time))}</time></${tag}>`;

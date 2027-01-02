@@ -35,7 +35,36 @@
     const limit = hotLimit();
     const cell = (label, r) => `<div><span>${label}</span><b>${esc(num1(r.value))} ${esc(r.unit || "°C")}${r.celsius >= limit ? ` <span class="pill warn">${th("coord.hot")}</span>` : ""}</b></div>`;
     const held = tp.celsius >= limit && tp.hot_hours >= 1 ? `<div class="coord-extra"><span class="muted">${th("coord.hot_for", { limit, n: tp.hot_hours })}</span></div>` : "";
-    return `<div class="kv">${cell(th("coord.temperature"), tp)}${tp.radio && tp.radio.value != null ? cell(th("coord.radio_temperature"), tp.radio) : ""}</div>${held}`;
+    return { cells: `${cell(th("coord.temperature"), tp)}${tp.radio && tp.radio.value != null ? cell(th("coord.radio_temperature"), tp.radio) : ""}`, held };
+  };
+  // The network adapter (bridge.adapter), read from its Home Assistant entities: firmware, how long it has been
+  // running and how it is connected, with its temperature. A network without one shows only the temperature.
+  const coordAdapter = (b) => {
+    const a = b.adapter, temp = coordTemp(b) || { cells: "", held: "" };
+    if (!a) return temp.cells ? `<div class="kv">${temp.cells}</div>${temp.held}` : "";
+    const cell = (label, html) => (html ? `<div><span>${label}</span><b>${html}</b></div>` : "");
+    const link = a.link || {}, name = (k) => (["eth", "wifi", "usb"].includes(k) ? t(`adapter.link_${k}`) : "");
+    const moved = link.now === "wifi" && link.was === "eth";
+    const firmware = a.firmware ? [esc(a.firmware), a.dev ? `<span class="pill warn">${th("adapter.dev")}</span>` : "", a.latest ? `<span class="pill info">${th("adapter.available", { version: esc(a.latest) })}</span>` : ""].filter(Boolean).join(" ") : "";
+    return `<div class="coord-extra adapter-h"><div class="sub-h">${th("adapter.title")}</div></div>
+      <div class="kv">${cell(th("adapter.model"), esc(a.model || a.name))}${cell(th("adapter.firmware"), firmware)}${cell(th("coord.running_for"), a.boot ? esc(span(Date.now() / 1000 - a.boot)) : "")}${cell(th("adapter.link"), moved ? `<span class="pill warn">${esc(name(link.now))}</span> ${th("adapter.link_was", { date: esc(fmtDate(link.since, false)) })}` : esc(name(link.now)))}${temp.cells}</div>${temp.held}
+      ${a.uptime_off ? `<div class="coord-extra"><span class="muted">${th("adapter.uptime_off")}</span></div>` : ""}`;
+  };
+  // Why the network dropped (adapter_info.py puts the cause on each outage), newest first.
+  const DROPS_SHOWN = 10;
+  const DROP_CAUSES = ["firmware", "restart", "z2m", "radio", "connection", "held"];
+  const coordDrops = (b) => {
+    const since = Date.now() - 30 * 86400000;
+    const log = b.adapter ? (b.outages || []).filter((o) => Date.parse(o.start) >= since).reverse() : [];
+    if (!log.length) return "";
+    const rows = log.slice(0, DROPS_SHOWN).map((o) => {
+      const cause = DROP_CAUSES.includes(o.cause) ? o.cause : "unknown";
+      const why = o.from && o.to ? `<span translate="no">${esc(o.from)} → ${esc(o.to)}</span>` : cause === "restart" ? (o.ran ? th("drop.restart_ran", { duration: esc(span(o.ran)) }) : "") : ["connection", "held", "unknown"].includes(cause) ? th(`drop.${cause}_why`) : "";
+      const down = o.end ? th("drop.down_for", { duration: esc(span((Date.parse(o.end) - Date.parse(o.start)) / 1000)) }) : th("drop.still_down");
+      return `<li><div class="cfg-where"><b>${th(`drop.${cause}`)}</b></div><div class="cfg-what">${[why, down].filter(Boolean).join(" · ")}</div><div class="cfg-when">${esc(fmtDate(o.start))}</div></li>`;
+    }).join("");
+    const older = log.length > DROPS_SHOWN ? `<div class="cfg-more">${th("drop.older", { n: log.length - DROPS_SHOWN })}</div>` : "";
+    return `<div class="coord-extra"><div class="sub-h">${th("drop.title")}</div><ul class="cfg-log">${rows}</ul>${older}</div>`;
   };
   // Pick the temperature sensor by hand. The list of Home Assistant's temperature sensors is fetched on request.
   const coordTempPick = (bt, b) => {
@@ -97,10 +126,10 @@
         ${kv([["Zigbee2MQTT", info.version], [th("coord.coordinator"), [info.coordinator_type, info.firmware ? t("coord.firmware", { version: info.firmware }) : null].filter(Boolean).join(" · ")],
           [th("coord.last_7_days"), [t("coord.outages", { n: outages.length }) + (outages.length ? ` ${t("coord.down_for", { n: downMin })}` : ""), bt === "zha" ? null : t("coord.restarts", { n: restarts })].filter(Boolean).join(" · ")],
           [th("coord.leaves_week"), String(leaves)], [th("coord.backup"), backup]])}
-        ${coordTemp(b)}
+        ${coordAdapter(b)}
         ${coordCopies(bt)}${zhaBackupRow(bt)}${netChangeRow(bt, "swap")}
         ${more.length || (b.health && bt !== "zha") || pickTemp ? `<div class="coord-more"><button class="btn" data-act="toggle-coord" data-bt="${esc(bt)}" aria-expanded="${open}">${ic(open ? "chevron-up" : "chevron-down", "s18")}${th(open ? "coord.fewer_details" : "coord.more_details")}</button></div>` : ""}
-        ${open ? `<div class="coord-detail">${kv(more)}${pickTemp}${bt === "zha" ? "" : coordHealth(bt, b)}${coordChanges(b)}${coordUpgrade(bt)}${coordExtras(bt)}${coordRouters(bt, b)}${stackOfNet(bt) === "z2m" && (info.version || online) ? `<div class="row-actions">${info.version && canBindNet({ instance: bt }) ? `<button class="btn" data-act="za-news" data-net="${esc(bt)}">${ic("information-outline", "s18")}${th("znews.button")}</button>` : ""}${online && !info.restart_required ? restartBtn(bt) : ""}</div>` : ""}</div>` : ""}
+        ${open ? `<div class="coord-detail">${kv(more)}${coordDrops(b)}${pickTemp}${bt === "zha" ? "" : coordHealth(bt, b)}${coordChanges(b)}${coordUpgrade(bt)}${coordExtras(bt)}${coordRouters(bt, b)}${stackOfNet(bt) === "z2m" && (info.version || online) ? `<div class="row-actions">${info.version && canBindNet({ instance: bt }) ? `<button class="btn" data-act="za-news" data-net="${esc(bt)}">${ic("information-outline", "s18")}${th("znews.button")}</button>` : ""}${online && !info.restart_required ? restartBtn(bt) : ""}</div>` : ""}</div>` : ""}
       </div>`;
     }).join("");
     return `<div class="card"><div class="card-header">${ic("router-wireless")}<div><h2 class="ch">${th("coord.title")}</h2><small>${th("coord.subtitle")}</small></div></div>${nets}</div>`;
