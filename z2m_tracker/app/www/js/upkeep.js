@@ -1028,9 +1028,10 @@
   const poDoneText = (results) => {
     const count = (kind) => results.filter((r) => r.result === kind).length;
     const refused = results.filter((r) => r.result === "refused");
-    const why = refused.map((r) => `${nameOf(state.byIeee.get(r.ieee)) || r.ieee}: ${r.error}`);
+    const failed = results.filter((r) => r.result === "failed"), whys = (list) => list.map((r) => `${nameOf(state.byIeee.get(r.ieee)) || r.ieee}: ${r.error}`).slice(0, 3).join("; ");
     return [t("poweron.done", { n: count("done") + count("same") }), count("sent") ? t("poweron.no_answer", { n: count("sent") }) : "",
-      refused.length ? t("poweron.refused", { n: refused.length, names: why.slice(0, 3).join("; ") }) : ""].filter(Boolean).join(" ");
+      failed.length ? t("poweron.failed", { n: failed.length, names: whys(failed) }) : "",
+      refused.length ? t("poweron.refused", { n: refused.length, names: whys(refused) }) : ""].filter(Boolean).join(" ");
   };
   // Change the ticked rows to one behaviour, after a confirm that says how many change and how many can't.
   const poSet = async (to) => {
@@ -1043,9 +1044,9 @@
     if (!ok) return;
     try {
       const results = await poSend(todo.map((r) => ({ ieee: r.ieee, key: r.key, value: r.choices[to] })));
-      results.forEach((r) => { if (r.result !== "refused") PO.picked.delete(`${r.ieee}|${r.key}`); });
-      const back = results.filter((r) => r.result !== "refused" && r.result !== "same" && r.before !== null && r.before !== undefined).map((r) => ({ ieee: r.ieee, key: r.key, value: r.before }));
-      const trouble = results.some((r) => r.result === "refused" || r.result === "sent");
+      results.forEach((r) => { if (r.result !== "refused" && r.result !== "failed") PO.picked.delete(`${r.ieee}|${r.key}`); });
+      const back = results.filter((r) => r.result !== "refused" && r.result !== "failed" && r.result !== "same" && r.before !== null && r.before !== undefined).map((r) => ({ ieee: r.ieee, key: r.key, value: r.before }));
+      const trouble = results.some((r) => ["refused", "sent", "failed"].includes(r.result));
       snack(poDoneText(results), trouble ? UNDO_MS : 0, back.length ? async () => { snack(poDoneText(await poSend(back)), 5000); load(); } : null);
     } catch (err) { snack(err.message, ERR_MS); }
     load();

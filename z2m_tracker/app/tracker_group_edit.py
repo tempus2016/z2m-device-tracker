@@ -23,7 +23,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from tracker_base import STATUS_ACTIVE, _display_name, _finite, _text, _z2m_version, friendly_z2m_error, name_problem
+from tracker_base import STATUS_ACTIVE, _display_name, _finite, _text, friendly_z2m_error, name_problem
 from zha_network import clean_group_id, clean_members
 
 Member = tuple[str, int]
@@ -32,8 +32,6 @@ GROUPS_CLUSTER = "genGroups"
 SCENES_CLUSTER = "genScenes"
 # Zigbee2MQTT's own group for bindings to a remote that has none. It has no settings to change.
 DEFAULT_BIND_GROUP = "901"
-# <name>/request/set, which is answered, came with this version.
-SET_ANSWER_MIN_Z2M = (2, 15)
 MEMBER_TIMEOUT = 30
 # Members asked at the same time: a device that is asleep holds up only its own place.
 MEMBER_WORKERS = 4
@@ -472,8 +470,7 @@ class GroupEditMixin:
             return {"ok": False, "error": "MQTT is not connected"}
         topic = f"{base_topic}/{name}" + (f"/{endpoint}" if endpoint else "")
         with self.lock:
-            info = ((self.data.get("bridges") or {}).get(base_topic) or {}).get("info") or {}
-            answers = (_z2m_version(info.get("version")) or (0, 0)) >= SET_ANSWER_MIN_Z2M
+            answers = self._answers_commands(base_topic)
             key = f"z2mt-{uuid.uuid4().hex[:10]}"
             waiter = {"event": threading.Event(), "result": None, "base": base_topic, "name": name, "scene": scene}
             (self._pending if answers else self._set_watch)[key] = waiter
