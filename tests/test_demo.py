@@ -28,6 +28,7 @@ REFUSED_GETS = {
     "/api/battery_cells",
     "/api/zha/groupable",
     "/api/groupable",
+    "/api/group/rooms",
     "/api/replace/check",
     "/api/since",
     "/api/storage",

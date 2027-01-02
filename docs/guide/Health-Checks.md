@@ -129,6 +129,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `upgrade_worse` | Worse since the upgrade | Info | After a Zigbee2MQTT or coordinator firmware upgrade, the week after looks clearly worse than the week before, once at least 2 days of it have passed. Shown for 30 days, or until you dismiss it. One per network. See [Effect of an upgrade](#effect-of-an-upgrade). |
 | `router_missing` | Router the adapter forgot | Info | An adapter with a Texas Instruments chip no longer has a router in its memory. Asked once a week. One per network. See [Router the adapter forgot](#router-the-adapter-forgot). |
 | `custom_code` | Added code after an update | Info | Zigbee2MQTT was updated in the last 14 days and still loads converters or extensions you added. One per network. See [Added code after an update](#added-code-after-an-update). |
+| `group_missed` | Doesn't follow its group | Info | A device missed at least 3 of the last 10 commands to a Zigbee2MQTT group. Only for groups with **Check that everyone follows** on. One per group. See [Doesn't follow its group](#doesnt-follow-its-group). |
 | `group_member_offline` | Group members offline | Info | A Zigbee2MQTT or ZHA group has members that have been offline for longer than `offline_alert_minutes`. One per group, listing the offline members. Members whose Offline check is ignored don't count. |
 | `reliability_goal` | Reliability goal at risk | Info | A [reliability goal](Monthly-Review.md#reliability-goals) you set has at most a fifth of its offline time left this month and is behind, or it was missed. One per goal, until the month ends. |
 | `left_open` | Open longer than usual | Info | A door or window has been open for at least 3 times as long as is usual for it at that time of day, and at least 30 minutes. Zigbee2MQTT contact sensors only. See [Open longer than usual](#open-longer-than-usual). |
@@ -420,6 +421,10 @@ The links the Matter server reports for one Thread network fall into groups that
 
 A Thread network with Matter devices has a single border router, so there is one way out. If that border router loses power or its network connection, none of the devices can be reached. A second border router on the same Thread network removes the risk. The check only runs when Home Assistant's Thread integration lists the border routers.
 
+### Doesn't follow its group
+
+A device missed at least 3 of the last 10 commands to a group that has [Check that everyone follows](#check-that-everyone-follows) on. First use **Ask the devices** on **Network → Groups**: it may have forgotten the group, and **Add again** settles that. If it knows the group, it doesn't hear the command. A group command is sent once and nobody confirms it, so a weak link shows here first: look at its signal and at the routers near it. **Dismiss** hides the problem until another member starts to miss commands.
+
 ### Group members offline
 
 A light or plug in a group is offline, so the group won't switch it. Check the members listed in the problem, the same way as an [offline](#offline) device. **Network → Groups** shows every member.
@@ -693,7 +698,30 @@ A device that dropped out of a group but is still on the network (for example af
 
 Shepherd asks for a confirmation when a group has a lock, an alarm or a device you marked critical in it.
 
-Devices don't answer a command sent to a group, so Shepherd can't tell you whether each one followed it. From Zigbee2MQTT 2.15 it does show when Zigbee2MQTT couldn't send the command. With an older version it can only say that it asked.
+Devices don't answer a command sent to a group. From Zigbee2MQTT 2.15 Shepherd shows when Zigbee2MQTT couldn't send the command. With an older version it can only say that it asked. To know whether each device followed, turn on the check below.
+
+#### Check that everyone follows
+
+Zigbee2MQTT normally assumes that every member did what the group was told, and shows that as their state. Open a group and press **Turn on** under **Check that everyone follows** to have Shepherd look for itself. A few seconds after the group is switched on or off, by anyone, it asks each member whether it is on, and asks once more before it says that one didn't follow. The open group shows the last result and how often each member missed the last 10 checks. A member that missed 3 of them is listed on **Health** as [Doesn't follow its group](#doesnt-follow-its-group).
+
+It is off for every group until you turn it on, because each check is a message to every member. A group is checked at most once a minute. Only switching on and off is checked, not a toggle, a colour or a scene. Devices on batteries, devices that are offline and a light that was switched by itself in the meantime are left out.
+
+#### Groups from your rooms
+
+**From rooms** lists the Home Assistant areas with two or more Zigbee2MQTT lights. For each you can make a group of all its lights, add the lights that an existing group of that room doesn't have yet, or leave it. Nothing is made until you press **Make groups**. Rooms that already have a group with exactly these lights are only named.
+
+#### Ask the devices
+
+Each device keeps its own list of the groups it is in, and that list decides what it listens to. It can differ from Zigbee2MQTT's list, for example after a reset or a failed change. **Ask the devices** asks every mains-powered device on the network which groups it remembers, and which scenes for them, and shows what differs:
+
+| Row | What it means | What you can do |
+|---|---|---|
+| Has forgotten a group | Zigbee2MQTT lists it as a member, but the device doesn't follow the group. | **Add again** |
+| Still follows a group, but isn't on its list | The device reacts to the group although Zigbee2MQTT doesn't show it there. | **Add to group** or **Take out** |
+| Follows a group Zigbee2MQTT doesn't know | Left from an earlier network or group, or used by a remote that was paired straight to the lamp. | **Take out**, if no remote needs it |
+| Has no scene | The group has the scene, but this device never stored it, so it stays as it is when the scene starts. | Set the device the way you want it in the scene, then press **Store** |
+
+Asking changes nothing. Devices on batteries sleep and aren't asked. The result is kept until Shepherd restarts. It needs Zigbee2MQTT 2.7 or newer.
 
 #### Out of step
 
@@ -708,7 +736,7 @@ Shepherd compares what Zigbee2MQTT already publishes. It sends nothing to your d
 | Bound to a group that no longer exists | A switch or remote has a binding to a group ID that Zigbee2MQTT no longer lists, so that binding controls nothing. | **Bindings** opens the device's bindings, where you can bind it to a group that exists. |
 | Has no members | The group is empty, so switching it does nothing. | Open the group below and add members, or delete it. |
 
-Two things are not compared, because Zigbee2MQTT does not publish them: which member is missing one of a group's scenes, and which groups a device itself still remembers. Shepherd never stores a scene by itself: storing a scene saves the device's state at that moment, which may not be what you want.
+Which member is missing one of a group's scenes, and which groups a device itself still remembers, isn't published by Zigbee2MQTT: use [Ask the devices](#ask-the-devices) for that. Shepherd never stores a scene by itself: storing a scene saves the device's state at that moment, which may not be what you want.
 
 ### Broken automations
 

@@ -156,6 +156,7 @@ RESTORE_KEYS = {
     "router_failures": dict,
     "group_history": dict,
     "group_state": dict,
+    "group_watch": dict,
     "floorplan": dict,
     "model_specs": dict,
     "assignments": dict,
@@ -195,6 +196,7 @@ ADVICE_KINDS = frozenset(
         "reliability_goal",
         "upgrade_worse",
         "router_missing",
+        "group_missed",
         "custom_code",
     }
 )

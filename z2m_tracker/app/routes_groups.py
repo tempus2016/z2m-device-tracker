@@ -57,3 +57,19 @@ def _post_group_set(body: dict, ieee: str) -> tuple[int, dict]:
 def _post_group_scene(body: dict, ieee: str) -> tuple[int, dict]:
     action = str(body.get("action") or "")
     return _answer(tracker.group_scene(*_which(body), action, {**body, "ieee": ieee}, body.get("confirm") is True))
+
+
+@post("/api/group/ask")
+def _post_group_ask(body: dict, ieee: str) -> tuple[int, dict]:
+    return _answer(tracker.ask_groups(_which(body)[0]))
+
+
+@post("/api/group/ask/fix")
+def _post_group_ask_fix(body: dict, ieee: str) -> tuple[int, dict]:
+    confirm = body.get("confirm") is True
+    return _answer(tracker.fix_group_memory(_which(body)[0], {**body, "ieee": ieee}, body.get("action"), confirm))
+
+
+@post("/api/group/watch")
+def _post_group_watch(body: dict, ieee: str) -> tuple[int, dict]:
+    return _answer(tracker.watch_group(*_which(body), body.get("on") is True))

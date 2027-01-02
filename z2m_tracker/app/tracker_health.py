@@ -632,6 +632,7 @@ class HealthMixin:
             issues.extend(self._retained_issues())
             issues.extend(self._automation_issues())
             issues.extend(self._group_issues(now))
+            issues.extend(self.group_missed_issues())
             issues.extend(self._goal_issues(now))
             # Stored devices (put away for the season) and those off duty get no checks.
             checked = [r for r in live.values() if not is_resting(r)]

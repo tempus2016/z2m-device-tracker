@@ -309,6 +309,12 @@ CHECKS = [
         False,
     ),
     (
+        "group_missed",
+        "Doesn't follow its group",
+        'A device missed at least 3 of the last 10 commands to a Zigbee2MQTT group. Only for groups with "Check that everyone follows" on.',
+        False,
+    ),
+    (
         "group_member_offline",
         "Group members offline",
         "A Zigbee2MQTT group has members that have been offline for longer than the offline threshold.",
@@ -546,6 +552,7 @@ KIND_LABELS = {
     "replacement_silent": "Not heard from since replacing",
     "upgrade_worse": "Worse since the upgrade",
     "router_missing": "Router the adapter forgot",
+    "group_missed": "Doesn't follow its group",
     "custom_code": "Added code after an update",
     "reporting_config": "Reporting settings",
     "naming": "Naming",
