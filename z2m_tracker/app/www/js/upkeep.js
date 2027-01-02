@@ -100,7 +100,7 @@
         ${coordTemp(b)}
         ${coordCopies(bt)}${zhaBackupRow(bt)}${netChangeRow(bt, "swap")}
         ${more.length || (b.health && bt !== "zha") || pickTemp ? `<div class="coord-more"><button class="btn" data-act="toggle-coord" data-bt="${esc(bt)}" aria-expanded="${open}">${ic(open ? "chevron-up" : "chevron-down", "s18")}${th(open ? "coord.fewer_details" : "coord.more_details")}</button></div>` : ""}
-        ${open ? `<div class="coord-detail">${kv(more)}${pickTemp}${bt === "zha" ? "" : coordHealth(bt, b)}${coordChanges(b)}${coordUpgrade(bt)}${coordExtras(bt)}${coordRouters(bt, b)}${online && stackOfNet(bt) === "z2m" && !info.restart_required ? `<div class="row-actions">${restartBtn(bt)}</div>` : ""}</div>` : ""}
+        ${open ? `<div class="coord-detail">${kv(more)}${pickTemp}${bt === "zha" ? "" : coordHealth(bt, b)}${coordChanges(b)}${coordUpgrade(bt)}${coordExtras(bt)}${coordRouters(bt, b)}${stackOfNet(bt) === "z2m" && (info.version || online) ? `<div class="row-actions">${info.version && canBindNet({ instance: bt }) ? `<button class="btn" data-act="za-news" data-net="${esc(bt)}">${ic("information-outline", "s18")}${th("znews.button")}</button>` : ""}${online && !info.restart_required ? restartBtn(bt) : ""}</div>` : ""}</div>` : ""}
       </div>`;
     }).join("");
     return `<div class="card"><div class="card-header">${ic("router-wireless")}<div><h2 class="ch">${th("coord.title")}</h2><small>${th("coord.subtitle")}</small></div></div>${nets}</div>`;

@@ -76,7 +76,7 @@
       const { results } = await api("api/put_back", { ieee, ids, again });
       $("#snack").classList.remove("show");
       const bad = results.filter((r) => !r.ok), by = new Map(plan.items.map((i) => [i.id, i]));
-      if (bad.length) await confirmDialog({ title: t("putback.partly", { n: results.length - bad.length, total: results.length }), ok: t("common.close"), filled: true, html: `<div class="rep-list">${bad.map((r) => `<div><span>${esc(putText(by.get(r.id)))}<br><small class="muted">${esc(r.error || "")}</small></span></div>`).join("")}</div>` });
+      if (bad.length) await confirmDialog({ title: t("putback.partly", { n: results.length - bad.length, total: results.length }), ok: t("common.close"), filled: true, info: true, html: `<div class="rep-list">${bad.map((r) => `<div><span>${esc(putText(by.get(r.id)))}<br><small class="muted">${esc(r.error || "")}</small></span></div>`).join("")}</div>` });
       else snack(t("putback.done", { name }), 4000);
     } catch (err) { snack(err.message, 8000); }
     b.disabled = false; load();

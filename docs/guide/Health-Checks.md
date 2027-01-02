@@ -646,6 +646,12 @@ Memory, MQTT traffic and the memory chart come from the `bridge/health` messages
 
 More details also shows the [effect of the latest upgrade](#effect-of-an-upgrade) and the [Zigbee2MQTT settings changes](#zigbee2mqtt-settings-changes). The same page keeps the last 10 copies of each network's coordinator backup, with what changed between them and a **Download** button.
 
+#### What an update changes
+
+**More details → What an update changes** reads Zigbee2MQTT's release notes for every version newer than yours and shows only what is about your home: notes to everyone, lines that name one of your models, and lines about your kind of adapter. If you load converters or extensions of your own, it says so, because an update can break those. Each line links to where it comes from, in English.
+
+The notes are fetched from GitHub when you press the button, at most once an hour. The request says nothing about your home: the comparison is done by Shepherd. A line is only found when it names the model the way Zigbee2MQTT does, so a change that is described in general words is counted under the other changes. The full release notes are linked below the list.
+
 ### Effect of an upgrade
 
 When a network's Zigbee2MQTT version or coordinator firmware changes, the app records the upgrade and compares the week before it with the week after. **More details** shows the latest upgrade, the before and after numbers, and a short list of earlier upgrades. The last 20 upgrades per network are kept.

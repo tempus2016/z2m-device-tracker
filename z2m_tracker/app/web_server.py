@@ -75,6 +75,7 @@ from web_assets import (
     sessions,
     www_bytes,
 )
+from z2m_releases import Releases
 from zha import path_blocked
 from zwave_control import takes as zwave_takes
 
@@ -102,6 +103,10 @@ SETTINGS_FILE_PATHS = ("/api/settings_file/preview", "/api/settings_file/import"
 SETTINGS_FILE_BODY = settings_file.MAX_BYTES + 10_000
 # Requests with an image in them may be larger than the usual limit, by path.
 BODY_LIMITS = {**floorplan.BODY_LIMITS, device_photo.UPLOAD_PATH: device_photo.BODY_LIMIT}
+
+
+# Zigbee2MQTT's release notes, fetched when somebody asks what an update changes.
+z2m_news = Releases()
 
 
 class ClientLeft(ConnectionAbortedError):
@@ -557,6 +562,10 @@ class Handler(BaseHTTPRequestHandler):
             query = self._query()
             result = tracker.groupable(unquote(query.get("instance", "")), unquote(query.get("group", "")))
             self._json(200 if result["ok"] else 400, result)
+        elif path == "/api/z2m/news":
+            net = unquote(self._query().get("instance", ""))
+            result = tracker.upgrade_preview(net, z2m_news.get() if net in tracker.mqtt_topics else [])
+            self._json(200 if result["ok"] else 400 if result.get("refused") else 502, result)
         elif path == "/api/put_back":
             query = self._query()
             result = tracker.put_back_plan(unquote(query.get("ieee", "")).lower(), query.get("again") == "1")

@@ -7436,5 +7436,22 @@
   "putback.done": "{name} is set up again",
   "putback.partly": "{n} of {total} put back",
   "putback.nothing": "{name} has everything it had before",
-  "putback.nothing_again": "There is nothing to send to {name}"
+  "putback.nothing_again": "There is nothing to send to {name}",
+  "znews.button": "What an update changes",
+  "znews.title": "What an update changes",
+  "znews.latest": "Zigbee2MQTT {version} is the latest version.",
+  "znews.intro": "You run Zigbee2MQTT {version}. The latest is {latest}. This is what the release notes in between say about your home.",
+  "znews.notes": "Read this first",
+  "znews.devices": "Your devices",
+  "znews.no_devices": "The release notes don't name any of your models.",
+  "znews.adapter": "Your adapter",
+  "znews.own_code": "You load code of your own: {names}. Zigbee2MQTT may have changed what it relies on.",
+  "znews.other": {
+    "one": "{n} other change is about something you don't have, or about Zigbee2MQTT itself.",
+    "other": "{n} other changes are about devices you don't have, or about Zigbee2MQTT itself."
+  },
+  "znews.all_notes": "Full release notes: {links}.",
+  "znews.older": "Your version is older than the notes Shepherd can read, so there is more than this.",
+  "znews.and_more": "{names} and {n} more",
+  "znews.source": "Source of this change, version {version}"
 }
