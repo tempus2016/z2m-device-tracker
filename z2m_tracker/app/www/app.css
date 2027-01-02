@@ -1186,7 +1186,7 @@
   table.upg-t th[scope="row"], table.upg-t thead th:first-child { text-align: left; font-weight: 400; overflow-wrap: anywhere; }
   table.upg-t td { font-variant-numeric: tabular-nums; white-space: nowrap; }
   table.upg-t td:last-child { padding-right: 0; }
-  .copies-wrap { padding: 0 16px; overflow-x: auto; }
+  .copies-wrap { position: relative; padding: 0 16px; overflow-x: auto; }
   table.copies th, table.copies td { text-align: left; vertical-align: middle; }
   table.copies .num { text-align: right; }
   table.copies td.chg { white-space: normal; overflow-wrap: anywhere; min-width: 160px; }
