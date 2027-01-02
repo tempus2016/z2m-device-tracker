@@ -315,6 +315,11 @@ def replace_device(old_ieee: str, new_ieee: str, carry: dict) -> dict:
                 f"{len(result['left_out'])} left out, because the new device doesn't have them or takes other values: "
                 + ", ".join(k.replace("_", " ") for k in result["left_out"])
             )
+        if result.get("failed"):
+            parts.append(
+                "The new device didn't take: "
+                + ", ".join(f"{k.replace('_', ' ')} ({why})" for k, why in result["failed"].items())
+            )
         if result.get("error"):
             parts.append(result["error"])
         if done:

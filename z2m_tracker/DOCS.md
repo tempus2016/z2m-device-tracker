@@ -879,6 +879,10 @@ For Zigbee2MQTT devices, the **More** menu on a device's page has **Remove from 
 
 Under **More details** are the converters and extensions you added. With a Texas Instruments adapter there is also a check of which routers the adapter has in its memory. It runs once a week and on request, and only reads.
 
+## When a setting doesn't arrive
+
+From version 2.15, Zigbee2MQTT says what came of a command. Shepherd then names each setting that failed and why, when you put settings back, copy them to other devices, change what happens after a power cut or replace a device. An older Zigbee2MQTT doesn't say; such a setting shows as not confirmed.
+
 ## Firmware updates
 
 **Upkeep → Updates** lists every device with a firmware update from Zigbee2MQTT, with the installed and available versions, power and progress. Versions are the numbers Zigbee2MQTT reports; the build name is shown when the device has one.

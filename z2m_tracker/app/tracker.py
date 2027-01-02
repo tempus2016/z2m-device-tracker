@@ -51,6 +51,7 @@ from tracker_bridge import BridgeMixin
 from tracker_bt_coverage import BtCoverageMixin
 from tracker_cells import CellsMixin
 from tracker_cold import ColdMixin
+from tracker_commands import CommandsMixin
 from tracker_delta import DELTA_LOG, DeltaMixin
 from tracker_device_options import DeviceOptionsMixin
 from tracker_disagree import DisagreeMixin
@@ -134,6 +135,7 @@ PARTS = (
     "tracker_zha_network",
     "tracker_z2m_admin",
     "tracker_z2m_self",
+    "tracker_commands",
     "tracker_device_options",
 )
 
@@ -158,6 +160,7 @@ class Tracker(
     GroupEditMixin,
     Z2mAdminMixin,
     Z2mSelfMixin,
+    CommandsMixin,
     DeviceOptionsMixin,
     AutomationsMixin,
     BindingsMixin,

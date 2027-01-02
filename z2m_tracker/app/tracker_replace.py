@@ -31,6 +31,7 @@ from tracker_base import (
     _now,
     friendly_z2m_error,
 )
+from tracker_commands import ANSWER_SECONDS, failures
 
 _LOGGER = logging.getLogger("z2m_tracker")
 
@@ -275,7 +276,7 @@ class ReplaceMixin:
         payload, left_out = fitting(old["settings"], specs)
         options = {k: v for k, v in old["options"].items() if k in names}
         left_out += [k for k in old["options"] if k not in names]
-        error = None
+        error, failed = None, {}
         if payload:
             if not self.publish:
                 return {"ok": False, "error": "MQTT is not connected", "sent": [], "options": [], "left_out": left_out}
@@ -283,7 +284,11 @@ class ReplaceMixin:
             with self.lock:
                 now = time.time()
                 self._settings_sent.setdefault(new_ieee, {}).update({k: (v, now) for k, v in payload.items()})
-            self.publish(f"{base_topic}/{new_ieee}/set", payload)
+            ticket = self._command(base_topic, new_ieee, "set", payload)
+            if ticket is not None:
+                ticket["event"].wait(ANSWER_SECONDS)
+                self._command_over(ticket)
+                failed = failures(ticket["result"], list(payload))
         sent_options: list[str] = []
         if options:
             result = self.request(base_topic, "device/options", {"id": new_ieee, "options": options}, timeout=20)
@@ -292,9 +297,10 @@ class ReplaceMixin:
             else:
                 error = friendly_z2m_error((result or {}).get("error") or "No response")
         return {
-            "ok": error is None,
+            "ok": error is None and not failed,
             "error": error,
-            "sent": list(payload),
+            "sent": [key for key in payload if key not in failed],
+            "failed": failed,
             "options": sent_options,
             "left_out": left_out,
         }

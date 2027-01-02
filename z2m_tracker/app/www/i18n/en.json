@@ -7337,5 +7337,12 @@
   "zrouters.check": "Check now",
   "zrouters.checking": "Asking the adapter…",
   "zrouters.missing_n": "Routers missing in the adapter's memory: {n}",
-  "zrouters.fine": "The adapter has every router in its memory"
+  "zrouters.fine": "The adapter has every router in its memory",
+  "devset.r.failed": "{names} failed: {why}",
+  "devset.asking": "Asking the device for its settings…",
+  "devset.answered": "The device answered. What differs is listed here.",
+  "devset.answered_part": "The device answered in part.",
+  "devset.no_answer": "The device didn't answer. Check that it has power and is in range.",
+  "devset.no_answer_sleepy": "The device didn't answer. A battery device sleeps most of the time: press its button and check again.",
+  "poweron.failed": "{n} failed: {names}."
 }

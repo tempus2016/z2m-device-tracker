@@ -412,7 +412,7 @@ Pairing a device again, new firmware or a fault can put its settings back to the
 
 A change you make in Home Assistant, in an automation or in Shepherd is a command, so it is never listed. Zigbee2MQTT's own page sends no command that Shepherd can see. A single change made there is taken as the new normal, but one made soon after pairing, or several that arrive together, are listed: choose **Keep all**. Values that keep changing in normal use (a countdown), the first day of a new device, and changes made while Shepherd wasn't running are not listed.
 
-Many devices report a setting only when asked. **Check now** asks for the settings that can be read; press a button on a battery device just before, so it is awake.
+Many devices report a setting only when asked. **Check now** asks for the settings that can be read; press a button on a battery device just before, so it is awake. With Zigbee2MQTT 2.15 or newer, Shepherd waits for the answer and says when the device gave none, or which settings it left out.
 
 Shepherd never sends settings to a lock, and never those that decide how a cover moves. They are listed, but change them in Zigbee2MQTT.
 
@@ -421,6 +421,8 @@ Shepherd never sends settings to a lock, and never those that decide how a cover
 **Copy to others** gives settings of one device to others of the same model. Tick the settings and the devices. **What changes** shows the old and new value for each device before anything is sent, and only values that differ are sent.
 
 The result says for each device which settings it confirmed within a few seconds. A battery device sleeps most of the time, so its settings are often sent but not confirmed: press its button and use **Check now** on its page.
+
+With Zigbee2MQTT 2.15 or newer, the result also says which settings failed and why, such as a device that is out of range or a value it doesn't take. **Put back**, **After a power cut** and the **Replace…** wizard do the same. An older Zigbee2MQTT doesn't say, so there a setting that failed shows as not confirmed.
 
 Devices marked critical, locks and offline devices can't be ticked. Calibration and offsets belong to one device and aren't offered, nor are settings that make a device do something.
 

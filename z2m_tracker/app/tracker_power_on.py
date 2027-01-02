@@ -11,6 +11,7 @@ from typing import Any
 import power_on
 from storage import is_resting
 from tracker_base import STATUS_ACTIVE
+from tracker_commands import ANSWER_SECONDS, failures
 
 MAX_ITEMS = 100
 MAX_READS = 30
@@ -85,13 +86,15 @@ class PowerOnMixin:
 
     def set_power_on(self, items: Any) -> dict:
         """Send each item's value ({"ieee", "key", "value"}) with a normal set command, then wait a few seconds for
-        the devices to report it. Results, one per item: "done", "same", "sent" (no answer yet) or "refused"."""
+        the devices to report it. Results, one per item: "done", "same", "sent" (no answer yet), "failed" (Zigbee2MQTT says it
+        couldn't, "error" says why) or "refused"."""
         if not isinstance(items, list) or not items or len(items) > MAX_ITEMS:
             return {"ok": False, "error": f"Choose 1 to {MAX_ITEMS} devices"}
         if not self.publish:
             return {"ok": False, "error": "MQTT is not connected"}
         if not self._power_on_busy.acquire(blocking=False):
             return {"ok": False, "busy": True, "error": "A change is still running. Try again in a moment."}
+        tickets: list[dict] = []
         try:
             results, waiting = [], []
             for item in items:
@@ -110,27 +113,37 @@ class PowerOnMixin:
                     if before == value:
                         result["result"] = "same"
                         continue
-                    topic = f"{record['instance']}/{record['friendly_name']}/set"
-                self.publish(topic, {item["key"]: value})
+                    base_topic, name = record["instance"], record["friendly_name"]
+                ticket = self._command(base_topic, name, "set", {item["key"]: value})
+                if ticket is not None:
+                    tickets.append(ticket)
                 result["result"] = "sent"
-                waiting.append((result, value))
+                waiting.append((result, value, ticket))
                 sleep(SEND_GAP)
             self._power_on_wait(waiting)
             return {"ok": True, "results": results}
         finally:
+            for ticket in tickets:
+                self._command_over(ticket)
             self._power_on_busy.release()
 
-    def _power_on_wait(self, waiting: list[tuple[dict, Any]]) -> None:
-        """Mark each result "done" once the device reports the value."""
-        until = monotonic() + CONFIRM_SECONDS
+    def _power_on_wait(self, waiting: list[tuple[dict, Any, dict | None]]) -> None:
+        """Mark each result "done" once the device reports the value, or "failed" when Zigbee2MQTT says so."""
+        start = monotonic()
         while waiting:
             with self.lock:
-                for result, value in waiting:
+                for result, value, ticket in waiting:
                     record = self.data["devices"].get(result["ieee"]) or {}
                     if self._power_on_values(record).get(result["key"]) == value:
                         result["result"] = "done"
-            waiting = [w for w in waiting if w[0]["result"] != "done"]
-            if not waiting or monotonic() >= until:
+                    elif ticket is not None and ticket["event"].is_set():
+                        why = failures(ticket["result"], [result["key"]])
+                        if why:
+                            result.update(result="failed", error=why[result["key"]])
+            waiting = [w for w in waiting if w[0]["result"] == "sent"]
+            # Its answer can take longer than a report: Zigbee2MQTT tries a few times first.
+            unanswered = any(t is not None and not t["event"].is_set() for _, _, t in waiting)
+            if not waiting or monotonic() - start >= (ANSWER_SECONDS if unanswered else CONFIRM_SECONDS):
                 return
             sleep(0.2)
 

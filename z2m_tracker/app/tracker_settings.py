@@ -12,6 +12,7 @@ from typing import Any
 import device_settings as engine
 from storage import is_resting
 from tracker_base import STATUS_ACTIVE, _age_seconds, _display_name, _loads, _now, setting_value
+from tracker_commands import ANSWER_SECONDS, failures
 
 MAX_TARGETS = 50
 # Seconds between two devices, so a long list doesn't flood the mesh.
@@ -179,10 +180,17 @@ class SettingsMixin:
             if reason or not keys:
                 return {"ok": False, "error": reason or "This device can't be asked for its settings"}
             self._watch_settings(record, "check")
-            topic = f"{record['instance']}/{record['friendly_name']}/get"
+            base_topic, name = record["instance"], record["friendly_name"]
             sleepy = self.is_battery_device(record)
-        self.publish(topic, dict.fromkeys(keys, ""))
-        return {"ok": True, "asked": len(keys), "sleepy": sleepy}
+        ticket = self._command(base_topic, name, "get", dict.fromkeys(keys, ""))
+        if ticket is None:
+            return {"ok": True, "asked": len(keys), "sleepy": sleepy}
+        ticket["event"].wait(ANSWER_SECONDS)
+        self._command_over(ticket)
+        # Zigbee2MQTT 2.15: "answered" says whether the device did, "failed" what it didn't give.
+        failed = failures(ticket["result"], keys)
+        answered = ticket["result"] is not None and len(failed) < len(keys)
+        return {"ok": True, "asked": len(keys), "sleepy": sleepy, "answered": answered, "failed": failed}
 
     # ------------------------------------------------------------ copying
 
@@ -277,13 +285,15 @@ class SettingsMixin:
         """Send each device its values in one set command, then wait a few seconds for it to report them.
 
         One result per device: "same" (it had them already), "done" (it reported them) and "waiting" (sent, not
-        reported yet: normal for a sleeping battery device), each a list of settings, or "error"."""
+        reported yet: normal for a sleeping battery device), each a list of settings, "failed" ({setting: why},
+        from Zigbee2MQTT 2.15) or "error"."""
         if not self.publish:
             return {"ok": False, "error": "MQTT is not connected"}
         if not self._settings_busy.acquire(blocking=False):
             return {"ok": False, "busy": True, "error": "A change is still running. Try again in a moment."}
         try:
-            results = []
+            results: list[dict] = []
+            tickets: dict[str, dict] = {}
             for ieee, values in jobs:
                 with self.lock:
                     record, reason = self._settings_target(ieee)
@@ -295,20 +305,25 @@ class SettingsMixin:
                     row = _result(ieee, same=[k for k in values if k not in todo], waiting=list(todo))
                     row["sleepy"] = self.is_battery_device(record)
                     results.append(row)
-                    topic = f"{record['instance']}/{record['friendly_name']}/set"
+                    base_topic, name = record["instance"], record["friendly_name"]
                     sent = self._settings_sent.setdefault(ieee, {})
                     sent.update({k: (v, time.time()) for k, v in todo.items()})
                 if todo:
-                    self.publish(topic, todo)
+                    ticket = self._command(base_topic, name, "set", todo)
+                    if ticket is not None:
+                        tickets[ieee] = ticket
                     sleep(SEND_GAP)
-            self._settings_wait(results, dict(jobs))
+            self._settings_wait(results, dict(jobs), tickets)
             return {"ok": True, "results": results}
         finally:
+            for ticket in tickets.values():
+                self._command_over(ticket)
             self._settings_busy.release()
 
-    def _settings_wait(self, results: list[dict], wanted: dict[str, dict]) -> None:
-        """Move each setting from "waiting" to "done" once the device reports its value."""
-        until = monotonic() + CONFIRM_SECONDS
+    def _settings_wait(self, results: list[dict], wanted: dict[str, dict], tickets: dict[str, dict]) -> None:
+        """Move each setting from "waiting" to "done" once the device reports its value, or to "failed" when
+        Zigbee2MQTT says so. Its answer can take longer than a report: it tries a few times first."""
+        start = monotonic()
         while True:
             with self.lock:
                 for row in results:
@@ -316,10 +331,19 @@ class SettingsMixin:
                     for key in [k for k in row["waiting"] if kept.get(k) == wanted[row["ieee"]][k]]:
                         row["waiting"].remove(key)
                         row["done"].append(key)
-            if monotonic() >= until or not any(row["waiting"] for row in results):
+                    ticket = tickets.get(row["ieee"])
+                    if ticket is not None and ticket["event"].is_set():
+                        del tickets[row["ieee"]]
+                        self._pending.pop(ticket["key"], None)
+                        why = failures(ticket["result"], row["waiting"] + row["done"])
+                        row["failed"] = {key: why[key] for key in row["waiting"] if key in why}
+                        row["waiting"] = [key for key in row["waiting"] if key not in why]
+                open_answers = any(row["waiting"] and row["ieee"] in tickets for row in results)
+            limit = ANSWER_SECONDS if open_answers else CONFIRM_SECONDS
+            if monotonic() - start >= limit or not any(row["waiting"] for row in results):
                 return
             sleep(0.2)
 
 
 def _result(ieee: str, **extra: Any) -> dict:
-    return {"ieee": ieee, "done": [], "same": [], "waiting": [], "left_out": [], "error": None, **extra}
+    return {"ieee": ieee, "done": [], "same": [], "waiting": [], "left_out": [], "failed": {}, "error": None, **extra}
