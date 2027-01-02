@@ -251,6 +251,9 @@ configuration:
   community_ratings_fetch:
     name: Communitybeoordelingen ophalen
     description: Downloadt één keer per dag de nieuwste communitybeoordelingen van apparaten van GitHub. Uit gebruikt de kopie die bij de app zit.
+  z2m_update_card:
+    name: Tonen wat een update verandert
+    description: Zolang er een nieuwere Zigbee2MQTT klaarstaat, een kaart tonen met wat die voor je apparaten verandert. De releasenotes komen van GitHub.
   saved_views:
     name: Opgeslagen weergaven
     description: De weergaven die op het tabblad Apparaten zijn opgeslagen - een naam met de zoekopdracht, het filter, het protocol, de sortering en Lijst of Ruimtes. Toevoegen, hernoemen en verwijderen doe je op het tabblad Apparaten, niet hier.

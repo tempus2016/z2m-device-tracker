@@ -251,6 +251,9 @@ configuration:
   community_ratings_fetch:
     name: Récupérer les évaluations de la communauté
     description: Télécharger les dernières évaluations d'appareils de la communauté depuis GitHub une fois par jour. Désactivé, la copie fournie avec l'application est utilisée.
+  z2m_update_card:
+    name: Afficher ce que change une mise à jour
+    description: Quand une version plus récente de Zigbee2MQTT est disponible, afficher une carte avec ce qu'elle change pour vos appareils. Les notes de version viennent de GitHub.
   saved_views:
     name: Vues enregistrées
     description: Les vues enregistrées dans l'onglet Appareils - un nom avec sa recherche, son filtre, son protocole, son ordre de tri et Liste ou Pièces. Ajoutez-les, renommez-les et supprimez-les dans l'onglet Appareils, pas ici.

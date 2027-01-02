@@ -251,6 +251,9 @@ configuration:
   community_ratings_fetch:
     name: Descargar las valoraciones de la comunidad
     description: Descarga de GitHub una vez al día las valoraciones de dispositivos más recientes de la comunidad. Desactivado, usa la copia que viene con la aplicación.
+  z2m_update_card:
+    name: Mostrar qué cambia una actualización
+    description: Mientras haya un Zigbee2MQTT más nuevo pendiente, muestra una tarjeta con lo que cambia para tus dispositivos. Las notas de la versión vienen de GitHub.
   saved_views:
     name: Vistas guardadas
     description: Las vistas guardadas en la pestaña Dispositivos - un nombre con su búsqueda, filtro, protocolo, orden y Lista o Habitaciones. Añádelas, renómbralas y elimínalas en la pestaña Dispositivos, no aquí.

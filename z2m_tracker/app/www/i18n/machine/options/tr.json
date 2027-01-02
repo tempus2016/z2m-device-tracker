@@ -30,6 +30,8 @@
 "configuration.share_summary.name",
 "configuration.stuck_battery_voltage.description",
 "configuration.stuck_battery_voltage.name",
+"configuration.z2m_update_card.description",
+"configuration.z2m_update_card.name",
 "configuration.zha_actions.description",
 "configuration.zha_actions.name",
 "configuration.zwave_actions.description",

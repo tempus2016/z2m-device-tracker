@@ -8464,5 +8464,40 @@
   "zsetup.save_text": "Zachowuje nazwy, grupy, powiązania, opcje i własne ustawienia urządzeń w obecnym stanie. Nie zawiera poufnych danych, takich jak hasła.",
   "zsetup.save_name": "Nazwa (opcjonalnie)",
   "zsetup.saved": "Zapisano migawkę",
-  "zsetup.full": "Limit to {n}. Najpierw usuń jedną."
+  "zsetup.full": "Limit to {n}. Najpierw usuń jedną.",
+  "zupd.title": "Dostępne jest Zigbee2MQTT {version}",
+  "zupd.running": "Używasz wersji {version}.",
+  "zupd.devices": {
+    "one": "Zmienia {n} z twoich urządzeń.",
+    "few": "Zmienia {n} z twoich urządzeń.",
+    "many": "Zmienia {n} z twoich urządzeń.",
+    "other": "Zmienia {n} z twoich urządzeń."
+  },
+  "zupd.devices_adapter": {
+    "one": "Zmienia {n} z twoich urządzeń i twój adapter.",
+    "few": "Zmienia {n} z twoich urządzeń i twój adapter.",
+    "many": "Zmienia {n} z twoich urządzeń i twój adapter.",
+    "other": "Zmienia {n} z twoich urządzeń i twój adapter."
+  },
+  "zupd.adapter_only": "Zmienia twój adapter.",
+  "zupd.nothing": "Informacje o wydaniach nie wymieniają żadnego z twoich urządzeń.",
+  "zupd.new": "Nowość",
+  "zupd.fix": "Poprawka",
+  "zupd.source": "Źródło",
+  "zupd.own_code": "Twój własny kod",
+  "zupd.fold": "Pokaż lub ukryj zmiany",
+  "zupd.hide": "Ukryj do następnej wersji",
+  "zupd.hidden": "Ukryto do następnej wersji",
+  "zupd.all_notes": "Pełne informacje o wydaniach",
+  "zupd.settings": "Aktualizacje Zigbee2MQTT",
+  "zupd.switch": "Pokazuj, co zmienia aktualizacja",
+  "zupd.switch_desc": "Gdy czeka nowsze Zigbee2MQTT, Kondycja pokazuje, co zmieni ono w twoich urządzeniach. Informacje o wydaniach pochodzą z GitHuba, a o twoim domu nic nie jest wysyłane.",
+  "card.z2m_update.title": "Aktualizacja Zigbee2MQTT",
+  "card.z2m_update.waiting": "Dostępna jest wersja {version}. Używasz {old}.",
+  "card.z2m_update.adapter": "Twój adapter",
+  "card.z2m_update.notes": "Najpierw przeczytaj to",
+  "card.z2m_update.nothing": "Informacje o wydaniach nie wymieniają żadnego z twoich urządzeń.",
+  "card.z2m_update.none": "Żadna aktualizacja nie czeka. Ta karta ukrywa się, dopóki jakaś się nie pojawi.",
+  "card.z2m_update.new": "Nowość",
+  "card.z2m_update.fix": "Poprawka"
 }

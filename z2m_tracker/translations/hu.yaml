@@ -251,6 +251,9 @@ configuration:
   community_ratings_fetch:
     name: Közösségi értékelések letöltése
     description: Naponta egyszer letölti a legújabb közösségi eszközértékeléseket a GitHubról. Kikapcsolva az apphoz mellékelt példányt használja.
+  z2m_update_card:
+    name: Mutassa, mit változtat egy frissítés
+    description: Amíg egy újabb Zigbee2MQTT telepítésre vár, egy kártya mutatja, mit változtat az eszközeidnél. A kiadási megjegyzések a GitHubról jönnek.
   saved_views:
     name: Mentett nézetek
     description: Az Eszközök fülön mentett nézetek - egy név a hozzá tartozó kereséssel, szűrővel, protokollal, rendezéssel és a Lista vagy Szobák móddal. Az Eszközök fülön add hozzá, nevezd át és töröld őket, ne itt.

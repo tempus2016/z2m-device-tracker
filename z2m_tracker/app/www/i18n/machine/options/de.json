@@ -138,6 +138,8 @@
 "configuration.wifi.name",
 "configuration.wifi_integrations.description",
 "configuration.wifi_integrations.name",
+"configuration.z2m_update_card.description",
+"configuration.z2m_update_card.name",
 "configuration.zha.description",
 "configuration.zha.name",
 "configuration.zha_actions.description",

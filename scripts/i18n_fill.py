@@ -17,7 +17,7 @@ The app never loads a record as a language; it only counts the sidebar one. A ke
 record only with `reviewed`: editing the text does not remove it.
 
     python scripts/i18n_fill.py status
-    python scripts/i18n_fill.py status --check        (fails when a string is missing; run before a release)
+    python scripts/i18n_fill.py status --check        (fails when a string is missing; run before every pull request)
     python scripts/i18n_fill.py export de --set sidebar --chunk 200 --index 0 --out de-0.json
     python scripts/i18n_fill.py import de de-0.json --set sidebar
     python scripts/i18n_fill.py reviewed de devices.title tabs.health
