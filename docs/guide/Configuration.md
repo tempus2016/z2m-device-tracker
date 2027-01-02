@@ -313,7 +313,7 @@ See [Community ratings](Community-Ratings.md).
 
 ## Zigbee2MQTT updates
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 | Option | Default | Settings | What it does |
 | --- | --- | --- | --- |

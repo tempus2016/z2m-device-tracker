@@ -388,7 +388,7 @@ This card needs an integration that sends it the plans: after updating, restart 
 
 ### Zigbee2MQTT update card
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 Picker name: **Shepherd Zigbee2MQTT update**. What a waiting Zigbee2MQTT update changes for your devices, the same as [the card on Health](Health-Checks.md#what-an-update-changes). While no update is waiting the card takes no space on the dashboard; you only see it while editing. Tapping a device opens it.
 

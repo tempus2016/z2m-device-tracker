@@ -122,7 +122,7 @@ The same file can also be loaded every time Shepherd starts, for installs you wa
 
 ## Setup snapshots
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 A snapshot keeps what your Zigbee2MQTT setup looks like on a day: names, groups, bindings, options and the devices' own settings. Save one under **Network → Coordinator → Setup snapshots** and compare it later. It is not a backup of Shepherd's history, and it isn't in the file **Download** makes. See [Setup snapshots](Health-Checks.md#setup-snapshots).
 

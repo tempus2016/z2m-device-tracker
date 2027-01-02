@@ -72,19 +72,19 @@ A slow update, such as a battery device on a weak link, can take longer. After a
 
 ### Battery devices that sleep
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 A sleeping device often misses **Update now**. **When it wakes** hands the update to Zigbee2MQTT, which installs it the next time the device asks for one. That can take a day or longer, and it can start at any time. The row shows **Waits for the device** until then. If it fails, Zigbee2MQTT tries again the next time the device asks.
 
 ### Stop an update
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 **Stop** on a running update ends it. The device keeps its old firmware. A stopped update doesn't count as failed, so the overnight run may start it again the next night.
 
 ### Go back a version
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 **Go back a version**, in Advanced mode next to **Check for firmware update**, asks Zigbee2MQTT for an older version than the one installed. If there is one, Shepherd shows both versions and asks before it installs it.
 

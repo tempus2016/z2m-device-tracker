@@ -10,7 +10,7 @@ Ever had a device show up as `0x30eb5affff5cf5ca` and had no idea what it used t
 
 **Want to see more first?** Every main screen is on the [Screenshots](Screenshots.md) page. Once Shepherd is installed, **Demo mode** in **Settings → Appearance & data** shows an invented home, so you can try the screens before your own history builds up.
 
-> This guide describes version 4.5.0. Parts that start with **Next release** are finished but not out yet.
+> This guide describes version 4.5.0. Parts that start with **Next release** come in version 4.6.0.
 
 It comes in two parts, both in the [same repository](https://github.com/tempus2016/z2m-device-tracker):
 

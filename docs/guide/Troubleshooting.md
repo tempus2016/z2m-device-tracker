@@ -177,7 +177,7 @@ Found something you can't reach, read or see? Report it as a bug with **Settings
 
 ## Zigbee2MQTT's log
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 **Network → Coordinator** lists the warnings and errors Zigbee2MQTT wrote since Shepherd started, newest first. A line that comes again is counted, not repeated. Lines about a device link to it, and the device's **Messages** tab shows its own lines. The list is in memory only: it is gone after a restart and is in no backup.
 

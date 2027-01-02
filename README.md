@@ -101,9 +101,9 @@ New installs start in **Simple** mode, which hides the expert pages and uses pla
 - **Works on a phone**: a bottom tab bar with Health, Devices, Network and Upkeep, problems first, pinch zoom on the map, and keyboard and screen reader support on every screen.
 - Weekly and daily summary, snooze and ignore, backup and restore, CSV export.
 
-### Finished, coming in the next release
+### Coming in 4.6.0
 
-These are on `main` and not in 4.5.0 yet. The guide marks them with **Next release**.
+These are finished, but not in version 4.5.0. The guide marks them with **Next release**.
 
 - **Zigbee2MQTT groups**: make, edit and delete groups and scenes, ask the devices which groups they remember, and make groups from your rooms.
 - **Zigbee2MQTT updates**: a card on Health, and one for your dashboard, that says what a waiting update changes for the devices you own.

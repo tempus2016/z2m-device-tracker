@@ -429,7 +429,7 @@ The [Reporting settings](Health-Checks.md#reporting-settings) check lists every 
 
 ### Reading it from the device
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 The list shows what Zigbee2MQTT once asked for. A device can have lost that, for example after a reset or a flat battery. **Read from the device** asks it for the settings it has now and corrects the list. If anything differs, Shepherd shows both and offers **Reconfigure**. Keep a battery device awake by pressing a button on it. If the device gives no answer at all, nothing changes.
 
@@ -437,7 +437,7 @@ The list shows what Zigbee2MQTT once asked for. A device can have lost that, for
 
 ## Zigbee2MQTT options
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 **Zigbee2MQTT options**, in the **More** menu in Advanced mode, changes how Zigbee2MQTT treats one device's messages. Zigbee2MQTT keeps these, not the device:
 

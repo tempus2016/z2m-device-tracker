@@ -72,7 +72,7 @@ Reconfigure is also available as a button entity on each Zigbee2MQTT device in H
 
 ## Interviewing again
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 **Interview again** asks a Zigbee2MQTT device once more what it is and what it can do. Use it on a device that was never identified, or after a firmware update that added something. The name, settings and history stay. It can take two minutes, and a battery device has to stay awake for it: press a button on it every few seconds.
 
@@ -80,7 +80,7 @@ The button is on the **Never identified** problem under **Health**, and in Advan
 
 ## Putting everything back after pairing again
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 A device that leaves the network forgets its groups and bindings, and Zigbee2MQTT takes it out of its groups. Removing it there also drops its name and options. Shepherd keeps what the device had at the moment it left: its name, groups, bindings and Zigbee2MQTT options. When the same device is paired again, its page and the pairing window say what it misses. **Put back…** shows the list, with settings of the device that changed during pairing. Untick what it no longer needs, then press **Put back**.
 
@@ -96,7 +96,7 @@ Pairing a *different* device in its place is [replacing a device](Replacing-a-De
 
 ## Removing a device
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 **Remove from Zigbee2MQTT**, in the **More** menu on a device's page, takes the device off the network and its entities out of Home Assistant. Its history stays in Shepherd until you choose **Forget**. Three choices go with it:
 

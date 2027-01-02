@@ -434,7 +434,7 @@ The check uses the `bridge/health` messages Zigbee2MQTT 2.5 and newer sends, eve
 
 ### Router the adapter forgot
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 Adapters with a Texas Instruments chip (CC2652, CC1352 and the like) keep a list of the routers that joined them. A router can be missing from it, for example after the adapter was swapped or its backup restored. It may work for months, or messages through it may get lost. Pair it again without removing it first: its name, settings and history stay.
 
@@ -442,7 +442,7 @@ Shepherd asks for the list once a week, and **Network → Coordinator → More d
 
 ### Added code after an update
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 You added converters or extensions to Zigbee2MQTT, and Zigbee2MQTT was updated. Code written for the old version can stop working with the new one, and a device that needed a converter may be supported by now. See whether the devices it is for still work, then look in Zigbee2MQTT whether you can remove it. **Network → Coordinator → More details** lists the files and the devices that use one. Shepherd reads the names only, never the code.
 
@@ -462,7 +462,7 @@ A Thread network with Matter devices has a single border router, so there is one
 
 ### Doesn't follow its group
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 A device missed at least 3 of the last 10 commands to a group that has [Check that everyone follows](#check-that-everyone-follows) on. First use **Ask the devices** on **Network → Groups**: it may have forgotten the group, and **Add again** settles that. If it knows the group, it doesn't hear the command. A group command is sent once and nobody confirms it, so a weak link shows here first: look at its signal and at the routers near it. **Dismiss** hides the problem until another member starts to miss commands.
 
@@ -729,7 +729,7 @@ More details also shows the [effect of the latest upgrade](#effect-of-an-upgrade
 
 #### What an update changes
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 **More details → What an update changes** reads Zigbee2MQTT's release notes for every version newer than yours and shows only what is about your home: notes to everyone, lines that name one of your models, and lines about your kind of adapter. If you load converters or extensions of your own, it says so, because an update can break those. Each line links to where it comes from, in English.
 
@@ -748,7 +748,7 @@ The notes are fetched from GitHub when you press the button, at most once an hou
 
 #### Changes made in Shepherd
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 **Network → Coordinator → Changes made in Shepherd** lists what you changed from Shepherd on a Zigbee2MQTT network: names, options, settings, bindings and groups, with what it was before. Only changes Zigbee2MQTT accepted are listed, the newest 200.
 
@@ -763,7 +763,7 @@ Changes made on Zigbee2MQTT's own page aren't listed. A snapshot finds those.
 
 #### Setup snapshots
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 **Setup snapshots**, below it, keeps what your whole Zigbee2MQTT setup looks like: device names, options, bindings, the devices' own settings, groups with members and scenes, and Zigbee2MQTT's settings. Save one before a big change. Shepherd also saves one a week when something changed, and keeps the last 4 of those next to 10 of your own.
 
@@ -809,7 +809,7 @@ A device that dropped out of a group but is still on the network (for example af
 
 #### Change Zigbee2MQTT groups
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 ![Network → Groups with one group open: On, Off and Set, its members, a scene, Check that everyone follows, Settings and Delete](../images/groups.png)
 
@@ -831,7 +831,7 @@ Devices don't answer a command sent to a group. From Zigbee2MQTT 2.15 Shepherd s
 
 #### Check that everyone follows
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 Zigbee2MQTT normally assumes that every member did what the group was told, and shows that as their state. Open a group and press **Turn on** under **Check that everyone follows** to have Shepherd look for itself. A few seconds after the group is switched on or off, by anyone, it asks each member whether it is on, and asks once more before it says that one didn't follow. The open group shows the last result and how often each member missed the last 10 checks. A member that missed 3 of them is listed on **Health** as [Doesn't follow its group](#doesnt-follow-its-group).
 
@@ -839,13 +839,13 @@ It is off for every group until you turn it on, because each check is a message 
 
 #### Groups from your rooms
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 **From rooms** lists the Home Assistant areas with two or more Zigbee2MQTT lights. For each you can make a group of all its lights, add the lights that an existing group of that room doesn't have yet, or leave it. Nothing is made until you press **Make groups**. Rooms that already have a group with exactly these lights are only named.
 
 #### Ask the devices
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 Each device keeps its own list of the groups it is in, and that list decides what it listens to. It can differ from Zigbee2MQTT's list, for example after a reset or a failed change. **Ask the devices** asks every mains-powered device on the network which groups it remembers, and which scenes for them, and shows what differs:
 

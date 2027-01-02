@@ -596,7 +596,7 @@ Recommended values change only the part that's wrong and keep the rest. **Use re
 
 ## Zigbee2MQTT options of a device
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 In Advanced mode, **Zigbee2MQTT options** in a device's **More** menu changes the options Zigbee2MQTT keeps for it: those of its model, such as a calibration, and the common ones, such as `availability`, `debounce`, `throttle` and `retain`. Only what you changed is sent, with `bridge/request/device/options`. **Clear all bindings** in the bindings card deletes every binding the device holds and, unless you untick it, reconfigures the device so that it keeps reporting.
 
@@ -893,7 +893,7 @@ Retained discovery topics: Zigbee2MQTT clears a device's discovery messages when
 
 ## Remove, interview again and restart
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 For Zigbee2MQTT devices, the **More** menu on a device's page has **Remove from Zigbee2MQTT**. You choose whether Zigbee2MQTT keeps its settings and whether it may join again. If the device doesn't answer, Shepherd asks before it removes it anyway. Its history stays. **Interview again** asks a device once more what it is and what it can do.
 
@@ -909,7 +909,7 @@ While a newer Zigbee2MQTT is waiting, **Health** shows the same as a card by its
 
 ## Zigbee2MQTT's log and adapter
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 **Network → Coordinator** lists Zigbee2MQTT's warnings and errors since the app started, with a link to the device each is about. **Debug logging** turns on the most detailed log level for 10, 30 or 60 minutes and puts the old level back by itself. The debug lines are in Zigbee2MQTT's own log.
 
@@ -917,7 +917,7 @@ Under **More details** are the converters and extensions you added. With a Texas
 
 ## When a setting doesn't arrive
 
-**Next release:** this section describes something that is finished but not out yet.
+**Next release:** this section describes something that comes in version 4.6.0.
 
 From version 2.15, Zigbee2MQTT says what came of a command. Shepherd then names each setting that failed and why, when you put settings back, copy them to other devices, change what happens after a power cut or replace a device. An older Zigbee2MQTT doesn't say; such a setting shows as not confirmed.
 
