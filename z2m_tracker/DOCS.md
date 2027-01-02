@@ -570,6 +570,12 @@ Zigbee2MQTT tells each device when to report its values: no more often than a mi
 
 Recommended values change only the part that's wrong and keep the rest. **Use recommended** asks before it sends `bridge/request/device/configure_reporting` to Zigbee2MQTT, then logs a "reporting changed" event in History. A battery device may be asleep: press its button just before you confirm. When the device's message rate over the last 6 hours backs up a finding (more than 60 an hour on battery, 720 an hour on mains), the issue says so. The check is low severity and only shows in Health until you set it to notify in Settings → Checks.
 
+**Read from the device** asks a Zigbee2MQTT device for the settings it really has (`bridge/request/device/reporting/read`), corrects the list and shows what was different.
+
+## Zigbee2MQTT options of a device
+
+In Advanced mode, **Zigbee2MQTT options** in a device's **More** menu changes the options Zigbee2MQTT keeps for it: those of its model, such as a calibration, and the common ones, such as `availability`, `debounce`, `throttle` and `retain`. Only what you changed is sent, with `bridge/request/device/options`. **Clear all bindings** in the bindings card deletes every binding the device holds and, unless you untick it, reconfigures the device so that it keeps reporting.
+
 ## Router outages
 
 When a router goes offline, the devices that route through it often follow. The Offline check groups them: a device whose parent router in the last routing scan that saw it is offline (or that router's parent, and so on) shows under that router in Health, and the router gets one issue and one notification, e.g. "Router offline: Landing plug - 6 devices that route through it are offline too". The devices don't notify on their own while the router is down. When the router comes back, devices still offline 5 minutes later become normal issues and notify as usual. Devices that were never in a routing scan, and routers whose Offline check is ignored, aren't grouped. Repairs in Home Assistant follow the same grouping; each device's own entities still show it offline.

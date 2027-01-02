@@ -122,6 +122,84 @@ class Z2mAdminMixin:
             self._changed(structural=True)
         return {"ok": ok, "error": error}
 
+    def clear_bindings(self, ieee: str, reconfigure: bool) -> dict:
+        """Delete every binding a device holds, also those Zigbee2MQTT doesn't list any more.
+
+        That includes the ones to the coordinator, which carry the device's own reports. "reconfigure" sets
+        those up again at once; "reconfigured" is False when the device missed that part."""
+        with self.lock:
+            record, error = self._admin_target(ieee)
+            if record is None:
+                return {"ok": False, "refused": True, "error": error}
+            base_topic = record["instance"]
+            # Marked first: Zigbee2MQTT publishes its device list before or just after it answers.
+            self._unbinds[ieee] = time.time()
+        reply = None
+        try:
+            reply = self.request(base_topic, "device/binds/clear", {"target": ieee}, timeout=40)
+        except RuntimeError as err:
+            return {"ok": False, "error": str(err)}
+        finally:
+            if (reply or {}).get("status") != "ok":
+                with self.lock:
+                    self._unbinds.pop(ieee, None)
+        if reply is None or reply.get("status") != "ok":
+            return {"ok": False, "error": friendly_z2m_error((reply or {}).get("error") or "No response")}
+        with self.lock:
+            record = self.data["devices"].get(ieee) or {}
+            # Cleared on purpose, so nothing of it is missing.
+            record["lost_bindings"], record["removed_target_bindings"] = [], []
+            self._changed(structural=True)
+        if not reconfigure:
+            return {"ok": True}
+        try:
+            result = self.reconfigure(ieee)
+        except RuntimeError as err:
+            result = {"ok": False, "error": str(err)}
+        return {"ok": True, "reconfigured": result["ok"], "error": result.get("error")}
+
+    def read_reporting(self, ieee: str) -> dict:
+        """Ask the device itself how it reports. What Zigbee2MQTT lists is what it once sent, and a device
+        can have lost that. Zigbee2MQTT corrects its list with the answer, before it answers here.
+
+        {"ok", "checked", "changed": [{"ep", "cluster", "attribute", "was", "now"}], "failed": [clusters]}"""
+        with self.lock:
+            record, error = self._admin_target(ieee)
+            if record is None:
+                return {"ok": False, "refused": True, "error": error}
+            before = {(r["ep"], r["cluster"], r["attribute"]): dict(r) for r in record.get("reportings") or []}
+            base_topic = record["instance"]
+        if not before:
+            return {"ok": False, "refused": True, "error": "Zigbee2MQTT lists no reporting for this device"}
+        groups: dict[tuple[str, str], list[dict]] = {}
+        for ep, cluster, attribute in before:
+            groups.setdefault((ep, cluster), []).append({"attribute": attribute})
+        failed, last, checked = [], "No response", 0
+        for (ep, cluster), configs in groups.items():
+            payload = {"id": ieee, "endpoint": int(ep) if ep.isdigit() else ep, "cluster": cluster, "configs": configs}
+            try:
+                reply = self.request(base_topic, "device/reporting/read", payload, timeout=20)
+            except RuntimeError as err:
+                return {"ok": False, "error": str(err)}
+            if (reply or {}).get("status") == "ok":
+                checked += len(configs)
+                continue
+            last = (reply or {}).get("error") or "No response"
+            failed.append(cluster)
+            if not checked and len(failed) == 2:
+                break  # asleep or out of reach: asking on only keeps the user waiting
+        if not checked:
+            return {"ok": False, "error": friendly_z2m_error(last)}
+        with self.lock:
+            rows = (self.data["devices"].get(ieee) or {}).get("reportings") or []
+            after = {(r["ep"], r["cluster"], r["attribute"]): dict(r) for r in rows}
+        changed = [
+            {"ep": key[0], "cluster": key[1], "attribute": key[2], "was": was, "now": after.get(key)}
+            for key, was in before.items()
+            if after.get(key) != was
+        ]
+        return {"ok": True, "checked": checked, "changed": changed, "failed": failed}
+
     def restart_z2m(self, base_topic: str) -> dict:
         """Restart Zigbee2MQTT. It answers first and then stops, so "ok" means it has begun."""
         if base_topic not in self.base_topics or _stack_of(base_topic) != "z2m":

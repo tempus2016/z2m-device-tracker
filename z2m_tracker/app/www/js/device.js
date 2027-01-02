@@ -196,6 +196,7 @@
       canUnplug(d) && { k: "removal", a: `data-act="removal-open" data-ieee="${id}"`, i: "power-plug-outline", l: th("removal.button") },
       d.can_walk && !state.data.demo && { k: "walk", a: `data-act="walk-open" data-ieee="${id}"`, i: "signal", l: th("walk.title") },
       viaZ2m && d.model && d.supported !== false && { href: `https://www.zigbee2mqtt.io/devices/${encodeURIComponent(String(d.model).replace(/\//g, "_"))}.html" target="_blank" rel="noopener`, i: "information-outline", l: th("more.docs") },
+      direct && !gone && d.type !== "Coordinator" && expertOn(d) && { k: "options", a: `data-act="za-options" data-ieee="${id}"`, i: "tune", l: th("zopt.button") },
       direct && !gone && d.type !== "Coordinator" && (statusOf(d) === "ghost" || expertOn(d)) && { k: "interview", a: `data-act="za-interview" data-ieee="${id}"`, i: "refresh", l: th("zadmin.interview") },
       !gone && !d.photo && { k: "photo", a: `data-act="photo-edit" data-ieee="${id}"`, i: "map-marker-outline", l: th("photo.add") },
       { k: "helper", a: `data-act="helper-open" data-ieee="${id}"`, i: "note-text-outline", l: th("helper.title") },
@@ -353,7 +354,8 @@
       : `<div class="rep-list">${boundRows(d)}${removedTargetRows(d)}${lost.map((b) => `<div><span style="color:var(--error-text)">${esc(b.cluster)} → ${bindLabel(d, b.target || "")}</span><span class="lost-act"><span class="muted">${th("bindings.lost", { when: esc(relTime(b.lost_at, true)) })}</span>${d.status === "active" ? `<button class="btn" data-act="restore-bindings" data-ieee="${esc(d.ieee)}" data-key="${esc(b.key)}">${ic("refresh", "s18")}${th("common.restore")}</button>` : ""}</span></div>`).join("")}</div>`;
     const restoreAll = lost.length > 1 && d.status === "active" ? `<div class="lost-all">${restoreBindingsBtn(d.ieee, lost)}</div>` : "";
     const clearAll = orphaned.length > 1 && d.status === "active" && !d.frozen ? `<div class="lost-all">${clearRemovedBtn(d.ieee, orphaned)}</div>` : "";
-    return `${list}${restoreAll}${clearAll}${canControlHtml(d)}${inGroupsHtml(d)}`;
+    const wipe = (bindings?.length || orphaned.length) && d.status === "active" && otaDirect(d) ? `<div class="row-actions"><button class="btn" data-act="za-unbind-all" data-ieee="${esc(d.ieee)}">${ic("link-variant-off", "s18")}${th("zbinds.button")}</button></div>` : "";
+    return `${list}${restoreAll}${clearAll}${canControlHtml(d)}${inGroupsHtml(d)}${wipe}`;
   };
   // The Zigbee2MQTT groups a device is in, and the way out of all of them (groups.js).
   const inGroupsHtml = (d) => {
@@ -525,7 +527,8 @@
       active ? `<button class="btn" data-act="reconfigure" data-ieee="${esc(d.ieee)}">${ic("refresh", "s18")}${th("common.reconfigure")}</button>` : "")}</div>`);
     const body = rows.length || missing.length ? `<div class="rpt">${rows.join("")}${missing.join("")}</div>` : `<div class="card-content muted">${th("reporting.none")}</div>`;
     const backed = a.confirmed ? `<p class="tnote">${th("reporting.confirmed", { n: esc(a.rate) })}</p>` : "";
-    return `<div class="sub-h">${term("reporting", th("reporting.title"))}</div>${body}${backed}`;
+    const ask = active && a.items.length && otaDirect(d) && d.availability !== "offline" ? `<div class="row-actions"><button class="btn" data-act="za-reporting" data-ieee="${esc(d.ieee)}">${ic("refresh", "s18")}${th("zrep.button")}</button></div>` : "";
+    return `<div class="sub-h">${term("reporting", th("reporting.title"))}</div>${body}${backed}${ask}`;
   };
 
   // Per-device "should report at least every" interval; stored in seconds, edited as a number + unit.

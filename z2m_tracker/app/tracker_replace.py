@@ -53,7 +53,7 @@ CHECK_IGNORED = frozenset({"update", "update_available", "last_seen", "elapsed",
 # Seconds before a device's removal that a group it left still counts as one of its groups.
 REMOVAL_SLACK = 300
 # Zigbee2MQTT options every device has (not in its definition's options), worth keeping on a replacement.
-GENERIC_OPTIONS = frozenset({"retain", "qos", "optimistic", "debounce"})
+GENERIC_OPTIONS = frozenset({"retain", "qos", "optimistic", "debounce", "throttle"})
 
 
 class ReplaceMixin:

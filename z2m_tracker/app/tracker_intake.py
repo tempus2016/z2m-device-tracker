@@ -85,6 +85,7 @@ from tracker_base import (
     _version,
     trim_events,
 )
+from tracker_device_options import option_specs
 
 _LOGGER = logging.getLogger("z2m_tracker")
 
@@ -366,6 +367,7 @@ class IntakeMixin:
             else:
                 self.stand_in_specs.pop(ieee, None)
             option_names = _option_names(definition.get("options")) if not zha else set()
+            self.option_specs[ieee] = option_specs(definition.get("options")) if option_names else []
             if option_names:
                 self.option_names[ieee] = option_names
             else:

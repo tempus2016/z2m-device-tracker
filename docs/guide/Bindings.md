@@ -32,6 +32,10 @@ An unbind done in Shepherd is logged as **unbound** on **Activity** and doesn't 
 
 When a device is removed from Zigbee2MQTT, the bindings to it stay on the devices that controlled it. They are listed in orange with **device removed** and a **Clear** button, which removes them from the device, and raise **Bound to a removed device**. If you pair that device again, they work again by themselves.
 
+### Clear all bindings
+
+**Clear all bindings** at the bottom of the card makes the device forget everything it is bound to, also old bindings that no longer show. Use it when a second-hand device or one from another network still controls something. Its link to the coordinator goes too, so leave **Reconfigure it afterwards** ticked: without it the device may stop reporting to Home Assistant.
+
 ## Network → Bindings
 
 **Network → Bindings** shows the same for the whole network:

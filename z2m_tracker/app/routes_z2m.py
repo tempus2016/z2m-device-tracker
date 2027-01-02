@@ -33,3 +33,21 @@ def _post_device_interview(body: dict, ieee: str) -> tuple[int, dict]:
 @post("/api/z2m/restart")
 def _post_z2m_restart(body: dict, ieee: str) -> tuple[int, dict]:
     return _answer(tracker.restart_z2m(str(body.get("instance") or "")))
+
+
+@post("/api/device/options")
+def _post_device_options(body: dict, ieee: str) -> tuple[int, dict]:
+    """{ieee} reads them, {ieee, options: {key: value}} changes those."""
+    if "options" in body:
+        return _answer(tracker.set_device_options(ieee, body["options"]))
+    return _answer(tracker.device_options(ieee))
+
+
+@post("/api/device/binds/clear")
+def _post_device_binds_clear(body: dict, ieee: str) -> tuple[int, dict]:
+    return _answer(tracker.clear_bindings(ieee, body.get("reconfigure") is True))
+
+
+@post("/api/device/reporting/read")
+def _post_device_reporting_read(body: dict, ieee: str) -> tuple[int, dict]:
+    return _answer(tracker.read_reporting(ieee))
