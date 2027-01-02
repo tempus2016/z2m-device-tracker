@@ -794,6 +794,7 @@ Z2M_ONLY_FIELDS = (
     "interview_state",
     "z2m_description",
     "update",
+    "ota_left",
     "routing",
     "bindings",
     "lost_bindings",
@@ -1236,6 +1237,8 @@ def friendly_z2m_error(raw: str | None) -> str:
     # Firmware update errors first: several of them also hold "timeout" or "not found".
     if "does not support ota" in low or "doesn't support ota" in low:
         return "This device can't be updated through Zigbee2MQTT."
+    if "no ota in progress" in low:
+        return "This device isn't updating any more."
     if "already in progress" in low:
         return "An update or a check was already running for this device. Try again when it has finished."
     if "respond to ota" in low:

@@ -31,6 +31,9 @@ UPDATE_TIMEOUT = 3600
 UPDATE_EXTEND = 600
 UPDATE_LIMIT = 8 * 3600
 GAP_SECONDS = 20
+# How often a running update looks whether the user stopped it.
+STOP_POLL = 5
+STOPPED = "You stopped it"
 AUTO_RETRIES = 1
 WINDOW_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$")
 
@@ -105,6 +108,8 @@ class OtaManager(RolloutMixin):
         self.window_done: dict[str, set[str]] = {}
         self.external: dict[str, dict] = {}
         self.last_finished = 0.0
+        # Devices whose running update the user stopped, until its end is written down.
+        self.stopped: set[str] = set()
         self.wake = threading.Event()
 
     # ----------------------------------------------------------------- helpers
@@ -161,14 +166,18 @@ class OtaManager(RolloutMixin):
             return None
         return self.zha.firmware_refusal(record, confirmed) if self.zha else NOT_ALLOWED
 
-    def _blocked(self, record: dict | None, force: bool, confirmed: bool = False) -> str | None:
+    def _blocked(self, record: dict | None, force: bool, confirmed: bool = False, older: bool = False) -> str | None:
         if record is None or record["status"] != STATUS_ACTIVE:
             return "Device is not active in Zigbee2MQTT"
         if record.get("instance") == ZWAVE_INSTANCE and not self._installs(record):
             return ZWAVE_NOT_ALLOWED
         if record.get("availability") == "offline":
             return "Device is offline"
-        if (record.get("update") or {}).get("state") != "available":
+        if older:
+            if (record.get("update") or {}).get("older") is None:
+                return "There is no older version to go back to"
+            return None if force else self._battery_block(record)
+        if (record.get("update") or {}).get("state") not in ("available", "scheduled"):
             return "No update available"
         reason = self._zha_block(record, confirmed)
         if reason or force:
@@ -214,6 +223,8 @@ class OtaManager(RolloutMixin):
                     old = entry.get("from_build") or entry.get("from")
                     new = entry.get("to_build") or entry.get("to")
                     message = f"firmware updated from {old} to {new} in {minutes} min"
+                elif entry["result"] == "stopped":
+                    message = "firmware update stopped"
                 else:
                     message = f"firmware update failed: {entry.get('error') or 'unknown error'}"
                 try:
@@ -223,7 +234,7 @@ class OtaManager(RolloutMixin):
 
     # ------------------------------------------------------------------ public
 
-    def enqueue(self, ieees: list[str], force: bool = False, confirmed: bool = False) -> dict:
+    def enqueue(self, ieees: list[str], force: bool = False, confirmed: bool = False, older: bool = False) -> dict:
         added, skipped = [], []
         with self.lock, self.tracker.lock:
             busy = {item["ieee"] for item in self.queue} | ({self.current["ieee"]} if self.current else set())
@@ -236,12 +247,13 @@ class OtaManager(RolloutMixin):
                                 item["confirmed"] = item.get("confirmed") or confirmed
                     continue
                 record = self._record(ieee)
-                reason = self._blocked(record, force, confirmed)
+                reason = self._blocked(record, force, confirmed, older)
                 if reason:
                     self.status[ieee] = {"state": "skipped", "reason": reason, "at": _now()}
                     skipped.append({"ieee": ieee, "reason": reason})
                     continue
-                self.queue.append({"ieee": ieee, "force": force, "confirmed": confirmed, "queued": _now()})
+                item = {"ieee": ieee, "force": force, "confirmed": confirmed, "queued": _now()}
+                self.queue.append({**item, "older": True} if older else item)
                 self.status[ieee] = {"state": "queued", "at": _now()}
                 added.append(ieee)
         self._changed()
@@ -270,6 +282,88 @@ class OtaManager(RolloutMixin):
                 self._rollout_cancelled(ieee)
         self._changed()
         return {"ok": removed, "error": None if removed else "Not in the queue"}
+
+    # ------------------------------------------ one device, through Zigbee2MQTT
+
+    def _ask(self, ieee: str, path: str, states: tuple[str, ...] = (), timeout: float = 30) -> tuple[dict, dict]:
+        """One firmware request for one Zigbee2MQTT device: ({"ok", "error"}, the answer's data).
+        `states` are the update states it makes sense in."""
+        with self.tracker.lock:
+            record = self._record(ieee)
+            if record is None or record["status"] != STATUS_ACTIVE:
+                return {"ok": False, "error": "Device is not active in Zigbee2MQTT"}, {}
+            topic = record["instance"]
+            if topic not in self.tracker.mqtt_topics:
+                return {"ok": False, "error": "This only works for Zigbee2MQTT devices"}, {}
+            if states and (record.get("update") or {}).get("state") not in states:
+                return {"ok": False, "error": "The update changed meanwhile. Look at it again."}, {}
+        result = self.tracker.request(topic, f"device/ota_update/{path}", {"id": ieee}, timeout=timeout)
+        if result and result.get("status") == "ok":
+            return {"ok": True, "error": None}, result.get("data") or {}
+        return {"ok": False, "error": friendly_z2m_error((result or {}).get("error") or "No response")}, {}
+
+    def _event(self, ieee: str, kind: str, detail: str = "") -> None:
+        with self.tracker.lock:
+            record = self._record(ieee) or {}
+            self.tracker._add_event(_now(), record.get("instance"), ieee, record.get("friendly_name"), kind, detail)
+            self.tracker._changed(structural=True)
+
+    def stop(self, ieee: str) -> dict:
+        """Stop an update that is running, whoever started it."""
+        with self.lock:
+            self.stopped.add(ieee)
+        answer = None
+        try:
+            answer, _ = self._ask(ieee, "update/abort", ("updating",))
+        finally:
+            if not (answer and answer["ok"]):
+                with self.lock:
+                    self.stopped.discard(ieee)
+        if answer["ok"]:
+            self._event(ieee, "firmware update stopped")
+        return answer
+
+    def schedule(self, ieee: str, force: bool = False) -> dict:
+        """Leave the update ready: Zigbee2MQTT installs it when the device next asks for one."""
+        with self.lock, self.tracker.lock:
+            record = self._record(ieee)
+            reason = self._battery_block(record) if record and not force else None
+            if reason:
+                return {"ok": False, "error": reason}
+            if any(item["ieee"] == ieee for item in self.queue):
+                return {"ok": False, "error": "Already queued"}
+        answer, _ = self._ask(ieee, "schedule", ("available",))
+        if answer["ok"]:
+            with self.lock:
+                self.status.pop(ieee, None)
+            self._event(ieee, "firmware update waits for the device")
+        return answer
+
+    def unschedule(self, ieee: str) -> dict:
+        answer, _ = self._ask(ieee, "unschedule", ("scheduled",))
+        return answer
+
+    def find_older(self, ieee: str) -> dict:
+        """Ask whether there is an older version to go back to. The device has to answer."""
+        answer, data = self._ask(ieee, "check/downgrade", ("idle", "available"), timeout=60)
+        if not answer["ok"]:
+            return answer
+        with self.tracker.lock:
+            update = (self._record(ieee) or {}).get("update") or {}
+            older = update.get("older") if data.get("update_available") else None
+            return {**answer, "older": older, "installed": update.get("installed_version")}
+
+    def forget_older(self, ieee: str) -> None:
+        """The user stays on this version. Zigbee2MQTT now offers the older one as its update, to everyone
+        who listens, until it looks for a newer one again."""
+
+        def run() -> None:
+            try:
+                self._ask(ieee, "check", timeout=CHECK_TIMEOUT)
+            except Exception:  # noqa: BLE001 - MQTT went away: the next daily check puts it right
+                _LOGGER.warning("Could not ask Zigbee2MQTT for the newest firmware of %s", ieee)
+
+        threading.Thread(target=run, name="ota-newest", daemon=True).start()
 
     def check_all(self) -> dict:
         with self.lock:
@@ -336,7 +430,7 @@ class OtaManager(RolloutMixin):
             status = {k: dict(v) for k, v in self.status.items()}
             for item in self.queue:
                 status.setdefault(item["ieee"], {"state": "queued"})
-            if self.current:
+            if self.current and self.current["ieee"] not in self.stopped:
                 status[self.current["ieee"]] = {"state": "updating", "at": self.current["start"]}
             return {
                 "queue": [item["ieee"] for item in self.queue],
@@ -412,7 +506,10 @@ class OtaManager(RolloutMixin):
                     if not update:  # changes to Z-Wave were turned off meanwhile: the end can't be seen
                         continue
                     installed = _version(update.get("installed_version"))
-                    ok = update.get("state") == "idle" or (installed is not None and installed != seen["from"])
+                    moved = installed is not None and installed != seen["from"]
+                    ok = moved or (update.get("state") == "idle" and "older" not in update)
+                    halted = not ok and ieee in self.stopped
+                    self.stopped.discard(ieee)
                     if ok:
                         self._failures().pop(ieee, None)
                     finished.append(
@@ -425,8 +522,8 @@ class OtaManager(RolloutMixin):
                                 timespec="seconds"
                             ),
                             "duration": round(now - seen["start"]),
-                            "result": "ok" if ok else "failed",
-                            "error": None if ok else friendly_z2m_error("Update did not finish"),
+                            "result": "ok" if ok else "stopped" if halted else "failed",
+                            "error": None if ok or halted else friendly_z2m_error("Update did not finish"),
                             "source": SOURCES.get(record.get("instance"), "Zigbee2MQTT"),
                         }
                     )
@@ -446,7 +543,9 @@ class OtaManager(RolloutMixin):
                 return None
             while self.queue:
                 item = self.queue.pop(0)
-                reason = self._blocked(self._record(item["ieee"]), item["force"], item.get("confirmed", False))
+                reason = self._blocked(
+                    self._record(item["ieee"]), item["force"], item.get("confirmed", False), item.get("older", False)
+                )
                 if reason:
                     self.status[item["ieee"]] = {"state": "skipped", "reason": reason, "at": _now()}
                     self._rollout_finished(item["ieee"], False, reason)
@@ -477,7 +576,7 @@ class OtaManager(RolloutMixin):
         return None
 
     def _run(self, item: dict) -> None:
-        ieee = item["ieee"]
+        ieee, older = item["ieee"], item.get("older", False)
         with self.tracker.lock:
             record = self._record(ieee)
             if record is None:
@@ -486,6 +585,8 @@ class OtaManager(RolloutMixin):
             name = _display_name(record) or ieee
             update = record.get("update") or {}
             from_v, to_v = _version(update.get("installed_version")), _version(update.get("latest_version"))
+            if older:
+                to_v = _version(update.get("older"))
             from_build = record.get("software_build_id")
             self.tracker._add_event(
                 _now(), base_topic, ieee, record.get("friendly_name"), "firmware update started", ""
@@ -511,6 +612,20 @@ class OtaManager(RolloutMixin):
             seen["progress"] = progress
             return UPDATE_EXTEND
 
+        waited = {"until": start + UPDATE_TIMEOUT}
+
+        def not_stopped() -> float | None:
+            """still_moving, asked every few seconds, so a stopped update ends at once even when Zigbee2MQTT
+            doesn't answer the request that started it."""
+            if ieee in self.stopped:
+                return None
+            if time.time() >= waited["until"]:
+                more = still_moving()
+                if more is None:
+                    return None
+                waited["until"] = time.time() + more
+            return STOP_POLL
+
         zwave = base_topic == ZWAVE_INSTANCE
         try:
             if zha:
@@ -520,10 +635,10 @@ class OtaManager(RolloutMixin):
             else:
                 result = self.tracker.request(
                     base_topic,
-                    "device/ota_update/update",
+                    "device/ota_update/update/downgrade" if older else "device/ota_update/update",
                     {"id": ieee},
-                    timeout=UPDATE_TIMEOUT,
-                    keep_waiting=still_moving,
+                    timeout=STOP_POLL,
+                    keep_waiting=not_stopped,
                 )
         except Exception as err:  # noqa: BLE001 - report as a failed update
             result = {"status": "error", "error": str(err)}
@@ -536,10 +651,13 @@ class OtaManager(RolloutMixin):
             self._changed()
             return
         ok = bool(result and result.get("status") == "ok")
-        error = None if ok else (result or {}).get("error") or "No response"
+        with self.lock:
+            halted = ieee in self.stopped and not ok
+            self.stopped.discard(ieee)
+        error = None if ok else STOPPED if halted else (result or {}).get("error") or "No response"
         if error and zwave:  # Home Assistant's own words
             error = str(error)[:300]
-        elif error and not zha:  # ZHA's own texts already say what to do
+        elif error and not zha and not halted:  # ZHA's own texts already say what to do
             error = friendly_z2m_error(error)
         builds: dict[str, Any] = {}
         with self.tracker.lock:
@@ -553,21 +671,26 @@ class OtaManager(RolloutMixin):
                 failures = self._failures()
                 if ok:
                     failures.pop(ieee, None)
-                else:
+                    # Gone back on purpose: this version isn't offered again by Update all or overnight.
+                    record.pop("ota_left", None)
+                    if older and from_v is not None:
+                        record["ota_left"] = from_v
+                elif not halted and not older:
                     # A manual update or Retry starts the count again; the overnight run adds to it.
                     count = self._fail_count(record) + 1 if item.get("scheduled") else 1
                     failures[ieee] = {"count": count, "to": to_v}
                 if not ok:
-                    self.tracker._add_event(
-                        _now(), base_topic, ieee, record.get("friendly_name"), "firmware update failed", error
-                    )
+                    if not halted:
+                        self.tracker._add_event(
+                            _now(), base_topic, ieee, record.get("friendly_name"), "firmware update failed", error
+                        )
                     if (record.get("update") or {}).get("state") == "updating":
-                        record["update"]["state"] = "available"
+                        record["update"]["state"] = "idle" if older else "available"
                 self.tracker._changed(structural=True)
         with self.lock:
             self.current = None
             self.external.pop(ieee, None)
-            if ok:
+            if ok or halted:
                 self.status.pop(ieee, None)
             else:
                 self.status[ieee] = {"state": "failed", "reason": error, "at": _now()}
@@ -584,8 +707,8 @@ class OtaManager(RolloutMixin):
                 "to_build": builds.get("to"),
                 "start": start_iso,
                 "duration": round(time.time() - start),
-                "result": "ok" if ok else "failed",
-                "error": error,
+                "result": "ok" if ok else "stopped" if halted else "failed",
+                "error": None if halted else error,
                 "source": "scheduled" if item.get("scheduled") else "manual",
             }
         )
