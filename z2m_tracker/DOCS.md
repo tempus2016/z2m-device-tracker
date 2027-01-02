@@ -88,6 +88,7 @@ Open **Shepherd** in the sidebar. Most settings can be changed on its **Settings
 | `mqtt_ssl_verify` | `true` | Check the broker's TLS certificate. Turn off for a self-signed certificate. |
 | `metrics_token` | empty | Token for the Prometheus endpoint, 16 characters or more. Empty keeps the endpoint off. See [Prometheus metrics](#prometheus-metrics). |
 | `community_ratings_fetch` | `true` | Download the newest community device ratings from GitHub once a day. Off uses the copy that comes with the app, updated with each release. See [Community ratings](#community-ratings). |
+| `z2m_update_card` | `true` | While a newer Zigbee2MQTT is waiting, show on **Health** what it changes for your devices. The release notes come from GitHub, and nothing about your home is sent. |
 | `saved_views` | empty | The views saved on the **Devices** tab: a name with its search, filter, protocol, sort order and List or Rooms. At most 20. Add, rename and delete them on the Devices tab, not here. |
 | `share_summary` | `false` | Share this home's summary with another Shepherd, on port `9098/tcp`. Needs a token made in **Settings → Other homes** too. See [Other homes](#other-homes). |
 | `other_home_alert` | `false` | One alert when a home added in **Settings → Other homes** hasn't answered for an hour. |
@@ -877,6 +878,8 @@ When a Zigbee2MQTT device that left is paired again, Shepherd offers to put back
 **Restart Zigbee2MQTT** is offered when a changed setting needs it, and under **More details** in **Network → Coordinator**. Nothing of this happens without your click.
 
 **What an update changes**, in the same place, reads Zigbee2MQTT's release notes newer than your version and lists the parts about your devices, your adapter or everyone. It fetches them from GitHub only when you press it, and sends nothing about your home.
+
+While a newer Zigbee2MQTT is waiting, **Health** shows the same as a card by itself. It appears when Home Assistant offers the update, goes when the new version runs, and can be hidden until the next version. If Zigbee2MQTT doesn't run as an app in this Home Assistant, Shepherd looks on GitHub once a day instead. `z2m_update_card` turns it off.
 
 **Changes made in Shepherd** and **Setup snapshots**, on the same page, list what you changed from Shepherd with **Undo**, and keep copies of the whole setup to compare with later. One snapshot a week is saved by itself when something changed. They are stored in `/data/setups.json`, without passwords or keys.
 

@@ -501,6 +501,7 @@ class SnapshotMixin:
             "groups": self.groups,
             "blocked": self._blocked,
             "z2m_extras": self._extras,
+            "z2m_updates": self.z2m_updates(),
             "debug_log": self.data.get("debug_log") or {},
             "group_health": self.group_health(now),
             "group_audit": self.group_audit(),

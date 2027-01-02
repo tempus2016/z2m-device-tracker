@@ -740,6 +740,9 @@
       <div class="card"><div class="card-header"><div><h2 class="ch">${th("community.title")}</h2><small>${th("settings.community_desc")}</small></div></div>
         ${sw("community_ratings_fetch", s.community_ratings_fetch !== false, t("settings.community_fetch"), th("settings.community_fetch_desc"))}
       </div>
+      ${S.networks.some((n) => stackOfNet(n.topic) === "z2m") ? `<div class="card"><div class="card-header"><h2 class="ch">${th("zupd.settings")}</h2></div>
+        ${sw("z2m_update_card", s.z2m_update_card !== false, t("zupd.switch"), th("zupd.switch_desc"))}
+      </div>` : ""}
       <div class="card"><div class="card-header"><h2 class="ch">${th("settings.appearance")}</h2></div>
         <div class="set-row"><div class="text"><div class="t1">${th("settings.language")}</div><div class="t2">${th("settings.language_desc")}</div>${machineNote()}</div><div class="ctl"><select class="field" id="langSel" aria-label="${esc(t("settings.language"))}"><option value="auto" ${I18N.pref === "auto" ? "selected" : ""}>${th("settings.language_auto", { code: esc(I18N.auto) })}</option>${I18N.langs.map((l) => `<option value="${esc(l.code)}" ${I18N.pref === l.code ? "selected" : ""}>${esc(l.name || l.code)}</option>`).join("")}</select></div></div>
         <div class="set-row"><div class="text"><div class="t1">${th("settings.theme")}</div><div class="t2">${th("settings.theme_desc")}</div></div><div class="ctl"><select class="field" id="themeSel" aria-label="${esc(t("settings.theme"))}">${THEMES.map((x) => `<option value="${x}" ${theme === x ? "selected" : ""}>${th(`theme.${x}`)}</option>`).join("")}</select></div></div>

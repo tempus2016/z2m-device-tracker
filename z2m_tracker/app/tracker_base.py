@@ -146,6 +146,7 @@ RESTORE_KEYS = {
     "z2m_config": dict,
     "dismissed_advice": list,
     "snoozed_advice": dict,
+    "z2m_update_hidden": dict,
     "mute_log": list,
     "tuning_hidden": dict,
     "upgrades": dict,

@@ -652,6 +652,15 @@ More details also shows the [effect of the latest upgrade](#effect-of-an-upgrade
 
 The notes are fetched from GitHub when you press the button, at most once an hour. The request says nothing about your home: the comparison is done by Shepherd. A line is only found when it names the model the way Zigbee2MQTT does, so a change that is described in general words is counted under the other changes. The full release notes are linked below the list.
 
+**The card on Health.** While a newer Zigbee2MQTT is waiting, Health shows the same list without being asked: the devices it changes, marked **New** or **Fix**, then your adapter, with notes to everyone first.
+
+- It appears when Home Assistant offers the Zigbee2MQTT update, so you can install it right away. Skip the update in Home Assistant and the card goes too.
+- It goes by itself as soon as Zigbee2MQTT runs the new version. With two networks, it stays for the one that isn't updated yet.
+- **Hide until the next version** puts it away until a newer one is out.
+- If Zigbee2MQTT runs somewhere else, such as in Docker, Home Assistant has no update to offer. Shepherd then looks on GitHub once a day.
+
+**Settings → Zigbee2MQTT updates** turns it off. The same list is there as a [dashboard card](Integration-and-Card.md#zigbee2mqtt-update-card).
+
 #### Changes made in Shepherd
 
 **Network → Coordinator → Changes made in Shepherd** lists what you changed from Shepherd on a Zigbee2MQTT network: names, options, settings, bindings and groups, with what it was before. Only changes Zigbee2MQTT accepted are listed, the newest 200.

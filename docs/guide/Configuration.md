@@ -298,6 +298,7 @@ See [Home Assistant entities](Home-Assistant-Entities.md).
 | Option | Default | Settings | What it does |
 | --- | --- | --- | --- |
 | `community_ratings_fetch` | `true` | Community ratings → Fetch new ratings | Downloads the newest ratings from GitHub once a day. Off uses the copy that comes with the app, updated with each release. |
+| `z2m_update_card` | `true` | Zigbee2MQTT updates → Show what an update changes | Shows a card on Health while a newer Zigbee2MQTT is waiting. See [What an update changes](Health-Checks.md#what-an-update-changes). |
 
 See [Community ratings](Community-Ratings.md).
 

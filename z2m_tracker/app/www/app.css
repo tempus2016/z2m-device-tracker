@@ -2128,3 +2128,12 @@
     .dt.bulk tr.no-change td.num:last-child { white-space: normal; width: 84px; font-size: 12px; }
     .dt.bulk td:last-child, .dt.bulk th:last-child { padding-right: 16px; }
   }
+
+  /* The Zigbee2MQTT update card on Health. */
+  .zupd { display: grid; gap: 16px; }
+  .zu-h { display: flex; gap: 16px; align-items: center; padding: 16px 8px 12px 16px; } .zu-h .disc { --c: var(--primary); }
+  .zu-h .text { flex: 1; min-width: 0; } .zu-h h2 { margin: 0; font-size: 18px; font-weight: 500; } .zu-h p { margin: 2px 0 0; color: var(--text-2); font-size: 14px; }
+  .zu .inbox-row { grid-template-columns: 40px minmax(0, 1fr); } .zu .ib-what { overflow-wrap: anywhere; }
+  .zu .inbox-row.tone-ok { --c: var(--success-text); } .zu .tone-ok .ib-title { color: var(--success-text); }
+  .zu-foot { margin: 0; padding: 12px 16px; border-top: 1px solid var(--divider); color: var(--text-2); font-size: 13px; } .zu-src { color: var(--primary-text); font-size: 12px; white-space: nowrap; }
+  @media (max-width: 600px) { .zu .inbox-row { grid-template-columns: 32px minmax(0, 1fr); } }

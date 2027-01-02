@@ -410,6 +410,8 @@ class Z2MTracker:
             # For the Assist answers: grouped problems with a likely cause, and the map's advice.
             "incidents": payload.get("incidents") or [],
             "single_points": payload.get("single_points") or {},
+            # What a waiting Zigbee2MQTT update changes, for the update card (None from older apps).
+            "z2m_updates": payload.get("z2m_updates"),
             "router_placement": payload.get("router_placement") or {},
             # Community ratings for the models on these networks (app 2.0+; None from older apps).
             "community": payload.get("community"),

@@ -124,6 +124,7 @@ options:
   mqtt_ssl_verify: true
   metrics_token: ""
   community_ratings_fetch: true
+  z2m_update_card: true
   saved_views: []
   share_summary: false
   other_home_alert: false
@@ -227,6 +228,7 @@ schema:
   mqtt_ssl_verify: bool?
   metrics_token: password?
   community_ratings_fetch: bool?
+  z2m_update_card: bool?
   saved_views:
     - name: str
       query: str?

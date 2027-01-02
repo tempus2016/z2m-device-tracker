@@ -29,6 +29,7 @@ TIMEOUT = 20
 MAX_BYTES = 12_000_000
 KEEP_SECONDS = 3600
 RETRY_SECONDS = 60
+DAY = 86400
 MAX_LINES = 200
 MAX_TEXT = 2000
 NO_NEWS = "GitHub couldn't be reached. Try again in a minute"
@@ -197,6 +198,17 @@ class Releases:
                     self.releases, self.fetched_at, self.tried_at = found, now, 0.0
             return self.releases
 
+    def keep(self, versions: set[tuple[int, int, int]], daily: bool) -> list[dict]:
+        """The releases for the card (z2m_update.py). Asks GitHub only when the notes of one of `versions` are
+        missing, or once a day with `daily`; after a try, whatever came of it, not again for an hour."""
+        now = time.time()
+        missing = versions - {r["number"] for r in self.releases}
+        if (missing or (daily and now - self.fetched_at >= DAY)) and now - max(
+            self.fetched_at, self.tried_at
+        ) > KEEP_SECONDS:
+            return self.get()
+        return self.releases
+
     def _fetch(self) -> list[dict]:
         headers = {"User-Agent": "z2m-tracker", "Accept": "application/vnd.github+json"}
         request = urllib.request.Request(URL, headers=headers)
@@ -211,8 +223,31 @@ class Releases:
             return []
 
 
+# The app's one copy, for the page's button and the card.
+NEWS = Releases()
+
+
 class UpgradePreviewMixin:
     """The home's side of it. Part of Tracker (tracker.py)."""
+
+    def _preview_devices(self, base_topic: str) -> list[dict]:
+        return [
+            {
+                "ieee": ieee,
+                "name": _display_name(record) or ieee,
+                "vendor": str(record.get("vendor") or ""),
+                "model": str(record.get("model") or record.get("model_id") or ""),
+                "codes": [str(record[k]) for k in ("model_id", "manufacturer") if record.get(k)],
+            }
+            for ieee, record in self.data["devices"].items()
+            if record.get("instance") == base_topic
+            and record.get("status") == STATUS_ACTIVE
+            and record.get("type") != "Coordinator"
+        ]
+
+    def _own_code(self, base_topic: str) -> list[str]:
+        extras = self._extras.get(base_topic) or {}
+        return [*extras.get("converters", []), *extras.get("extensions", [])]
 
     def upgrade_preview(self, base_topic: str, releases: list[dict]) -> dict:
         with self.lock:
@@ -223,21 +258,8 @@ class UpgradePreviewMixin:
                 return {"ok": False, "refused": True, "error": "Zigbee2MQTT hasn't said which version it is yet"}
             if not releases:
                 return {"ok": False, "error": NO_NEWS}
-            devices = [
-                {
-                    "ieee": ieee,
-                    "name": _display_name(record) or ieee,
-                    "vendor": str(record.get("vendor") or ""),
-                    "model": str(record.get("model") or record.get("model_id") or ""),
-                    "codes": [str(record[k]) for k in ("model_id", "manufacturer") if record.get(k)],
-                }
-                for ieee, record in self.data["devices"].items()
-                if record.get("instance") == base_topic
-                and record.get("status") == STATUS_ACTIVE
-                and record.get("type") != "Coordinator"
-            ]
-            extras = self._extras.get(base_topic) or {}
-            own = [*extras.get("converters", []), *extras.get("extensions", [])]
+            devices = self._preview_devices(base_topic)
+            own = self._own_code(base_topic)
             version = info["version"]
         found = preview(releases, version, devices, info.get("coordinator_type"))
         return {"ok": True, "version": version, "own_code": own, **found}
