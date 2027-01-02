@@ -95,8 +95,9 @@
   const zsUndo = async (b) => {
     const c = Object.values(ZSET.nets).flatMap((n) => n.d?.changes || []).find((x) => x.id === b.dataset.id);
     if (!c) return;
+    // The button says "Put back": in some languages "Undo" and "Cancel" are the same word.
     const [what, more] = zsWhat(c), warn = { group_made: "zsetup.warn_made", group_deleted: "zsetup.warn_deleted" }[c.kind];
-    const ok = await confirmDialog({ title: t("zsetup.undo_title"), ok: t("common.undo"), danger: c.kind === "group_made", filled: true,
+    const ok = await confirmDialog({ title: t("zsetup.undo_title"), ok: t("putback.go"), danger: c.kind === "group_made", filled: true,
       html: `<p><b>${esc(what)}</b>${more ? `<br>${esc(more)}` : ""}</p><p>${th(warn || "zsetup.undo_text")}</p>` });
     if (!ok) return;
     b.disabled = true;

@@ -101,7 +101,7 @@
     snack(t("zbinds.asking", { name }), 90000);
     try {
       const r = await api("api/device/binds/clear", { ieee, reconfigure: $("#zoAgain").checked });
-      snack(r.reconfigured === false ? t("zbinds.not_again", { error: r.error }) : t("zbinds.done"), r.reconfigured === false ? 10000 : 4000);
+      snack(r.reconfigured === false ? t("zbinds.not_again", { error: /[.!?。]$/.test(r.error || "") ? r.error : `${r.error}.` }) : t("zbinds.done"), r.reconfigured === false ? 10000 : 4000);
     } catch (err) { snack(err.message, ERR_MS); }
     b.disabled = false; load();
   };
