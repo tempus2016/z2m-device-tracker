@@ -23,6 +23,7 @@ OFFER_DAYS = 30
 # After this many failures in a row the device is asleep or out of reach, and the rest isn't tried.
 GIVE_UP = 2
 NOT_TRIED = "Not tried: the device doesn't answer"
+NOT_IN_SNAPSHOT = "That device isn't in this snapshot"
 
 
 class PutBackMixin:
@@ -82,11 +83,12 @@ class PutBackMixin:
             return None, "Zigbee2MQTT is still finding out what this device is"
         return record, None
 
-    def _put_back_items(self, record: dict, again: bool = False) -> list[dict]:
+    def _put_back_items(self, record: dict, again: bool = False, snap: dict | None = None) -> list[dict]:
         """What the device had and lacks now: {"id", "kind", ...what the page shows, "blocked"}. With `again`
-        everything it has according to Zigbee2MQTT, to send once more. Caller holds the lock."""
+        everything it has according to Zigbee2MQTT, to send once more. With `snap` (the device in a snapshot,
+        tracker_setups.py) everything that differs from it. Caller holds the lock."""
         ieee, bt = record["ieee"], record["instance"]
-        setup = self._setup_of(record) if again else record.get("setup") or {}
+        setup = snap or (self._setup_of(record) if again else record.get("setup") or {})
         names = self.groups.get(bt) or {}
         out: list[dict] = []
         name = setup.get("name")
@@ -95,9 +97,12 @@ class PutBackMixin:
             out.append({"id": "name", "kind": "name", "name": name, "blocked": "taken" if taken else None})
         if not again:
             rows = {r["key"]: r for r in self._option_rows(ieee)}
-            for key, value in (setup.get("options") or {}).items():
-                # Only one Zigbee2MQTT has no value for: another value was chosen since.
-                if key in rows and rows[key]["value"] is None:
+            had = setup.get("options") or {}
+            if snap:
+                had = {**{key: None for key, row in rows.items() if row["value"] is not None}, **had}
+            for key, value in had.items():
+                # After pairing only one Zigbee2MQTT has no value for: another value was chosen since.
+                if key in rows and (rows[key]["value"] != value if snap else rows[key]["value"] is None):
                     out.append({"id": f"option:{key}", "kind": "option", "key": key, "value": value, "blocked": None})
         pairs = self.group_endpoints.get(bt) or {}
         for group in setup.get("groups") or []:
@@ -120,10 +125,16 @@ class PutBackMixin:
                 blocked = None if other.get("status") == STATUS_ACTIVE and other.get("instance") == bt else "gone"
             label = self.binding_label(bt, binding)
             out.append({"id": f"bind:{binding['key']}", "kind": "binding", "label": label, "blocked": blocked})
-        if again:
+        if again or snap:
+            values = snap["settings"] if snap else record.get("device_settings") or {}
+            now = record.get("device_settings") or {}
             specs, kind = self.setting_specs.get(ieee) or {}, self.setting_kinds.get(ieee)
-            fits, _ = device_settings.fitting(record.get("device_settings") or {}, specs)
-            rows = [{"key": k, "was": v} for k, v in fits.items() if device_settings.blocked(k, kind) is None]
+            fits, _ = device_settings.fitting(values, specs)
+            rows = [
+                {"key": k, "was": v}
+                for k, v in fits.items()
+                if device_settings.blocked(k, kind) is None and not (snap and now.get(k) == v)
+            ]
         else:
             rows = [r for r in self.settings_drift(record) if r["blocked"] is None]
         out += [
@@ -143,12 +154,15 @@ class PutBackMixin:
         n = sum(1 for i in self._put_back_items(record) if not i["blocked"] and i["kind"] != "setting")
         return {"at": setup["back"], "n": n} if n else None
 
-    def put_back_plan(self, ieee: str, again: bool = False) -> dict:
+    def put_back_plan(self, ieee: str, again: bool = False, snap_id: str = "") -> dict:
+        snap = self.setup_device(snap_id, ieee) if snap_id else None
+        if snap_id and snap is None:
+            return {"ok": False, "refused": True, "error": NOT_IN_SNAPSHOT}
         with self.lock:
             record, error = self._put_back_target(ieee)
             if record is None:
                 return {"ok": False, "refused": True, "error": error}
-            items = self._put_back_items(record, again)
+            items = self._put_back_items(record, again, snap)
             return {"ok": True, "items": items, "battery": self.is_battery_device(record)}
 
     def put_back_dismiss(self, ieee: str) -> dict:
@@ -160,14 +174,17 @@ class PutBackMixin:
 
     # ------------------------------------------------------------ giving it back
 
-    def put_back(self, ieee: str, ids: Any, again: bool = False) -> dict:
+    def put_back(self, ieee: str, ids: Any, again: bool = False, snap_id: str = "") -> dict:
         """Send the chosen items, one after the other. {"ok", "results": [{"id", "ok", "error"}]}."""
+        snap = self.setup_device(snap_id, ieee) if snap_id else None
+        if snap_id and snap is None:
+            return {"ok": False, "refused": True, "error": NOT_IN_SNAPSHOT}
         with self.lock:
             record, error = self._put_back_target(ieee)
             if record is None:
                 return {"ok": False, "refused": True, "error": error}
             wanted = set(ids) if isinstance(ids, list) and all(isinstance(i, str) for i in ids) else set()
-            items = [i for i in self._put_back_items(record, again) if i["id"] in wanted and not i["blocked"]]
+            items = [i for i in self._put_back_items(record, again, snap) if i["id"] in wanted and not i["blocked"]]
             if not items:
                 return {"ok": False, "refused": True, "error": "Nothing to put back"}
             base_topic = record["instance"]

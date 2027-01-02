@@ -652,6 +652,27 @@ More details also shows the [effect of the latest upgrade](#effect-of-an-upgrade
 
 The notes are fetched from GitHub when you press the button, at most once an hour. The request says nothing about your home: the comparison is done by Shepherd. A line is only found when it names the model the way Zigbee2MQTT does, so a change that is described in general words is counted under the other changes. The full release notes are linked below the list.
 
+#### Changes made in Shepherd
+
+**Network → Coordinator → Changes made in Shepherd** lists what you changed from Shepherd on a Zigbee2MQTT network: names, options, settings, bindings and groups, with what it was before. Only changes Zigbee2MQTT accepted are listed, the newest 200.
+
+**Undo** puts back what it was before. Anything that was changed again since is left alone, and when nothing of a change is left the button is gone. An undo is a change too, so it has its own **Undo**. Some things don't come back:
+
+- a deleted group returns with its name, number, members and settings, but without its scenes, which were deleted from the devices;
+- a device you removed has to be paired again. See [what it had before](Pairing-and-Moving-Devices.md);
+- a setting whose old value Shepherd never received, and settings of locks or ones that make a device do something;
+- a scene you changed: scenes aren't in this list.
+
+Changes made on Zigbee2MQTT's own page aren't listed. A snapshot finds those.
+
+#### Setup snapshots
+
+**Setup snapshots**, below it, keeps what your whole Zigbee2MQTT setup looks like: device names, options, bindings, the devices' own settings, groups with members and scenes, and Zigbee2MQTT's settings. Save one before a big change. Shepherd also saves one a week when something changed, and keeps the last 4 of those next to 10 of your own.
+
+**Compare** shows what is different now, or in another snapshot. **Put back…** next to a device offers what differs for that device. It never takes a device out of a group or removes a binding that was added since. Groups and Zigbee2MQTT's own settings are only compared.
+
+A setting a device had not reported yet when the snapshot was made is not compared. Passwords and keys are never in a snapshot, only whether they changed. The snapshots are in the app's data folder, so a Home Assistant backup of the app has them, and Shepherd's own backup file does not.
+
 ### Effect of an upgrade
 
 When a network's Zigbee2MQTT version or coordinator firmware changes, the app records the upgrade and compares the week before it with the week after. **More details** shows the latest upgrade, the before and after numbers, and a short list of earlier upgrades. The last 20 upgrades per network are kept.
