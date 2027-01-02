@@ -90,6 +90,7 @@ from tracker_z2m_admin import Z2mAdminMixin
 from tracker_z2m_self import Z2mSelfMixin
 from tracker_zha_network import ZhaNetworkMixin
 from z2m_releases import UpgradePreviewMixin
+from z2m_update import UpdateCardMixin
 
 _LOGGER = logging.getLogger("z2m_tracker")
 
@@ -146,6 +147,7 @@ PARTS = (
     "tracker_commands",
     "tracker_putback",
     "z2m_releases",
+    "z2m_update",
     "tracker_device_options",
 )
 
@@ -174,6 +176,7 @@ class Tracker(
     CommandsMixin,
     PutBackMixin,
     UpgradePreviewMixin,
+    UpdateCardMixin,
     DeviceOptionsMixin,
     AutomationsMixin,
     BindingsMixin,
@@ -366,6 +369,9 @@ class Tracker(
         # tracker_z2m_self.py, per network: log lines, added code, and when to try again.
         self._z2m_log: dict[str, deque] = {}
         self._extras: dict[str, dict[str, list[str]]] = {}
+        # The Zigbee2MQTT update card (z2m_update.py), and what it was worked out from.
+        self._z2m_updates: list[dict] = []
+        self._z2m_updates_mark = ""
         self._debug_retry: dict[str, float] = {}
         self._router_retry: dict[str, float] = {}
         self._set_watch: dict[str, dict] = {}

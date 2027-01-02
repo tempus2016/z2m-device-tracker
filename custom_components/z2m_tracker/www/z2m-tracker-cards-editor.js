@@ -1,5 +1,5 @@
 // /config/custom_components/z2m_tracker/www/z2m-tracker-cards-editor.js
-// The visual editors of the battery, health, network, device, mesh score, incidents, batteries due and floor plan cards. z2m-tracker-cards.js
+// The visual editors of the battery, health, network, device, mesh score, incidents, batteries due, floor plan and Zigbee2MQTT update cards. z2m-tracker-cards.js
 // fetches this file the first time one of them is edited.
 (() => {
   const shared = window.Z2MTrackerCards;
@@ -115,7 +115,10 @@
     }
   }
 
-  const EDITORS = { "z2m-tracker-battery-card": BatteryEditor, "z2m-tracker-health-card": HealthEditor, "z2m-tracker-network-card": NetworkEditor, "z2m-tracker-device-card": DeviceEditor, "z2m-tracker-score-card": ScoreEditor, "z2m-tracker-incidents-card": IncidentsEditor, "z2m-tracker-due-card": DueEditor, "z2m-tracker-floorplan-card": FloorplanEditor };
+  class UpdateEditor extends Z2MCardEditor {}
+  UpdateEditor.schema = [TITLE, MAX];
+
+  const EDITORS = { "z2m-tracker-update-card": UpdateEditor, "z2m-tracker-battery-card": BatteryEditor, "z2m-tracker-health-card": HealthEditor, "z2m-tracker-network-card": NetworkEditor, "z2m-tracker-device-card": DeviceEditor, "z2m-tracker-score-card": ScoreEditor, "z2m-tracker-incidents-card": IncidentsEditor, "z2m-tracker-due-card": DueEditor, "z2m-tracker-floorplan-card": FloorplanEditor };
   for (const [type, Editor] of Object.entries(EDITORS)) {
     // The defaults are the card's own, so the form shows what the card does with an empty setting.
     Editor.defaults = customElements.get(type)?.defaults || {};

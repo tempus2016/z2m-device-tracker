@@ -190,6 +190,11 @@
     },
     async "assign-done"(b) { try { await api("api/assign", { key: b.dataset.key, who: null, remind: null }); snack(t("assign.cleared")); load(); } catch (err) { snack(err.message, ERR_MS); } },
     async "advice-snooze"(b) { try { await api("api/advice/dismiss", { key: b.dataset.key, days: 7 }); snack(t("health.snoozed")); load(); } catch (err) { snack(err.message, ERR_MS); } },
+    async "zupd-hide"(b) {
+      const { version } = b.dataset;
+      const undo = async () => { await api("api/z2m/update/hide", { version, restore: true }); load(); };
+      try { await api("api/z2m/update/hide", { version }); snack(t("zupd.hidden"), 0, undo); load(); } catch (err) { snack(err.message, ERR_MS); }
+    },
     async "advice-dismiss"(b) { const { key } = b.dataset; try { await api("api/advice/dismiss", { key }); snack(t("advice.dismissed"), 0, restoreAdvice(key)); load(); } catch (err) { snack(err.message, ERR_MS); } },
     async copy(b) { try { await navigator.clipboard.writeText(b.dataset.ieee); snack(t("snack.ieee_copied")); } catch (e) { snack(b.dataset.ieee); } },
     async reconfigure(b) {

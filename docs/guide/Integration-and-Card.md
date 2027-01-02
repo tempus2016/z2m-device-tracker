@@ -321,6 +321,20 @@ max_items: 5
 | `title` | `Incidents` | The card's heading. |
 | `max_items` | `5` | How many incidents to list. The card gets the newest 20 at most. |
 
+### Zigbee2MQTT update card
+
+Picker name: **Shepherd Zigbee2MQTT update**. What a waiting Zigbee2MQTT update changes for your devices, the same as [the card on Health](Health-Checks.md#what-an-update-changes). While no update is waiting the card takes no space on the dashboard; you only see it while editing. Tapping a device opens it.
+
+```yaml
+type: custom:z2m-tracker-update-card
+max_items: 8
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `title` | `Zigbee2MQTT update` | The card's heading. |
+| `max_items` | `8` | How many rows to list. |
+
 ### Batteries due card
 
 Picker name: **Shepherd batteries due**. The devices that need a battery soonest, as small pills: the name, the level and the days it has left. Red means low now, amber means due soon. It follows the same rule as the battery to-do list: the level is at or under the low-battery limit, the device reports its battery low, or the estimate runs out within `days`. Tapping a pill opens the device. The [battery card](#battery-card) is the full list of every battery device by level; this one is the short "what do I change next".

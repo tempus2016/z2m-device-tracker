@@ -267,6 +267,41 @@ def card_incidents(incidents: object, limit: int = CARD_INCIDENTS) -> list[dict]
     return out
 
 
+# The update card shows a handful of rows; the app keeps the whole list.
+CARD_UPDATE_MODELS = 50
+
+
+def card_updates(updates: object) -> list[dict]:
+    """The Zigbee2MQTT updates that are waiting, for the update card: the versions, which devices each one
+    names and the first line about them."""
+
+    def first(lines: object) -> dict | None:
+        rows = [x for x in lines if isinstance(x, dict)] if isinstance(lines, list) else []
+        return {"kind": rows[0].get("kind"), "text": rows[0].get("text"), "more": len(rows) - 1} if rows else None
+
+    out = []
+    for entry in updates if isinstance(updates, list) else ():
+        if not isinstance(entry, dict) or not entry.get("latest"):
+            continue
+        models = []
+        for model in entry.get("models") or []:
+            line = first(model.get("lines"))
+            if line:
+                devices = [{"ieee": x.get("ieee"), "name": x.get("name")} for x in model.get("devices") or []]
+                models.append({"devices": devices, **line})
+        out.append(
+            {
+                "version": entry.get("version"),
+                "latest": entry["latest"],
+                "networks": entry.get("networks") or [],
+                "notes": first(entry.get("notes")),
+                "adapter": first(entry.get("adapter")),
+                "models": models[:CARD_UPDATE_MODELS],
+            }
+        )
+    return out
+
+
 def view_changes(old: dict, new: dict) -> dict | None:
     """What an open card needs to turn the data it has (`old`) into `new`: the devices that are new
     or different, the ones that are gone, and the other parts that changed. None when nothing did."""

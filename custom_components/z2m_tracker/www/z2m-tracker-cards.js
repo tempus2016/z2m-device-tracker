@@ -871,6 +871,79 @@
   Z2MTrackerFloorplanCard.defaults = { show_legend: true, show_names: false, only_problems: false };
   Z2MTrackerFloorplanCard.titleKey = "card.floorplan.title";
 
+  // ---------------------------------------------------- Zigbee2MQTT update
+
+  // Takes no space until a newer Zigbee2MQTT is waiting. Home Assistant takes a card that is `hidden` off the
+  // page but still hands it every new `hass`, so it goes on listening while it is off the page. When that
+  // stops, its dashboard is gone: it lets go of the shared data two minutes later.
+  const AWAY_MS = 120000;
+  class Z2MTrackerUpdateCard extends Z2MBaseCard {
+    static getConfigElement() { return editor("z2m-tracker-update-card"); }
+    static getStubConfig() { return { max_items: 8 }; }
+    getGridOptions() { return { columns: 12, min_columns: 6, rows: "auto" }; }
+    getCardSize() { return this.hidden ? 0 : 2 + Math.min(this._shown || 1, 10); }
+
+    set preview(on) { this._preview = on; this._render(); }
+    get preview() { return this._preview; }
+
+    set hass(hass) {
+      super.hass = hass;
+      if (this.isConnected) return;
+      attach(this, hass);
+      this._away();
+    }
+    connectedCallback() { clearTimeout(this._gone); super.connectedCallback(); }
+    disconnectedCallback() { this._away(); }
+    _away() {
+      clearTimeout(this._gone);
+      this._gone = setTimeout(() => { if (!this.isConnected) super.disconnectedCallback(); }, AWAY_MS);
+    }
+
+    _show(on) {
+      if (this.hidden === !on) return;
+      this.hidden = !on;
+      this.dispatchEvent(new CustomEvent("card-visibility-changed", { detail: { value: on }, bubbles: true, composed: true }));
+    }
+
+    _render() {
+      const cfg = this._cfg;
+      const list = Array.isArray(STORE.data?.z2m_updates) ? STORE.data.z2m_updates : [];
+      this._show(list.length > 0 || Boolean(this._preview));
+      if (this.hidden) return;
+      const body = this._shell(cfg.title, `
+        .sub { padding: 0 16px 8px; font-size: 14px; color: var(--secondary-text-color); }
+        .t2 { white-space: normal; overflow-wrap: anywhere; }
+      `);
+      if (!body) return;
+      const head = `<div class="head"><h2>${esc(cfg.title)}</h2></div>`;
+      if (!list.length) { body.innerHTML = `${head}<div class="empty">${esc(T("card.z2m_update.none"))}</div>`; return; }
+      const say = (x) => {
+        const kind = { new: "new", support: "new", fix: "fix", detect: "fix" }[x.kind];
+        const more = x.more > 0 ? ` (${T("card.more", { n: x.more })})` : "";
+        return `${kind ? `${T(`card.z2m_update.${kind}`)} · ` : ""}${String(x.text || "").replace(/`/g, "")}${more}`;
+      };
+      const plain = (icon, color, t1, x) => `<div class="row" role="link" tabindex="0" data-panel style="--c:${color}"><ha-icon icon="${icon}"></ha-icon><div class="t"><div class="t1">${esc(t1)}</div><div class="t2">${esc(say(x))}</div></div></div>`;
+      const limit = Math.max(1, Number(cfg.max_items) || 8);
+      this._shown = 0;
+      const many = list.length > 1;
+      body.innerHTML = head + list.map((u) => {
+        const rows = [
+          ...(u.notes ? [plain("mdi:alert", C_WARN, T("card.z2m_update.notes"), u.notes)] : []),
+          ...u.models.map((m) => {
+            const names = m.devices.map((x) => x.name).join(", ");
+            return m.devices.length === 1 ? this._row(m.devices[0].ieee, "mdi:zigbee", "var(--state-icon-color)", names, say(m)) : plain("mdi:zigbee", "var(--state-icon-color)", names, m);
+          }),
+          ...(u.adapter ? [plain("mdi:router-wireless", "var(--state-icon-color)", T("card.z2m_update.adapter"), u.adapter)] : []),
+        ];
+        this._shown += Math.min(rows.length, limit);
+        const nets = many ? ` · ${u.networks.map(netLabel).join(", ")}` : "";
+        return `<div class="sub">${esc(T("card.z2m_update.waiting", { version: u.latest, old: u.version }) + nets)}</div>${rows.length ? rows.slice(0, limit).join("") + this._more(rows.length - limit) : `<div class="empty">${esc(T("card.z2m_update.nothing"))}</div>`}`;
+      }).join("");
+    }
+  }
+  Z2MTrackerUpdateCard.defaults = { max_items: 8 };
+  Z2MTrackerUpdateCard.titleKey = "card.z2m_update.title";
+
   // ------------------------------------------------------------- register
 
   const CARDS = [
@@ -882,6 +955,7 @@
     ["z2m-tracker-incidents-card", Z2MTrackerIncidentsCard, "Shepherd incidents", "The latest incidents: what happened, how long ago and whether it is over."],
     ["z2m-tracker-due-card", Z2MTrackerDueCard, "Shepherd batteries due", "The devices that need a battery soonest, with level and days left."],
     ["z2m-tracker-floorplan-card", Z2MTrackerFloorplanCard, "Shepherd floor plan", "A floor plan from the app with a dot for each device: fine, needs a look or offline."],
+    ["z2m-tracker-update-card", Z2MTrackerUpdateCard, "Shepherd Zigbee2MQTT update", "What a waiting Zigbee2MQTT update changes for your devices. Hidden while there is none."],
   ];
   // What the editors' file needs from this one.
   window.Z2MTrackerCards = { STORE, T, nameOf, netLabel, types: CARDS.map((c) => c[0]) };

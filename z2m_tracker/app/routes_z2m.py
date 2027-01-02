@@ -35,6 +35,13 @@ def _post_z2m_restart(body: dict, ieee: str) -> tuple[int, dict]:
     return _answer(tracker.restart_z2m(str(body.get("instance") or "")))
 
 
+@post("/api/z2m/update/hide")
+def _post_z2m_update_hide(body: dict, ieee: str) -> tuple[int, dict]:
+    """Hide the update card until a version newer than {version}; {version, restore: true} brings it back."""
+    ok = tracker.hide_z2m_update(body.get("version"), body.get("restore") is True)
+    return 200 if ok else 400, {"ok": ok}
+
+
 @post("/api/device/options")
 def _post_device_options(body: dict, ieee: str) -> tuple[int, dict]:
     """{ieee} reads them, {ieee, options: {key: value}} changes those."""

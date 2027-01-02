@@ -167,7 +167,38 @@
   // of the problems card in order: a group's header, its problem rows, its "show all" line. grid is the
   // element they were drawn into, so a page drawn again by anything else is never patched.
   let healthDrawn = null;
-  const HEALTH_PARTS = { since: "#view > .since-banner", status: "#view > .status-card", inc: "#view > .inc-banner", dofirst: "#view .health-main > .do-first", week: "#weekH", recent: "#recentH", elsewhere: "#elseH" };
+  // A newer Zigbee2MQTT is waiting: what it changes for the devices here (z2m_update.py). Gone once it is
+  // installed, or hidden until the next version. The lines are Zigbee2MQTT's own release notes, in English.
+  const ZU_ROWS = 6, ZU_KIND = { new: "new", support: "new", fix: "fix", detect: "fix" };
+  const zuSum = (u) => {
+    const n = new Set((u.models || []).flatMap((m) => m.devices.map((d) => d.ieee))).size, a = (u.adapter || []).length > 0;
+    return n ? t(a ? "zupd.devices_adapter" : "zupd.devices", { n }) : t(a ? "zupd.adapter_only" : "zupd.nothing");
+  };
+  const updateCards = () => {
+    const list = Array.isArray(state.data.z2m_updates) ? state.data.z2m_updates : [];
+    if (!list.length) return "";
+    const line = (x) => `<div class="ib-what">${ZU_KIND[x.kind] ? `<span class="ib-title">${th(`zupd.${ZU_KIND[x.kind]}`)}</span> · ` : ""}<span translate="no">${esc(x.text).replace(/`([^`]+)`/g, "<code>$1</code>")}</span>${x.url ? ` <a class="zu-src" href="${esc(x.url)}" target="_blank" rel="noopener">${th("zupd.source")}</a>` : ""}</div>`;
+    const row = (tone, icon, name, lines, sub) => `<div class="inbox-row tone-${tone}"><span class="disc">${ic(icon)}</span><div class="ib-text"><div class="ib-name"><span>${name}</span></div>${lines}${sub ? `<div class="ib-meta"><span>${sub}</span></div>` : ""}</div></div>`;
+    const z2mNets = state.data.instances.filter((bt) => stackOfNet(bt) === "z2m").length;
+    return `<div class="zupd">${list.map((u) => {
+      const id = `zupd:${u.version}:${u.latest}:${u.networks.join()}`, open = !state.openGroups.has(id), all = state.openGroups.has(`${id}:all`);
+      const rows = [...(u.notes.length ? [row("warn", "alert", th("znews.notes"), u.notes.map(line).join(""))] : []),
+        ...(u.own_code.length ? [row("warn", "webhook", th("zupd.own_code"), `<div class="ib-what">${th("znews.own_code", { names: esc(listOf(u.own_code)) })}</div>`)] : []),
+        ...u.models.map((m) => {
+          const names = m.devices.map((d) => d.name), d = state.byIeee.get(m.devices[0].ieee);
+          return row(m.lines.every((x) => ZU_KIND[x.kind] === "fix") ? "ok" : "info", d ? kindIcon(d) : "zigbee", esc(names.length > 4 ? t("znews.and_more", { names: names.slice(0, 3).join(", "), n: names.length - 3 }) : listOf(names)), m.lines.map(line).join(""), esc(`${m.vendor} ${m.model}`.trim()));
+        }),
+        ...(u.adapter.length ? [row("ok", "router-wireless", th("znews.adapter"), u.adapter.map(line).join(""))] : [])];
+      const shown = all ? rows : rows.slice(0, ZU_ROWS), last = u.newer[0];
+      return `<section class="card zu" aria-label="${esc(t("zupd.title", { version: u.latest }))}"><div class="zu-h"><span class="disc">${ic("update")}</span>
+          <div class="text"><h2>${th("zupd.title", { version: esc(u.latest) })}</h2><p>${th("zupd.running", { version: esc(u.version) })} ${esc(zuSum(u))}${z2mNets > 1 ? ` · ${esc(listOf(u.networks.map(netLabel)))}` : ""}</p></div>
+          <button class="icon-btn" data-act="toggle-group" data-ieee="${esc(id)}" aria-expanded="${open}" aria-label="${esc(t("zupd.fold"))}">${ic(open ? "chevron-up" : "chevron-down")}</button></div>
+        ${open ? `${shown.join("")}${shown.length < rows.length ? `<div class="ib-rest"><button class="btn outlined" data-act="toggle-group" data-ieee="${esc(id)}:all">${th("health.show_all", { n: rows.length })}</button></div>` : ""}
+        ${u.other ? `<p class="zu-foot">${th("znews.other", { n: u.other })}${u.older ? ` ${th("znews.older")}` : ""}</p>` : ""}
+        <div class="card-actions"><button class="btn" data-act="zupd-hide" data-version="${esc(u.latest)}">${th("zupd.hide")}</button>${last ? `<a class="btn" href="${esc(last.url)}" target="_blank" rel="noopener">${th("zupd.all_notes")}</a>` : ""}</div>` : ""}</section>`;
+    }).join("")}</div>`;
+  };
+  const HEALTH_PARTS = { since: "#view > .since-banner", status: "#view > .status-card", inc: "#view > .inc-banner", zupd: "#view > .zupd", dofirst: "#view .health-main > .do-first", week: "#weekH", recent: "#recentH", elsewhere: "#elseH" };
   const healthPartEl = (n) => { const el = document.querySelector(HEALTH_PARTS[n]); return el && el.matches("h2") ? el.closest("section") : el; };
   // Replace only the problem rows and small parts that changed. false: draw in full.
   const patchHealth = (now) => {
@@ -365,7 +396,7 @@
         ${nets.length ? `<div class="score-strip">${nets.map((bt) => scoreChip(bt, nets.length > 1)).join("")}</div>${nets.filter((bt) => state.openScores.has(bt)).map((bt) => scoreMore(bt, nets.length > 1)).join("")}` : ""}
       </section>`, inc: powerIncs.length ? `<div class="card inc-banner">${powerIncs.map((x) => `<div class="row"><span class="state-ic bad">${ic("power-plug")}</span>
         <div class="text"><div class="t1">${th("incident.power_open", { area: esc(x.power.area) })}</div><div class="t2">${th("incident.power_open_text", { n: x.power.n, seconds: x.power.seconds, time: esc(fmtTime(x.start)), area: esc(x.power.area) })}</div></div>
-        <div class="acts"><button class="btn" data-act="open-incident" data-inc="${esc(x.id)}">${th("common.open")}</button></div></div>`).join("")}</div>` : "", dofirst: doFirstCard(),
+        <div class="acts"><button class="btn" data-act="open-incident" data-inc="${esc(x.id)}">${th("common.open")}</button></div></div>`).join("")}</div>` : "", zupd: updateCards(), dofirst: doFirstCard(),
       week: `<section class="card side-card" aria-labelledby="weekH"><div class="side-h"><h2 id="weekH">${th("week.title")}</h2></div>
             ${week.length ? `<ul class="ledger">${week.map(([icon, text]) => `<li><div class="ledger-row">${ic(icon, "s20")}<span>${esc(text)}</span></div></li>`).join("")}</ul>` : `<p class="side-empty">${th("week.quiet")}</p>`}</section>`, recent: recentCard(), homes: homesCard(),
       elsewhere: `<section class="card side-card" aria-labelledby="elseH"><div class="side-h"><h2 id="elseH">${th("health.elsewhere")}</h2></div>${elsewhere()}
@@ -376,6 +407,7 @@
     const page = (p, rows) => `${p.since || ""}
       ${p.status || ""}
       ${p.inc || ""}
+      ${p.zupd || ""}
       <div class="health-grid">
         <div class="health-main">
           ${p.dofirst || ""}

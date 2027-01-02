@@ -19,6 +19,7 @@ from .const import (
     card_floorplans,
     card_incidents,
     card_scores,
+    card_updates,
     view_changes,
 )
 from .tracker import TrackerAppError
@@ -61,6 +62,7 @@ def _payload(tracker, connection: websocket_api.ActiveConnection, view: str | No
         # For the score and incidents cards, cut down: no trend, no device or event lists.
         "mesh_scores": card_scores(tracker.data.get("mesh_scores")),
         "incidents": card_incidents(tracker.data.get("incidents")),
+        "z2m_updates": card_updates(tracker.data.get("z2m_updates")),
         # For the floor plan card: each floor's name, image revision and device positions. The image
         # itself comes from the integration's own view (floorplan.py), never from the app's address.
         "floorplans": card_floorplans(tracker.data.get("floorplan"), tracker.data["devices"]),

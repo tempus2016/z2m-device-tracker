@@ -9,8 +9,10 @@ import threading
 import time
 
 import off_duty
+import z2m_update
 from main import (
     _LOGGER,
+    STANDALONE,
     community,
     home_assistant,
     metrics,
@@ -25,6 +27,7 @@ from main import (
 )
 from stuck import SEED_DAYS as STUCK_SEED_DAYS
 from tracker_base import _now
+from z2m_releases import NEWS
 from zha import ZHA_INSTANCE
 
 # ------------------------------------------------------------------ threads
@@ -145,6 +148,32 @@ def refresh_off_duty() -> None:
             tracker.set_off_duty(*answer)
     except Exception:  # noqa: BLE001 - optional, tried again in a minute
         _LOGGER.exception("Reading Off Duty's devices failed")
+
+
+z2m_update_lock = threading.Lock()
+z2m_apps: dict[str, list[dict] | None] = {"found": None}
+
+
+def check_z2m_update() -> None:
+    """Whether a newer Zigbee2MQTT is waiting, for the card that says what it changes (z2m_update.py)."""
+    if not z2m_update_lock.acquire(blocking=False):
+        return
+    try:
+        if home_assistant.available:
+            found = z2m_update.parse(home_assistant.render(z2m_update.TEMPLATE))
+            if found is not None:
+                z2m_apps["found"] = found
+        apps = z2m_apps["found"]
+        if apps is None:
+            if not STANDALONE:
+                # Home Assistant is still starting: its update notices come in a moment.
+                return
+            apps = []
+        tracker.set_z2m_updates(apps, NEWS.keep(*tracker.z2m_notes_wanted(apps)))
+    except Exception:  # noqa: BLE001 - optional, tried again in a minute
+        _LOGGER.exception("Checking for a Zigbee2MQTT update failed")
+    finally:
+        z2m_update_lock.release()
 
 
 def refresh_leftovers(usage: bool = False) -> list[dict] | None:

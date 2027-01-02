@@ -755,7 +755,7 @@ def apply_settings(changes: dict) -> dict:
 def scheduler() -> None:
     global ha_changed_at, retained_next
     last_save = last_metrics = last_ha = last_health = last_stuck_seed = last_coordinator_temp = 0.0
-    last_heartbeat = last_off_duty = 0.0
+    last_heartbeat = last_off_duty = last_z2m_update = 0.0
     leftovers_due = False
     name_change = last_name_change()
     last_scan_day = last_ping_day = None
@@ -835,6 +835,13 @@ def scheduler() -> None:
             ):
                 if scan_retained():
                     retained_next = now + RETAINED_RESCAN
+            if (
+                tracker.mqtt_topics
+                and options.get("z2m_update_card", True)
+                and now - last_z2m_update >= HEALTH_INTERVAL
+            ):
+                last_z2m_update = now
+                threading.Thread(target=check_z2m_update, name="z2m-update", daemon=True).start()
             if options.get("community_ratings_fetch", True) and community.fetch_due(now):
                 threading.Thread(target=fetch_community, name="community", daemon=True).start()
             # What uses devices with a problem: after a registry refresh, for new issues,
@@ -1105,6 +1112,7 @@ from app_alerts import alerts, on_notification_action  # noqa: E402
 from app_demo import demo_state  # noqa: E402
 from app_homes import homes_tick, sharing  # noqa: E402
 from app_jobs import (  # noqa: E402
+    check_z2m_update,
     entity_usage_lock,
     fetch_community,
     last_name_change,

@@ -1,0 +1,145 @@
+"""The card that appears while a newer Zigbee2MQTT is waiting, with what it changes for this home.
+
+Home Assistant knows when an update can be installed: each Zigbee2MQTT app has an update entity. Only then are
+the release notes read (z2m_releases.py), and only up to the version that can be installed. A Zigbee2MQTT
+running somewhere else has no such entity, so for that one the notes are read once a day.
+
+A network's entry goes as soon as Zigbee2MQTT says it runs the new version. "Hide until the next version" keeps
+data["z2m_update_hidden"] = {"version": the version that was hidden}.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from z2m_releases import adapter_words, preview, version_of
+
+# Every update entity of the Supervisor: which one is Zigbee2MQTT's is decided here, not in the template.
+TEMPLATE = (
+    "{% set ns = namespace(out=[]) %}{% for e in integration_entities('hassio') if e.startswith('update.') %}"
+    "{% set s = states[e] %}{% if s %}{% set ns.out = ns.out + [{'state': s.state,"
+    " 'title': s.attributes.title | default('', true),"
+    " 'installed': s.attributes.installed_version | default('', true),"
+    " 'latest': s.attributes.latest_version | default('', true),"
+    " 'ids': (device_attr(e, 'identifiers') or []) | map('last') | list}] %}"
+    "{% endif %}{% endfor %}{{ ns.out | tojson }}"
+)
+Version = tuple[int, int, int]
+
+
+def parse(answer: Any) -> list[dict] | None:
+    """The Zigbee2MQTT apps of this Home Assistant: [{"slug", "installed", "latest"}], latest being None while
+    there is nothing to install (also when the update was skipped there). None when it gave no usable answer, as
+    while it starts: the Supervisor's own entities are always there otherwise."""
+    try:
+        rows = json.loads(answer) if isinstance(answer, str) else answer
+    except ValueError:
+        return None
+    if not isinstance(rows, list) or not rows:
+        return None
+    out = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        ids = row.get("ids")
+        slug = next((i for i in ids if isinstance(i, str)), "") if isinstance(ids, list) else ""
+        if "zigbee2mqtt" not in f"{slug} {row.get('title')}".lower():
+            continue
+        latest = version_of(row.get("latest")) if row.get("state") == "on" else None
+        out.append({"slug": slug, "installed": version_of(row.get("installed")), "latest": latest})
+    return out
+
+
+def app_update(apps: list[dict], version: Version, slug: str) -> tuple[bool, Version | None]:
+    """Whether one of these apps runs this network, and the newer version it can install.
+
+    The app linked to the network in Settings counts; without a link, one with the network's version installed."""
+    mine = [a for a in apps if slug and a["slug"] == slug] or [a for a in apps if a["installed"] == version]
+    newer = [a["latest"] for a in mine if a["latest"] and a["latest"] > version]
+    return bool(mine), max(newer, default=None)
+
+
+class UpdateCardMixin:
+    """Which updates wait for this home. Part of Tracker (tracker.py)."""
+
+    def _z2m_targets(self, apps: list[dict]) -> dict[str, tuple[Version, bool, Version | None]]:
+        """{base topic: (running version, has an app here, the version it can install)}"""
+        out = {}
+        for topic in self.mqtt_topics:
+            info = ((self.data.get("bridges") or {}).get(topic) or {}).get("info") or {}
+            version = version_of(info.get("version"))
+            if version is not None:
+                slug = str((self.options.get("_panels") or {}).get(topic) or "").rsplit("/", 1)[-1]
+                out[topic] = (version, *app_update(apps, version, slug))
+        return out
+
+    def z2m_notes_wanted(self, apps: list[dict]) -> tuple[set[Version], bool]:
+        """The versions whose notes are needed, and whether a network has no app here and needs the daily look."""
+        with self.lock:
+            targets = self._z2m_targets(apps).values()
+            return {new for _, _, new in targets if new}, any(not here for _, here, _ in targets)
+
+    def set_z2m_updates(self, apps: list[dict], releases: list[dict]) -> None:
+        """Work out the card's entries: one for the networks with the same version, update and kind of adapter."""
+        with self.lock:
+            groups: dict[tuple, list[str]] = {}
+            for topic, (version, here, new) in self._z2m_targets(apps).items():
+                target = new if here else releases[0]["number"] if releases else None
+                # Without the notes of that version there is nothing to say yet.
+                if target is None or target <= version or all(r["number"] != target for r in releases):
+                    continue
+                info = self.data["bridges"][topic]["info"]
+                groups.setdefault((version, target, adapter_words(info.get("coordinator_type"))), []).append(topic)
+            work = [
+                (
+                    target,
+                    topics,
+                    [d for t in topics for d in self._preview_devices(t)],
+                    self.data["bridges"][topics[0]]["info"],
+                    [name for t in topics for name in self._own_code(t)],
+                )
+                for (_, target, _), topics in groups.items()
+            ]
+        mark = json.dumps([w[:3] + w[4:] for w in work], default=str)
+        if mark == self._z2m_updates_mark:
+            return
+        # Hundreds of lines against every model: not under the lock, and only when something changed.
+        found = []
+        for target, topics, devices, info, own in work:
+            known = [r for r in releases if r["number"] <= target]
+            entry = preview(known, info["version"], devices, info.get("coordinator_type"))
+            found.append({"version": info["version"], "networks": topics, "own_code": own, **entry})
+        with self.lock:
+            self._z2m_updates, self._z2m_updates_mark = found, mark
+            self._changed(structural=True)
+
+    def z2m_updates(self) -> list[dict]:
+        """The entries to show now: not hidden, and not for a network that has been updated since."""
+        if not self.options.get("z2m_update_card", True):
+            return []
+        hidden = version_of((self.data.get("z2m_update_hidden") or {}).get("version"))
+        bridges = self.data.get("bridges") or {}
+
+        def waiting(topic: str, old: str) -> bool:
+            return ((bridges.get(topic) or {}).get("info") or {}).get("version") == old
+
+        out = []
+        for entry in self._z2m_updates:
+            nets = [t for t in entry["networks"] if waiting(t, entry["version"])]
+            if nets and (hidden is None or version_of(entry["latest"]) > hidden):
+                out.append({**entry, "networks": nets})
+        return out
+
+    def hide_z2m_update(self, version: Any, restore: bool = False) -> bool:
+        """Hide the card until a version newer than this one is out, or show it again."""
+        number = version_of(version)
+        if number is None:
+            return False
+        with self.lock:
+            if restore:
+                self.data.pop("z2m_update_hidden", None)
+            else:
+                self.data["z2m_update_hidden"] = {"version": ".".join(map(str, number))}
+            self._changed(structural=True)
+        return True

@@ -75,7 +75,7 @@ from web_assets import (
     sessions,
     www_bytes,
 )
-from z2m_releases import Releases
+from z2m_releases import NEWS as z2m_news
 from zha import path_blocked
 from zwave_control import takes as zwave_takes
 
@@ -103,10 +103,6 @@ SETTINGS_FILE_PATHS = ("/api/settings_file/preview", "/api/settings_file/import"
 SETTINGS_FILE_BODY = settings_file.MAX_BYTES + 10_000
 # Requests with an image in them may be larger than the usual limit, by path.
 BODY_LIMITS = {**floorplan.BODY_LIMITS, device_photo.UPLOAD_PATH: device_photo.BODY_LIMIT}
-
-
-# Zigbee2MQTT's release notes, fetched when somebody asks what an update changes.
-z2m_news = Releases()
 
 
 class ClientLeft(ConnectionAbortedError):
