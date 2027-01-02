@@ -103,7 +103,7 @@ Checks skip the coordinator, removed devices, [stored devices](Devices-and-Histo
 | `update` | Firmware update available | Info | Zigbee2MQTT reports a firmware update is available. Listed under **Upkeep → Updates**, not on Health. |
 | `replacement` | Possible replacement | Info | It has the same name as a removed device it isn't linked to (see [Replacements](Devices-and-History.md#replacements)), or it is the same model as a device that went offline or was removed while it joined (see [Suggested replacements](Replacing-a-Device.md#suggested-replacements)). |
 | `network_offline` | Network offline | Warning | The network or its coordinator has stopped responding for 2 minutes. An outage at the usual time of a daily one shows as **Expected outage** instead. See [Expected outage](#expected-outage). |
-| `restart_required` | Restart needed | Info | Zigbee2MQTT says it needs a restart to apply a settings change. |
+| `restart_required` | Restart needed | Info | Zigbee2MQTT says it needs a restart to apply a settings change. **Restart Zigbee2MQTT** does it from here. |
 | `pairing_open` | Pairing left open | Warning | Pairing (permit join) has been open for 10 minutes, or something other than Shepherd opened it. One per network. |
 | `flapping` | Keeps dropping out | Warning | It went offline 4 or more times, or left the network twice, in the last 24 hours, even if each drop was too short for the Offline check. |
 | `chatty` | Chatty device | Warning or Info | Warning when it averages more than `chatty_per_hour` messages an hour (default 1200) over 6 hours. Info when it sends 5 times its usual rate, and at least 360 an hour. |
@@ -293,7 +293,7 @@ A steady value alone is no problem, so these aren't flagged either:
 
 ### Never identified
 
-The interview didn't finish. Remove the device in Zigbee2MQTT and pair it again, close to the coordinator or a router.
+The interview didn't finish. Choose **Interview again** first; wake a battery device by pressing a button on it. If that fails, remove the device and pair it again, close to the coordinator or a router.
 
 ### Firmware update
 

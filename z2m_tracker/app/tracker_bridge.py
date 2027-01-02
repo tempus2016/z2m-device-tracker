@@ -31,6 +31,7 @@ from tracker_base import (
     setting_value,
 )
 from tracker_group_edit import group_options
+from tracker_z2m_admin import block_list
 from upgrade_impact import (
     ISSUE_MAX_DAYS,
     ISSUE_MIN_DAYS,
@@ -224,6 +225,10 @@ class BridgeMixin:
             options = group_options(info["config"].get("groups"))
             if options != self.group_options.get(base_topic):
                 self.group_options[base_topic] = options
+                self.revision += 1
+            blocked = block_list(info["config"])
+            if blocked != self._blocked.get(base_topic, []):
+                self._blocked[base_topic] = blocked
                 self.revision += 1
             self._track_config(base_topic, info["config"])
         on = bool(info.get("permit_join"))

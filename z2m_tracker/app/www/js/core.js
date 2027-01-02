@@ -130,6 +130,7 @@
   };
   const formerOf = (d) => { const c = nameOf(d); return [...new Set((d.names || []).map((n) => n.name).filter((n) => n && n !== c && !IEEE_RE.test(n)))]; };
   // Frozen: from a network the app no longer listens to (the other Zigbee stack, or a removed base topic).
+  const restartBtn = (net) => `<button class="btn" data-act="za-restart" data-net="${esc(net)}">${ic("refresh", "s18")}${th("zadmin.restart")}</button>`;
   const forgetAct = () => `<div class="alert-acts"><button class="btn danger" data-act="forget">${ic("delete", "s18")}${th("forget.ok")}</button></div>`;
   const statusOf = (d) => (d.status === "removed" ? "removed" : d.frozen ? "frozen" : d.type !== "Coordinator" && d.interview_state && d.interview_state !== "SUCCESSFUL" ? "ghost" : d.availability === "offline" ? (d.off_duty ? "offduty" : "offline") : "active");
   // The checks ignored on a device: {kind: until, or null for good}. One whose time has passed counts again.

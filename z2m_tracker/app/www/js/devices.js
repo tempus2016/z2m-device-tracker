@@ -388,7 +388,8 @@
     // Offline or silent: the steps lead. For a weak signal the map stays first and they follow it.
     const silent = ["offline", "silent", "late"].includes(i.kind);
     if (silent && canGuide(d)) out.push(guideBtn(d));
-    // Never identified: pairing it again is the fix, so that leads; Snooze stays in the menu.
+    // Never identified: asking it again is quickest, pairing it again the sure way; Snooze stays in the menu.
+    if (i.kind === "unidentified" && d && otaDirect(d)) out.push(`<button class="btn" data-act="za-interview" data-ieee="${esc(i.ieee)}">${th("zadmin.interview")}</button>`);
     if (i.kind === "unidentified") out.push(`<button class="btn" data-act="pair">${th("health.pair_again")}</button>`);
     if (i.kind === "battery_low" && d && isBattery(d)) out.push(`<button class="btn" data-act="battery-replaced" data-ieee="${esc(i.ieee)}">${th("battery.replaced")}</button>`);
     if ((i.kind === "frozen" || i.kind === "stuck_measurement" || i.kind === "silent" || i.kind === "late") && (!viaHa(d) || d.zha_tools)) out.push(`<button class="btn" data-act="reconfigure" data-ieee="${esc(i.ieee)}">${th("common.reconfigure")}</button>`);

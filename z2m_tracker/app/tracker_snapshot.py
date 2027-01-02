@@ -495,6 +495,7 @@ class SnapshotMixin:
             "mesh_scores": self.mesh,
             "report_defaults": profile_defaults(self.data.get("report_profile_defaults")),
             "groups": self.groups,
+            "blocked": self._blocked,
             "group_health": self.group_health(now),
             "group_audit": self.group_audit(),
             "scan_times": {bt: [x["at"] for x in self.scans.get(bt) or []] for bt in self.base_topics},

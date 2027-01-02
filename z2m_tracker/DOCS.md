@@ -861,6 +861,12 @@ Nothing is removed until you press **Review and remove**, tick the devices and c
 
 Retained discovery topics: Zigbee2MQTT clears a device's discovery messages when the device is removed, so a leftover normally has none. If one is still retained, Home Assistant's MQTT integration clears it when the device is removed, so the device doesn't come back.
 
+## Remove, interview again and restart
+
+For Zigbee2MQTT devices, the **More** menu on a device's page has **Remove from Zigbee2MQTT**. You choose whether Zigbee2MQTT keeps its settings and whether it may join again. If the device doesn't answer, Shepherd asks before it removes it anyway. Its history stays. **Interview again** asks a device once more what it is and what it can do.
+
+**Restart Zigbee2MQTT** is offered when a changed setting needs it, and under **More details** in **Network → Coordinator**. Nothing of this happens without your click.
+
 ## Firmware updates
 
 **Upkeep → Updates** lists every device with a firmware update from Zigbee2MQTT, with the installed and available versions, power and progress. Versions are the numbers Zigbee2MQTT reports; the build name is shown when the device has one.

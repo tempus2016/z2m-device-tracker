@@ -70,6 +70,22 @@ To move devices between ZHA and Zigbee2MQTT, see [ZHA and Matter](ZHA-and-Matter
 
 Reconfigure is also available as a button entity on each Zigbee2MQTT device in Home Assistant. See [Home Assistant entities](Home-Assistant-Entities.md).
 
+## Interviewing again
+
+**Interview again** asks a Zigbee2MQTT device once more what it is and what it can do. Use it on a device that was never identified, or after a firmware update that added something. The name, settings and history stay. It can take two minutes, and a battery device has to stay awake for it: press a button on it every few seconds.
+
+The button is on the **Never identified** problem under **Health**, and in Advanced mode in the **More** menu of every Zigbee2MQTT device.
+
+## Removing a device
+
+**Remove from Zigbee2MQTT**, in the **More** menu on a device's page, takes the device off the network and its entities out of Home Assistant. Its history stays in Shepherd until you choose **Forget**. Three choices go with it:
+
+- **Keep its settings in Zigbee2MQTT**: its name and options are used again when you pair it later.
+- **Don't let it join again**: Zigbee2MQTT sends the device away whenever it tries. To undo this, open the removed device in Shepherd and choose **Allow it again**.
+- **Clear what Zigbee2MQTT learned about it** (Advanced mode): the next time it joins, it is interviewed from scratch.
+
+If other devices reach the coordinator through this one, the dialog says how many. If the device doesn't answer, nothing is removed and Shepherd asks whether to remove it anyway. That only takes it off Zigbee2MQTT's list: the device still holds the network's key until you reset it.
+
 ## Firmware updates
 
 When Zigbee2MQTT knows of a firmware update for a device, the device shows a **Firmware update** item on Health and in the **About** card on its page, and is listed under **Upkeep → Updates**.
