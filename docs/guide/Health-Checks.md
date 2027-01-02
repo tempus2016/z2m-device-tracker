@@ -650,16 +650,16 @@ More details also shows the [effect of the latest upgrade](#effect-of-an-upgrade
 
 **More details → What an update changes** reads Zigbee2MQTT's release notes for every version newer than yours and shows only what is about your home: notes to everyone, lines that name one of your models, and lines about your kind of adapter. If you load converters or extensions of your own, it says so, because an update can break those. Each line links to where it comes from, in English.
 
-The notes are fetched from GitHub when you press the button, at most once an hour. The request says nothing about your home: the comparison is done by Shepherd. A line is only found when it names the model the way Zigbee2MQTT does, so a change that is described in general words is counted under the other changes. The full release notes are linked below the list.
+The notes are fetched from GitHub when you press the button, at most once an hour. The request says nothing about your home: the comparison is done by Shepherd. A newly supported device counts when its line names a model you already own. A line is only found when it names the model the way Zigbee2MQTT does, so a change that is described in general words is counted under the other changes. The full release notes are linked below the list.
 
 **The card on Health.** While a newer Zigbee2MQTT is waiting, Health shows the same list without being asked: the devices it changes, marked **New** or **Fix**, then your adapter, with notes to everyone first.
 
 - It appears when Home Assistant offers the Zigbee2MQTT update, so you can install it right away. Skip the update in Home Assistant and the card goes too.
 - It goes by itself as soon as Zigbee2MQTT runs the new version. With two networks, it stays for the one that isn't updated yet.
-- **Hide until the next version** puts it away until a newer one is out.
+- **Hide until the next version** puts it away until a newer one is out. **Settings → Zigbee2MQTT updates → Show again** brings it back sooner.
 - If Zigbee2MQTT runs somewhere else, such as in Docker, Home Assistant has no update to offer. Shepherd then looks on GitHub once a day.
 
-**Settings → Zigbee2MQTT updates** turns it off. The same list is there as a [dashboard card](Integration-and-Card.md#zigbee2mqtt-update-card).
+**Looking back.** **Settings → Zigbee2MQTT updates** keeps the last update of each network, with its date. **Show the changes** lists what it changed for your devices, also long after the card is gone. The same section turns the card off. The same list is there as a [dashboard card](Integration-and-Card.md#zigbee2mqtt-update-card).
 
 #### Changes made in Shepherd
 

@@ -327,6 +327,17 @@
       if (h && (await confirmDialog({ title: t("homes.remove_title"), ok: t("common.remove"), danger: true, html: `<p>${th("homes.remove_text", { name: esc(h.name) })}</p>` }))) await homeAct(b, "remove");
     },
   });
+  // The Zigbee2MQTT update that waits, hidden on Health or not, and the last one of each network (z2m_update.py).
+  const z2mUpdateRows = (S) => {
+    const { waiting = [], last = [] } = S.z2m_updates || {}, many = S.networks.filter((n) => stackOfNet(n.topic) === "z2m").length > 1;
+    const row = (title, sub, buttons) => `<div class="set-row"><div class="text"><div class="t1">${title}</div>${sub ? `<div class="t2">${sub}</div>` : ""}</div><div class="ctl">${buttons}</div></div>`;
+    const changes = (net, old) => `<button class="btn" data-act="za-news" data-net="${esc(net)}"${old ? ' data-last="1"' : ""}>${th("zupd.changes")}</button>`;
+    return waiting.map((u) => row(th("zupd.title", { version: esc(u.latest) }),
+      [`${th("zupd.running", { version: esc(u.version) })}${u.hidden ? ` ${th("zupd.is_hidden")}` : ""}`, many ? esc(listOf(u.networks.map(netLabel))) : ""].filter(Boolean).join(" · "),
+      `${u.hidden ? `<button class="btn" data-act="zupd-show" data-version="${esc(u.latest)}">${th("zupd.show")}</button>` : ""}${changes(u.networks[0])}`)).join("")
+      + (last.length ? last.map((u) => row(th("zupd.last", { from: esc(u.from), to: esc(u.to) }), [esc(fmtDate(u.at, false)), many ? esc(netLabel(u.network)) : ""].filter(Boolean).join(" · "), changes(u.network, true))).join("")
+        : `<div class="set-row"><div class="text"><div class="t2">${th("zupd.no_last")}</div></div></div>`);
+  };
   // The settings file read at start (settings_file.py): one info row, and every control whose setting
   // the file decides is switched off with a note. The app refuses those changes too (HTTP 409).
   const managedRow = (S) => {
@@ -742,6 +753,7 @@
       </div>
       ${S.networks.some((n) => stackOfNet(n.topic) === "z2m") ? `<div class="card"><div class="card-header"><h2 class="ch">${th("zupd.settings")}</h2></div>
         ${sw("z2m_update_card", s.z2m_update_card !== false, t("zupd.switch"), th("zupd.switch_desc"))}
+        ${z2mUpdateRows(S)}
       </div>` : ""}
       <div class="card"><div class="card-header"><h2 class="ch">${th("settings.appearance")}</h2></div>
         <div class="set-row"><div class="text"><div class="t1">${th("settings.language")}</div><div class="t2">${th("settings.language_desc")}</div>${machineNote()}</div><div class="ctl"><select class="field" id="langSel" aria-label="${esc(t("settings.language"))}"><option value="auto" ${I18N.pref === "auto" ? "selected" : ""}>${th("settings.language_auto", { code: esc(I18N.auto) })}</option>${I18N.langs.map((l) => `<option value="${esc(l.code)}" ${I18N.pref === l.code ? "selected" : ""}>${esc(l.name || l.code)}</option>`).join("")}</select></div></div>

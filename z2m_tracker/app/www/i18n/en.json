@@ -7439,8 +7439,10 @@
   "putback.nothing_again": "There is nothing to send to {name}",
   "znews.button": "What an update changes",
   "znews.title": "What an update changes",
+  "znews.title_last": "What the last update changed",
   "znews.latest": "Zigbee2MQTT {version} is the latest version.",
   "znews.intro": "You run Zigbee2MQTT {version}. The latest is {latest}. This is what the release notes in between say about your home.",
+  "znews.intro_last": "Zigbee2MQTT went from {from} to {to} on {date}. This is what the release notes say about your home.",
   "znews.notes": "Read this first",
   "znews.devices": "Your devices",
   "znews.no_devices": "The release notes don't name any of your models.",
@@ -7490,7 +7492,10 @@
   "zsetup.no_snaps": "None yet. Save one before a big change. Shepherd also saves one a week when something changed.",
   "zsetup.weekly": "Weekly snapshot",
   "zsetup.own": "Snapshot",
-  "zsetup.n_devices": {"one": "{n} device", "other": "{n} devices"},
+  "zsetup.n_devices": {
+    "one": "{n} device",
+    "other": "{n} devices"
+  },
   "zsetup.compare": "Compare",
   "zsetup.compare_this": "Compare {name}",
   "zsetup.delete_this": "Delete {name}",
@@ -7500,8 +7505,14 @@
   "zsetup.reads": "From {from} to {to}:",
   "zsetup.same": "Nothing is different.",
   "zsetup.missing": "Not compared, because it isn't in both: {names}.",
-  "zsetup.devices": {"one": "{n} device", "other": "{n} devices"},
-  "zsetup.groups": {"one": "{n} group", "other": "{n} groups"},
+  "zsetup.devices": {
+    "one": "{n} device",
+    "other": "{n} devices"
+  },
+  "zsetup.groups": {
+    "one": "{n} group",
+    "other": "{n} groups"
+  },
   "zsetup.nets": "Zigbee2MQTT settings",
   "zsetup.only_old": "Gone",
   "zsetup.only_new": "New",
@@ -7523,8 +7534,14 @@
   "zsetup.full": "{n} is the limit. Delete one first.",
   "zupd.title": "Zigbee2MQTT {version} is available",
   "zupd.running": "You run {version}.",
-  "zupd.devices": {"one": "It changes {n} of your devices.", "other": "It changes {n} of your devices."},
-  "zupd.devices_adapter": {"one": "It changes {n} of your devices and your adapter.", "other": "It changes {n} of your devices and your adapter."},
+  "zupd.devices": {
+    "one": "It changes {n} of your devices.",
+    "other": "It changes {n} of your devices."
+  },
+  "zupd.devices_adapter": {
+    "one": "It changes {n} of your devices and your adapter.",
+    "other": "It changes {n} of your devices and your adapter."
+  },
   "zupd.adapter_only": "It changes your adapter.",
   "zupd.nothing": "The release notes don't name any of your devices.",
   "zupd.new": "New",
@@ -7538,6 +7555,12 @@
   "zupd.settings": "Zigbee2MQTT updates",
   "zupd.switch": "Show what an update changes",
   "zupd.switch_desc": "While a newer Zigbee2MQTT is waiting, Health shows what it changes for your devices. The release notes come from GitHub, and nothing about your home is sent.",
+  "zupd.show": "Show again",
+  "zupd.shown": "The update is back on Health",
+  "zupd.is_hidden": "Hidden on Health.",
+  "zupd.changes": "Show the changes",
+  "zupd.last": "Last update: {from} to {to}",
+  "zupd.no_last": "Shepherd hasn't seen Zigbee2MQTT update yet. After the next one, you can look up here what it changed.",
   "card.z2m_update.title": "Zigbee2MQTT update",
   "card.z2m_update.waiting": "{version} is available. You run {old}.",
   "card.z2m_update.adapter": "Your adapter",

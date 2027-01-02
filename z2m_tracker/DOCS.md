@@ -879,7 +879,7 @@ When a Zigbee2MQTT device that left is paired again, Shepherd offers to put back
 
 **What an update changes**, in the same place, reads Zigbee2MQTT's release notes newer than your version and lists the parts about your devices, your adapter or everyone. It fetches them from GitHub only when you press it, and sends nothing about your home.
 
-While a newer Zigbee2MQTT is waiting, **Health** shows the same as a card by itself. It appears when Home Assistant offers the update, goes when the new version runs, and can be hidden until the next version. If Zigbee2MQTT doesn't run as an app in this Home Assistant, Shepherd looks on GitHub once a day instead. `z2m_update_card` turns it off.
+While a newer Zigbee2MQTT is waiting, **Health** shows the same as a card by itself. It appears when Home Assistant offers the update, goes when the new version runs, and can be hidden until the next version. If Zigbee2MQTT doesn't run as an app in this Home Assistant, Shepherd looks on GitHub once a day instead. **Settings → Zigbee2MQTT updates** brings a hidden card back and always shows what the last update changed. `z2m_update_card` turns the card off.
 
 **Changes made in Shepherd** and **Setup snapshots**, on the same page, list what you changed from Shepherd with **Undo**, and keep copies of the whole setup to compare with later. One snapshot a week is saved by itself when something changed. They are stored in `/data/setups.json`, without passwords or keys.
 
